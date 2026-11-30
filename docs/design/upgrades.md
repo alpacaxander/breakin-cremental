@@ -31,7 +31,7 @@ Placeables and special bricks share one rule: the upgrade that unlocks the item 
 - **Placeables:** N copies let you place N of that item.
 - **Special bricks:** N copies replace N random standard bricks with that brick type when the level starts. The bricks are picked again on every attempt, including a retry. The Power Brick is one, though its node is in Abilities.
 
-A count is the same on every level, so 2 Power Bricks matter far more among level 1's 28 bricks than among level 3's 256.
+A count is the same on every level, so 2 Power Bricks matter far more among level 1's 28 bricks than among level 3's 210.
 
 ## Speed
 

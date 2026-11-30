@@ -2,12 +2,12 @@ extends RefCounted
 ## The three levels against docs/design/levels.md: names, sizes, totals and cells picked from its drawings.
 ## Cells are brick cells, Vector2i(column, brick row); levels.md's "rows 8-9" is brick row 4.
 
-## The cells each level marks for the balance bot to aim at (LevelData.aims): level 3's tunnel mouth.
-const AIMS := {1: [], 2: [], 3: [Vector2i(32, 4)]}
+## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
+const AIMS := {1: [], 2: [], 3: []}
 const LEVELS := {
 	1: {"title": "Two Columns", "rows": 14, "bricks": 28, "top": 1, "at_top": 28, "hits": 28},
 	2: {"title": "Checkerboard", "rows": 16, "bricks": 128, "top": 1, "at_top": 128, "hits": 128},
-	3: {"title": "The Tunnel", "rows": 18, "bricks": 256, "top": 2, "at_top": 70, "hits": 326},
+	3: {"title": "Pairs", "rows": 26, "bricks": 210, "top": 1, "at_top": 210, "hits": 210},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges.
 const CELLS := {
@@ -24,10 +24,10 @@ const CELLS := {
 		Vector2i(24, 7): 0, Vector2i(32, 7): 1, Vector2i(48, 7): 1, Vector2i(55, 7): 1,
 	},
 	3: {
-		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 8): 0, Vector2i(71, 8): 0, Vector2i(31, 0): 0, Vector2i(64, 8): 0,
-		Vector2i(32, 0): 2, Vector2i(32, 8): 2, Vector2i(33, 0): 1, Vector2i(63, 0): 1, Vector2i(63, 8): 1, Vector2i(48, 2): 1,
-		Vector2i(32, 3): 2, Vector2i(48, 3): 2, Vector2i(63, 3): 2, Vector2i(33, 5): 2, Vector2i(63, 5): 2, Vector2i(48, 6): 1,
-		Vector2i(32, 4): 0, Vector2i(48, 4): 0, Vector2i(63, 4): 0,
+		Vector2i(0, 0): 0, Vector2i(103, 0): 0, Vector2i(0, 12): 0, Vector2i(103, 12): 0, Vector2i(35, 0): 0, Vector2i(94, 12): 0,
+		Vector2i(36, 0): 1, Vector2i(37, 0): 1, Vector2i(38, 0): 0, Vector2i(93, 0): 1, Vector2i(36, 12): 1, Vector2i(93, 12): 1,
+		Vector2i(36, 1): 0, Vector2i(38, 2): 1, Vector2i(39, 2): 1, Vector2i(40, 2): 0, Vector2i(95, 2): 1, Vector2i(95, 10): 1,
+		Vector2i(36, 2): 0, Vector2i(36, 4): 1, Vector2i(40, 4): 1,
 	},
 }
 

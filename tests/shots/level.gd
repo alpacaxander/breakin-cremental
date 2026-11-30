@@ -29,6 +29,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "setup_placed_crt_off", "save": "maxed", "crt": false, "setup": _open.bind(1, PLACED)},
 		{"name": "setup_mid_2", "save": "mid", "crt": false, "setup": _open.bind(2, [])},
 		{"name": "setup_maxed_3", "save": "maxed", "setup": _open.bind(3, [])},
+		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, [], 150, 0)},
 		{"name": "drag_fits", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(520, 300), &"wall_segment")},
 		{"name": "drag_refused", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(1138, 300), &"wall_segment")},
 		{"name": "drag_brick", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(700, 420), &"splitter")},
@@ -158,8 +159,8 @@ func _growth(main: Main) -> void:
 		round.grow(Vector2i(47, 3), round.stats.growth_reach * Board.BRICK.y)
 
 
-## Level 3 in Play with Overgrowth (the maxed save owns it): a block above the tunnel was broken 8 s of play ago
-## and has grown back, all 1 HP (its 2 HP row too), and the same block below the tunnel, broken since, is a gap.
+## Level 3 in Play with Overgrowth (the maxed save owns it): the pairs in columns 40-47, brick rows 1-3, were broken
+## 8 s of play ago and have grown back, and those in rows 5-7, broken since, are a gap.
 func _overgrowth(main: Main) -> void:
 	var level := await _play(main, 3, [], 30, 0)
 	var round: Round = level.get("round")

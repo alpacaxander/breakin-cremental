@@ -10,7 +10,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
 
 - Neither screen has a back button. Every screen with a way back gets one, in the same place: the top bar's, which the level screen copies in Setup and the Summary (see [UI pieces](#ui-pieces)).
 - The ball in Setup rests against the paddle. It should sit 8 bricks (128 px on level 1) to the right of it.
-- Level 3 is drawn at 64 × 16 with the tunnel below centre. It should be 72 × 18, zoomed to fit.
+- Level 3 is drawn at 64 × 16 as the old tunnel level. It is now Pairs, 104 × 26, zoomed to fit (see [levels.md](design/levels.md#level-3-pairs)).
 - The bumper ghost snaps to a grid cell. The bumper is free-form and doesn't snap.
 - Special bricks are a share of the level's bricks, and the mockups' web has "Explosive Chance" and "Bumper Count" nodes, which the game does not have. Counts now come from the copies of the unlock upgrade owned (see [upgrades.md](design/upgrades.md#counts-come-from-ranks)).
 - The web is grouped by category, with a label over each group and a junction square under the seed. The demo's web mixes the categories, one node per copy of an upgrade, with the seed in the middle of the view (see [upgrades.md](design/upgrades.md#the-demos-web)).

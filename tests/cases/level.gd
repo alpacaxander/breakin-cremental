@@ -54,14 +54,14 @@ func _seam() -> void:
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
 	t.check(level.phase == SETUP and not round.over and round.time_left == round.stats.round_time, "a level opens in Setup, on a round that has not begun")
-	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 18.0), "Arena is at (154, 110), scaled by the level's zoom")
+	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 26.0), "Arena is at (154, 110), scaled by the level's zoom")
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		if child.name == &"Ghost":
 			t.check(child.z_index > (level.get_node("SetupUi") as Control).z_index, "the ghost draws over SetupUi, so a held item shows over the tray")
 		else:
 			t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 256, "256 bricks are drawn by one node, not by 256")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 210, "210 bricks are drawn by one node, not by 210")
 	for part: String in ["Hud", "SetupUi", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	t.check(_specials(round).size() == 4, "Setup shows this attempt's special bricks (%d)" % _specials(round).size())

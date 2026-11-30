@@ -291,7 +291,7 @@ func _level_3() -> void:
 	t.check(rects.size() == now.size() and moved.is_empty(), "level 3's HUD and footer sit exactly where level 1's do %s" % [moved])
 	await _drag(_slot(BOOSTER), Vector2(1150, 243))
 	var items := _items()
-	t.check(items.size() == 1 and items[0].pos.is_equal_approx((Vector2(1150, 243) - LevelArena.ORIGIN) * 18.0 / 16.0),
+	t.check(items.size() == 1 and items[0].pos.is_equal_approx((Vector2(1150, 243) - LevelArena.ORIGIN) * 26.0 / 16.0),
 			"a drop on level 3 lands under the cursor (%s)" % [items.map(func(i: Layout.Item) -> Vector2: return i.pos)])
 	# Whether a maxed level 3 can be cleared at all is a question for tuning (step 6, data/ only), not a check
 	# here: it cannot yet, and tests/cases/contracts.gd prints how far a maxed round gets on every run. The
