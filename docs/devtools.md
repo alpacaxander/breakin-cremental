@@ -1,0 +1,99 @@
+# Dev tools
+
+A list of testing and authoring tools to build, for playing and tuning the game by hand. None of them exists yet. The numbers are fixed ids: refer to an item by its number, and don't renumber when one is done or dropped.
+
+## What exists today
+
+The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug build. It only edits the save:
+
+- add coins or zero them;
+- set the highest level unlocked;
+- apply a preset: the nodes the bot's average player owns on reaching each level;
+- set how many copies of each upgrade are owned, with Max all and Clear all;
+- open the test level (level 0) and own every ability.
+
+Nothing in it acts on a round in progress.
+
+## Rules for every tool
+
+- Debug builds only. `Main` adds the tools when `OS.is_debug_build()` is true, so an exported release has none.
+- The rules (`src/sim/`) stay free of debug code. A tool calls what `Round` already offers, or a small hook added for it that the game itself could use.
+- A tool that changes the save goes through `Progress` and its signals, as the Admin panel does.
+- A tool is one file in `src/debug/`. Adding one should not mean editing another.
+- Each tool leaves one check in `tests/cases/` that fails if it breaks.
+
+## Round control
+
+1. **Time scale and pause.** 0.1× to 4×, pause, and advance one frame. The effects' strengths and timings have only been checked in still frames; this is how to judge them in motion.
+2. **Timer control.** Freeze the round clock, add time, or end the round now and go to the Summary.
+3. **Instant restart with the same seed.** Replay a round with the same launch sway, to compare a change before and after.
+4. **No ball loss.** The open paddle side bounces, so a layout or a level can be watched without playing well.
+5. **Jump to any level and phase.** Go straight to Setup, Play or the Summary of any level. Replaces the panel's one-off buttons for single levels.
+
+## Cheats inside a round
+
+6. **Grant a charge or spawn a drop.** Test Zap and Blast on any level, without Power Bricks or the test level.
+7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 3.
+8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and trigger a clear to test the key payout.
+9. **Click a brick to set its HP, break it or bring it back.** For testing Growth, Overgrowth and Splitter Respawn.
+10. **Unlimited placeables in Setup.** Any kind in any number, including the Bumper and Refresh, which are in the code but not in the web.
+
+## Live tuning
+
+11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed, Zap range, Blast size and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
+12. **Effects sliders.** `COMBO_TOP`, shake, freeze length, bloom strength and trail length, with a button that prints the current values to paste back into `src/level/fx/fx.gd`.
+13. **Fire an effect or audio cue on demand.** One button per effect and per cue. Nobody has listened to the audio yet.
+
+## Seeing what the rules are doing
+
+14. **Round readout overlay.** Live hits, breaks by kind, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
+15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the placement areas.
+16. **What keeps the round alive.** Charge held, drop falling or volley pending, for when a round fails to end.
+
+## Bot and save
+
+17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why level 3 is a lottery.
+18. **Load a bot layout into Setup.** Bring in a layout from `tests/layouts` or from a campaign, to play what the bot built.
+19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
+20. **Presets for the other skills.** The clumsy and good players' campaigns beside the average one.
+
+## Smaller conveniences
+
+21. **Hotkeys without the panel.** Restart, time scale, pause and skip. The panel is a window and takes the input while it is open, so anything used in the middle of a round needs a key.
+22. **Toggle the CRT and bloom, and a screenshot without the UI.**
+23. **Reload a level or data file while running.** Repaint a level or edit a `.tres` and see it without restarting.
+
+## Level editors
+
+24. **Level editor.** Paint bricks, their HP, special kinds and the aim tile, set the row count and the target, and save to `levels/level_N.tscn`.
+25. **Play from the editor.** One key to start a round on the level as painted, and one to come back to where you were painting.
+26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 210 bricks, 210 hits, target 210).
+27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
+28. **Bot run on this level.** Run a batch from the editor and show the first clear and what a round pays for each skill.
+
+## Web and upgrade editors
+
+29. **Web editor.** Drag nodes on the grid, draw and cut connections, assign an upgrade to a node, and mark key nodes.
+30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
+31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
+32. **Economy table.** Every upgrade in one table with prices by band and the totals (103,044 coins and 3 keys today), editable in place.
+33. **Kind editor.** Each brick and placeable kind's HP, worth and size, with its colour picked from the palette.
+
+## Other editors
+
+34. **Layout library.** Save, name and load Setup layouts, including the ones the bot finds.
+35. **Preset capture.** Save the current nodes and levels as an Admin preset, replacing the hand copy from `tests/out/bot/campaign.json`.
+36. **Cue editor.** Change a synthesised cue's parameters and hear it at once, then write them back to the script.
+
+## Where the editors should live
+
+Levels and the web are already scenes painted and arranged in Godot's editor. In-game versions of 24 and 29 would rebuild what that editor already does. The cheaper route is to add the missing parts to Godot as `@tool` scripts: the readout (26), the web checks as editor warnings (30), play from the editor (25) and preset capture (35). A full in-game level editor is only worth building if players are meant to make levels.
+
+## Order
+
+1. **First, for the first hand play-test:** 1, 2, 3, 4, 5, 12, 14 and 21.
+2. **Next, as play-testing asks for them:** 6 to 10, 13, 15 to 20, 22 and 23.
+3. **Authoring, as `@tool` scripts:** 25, 26, 30 and 35, then 27, 28, 31, 32 and 34.
+4. **Only if something calls for them:** 11, 24, 29, 33 and 36.
+
+Before any of it, the panel needs splitting: today every tool would add to `admin.gd`'s `_build`, so two built at once would collide. One file per tool, which the panel lists by itself, comes first.
