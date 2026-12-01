@@ -6,6 +6,7 @@ extends Node
 ##   tests/run.sh bot batch level=1 ranks=fresh skill=average seeds=20 layout=auto
 ##   tests/run.sh bot campaign skill=average rounds=400
 ##   tests/run.sh bot campaign skill=average bases=20    20 campaigns in a row and their spread (_campaigns): about an hour
+##   tests/run.sh bot merge files=a.json,b.json         one progression table from several such runs (_merge)
 ##   tests/run.sh bot check                 is the bot itself sane: lost balls and caught drops by skill, same seed same line
 ##
 ## Keys (all optional):
@@ -22,10 +23,12 @@ extends Node
 ##   base    added to every seed a batch or a campaign plays with (default 0), to measure on other seeds
 ##   reaction, aim, steer, focus   override the skill's own numbers (see THE PLAYER); focus=0 ignores the aims
 ##   probe   seeds per skill for the campaign's stage probes (default 10; 0 skips them, see _stages)
-##   bases   with campaign: play that many campaigns, at base 0, 100, 200 ..., each with probe=0 and stopped at the
-##           last level's first clear, and print per level the mean, median and range of the round it was first
-##           cleared on (_campaigns). One campaign is noise: its level 3 clear moves by about 6 rounds between bases.
-##           Each takes about 3.5 minutes with the layout search, and they run one after another
+##   bases   with campaign: play that many campaigns, at base, base + 100, + 200 ..., each with probe=0 and stopped
+##           at the last level's first clear, and print the progression table (_table): per level's start and first
+##           clear, the round, rounds on the level, coins earned and nodes owned, as min, quartiles, max and mean.
+##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. Each takes about 3.5
+##           minutes with the layout search, and they run one after another
+##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
 ##   charges hold (default): a charge waits on the paddle until no other ball is in play, as insurance, or until the
 ##           round's last SPEND seconds, when what is left is spent; launch: it goes at once
 ##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
@@ -230,6 +233,8 @@ func _ready() -> void:
 				result = {"campaigns": _campaigns(skill, int(_args.rounds), int(_args.bases))}
 			else:
 				result = {"campaign": _campaign(skill, int(_args.rounds))}
+		"merge":
+			result = {"campaigns": _merge(_args.files.split(","))}
 		"check":
 			result = _check()
 		"trace":
@@ -527,7 +532,8 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 	_web = (load(WEB_SCENE) as PackedScene).instantiate()
 	var rounds := []
 	var purchases := []
-	var levels := {}  # level -> {rounds, coins, cleared_on}: rounds played and coins earned there up to its first clear
+	var levels := {}  # level -> {rounds, coins, cleared_on, ...}: rounds played and coins earned there up to its first clear
+	var earned := 0  # coins earned since the fresh save
 	var stages := {}  # level -> what _stages measured
 	var probe := int(_args.get("probe", "10"))
 	var done_on := 0  # the round the last level was first cleared on
@@ -547,12 +553,18 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 		r.level = level
 		r.items = layout.items.size()
 		rounds.append(r)
-		var first: Dictionary = levels.get(level, {"rounds": 0, "coins": 0, "cleared_on": -1})
+		# started_on and the *_at_start are as the level's first round began; the *_at_clear are as its first clear
+		# ended, before that round's buying (nodes owned while clearing, coins earned through it). For _table.
+		var first: Dictionary = levels.get(level, {"rounds": 0, "coins": 0, "cleared_on": -1, "started_on": i + 1,
+				"nodes_at_start": purchases.size(), "earned_at_start": earned})
+		earned += r.coins
 		if first.cleared_on < 0:
 			first.rounds += 1
 			first.coins += r.coins
 			if r.cleared:
 				first.cleared_on = i + 1
+				first.nodes_at_clear = purchases.size()
+				first.earned_at_clear = earned
 				last_progress = i + 1
 				print("round %d: cleared level %d, %d rounds and %d coins after first playing it" % [i + 1, level,
 						first.rounds, first.coins])
@@ -595,50 +607,106 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 			"coins_left": Progress.coins, "rounds": rounds}
 
 
-## `bases` campaigns one after another, at base 0, 100, 200 ..., each with no stage probes (probe=0) and stopped at
-## the last level's first clear, since one campaign is noise: its level 3 clear moves by about 6 rounds from one base
-## to the next. Prints each base's first clears, then per level the mean, median and range of the round it was first
-## cleared on, and the mean nodes bought and coins spent before the round that first cleared the last level.
+## `bases` campaigns one after another, at `base`, `base` + 100, + 200 ..., each with no stage probes (probe=0) and
+## stopped at the last level's first clear, since one campaign is noise: its level 3 clear moves by about 6 rounds
+## from one base to the next. Prints the progression table (_table). To split a long run over processes, give each
+## its own checkout (they share tests/out) and base (base=0 bases=10, base=1000 bases=10 ...) and join their
+## campaign.json files with `merge`.
 func _campaigns(skill: String, limit: int, bases: int) -> Dictionary:
 	_args.probe = "0"
+	var start := int(_args.base)
 	var runs := []
 	for b in bases:
-		_args.base = str(b * 100)
+		_args.base = str(start + b * 100)
 		var c := _campaign(skill, limit)
-		var last: int = c.levels.get(Progress.level_count, {}).get("cleared_on", -1)
-		var before: Array = c.purchases.filter(func(p: Dictionary) -> bool: return last > 0 and p.round < last)
-		c.base = b * 100
-		c.nodes_at_clear = before.size()
-		c.spent_at_clear = before.reduce(func(sum: int, p: Dictionary) -> int: return sum + p.cost, 0)
+		c.base = start + b * 100
 		c.erase("rounds")  # every round of every campaign would make the JSON huge
 		runs.append(c)
-	print("\n%d campaigns, skill %s, base 0 to %d, no stage probes" % [bases, skill, (bases - 1) * 100])
-	print("%-6s %s   %s" % ["base", " ".join(range(1, Progress.level_count + 1).map(func(l: int) -> String: return "L%-3d" % l)),
-			"nodes and coins before the last clear"])
+	return _table(skill, runs)
+
+
+## `merge files=a.json,b.json`: the campaigns of several `campaign bases=N` results in one progression table.
+func _merge(files: PackedStringArray) -> Dictionary:
+	var runs := []
+	var skills := {}
+	for file in files:
+		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)).campaigns
+		skills[got.skill] = true
+		for c: Dictionary in got.runs:
+			var levels := {}
+			for l: String in c.levels:  # JSON made the level keys strings
+				levels[int(l)] = c.levels[l]
+			c.levels = levels
+			runs.append(c)
+	runs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base < b.base)
+	return _table(",".join(skills.keys()), runs)
+
+
+## THE PROGRESSION TABLE over campaigns stopped at the last level's first clear. For each level's first round
+## (start) and first clear: the campaign's round, the rounds played on the level up to its clear, the coins earned
+## since the fresh save and the nodes owned (both before the first round for a start, and as of the clearing round,
+## before its buying, for a clear), each as min, quartiles, max and mean over the campaigns that got there. The goal
+## is the average player's first clear inside the level's stage 2 (STAGE_GOALS: after stage 1 ends, by the end of
+## stage 2), summed over the levels for the campaign's round, as a level starts the round after the one before is
+## cleared; ! marks a median outside it.
+func _table(skill: String, runs: Array) -> Dictionary:
+	var n := Progress.level_count
+	print("\n%d campaigns, skill %s, no stage probes. First clears:" % [runs.size(), skill])
+	print("%-6s %s" % ["base", " ".join(range(1, n + 1).map(func(l: int) -> String: return "L%-3d" % l))])
 	for c: Dictionary in runs:
-		var on := range(1, Progress.level_count + 1).map(func(l: int) -> String:
-				return "%-4s" % (str(c.levels[l].cleared_on) if c.levels.has(l) and c.levels[l].cleared_on > 0 else "-"))
-		print("%-6d %s   %d, %d" % [c.base, " ".join(on), c.nodes_at_clear, c.spent_at_clear])
-	var out := {"skill": skill, "bases": bases, "levels": {}, "runs": runs}
-	print("\n%-5s %-10s %-6s %-7s %s" % ["level", "cleared", "mean", "median", "range (round first cleared on)"])
-	for level in range(1, Progress.level_count + 1):
-		var on := runs.map(func(c: Dictionary) -> int: return c.levels[level].cleared_on if c.levels.has(level) else -1) \
-				.filter(func(v: int) -> bool: return v > 0)
-		on.sort()
-		var s := {"cleared": on.size(), "mean": -1.0, "median": -1.0, "min": -1, "max": -1}
-		if on:
-			s.mean = on.reduce(func(sum: int, v: int) -> int: return sum + v, 0) / float(on.size())
-			s.median = (on[(on.size() - 1) / 2] + on[on.size() / 2]) / 2.0
-			s.min = on[0]
-			s.max = on[-1]
-		out.levels[level] = s
-		print("%-5d %-10s %-6.1f %-7.1f %d to %d" % [level, "%d of %d" % [on.size(), bases], s.mean, s.median, s.min, s.max])
-	var done := runs.filter(func(c: Dictionary) -> bool: return c.nodes_at_clear > 0)
-	out.nodes_at_clear = done.reduce(func(sum: float, c: Dictionary) -> float: return sum + c.nodes_at_clear, 0.0) / maxi(done.size(), 1)
-	out.spent_at_clear = done.reduce(func(sum: float, c: Dictionary) -> float: return sum + c.spent_at_clear, 0.0) / maxi(done.size(), 1)
-	print("Before the round that first cleared level %d: %.1f of %d nodes bought and %.0f coins spent on average." % [
-			Progress.level_count, out.nodes_at_clear, runs[0].nodes, out.spent_at_clear])
+		var on := range(1, n + 1).map(func(l: int) -> String:
+				return "%-4s" % (str(int(c.levels[l].cleared_on)) if c.levels.has(l) and c.levels[l].cleared_on > 0 else "-"))
+		print("%-6d %s" % [c.base, " ".join(on)])
+	var rows := []  # [label, level, 0 for a start or 1 for a clear, goal for the round, goal on the level]
+	var lo := 0
+	var hi := 0
+	for l in range(1, n + 1):
+		var g: Array = STAGE_GOALS.get(l, [0, 0])
+		if l > 1:
+			rows.append(["L%d start" % l, l, 0, [lo + 1, hi + 1], []])
+		rows.append(["L%d clear" % l, l, 1, [lo + g[0] + 1, hi + g[1]], [g[0] + 1, g[1]]])
+		lo += g[0] + 1
+		hi += g[1]
+	var keys := {"round": ["started_on", "cleared_on"], "on_level": ["", "rounds"],
+			"coins": ["earned_at_start", "earned_at_clear"], "nodes": ["nodes_at_start", "nodes_at_clear"]}
+	var titles := {"round": "the campaign's round", "on_level": "rounds played on the level, the clear included",
+			"coins": "coins earned since the fresh save", "nodes": "nodes owned, of %d" % runs[0].nodes}
+	var out := {"skill": skill, "bases": runs.size(), "table": {}, "runs": runs}
+	var num := func(v: float) -> String: return str(int(v)) if v == floorf(v) else "%.1f" % v
+	print("\n%-9s %-7s %-8s %-8s %-8s %-8s %-8s %-8s %s" % ["", "reached", "min", "p25", "median", "p75", "max", "mean", "goal"])
+	for metric: String in keys:
+		print(titles[metric])
+		out.table[metric] = {}
+		for row: Array in rows:
+			var key: String = keys[metric][row[2]]
+			if key == "":
+				continue
+			var got := runs.filter(func(c: Dictionary) -> bool:
+					return c.levels.has(row[1]) and (row[2] == 0 or c.levels[row[1]].cleared_on > 0)) \
+					.map(func(c: Dictionary) -> float: return c.levels[row[1]][key])
+			got.sort()
+			var s := _quartiles(got)
+			var goal: Array = {"round": row[3], "on_level": row[4]}.get(metric, [])
+			s.goal = goal
+			out.table[metric][row[0]] = s
+			if s.n == 0:
+				print("%-9s %-7s" % [row[0], "0/%d" % runs.size()])
+				continue
+			var cells := ["min", "p25", "median", "p75", "max", "mean"].map(func(k: String) -> String: return "%-8s" % num.call(s[k]))
+			var aim := "%d-%d%s" % [goal[0], goal[1], " !" if s.median < goal[0] or s.median > goal[1] else ""] if goal else ""
+			print("%-9s %-7s %s %s" % [row[0], "%d/%d" % [s.n, runs.size()], " ".join(cells), aim])
 	return out
+
+
+## Min, quartiles (linear between neighbours), max and mean of sorted numbers.
+func _quartiles(v: Array) -> Dictionary:
+	if v.is_empty():
+		return {"n": 0}
+	var q := func(p: float) -> float:
+		var at := p * (v.size() - 1)
+		return lerpf(v[floori(at)], v[ceili(at)], at - floori(at))
+	return {"n": v.size(), "min": v[0], "p25": q.call(0.25), "median": q.call(0.5), "p75": q.call(0.75), "max": v[-1],
+			"mean": v.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) / v.size()}
 
 
 ## What the campaign's buyer compares: the next copy's price, or -1 for the key node `key` names, so it comes first.

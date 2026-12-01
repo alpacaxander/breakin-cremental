@@ -23,7 +23,8 @@ tests/run.sh bot              # the balance bot's report: every level fresh and 
 tests/run.sh bot check        # the bot's own self-check, 2 seconds
 tests/run.sh bot batch level=1 ranks=fresh skill=all seeds=20 layout=empty   # one table; keys are in tests/balance.gd
 tests/run.sh bot campaign skill=average rounds=400
-tests/run.sh bot campaign skill=average bases=20   # 20 campaigns (base 0, 100 ...) in a row and the spread of their first clears (about an hour)
+tests/run.sh bot campaign skill=average bases=20   # 20 campaigns (base 0, 100 ...) in a row and the progression table: each level's start and clear, with rounds, coins and nodes (about an hour)
+tests/run.sh bot merge files=a.json,b.json         # one progression table from several such runs, each played in its own checkout with its own base
 nix develop -c godot          # open the editor
 ```
 
