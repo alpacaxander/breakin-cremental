@@ -352,7 +352,7 @@ func _levels(t: Node) -> void:
 		var level := Levels.read(n)
 		var fresh := Progress.snapshot()
 		# The lane is 58 screen pixels at every size, but the paddle and the ball keep their size in units, so a
-		# small level has no room for them: with the shipped numbers a level needs 14 rows.
+		# small level has no room for them: with the shipped numbers a level needs 12 rows.
 		t.check(level.board.lane() - fresh.paddle_inset - fresh.paddle_thickness >= fresh.ball_size, "level %d is big enough for a ball to pass between the paddle and the grid" % n)
 		var path := Round.launch_path(level.board, fresh)
 		for cell: Vector2i in level.board.bricks:

@@ -641,7 +641,7 @@ func _drops() -> void:
 
 func _specials() -> void:
 	var level := Levels.read(1)
-	t.check(level != null and level.board.bricks.size() == 28, "level 1 reads as 28 bricks")
+	t.check(level != null and level.board.bricks.size() == 36, "level 1 reads as 36 bricks")
 	if level == null:
 		return
 	var board := level.board

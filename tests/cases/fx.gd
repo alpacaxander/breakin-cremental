@@ -78,7 +78,7 @@ func _seam_and_clear() -> void:
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
 
 	_combo(round, 20)
-	round.blast(Vector2i(54, 5), 64.0)
+	round.blast(Vector2i(46, 4), 64.0)
 	round.add_time(2.0)
 	t.check(fx.frozen and fx._strength > 0.0 and fx.heat > 0.0, "a blast freezes and shakes, and the combo heats up")
 	for i in 3:
@@ -86,7 +86,7 @@ func _seam_and_clear() -> void:
 	await t.tree().process_frame
 	t.check(fx.squares() > 0 and not fx._shapes.is_empty() and not fx._pools.is_empty() and not fx._paths.is_empty(),
 			"a blast leaves squares, shockwaves and a light pool, and the ball has a trail")
-	t.check(fx._pops.size() == 1 and fx._pops[0].coins == 0 and fx._pops[0].text == "+2s",
+	t.check(fx._pops.all(func(p: Fx.Pop) -> bool: return p.coins == 0) and fx._pops.any(func(p: Fx.Pop) -> bool: return p.text == "+2s"),  # the blast may break an hourglass too
 			"in a combo the time pops up and the coins do not: they come in the HUD's cash-out (%d pop-ups)" % fx._pops.size())
 	t.check(main._bloom > 0.0, "and the bloom is up")
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.BLAST_OUTER) and fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.RING_BOOST),
@@ -110,7 +110,7 @@ func _seam_and_clear() -> void:
 	var lone := Round.new(Levels.read(1).board, null, Progress.snapshot(), 7)
 	var held: WeakRef = weakref(lone)
 	fx.watch(lone)
-	lone.blast(Vector2i(42, 3), 64.0)
+	lone.blast(Vector2i(38, 3), 64.0)
 	lone.step(1.0 / 120.0, 0.0)
 	fx._process(1.0 / 60.0)
 	lone = null
@@ -121,24 +121,24 @@ func _seam_and_clear() -> void:
 
 func _freeze() -> void:
 	await _play(1)
-	round.blast(Vector2i(42, 3), 64.0)
+	round.blast(Vector2i(38, 3), 64.0)
 	t.check(fx.frozen, "an explosion freezes the game")
 	var left := round.time_left
 	await t.tree().create_timer(0.3).timeout
 	t.check(not fx.frozen and round.time_left < left, "the freeze ends by itself, well inside the second the level case waits")
 
 	await _play(1)
-	round.blast(Vector2i(42, 3), 64.0)
+	round.blast(Vector2i(38, 3), 64.0)
 	fx._process(Fx.BLAST_FREEZE * 0.5)
 	t.check(fx.frozen, "a freeze lasts BLAST_FREEZE")
 	fx._process(Fx.BLAST_FREEZE)
 	t.check(not fx.frozen, "and no longer")
-	round.blast(Vector2i(42, 5), 64.0)
+	round.blast(Vector2i(38, 5), 64.0)
 	fx._process(Fx.FREEZE_GAP * 0.5)
-	round.blast(Vector2i(42, 1), 64.0)
+	round.blast(Vector2i(38, 1), 64.0)
 	t.check(not fx.frozen, "a second and a third big hit inside FREEZE_GAP do not freeze again")
 	fx._process(Fx.FREEZE_GAP)
-	round.blast(Vector2i(54, 6), 64.0)
+	round.blast(Vector2i(46, 5), 64.0)
 	t.check(fx.frozen, "after FREEZE_GAP the next one does")
 	fx.frozen = false
 	fx._hold = 0.0
@@ -288,7 +288,7 @@ func _combo_marks() -> void:
 ## Item C: the chain line joins the combo's ball hits in order, each link fades over CHAIN_TIME, it keeps
 ## CHAIN_POINTS at most, and it ends with the combo and with the round.
 func _chain() -> void:
-	await _play(2)
+	await _play(3)  # 82 plain bricks at least
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
 		if round.board.brick(cell).kind == &"":
@@ -421,11 +421,12 @@ func _milestones() -> void:
 func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
-	round.blast(Vector2i(54, 5), 64.0)
-	t.check(fx._pops.size() == 1 and fx._pops[0].coins == round.coins and fx._pops[0].text == "+%d" % round.coins,
-			"one pop-up carries everything a frame paid (%s for %d)" % [fx._pops[0].text if fx._pops else "none", round.coins])
+	round.blast(Vector2i(46, 4), 64.0)
+	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)  # an hourglass in the blast pops its time apart
+	t.check(coined.size() == 1 and coined[0].coins == round.coins and coined[0].text == "+%d" % round.coins,
+			"one pop-up carries everything a frame paid (%s for %d)" % [coined[0].text if coined else "none", round.coins])
 
-	await _play(2)
+	await _play(3)
 	round.stats.combo_rank = 0.0
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
@@ -466,7 +467,7 @@ func _calm() -> void:
 	await _play(1)
 	Settings.reduce_flashing = true
 	round.stats.combo_rank = 0.0  # so the coins pop up (G2)
-	round.blast(Vector2i(54, 5), 64.0)
+	round.blast(Vector2i(46, 4), 64.0)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pools.is_empty() and fx._kick == 0.0, "reduce flashing: no light pool and no flash")
 	var tagged := round.board.bricks.keys()[0] as Vector2i
@@ -485,7 +486,7 @@ func _calm() -> void:
 	shapes = fx._shapes.size()
 	round.ball_lost.emit(round.balls[0])
 	t.check(fx._shapes.size() == shapes + 2, "without it the bar is there")
-	round.blast(Vector2i(42, 5), 64.0)
+	round.blast(Vector2i(38, 5), 64.0)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pools.size() == 1 and fx._kick > 0.0, "and so are the pool and the flash, the moment the setting changes")
 	var wild := _widest_shake()
@@ -508,7 +509,8 @@ func _abilities() -> void:
 			right = maxi(right, c.x)
 	var before := fx._shapes.size()
 	round.zap(cell)
-	var bolt := fx._shapes[before] if fx._shapes.size() == before + 1 else null
+	var bolts := fx._shapes.slice(before).filter(func(s: Fx.Shape) -> bool: return s.from.y == Fx.BOLT)  # a gold brick in the row rings too
+	var bolt: Fx.Shape = bolts[0] if bolts.size() == 1 else null
 	var span := round.board.cell_rect(Vector2i(left, cell.y)).merge(round.board.cell_rect(Vector2i(right, cell.y)))
 	t.check(bolt != null and bolt.colour == Palette.ABILITY and bolt.from.y == Fx.BOLT and bolt.boost == Palette.LIT,
 			"a Zap leaves one lit orange bolt")

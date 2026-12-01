@@ -10,7 +10,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - set the highest level unlocked;
 - apply a preset: the nodes the bot's average player owns on reaching each level;
 - set how many copies of each upgrade are owned, with Max all and Clear all;
-- open the test level (level 0) and own every ability.
+- own every ability.
 
 Nothing in it acts on a round in progress.
 
@@ -32,8 +32,8 @@ Nothing in it acts on a round in progress.
 
 ## Cheats inside a round
 
-6. **Grant a charge or spawn a drop.** Test Zap and Blast on any level, without Power Bricks or the test level.
-7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 3.
+6. **Grant a charge or spawn a drop.** Test Zap and Blast on any level, without Power Bricks.
+7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 2.
 8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and trigger a clear to test the key payout.
 9. **Click a brick to set its HP, break it or bring it back.** For testing Growth, Overgrowth and Splitter Respawn.
 10. **Unlimited placeables in Setup.** Any kind in any number, including the Bumper and Refresh, which are in the code but not in the web.

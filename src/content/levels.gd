@@ -3,8 +3,7 @@ class_name Levels
 ## a level through read(); nothing else opens a level scene.
 ##
 ## A level is the scene levels/level_<n>.tscn, numbered from 1 with no gaps. Adding a level is adding the next
-## file. levels/level_0.tscn is the test level: count() leaves it out, so the hub never shows it and clearing it
-## unlocks nothing; the Admin panel opens it (src/debug/admin.gd). The balance bot's own `level=0` is another thing.
+## file. The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and
 ## `rows` (even; columns are always rows x 4). Its tile set is levels/bricks.tres, whose tiles are one brick cell

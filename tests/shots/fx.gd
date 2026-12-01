@@ -303,7 +303,7 @@ func _cleared(main: Main) -> void:
 
 
 ## A charged ball's Zap on brick row `row` of level 3, at the bought range and damage, with the row's bricks at `hp`
-## (Pairs has only 1 HP bricks, so the 2 HP row is set here). Column 48 holds a brick on rows 0, 4, 8 and 12.
+## (the level has only 1 HP bricks, so the 2 HP row is set here). Column 48 holds a brick on the even rows.
 func _zap(main: Main, row: int, hp: int) -> void:
 	var round := await _start(main, 3, 12)
 	for at: Vector2i in round.board.bricks:

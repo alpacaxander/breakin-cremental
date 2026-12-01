@@ -57,14 +57,14 @@ func _seam() -> void:
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
 	t.check(level.phase == SETUP and not round.over and round.time_left == round.stats.round_time, "a level opens in Setup, on a round that has not begun")
-	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 26.0), "Arena is at (154, 110), scaled by the level's zoom")
+	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 20.0), "Arena is at (154, 110), scaled by the level's zoom")
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		if child.name == &"Ghost":
 			t.check(child.z_index > (level.get_node("SetupUi") as Control).z_index, "the ghost draws over SetupUi, so a held item shows over the tray")
 		else:
 			t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 210, "210 bricks are drawn by one node, not by 210")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200, "200 bricks are drawn by one node, not by 200")
 	for part: String in ["Hud", "SetupUi", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	t.check(_specials(round).size() == 4, "Setup shows this attempt's special bricks (%d)" % _specials(round).size())
@@ -112,12 +112,12 @@ func _placing() -> void:
 	t.check(Progress.layout(1).count(&"booster") == 1 and _saved().layouts["1"].size() == 1, "placing saves the level's layout")
 	await t.tree().create_timer(0.15).timeout
 	t.check(heard.has(Sfx.PLACE_ITEM), "putting an item down plays PLACE_ITEM")
-	for spot: Vector2 in [Vector2(-30, 100), Vector2(870, 100), Vector2(30, 224), Vector2(300, 100)]:
+	for spot: Vector2 in [Vector2(-30, 100), Vector2(490, 100), Vector2(30, 200), Vector2(300, 100)]:
 		await _drag(_slot(BOOSTER), _screen(spot))
 		t.check(_items().size() == 1, "a booster at %s is refused: the lane, a brick, the launch path, another item" % spot)
 	await _drag(_screen(at), _screen(Vector2(400, 200)))
 	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "a placed item can be dragged somewhere else")
-	await _drag(_screen(Vector2(400, 200)), _screen(Vector2(870, 100)))
+	await _drag(_screen(Vector2(400, 200)), _screen(Vector2(490, 100)))
 	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "moved onto a brick, it goes back where it was")
 	await _drag(_screen(Vector2(400, 200)), Vector2(640, 50))
 	t.check(_items().is_empty() and Progress.layout(1).items.is_empty(), "dragged out of the arena, it is removed")
@@ -127,7 +127,7 @@ func _placing() -> void:
 	await _drag(_slot(BOOSTER), _screen(at))
 
 	# Rotation: the wheel while dragging, then Q and E over the placed item.
-	var wall := Vector2(400, 380)
+	var wall := Vector2(400, 300)
 	_mouse(_slot(WALL), MOUSE_BUTTON_LEFT, true)
 	_mouse(_screen(wall))
 	_mouse(_screen(wall), MOUSE_BUTTON_WHEEL_DOWN, true)
@@ -207,33 +207,33 @@ func _paddle() -> void:
 	await _steps(6)
 	t.check(round.paddle.y == y, "the paddle stops when the key is let go")
 
-	_mouse(_screen(Vector2(0, 350)))
+	_mouse(_screen(Vector2(0, 300)))
 	await _steps(6)
 	t.check(round.paddle.y - y > speed * 0.03 and round.paddle.y - y < speed * 0.06, "the paddle chases the mouse's height at paddle speed, from the first step")
 	await _steps(120)
-	t.check(is_equal_approx(round.paddle.y, 350.0), "it stops on the mouse's height, without overshooting")
+	t.check(is_equal_approx(round.paddle.y, 300.0), "it stops on the mouse's height, without overshooting")
 	await _steps(6)
-	t.check(is_equal_approx(round.paddle.y, 350.0), "and stays there")
+	t.check(is_equal_approx(round.paddle.y, 300.0), "and stays there")
 
 	Input.action_press(&"paddle_up")
 	await _steps(12)
 	Input.action_release(&"paddle_up")
 	y = round.paddle.y
-	t.check(y < 350.0 - speed * 0.08, "a key takes the paddle from the mouse at once")
-	_mouse(_screen(Vector2(0, 350)) + Vector2(0, 2))
+	t.check(y < 300.0 - speed * 0.08, "a key takes the paddle from the mouse at once")
+	_mouse(_screen(Vector2(0, 300)) + Vector2(0, 2))
 	await _steps(12)
 	t.check(round.paddle.y == y, "after a key, a mouse that only trembles does not pull the paddle back")
-	_mouse(_screen(Vector2(0, 300)))
+	_mouse(_screen(Vector2(0, 250)))
 	await _steps(4)
 	t.check(round.paddle.y != y, "a mouse that moves takes the paddle back")
 
 	# The pointer leaves the window low down: Main clears hover with a motion far outside the frame.
-	_mouse(_screen(Vector2(0, 430)))
+	_mouse(_screen(Vector2(0, 400)))
 	await _steps(240)
 	y = round.paddle.y
 	main._notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
 	await _steps(120)
-	t.check(y > 350.0 and round.paddle.y == y, "the pointer leaving the window leaves the paddle where it was (%.0f, then %.0f)" % [y, round.paddle.y])
+	t.check(y > 300.0 and round.paddle.y == y, "the pointer leaving the window leaves the paddle where it was (%.0f, then %.0f)" % [y, round.paddle.y])
 	# Only that motion is ignored. A real pointer outside the frame is in a wide screen's bars, or at the left
 	# edge, which the CRT's curve puts a few pixels outside: the paddle's own edge.
 	_mouse(Vector2(-40, _screen(Vector2(0, 200)).y))
@@ -416,9 +416,9 @@ func _ends() -> void:
 	var round: Round = level.round
 	var coins := Progress.coins
 	paid[0] = 0
-	for row in 7:  # column 54 is 1 HP; one that is still a standard brick
-		if round.board.brick(Vector2i(54, row)).kind == &"":
-			round.hit_brick(Vector2i(54, row), Round.Cause.BALL, Vector2.RIGHT)
+	for row in 6:  # column 46 is 1 HP; one that is still a standard brick
+		if round.board.brick(Vector2i(46, row)).kind == &"":
+			round.hit_brick(Vector2i(46, row), Round.Cause.BALL, Vector2.RIGHT)
 			break
 	# Only the first ball is left: Multiball's volley ball and the charge _abilities fired go, unannounced, and
 	# nothing is held or falling that would keep the round alive.
@@ -426,7 +426,7 @@ func _ends() -> void:
 	round.waiting = null
 	round.charges = 0
 	round.drops.clear()
-	round.balls[0].put(Vector2(-20.0, 20.0 if round.paddle.y > 224.0 else 428.0), Vector2.LEFT)
+	round.balls[0].put(Vector2(-20.0, 20.0 if round.paddle.y > 192.0 else 364.0), Vector2.LEFT)
 	await _until_summary()
 	t.check(level.phase == SUMMARY and round.reason == Round.End.BALL_LOST, "losing the last ball ends the round in the Summary")
 	await _steps(12)
@@ -712,7 +712,7 @@ func _open(number: int) -> void:
 func _steps(n: int) -> void:
 	for i in n:
 		if level.phase == PLAY and not level.round.balls.is_empty():
-			level.round.balls[0].put(Vector2(500, 30), Vector2.RIGHT)
+			level.round.balls[0].put(Vector2(300, 30), Vector2.RIGHT)
 		await t.tree().physics_frame
 
 
