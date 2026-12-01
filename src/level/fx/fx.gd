@@ -51,6 +51,9 @@ extends Node2D
 ## FADES. A lit colour is its palette colour times a strength (see _lit), and a fade lowers the strength, not
 ## the alpha: the picture shows every over-bright colour at its full hue, so a lit colour at half alpha looks
 ## the same as at full. Above a strength of 1 a thing glows less and less; under 1 it turns see-through.
+## A strength under 1 is not what shows: 2D is blended in linear light (HDR), so over the dark backdrop an alpha a
+## shows about √a of the way to its colour (0.15 shows 0.4). The stamp, the chain and the HUD's faint combo, which
+## are meant to show a given share, are drawn at that share to the power SCREEN_GAMMA.
 ## `heat` is how far the combo is up its curve, 0 to 1 (heat_of). Squares, shockwaves, the shake (but a break's)
 ## and the bloom all grow with it, and a ball's hit in a combo gets the combo's mark (_mark), a ring and squares in
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
@@ -74,6 +77,9 @@ const HEAT_BLOOM := 0.7
 const BLOOM_RISE := 6.0  ## How fast the bloom follows the heat up, in set_bloom's 0..1 a second
 const BLOOM_FALL := 2.0  ## and back down when the combo ends: half a second from the top
 const FADE := 2.0  ## A fading thing's strength falls as (what is left of its life) to this power
+## To show a share s of the way to its colour on screen, draw at alpha s to this power. Not sRGB's 2.2: the
+## backdrop's own light adds to the blend, and 2 matches the red of the fire over it from 0.1 to 1 within 0.03.
+const SCREEN_GAMMA := 2.0
 const KICK_FALL := 3.0  ## How fast a flash (a kick on top of the bloom) dies away, a second
 const MORE_SPARKS := 1.0  ## At full heat a burst has (1 + this) times the squares
 const MORE_SIZE := 0.3  ## and a shockwave is (1 + this) times as big, and squares fly that much further
@@ -117,9 +123,8 @@ const FLARE_WIDTH := Vector2(6, 2)
 const FLARE_CORE := 24.0  ## A square at the centre, shrinking to nothing
 const FLARE_TIME := 0.35
 # The chain line: the combo's fire through its ball hits in order, over the bricks, gone when the combo ends.
-const CHAIN_TIME := 1.2  ## A link fades out over this, from the hit at its newer end
+const CHAIN_TIME := 1.2  ## A link fades out over this, from the hit at its newer end: on screen, a straight line
 const CHAIN_WIDTH := Vector2(2, 6)  ## The line, as the combo starts and at COMBO_TOP, in units
-const CHAIN_ALPHA := 0.85  ## A new link's strength (see _lit): unlit, a little see-through
 const CHAIN_JOINT := 8.0  ## A square on each joint, wider than the line: it makes the square caps and joins
 const CHAIN_POINTS := 64  ## The most points kept; the oldest go first
 # The milestone stamp: at a combo of MILESTONES, then every MILESTONE_EVERY after the last, the arena marks it.
@@ -133,7 +138,9 @@ const STAMP_LABEL := 32  ## "COMBO" over it, Silkscreen, in screen px
 const STAMP_SPACING := 8  ## between its letters, in screen px
 const STAMP_DIGITS := 140.0  ## The digits' baseline under the arena's middle, in screen px: the pair sits centred
 const STAMP_ABOVE := 116.0  ## and "COMBO"'s baseline over it
-const STAMP_ALPHA := 0.3  ## In the text colour of fire, a strength (see _lit), fading out over
+## In the text colour of fire, unlit: full on screen through the freeze, then √(1 - u) / (1 + STAMP_EASE × u) of
+## the way to it, u the share of the rest of STAMP_TIME gone: it falls fast as it lands, then recedes slowly.
+const STAMP_EASE := 2.25
 const STAMP_TIME := 1.0
 const STAMP_FROM := 1.5  ## It shrinks from this times its size to its size
 const STAMP_LAND := 0.12  ## over this many seconds
@@ -363,6 +370,18 @@ func clear() -> void:
 ## How far up the curve a combo of `count` is, 0 to 1.
 static func heat_of(count: int) -> float:
 	return pow(clampf((count - 1.0) / (COMBO_TOP - 1.0), 0.0, 1.0), COMBO_CURVE)
+
+
+## The alpha a chain link is drawn at, `age` seconds after the hit at its newer end: on screen it falls in a
+## straight line from its full unlit colour to nothing at CHAIN_TIME.
+static func chain_alpha(age: float) -> float:
+	return pow(maxf(1.0 - age / CHAIN_TIME, 0.0), SCREEN_GAMMA)
+
+
+## The alpha the milestone stamp is drawn at, `age` seconds after the milestone (see STAMP_EASE).
+static func stamp_alpha(age: float) -> float:
+	var u := clampf((age - MILESTONE_FREEZE) / (STAMP_TIME - MILESTONE_FREEZE), 0.0, 1.0)
+	return pow(sqrt(1.0 - u) / (1.0 + STAMP_EASE * u), SCREEN_GAMMA)
 
 
 ## Whether the arena marks a combo reaching `count`: MILESTONES, then every MILESTONE_EVERY after the last.
@@ -876,9 +895,8 @@ func _redraw() -> void:
 
 func _draw_pools() -> void:
 	if _stamp:  # at the back, under the bricks and every other thing here, in screen px about the arena's middle
-		var t := _stamp.age / STAMP_TIME
 		var land := STAMP_FROM + (1.0 - STAMP_FROM) * minf(_stamp.age / STAMP_LAND, 1.0)
-		var colour := _lit(_stamp.colour, STAMP_ALPHA * (1.0 - t))
+		var colour := _lit(_stamp.colour, stamp_alpha(_stamp.age))
 		var font := UiTheme.numbers()
 		var size := UiTheme.number_size(STAMP_SIZE)
 		if _label_font == null:
@@ -913,7 +931,7 @@ func _draw_chain() -> void:
 	var fire := Palette.fire(heat)
 	var joint := Vector2.ONE * CHAIN_JOINT
 	for i in range(1, _chain.size()):
-		var colour := _lit(fire, CHAIN_ALPHA * (1.0 - _chain_age[i] / CHAIN_TIME))
+		var colour := _lit(fire, chain_alpha(_chain_age[i]))
 		_links.draw_line(_chain[i - 1], _chain[i], colour, width)
 		_links.draw_rect(Rect2(_chain[i] - joint * 0.5, joint), colour)
 

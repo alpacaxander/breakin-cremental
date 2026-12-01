@@ -58,7 +58,7 @@ const NUMBER_REST := 1.5  ## and settles to this
 const NUMBER_TREMBLE := 6.0  ## px as it is slammed in, steadying
 const FLY_ARC := 36.0  ## px: how far its flight dips, down toward the arena (arced up, its top leaves the frame); it shrinks to 1 and cools to gold on the way
 const LAND_SQUARES := 14  ## Gold, where it lands
-const FAINT := 0.12  ## A combo that starts during a cash-out is drawn at this alpha until the number flies
+const FAINT := 0.21  ## A combo that starts during a cash-out shows this share of its unlit colour until the number flies
 ## The HUD's squares: side, speed and life, least and most, and how fast they slow, a second. The smash's are
 ## thrown SMASH_THROW times as fast, the landing's LAND_THROW.
 const SQUARE_SIDE := Vector2(3, 5)
@@ -347,12 +347,12 @@ func _process(delta: float) -> void:
 				_times.get_theme_font_size(&"font_size")).x * _times.scale.x
 		var shake := tremble(heat)
 		_count.position = Vector2(CENTRE + width * 0.5 + COUNT_GAP + randf_range(-shake, shake), 36.0 + randf_range(-shake, shake))
-		# A combo that starts while one cashes out is faint until that one's number flies to the coins: at FAINT
-		# alpha, and brought down to its unlit colour, so it does not glow through the number.
+		# A combo that starts while one cashes out is faint until that one's number flies to the coins: showing FAINT
+		# of the way to its unlit colour (an alpha of FAINT to Fx.SCREEN_GAMMA), so it does not glow through the number.
 		var back := _ease(clampf((_cash_age - CASH_FLY) / (CASH_LAND - CASH_FLY), 0.0, 1.0)) if _cash else 1.0
 		var dim := lerpf(1.0 / Palette.LIT, 1.0, back)  # linear, as Palette.lit scales it
 		var faint := Color(dim, dim, dim).linear_to_srgb()
-		faint.a = lerpf(FAINT, 1.0, back)
+		faint.a = pow(lerpf(FAINT, 1.0, back), Fx.SCREEN_GAMMA)
 		for c: Control in [_times, _count, _combo_bar]:
 			c.modulate = faint
 	_show_cash()

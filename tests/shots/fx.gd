@@ -44,8 +44,11 @@ func shots() -> Array[Dictionary]:
 		# the first doubling.
 		{"name": "chain_x6", "save": "maxed", "crt": false, "setup": _chain.bind(1, 6)},
 		{"name": "l3_chain_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
-		# The milestone stamp (item F), from the hit that reached it: low on level 1, high on level 3, and calm.
-		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 0, "frames": 8, "every": 6},
+		# One link of it, every 0.2 s from 0.07 s after its newer hit: its fade on screen (tests/cases/fx.gd, _chain).
+		{"name": "chain_link_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12, 2), "settle": 0, "frames": 6, "every": 12},
+		# The milestone stamp (item F), from the hit that reached it: low on level 1, high on level 3, and calm. The
+		# first strip's frames are 0.02, 0.12 ... 1.02 s after the hit, the times of the mockup's table in _milestones.
+		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 1, "frames": 11, "every": 6},
 		{"name": "l3_milestone_x250_crt", "save": "maxed", "setup": _milestone.bind(3, 250), "settle": 0, "frames": 8, "every": 6},
 		{"name": "milestone_x150_calm", "save": "maxed", "crt": false, "calm": true, "setup": _milestone.bind(1, 150), "settle": 0, "frames": 4, "every": 6},
 		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
@@ -237,13 +240,13 @@ func _step(main: Main, step: int) -> void:
 	_combo(round, round.combo.count)
 
 
-## Eight ball hits on bricks across the board, 4 frames apart, at a combo of `combo` and up: the chain line from
+## `hits` ball hits on bricks across the board, 4 frames apart, at a combo of `combo` and up: the chain line from
 ## its oldest, fading link to its newest. The bricks hold, so the path runs over standing bricks as in play.
-func _chain(main: Main, number: int, combo: int) -> void:
+func _chain(main: Main, number: int, combo: int, hits := 8) -> void:
 	var round := await _start(main, number, combo)
 	round.launch()
 	var soft := _plain(round, 1)
-	for i in 8:
+	for i in hits:
 		@warning_ignore("integer_division")
 		var cell := soft[(i * 5 + (0 if i % 2 == 0 else soft.size() / 2)) % soft.size()]
 		round.board.brick(cell).hp = 3

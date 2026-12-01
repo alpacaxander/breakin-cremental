@@ -284,6 +284,14 @@ func _combo_marks() -> void:
 	t.check(fx._strength > Fx.BREAK_SHAKE_TOP + Fx.BLAST_SHAKE, "a blast still shakes past it, heat and all (%.2f)" % fx._strength)
 
 
+## How far toward `colour` (unlit) a thing drawn at `alpha` over the backdrop shows on screen, on the red channel:
+## 2D blends in linear light, so this is not `alpha` (see Fx's FADES).
+static func shows(colour: Color, alpha: float) -> float:
+	var back := Palette.BASE.srgb_to_linear()
+	var seen := back.lerp(colour.srgb_to_linear(), alpha).linear_to_srgb()
+	return (seen.r - Palette.BASE.r) / (colour.r - Palette.BASE.r)
+
+
 ## Item C: the chain line joins the combo's ball hits in order, each link fades over CHAIN_TIME, it keeps
 ## CHAIN_POINTS at most, and it ends with the combo and with the round.
 func _chain() -> void:
@@ -306,7 +314,16 @@ func _chain() -> void:
 	round.hit_brick(plain[4], Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(Fx.CHAIN_TIME * 0.6)
 	t.check(fx._chain.size() == 1 and fx._chain[0] == centre.call(4), "a link fades out over %.1f s after its hit" % Fx.CHAIN_TIME)
-	t.check(Fx._lit(Palette.fire(fx.heat), Fx.CHAIN_ALPHA * 0.4).a < Fx.CHAIN_ALPHA, "and fades as it goes: unlit and see-through")
+	# As the mockup's link: a straight line on screen from its unlit colour (1.0) to nothing at CHAIN_TIME.
+	var fire := Palette.fire(fx.heat)
+	var line: Array[String] = []
+	var straight := true
+	for i in 6:
+		var age := 0.2 * i
+		var seen := shows(fire, Fx.chain_alpha(age))
+		line.append("%.2f" % seen)
+		straight = straight and absf(seen - (1.0 - age / Fx.CHAIN_TIME)) < 0.04
+	t.check(straight, "a link fades on screen in a straight line from 1 to 0 at %.1f s: %s every 0.2 s" % [Fx.CHAIN_TIME, ", ".join(line)])
 	for i in range(5, 5 + Fx.CHAIN_POINTS + 10):
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx._chain.size() == Fx.CHAIN_POINTS and fx._chain[-1] == centre.call(4 + Fx.CHAIN_POINTS + 10),
@@ -353,6 +370,16 @@ func _milestones() -> void:
 			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1 + 3, "calm: no bloom kick and no flash, the shockwave stays (beside the three shapes of the step to x3 a milestone also is)")
 		else:
 			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2 + 3, "wild: the bloom kicked to the top, the arena flashed and a shockwave (beside the step's three shapes)")
+		if not calm:
+			# The mockup's stamp on screen, every 0.1 s from 0.02 s after the hit: it lands full and recedes.
+			var mock := [1.0, 0.96, 0.68, 0.50, 0.39, 0.32, 0.27, 0.21, 0.15, 0.10, 0.03]
+			var seen: Array[String] = []
+			var near := true
+			for i in mock.size():
+				var share := shows(fx._stamp.colour, Fx.stamp_alpha(0.02 + 0.1 * i))
+				seen.append("%.2f" % share)
+				near = near and absf(share - mock[i]) <= 0.065
+			t.check(near, "the stamp shows within 0.065 of the mockup's strength from 0.02 to 1.02 s after the hit: %s" % ", ".join(seen))
 		fx._process(Fx.STAMP_TIME)
 		t.check(fx._stamp == null and not fx.frozen, "%s: the stamp is gone after %.0f s" % ["calm" if calm else "wild", Fx.STAMP_TIME])
 	Settings.reduce_flashing = false
