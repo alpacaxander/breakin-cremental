@@ -5,45 +5,36 @@ extends RefCounted
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
 const LEVELS := {
-	1: {"title": "Two Columns", "rows": 14, "bricks": 28, "top": 1, "at_top": 28, "hits": 28},
-	2: {"title": "Checkerboard", "rows": 16, "bricks": 128, "top": 1, "at_top": 128, "hits": 128},
-	3: {"title": "Pairs", "rows": 26, "bricks": 210, "top": 1, "at_top": 210, "hits": 210},
+	1: {"title": "Three Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36},
+	2: {"title": "Pairs", "rows": 16, "bricks": 64, "top": 1, "at_top": 64, "hits": 64},
+	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges.
 const CELLS := {
 	1: {
-		Vector2i(0, 0): 0, Vector2i(55, 0): 1, Vector2i(0, 6): 0, Vector2i(55, 6): 1,
-		Vector2i(27, 3): 0, Vector2i(28, 1): 0, Vector2i(29, 6): 0,
-		Vector2i(40, 1): 0, Vector2i(41, 4): 0, Vector2i(42, 0): 1, Vector2i(42, 1): 1, Vector2i(43, 5): 1, Vector2i(43, 6): 1, Vector2i(44, 5): 0,
-		Vector2i(52, 4): 0, Vector2i(53, 0): 0, Vector2i(54, 0): 1, Vector2i(54, 6): 1, Vector2i(55, 3): 1,
+		Vector2i(0, 0): 0, Vector2i(47, 0): 1, Vector2i(0, 5): 0, Vector2i(47, 5): 1,
+		Vector2i(29, 3): 0, Vector2i(30, 0): 1, Vector2i(31, 5): 1, Vector2i(32, 2): 0,
+		Vector2i(37, 1): 0, Vector2i(38, 0): 1, Vector2i(39, 5): 1, Vector2i(40, 4): 0,
+		Vector2i(45, 0): 0, Vector2i(46, 0): 1, Vector2i(46, 5): 1,
 	},
 	2: {
-		Vector2i(0, 0): 0, Vector2i(63, 0): 0, Vector2i(0, 7): 0, Vector2i(63, 7): 0, Vector2i(23, 0): 0, Vector2i(56, 7): 0,
-		Vector2i(24, 0): 1, Vector2i(31, 0): 1, Vector2i(32, 0): 0, Vector2i(24, 1): 1, Vector2i(24, 2): 0, Vector2i(32, 2): 1, Vector2i(39, 3): 1,
-		Vector2i(40, 0): 1, Vector2i(47, 1): 1, Vector2i(48, 0): 0, Vector2i(55, 0): 0, Vector2i(55, 2): 1,
-		Vector2i(24, 7): 0, Vector2i(32, 7): 1, Vector2i(48, 7): 1, Vector2i(55, 7): 1,
+		Vector2i(0, 0): 0, Vector2i(63, 0): 0, Vector2i(0, 7): 0, Vector2i(63, 7): 0, Vector2i(23, 0): 0, Vector2i(56, 2): 0,
+		Vector2i(24, 0): 1, Vector2i(25, 0): 1, Vector2i(26, 0): 0, Vector2i(52, 0): 1, Vector2i(53, 0): 1, Vector2i(54, 0): 0,
+		Vector2i(24, 1): 0, Vector2i(24, 2): 0, Vector2i(26, 2): 1, Vector2i(27, 2): 1, Vector2i(55, 2): 1,
+		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(55, 6): 1, Vector2i(26, 7): 0,
 	},
 	3: {
-		Vector2i(0, 0): 0, Vector2i(103, 0): 0, Vector2i(0, 12): 0, Vector2i(103, 12): 0, Vector2i(35, 0): 0, Vector2i(94, 12): 0,
-		Vector2i(36, 0): 1, Vector2i(37, 0): 1, Vector2i(38, 0): 0, Vector2i(93, 0): 1, Vector2i(36, 12): 1, Vector2i(93, 12): 1,
-		Vector2i(36, 1): 0, Vector2i(38, 2): 1, Vector2i(39, 2): 1, Vector2i(40, 2): 0, Vector2i(95, 2): 1, Vector2i(95, 10): 1,
-		Vector2i(36, 2): 0, Vector2i(36, 4): 1, Vector2i(40, 4): 1,
+		Vector2i(0, 0): 0, Vector2i(79, 0): 0, Vector2i(0, 9): 0, Vector2i(79, 9): 0, Vector2i(29, 0): 0, Vector2i(70, 9): 0,
+		Vector2i(30, 0): 1, Vector2i(33, 0): 1, Vector2i(34, 0): 0, Vector2i(37, 0): 0, Vector2i(38, 0): 1,
+		Vector2i(30, 1): 0, Vector2i(34, 1): 1, Vector2i(66, 0): 0, Vector2i(66, 1): 1, Vector2i(69, 1): 1,
+		Vector2i(30, 9): 0, Vector2i(34, 9): 1, Vector2i(69, 9): 1,
 	},
 }
 
 
 func run(t: Node) -> void:
 	t.check(Levels.count() == 3, "there are 3 levels")
-	t.check(Levels.read(-1) == null and Levels.read(4) == null, "read() of a level that does not exist is null")
-	# The test level: not counted, and its painted Power Bricks drop at rank 0.
-	var test := Levels.read(0)
-	var power := test.board.bricks.keys().filter(func(c: Vector2i) -> bool: return test.board.brick(c).kind == &"power")
-	t.check(power.size() == 12 and Vector2i(30, 0) in power, "level 0 has 12 painted Power Bricks, a column of them in front: %d" % power.size())
-	var stats: Balance = load("res://data/balance.tres").duplicate()
-	var round := Round.new(test.board, null, stats, 1)
-	t.check(stats.count(&"power") == 0 and round.board.brick(Vector2i(30, 0)).kind == &"power", "a round on it keeps them with no rank of Power Brick")
-	round.hit_brick(Vector2i(30, 0), Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.drops.size() == 1, "and one that breaks makes a drop: %d" % round.drops.size())
+	t.check(Levels.read(-1) == null and Levels.read(0) == null and Levels.read(4) == null, "read() of a level that does not exist is null")
 	t.check(Levels.read(1).board != Levels.read(1).board, "each read() returns a new board")
 	# The tile set every level is painted with: tile n is an n + 1 HP brick. No level uses the 3 and 4 HP tiles now.
 	var tile_set: TileSet = load("res://levels/bricks.tres")  # kept in a variable: a tile reads its data through its set
@@ -51,6 +42,7 @@ func run(t: Node) -> void:
 	for hp in range(1, 5):
 		t.check(tiles.get_tile_data(Vector2i(hp - 1, 0), 0).get_custom_data(&"hp") == hp, "tile %d of bricks.tres is a %d HP brick" % [hp - 1, hp])
 	t.check(tiles.get_tile_data(Vector2i(4, 0), 0).get_custom_data(&"hp") == 0, "tile 4 of bricks.tres is the bot's aim mark, hp 0")
+	t.check(tiles.get_tile_data(Vector2i(0, 0), 1).get_custom_data(&"kind") == "power", "the 1 HP tile's alternative 1 paints a Power Brick")  # no level paints one now
 	for n: int in LEVELS:
 		var want: Dictionary = LEVELS[n]
 		var level := Levels.read(n)

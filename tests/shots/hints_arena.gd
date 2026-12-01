@@ -1,6 +1,6 @@
 extends RefCounted
 ## The arena's hints (Fx.hint) on a fresh save with Zap owned: O6's "CATCH IT" riding over the first drop, O7's
-## "CLICK TO FIRE ZAP" by the first charge held, both again on level 3's 62% zoom (the label keeps its pixel size),
+## "CLICK TO FIRE ZAP" by the first charge held, both again on level 3's 80% zoom (the label keeps its pixel size),
 ## the drop's label under it by the top wall, and O11, the pause panel's line under its buttons (with O7 still up).
 ## The checks are in tests/cases/hints_arena.gd.
 

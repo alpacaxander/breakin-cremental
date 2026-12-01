@@ -10,7 +10,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
 
 - Neither screen has a back button. Every screen with a way back gets one, in the same place: the top bar's, which the level screen copies in Setup and the Summary (see [UI pieces](#ui-pieces)).
 - The ball in Setup rests against the paddle. It should sit 8 bricks (128 px on level 1) to the right of it.
-- Level 3 is drawn at 64 × 16 as the old tunnel level. It is now Pairs, 104 × 26, zoomed to fit (see [levels.md](design/levels.md#level-3-pairs)).
+- The levels are drawn as old layouts. They are now Three Columns (48 × 12), Pairs (64 × 16) and Checkerboard (80 × 20), each zoomed to fit (see [levels.md](design/levels.md#arena-size)).
 - The bumper ghost snaps to a grid cell. The bumper is free-form and doesn't snap.
 - Special bricks are a share of the level's bricks, and the mockups' web has "Explosive Chance" and "Bumper Count" nodes, which the game does not have. Counts now come from the copies of the unlock upgrade owned (see [upgrades.md](design/upgrades.md#counts-come-from-ranks)).
 - The web is grouped by category, with a label over each group and a junction square under the seed. The demo's web mixes the categories, one node per copy of an upgrade, with the seed in the middle of the view (see [upgrades.md](design/upgrades.md#the-demos-web)).
@@ -49,7 +49,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
 | Grid | 1024 × 512, starting 58 px in from the arena's left edge | Cell 16 × 32 on a 16-row level. The 58 px in front of it is the paddle lane |
 | Backdrop grid | The whole grid | Play: 2 px lines every 64 px (one square) in `1a1932`. Setup: those lines turn `2a2f4e`, with 1 px `1a1932` lines on every cell |
 | Brick | A 16 × 64 cell, drawn at 14 × 62 | 1 px gap on every side, so 2 px between bricks. The colour comes from HP or kind |
-| Paddle | 12 × 96, 24 px in from the arena's left edge | Body `657392`, with a 4 px cyan stripe on the side facing the board |
+| Paddle | 12 × 96, 18 units in from the arena's left edge | Body `657392`, with a 4 px cyan stripe on the side facing the board |
 | Ball | 12 × 12 | White. In Setup it sits 8 bricks to the right of the paddle's stripe (128 units, so 128 px on level 1 and less on the zoomed levels), at the arena's vertical centre |
 | Bumper | 30 × 30, turned 45° | Blue. Free-form |
 | Booster | A gate 16 × 96: a 6 px lit cap across each end, the span between in dim blue (`00396d`, unlit), and down its middle a 2 px lit line in 8 px dashes that stops 4 px short of each cap, the line the ball crosses | Blue. Free-form, and it can be rotated. Dashed and dim because the ball goes through it, so it never reads as a Wall Segment. Its tray icon is the same gate at 6 × 24 |

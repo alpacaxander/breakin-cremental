@@ -111,7 +111,7 @@ extends RefCounted
 ## A bounce never changes the speed.
 ## One exception to the angles: a ball wedged where two surfaces close to a gap narrower than itself (WEDGED
 ## contacts in a row without moving) leaves along the line between them. If no legal angle fits in that gap it
-## keeps the line's angle until its next bounce. The one way found to get there is a board under 14 rows: on
+## keeps the line's angle until its next bounce. The one way found to get there is a board under 12 rows: on
 ## those the paddle's face is less than a ball away from the grid, and the paddle, which does not mirror, can
 ## send a ball back into the gap between itself and an item every time.
 ##

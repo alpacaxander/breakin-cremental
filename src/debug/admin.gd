@@ -117,15 +117,8 @@ func _build() -> void:
 	for preset_name: String in PRESETS:
 		presets.add_child(_button(preset_name, func() -> void: _apply(PRESETS[preset_name])))
 
-	# The test level (levels/level_0.tscn): painted Power Bricks, so drops come at any rank
-	if Levels.read(0):
-		var test := HBoxContainer.new()
-		box.add_child(test)
-		test.add_child(_button("Play the test level", func() -> void:
-			_win.hide()
-			Main.show_level(0)))
-		test.add_child(_button("Max abilities", func() -> void:
-			_own(Progress.owned + _names(func(n: HubNode) -> bool: return n.upgrade.category == Upgrade.Category.ABILITIES))))
+	presets.add_child(_button("Max abilities", func() -> void:
+		_own(Progress.owned + _names(func(n: HubNode) -> bool: return n.upgrade.category == Upgrade.Category.ABILITIES))))
 
 	# Upgrades
 	box.add_child(HSeparator.new())

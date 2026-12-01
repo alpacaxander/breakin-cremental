@@ -5,7 +5,7 @@ extends RefCounted
 
 ## 1 for the first level.
 var number: int
-## "Two Columns"
+## "Three Columns"
 var title: String
 ## The score a round needs to clear it (Round.target).
 var target: int

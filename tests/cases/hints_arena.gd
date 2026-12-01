@@ -102,7 +102,7 @@ func _no_ability() -> void:
 	t.check(fx.hint() and fx.hint()[0] == "CLICK TO FIRE IT", "with no ability the label says IT (%s)" % [fx.hint()])
 
 
-## Level 3 at 62%: the label keeps its pixel size and stays inside the walls, by the back wall and over the paddle
+## Level 3 at 80%: the label keeps its pixel size and stays inside the walls, by the back wall and over the paddle
 ## at the top.
 func _zoomed() -> void:
 	Progress.reset()
