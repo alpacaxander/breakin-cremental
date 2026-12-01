@@ -1,0 +1,89 @@
+# Combo effects
+
+What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Nothing here is built yet. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
+
+Every number is a first value taken from the mockup, which has only been seen as still frames and short loops. None has been felt in play. The mockup draws at half scale; the values here are doubled to the game's 1280 × 720. Sizes inside the arena are in units on a 16-row level and zoom with the level, as every effect does ([art.md](art.md#effects)); HUD sizes are screen pixels. Every timing and size becomes a named constant at the top of `src/level/fx/fx.gd` or `src/level/hud.gd`, as the effects' numbers are now.
+
+`heat` is the existing one: ((count − 1) ÷ 159)^0.5, 0 at a combo of 1, 0.26 at 12, 0.41 at 28, 0.75 at 90 and 1 from 160 (`COMBO_TOP`). "×N" is the multiplier, 1 + ⌊count ÷ 5⌋. "Fire" is the colour every combo effect takes: gold `ffc825` today, the heat ramp of item I once that is built.
+
+## What exists today
+
+- A ball's break in a combo (count 2 and up) rings and throws gold squares: a ring of 40 to 120 with a line of 2 to 5 (`HOT_RING`, `HOT_WIDTH`), up to 10 squares (`HOT_SPARKS`) thrown 1.6 times as far (`HOT_THROW`). A hit the brick survives has none of it (`_on_brick_hit`, fx.gd:384).
+- A multiplier step draws the 72 px special ring at the brick (`SPECIAL_RING`, fx.gd:341), the ring a gold or hourglass brick, a new ball, a lost ball and time running out also draw, and a small flash (`STEP_FLASH`).
+- Every break adds `BREAK_SHAKE` (0.07) to the shake, and `_shake` multiplies everything by 1 + `MORE_SHAKE` × heat, so at full heat a stream of breaks shakes twice as hard and soon pins the shake at its top.
+- The HUD's big number is the count (84 px, 93 rendered); the "×3" is 36 px to its right, shown above ×1 and pulsing by `STEP_PULSE` (1.5) on a step. At no combo the count is a dim 0. The window bar under it is 160 × 6 px, gold over `8a4836`.
+- Coins are paid as the hits come: `Round.coins` already includes the running combo's bonus (`Coins.bonus`: its points × (multiplier − 1)), and `coins_per_brick` is 1.0, so the round's score and coins are the same number.
+
+## A+: fixes to today's effects
+
+- [ ] **Fix 1. Gold on hits that hold.** The combo's mark (ring and gold squares) also shows when a ball hits a brick that survives, at 0.6 times the size, line and squares of a break's. With it a combo on tough bricks or Growth-fed HP looks like a combo, not a run of grey chips. In `_on_brick_hit`, for `Cause.BALL` with heat above 0; the squares fly off the face that was hit, as the chips do. The mark lasts 0.35 s (it uses `SPECIAL_TIME`, 0.3, today).
+- [ ] **Fix 2. Doublings.** From a combo of 40, every mark draws one extra ring per doubling: 1 at 40, 2 at 80, 3 at 160, 4 at 320, 5 at 640 (⌊log₂(count ÷ 40)⌋ + 1). Ring i sits 24 out from the mark's ring, has a 2 line and lasts 0.35 + 0.06 × i s. This keeps the combo growing visibly past `COMBO_TOP`, where heat stops, and level 3's best rounds pass 300. The rings share the 48 shapes of `SHAPES`; a level 3 burst at ×640 asks for six a hit, so the list fills, and the oldest marks must be the ones dropped.
+- [ ] **Fix 3. Step flare.** A multiplier step no longer draws the special ring. It draws a plus sign of fire from the brick: arms from 16 to 300 long (the vertical arm 0.6 of that), the line from 6 thinning to 2, and a square at the centre from 24 down to nothing, over 0.35 s. The special ring then means only special things. It replaces the `_ring` at fx.gd:341; the flash stays.
+- [ ] **Fix 5. Calm shake.** A break's shake no longer grows with heat, and breaks alone can't push the shake past 0.3: a break adds `BREAK_SHAKE` only while the strength is under 0.3, and no more than up to 0.3. Blasts, Zaps, a lost ball and the milestone (F) still add as now, heat included. In code, `_on_brick_broken` stops going through `_shake` and adds to `_strength` itself, with a new `BREAK_SHAKE_TOP := 0.3`. art.md's "the shake is twice as strong" becomes "a blast's or a Zap's shake".
+- [ ] **Big ×N.** The HUD swaps its two numbers: the multiplier is the big number (84 px) and the count the small one (36 px) to its right. ×N is what the player is chasing, and it changes every fifth hit, so it reads where the count was a blur. At no combo the big number is a dim "×1" and the count is hidden. art.md's Combo line and its HUD sizes change with it.
+
+## B: counter punch
+
+- [ ] The HUD's numbers react to every hit, and the label names how hot it is. HUD only.
+  - **Kick.** On every hit the count swells to 1 + 0.25 × (0.6 + heat) of its size and settles at 7 a second. With Big ×N the small count kicks only to 1.3 and the big ×N takes the step's slam.
+  - **Tremble.** Above heat 0.45 the count shakes by up to (heat − 0.45) × 8 px, 4.4 at full heat.
+  - **Slam.** A multiplier step swells the ×N to 2.3 times its size (1.7 for the big ×N), settling at 4 a second. It replaces `STEP_PULSE`'s 1.5.
+  - **Tier.** The label reads "COMBO · HOT", the tier word lit in fire: WARM from 5, HOT from 25, BLAZING from 60, MELTDOWN from 120. The four words are new copy.
+  - **Running out.** The window bar blinks (off for half of every 0.16 s) once less than 30% of the window is left.
+
+## C: chain line
+
+- [ ] A line of fire joins the combo's hits in order, so the path that built it shows. Every hit adds a point at the brick; each link fades out over 1.2 s after its hit. The line is 2 + 4 × heat wide, square-capped with mitred joins, at up to 85% alpha, with an 8 unit square on each joint. It is drawn over the bricks and under the squares, and ends with the combo. A Booster or a Wall Segment that feeds the combo shows as a tight knot.
+
+## E: arena ignites
+
+- [ ] The arena warms as the combo climbs.
+  - **Walls.** The 6 px walls mix from slate `2a2f4e` toward the combo's dim `8a4836` by min(1, 1.6 × heat). Above heat 0.15 a lit fire copy of the walls is drawn over them at alpha (heat − 0.15) ÷ 0.85 × (0.35 + 0.65 × pulse), where pulse is 1 on every hit and falls at 5 a second. So the walls throb with the hits.
+  - **Cells.** The backdrop square (64 units) under each hit fills with `8a4836` at 70% and fades over 0.5 s, under the bricks, with the light pool.
+  - **Rules it bends.** Walls are unlit slate ([palette.md](palette.md#rules)); here they glow while a combo runs and go back to slate when it ends. The walls are fixed on screen while the cells zoom.
+
+## F: milestone stamp
+
+- [ ] At a combo of 10, 25, 50, 100, 150 and every 100 after 150, the arena marks the moment. A handful a round at most.
+  - A freeze of 0.08 s (through `_freeze`, so `FREEZE_GAP` still applies), the bloom kicked to the top, and the shake raised to at least 0.7.
+  - The count stamped behind the bricks in the middle of the arena: 360 px digits with "COMBO" over them (32 px Silkscreen, 8 px spacing), in the text colour of fire, at 30% alpha fading out over 1 s, shrinking from 1.5 times to its size over the first 0.12 s.
+  - The inside of the arena flashes fire at 12% alpha for 0.25 s. Reduce flashing drops this and the bloom kick, as it does every flash.
+  - A square shockwave of fire from the ball, 2 wide, from 16 to 2200 over 0.75 s, so it crosses the whole arena.
+
+## G2: cash-out, multiplied
+
+- [ ] A combo's coins are shown arriving when it ends, not as it runs. Display only: the rules, the tally, `Round.coins`, the Summary and the score are unchanged, and the footer's score counts each hit as it does now.
+  - **While a combo runs.** The coin counter leaves out the running combo: the HUD shows `Round.coins` less the running combo's pay (its points × its multiplier × `coins_per_brick`) and less any combo still flying in. The coin pop-ups over bricks hit in a combo go, and since nearly every hit is in one, they all but go. The hourglass's "+15s" stays.
+  - **Grow, 0 to 0.3 s.** When the combo ends, the count and the ×N swell (the big number to 1.3 times, the small one to 2.6, so they end up much the same size) and tremble by up to 3 px.
+  - **Smash, 0.3 to 0.45 s.** They rush together, easing in (cube of the time), to the point midway between them. As they meet: the bloom to at least 0.7, the shake to at least 0.3, a ring of fire 220 px with a 4 px line growing from 40 over 0.3 s, and 20 squares bursting out, in the HUD.
+  - **The number, 0.45 to 0.85 s.** One number takes their place, the combo's coins: its points × its multiplier, which is count × ×N for plain bricks but counts a gold brick at 20 and a placed brick at 0, so it is the real sum. It is drawn at the HUD number size (68 px, 75 rendered) slammed in at 2.2 times and settling to 1.5, trembling by up to 6 px and steadying.
+  - **Fly, 0.85 to 1.45 s.** It flies to the coin number in an arc 36 px high, shrinking to 1 times and cooling to gold as it goes. On landing the coin number takes it, swells, and 14 gold squares burst there.
+  - **No sum shown.** No "+", no "=", no preview of the total beside the counter: the smash is where the number appears.
+  - **The next combo.** A combo that starts while the number is on screen is drawn at 12% alpha, counter and bar, and comes back to full as the number flies to the coins.
+  - **The HUD needs effects of its own.** The ring and squares of the smash and the landing are outside the arena, and fx.gd clips everything to the inside of the walls. They need a layer over the HUD, unclipped and not shaken.
+
+## I: red hot
+
+- [ ] Everything the combo draws slides from gold to red as heat climbs. The ramp runs through four Endesga 64 colours, blended between them:
+
+  | Heat | Combo | Colour |
+  |---|---|---|
+  | 0 | 1 | `ffc825` gold |
+  | ⅓ | about 19 | `ffa214` amber |
+  | ⅔ | about 72 | `ed7614` orange |
+  | 1 | 160 and up | `ea323c` red |
+
+  - **What takes it (fire):** the combo's mark and its doublings (fix 1, 2), the step flare (fix 3), the window bar, the tier word (B), the chain line (C), the lit walls (E), the stamp's flash and shockwave (F) and the smash's ring and squares (G2).
+  - **Numbers stop at orange.** The count, the ×N, the stamp and G2's number follow the ramp only up to heat ⅔ (`ed7614`). Red is about 4.7:1 against the background, under the 7:1 text needs; orange is about 6.8:1.
+  - **What stays gold:** the coin counter, coin pop-ups and the landing on the coins. Coins are gold, and G2's number cools back to gold as it flies in, so the colour says where it went.
+  - **Palette.** palette.md gives one hue per meaning, so this needs rows of its own: a "Combo heat" meaning holding the four stops, with gold shared with coins at its cool end. `ed7614` and `ea323c` aren't used in the game yet, but they sit close to abilities `ff5000` and danger `ff0040`. A hot combo next to a blast or the lost-ball flash must still tell them apart: check it in the shots, with CRT on and off. If the blends muddy, the ramp can snap to the four stops instead. Every lit stop goes through `Palette.lit`, as gold does now.
+
+## How they work together
+
+- **I colours the rest.** Every "fire" above is gold until I is built; build I last, or build "fire" as one function from the start.
+- **G2 and Big ×N.** With Big ×N, the big number that grows by 1.3 is the ×N and the small one is the count; without it the other way round.
+- **B and Big ×N.** The slam belongs to whichever number shows the ×N.
+- **F and fix 2.** At 160 a milestone and a third doubling land on the same hit; both show.
+- **Fix 5 and F.** The milestone's 0.7 shake is outside the cap on breaks.
+- **The round's end.** A combo running when the round ends is cut off by the Summary. Whether the Summary waits the 1.45 s for G2's cash-out is open.
+- **Sound.** None of these has a cue yet ([audio.md](audio.md)). The smash, the landing and the milestone want one.
