@@ -40,11 +40,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "chain_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12)},
 		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
 		{"name": "l3_chain_top_crt", "save": "maxed", "setup": _chain.bind(3, Fx.COMBO_TOP)},
-		# The arena ignites (item E) in the same shots: walls warming and throbbing, the squares under the hits filling.
-		# x6 is under WALL_LIT, so its walls are only mixed at first; the strip shows the throb dying between hits, and
-		# its hits reach 10, a milestone, whose stamp fades behind them.
-		{"name": "arena_x6", "save": "maxed", "crt": false, "setup": _chain.bind(1, 6)},
-		{"name": "l3_arena_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
+		# The chain from x6, whose hits reach 10, a milestone, so its stamp fades behind them; and on level 3 from x40,
+		# the first doubling.
+		{"name": "chain_x6", "save": "maxed", "crt": false, "setup": _chain.bind(1, 6)},
+		{"name": "l3_chain_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
 		# The milestone stamp (item F), from the hit that reached it: low on level 1, high on level 3, and calm.
 		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 0, "frames": 8, "every": 6},
 		{"name": "l3_milestone_x250_crt", "save": "maxed", "setup": _milestone.bind(3, 250), "settle": 0, "frames": 8, "every": 6},

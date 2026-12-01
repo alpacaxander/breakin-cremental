@@ -10,7 +10,7 @@ Source: [Endesga 64](https://lospec.com/palette-list/endesga-64) by ENDESGA. The
 - **One hue per meaning.** A hue never appears outside its meaning. Effects (sparks, particles, pop-ups) take the hue of whatever made them.
 - **White belongs to the ball.** Nothing else in the arena is white except the ball's own trail, so the ball is always the brightest, clearest object on screen. UI text uses `c7cfdd`.
 - **No lit colour is pale.** A lit colour shows at the full brightness of its hue, so a pale one shows almost white. `tests/run.sh shots contracts` measures every level: the brick pixel that holds the most white (its weakest channel) must hold under 70% of the ball's.
-- **Unlit things are slate:** walls, panels, the paddle body and locked upgrade nodes. They stay dim so lit things stand out. The one exception is the arena's walls while a combo runs: they warm toward the combo's dim and throb in its fire (Combo heat, below), and they are slate again the moment it ends.
+- **Unlit things are slate:** walls, panels, the paddle body and locked upgrade nodes. They stay dim so lit things stand out.
 - **Text contrast:** text needs about 7:1 contrast against the base. Danger red is around 5:1, so use it for bars, flashes and outlines, never for numbers.
 - **Flashes are a render effect.** A hit flash comes from bloom and brightness, not from an extra palette colour.
 - **Check with CRT on and off.** The CRT filter shifts colours slightly. These values are defined before the filter, so check that they stay readable either way.
