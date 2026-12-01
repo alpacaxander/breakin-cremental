@@ -23,15 +23,15 @@ extends Node2D
 ##          var level := Main.show_level(1)
 ##          level.start(7)
 ##          level.round.blast(Vector2i(55, 3), 64.0)
-## Fx's side of it: its children use z_index 1 to 99 and nothing else: 5 for light pools (under the bricks), 15
-## for particles and shockwaves, 18 for pop-ups and 19 for the trail. So no effect, a flash included, covers the
-## HUD or the Summary, and none covers a ball. Pop-up text uses UiTheme.numbers() and UiTheme.number_size(),
-## because no theme reaches a Node2D's children.
+## Fx's side of it: its children use z_index 1 to 99 and nothing else: 5 for light pools (under the bricks), 12
+## for the chain line (over them), 15 for particles and shockwaves, 18 for pop-ups and 19 for the trail. So no
+## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
+## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
 ## place (Hints.text(&"arena"), see hint()), which it redraws every frame anyway. It never changes the round,
 ## the HUD or anything else the level screen draws.
 ##
-## WHAT IS IN HERE. One script and four layers, each drawn from a plain list. There is no scene per effect.
+## WHAT IS IN HERE. One script and five layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
 ##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, a Growth area's reach, the outline
@@ -42,6 +42,7 @@ extends Node2D
 ##             pushes a shockwave out
 ##   pools     the light under an explosion
 ##   pops      "+12" and "+15s", and the arena's hint ("CATCH IT")
+##   chain     the combo's ball hits in order, joined by a line of its fire (_link); emptied when the combo ends
 ##   the trail is drawn from where each ball was on the last physics ticks.
 ## Every layer is clipped to the inside of the walls. Which signal sets off what is in the _on_ functions below;
 ## the numbers are the constants that follow.
@@ -112,6 +113,12 @@ const FLARE_TALL := 0.6  ## The column's arm is this share of the row's
 const FLARE_WIDTH := Vector2(6, 2)
 const FLARE_CORE := 24.0  ## A square at the centre, shrinking to nothing
 const FLARE_TIME := 0.35
+# The chain line: the combo's fire through its ball hits in order, over the bricks, gone when the combo ends.
+const CHAIN_TIME := 1.2  ## A link fades out over this, from the hit at its newer end
+const CHAIN_WIDTH := Vector2(2, 6)  ## The line, as the combo starts and at COMBO_TOP, in units
+const CHAIN_ALPHA := 0.85  ## A new link's strength (see _lit): unlit, a little see-through
+const CHAIN_JOINT := 8.0  ## A square on each joint, wider than the line: it makes the square caps and joins
+const CHAIN_POINTS := 64  ## The most points kept; the oldest go first
 
 # Shapes.
 const SHAPES := 48  ## The most shapes at once, and the most marks
@@ -260,8 +267,11 @@ var _multiplier := 1
 var _count := 0  ## The combo count
 var _stepped := false  ## The multiplier went up this frame
 var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
+var _chain := PackedVector2Array()  ## The chain line's points, oldest first, in units
+var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
 
 var _under := _layer(5, _draw_pools)
+var _links := _layer(12, _draw_chain)  # over the bricks, items and paddle (10), under the squares (15)
 var _sparks := _layer(15, _draw_sparks)
 var _tails := _layer(19, _draw_trail)
 var _text := _layer(18, _draw_pops)
@@ -304,6 +314,8 @@ func clear() -> void:
 	_pops.clear()
 	_paid = null
 	_paths.clear()
+	_chain.clear()
+	_chain_age.clear()
 	frozen = false
 	shake = Vector2.ZERO
 	heat = 0.0
@@ -405,6 +417,11 @@ func _process(delta: float) -> void:
 			list[i].age += delta
 			if list[i].age >= list[i].life:
 				list.remove_at(i)
+	for i in _chain_age.size():
+		_chain_age[i] += delta
+	while not _chain_age.is_empty() and _chain_age[0] >= CHAIN_TIME:
+		_chain.remove_at(0)
+		_chain_age.remove_at(0)
 	for i in range(_pops.size() - 1, -1, -1):
 		_pops[i].age += delta
 		if _pops[i].age >= POP_TIME:
@@ -429,7 +446,10 @@ func _on_brick_hit(cell: Vector2i, _hp_left: int, cause: Round.Cause) -> void:
 	_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
 	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
 	# the face that was hit. Not on a placed brick: its hits do not grow the combo.
-	if heat > 0.0 and not _round.board.brick(cell).placed:
+	if _round.board.brick(cell).placed:
+		return
+	_link(_last)
+	if heat > 0.0:
 		_mark(Rect2(at, Vector2.ZERO), at.direction_to(ball.pos), HOT_HOLD)
 
 
@@ -451,6 +471,8 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		# The brick flashes as it goes. Not for a blast or a Zap: they have a shockwave or a bolt, and the hole
 		# they leave is the picture.
 		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
+	if by_ball:
+		_link(_last)
 	if by_ball and heat > 0.0:
 		_mark(rect, -dir, 1.0)
 	# A brick worth more than one (gold) rings as it pays. The hourglass has a signal of its own (time_changed),
@@ -575,6 +597,9 @@ func _on_ball_lost(ball: Ball) -> void:
 func _on_combo_changed(count: int, multiplier: int) -> void:
 	heat = heat_of(count)
 	_count = count
+	if count == 0:  # the chain ends with the combo
+		_chain.clear()
+		_chain_age.clear()
 	_stepped = _stepped or multiplier > _multiplier
 	_multiplier = multiplier
 
@@ -593,6 +618,8 @@ func _on_time_changed(_seconds_left: float, added: float) -> void:
 
 func _on_ended(reason: Round.End) -> void:
 	heat = 0.0  # the combo is over with the round, and the bloom comes down before the Summary shows
+	_chain.clear()
+	_chain_age.clear()
 	match reason:
 		Round.End.TIME:  # every ball stops in a ring of the timer's green
 			for ball in _round.balls:
@@ -683,6 +710,18 @@ func _mark(area: Rect2, dir: Vector2, share: float) -> void:
 		_shape(_marks, _last, ring * RING_START, ring, fire, DOUBLING_WIDTH, HOT_TIME + DOUBLING_TIME * i)
 
 
+## A point on the chain line at `at`, for a ball's hit that grew a running combo. A ball's only: the chain is the
+## path that built the combo, and a blast's or a Zap's bricks are a burst round the ball's hit that set it off.
+func _link(at: Vector2) -> void:
+	if _count == 0:
+		return
+	_chain.append(at)
+	_chain_age.append(0.0)
+	if _chain.size() > CHAIN_POINTS:
+		_chain.remove_at(0)
+		_chain_age.remove_at(0)
+
+
 ## A multiplier step: a plus of the combo's fire from `at`, its arms shooting out along the row and the column as
 ## they thin, round a square that shrinks to nothing. A shape nothing else draws: the special ring means only
 ## special things.
@@ -760,7 +799,7 @@ func _clip(layer: Node2D) -> void:
 
 
 func _redraw() -> void:
-	for layer: Node2D in [_under, _sparks, _tails, _text]:
+	for layer: Node2D in [_under, _links, _sparks, _tails, _text]:
 		layer.queue_redraw()
 
 
@@ -780,6 +819,18 @@ func _draw_pools() -> void:
 			var b := Vector2.from_angle((i + 1) * TAU / POOL_SIDES) * reach
 			_under.draw_primitive(PackedVector2Array([pool.at, pool.at + a * 0.5, pool.at + b * 0.5]), PackedColorArray([centre, half, half]), PackedVector2Array())
 			_under.draw_primitive(PackedVector2Array([pool.at + a * 0.5, pool.at + a, pool.at + b, pool.at + b * 0.5]), PackedColorArray([half, rim, rim, half]), PackedVector2Array())
+
+
+## The chain line: a link from each point to the one before it, in the fire at the newer point's strength, and
+## a square on that joint. draw_line has no caps or joins; the squares, wider than the line, stand in for them.
+func _draw_chain() -> void:
+	var width := lerpf(CHAIN_WIDTH.x, CHAIN_WIDTH.y, heat)
+	var fire := Palette.fire(heat)
+	var joint := Vector2.ONE * CHAIN_JOINT
+	for i in range(1, _chain.size()):
+		var colour := _lit(fire, CHAIN_ALPHA * (1.0 - _chain_age[i] / CHAIN_TIME))
+		_links.draw_line(_chain[i - 1], _chain[i], colour, width)
+		_links.draw_rect(Rect2(_chain[i] - joint * 0.5, joint), colour)
 
 
 func _draw_sparks() -> void:

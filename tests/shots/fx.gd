@@ -36,6 +36,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "step_x11", "save": "maxed", "crt": false, "setup": _step.bind(2)},
 		{"name": "step_x46", "save": "maxed", "crt": false, "setup": _step.bind(9)},
 		{"name": "step_x46_crt", "save": "maxed", "setup": _step.bind(9)},
+		# The combo's path (the chain line, item C): eight ball hits 4 frames apart, low and hot, and on level 3.
+		{"name": "chain_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12)},
+		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
+		{"name": "l3_chain_top_crt", "save": "maxed", "setup": _chain.bind(3, Fx.COMBO_TOP)},
 		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
@@ -223,6 +227,22 @@ func _step(main: Main, step: int) -> void:
 	var soft := _plain(round, 1)
 	round.hit_brick(soft[soft.size() / 4], Round.Cause.BALL, Vector2.RIGHT)
 	_combo(round, round.combo.count)
+
+
+## Eight ball hits on bricks across the board, 4 frames apart, at a combo of `combo` and up: the chain line from
+## its oldest, fading link to its newest. The bricks hold, so the path runs over standing bricks as in play.
+func _chain(main: Main, number: int, combo: int) -> void:
+	var round := await _start(main, number, combo)
+	round.launch()
+	var soft := _plain(round, 1)
+	for i in 8:
+		@warning_ignore("integer_division")
+		var cell := soft[(i * 5 + (0 if i % 2 == 0 else soft.size() / 2)) % soft.size()]
+		round.board.brick(cell).hp = 3
+		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		_combo(round, round.combo.count)
+		for j in 4:
+			await main.get_tree().process_frame
 
 
 ## At the top of the curve: breaks in the fire, a blast in the abilities' orange and the timer in danger's red

@@ -1,6 +1,6 @@
 # Combo effects
 
-What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
+What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I, C and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
 
 Every number is a first value taken from the mockup, which has only been seen as still frames and short loops. None has been felt in play. The mockup draws at half scale; the values here are doubled to the game's 1280 × 720. Sizes inside the arena are in units on a 16-row level and zoom with the level, as every effect does ([art.md](art.md#effects)); HUD sizes are screen pixels. Every timing and size becomes a named constant at the top of `src/level/fx/fx.gd` or `src/level/hud.gd`, as the effects' numbers are now.
 
@@ -33,7 +33,7 @@ Every number is a first value taken from the mockup, which has only been seen as
 
 ## C: chain line
 
-- [ ] A line of fire joins the combo's hits in order, so the path that built it shows. Every hit adds a point at the brick; each link fades out over 1.2 s after its hit. The line is 2 + 4 × heat wide, square-capped with mitred joins, at up to 85% alpha, with an 8 unit square on each joint. It is drawn over the bricks and under the squares, and ends with the combo. A Booster or a Wall Segment that feeds the combo shows as a tight knot.
+- [x] A line of fire joins the combo's hits in order, so the path that built it shows. Every hit adds a point at the brick; each link fades out over 1.2 s after its hit. The line is 2 + 4 × heat wide, square-capped with mitred joins, at up to 85% alpha, with an 8 unit square on each joint. It is drawn over the bricks and under the squares, and ends with the combo. A Booster or a Wall Segment that feeds the combo shows as a tight knot. *Built:* `Fx._link` keeps the points (the newest 64, `CHAIN_POINTS`) and `_draw_chain` draws them on a layer of its own at z 12, between the bricks (10) and the squares (15). The points are a ball's hits only: a blast's or a Zap's bricks add none (they are a burst round the ball's hit that set them off, which is on the line), and a hit a placed brick holds adds none, as it grows no combo. The line is `draw_line` segments, which have no caps or joins; the 8 unit joint squares, wider than the line at every heat, stand in for the square caps and mitres. A link takes the fade of its newer end, as in the mockup, and 85% is a strength under 1 (unlit and see-through, see art.md "Fading"). Everything is in units, so the line and its squares zoom.
 
 ## E: arena ignites
 
