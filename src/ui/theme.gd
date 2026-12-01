@@ -18,7 +18,7 @@ class_name UiTheme
 ##   PanelTitle            Jersey 10 46 -> 37: a panel's title (the level panel, the detail panel)
 ##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up
 ##   HudNumber             Jersey 10 68 -> 75: the HUD's timer and coin counter, the hub's balance
-##   ComboNumber           Jersey 10 84 -> 93: the combo counter
+##   ComboNumber           Jersey 10 84 -> 93: the combo's ×N
 ##   Every Label variation is in primary text (Tag, SmallTag and Hint in secondary). A number that should glow
 ##   (time, combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
 ##

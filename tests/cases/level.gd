@@ -40,6 +40,7 @@ func run(p_t: Node) -> void:
 	await _paddle()
 	await _abilities()
 	_heat()
+	_punch()
 	await _ends()
 	Sfx.played.disconnect(on_played)
 	Progress.coins_changed.disconnect(on_paid)
@@ -328,17 +329,84 @@ func _heat() -> void:
 		hud._process(0.0)
 		var heat := Fx.heat_of(count)
 		var text := Palette.fire_text(heat)
-		var times := hud._multiplier.get_theme_color(&"font_color")
-		t.check(hud._combo.visible and hud._combo.get_theme_color(&"font_color") == Palette.lit(text)
-				and (times == Palette.lit(text, Palette.LIT_TEXT) or times == Palette.lit(text, Palette.LIT)),
-				"at a combo of %d the count and the ×N are in the fire of their text" % count)
+		var small := hud._count.get_theme_color(&"font_color")
+		t.check(hud._times.visible and hud._times.get_theme_color(&"font_color") == Palette.lit(text)
+				and (small == Palette.lit(text, Palette.LIT_TEXT) or small == Palette.lit(text, Palette.LIT)),
+				"at a combo of %d the ×N and the count are in the fire of their text" % count)
 		t.check(hud._combo_bar.colour == Palette.fire(heat) and hud._combo_bar.meaning == &"coins", "and the window's bar in the fire, over gold's dim")
-	t.check(hud._combo.get_theme_color(&"font_color").is_equal_approx(Palette.lit(Palette.HEAT[2])) and hud._combo_bar.colour.is_equal_approx(Palette.HEAT[3]),
+	t.check(hud._times.get_theme_color(&"font_color").is_equal_approx(Palette.lit(Palette.HEAT[2])) and hud._combo_bar.colour.is_equal_approx(Palette.HEAT[3]),
 			"at the top the numbers are orange and the bar red")
 	round.combo.count = 0
 	round.combo.multiplier = 1
 	hud._process(0.0)
-	t.check(hud._combo.get_theme_color(&"font_color") == Palette.COINS_DIM, "no combo is gold's dim")
+	t.check(hud._times.get_theme_color(&"font_color") == Palette.COINS_DIM, "no combo is gold's dim")
+
+
+## The counter punch (docs/combo-effects.md, Big ×N and B): the ×N is the big number and the count the small one
+## beside it, "×1" dim at no combo; the count kicks on a hit and trembles when hot, the ×N slams on a step, the
+## label names the tier and the window's bar blinks when it runs low.
+func _punch() -> void:
+	var round: Round = level.round
+	var hud: LevelHud = level.get_node("Hud")
+	var combo := round.combo
+	t.check(hud._times.visible and hud._times.text == "×1" and not hud._count.visible and hud._tier.text == "",
+			"at no combo the big number is ×1, the count is hidden and the label has no tier (%s)" % hud._times.text)
+	combo.count = 7
+	combo.multiplier = 2
+	combo.window = 2.0
+	combo.time_left = 2.0
+	hud._process(0.0)
+	t.check(hud._times.text == "×2" and hud._times.theme_type_variation == &"ComboNumber" and hud._count.visible and hud._count.text == "7"
+			and hud._count.theme_type_variation == &"Number", "in a combo the big number is the ×N and the count is the small one")
+	t.check(is_equal_approx(hud._count.scale.x, LevelHud.KICK)
+			and is_equal_approx(hud._times.scale.x, LevelHud.SLAM), "the count kicks to %.1f on a hit and the ×N slams to %.1f on a step" % [LevelHud.KICK, LevelHud.SLAM])
+	hud._process(0.1)
+	t.check(hud._count.scale.x > 1.0 and hud._count.scale.x < LevelHud.KICK and hud._times.scale.x > 1.0 and hud._times.scale.x < LevelHud.SLAM,
+			"both settle (%.2f, %.2f)" % [hud._count.scale.x, hud._times.scale.x])
+	hud._process(0.2)
+	t.check(hud._count.scale.x == 1.0 and hud._times.scale.x == 1.0, "the kick by 1/7 s and the slam by 1/4 s")
+	combo.count = 8
+	hud._process(0.0)
+	t.check(is_equal_approx(hud._count.scale.x, LevelHud.KICK) and hud._times.scale.x == 1.0, "a hit with no step kicks the count alone")
+	# The count's right end clears the big ×N's, at its widest and slammed, and the column's edge.
+	combo.count = 999
+	combo.multiplier = 200
+	hud._process(0.0)
+	var font := hud._times.get_theme_font(&"font")
+	var half := font.get_string_size("×200", HORIZONTAL_ALIGNMENT_LEFT, -1, hud._times.get_theme_font_size(&"font_size")).x * 0.5 * LevelHud.SLAM
+	var tremble := LevelHud.tremble(1.0)
+	t.check(hud._count.position.x >= LevelHud.CENTRE + half + LevelHud.COUNT_GAP - tremble - 0.01
+			and hud._count.position.x + hud._count.get_minimum_size().x * LevelHud.KICK + tremble < LevelHud.RIGHT - LevelHud.COLUMN,
+			"at 999 and ×200, slammed, the count sits right of the ×N and short of the coins (%d)" % hud._count.position.x)
+	t.check(LevelHud.tremble(0.45) == 0.0 and LevelHud.tremble(Fx.heat_of(33)) == 0.0 and LevelHud.tremble(Fx.heat_of(34)) > 0.0
+			and is_equal_approx(LevelHud.tremble(1.0), 4.4), "the count trembles above heat 0.45 (a combo of 34), by 4.4 px at the top")
+	Settings.reduce_flashing = true
+	t.check(is_equal_approx(LevelHud.tremble(1.0), 2.2), "half as far under reduce flashing")
+	Settings.reduce_flashing = false
+	var tiers := {4: "", 5: "WARM", 24: "WARM", 25: "HOT", 59: "HOT", 60: "BLAZING", 119: "BLAZING", 120: "MELTDOWN", 999: "MELTDOWN"}
+	var wrong := tiers.keys().filter(func(n: int) -> bool: return LevelHud.tier(n) != tiers[n])
+	t.check(wrong.is_empty(), "the tiers start at 5, 25, 60 and 120 %s" % [wrong])
+	combo.count = 30
+	hud._process(0.0)
+	t.check(hud._tier.text == " · HOT" and hud._tier.get_theme_color(&"font_color") == Palette.lit(Palette.fire_text(Fx.heat_of(30)), Palette.LIT_TEXT),
+			"the label reads COMBO · HOT, the word in the fire (%s)" % hud._tier.text)
+	# The window's bar: steady at 30% and over, then off for half of every 0.16 s.
+	var shown := []
+	for left: float in [0.62, 0.58, 0.55, 0.5, 0.42]:
+		combo.time_left = left
+		hud._process(0.0)
+		shown.append(hud._combo_bar.value > 0.0)
+	t.check(shown == [true, true, false, false, true], "under 30%% of the window left its bar blinks %s" % [shown])
+	Settings.reduce_flashing = true
+	combo.time_left = 0.5
+	hud._process(0.0)
+	t.check(is_equal_approx(hud._combo_bar.value, 0.25), "and stays lit under reduce flashing")
+	Settings.reduce_flashing = false
+	combo.count = 0
+	combo.multiplier = 1
+	combo.time_left = 0.0
+	combo.window = 0.0
+	hud._process(1.0)
 
 
 ## The three ends: each reaches the Summary and pays once. Retry, and the clear that unlocks level 2.

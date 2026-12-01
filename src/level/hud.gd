@@ -4,7 +4,9 @@ extends Control
 ## ability and the charges held at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
 ## coins on the right, and under the arena Play's footer: the level's name, a legend of the bricks on this board
 ## and the score against the level's target. It only reads the round. A number swells for a moment when it goes
-## up (UiTheme.pulse): the coins, the combo, the multiplier, the charges, and the time when an hourglass adds to it.
+## up (UiTheme.pulse): the coins, the charges, and the time when an hourglass adds to it. The combo's two numbers
+## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
+## kicks on every hit and trembles once the combo is hot, and the label names the tier.
 ##
 ## The pixel fonts are taller than their digits (Jersey 10 at 75 is an 82 px line around 40 px digits), so every
 ## piece is placed by hand against the sizes theme.gd gives, not stacked in a container.
@@ -18,7 +20,19 @@ const TIME_BAR := 220.0
 const COMBO_BAR := 160.0
 const FOOTER := Rect2(96, 644, 1088, 56)
 const SWATCH := Vector2(6, 22)  ## A legend swatch
-const STEP_PULSE := 1.5  ## How far the multiplier swells when it steps up
+const COUNT_GAP := 10.0  ## From the big ×N's right edge to the count
+## The counter punch (docs/combo-effects.md, B), first values
+const KICK := 1.3  ## How far the count swells on every hit
+const KICK_SETTLE := 7.0  ## and how fast it settles: the whole swell in 1/7 s
+const SLAM := 1.7  ## How far the ×N swells when the multiplier steps up
+const SLAM_SETTLE := 4.0  ## and how fast it settles, easing out (a cube)
+const TREMBLE_FROM := 0.45  ## The heat above which the count trembles
+const TREMBLE := 8.0  ## px of tremble per unit of heat past TREMBLE_FROM: 4.4 at full heat
+const TREMBLE_CALM := 0.5  ## With reduce flashing on, as Fx's shake
+const BLINK_UNDER := 0.3  ## The window bar blinks once less than this share of the window is left
+const BLINK := 0.16  ## s from one blink to the next; the fill is off for half of each
+## The label's tier word from each combo count, hottest first.
+const TIERS := [[120, "MELTDOWN"], [60, "BLAZING"], [25, "HOT"], [5, "WARM"]]
 
 const LAUNCH_HINT := "Click, or press Space, to launch the ball\nThe mouse, W / S or the arrow keys move the paddle"
 ## Line 1 of the launch hint once an ability is unlocked: a click fires each charge as it launches the first ball.
@@ -32,14 +46,19 @@ var _count_was := 0
 var _charges_was := 0
 var _abilities := false  ## Whether an ability is unlocked
 var _times_was := 1
+var _kick := 0.0  ## 1 on a hit, settling to 0: how far into its kick the count is
+var _slam := 0.0  ## 1 on a step, settling to 0
 
 var _time_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_LEFT, "TIME")
 var _time := _label(&"HudNumber", Rect2(LEFT, 11, COLUMN, 82), HORIZONTAL_ALIGNMENT_LEFT)
 var _time_bar := UiBar.new()
 var _coins := UiPrice.new()
-var _combo_tag := _label(&"Tag", Rect2(CENTRE - 200, 3, 400, 21), HORIZONTAL_ALIGNMENT_CENTER, "COMBO")
-var _combo := _label(&"ComboNumber", Rect2(CENTRE - 200, 1, 400, 100), HORIZONTAL_ALIGNMENT_CENTER)
-var _multiplier := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT_LEFT)
+## "COMBO · HOT": the tag, and the tier word in the fire, centred together.
+var _combo_tag := HBoxContainer.new()
+var _tier := Label.new()
+## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
+var _times := _label(&"ComboNumber", Rect2(CENTRE - 200, 1, 400, 100), HORIZONTAL_ALIGNMENT_CENTER)
+var _count := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT_LEFT)
 ## Right-aligned at the inner end of the time column: the time is four digits at most, so the column's far half
 ## is free, and it is clear of the launch hint and the combo in the centre.
 var _ability_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "ABILITY")
@@ -78,6 +97,17 @@ func _ready() -> void:
 	Hints.changed.connect(_on_hints)
 	_place(_time_bar, Rect2(LEFT, BAR_Y, TIME_BAR, UiBar.HEIGHT))
 	_combo_bar.meaning = &"coins"
+	_place(_combo_tag, Rect2(CENTRE - 200, 3, 400, 21))
+	_combo_tag.alignment = BoxContainer.ALIGNMENT_CENTER
+	_combo_tag.add_theme_constant_override(&"separation", 0)
+	var tag := Label.new()
+	tag.theme_type_variation = &"Tag"
+	tag.text = "COMBO"
+	_combo_tag.add_child(tag)
+	_tier.theme_type_variation = &"Tag"
+	_combo_tag.add_child(_tier)
+	_times.pivot_offset = _times.size * 0.5
+	_count.pivot_offset = Vector2(0.0, _count.size.y * 0.5)
 	_place(_combo_bar, Rect2(CENTRE - COMBO_BAR * 0.5, BAR_Y, COMBO_BAR, UiBar.HEIGHT))
 	_place(_coins, Rect2(RIGHT - COLUMN, 11, COLUMN, 82))
 	_label(&"Tag", Rect2(RIGHT - COLUMN, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "COINS")
@@ -112,6 +142,8 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	_time_was = round.time_left
 	_count_was = 0
 	_times_was = 1
+	_kick = 0.0
+	_slam = 0.0
 	_coins.amount = round.coins
 	_combos = round.stats.combo_rank >= 1.0
 	_abilities = not round.abilities().is_empty()
@@ -172,11 +204,24 @@ func _waiting() -> void:
 	var waiting := _playing and _round.held and not _round.over
 	_hint.visible = not _playing or waiting
 	_lead.visible = _hint.visible and _lead.text != ""
-	for c: Control in [_combo_tag, _combo, _combo_bar, _multiplier]:
+	for c: Control in [_combo_tag, _times, _combo_bar, _count]:
 		c.visible = _playing and _combos and not waiting
 
 
-func _process(_delta: float) -> void:
+## The label's tier word at a combo of `count`: "" under the first tier.
+static func tier(count: int) -> String:
+	for t: Array in TIERS:
+		if count >= t[0]:
+			return t[1]
+	return ""
+
+
+## How far, in px, the count trembles at `heat`: 0 up to TREMBLE_FROM. Halved under reduce flashing, as the shake is.
+static func tremble(heat: float) -> float:
+	return maxf(heat - TREMBLE_FROM, 0.0) * TREMBLE * (TREMBLE_CALM if Settings.reduce_flashing else 1.0)
+
+
+func _process(delta: float) -> void:
 	if _round == null:
 		return
 	if _hint.visible and _playing:
@@ -203,24 +248,36 @@ func _process(_delta: float) -> void:
 	if _round.coins > _coins.amount:
 		UiTheme.pulse(_coins, 1.0)
 	_coins.amount = _round.coins
-	if _combo.visible:
+	if _times.visible:
 		var combo := _round.combo
-		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers stop at orange.
+		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers and the tier word stop at orange.
 		var heat := Fx.heat_of(combo.count)
-		_combo.text = str(combo.count)
-		_combo.add_theme_color_override(&"font_color", Palette.lit(Palette.fire_text(heat)) if combo.count else Palette.COINS_DIM)
-		UiTheme.light(_multiplier, Palette.fire_text(heat))
+		var fire := Palette.fire_text(heat)
+		_times.text = "×%d" % combo.multiplier
+		_times.add_theme_color_override(&"font_color", Palette.lit(fire) if combo.count else Palette.COINS_DIM)
+		_count.text = str(combo.count)
+		_count.visible = combo.count > 0
+		UiTheme.light(_count, fire)
+		var word := tier(combo.count)
+		_tier.text = " · " + word if word else ""
+		UiTheme.light(_tier, fire)
 		_combo_bar.colour = Palette.fire(heat)
-		_combo_bar.value = combo.time_left / combo.window if combo.window > 0.0 else 0.0
-		_multiplier.text = "×%d" % combo.multiplier if combo.multiplier > 1 else ""
-		if combo.count > _count_was:
-			UiTheme.pulse(_combo)
-		if combo.multiplier > _times_was:
-			UiTheme.pulse(_multiplier, 0.0, STEP_PULSE)
+		var left := combo.time_left / combo.window if combo.window > 0.0 else 0.0
+		# Running out: the fill blinks, timed by the window itself, so a paused round holds it still. It is a flash.
+		var blink := left < BLINK_UNDER and fmod(combo.time_left, BLINK) < BLINK * 0.5 and not Settings.reduce_flashing
+		_combo_bar.value = 0.0 if blink else left
+		_kick = 1.0 if combo.count > _count_was else maxf(_kick - KICK_SETTLE * delta, 0.0)
+		_slam = 1.0 if combo.multiplier > _times_was else maxf(_slam - SLAM_SETTLE * delta, 0.0)
 		_count_was = combo.count
 		_times_was = combo.multiplier
-		_multiplier.position.x = CENTRE + _combo.get_theme_font(&"font").get_string_size(_combo.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				_combo.get_theme_font_size(&"font_size")).x * 0.5 + 10.0
+		# Where the two numbers are and how big: the ×N swells from its centre, the count from its left end, kept
+		# clear of the ×N as that swells, and trembling.
+		_times.scale = Vector2.ONE * (1.0 + (SLAM - 1.0) * (1.0 - pow(1.0 - _slam, 3.0)))
+		_count.scale = Vector2.ONE * (1.0 + (KICK - 1.0) * _kick)
+		var width := _times.get_theme_font(&"font").get_string_size(_times.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				_times.get_theme_font_size(&"font_size")).x * _times.scale.x
+		var shake := tremble(heat)
+		_count.position = Vector2(CENTRE + width * 0.5 + COUNT_GAP + randf_range(-shake, shake), 36.0 + randf_range(-shake, shake))
 	if _footer.visible:
 		_left.text = "%d / %d" % [Coins.points(_round.tally, _round.stats), _round.target]
 
