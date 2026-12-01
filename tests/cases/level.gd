@@ -611,10 +611,10 @@ func _cash_out() -> void:
 	var at := hud._cash_number.get_rect().get_center()
 	var flown := LevelHud._ease((hud._cash_age - LevelHud.CASH_FLY) / (LevelHud.CASH_LAND - LevelHud.CASH_FLY))
 	var straight := hud._meet().lerp(hud.landing(), flown)
-	t.check(hud._cash_number.visible and at.distance_to(straight - Vector2(0, sin(flown * PI) * LevelHud.FLY_ARC)) < 0.01
-			and straight.y - at.y > 1.0 and hud._cash_number.scale.x < LevelHud.NUMBER_REST
+	t.check(hud._cash_number.visible and at.distance_to(straight + Vector2(0, sin(flown * PI) * LevelHud.FLY_ARC)) < 0.01
+			and at.y - straight.y > 1.0 and hud._cash_number.scale.x < LevelHud.NUMBER_REST
 			and hud._cash_number.scale.x > 1.0 and hud._times.modulate.a > LevelHud.FAINT and hud._times.modulate.a < 1.0,
-			"halfway it is %.0f px over the straight line, at %.2f, and the new combo is at %.2f" % [straight.y - at.y, hud._cash_number.scale.x, hud._times.modulate.a])
+			"halfway it is %.0f px under the straight line, at %.2f, and the new combo is at %.2f" % [at.y - straight.y, hud._cash_number.scale.x, hud._times.modulate.a])
 	t.check(hud._cash_number.get_theme_color(&"font_color") != hot, "cooling as it goes")
 	t.check(hud._coins.amount == 0 and ok.call(), "the counter waits for it")
 	hud._process((LevelHud.CASH_LAND - LevelHud.CASH_FLY) * 0.5 + 0.01)

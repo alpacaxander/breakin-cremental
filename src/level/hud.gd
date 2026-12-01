@@ -56,7 +56,7 @@ const SMASH_SQUARES := 20
 const NUMBER_SLAM := 2.2  ## The one number is slammed in at this
 const NUMBER_REST := 1.5  ## and settles to this
 const NUMBER_TREMBLE := 6.0  ## px as it is slammed in, steadying
-const FLY_ARC := 36.0  ## px: how high its flight arcs; it shrinks to 1 and cools to gold on the way
+const FLY_ARC := 36.0  ## px: how far its flight dips, down toward the arena (arced up, its top leaves the frame); it shrinks to 1 and cools to gold on the way
 const LAND_SQUARES := 14  ## Gold, where it lands
 const FAINT := 0.12  ## A combo that starts during a cash-out is drawn at this alpha until the number flies
 ## The HUD's squares: side, speed and life, least and most, and how fast they slow, a second. The smash's are
@@ -347,10 +347,14 @@ func _process(delta: float) -> void:
 				_times.get_theme_font_size(&"font_size")).x * _times.scale.x
 		var shake := tremble(heat)
 		_count.position = Vector2(CENTRE + width * 0.5 + COUNT_GAP + randf_range(-shake, shake), 36.0 + randf_range(-shake, shake))
-		# A combo that starts while one cashes out is faint until that one's number flies to the coins.
-		var faint := lerpf(FAINT, 1.0, _ease(clampf((_cash_age - CASH_FLY) / (CASH_LAND - CASH_FLY), 0.0, 1.0))) if _cash else 1.0
+		# A combo that starts while one cashes out is faint until that one's number flies to the coins: at FAINT
+		# alpha, and brought down to its unlit colour, so it does not glow through the number.
+		var back := _ease(clampf((_cash_age - CASH_FLY) / (CASH_LAND - CASH_FLY), 0.0, 1.0)) if _cash else 1.0
+		var dim := lerpf(1.0 / Palette.LIT, 1.0, back)  # linear, as Palette.lit scales it
+		var faint := Color(dim, dim, dim).linear_to_srgb()
+		faint.a = lerpf(FAINT, 1.0, back)
 		for c: Control in [_times, _count, _combo_bar]:
-			c.modulate.a = faint
+			c.modulate = faint
 	_show_cash()
 	_effects.queue_redraw()  # ponytail: an empty draw on most frames; keep a flag if it ever shows in a profile
 	if _footer.visible:
@@ -477,7 +481,7 @@ func _show_cash() -> void:
 		at += Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 	else:  # it flies to the coins in an arc, shrinking and cooling to gold
 		var t := _ease(minf((age - CASH_FLY) / (CASH_LAND - CASH_FLY), 1.0))
-		at = meet.lerp(landing(), t) - Vector2(0.0, sin(t * PI) * FLY_ARC)
+		at = meet.lerp(landing(), t) + Vector2(0.0, sin(t * PI) * FLY_ARC)
 		scale = lerpf(NUMBER_REST, 1.0, t)
 		fire = Palette.fire_text(_cash_heat * (1.0 - t))
 	_cash_number.text = str(_cash_coins)
