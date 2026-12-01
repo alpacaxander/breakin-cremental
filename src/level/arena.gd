@@ -13,8 +13,8 @@ extends Node2D
 ##                   the areas (Growth) over the bricks
 ##
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves in the rules at once; the picture catches up. For Fx.SHIFT_WARN s
-## before a step the level bricks' paddle-side faces glow brighter, holding while the step waits for a ball. On
-## `shifted` everything that moved is drawn from one column back, easing onto its place over Fx.SHIFT_SLIDE s by
+## before a group's step its bricks' paddle-side faces glow brighter, holding while the step waits for a ball. On
+## `shifted` everything that moved is drawn from the columns it moved back, easing onto its place over Fx.SHIFT_SLIDE s by
 ## the round's clock: the picture lags the rules, so a ball can meet a face drawn a little behind, never pass
 ## through a drawn brick. Fx lands it.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
@@ -61,8 +61,8 @@ var _was_drops: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
-var _slid_cells: Dictionary[Vector2i, bool] = {}
-var _slid_items: Array[Layout.Item] = []
+var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
+var _slid_items: Dictionary = {}  # Layout.Item: columns
 var _slid_at := -INF
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 
@@ -145,32 +145,37 @@ func _process(_delta: float) -> void:
 		if cooling != _cooling:
 			_cooling = cooling
 			_bricks.queue_redraw()
-		var moving := _slide() > 0.0 or _glow() > 0.0
+		var moving := _slide() > 0.0 or _glow(-1) > 0.0
 		if moving or _moving:
 			_bricks.queue_redraw()
 			_items.queue_redraw()
 		_moving = moving
 
 
-func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item]) -> void:
-	_slid_cells.clear()
+func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int) -> void:
+	if round.clock != _slid_at:  # groups that move in the same step slide together
+		_slid_cells.clear()
+		_slid_items.clear()
 	for c in cells:
-		_slid_cells[c] = true
-	_slid_items = items
+		_slid_cells[c] = columns
+	for item in items:
+		_slid_items[item] = columns
 	_slid_at = round.clock
 	_bricks.queue_redraw()
 	_items.queue_redraw()
 
 
-## How far right of its place what moved at the last step is drawn, in units: one column, easing out to 0.
+## How much of its step what moved at the last step is still drawn back: 1 easing out to 0. Times the columns it
+## moved, that is how far right of its place it is drawn.
 func _slide() -> float:
 	var u := (round.clock - _slid_at) / Fx.SHIFT_SLIDE  # in 8 ms steps: smooth enough for 0.12 s
-	return 0.0 if u >= 1.0 else Board.BRICK.x * (1.0 - u) * (1.0 - u)
+	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
 
 
-## How far the glow before a step has come, 0 to 1 (Fx.SHIFT_WARN). None in Setup.
-func _glow() -> float:
-	return 0.0 if _setup else clampf(1.0 - (round.next_shift() - round.clock) / Fx.SHIFT_WARN, 0.0, 1.0)
+## How far the glow before group `group`'s next step has come (-1: the soonest group's), 0 to 1 (Fx.SHIFT_WARN).
+## None in Setup.
+func _glow(group: int) -> float:
+	return 0.0 if _setup else clampf(1.0 - (round.next_shift(group) - round.clock) / Fx.SHIFT_WARN, 0.0, 1.0)
 
 
 # How far the picture is from the step before (0) to the last step (1).
@@ -201,20 +206,22 @@ func _draw_backdrop() -> void:
 func _draw_bricks() -> void:
 	var board := round.board
 	var slide := _slide()
-	var glow := _glow()
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
 		var brick := board.bricks[cell]
 		var rect := board.cell_rect(cell)
 		if slide > 0.0 and _slid_cells.has(cell):
-			rect.position.x += slide
+			rect.position.x += slide * Board.BRICK.x * _slid_cells[cell]
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
+			if rect.size.x <= 2.0:
+				continue  # still wholly behind it
 		var kind := Kinds.of(brick.kind) as PlaceableKind
 		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
 		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(kind.colour) if cooling else Palette.lit_brick(brick))
 		if kind and kind.unbreakable:
 			panes(_bricks, rect.grow(-1.0 - BLOCK_EDGE), kind.panes, BLOCK_EDGE, Palette.BASE)
+		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
 		if glow > 0.0 and not brick.placed:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
@@ -252,7 +259,7 @@ static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: 
 func _draw_items() -> void:
 	var slide := _slide()
 	for item in round.layout.items:
-		_items.draw_set_transform(Vector2(slide, 0.0) if slide > 0.0 and item in _slid_items else Vector2.ZERO)
+		_items.draw_set_transform(Vector2(slide * Board.BRICK.x * _slid_items.get(item, 0), 0.0))
 		if item.kind.placement == PlaceableKind.Placement.AREA and _setup:
 			# ponytail: Setup only. In Play its pulses show it (Fx); draw it there too if players lose track of it.
 			var r := _area(item)

@@ -1,16 +1,18 @@
 extends RefCounted
-## The three levels against docs/design/levels.md: names, sizes, totals and cells picked from its drawings.
-## Cells are brick cells, Vector2i(column, brick row); levels.md's "rows 8-9" is brick row 4.
+## The three levels against docs/design/levels.md: names, sizes, totals, cells picked from its drawings and how
+## each moves. Cells are brick cells, Vector2i(column, brick row); levels.md's "rows 8-9" is brick row 4.
 
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
+## `moves`: each LevelMove as [by, first, every]; `repeat`: Board.repeat.
 const LEVELS := {
-	1: {"title": "Three Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "shift": 3.0},
-	2: {"title": "Pairs", "rows": 16, "bricks": 64, "top": 1, "at_top": 64, "hits": 64, "shift": 0.0},
-	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "shift": 0.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "moves": [[1, 3.0, 3.0]], "repeat": 8},
+	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "moves": [[4, 3.0, 5.0], [4, 5.0, 5.0]], "repeat": 4},
+	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200,
+		"moves": [[4, 10.0, 11.0], [4, 9.0, 11.0], [4, 8.0, 11.0], [4, 7.0, 11.0], [4, 6.0, 11.0], [4, 5.0, 11.0], [4, 4.0, 11.0], [4, 3.0, 11.0], [4, 2.0, 11.0], [4, 1.0, 11.0]], "repeat": 0},
 }
-## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1
-## moves (shift_every): its bricks start 4 columns back, the last column right of the grid.
+## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
+## bricks start 4 columns back, the last column right of the grid.
 const CELLS := {
 	1: {
 		Vector2i(0, 0): 0, Vector2i(47, 0): 0, Vector2i(0, 5): 0, Vector2i(47, 5): 0,
@@ -19,17 +21,23 @@ const CELLS := {
 		Vector2i(49, 0): 0, Vector2i(50, 0): 1, Vector2i(51, 5): 1,  # 50-51 wait off screen
 	},
 	2: {
-		Vector2i(0, 0): 0, Vector2i(63, 0): 0, Vector2i(0, 7): 0, Vector2i(63, 7): 0, Vector2i(23, 0): 0, Vector2i(56, 2): 0,
-		Vector2i(24, 0): 1, Vector2i(25, 0): 1, Vector2i(26, 0): 0, Vector2i(52, 0): 1, Vector2i(53, 0): 1, Vector2i(54, 0): 0,
-		Vector2i(24, 1): 0, Vector2i(24, 2): 0, Vector2i(26, 2): 1, Vector2i(27, 2): 1, Vector2i(55, 2): 1,
-		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(55, 6): 1, Vector2i(26, 7): 0,
+		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 8): 0, Vector2i(71, 8): 0, Vector2i(23, 0): 0, Vector2i(24, 1): 0,
+		Vector2i(24, 0): 1, Vector2i(25, 0): 1, Vector2i(26, 0): 0, Vector2i(68, 0): 1, Vector2i(69, 0): 1, Vector2i(70, 0): 0,
+		Vector2i(24, 2): 0, Vector2i(26, 2): 1, Vector2i(27, 2): 1, Vector2i(71, 2): 1, Vector2i(71, 6): 1,
+		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 8): 1, Vector2i(25, 8): 1, Vector2i(26, 8): 0, Vector2i(24, 7): 0,
 	},
 	3: {
-		Vector2i(0, 0): 0, Vector2i(79, 0): 0, Vector2i(0, 9): 0, Vector2i(79, 9): 0, Vector2i(29, 0): 0, Vector2i(70, 9): 0,
-		Vector2i(30, 0): 1, Vector2i(33, 0): 1, Vector2i(34, 0): 0, Vector2i(37, 0): 0, Vector2i(38, 0): 1,
-		Vector2i(30, 1): 0, Vector2i(34, 1): 1, Vector2i(66, 0): 0, Vector2i(66, 1): 1, Vector2i(69, 1): 1,
-		Vector2i(30, 9): 0, Vector2i(34, 9): 1, Vector2i(69, 9): 1,
+		Vector2i(0, 0): 0, Vector2i(79, 0): 0, Vector2i(0, 9): 0, Vector2i(39, 0): 0, Vector2i(39, 9): 0,
+		Vector2i(40, 0): 1, Vector2i(43, 0): 1, Vector2i(44, 0): 0, Vector2i(47, 0): 0, Vector2i(48, 0): 1,
+		Vector2i(40, 1): 0, Vector2i(44, 1): 1, Vector2i(76, 0): 0, Vector2i(76, 1): 1, Vector2i(79, 1): 1,
+		Vector2i(40, 9): 0, Vector2i(44, 9): 1, Vector2i(79, 9): 1,  # the back square column is against the back wall
 	},
+}
+## The group (Brick.group: its index in Board.moves) of a brick at a cell.
+const GROUPS := {
+	1: {Vector2i(34, 0): 0, Vector2i(51, 5): 0},
+	2: {Vector2i(24, 0): 1, Vector2i(26, 2): 0, Vector2i(71, 6): 0, Vector2i(24, 4): 1, Vector2i(24, 8): 1},
+	3: {Vector2i(40, 0): 0, Vector2i(44, 1): 1, Vector2i(79, 9): 9},
 }
 
 
@@ -64,9 +72,10 @@ func run(t: Node) -> void:
 				top = b.hp
 				at_top = 0
 			at_top += 1 if b.hp == top else 0
-			legal = legal and (board.has_cell(cell) or (board.shift_every > 0.0 and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and b.kind == &"" and not b.placed
+			legal = legal and (board.has_cell(cell) or (not board.moves.is_empty() and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and b.kind == &"" and not b.placed
 		t.check(legal, "level %d's bricks are standard, 1 to 4 HP, on cells of its grid" % n)
-		t.check(board.shift_every == want.shift, "level %d moves every %s s (0 stands still)" % [n, want.shift])
+		var moves := board.moves.map(func(m: LevelMove) -> Array: return [m.by, m.first, m.every])
+		t.check(moves == want.moves and board.repeat == want.repeat, "level %d moves as %s (by, first, every) and repeats every %d columns" % [n, want.moves, want.repeat])
 		t.check(board.bricks.size() == want.bricks and board.remaining() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])
@@ -75,3 +84,6 @@ func run(t: Node) -> void:
 			var b := board.brick(cell)
 			var hp := b.hp if b else 0
 			t.check(hp == CELLS[n][cell], "level %d's brick cell %s holds %s" % [n, cell, "%d HP" % hp if CELLS[n][cell] else "nothing"])
+		for cell: Vector2i in GROUPS[n]:
+			var b := board.brick(cell)
+			t.check(b != null and b.group == GROUPS[n][cell], "level %d's brick at %s moves with group %d" % [n, cell, GROUPS[n][cell]])

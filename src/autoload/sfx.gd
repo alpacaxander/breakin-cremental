@@ -193,7 +193,7 @@ func connect_round(p_round: Round) -> void:
 	p_round.restored.connect(_on_block.bind(p_round.board).unbind(1))
 	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE).
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	p_round.shifted.connect(func(_cells: Array[Vector2i], _items: Array[Layout.Item]) -> void:
+	p_round.shifted.connect(func(_cells: Array[Vector2i], _items: Array[Layout.Item], _columns: int) -> void:
 		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
 			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)

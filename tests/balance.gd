@@ -41,7 +41,7 @@ extends Node
 ## not foresee a bounce off its own item), on level 3 every item, from the best of several searches with every
 ## upgrade owned. Tuning compared numbers on it. A campaign with it takes a second; with the search, minutes. It
 ## was searched before the ability system, when Zaps were placed items. It is empty now: each of its levels has
-## since been replaced (level 3 by Pairs, then all three by Three Columns, Pairs and Checkerboard), and nothing
+## since been replaced (level 3 by Pairs, then all three by Three Columns, Pairs and Checkerboard, now Columns, a taller Pairs and Checkerboard, all moving), and nothing
 ## has been searched again.
 ##
 ## Every number is seeded: the same arguments give the same report. A table is printed and the full results

@@ -313,7 +313,7 @@ var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
 var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
-var _landing: Array[Vector2i] = []  ## A moving level's step on its way in: where its bricks now are (_land)
+var _landing: Dictionary[Vector2i, bool] = {}  ## A moving level's step on its way in: where its bricks now are, true for one that came into view (_land)
 var _landing_at := INF  ## and the round's clock it lands at
 
 var _under := _layer(5, _draw_pools)
@@ -635,8 +635,9 @@ func _on_restored(cell: Vector2i, cells: Array[Vector2i]) -> void:
 
 ## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
 ## it lands then, in _land.
-func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item]) -> void:
-	_landing = cells
+func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void:
+	for cell in cells:  # added to: groups that move in the same step land together
+		_landing[cell] = cell.x + columns >= _round.board.cols
 	_landing_at = _round.clock + SHIFT_SLIDE
 
 
@@ -653,7 +654,7 @@ func _land() -> void:
 			continue
 		var rect := board.cell_rect(cell).grow(-1.0)
 		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
-		if cell.x == board.cols - 1 and not brick.placed:
+		if _landing[cell] and not brick.placed:
 			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
 	_landing.clear()
 

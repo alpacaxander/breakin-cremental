@@ -65,7 +65,7 @@ There is no global event bus. A round's events are signals on the `Round` object
 | `dropped(drop)` / `caught(drop)` | A Power Brick made a drop (already in `drops`), or the paddle caught one (already out of `drops`, `charges` already raised). A missed drop has no signal |
 | `grew(cell, reach, cells)` | A placed block at `cell` pulsed (`round.grow`): `cells` are the level bricks that gained 1 HP, out to `reach` units from its edges. Not emitted when none gained |
 | `restored(cell, cells)` | Broken level bricks came back (`round.restore`): `cells` are the cells now holding a plain 1 HP level brick, in the order they were asked for; `cell` is the block that brought them (Refresh), or `Round.NOWHERE` (Overgrowth: every cell that came due in that step, in the order they broke, at once). Each raises the count of level bricks left. Not emitted when none came. Fx and Sfx ignore Overgrowth's. A broken Splitter rebuilt by Splitter Respawn (`round.rebuild`) emits it too, with `cell` and `cells` both its own cell; it adds no level brick |
-| `shifted(cells, items)` | A moving level moved one column toward the paddle (Round's MOVING LEVELS): `cells` are where every brick that moved now is (level bricks and pushed placed bricks, off-grid ones too), `items` the pushed free-form items (the round's copies). The arena slides them in from one column back, Fx lands them with a shake and squares, Sfx plays place item pitched down as they land. `round.next_shift()` is when the next is due; the arena's glow before it reads that |
+| `shifted(cells, items, columns)` | A group of a moving level stepped `columns` columns toward the paddle (Round's MOVING LEVELS): `cells` are where every brick that moved now is (level bricks and pushed placed bricks, off-grid ones too), `items` the pushed free-form items (the round's copies). Copies a repeating pattern made are not in it. The arena slides them in from `columns` back, Fx lands them with a shake and squares, Sfx plays place item pitched down as they land. `round.next_shift(group)` is when a group's next step is due (`next_shift()` the soonest); the arena's glow before it reads that |
 | `combo_changed(count, multiplier)` | The combo grew or reset |
 | `time_changed(seconds_left, added)` | An hourglass brick added time |
 | `ended(reason)` | The timer ran out, the last ball was lost (with no charge held, no drop falling and no volley ball to come), or the level was cleared |
@@ -286,7 +286,7 @@ src/
   main.tscn  main.gd      the render chain and navigation
   play.tscn  play.gd      the Hub and Level switch
   autoload/   progress.gd  hints.gd  settings.gd  sfx.gd
-  sim/        round.gd  board.gd  brick.gd  ball.gd  drop.gd  paddle.gd  hit.gd  collide.gd
+  sim/        round.gd  board.gd  brick.gd  level_move.gd  ball.gd  drop.gd  paddle.gd  hit.gd  collide.gd
               combo.gd  tally.gd  coins.gd  layout.gd  balance.gd
   kinds/      kind.gd  brick_kind.gd  placeable_kind.gd  ability_kind.gd  kinds.gd  and one script per kind
   content/    levels.gd  level_data.gd  upgrade.gd
@@ -319,7 +319,7 @@ tests/
 
 The theme is built in code (`UiTheme.build()` in `src/ui/theme.gd`), because a theme saved with colours in it would be a second place that defines them. `build()` always returns the same `Theme`, and `Main` puts it on `Screen`. A theme only passes down through `Control` nodes, so text under a `Node2D` (the effects' pop-ups) takes its font from `UiTheme.numbers()` and its size from `UiTheme.number_size(px)`. The top of `theme.gd` lists the type variations and shared widgets by name. A screen picks a look with `theme_type_variation` and never restyles a control. The two pixel fonts only come in the sizes where every stem is the same width (see [art.md](art.md#type)), so lay out against the sizes `theme.gd` gives, not the ones a mockup shows.
 
-A level scene's root is a `TileMapLayer` with `levels/level.gd` (`title`, `rows`) and the tile set `levels/bricks.tres`. A tile is one brick cell and its custom data `hp` is the brick's HP. The tile picture is white with the HP as a digit, and `level.gd` tints it with `Palette.hp` in the editor, so no colour is stored in `levels/`.
+A level scene's root is a `TileMapLayer` with `levels/level.gd` (`title`, `rows`, `target`, and for a moving level `moves`, a list of `LevelMove` groups in `src/sim/level_move.gd`, and `repeat`) and the tile set `levels/bricks.tres`. A tile is one brick cell and its custom data `hp` is the brick's HP. The tile picture is white with the HP as a digit, and `level.gd` tints it with `Palette.hp` in the editor, so no colour is stored in `levels/`.
 
 Godot's generated `.import` and `.uid` files are committed. `.godot/` is not.
 

@@ -12,6 +12,8 @@ var kind: StringName = &""
 var placed := false
 ## A placed block with a cooldown (Refresh): the round.clock at which it is ready again. 0 is ready from the start.
 var ready_at := 0.0
+## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
+var group := -1
 
 
 func _init(p_hp := 1, p_kind: StringName = &"") -> void:
@@ -23,4 +25,5 @@ func copy() -> Brick:
 	var b := Brick.new(hp, kind)
 	b.placed = placed
 	b.ready_at = ready_at
+	b.group = group
 	return b

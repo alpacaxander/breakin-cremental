@@ -87,6 +87,8 @@ class Spy:
 		var area := board.cell_rect(cell).grow(reach)
 		var want: Array[Vector2i] = []
 		for c: Vector2i in board.bricks:
+			if not board.has_cell(c):
+				continue  # never one off screen (Board.bricks_in)
 			var r := board.cell_rect(c).intersection(area)
 			if r.size.x > 0.0 and r.size.y > 0.0:
 				want.append(c)
@@ -104,7 +106,7 @@ class Spy:
 		# zap_range; listed from the paddle side (Round.zapped).
 		var want: Array[Vector2i] = []
 		for x in range(cell.x - int(stats.zap_range), cell.x + int(stats.zap_range) + 1):
-			if x != cell.x and board.brick(Vector2i(x, cell.y)):
+			if x != cell.x and board.brick(Vector2i(x, cell.y)) and board.has_cell(Vector2i(x, cell.y)):  # never one off screen
 				want.append(Vector2i(x, cell.y))
 		var rec := {"type": "zap", "cell": cell, "want": want, "children": [], "charges": _charges()}
 		_push(rec)
@@ -666,12 +668,12 @@ func _specials() -> void:
 				elif b.kind != &"":
 					counts[b.kind] += 1
 					bad = bad or b.hp != SPECIAL_HP[b.kind] or board.brick(c) == null or board.brick(c).kind != &""
-			var left := board.bricks.size()
+			var left := board.bricks.keys().filter(board.has_cell).size()  # the bricks on screen at the start
 			var want := {}
 			for k in SPECIALS.size():
 				want[SPECIALS[k]] = mini(ranks[k], left)
 				left -= want[SPECIALS[k]]
-			t.check(not bad and counts == want, "ranks %s replace exactly min(rank, standard bricks left) of each kind, in kind order, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
+			t.check(not bad and counts == want, "ranks %s replace exactly min(rank, standard bricks left on screen) of each kind, in kind order, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
 			var picks := []
 			for c: Vector2i in round.board.bricks:
 				if round.board.brick(c).kind != &"" and not round.board.brick(c).placed:
@@ -932,7 +934,7 @@ func _fuzz_round(sd: int) -> void:
 		var k := spy.board.brick(c).kind
 		if not placed[c] and k != &"":
 			rolled[k] = rolled.get(k, 0) + 1
-	var pool := board.bricks.size()
+	var pool := board.bricks.keys().filter(board.has_cell).size()  # never one off screen (Round, BUILDING 2)
 	for k: StringName in SPECIALS:
 		var want := mini(stats.count(k), pool)
 		pool -= want
@@ -945,6 +947,26 @@ func _fuzz_round(sd: int) -> void:
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
+
+	# A moving level (Round, MOVING LEVELS): what moved is kept under its new cell, and a copy its repeating pattern
+	# made is a new level brick.
+	spy.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void:
+		var back := Vector2i(columns, 0)
+		var old_hp := hp.duplicate()
+		var old_placed := placed.duplicate()
+		for c in cells:
+			hp.erase(c + back)
+			placed.erase(c + back)
+		for c in cells:
+			_fail(old_hp.has(c + back), "shifted names only bricks that were there, one step on")
+			hp[c] = old_hp.get(c + back, spy.board.brick(c).hp)
+			placed[c] = old_placed.get(c + back, spy.board.brick(c).placed)
+		for c: Vector2i in spy.board.bricks:
+			if not hp.has(c):
+				_fail(not spy.board.brick(c).placed and spy.board.brick(c).kind == &"" and not spy.board.has_cell(c), "a moving level's new copy is a standard level brick off screen")
+				hp[c] = spy.board.brick(c).hp
+				placed[c] = false
+				m.left += 1)
 
 	spy.brick_hit.connect(func(c: Vector2i, hp_left: int, cause: Round.Cause) -> void:
 		if m.ended:
@@ -1217,6 +1239,8 @@ func _fuzz_round(sd: int) -> void:
 	# Round 2: the inputs are not changed by playing, and the order the board lists its bricks in is not an input.
 	_fail(_r2_inputs(board, layout, stats) == inputs, "a round changes neither the board, the layout nor the stats it was built from (Round INPUTS: 'The round copies it; the caller's board is not changed')")
 	var listed := Board.new(board.rows)
+	listed.moves = board.moves
+	listed.repeat = board.repeat
 	var keys := board.bricks.keys()
 	keys.reverse()
 	for c: Vector2i in keys:

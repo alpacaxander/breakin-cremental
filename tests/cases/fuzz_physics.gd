@@ -496,7 +496,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var still := {}  # contacts in a row with no movement, per ball: a wedge exit may leave at any angle
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
-	var grown := {}  # cells Overgrowth or a rebuilt Splitter brought back at the end of this step (Round, ONE STEP, 4), after every contact
+	var grown := {}  # cells Overgrowth or a rebuilt Splitter brought back, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact
 	var charge := {}  # ball id -> the charge it carried when last seen
 	# Drops and charges (Round, CHARGES): where each drop was before this step, the drops caught this step, how many
 	# were caught and how many charges went onto the paddle, the balls seen so far, the Splitter breaks owed a ball,
@@ -637,6 +637,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.ended.connect(func(why: Round.End) -> void:
 		if why == Round.End.BALL_LOST and (round.waiting or round.charges > 0 or not round.drops.is_empty() or volley[0] > 0):
 			me._say(wrong, "the round ends BALL_LOST with a charge, a drop or a volley ball left", "%s: waiting %s, %d charges, %d drops, %d to come" % [tag, round.waiting, round.charges, round.drops.size(), volley[0]]))
+	round.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], _columns: int) -> void:
+		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
+			grown[c] = true)
 	round.restored.connect(func(cell: Vector2i, cells: Array[Vector2i]) -> void:
 		if cell == Round.NOWHERE or cells.has(cell):  # Overgrowth, or a Splitter rebuilt: both in step 4
 			for c in cells:

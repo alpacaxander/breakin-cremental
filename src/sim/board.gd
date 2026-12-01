@@ -43,12 +43,16 @@ var cols: int:
 	get:
 		return rows * 4
 ## Every brick on the board, by brick cell. A cell with no entry is empty. A broken brick is erased.
-## On a moving level (shift_every) a level brick may also be right of the grid, off screen: nothing reaches or
-## draws it until it has moved onto a cell of the grid (has_cell).
+## On a moving level (moves) a level brick may also be right of the grid, off screen: nothing reaches or draws
+## it until it has moved onto a cell of the grid (has_cell).
 var bricks: Dictionary[Vector2i, Brick] = {}
-## A moving level: every this many seconds of play its bricks move one column toward the paddle (Round, MOVING
-## LEVELS). 0 for a level that stands still.
-var shift_every := 0.0
+## A moving level: its groups of bricks and when each steps toward the paddle (Round, MOVING LEVELS; a level
+## brick's group is Brick.group). Empty for a level that stands still. Shared and read-only.
+var moves: Array[LevelMove] = []
+## A moving level whose pattern goes on for ever: the level bricks in the last `repeat` columns of the level as
+## built (up to its rightmost brick) are copied every `repeat` columns further right, without end, as the level
+## moves (Round, MOVING LEVELS). 0 repeats nothing.
+var repeat := 0
 
 
 func _init(p_rows := BASE_ROWS) -> void:
@@ -126,7 +130,8 @@ func remaining() -> int:
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
-	b.shift_every = shift_every
+	b.moves = moves
+	b.repeat = repeat
 	for cell: Vector2i in bricks:
 		b.bricks[cell] = bricks[cell].copy()
 	return b

@@ -18,7 +18,8 @@ extends RefCounted
 ## BUILDING, in this order:
 ##   1. The board is copied.
 ##   2. Special bricks are rolled. For each BrickKind in Kinds.bricks() order, stats.count(kind.id) times: one
-##      of the standard bricks left (kind &"", not placed) is picked with `rng`, its kind is set and its hp
+##      of the standard bricks left on the grid (kind &"", not placed, has_cell: never one waiting off screen on a
+##      moving level, nor a copy its pattern makes later) is picked with `rng`, its kind is set and its hp
 ##      becomes kind.hp. Rolling stops when no standard brick is left. The roll depends on the board, the stats
 ##      and the seed only, never on the layout, so building again with the same seed and an edited layout gives
 ##      the same special bricks. Setup relies on this: it shows a round, and Start builds it again.
@@ -72,15 +73,24 @@ extends RefCounted
 ## waiting ball touches nothing. A charge is not announced (no ball_added): read `waiting` and `charges`.
 ## add_charge() adds one.
 ##
-## MOVING LEVELS. On a board with shift_every > 0, every shift_every s of `clock` every level brick moves one
-## column toward the paddle (cell + LEFT), keeping its hp and kind; bricks waiting right of the grid come into
-## view that way. A placed item with collision (a BRICK item, broken or not, or a FREE item that is not a gate)
-## that a moving brick would overlap is pushed one column too, and so is anything a pushed item would overlap,
-## so everything keeps the gap it had to the level. Gates and areas stay put and bricks pass over them. Pushed
-## items are copies from then on, so the player's layout never moves. level_cells and Overgrowth's due cells
-## move with the bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
-## While a ball overlaps where anything would land, the move waits for the next step, and the one after keeps
-## its time. Once a level brick or a pushed item would leave the grid on the paddle side, the level stops.
+## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
+## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
+## their hp and kind; bricks waiting right of the grid come into view that way. A placed item with collision (a
+## BRICK item, broken or not, or a FREE item that is not a gate) that a moving brick would overlap on its way is
+## pushed the same columns too, and so is anything a pushed item would overlap on its way, so everything keeps
+## the gap it had to the group. Gates and areas stay put and bricks pass over them. Pushed items are copies from
+## then on, so the player's layout never moves. The group's level_cells and Overgrowth's due cells move with its
+## bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
+## While a ball overlaps the way of anything that would move, or a placed brick it pushes would land on a brick
+## that does not move with it, the group waits for the next step, and its step after keeps its time. Once a brick
+## of the group or an item it pushes would leave the grid on the paddle side, that group stops. Groups move in
+## Board.moves order when due in the same step.
+## # ponytail: a group is not stopped by another group's bricks, and a FREE item it pushes may come to overlap
+## # one; a level's pattern keeps its groups apart (levels.md). Make other groups block the move if one collides.
+## With Board.repeat, the pattern goes on for ever: the level bricks in the last `repeat` columns of the board as
+## given (copied before specials are rolled) are copied every `repeat` columns further right, each in its brick's
+## group, so a group always has bricks waiting at least its widest step off screen (they are made at build and
+## after each of its steps, and counted, so a board that repeats is never wiped). A copy is a level brick like any.
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
 ## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
@@ -220,10 +230,11 @@ signal grew(cell: Vector2i, reach: float, cells: Array[Vector2i])
 ##          the order they broke in, all that came due in one step; a Splitter: its cell)
 signal restored(cell: Vector2i, cells: Array[Vector2i])
 
-## A moving level moved one column toward the paddle, with what it pushed (see MOVING LEVELS). `cells`: where
-## every brick that moved now is, level and pushed placed bricks, off-grid ones too; `items`: the pushed FREE items
-## (the round's new copies). The arena slides them in from one column back (LevelArena, Fx.SHIFT_SLIDE).
-signal shifted(cells: Array[Vector2i], items: Array[Layout.Item])
+## A group of a moving level moved `columns` columns toward the paddle, with what it pushed (see MOVING LEVELS).
+## `cells`: where every brick that moved now is, level and pushed placed bricks, off-grid ones too; `items`: the
+## pushed FREE items (the round's new copies). The arena slides them in from `columns` back (LevelArena,
+## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
+signal shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int)
 
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
@@ -270,9 +281,10 @@ var held := false
 ## The score (Coins.points) a clear needs: LevelData.target. The level screen and the
 ## bot set it. At 0, the default, every round is a clear.
 var target := 0
-## Every cell that held a level brick (not a placed one) once the round was built, as keys (all true). Only
-## these can have a brick brought back (restore).
-var level_cells: Dictionary[Vector2i, bool] = {}
+## Every cell that held a level brick (not a placed one) once the round was built or a repeating pattern made one,
+## as keys, each with its brick's group (Brick.group). Only these can have a brick brought back (restore), and it
+## comes back in that group. On a moving level they move with their group.
+var level_cells: Dictionary[Vector2i, int] = {}
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
 var sway := 0.0
 
@@ -297,8 +309,10 @@ var _volley_dir: Vector2
 var _due: Dictionary[Vector2i, float] = {}
 # Broken placed bricks that come back (rebuild: Splitter Respawn), and the clock each is due at.
 var _rebuild: Dictionary[Vector2i, float] = {}
-# A moving level: the clock its next move is due at (INF for never).
-var _shift_at := INF
+# A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
+var _shift_at: Array[float] = []
+# A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
+var _seeds: Array[Array] = []
 
 
 func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> void:
@@ -306,6 +320,14 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 	stats = p_stats
 	rng.seed = p_seed
 	time_left = stats.round_time
+	if board.repeat > 0:
+		var last := -1  # the rightmost level brick's column
+		for cell in board.bricks:
+			last = maxi(last, cell.x)
+		for cell in board.bricks:
+			if cell.x > last - board.repeat and not board.bricks[cell].placed:
+				_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
+		_repeat(-1)  # before the roll and the layout, as if painted: _left and level_cells are counted again below
 	_roll_specials()
 	layout = (p_layout if p_layout else Layout.new()).fitted(board, stats)
 	for item in layout.items:
@@ -319,12 +341,12 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 					_gates.append(item)
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
-	if board.shift_every > 0.0:
-		_shift_at = board.shift_every
+	for move in board.moves:
+		_shift_at.append(move.first)
 	_left = board.remaining()
 	for cell in board.bricks:
 		if not board.bricks[cell].placed:
-			level_cells[cell] = true
+			level_cells[cell] = board.bricks[cell].group
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
@@ -501,8 +523,9 @@ func step(delta: float, paddle_target: float) -> void:
 				restored.emit(item.cell, [item.cell] as Array[Vector2i])
 		if _left > 0 and not _due.is_empty():
 			_regrow()
-		if _shift_at <= clock + TIME_SLOP and _shift():
-			_shift_at += board.shift_every
+		for g in _shift_at.size():
+			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
+				_shift_at[g] += board.moves[g].every
 		time_left -= delta
 	if time_left < TIME_SLOP:
 		time_left = 0.0
@@ -648,6 +671,7 @@ func restore(cell: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]:
 	for c in cells:
 		if restorable(c):
 			board.bricks[c] = Brick.new()
+			board.bricks[c].group = level_cells[c]
 			_left += 1
 			_due.erase(c)
 			back.append(c)
@@ -667,15 +691,19 @@ func _regrow() -> void:
 		restore(NOWHERE, due)
 
 
-## A moving level's step (MOVING LEVELS). Returns false, changing nothing, if it has to wait or has stopped.
+## A moving level's step for group `g` (MOVING LEVELS). Returns false, changing nothing, if it has to wait or
+## has stopped.
 # ponytail: tests every item against every moving shape until nothing more is pushed, O(items^2 x bricks) once
 # a move; index the shapes by cell if a level ever moves hundreds of bricks past many items.
-func _shift() -> bool:
-	var by := Vector2(-Board.BRICK.x, 0.0)
-	var moving: Array[PackedVector2Array] = []  # everything that moves, where it lands
+func _shift(g: int) -> bool:
+	var columns := board.moves[g].by
+	var step := Vector2i(-columns, 0)
+	var by := Vector2(step) * Board.BRICK.x
+	var moving: Array[PackedVector2Array] = []  # everything that moves, over the whole way it goes
 	for cell in board.bricks:
-		if not board.bricks[cell].placed:
-			moving.append(Collide.box(board.cell_rect(cell + Vector2i.LEFT)))
+		var brick := board.bricks[cell]
+		if not brick.placed and brick.group == g:
+			moving.append(Collide.box(board.cell_rect(cell).merge(board.cell_rect(cell + step))))
 	var pushed: Array[Layout.Item] = []
 	var more := true
 	while more:
@@ -686,17 +714,26 @@ func _shift() -> bool:
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
 				pushed.append(item)
-				moving.append(Transform2D(0.0, by) * shape)
+				var way := Geometry2D.convex_hull(shape + Transform2D(0.0, by) * shape)
+				way.remove_at(way.size() - 1)  # the hull repeats its first point last
+				moving.append(way)
 				more = true
 	for shape in moving:
 		for point in shape:
 			if point.x < -Collide.SKIN:
-				_shift_at = INF  # the level has reached the paddle lane
+				_shift_at[g] = INF  # the group has reached the paddle lane
 				return false
 		for ball in balls:
 			if Collide.overlap(shape, Collide.box(Rect2(ball.pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size))):
 				return false
 	var moved_cells: Dictionary[Vector2i, bool] = {}  # the old cells of pushed BRICK items
+	for item in pushed:
+		if item.kind.placement == PlaceableKind.Placement.BRICK:
+			moved_cells[item.cell] = true
+	for cell in moved_cells:
+		var under := board.brick(cell + step)
+		if under and not moved_cells.has(cell + step) and (under.placed or under.group != g):
+			return false  # it would land on a brick that stays
 	var moved_items: Array[Layout.Item] = []
 	for i in layout.items.size():
 		var item := layout.items[i]
@@ -706,46 +743,73 @@ func _shift() -> bool:
 		copy.kind = item.kind
 		copy.rot = item.rot
 		copy.pos = item.pos + by if item.kind.placement == PlaceableKind.Placement.FREE else item.pos
-		copy.cell = item.cell if item.kind.placement == PlaceableKind.Placement.FREE else item.cell + Vector2i.LEFT
-		if item.kind.placement != PlaceableKind.Placement.FREE:
-			moved_cells[item.cell] = true
-		else:
+		copy.cell = item.cell if item.kind.placement == PlaceableKind.Placement.FREE else item.cell + step
+		if item.kind.placement == PlaceableKind.Placement.FREE:
 			moved_items.append(copy)
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
+	for cell in board.bricks:  # what stays first, so what moves is never written over by it
+		var brick := board.bricks[cell]
+		if (brick.placed or brick.group != g) and not moved_cells.has(cell):
+			bricks[cell] = brick
 	for cell in board.bricks:
 		var brick := board.bricks[cell]
-		if not brick.placed or moved_cells.has(cell):
-			landed.append(cell + Vector2i.LEFT)
-			bricks[cell + Vector2i.LEFT] = brick
-		else:
-			bricks[cell] = brick
+		if (not brick.placed and brick.group == g) or moved_cells.has(cell):
+			landed.append(cell + step)
+			bricks[cell + step] = brick
 	board.bricks = bricks
 	var rebuild: Dictionary[Vector2i, float] = {}
 	for cell in _rebuild:
-		rebuild[cell + Vector2i.LEFT if moved_cells.has(cell) else cell] = _rebuild[cell]
+		rebuild[cell + step if moved_cells.has(cell) else cell] = _rebuild[cell]
 	_rebuild = rebuild
-	var cells: Dictionary[Vector2i, bool] = {}
-	for cell in level_cells:
-		cells[cell + Vector2i.LEFT] = true
-	level_cells = cells
 	var due: Dictionary[Vector2i, float] = {}
 	for cell in _due:
-		due[cell + Vector2i.LEFT] = _due[cell]
+		due[cell + step if level_cells.get(cell, -1) == g else cell] = _due[cell]
 	_due = due
+	var cells: Dictionary[Vector2i, int] = {}
+	for cell in level_cells:
+		if level_cells[cell] != g:
+			cells[cell] = level_cells[cell]
+	for cell in level_cells:
+		if level_cells[cell] == g:
+			cells[cell + step] = g
+	level_cells = cells
 	_solids.clear()
 	for item in layout.items:
 		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
 			_solids.append(Collide.solid(item, stats.ball_size))
-	shifted.emit(landed, moved_items)
+	for seed in _seeds:
+		if seed[1].group == g:
+			seed[0] += step
+	_repeat(g)
+	shifted.emit(landed, moved_items, columns)
 	return true
 
 
-## The clock a moving level's next move is due at: in the past while it waits for a ball, INF once it has stopped
-## or on a level that stands still.
-func next_shift() -> float:
-	return _shift_at
+## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy of group `g` (-1: every group) whose cell is
+## less than the widest step right of the grid is made, as a level brick, and counted.
+func _repeat(g: int) -> void:
+	var reach := board.cols
+	for move in board.moves:
+		reach = maxi(reach, board.cols + move.by)
+	for seed in _seeds:
+		var brick: Brick = seed[1]
+		if g != -1 and brick.group != g:
+			continue
+		while seed[0].x < reach:
+			board.bricks[seed[0]] = brick.copy()
+			level_cells[seed[0]] = brick.group
+			_left += 1
+			seed[0] += Vector2i(board.repeat, 0)
+
+
+## The clock the next move of group `g` (Board.moves) is due at, or with -1 the soonest of any group: in the past
+## while it waits for a ball, INF once it has stopped, for a group there is not, or on a level that stands still.
+func next_shift(g := -1) -> float:
+	if g == -1:
+		return _shift_at.min() if _shift_at else INF
+	return _shift_at[g] if g >= 0 and g < _shift_at.size() else INF
 
 
 ## True if a level brick can be brought back to `cell`: it held one once the round was built (level_cells), it
@@ -826,7 +890,7 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 func _roll_specials() -> void:
 	var pool: Array[Vector2i] = []
 	for cell: Vector2i in board.bricks:
-		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed:
+		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed and board.has_cell(cell):  # never off screen
 			pool.append(cell)
 	pool.sort()  # so the pick depends on where the bricks are, not on the order the level listed them in
 	for kind in Kinds.bricks():

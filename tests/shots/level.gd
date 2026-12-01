@@ -3,7 +3,7 @@ extends RefCounted
 ## a drag that fits and one that does not, an item held over the tray, Play early, mid-combo, with tough bricks
 ## hit, with bricks grown by a Growth area, with bricks Overgrowth brought back, with a drop falling, charges in
 ## reserve and a charge on the paddle and then fired, on the zoomed level 3 and paused, and the Summary for each
-## of the three ends and with several combos, and level 1 after it has moved four times (Board.shift_every). Compare them with docs/art.md ("Level screen") and the level mockup.
+## of the three ends and with several combos, and level 1 after it has moved four times (Board.moves). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -273,7 +273,7 @@ func _paddle_top(main: Main) -> void:
 	level.get_node("Arena").call("remember")  # the drawing lags a step: bring it to the wall too
 
 
-## Level 1 with PLACED after 12.5 s of play: the level has moved four times (Board.shift_every), its back column has
+## Level 1 with PLACED after 12.5 s of play: the level has moved four times (Board.moves), its back column has
 ## come into view, and the Wall Segment and Splitter in front of it have been pushed. With `until` 8.8, a strip
 ## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
 func _moved(main: Main, until := 12.5) -> void:

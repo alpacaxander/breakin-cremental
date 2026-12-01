@@ -46,6 +46,8 @@ func run(p_t: Node) -> void:
 	_refresh()
 	_overgrowth()
 	_moving()
+	_moving_groups()
+	_repeating()
 	_balls()
 	_specials()
 	_layouts()
@@ -1733,11 +1735,13 @@ func _timing() -> void:
 	print("   rules: a round on 72 x 18 with 256 bricks. ", ". ".join(report))
 
 
-## A moving level (Board.shift_every): its bricks step one column toward the paddle, those off the grid come into
+## A moving level (Board.moves) of one group: its bricks step one column toward the paddle, those off the grid come into
 ## view, and placed items in the way are pushed while gates are passed over.
 func _moving() -> void:
 	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(64, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
-	board.shift_every = 1.0
+	board.moves = [_move(1, 1.0, 1.0)]
+	for cell in board.bricks:
+		board.bricks[cell].group = 0
 	var stats := _sealed(board, {&"splitter_count": 1, &"wall_segment_count": 1, &"booster_count": 1})
 	stats.ball_speed = 0.0
 	var splitter := _item(&"splitter", Vector2i(9, 1))
@@ -1748,7 +1752,7 @@ func _moving() -> void:
 	t.check(round.layout.items.size() == 3, "the moving level's test items all fit")
 	var heard := [0]
 	var landed: Array = []
-	round.shifted.connect(func(cells: Array[Vector2i], items: Array[Layout.Item]) -> void:
+	round.shifted.connect(func(cells: Array[Vector2i], items: Array[Layout.Item], _columns: int) -> void:
 		heard[0] += 1
 		landed.append([cells, items]))
 	_run(round, 0.99)
@@ -1756,7 +1760,7 @@ func _moving() -> void:
 	_run(round, 0.02)
 	var b := round.board
 	t.check(heard[0] == 1 and b.brick(Vector2i(9, 1)) != null and not b.brick(Vector2i(9, 1)).placed and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(62, 0)) != null,
-			"after shift_every s every level brick is one column nearer the paddle")
+			"after `first` s every level brick is one column nearer the paddle")
 	t.check(b.brick(Vector2i(63, 1)) != null and b.has_cell(Vector2i(63, 1)), "a brick waiting right of the grid comes into view")
 	t.check(b.brick(Vector2i(8, 1)) != null and b.brick(Vector2i(8, 1)).placed and round.layout.items[0].cell == Vector2i(8, 1),
 			"a placed brick in the way is pushed one column")
@@ -1766,4 +1770,76 @@ func _moving() -> void:
 	t.check(round.layout.items[2] == booster and booster.pos == Vector2(471, 224), "a gate stays put and the bricks pass over it")
 	t.check(splitter.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
 	_run(round, 2.0)
-	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every shift_every s")
+	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every `every` s")
+
+
+## A LevelMove: `by` columns at `first` s and every `every` s after.
+func _move(by: int, first: float, every: float) -> LevelMove:
+	var move := LevelMove.new()
+	move.by = by
+	move.first = first
+	move.every = every
+	return move
+
+
+## A moving level of two groups and a brick that stands still: each group steps its own columns on its own clock,
+## and what it pushes goes its whole step, even from between its bricks' old and new cells.
+func _moving_groups() -> void:
+	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
+	board.moves = [_move(4, 1.0, 2.0), _move(1, 2.0, 2.0)]
+	board.brick(Vector2i(20, 1)).group = 0
+	board.brick(Vector2i(30, 3)).group = 1
+	var stats := _sealed(board, {&"splitter_count": 1})
+	stats.ball_speed = 0.0
+	var round := Round.new(board, _layout([_item(&"splitter", Vector2i(18, 1))]), stats, 1)
+	var heard: Array = []
+	round.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void: heard.append([cells, columns]))
+	t.check(round.next_shift() == 1.0 and round.next_shift(0) == 1.0 and round.next_shift(1) == 2.0 and round.next_shift(2) == INF,
+			"next_shift gives the soonest group's step, or one group's, and INF for a group there is not")
+	_run(round, 1.01)
+	var b := round.board
+	t.check(b.brick(Vector2i(16, 1)) != null and b.brick(Vector2i(30, 3)) != null and b.brick(FAR) != null and heard.size() == 1 and heard[0][1] == 4,
+			"at its `first` s a group steps `by` columns and says so, while another group and a brick in none stay")
+	t.check(b.brick(Vector2i(14, 1)) != null and b.brick(Vector2i(14, 1)).placed and round.layout.items[0].cell == Vector2i(14, 1) and Vector2i(14, 1) in heard[0][0],
+			"a placed brick a group passes over on its way is pushed the whole step, keeping its gap")
+	t.check(round.level_cells.get(Vector2i(16, 1)) == 0 and round.level_cells.get(Vector2i(30, 3)) == 1 and not round.level_cells.has(Vector2i(20, 1)),
+			"level_cells move with their group")
+	_run(round, 1.0)
+	t.check(b.brick(Vector2i(29, 3)) != null and b.brick(Vector2i(16, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "the other group steps on its own clock")
+	_run(round, 1.0)
+	t.check(b.brick(Vector2i(12, 1)) != null and b.brick(Vector2i(10, 1)) != null and b.brick(Vector2i(29, 3)) != null, "and the first steps again `every` s after its first")
+	round.hit_brick(Vector2i(12, 1), Round.Cause.BLAST, Vector2.RIGHT)
+	round.restore(Round.NOWHERE, [Vector2i(12, 1)] as Array[Vector2i])
+	t.check(b.brick(Vector2i(12, 1)) != null and b.brick(Vector2i(12, 1)).group == 0, "a brick brought back comes back in its group")
+	var blocked := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(14, 1): 1})
+	blocked.moves = [_move(4, 1.0, 2.0)]
+	blocked.brick(Vector2i(20, 1)).group = 0
+	var held := Round.new(blocked, _layout([_item(&"splitter", Vector2i(18, 1))]), stats, 1)
+	_run(held, 1.51)
+	t.check(held.board.brick(Vector2i(20, 1)) != null and held.board.brick(Vector2i(14, 1)) != null and held.board.brick(Vector2i(18, 1)).placed and held.next_shift(0) < held.clock,
+			"a group waits while a placed brick it pushes would land on a brick that stays")
+
+
+## A pattern that repeats (Board.repeat) goes on for ever: copies of its last `repeat` columns are made off screen
+## as it moves, and special bricks are rolled only on the bricks on the grid at the start.
+func _repeating() -> void:
+	var board := _board({Vector2i(56, 1): 1, Vector2i(60, 1): 1, Vector2i(64, 1): 1})
+	board.moves = [_move(4, 1.0, 1.0)]
+	board.repeat = 4
+	for cell in board.bricks:
+		board.bricks[cell].group = 0
+	var stats := _sealed(board, {&"gold_count": 3})
+	stats.ball_speed = 0.0
+	var round := Round.new(board, null, stats, 1)
+	var b := round.board
+	t.check(b.bricks.size() == 3 and b.brick(Vector2i(56, 1)).kind == &"gold" and b.brick(Vector2i(60, 1)).kind == &"gold" and b.brick(Vector2i(64, 1)).kind == &"",
+			"special bricks are rolled only on bricks on the grid at the start, never on one waiting off screen")
+	_run(round, 5.01)
+	var row: Array[int] = []
+	for cell in b.bricks:
+		row.append(cell.x)
+	row.sort()
+	t.check(row == [36, 40, 44, 48, 52, 56, 60, 64] and round._left == 8 and round.level_cells.has(Vector2i(64, 1)),
+			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
+	t.check(b.brick(Vector2i(60, 1)).kind == &"" and b.brick(Vector2i(60, 1)).group == 0 and b.brick(Vector2i(48, 1)).kind == &"",
+			"a copy is a standard brick in its group, never a rolled special")
