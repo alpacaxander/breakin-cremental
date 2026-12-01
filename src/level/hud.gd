@@ -319,7 +319,7 @@ func _process(delta: float) -> void:
 	_coins.amount = coins
 	if _times.visible:
 		var combo := _round.combo
-		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers and the tier word stop at orange.
+		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers and the tier word run behind it and stop short of orange (fire_text).
 		var heat := Fx.heat_of(combo.count)
 		var fire := Palette.fire_text(heat)
 		_times.text = "×%d" % combo.multiplier

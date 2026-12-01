@@ -37,8 +37,12 @@ const BRICKS_DIM := Color("622461")
 ## with coins at its cool end) through amber and orange to red as heat (Fx.heat_of) goes from 0 to 1, a stop at
 ## every third. Use fire(), never a stop by itself.
 const HEAT: Array[Color] = [COINS, Color("ffa214"), Color("ed7614"), Color("ea323c")]
-## Numbers stop at orange: red is about 4.7:1 against the background, under the 7:1 text needs. See fire_text().
-const HEAT_TEXT := 2.0 / 3.0
+## The numbers' fire runs HEAT_TEXT_LAG behind the rest and stops at HEAT_TEXT, between amber and orange, well short
+## of red (about 4.7:1 against the background, under the 7:1 text needs). Both were fitted to the mockup, whose fake
+## glow washed its ×N toward yellow, so the plain palette colour at the same heat read warmer: with them the ×N's
+## core green in the HUD shots (combos of 3, 12, 30, 80, 160) lands within a few of the mockup's. See fire_text().
+const HEAT_TEXT_LAG := 0.2
+const HEAT_TEXT := 0.44
 
 ## Plain brick colour by hits left: HP[0] is 1 HP, HP[3] is 4 and up. Use hp() to index it.
 ## No step may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
@@ -96,9 +100,10 @@ static func fire(heat: float, top := 1.0) -> Color:
 	return HEAT[i].lerp(HEAT[i + 1], at - i)
 
 
-## The fire of the combo's numbers and words: fire() held at orange (HEAT_TEXT).
+## The fire of the combo's numbers and words: fire() HEAT_TEXT_LAG behind, held at HEAT_TEXT. Gold to a combo of
+## about 7, then warming, held between amber and orange from about 66 up.
 static func fire_text(heat: float) -> Color:
-	return fire(heat, HEAT_TEXT)
+	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
 ## The colour of a plain brick with `hits_left` HP. 0 or less gives the 1 HP colour, 4 and up share the top step.

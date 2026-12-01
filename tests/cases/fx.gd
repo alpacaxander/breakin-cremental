@@ -211,7 +211,12 @@ func _combo_marks() -> void:
 	t.check(Palette.fire(1.0 / 3.0).is_equal_approx(stops[1]) and Palette.fire(2.0 / 3.0).is_equal_approx(stops[2]), "amber at a third, orange at two thirds")
 	var half := Palette.fire(0.5)
 	t.check(half.g < stops[1].g and half.g > stops[2].g, "and blended between the stops")
-	t.check(Palette.fire_text(1.0).is_equal_approx(stops[2]) and Palette.fire_text(0.5) == half, "the numbers' fire stops at orange")
+	var top := Palette.fire_text(1.0)
+	t.check(Palette.fire_text(0.0) == Palette.COINS and Palette.fire_text(Palette.HEAT_TEXT_LAG) == Palette.COINS and Palette.fire_text(0.5) == Palette.fire(0.5 - Palette.HEAT_TEXT_LAG),
+			"the numbers' fire is gold until the lag, then runs that far behind the fire")
+	t.check(top.is_equal_approx(Palette.fire(Palette.HEAT_TEXT)) and top.g < stops[1].g and top.g > stops[2].g, "and stops between amber and orange")
+	var cooler := range(1, 101).filter(func(i: int) -> bool: return Palette.fire_text(i / 100.0).g > Palette.fire_text((i - 1) / 100.0).g)
+	t.check(cooler.is_empty(), "and never cools as the heat rises %s" % [cooler])
 
 	await _play(2)
 	var plain: Array[Vector2i] = []
