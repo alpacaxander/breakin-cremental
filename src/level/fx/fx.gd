@@ -23,15 +23,16 @@ extends Node2D
 ##          var level := Main.show_level(1)
 ##          level.start(7)
 ##          level.round.blast(Vector2i(55, 3), 64.0)
-## Fx's side of it: its children use z_index 1 to 99 and nothing else: 5 for light pools (under the bricks), 12
-## for the chain line (over them), 15 for particles and shockwaves, 18 for pop-ups and 19 for the trail. So no
+## Fx's side of it: its children use z_index 1 to 99 and nothing else: 1 for the combo's walls (over the arena's),
+## 5 for light pools (under the bricks), 12 for the chain line (over them), 15 for particles and shockwaves, 18 for
+## pop-ups and 19 for the trail. So no
 ## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
 ## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
 ## place (Hints.text(&"arena"), see hint()), which it redraws every frame anyway. It never changes the round,
 ## the HUD or anything else the level screen draws.
 ##
-## WHAT IS IN HERE. One script and five layers, each drawn from a plain list. There is no scene per effect.
+## WHAT IS IN HERE. One script and six layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
 ##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, a Growth area's reach, the outline
@@ -43,9 +44,11 @@ extends Node2D
 ##   pools     the light under an explosion
 ##   pops      "+12" and "+15s", and the arena's hint ("CATCH IT")
 ##   chain     the combo's ball hits in order, joined by a line of its fire (_link); emptied when the combo ends
+##   cells     the backdrop square under each of those hits, filling and fading (_link); the walls warm and throb
+##             with the combo (walls()) and are the arena's own slate without one
 ##   the trail is drawn from where each ball was on the last physics ticks.
-## Every layer is clipped to the inside of the walls. Which signal sets off what is in the _on_ functions below;
-## the numbers are the constants that follow.
+## Every layer but the walls' is clipped to the inside of the walls. Which signal sets off what is in the _on_
+## functions below; the numbers are the constants that follow.
 ## FADES. A lit colour is its palette colour times a strength (see _lit), and a fade lowers the strength, not
 ## the alpha: the picture shows every over-bright colour at its full hue, so a lit colour at half alpha looks
 ## the same as at full. Above a strength of 1 a thing glows less and less; under 1 it turns see-through.
@@ -119,6 +122,14 @@ const CHAIN_WIDTH := Vector2(2, 6)  ## The line, as the combo starts and at COMB
 const CHAIN_ALPHA := 0.85  ## A new link's strength (see _lit): unlit, a little see-through
 const CHAIN_JOINT := 8.0  ## A square on each joint, wider than the line: it makes the square caps and joins
 const CHAIN_POINTS := 64  ## The most points kept; the oldest go first
+# The arena ignites: the walls warm with the combo and throb with its hits, and the backdrop square under each of
+# its hits glows. The walls keep their place and thickness on screen (LevelArena.WALL); the squares zoom.
+const WALL_MIX := 1.6  ## The walls mix from slate to the combo's dim (COINS_DIM) by heat times this, up to all of it
+const WALL_LIT := 0.15  ## Above this heat a lit copy of the walls, in the fire, is drawn over them
+const WALL_REST := 0.35  ## That copy's share of its strength between hits; a hit throbs it to all of it
+const WALL_FALL := 5.0  ## How fast a hit's throb dies away, a second
+const CELL_ALPHA := 0.7  ## A backdrop square (Board.BRICK.y on a side) under a hit fills with COINS_DIM at this
+const CELL_TIME := 0.5  ## and fades out over this
 
 # Shapes.
 const SHAPES := 48  ## The most shapes at once, and the most marks
@@ -253,6 +264,7 @@ var _asked_n := 0.0
 var _shapes: Array[Shape] = []
 var _marks: Array[Shape] = []  ## The small ones, kept apart so that a run of them never pushes a shockwave out
 var _pools: Array[Shape] = []
+var _cells: Array[Shape] = []  ## The backdrop squares under the combo's hits
 var _pops: Array[Pop] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
@@ -269,7 +281,9 @@ var _stepped := false  ## The multiplier went up this frame
 var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
 var _chain := PackedVector2Array()  ## The chain line's points, oldest first, in units
 var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
+var _throb := 0.0  ## The walls' throb: 1 on a hit in a combo, dying away at WALL_FALL
 
+var _walls := _layer(1, _draw_walls, false)  # over the arena's slate walls (0), which are outside the field
 var _under := _layer(5, _draw_pools)
 var _links := _layer(12, _draw_chain)  # over the bricks, items and paddle (10), under the squares (15)
 var _sparks := _layer(15, _draw_sparks)
@@ -311,6 +325,7 @@ func clear() -> void:
 	_shapes.clear()
 	_marks.clear()
 	_pools.clear()
+	_cells.clear()
 	_pops.clear()
 	_paid = null
 	_paths.clear()
@@ -324,6 +339,7 @@ func clear() -> void:
 	_rest = 0.0
 	_glow = 0.0
 	_kick = 0.0
+	_throb = 0.0
 	_sent = 0.0
 	_multiplier = 1
 	_count = 0
@@ -377,6 +393,7 @@ func _process(delta: float) -> void:
 		shake = (Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * reach).round()  # whole pixels: text stays sharp
 	_glow = move_toward(_glow, heat, (BLOOM_RISE if heat > _glow else BLOOM_FALL) * delta)
 	_kick = move_toward(_kick, 0.0, KICK_FALL * delta)
+	_throb = move_toward(_throb, 0.0, WALL_FALL * delta)
 	var bloom := minf(_glow * HEAT_BLOOM + _kick, 1.0)
 	if bloom != _sent:
 		_sent = bloom
@@ -412,7 +429,7 @@ func _process(delta: float) -> void:
 				_vel[i] *= keep
 				if age < _life[i]:
 					_live += 1
-	for list: Array[Shape] in [_marks, _shapes, _pools]:
+	for list: Array[Shape] in [_marks, _shapes, _pools, _cells]:
 		for i in range(list.size() - 1, -1, -1):
 			list[i].age += delta
 			if list[i].age >= list[i].life:
@@ -596,6 +613,8 @@ func _on_ball_lost(ball: Ball) -> void:
 
 func _on_combo_changed(count: int, multiplier: int) -> void:
 	heat = heat_of(count)
+	if count > _count:  # a hit: the walls throb
+		_throb = 1.0
 	_count = count
 	if count == 0:  # the chain ends with the combo
 		_chain.clear()
@@ -710,8 +729,9 @@ func _mark(area: Rect2, dir: Vector2, share: float) -> void:
 		_shape(_marks, _last, ring * RING_START, ring, fire, DOUBLING_WIDTH, HOT_TIME + DOUBLING_TIME * i)
 
 
-## A point on the chain line at `at`, for a ball's hit that grew a running combo. A ball's only: the chain is the
-## path that built the combo, and a blast's or a Zap's bricks are a burst round the ball's hit that set it off.
+## A point on the chain line at `at`, for a ball's hit that grew a running combo, and the backdrop square under it
+## filled. A ball's only: the chain is the path that built the combo, and a blast's or a Zap's bricks are a burst
+## round the ball's hit that set it off.
 func _link(at: Vector2) -> void:
 	if _count == 0:
 		return
@@ -720,6 +740,31 @@ func _link(at: Vector2) -> void:
 	if _chain.size() > CHAIN_POINTS:
 		_chain.remove_at(0)
 		_chain_age.remove_at(0)
+	var side := Vector2.ONE * Board.BRICK.y  # the backdrop's squares, from the board's corner
+	var square := (at / side).floor() * side + side * 0.5
+	for cell in _cells:  # a square hit again starts over: two fills at once would add up past CELL_ALPHA
+		if cell.at == square:
+			cell.age = 0.0
+			return
+	_shape(_cells, square, side, side, Palette.COINS_DIM, 0.0, CELL_TIME)
+
+
+## The walls as the combo has them now: [their colour, the strength of the fire drawn over them (see _lit), 0 for
+## none], or [] while they are plain slate (no combo, so in Setup and after a round too).
+func walls() -> Array:
+	if heat <= 0.0:
+		return []
+	var glow := maxf(heat - WALL_LIT, 0.0) / (1.0 - WALL_LIT) * (WALL_REST + (1.0 - WALL_REST) * _throb)
+	# ponytail: the doc's overlay alpha is taken as a strength, as every fade here is (FADES): a lit colour at any
+	# alpha over 0.3 shows its full hue, so the throb would be lost. Strength LIT at alpha 1.
+	return [Palette.WALL.lerp(Palette.COINS_DIM, minf(heat * WALL_MIX, 1.0)), glow * Palette.LIT]
+
+
+## The arena's three walls in units, as LevelArena draws them: the inside of the walls grown by their thickness.
+func wall_rects() -> Array[Rect2]:
+	var w := LevelArena.WALL * _px
+	return [Rect2(_field.position.x, -w, _field.size.x + w, w), Rect2(_field.position.x, _field.end.y, _field.size.x + w, w),
+			Rect2(_field.end.x, -w, w, _field.size.y + w * 2.0)]
 
 
 ## A multiplier step: a plus of the combo's fire from `at`, its arms shooting out along the row and the column as
@@ -781,10 +826,11 @@ func _pop(at: Vector2, colour: Color, joins := false) -> Pop:
 	return pop
 
 
-func _layer(z: int, draws: Callable) -> Node2D:
+func _layer(z: int, draws: Callable, clipped := true) -> Node2D:
 	var layer := Node2D.new()
 	layer.z_index = z
-	layer.draw.connect(_clip.bind(layer))
+	if clipped:
+		layer.draw.connect(_clip.bind(layer))
 	layer.draw.connect(draws)
 	add_child(layer)
 	return layer
@@ -799,13 +845,27 @@ func _clip(layer: Node2D) -> void:
 
 
 func _redraw() -> void:
-	for layer: Node2D in [_under, _links, _sparks, _tails, _text]:
+	for layer: Node2D in [_walls, _under, _links, _sparks, _tails, _text]:
 		layer.queue_redraw()
 
 
 # --- Drawing. ---
 
+## The walls, warmed and throbbing while a combo runs, over the arena's slate ones. Nothing at all without one.
+func _draw_walls() -> void:
+	var now := walls()
+	if now.is_empty():
+		return
+	var fire := _lit(Palette.fire(heat), now[1])
+	for wall in wall_rects():
+		_walls.draw_rect(wall, now[0])
+		if now[1] > 0.0:
+			_walls.draw_rect(wall, fire)
+
+
 func _draw_pools() -> void:
+	for cell in _cells:  # under the light pools, in the same layer under the bricks
+		_under.draw_rect(Rect2(cell.at - cell.to * 0.5, cell.to), Color(cell.colour, CELL_ALPHA * (1.0 - cell.age / cell.life)))
 	for pool in _pools:
 		# Light falls off with the square of the way out, so it is drawn in two bands: to a quarter at half way,
 		# then to nothing. One straight ramp reads as a flat disc with an edge.

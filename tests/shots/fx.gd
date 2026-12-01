@@ -40,6 +40,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "chain_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12)},
 		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
 		{"name": "l3_chain_top_crt", "save": "maxed", "setup": _chain.bind(3, Fx.COMBO_TOP)},
+		# The arena ignites (item E) in the same shots: walls warming and throbbing, the squares under the hits filling.
+		# x6 is under WALL_LIT, so its walls are only mixed; the strip shows the throb dying between hits.
+		{"name": "arena_x6", "save": "maxed", "crt": false, "setup": _chain.bind(1, 6)},
+		{"name": "l3_arena_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
 		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},

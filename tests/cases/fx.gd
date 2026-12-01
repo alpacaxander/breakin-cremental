@@ -33,6 +33,7 @@ func run(p_t: Node) -> void:
 	await _bloom()
 	await _combo_marks()
 	await _chain()
+	await _arena()
 	await _pop_ups()
 	await _calm()
 	await _abilities()
@@ -65,12 +66,12 @@ func _combo(of: Round, count: int) -> void:
 
 ## How many effects of every kind are on screen.
 func _count(of: Fx) -> int:
-	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size() + of._chain.size()
+	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size() + of._chain.size() + of._cells.size()
 
 
 func _seam_and_clear() -> void:
 	await _play(1)
-	t.check(fx.get_child_count() == 5, "Fx has five layers and no node per effect")
+	t.check(fx.get_child_count() == 6, "Fx has six layers and no node per effect")
 	for layer: Node2D in fx.get_children():
 		t.check(layer.z_index >= 1 and layer.z_index <= 99, "%s is at z 1 to 99 (it is at %d)" % [layer.name, layer.z_index])
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
@@ -95,7 +96,7 @@ func _seam_and_clear() -> void:
 
 	var heard := round.brick_broken.get_connections().size()
 	fx.clear()
-	t.check(_count(fx) == 0 and fx.get_child_count() == 5, "clear() leaves no effect (%d left)" % _count(fx))
+	t.check(_count(fx) == 0 and fx.get_child_count() == 6, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
 	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
@@ -319,6 +320,48 @@ func _chain() -> void:
 	t.check(fx._chain.is_empty(), "the round's end ends it too")
 
 
+## Item E: the walls warm from slate toward the combo's dim with its heat, a lit copy of them throbs on every hit
+## past WALL_LIT, they are slate again when the combo ends, and the backdrop square under each hit fills and fades.
+func _arena() -> void:
+	for number: int in [1, 3]:
+		await _play(number)
+		var w := LevelArena.WALL / round.board.zoom()
+		var rects := fx.wall_rects()
+		t.check(rects[0].size.y == w and rects[0].end.y == 0.0 and rects[1].position.y == round.board.size().y and rects[2].position.x == fx._field.end.x
+				and rects[2].size.y == fx._field.size.y + w * 2.0, "level %d: the fire lies on the arena's three walls, %d px thick on screen" % [number, LevelArena.WALL])
+	t.check(fx.walls().is_empty(), "no combo, no fire: the walls are slate")
+	for count: int in [2, 20, Fx.COMBO_TOP]:
+		_combo(round, count)
+		var now := fx.walls()
+		var mix := Palette.WALL.lerp(Palette.COINS_DIM, minf(fx.heat * Fx.WALL_MIX, 1.0))
+		t.check(now[0] == mix and (now[1] > 0.0) == (fx.heat > Fx.WALL_LIT), "x%d: the walls mix %.0f%% toward the combo's dim, lit over them: %s"
+				% [count, minf(fx.heat * Fx.WALL_MIX, 1.0) * 100.0, now[1] > 0.0])
+	t.check(fx.walls()[0] == Palette.COINS_DIM and is_equal_approx(fx.walls()[1], Palette.LIT), "at the top they are all the dim, the fire on them at full strength on a hit")
+	fx._process(1.0)
+	t.check(is_equal_approx(fx.walls()[1], Fx.WALL_REST * Palette.LIT), "and it throbs down to %.0f%% between hits" % (Fx.WALL_REST * 100.0))
+	round.combo_changed.emit(0, 1)
+	t.check(fx.walls().is_empty(), "the combo ends: slate again")
+	_combo(round, 40)
+	fx.clear()
+	t.check(fx.walls().is_empty(), "and after clear(), so in Setup")
+
+	await _play(1)
+	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+	round.board.brick(cell).hp = 3
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	var side := Board.BRICK.y
+	var centre := round.board.cell_rect(cell).get_center()
+	t.check(fx._cells.size() == 1 and fx._cells[0].at == (centre / side).floor() * side + Vector2.ONE * side * 0.5 and fx._cells[0].to == Vector2.ONE * side,
+			"a hit in a combo fills the backdrop square under it")
+	fx._process(Fx.CELL_TIME * 0.5)
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	t.check(fx._cells.size() == 1 and fx._cells[0].age == 0.0, "a square hit again starts over rather than doubling")
+	fx._process(Fx.CELL_TIME * 0.5)
+	t.check(fx._cells.size() == 1, "it is still fading half way")
+	fx._process(Fx.CELL_TIME * 0.5)
+	t.check(fx._cells.is_empty(), "and gone after %.1f s" % Fx.CELL_TIME)
+
+
 ## Coin pop-ups from bricks side by side join, and a pop-up is drawn in screen pixels on a zoomed level.
 func _pop_ups() -> void:
 	await _play(2)
@@ -535,7 +578,7 @@ func _cost() -> void:
 		var squares := watcher.squares()
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 5 and squares > 100, "all five layers drew the burst (%d did, %d squares)" % [spent[1], squares])
+		t.check(spent[1] == 6 and squares > 100, "all six layers drew the burst (%d did, %d squares)" % [spent[1], squares])
 		drawing = mini(drawing, spent[0])
 
 		spent[0] = 0
@@ -545,7 +588,7 @@ func _cost() -> void:
 		var updating := Time.get_ticks_usec() - from
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 5, "and the frame after it")
+		t.check(spent[1] == 6, "and the frame after it")
 		later = mini(later, updating + spent[0])
 		watcher.free()
 	var frame := maxi(handlers - bare, 0) + dealing + drawing
