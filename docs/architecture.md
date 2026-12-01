@@ -176,7 +176,7 @@ Main                         never unloaded (src/main.tscn)
 │   │           │   ├─ ItemViews, PaddleView, BallViews
 │   │           │   ├─ Ghost         the item being dragged in Setup
 │   │           │   └─ Fx            particles, shockwaves, trails, pop-ups (src/level/fx/fx.gd)
-│   │           ├─ Hud               hud.gd: time, combo, coins, the ability readout, and Play's footer
+│   │           ├─ Hud               hud.gd: time, combo, coins (with the combo's cash-out), the ability readout, and Play's footer
 │   │           ├─ SetupUi           setup_ui.gd: tray, placement, Start
 │   │           └─ Summary           summary.gd: the result, Retry or Next, Upgrades
 │   └─ WorldEnvironment      bloom
@@ -195,7 +195,7 @@ Main                         never unloaded (src/main.tscn)
 - **The menus** (the main menu, Settings, the Summary's buttons) share one selection, `UiTheme.selection(controls)`: hover takes the focus, the focus outline is off, and a plain button is drawn primary while focused and secondary otherwise. Settings shows it with `src/menu/cursor.gd`, a lit triangle beside the focused control.
 - **The seam between the level screen and the effects** is written at the top of `src/level/fx/fx.gd`: where the `Fx` node sits, `watch(round)` and `clear()`, the `frozen` flag, the `shake` offset, and the z order. `z_index` sorts across the whole canvas layer, so the numbers are shared: what the level screen draws in `Arena` is at 0 (backdrop), 10 (bricks, items, paddle) and 20 (balls), `Fx` uses 1 to 99, and `Hud`, `SetupUi` and `Summary` are at 100. The one thing above them is Setup's ghost, at 101: the held item follows the cursor over the tray.
 - **`Fx`** is one script with six layers, each drawn from a plain list and clipped to `board.field()` but the first: the combo's walls at z 1 (over the arena's slate walls, at their rects, and only while a combo runs), light pools and the combo's cells at z 5, the combo's chain line at 12 (over the bricks), squares and shockwaves at 15, pop-ups at 18 and the trail at 19, so nothing it draws covers a ball. It holds the round it watches until `clear()`, which also disconnects it; a round that is thrown away without `clear()` is never freed. `frozen` is true during a freeze of its own or while someone holds it (a test, to stand a round still); `Fx` never clears a flag it did not set. The pop-up layer is scaled back by 1 ÷ zoom and draws in screen pixels. What each effect looks like is in [art.md](art.md#effects).
-- **The HUD and the hub answer too.** A HUD number swells for a moment when it goes up, and the upgrade node just bought (not its other copies), through `UiTheme.pulse`. They read the round and `Progress`; `Fx` does not touch them.
+- **The HUD and the hub answer too.** A HUD number swells for a moment when it goes up, and the upgrade node just bought (not its other copies), through `UiTheme.pulse`. They read the round and `Progress`; `Fx` does not touch them. The HUD's combo cash-out ([combo-effects.md](combo-effects.md), G2) draws its ring and squares on a child of its own, over everything in the HUD, not clipped to the arena and not shaken. It asks `Fx` for the bloom and the shake through `LevelHud.smashed`, which `Level` connects to `Fx.kick`: the one wire between them.
 
 ### Input
 

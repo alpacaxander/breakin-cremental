@@ -1,6 +1,6 @@
 # Combo effects
 
-What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I, C, E, F and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
+What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I, Big ×N, B, C, E, F, G2 and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
 
 Every number is a first value taken from the mockup, which has only been seen as still frames and short loops. None has been felt in play. The mockup draws at half scale; the values here are doubled to the game's 1280 × 720. Sizes inside the arena are in units on a 16-row level and zoom with the level, as every effect does ([art.md](art.md#effects)); HUD sizes are screen pixels. Every timing and size becomes a named constant at the top of `src/level/fx/fx.gd` or `src/level/hud.gd`, as the effects' numbers are now.
 
@@ -52,7 +52,7 @@ Every number is a first value taken from the mockup, which has only been seen as
 
 ## G2: cash-out, multiplied
 
-- [ ] A combo's coins are shown arriving when it ends, not as it runs. Display only: the rules, the tally, `Round.coins`, the Summary and the score are unchanged, and the footer's score counts each hit as it does now.
+- [x] A combo's coins are shown arriving when it ends, not as it runs. Display only: the rules, the tally, `Round.coins`, the Summary and the score are unchanged, and the footer's score counts each hit as it does now.
   - **While a combo runs.** The coin counter leaves out the running combo: the HUD shows `Round.coins` less the running combo's pay (its points × its multiplier × `coins_per_brick`) and less any combo still flying in. The coin pop-ups over bricks hit in a combo go, and since nearly every hit is in one, they all but go. The hourglass's "+15s" stays.
   - **Grow, 0 to 0.3 s.** When the combo ends, the count and the ×N swell (the big number to 1.3 times, the small one to 2.6, so they end up much the same size) and tremble by up to 3 px.
   - **Smash, 0.3 to 0.45 s.** They rush together, easing in (cube of the time), to the point midway between them. As they meet: the bloom to at least 0.7, the shake to at least 0.3, a ring of fire 220 px with a 4 px line growing from 40 over 0.3 s, and 20 squares bursting out, in the HUD.
@@ -61,6 +61,21 @@ Every number is a first value taken from the mockup, which has only been seen as
   - **No sum shown.** No "+", no "=", no preview of the total beside the counter: the smash is where the number appears.
   - **The next combo.** A combo that starts while the number is on screen is drawn at 12% alpha, counter and bar, and comes back to full as the number flies to the coins.
   - **The HUD needs effects of its own.** The ring and squares of the smash and the landing are outside the arena, and fx.gd clips everything to the inside of the walls. They need a layer over the HUD, unclipped and not shaken.
+  - *Built* in `LevelHud` (hud.gd), with its timings and sizes as the constants `CASH_*`, `GROW_*`, `SMASH_*`, `NUMBER_*`, `FLY_ARC`, `LAND_SQUARES` and `FAINT`. The counter shows `Round.coins − LevelHud.held()`: the running combo's pay (`LevelHud.pay`, its worth × its multiplier through `Coins.pay`, floored as `Round.coins` is) plus the coins of the one cashing out. The rules gained nothing. First choices where this item left a question:
+    - **Where the effects draw.** The smash's ring and squares and the landing's squares are on the HUD's own layer (`_effects`, over everything in it, unclipped and not shaken). Only the bloom and the shake go to Fx: the HUD emits `smashed(bloom, shake)`, which level.gd connects to `Fx.kick`.
+    - **The round's end.** The Summary doesn't wait. A cash-out under way is dropped and the counter shows `Round.coins` whole (see "The round's end" below).
+    - **A combo that ends mid-cash-out.** The earlier one lands at once and the new one's cash-out starts. The counter never shows more than `Round.coins`, and shows it exactly when no combo runs or flies.
+    - **A small combo.** One that never reached ×2 (`CASH_FROM`) lands at once, with no cash-out.
+    - **No Combo upgrade.** Nothing changes: the counter shows `Round.coins` and the pop-ups show as before.
+    - **Reduce flashing.** It drops the bloom kick and halves the shake and the trembles (`TREMBLE_CALM`). The motion stays.
+    - **Pop-ups.** Coin pop-ups show only while no combo runs (`Fx._on_brick_broken`). The "+15s" shows as before. No hint mentions pop-ups or the counter.
+  - Where the build differs:
+    - **The flight dips.** It sags 36 px toward the arena rather than rising, because arced up at 1.5 times the number's top leaves the frame.
+    - **The ring is square,** as every shape is.
+    - **The faint combo.** Only the ×N, the count and the window bar go faint; the label and the tier word stay. The faint parts also drop to their unlit colour, so the ×N doesn't glow through the number.
+    - **The landing swell.** On landing the counter swells by the usual `UiTheme.pulse` (1.15), not the mockup's 1.35.
+    - **Under pause.** The cash-out plays on, and Fx's kick waits until the round resumes (a `ponytail:` in `_cash_out`).
+    - **Shots.** The `hud` shot list shows each phase at a low heat and at the top, and the number with the CRT.
 
 ## I: red hot
 
@@ -85,5 +100,5 @@ Every number is a first value taken from the mockup, which has only been seen as
 - **G2 and Big ×N.** With Big ×N, the big number that grows by 1.3 is the ×N and the small one is the count; without it the other way round.
 - **B and Big ×N.** The slam belongs to whichever number shows the ×N.
 - **Fix 5 and F.** The milestone's 0.7 shake is outside the cap on breaks.
-- **The round's end.** A combo running when the round ends is cut off by the Summary. Whether the Summary waits the 1.45 s for G2's cash-out is open.
+- **The round's end.** A combo running when the round ends is cut off by the Summary. For now the Summary doesn't wait: the round's end drops a cash-out under way, and the coin counter shows `Round.coins` whole. Whether the Summary should wait the 1.45 s for it is still open.
 - **Sound.** None of these has a cue yet ([audio.md](audio.md)). The smash, the landing and the milestone want one.
