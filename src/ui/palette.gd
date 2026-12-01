@@ -22,7 +22,7 @@ const PLAYER := Color("0cf1ff")  ## Cyan: paddle stripe, cursor, selection, butt
 const PLAYER_DIM := Color("134c4c")
 const PLACEABLE := Color("0098dc")  ## Blue: every placeable, the tray, Placeables upgrade nodes
 const PLACEABLE_DIM := Color("00396d")
-const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, combo counter, gold bricks, prices
+const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, gold bricks, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
 const TIME := Color("99e65f")  ## Green: timer, hourglass bricks
 const TIME_DIM := Color("1e6f50")
@@ -32,6 +32,13 @@ const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "ca
 const DANGER_DIM := Color("891e2b")
 const BRICKS := Color("ca52c9")  ## Magenta: Bricks upgrade nodes. Same value as a 1 HP brick
 const BRICKS_DIM := Color("622461")
+
+## Combo heat: the combo's fire, which every combo effect, its bar and its numbers take. It runs from gold (shared
+## with coins at its cool end) through amber and orange to red as heat (Fx.heat_of) goes from 0 to 1, a stop at
+## every third. Use fire(), never a stop by itself.
+const HEAT: Array[Color] = [COINS, Color("ffa214"), Color("ed7614"), Color("ea323c")]
+## Numbers stop at orange: red is about 4.7:1 against the background, under the 7:1 text needs. See fire_text().
+const HEAT_TEXT := 2.0 / 3.0
 
 ## Plain brick colour by hits left: HP[0] is 1 HP, HP[3] is 4 and up. Use hp() to index it.
 ## No step may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
@@ -78,6 +85,20 @@ static func of(meaning: StringName) -> Color:
 ## The dim colour of a meaning, by name. An unknown name gives BORDER.
 static func dim(meaning: StringName) -> Color:
 	return MEANINGS[meaning][1] if MEANINGS.has(meaning) else BORDER
+
+
+## The combo's fire at `heat` (0 to 1, as Fx.heat_of gives it): a palette colour blended between the two HEAT
+## stops around it, held at `top` and above. Light it as any palette colour: lit(fire(heat)).
+# ponytail: blended in sRGB, as the mockup does. If the blends muddy against abilities or danger, snap to the stop.
+static func fire(heat: float, top := 1.0) -> Color:
+	var at := clampf(minf(heat, top), 0.0, 1.0) * (HEAT.size() - 1)
+	var i := mini(int(at), HEAT.size() - 2)
+	return HEAT[i].lerp(HEAT[i + 1], at - i)
+
+
+## The fire of the combo's numbers and words: fire() held at orange (HEAT_TEXT).
+static func fire_text(heat: float) -> Color:
+	return fire(heat, HEAT_TEXT)
 
 
 ## The colour of a plain brick with `hits_left` HP. 0 or less gives the 1 HP colour, 4 and up share the top step.

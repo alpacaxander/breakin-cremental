@@ -74,7 +74,6 @@ static func held_charges(round: Round) -> int:
 
 func _ready() -> void:
 	UiTheme.light(_time, Palette.TIME)
-	UiTheme.light(_multiplier, Palette.COINS)
 	UiTheme.light(_setup_title, Palette.PLAYER)
 	Hints.changed.connect(_on_hints)
 	_place(_time_bar, Rect2(LEFT, BAR_Y, TIME_BAR, UiBar.HEIGHT))
@@ -206,8 +205,12 @@ func _process(_delta: float) -> void:
 	_coins.amount = _round.coins
 	if _combo.visible:
 		var combo := _round.combo
+		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers stop at orange.
+		var heat := Fx.heat_of(combo.count)
 		_combo.text = str(combo.count)
-		_combo.add_theme_color_override(&"font_color", Palette.lit(Palette.COINS) if combo.count else Palette.COINS_DIM)
+		_combo.add_theme_color_override(&"font_color", Palette.lit(Palette.fire_text(heat)) if combo.count else Palette.COINS_DIM)
+		UiTheme.light(_multiplier, Palette.fire_text(heat))
+		_combo_bar.colour = Palette.fire(heat)
 		_combo_bar.value = combo.time_left / combo.window if combo.window > 0.0 else 0.0
 		_multiplier.text = "×%d" % combo.multiplier if combo.multiplier > 1 else ""
 		if combo.count > _count_was:

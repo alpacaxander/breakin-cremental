@@ -39,6 +39,7 @@ func run(p_t: Node) -> void:
 	await _leaving()
 	await _paddle()
 	await _abilities()
+	_heat()
 	await _ends()
 	Sfx.played.disconnect(on_played)
 	Progress.coins_changed.disconnect(on_paid)
@@ -314,6 +315,30 @@ func _abilities() -> void:
 			"a click fires the charge toward the board, carrying the selected ability, rim and all")
 	hud._process(0.0)
 	t.check(hud._ability.text == "BLAST ×1", "the readout shows the new selection and the charge left (%s)" % hud._ability.text)
+
+
+## The combo's fire on the HUD: the count and the ×N in fire_text, which stops at orange, and the window's bar in
+## the whole ramp, over the dim of gold.
+func _heat() -> void:
+	var round: Round = level.round
+	var hud: LevelHud = level.get_node("Hud")
+	for count: int in [1, 60, Fx.COMBO_TOP]:
+		round.combo.count = count
+		round.combo.multiplier = 5
+		hud._process(0.0)
+		var heat := Fx.heat_of(count)
+		var text := Palette.fire_text(heat)
+		var times := hud._multiplier.get_theme_color(&"font_color")
+		t.check(hud._combo.visible and hud._combo.get_theme_color(&"font_color") == Palette.lit(text)
+				and (times == Palette.lit(text, Palette.LIT_TEXT) or times == Palette.lit(text, Palette.LIT)),
+				"at a combo of %d the count and the ×N are in the fire of their text" % count)
+		t.check(hud._combo_bar.colour == Palette.fire(heat) and hud._combo_bar.meaning == &"coins", "and the window's bar in the fire, over gold's dim")
+	t.check(hud._combo.get_theme_color(&"font_color").is_equal_approx(Palette.lit(Palette.HEAT[2])) and hud._combo_bar.colour.is_equal_approx(Palette.HEAT[3]),
+			"at the top the numbers are orange and the bar red")
+	round.combo.count = 0
+	round.combo.multiplier = 1
+	hud._process(0.0)
+	t.check(hud._combo.get_theme_color(&"font_color") == Palette.COINS_DIM, "no combo is gold's dim")
 
 
 ## The three ends: each reaches the Summary and pays once. Retry, and the clear that unlocks level 2.
