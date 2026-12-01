@@ -13,6 +13,9 @@ extends TileMapLayer
 @export var title := ""
 ## The score a round needs to clear the level (Round.target).
 @export var target := 0
+## Seconds between the level's steps toward the paddle, one column each (Board.shift_every); 0 stands still. A
+## moving level may paint bricks right of the outline, off screen, to come into view.
+@export var shift_every := 0.0
 ## Grid rows: even. Columns are always rows x 4; the outline shows where the grid ends.
 @export_range(2, 64, 2) var rows := 16:
 	set(value):

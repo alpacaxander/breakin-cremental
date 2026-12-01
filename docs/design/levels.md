@@ -47,26 +47,28 @@ Legend: `█` = 1 HP brick, `▓` = 2 HP brick, `.` = empty, `|` = paddle.
 
 ## Level 1: three columns
 
-48 × 12 (zoom 133%), the smallest a level can be. Three full-height columns of bricks, each 2 wide, 6 empty columns apart: columns 30–31, 38–39 and 46–47, the last against the back wall. That is 3 × 2 × 6 = 36 bricks.
+48 × 12 (zoom 133%), the smallest a level can be. Three full-height columns of bricks, each 2 wide, 6 empty columns apart: columns 34–35, 42–43 and 50–51, so the last starts off screen, past the back wall. That is 3 × 2 × 6 = 36 bricks.
 
 Every brick is 1 HP. That is 36 hits to clear. Target 36, not yet tuned.
 
 The first column walls off the other two: the ball reaches them only through a hole it has broken.
 
+The level moves: every 3 s of play (`shift_every` in the scene) every level brick steps one column toward the paddle, so the last column comes into view on the third and fourth steps. A step pushes a placed item in its way (a Wall Segment, a Splitter or a placed brick, and whatever that one then touches) a column too; Boosters and areas stay. A step waits while a ball is in the way, and the level stops for good when a step would push anything into the paddle lane. Each step is shown in three beats (`docs/art.md`, "Moving level"): its bricks' paddle-side faces glow for 0.4 s before it, the picture slides a column over 0.12 s, a little behind the rules, and it lands with a small shake, squares and a low thunk. Not yet tuned: one column per 3 s was a first reading of "shift them forward".
+
 ```
-   +------------------------------------------------+
-   |..............................██......██......██|
-   |..............................██......██......██|
-   |..............................██......██......██|
-   |..............................██......██......██|
-|  |..............................██......██......██|
-|  |..............................██......██......██|
-|  |..............................██......██......██|
-|  |..............................██......██......██|
-   |..............................██......██......██|
-   |..............................██......██......██|
-   |..............................██......██......██|
-   |..............................██......██......██|
+   +------------------------------------------------+   (at the start: the last column waits off screen)
+   |..................................██......██....|██
+   |..................................██......██....|██
+   |..................................██......██....|██
+   |..................................██......██....|██
+|  |..................................██......██....|██
+|  |..................................██......██....|██
+|  |..................................██......██....|██
+|  |..................................██......██....|██
+   |..................................██......██....|██
+   |..................................██......██....|██
+   |..................................██......██....|██
+   |..................................██......██....|██
    +------------------------------------------------+
 ```
 

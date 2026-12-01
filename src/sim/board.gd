@@ -43,7 +43,12 @@ var cols: int:
 	get:
 		return rows * 4
 ## Every brick on the board, by brick cell. A cell with no entry is empty. A broken brick is erased.
+## On a moving level (shift_every) a level brick may also be right of the grid, off screen: nothing reaches or
+## draws it until it has moved onto a cell of the grid (has_cell).
 var bricks: Dictionary[Vector2i, Brick] = {}
+## A moving level: every this many seconds of play its bricks move one column toward the paddle (Round, MOVING
+## LEVELS). 0 for a level that stands still.
+var shift_every := 0.0
 
 
 func _init(p_rows := BASE_ROWS) -> void:
@@ -98,8 +103,8 @@ func brick(cell: Vector2i) -> Brick:
 ## Every cell holding a brick whose rectangle overlaps `area` (touching edges do not count), by column from the
 ## paddle side and then down. A blast and a Growth pulse both reach this way.
 func bricks_in(area: Rect2) -> Array[Vector2i]:
-	var first := cell_at(area.position)
-	var last := cell_at(area.end)
+	var first := cell_at(area.position).max(Vector2i.ZERO)
+	var last := cell_at(area.end).min(Vector2i(cols - 1, rows / 2 - 1))  # never a brick off the grid
 	var cells: Array[Vector2i] = []
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
@@ -121,6 +126,7 @@ func remaining() -> int:
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
+	b.shift_every = shift_every
 	for cell: Vector2i in bricks:
 		b.bricks[cell] = bricks[cell].copy()
 	return b

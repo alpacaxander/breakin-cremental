@@ -3,7 +3,7 @@ extends RefCounted
 ## a drag that fits and one that does not, an item held over the tray, Play early, mid-combo, with tough bricks
 ## hit, with bricks grown by a Growth area, with bricks Overgrowth brought back, with a drop falling, charges in
 ## reserve and a charge on the paddle and then fired, on the zoomed level 3 and paused, and the Summary for each
-## of the three ends and with several combos. Compare them with docs/art.md ("Level screen") and the level mockup.
+## of the three ends and with several combos, and level 1 after it has moved four times (Board.shift_every). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -12,11 +12,11 @@ extends RefCounted
 const PLACED := [
 	{"kind": "bumper", "x": 300.0, "y": 120.0, "rot": 0.0},
 	{"kind": "bumper", "x": 400.0, "y": 300.0, "rot": 0.0},
-	{"kind": "booster", "x": 560.0, "y": 300.0, "rot": 0.0},
-	{"kind": "wall_segment", "x": 688.0, "y": 250.0, "rot": 0.0},
+	{"kind": "booster", "x": 620.0, "y": 300.0, "rot": 0.0},
+	{"kind": "wall_segment", "x": 536.0, "y": 250.0, "rot": 0.0},  # against the first column: it gets pushed
 	{"kind": "wall_segment", "x": 200.0, "y": 300.0, "rot": 60.0},
-	{"kind": "splitter", "col": 34, "row": 2},
-	{"kind": "splitter", "col": 42, "row": 5},
+	{"kind": "splitter", "col": 38, "row": 2},
+	{"kind": "splitter", "col": 41, "row": 5},  # against the second column: pushed too
 	{"kind": "growth", "col": 47, "row": 3},
 ]
 
@@ -42,6 +42,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_mid_2", "save": "mid", "setup": _play.bind(2, [], 150, 9)},
 		{"name": "play_mid_2_crt_off", "save": "mid", "crt": false, "setup": _play.bind(2, [], 150, 9)},
 		{"name": "play_maxed_1", "save": "maxed", "crt": false, "setup": _play.bind(1, PLACED, 200, 0)},
+		{"name": "play_moved_1", "save": "maxed", "crt": false, "setup": _moved},
+		{"name": "play_moving_1", "save": "maxed", "crt": false, "setup": _moved.bind(8.8), "settle": 0, "frames": 6, "every": 3},
 		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, [], 240, 0)},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_low_time", "save": "mid", "crt": false, "setup": _low_time},
@@ -269,3 +271,19 @@ func _paddle_top(main: Main) -> void:
 	var round: Round = level.get("round")
 	round.move_paddle(10.0, -INF)
 	level.get_node("Arena").call("remember")  # the drawing lags a step: bring it to the wall too
+
+
+## Level 1 with PLACED after 12.5 s of play: the level has moved four times (Board.shift_every), its back column has
+## come into view, and the Wall Segment and Splitter in front of it have been pushed. With `until` 8.8, a strip
+## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
+func _moved(main: Main, until := 12.5) -> void:
+	var level := _open(main, 1, PLACED)
+	level.call("start", 7)
+	var round: Round = level.get("round")
+	round.launch()
+	while round.clock < until and not round.over:
+		var ball := round.balls[0]  # the paddle chases the ball nearest the open side that is heading there
+		for other in round.balls:
+			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):
+				ball = other
+		round.step(1.0 / 120.0, ball.pos.y)

@@ -112,12 +112,12 @@ func _placing() -> void:
 	t.check(Progress.layout(1).count(&"booster") == 1 and _saved().layouts["1"].size() == 1, "placing saves the level's layout")
 	await t.tree().create_timer(0.15).timeout
 	t.check(heard.has(Sfx.PLACE_ITEM), "putting an item down plays PLACE_ITEM")
-	for spot: Vector2 in [Vector2(-30, 100), Vector2(490, 100), Vector2(30, 200), Vector2(300, 100)]:
+	for spot: Vector2 in [Vector2(-30, 100), Vector2(554, 100), Vector2(30, 200), Vector2(300, 100)]:
 		await _drag(_slot(BOOSTER), _screen(spot))
 		t.check(_items().size() == 1, "a booster at %s is refused: the lane, a brick, the launch path, another item" % spot)
 	await _drag(_screen(at), _screen(Vector2(400, 200)))
 	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "a placed item can be dragged somewhere else")
-	await _drag(_screen(Vector2(400, 200)), _screen(Vector2(490, 100)))
+	await _drag(_screen(Vector2(400, 200)), _screen(Vector2(554, 100)))
 	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "moved onto a brick, it goes back where it was")
 	await _drag(_screen(Vector2(400, 200)), Vector2(640, 50))
 	t.check(_items().is_empty() and Progress.layout(1).items.is_empty(), "dragged out of the arena, it is removed")
@@ -416,9 +416,9 @@ func _ends() -> void:
 	var round: Round = level.round
 	var coins := Progress.coins
 	paid[0] = 0
-	for row in 6:  # column 46 is 1 HP; one that is still a standard brick
-		if round.board.brick(Vector2i(46, row)).kind == &"":
-			round.hit_brick(Vector2i(46, row), Round.Cause.BALL, Vector2.RIGHT)
+	for row in 6:  # column 42 is 1 HP; one that is still a standard brick
+		if round.board.brick(Vector2i(42, row)).kind == &"":
+			round.hit_brick(Vector2i(42, row), Round.Cause.BALL, Vector2.RIGHT)
 			break
 	# Only the first ball is left: Multiball's volley ball and the charge _abilities fired go, unannounced, and
 	# nothing is held or falling that would keep the round alive.

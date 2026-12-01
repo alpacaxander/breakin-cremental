@@ -75,5 +75,7 @@ func _draw_thumb() -> void:
 	var k := minf(THUMB.x / board.size().x, THUMB.y / board.size().y)
 	var at := (THUMB - board.size() * k) / 2
 	for cell: Vector2i in board.bricks:
+		if not board.has_cell(cell):
+			continue  # waiting off screen on a moving level
 		var r := board.cell_rect(cell)
 		_thumb.draw_rect(Rect2(at + r.position * k, r.size * k - Vector2.ONE), Palette.hp(board.bricks[cell].hp))

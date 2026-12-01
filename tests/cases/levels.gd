@@ -5,17 +5,18 @@ extends RefCounted
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
 const LEVELS := {
-	1: {"title": "Three Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36},
-	2: {"title": "Pairs", "rows": 16, "bricks": 64, "top": 1, "at_top": 64, "hits": 64},
-	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200},
+	1: {"title": "Three Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "shift": 3.0},
+	2: {"title": "Pairs", "rows": 16, "bricks": 64, "top": 1, "at_top": 64, "hits": 64, "shift": 0.0},
+	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "shift": 0.0},
 }
-## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges.
+## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1
+## moves (shift_every): its bricks start 4 columns back, the last column right of the grid.
 const CELLS := {
 	1: {
-		Vector2i(0, 0): 0, Vector2i(47, 0): 1, Vector2i(0, 5): 0, Vector2i(47, 5): 1,
-		Vector2i(29, 3): 0, Vector2i(30, 0): 1, Vector2i(31, 5): 1, Vector2i(32, 2): 0,
-		Vector2i(37, 1): 0, Vector2i(38, 0): 1, Vector2i(39, 5): 1, Vector2i(40, 4): 0,
-		Vector2i(45, 0): 0, Vector2i(46, 0): 1, Vector2i(46, 5): 1,
+		Vector2i(0, 0): 0, Vector2i(47, 0): 0, Vector2i(0, 5): 0, Vector2i(47, 5): 0,
+		Vector2i(33, 3): 0, Vector2i(34, 0): 1, Vector2i(35, 5): 1, Vector2i(36, 2): 0,
+		Vector2i(41, 1): 0, Vector2i(42, 0): 1, Vector2i(43, 5): 1, Vector2i(44, 4): 0,
+		Vector2i(49, 0): 0, Vector2i(50, 0): 1, Vector2i(51, 5): 1,  # 50-51 wait off screen
 	},
 	2: {
 		Vector2i(0, 0): 0, Vector2i(63, 0): 0, Vector2i(0, 7): 0, Vector2i(63, 7): 0, Vector2i(23, 0): 0, Vector2i(56, 2): 0,
@@ -63,8 +64,9 @@ func run(t: Node) -> void:
 				top = b.hp
 				at_top = 0
 			at_top += 1 if b.hp == top else 0
-			legal = legal and board.has_cell(cell) and b.hp >= 1 and b.hp <= 4 and b.kind == &"" and not b.placed
+			legal = legal and (board.has_cell(cell) or (board.shift_every > 0.0 and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and b.kind == &"" and not b.placed
 		t.check(legal, "level %d's bricks are standard, 1 to 4 HP, on cells of its grid" % n)
+		t.check(board.shift_every == want.shift, "level %d moves every %s s (0 stands still)" % [n, want.shift])
 		t.check(board.bricks.size() == want.bricks and board.remaining() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])

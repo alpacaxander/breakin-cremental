@@ -151,19 +151,19 @@ func _placing() -> void:
 	await _scrolling(setup)
 	var ok_spots := {
 		BOOSTER: [Vector2(400, 200)],
-		WALL: [Vector2(560, 200)],
-		SPLITTER: [Vector2(560, 340)],
-		GROWTH: [Vector2(620, 100)],  # over bricks: nothing touches an area
+		WALL: [Vector2(620, 200)],
+		SPLITTER: [Vector2(620, 340)],
+		GROWTH: [Vector2(684, 100)],  # over bricks: nothing touches an area
 	}
 	## Refused wherever the layout stands: off the grid, in the paddle lane, on the launch path, on a brick.
 	var refused := {
-		BOOSTER: [Vector2(-30, 100), Vector2(30, 200), Vector2(490, 300), Vector2(300, 32), Vector2(40, 194)],
-		WALL: [Vector2(600, 10), Vector2(620, 300)],
-		SPLITTER: [Vector2(490, 100), Vector2(24, 200), Vector2(800, 100)],
+		BOOSTER: [Vector2(-30, 100), Vector2(30, 200), Vector2(554, 300), Vector2(300, 32), Vector2(40, 194)],
+		WALL: [Vector2(600, 10), Vector2(684, 300)],
+		SPLITTER: [Vector2(554, 100), Vector2(24, 200), Vector2(800, 100)],
 		GROWTH: [Vector2(-20, 300), Vector2(800, 100)],
 	}
 	## Refused once the first ok spot is taken: on top of it.
-	var on_first := {BOOSTER: Vector2(410, 210), WALL: Vector2(564, 210), SPLITTER: Vector2(560, 340), GROWTH: Vector2(620, 100)}
+	var on_first := {BOOSTER: Vector2(410, 210), WALL: Vector2(624, 210), SPLITTER: Vector2(620, 340), GROWTH: Vector2(684, 100)}
 	for slot: int in ok_spots:
 		var title := setup._slots[slot].kind.title
 		for spot: Vector2 in refused[slot]:
@@ -183,18 +183,18 @@ func _placing() -> void:
 		t.check(_items().size() == before and level.get_node("Arena")._ghost == null, "%s: one more than the count cannot be taken from the tray" % title)
 
 	# Turning: the wheel and Q / E, and a turn that would hit something is not made.
-	var wall := _item_at_pos(Vector2(560, 200))
+	var wall := _item_at_pos(Vector2(620, 200))
 	var step: float = level.round.stats.rotate_step
-	_mouse(_screen(Vector2(560, 200)), MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(_screen(Vector2(560, 200)), MOUSE_BUTTON_WHEEL_DOWN, false)
+	_mouse(_screen(Vector2(620, 200)), MOUSE_BUTTON_WHEEL_DOWN, true)
+	_mouse(_screen(Vector2(620, 200)), MOUSE_BUTTON_WHEEL_DOWN, false)
 	t.check(wall != null and wall.rot == step, "the wheel turns a placed Wall Segment")
 	_key(KEY_E)
 	_key(KEY_Q)
 	_key(KEY_Q)
 	t.check(wall.rot == 0.0, "E and Q turn it each way")
-	var low := _item_at_pos(Vector2(560, 200))
+	var low := _item_at_pos(Vector2(620, 200))
 	for i in 6:
-		_mouse(_screen(Vector2(560, 200)))
+		_mouse(_screen(Vector2(620, 200)))
 		_key(KEY_E)
 	t.check(low != null and _fits_now(low), "turning never leaves an item where it does not fit")
 	low.rot = 0.0

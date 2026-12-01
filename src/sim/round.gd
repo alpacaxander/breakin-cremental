@@ -51,6 +51,7 @@ extends RefCounted
 ##      brick still standing, every broken level cell whose time has come (see ONE BRICK HIT) comes back, in the
 ##      order they broke, through one restore(NOWHERE, cells) call; a cell a ball is over waits for the next
 ##      step. With no level brick standing nothing comes back, so 6 ends a cleared board whatever is pending.
+##      Then, on a moving level, the level moves if its time has come (see MOVING LEVELS).
 ##   5. time_left counts down. It stops at 0, and less than TIME_SLOP left is 0: a step such as 1/120 s is not an
 ##      exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
 ##      at some rates and not at others. A round whose time is a whole number of steps plays exactly that many;
@@ -70,6 +71,17 @@ extends RefCounted
 ## like the first ball until launch() fires it. Meanwhile the balls in play keep moving, the clock runs, and the
 ## waiting ball touches nothing. A charge is not announced (no ball_added): read `waiting` and `charges`.
 ## add_charge() adds one.
+##
+## MOVING LEVELS. On a board with shift_every > 0, every shift_every s of `clock` every level brick moves one
+## column toward the paddle (cell + LEFT), keeping its hp and kind; bricks waiting right of the grid come into
+## view that way. A placed item with collision (a BRICK item, broken or not, or a FREE item that is not a gate)
+## that a moving brick would overlap is pushed one column too, and so is anything a pushed item would overlap,
+## so everything keeps the gap it had to the level. Gates and areas stay put and bricks pass over them. Pushed
+## items are copies from then on, so the player's layout never moves. level_cells and Overgrowth's due cells
+## move with the bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
+## While a ball overlaps where anything would land, the move waits for the next step, and the one after keeps
+## its time. Once a level brick or a pushed item would leave the grid on the paddle side, the level stops.
+## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
 ## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
 ## unlocked ones in Kinds order. `ability` is the selected one, and cycle() moves the selection. launch() fires a
@@ -208,6 +220,11 @@ signal grew(cell: Vector2i, reach: float, cells: Array[Vector2i])
 ##          the order they broke in, all that came due in one step; a Splitter: its cell)
 signal restored(cell: Vector2i, cells: Array[Vector2i])
 
+## A moving level moved one column toward the paddle, with what it pushed (see MOVING LEVELS). `cells`: where
+## every brick that moved now is, level and pushed placed bricks, off-grid ones too; `items`: the pushed FREE items
+## (the round's new copies). The arena slides them in from one column back (LevelArena, Fx.SHIFT_SLIDE).
+signal shifted(cells: Array[Vector2i], items: Array[Layout.Item])
+
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
 
@@ -280,6 +297,8 @@ var _volley_dir: Vector2
 var _due: Dictionary[Vector2i, float] = {}
 # Broken placed bricks that come back (rebuild: Splitter Respawn), and the clock each is due at.
 var _rebuild: Dictionary[Vector2i, float] = {}
+# A moving level: the clock its next move is due at (INF for never).
+var _shift_at := INF
 
 
 func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> void:
@@ -300,6 +319,8 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 					_gates.append(item)
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
+	if board.shift_every > 0.0:
+		_shift_at = board.shift_every
 	_left = board.remaining()
 	for cell in board.bricks:
 		if not board.bricks[cell].placed:
@@ -480,6 +501,8 @@ func step(delta: float, paddle_target: float) -> void:
 				restored.emit(item.cell, [item.cell] as Array[Vector2i])
 		if _left > 0 and not _due.is_empty():
 			_regrow()
+		if _shift_at <= clock + TIME_SLOP and _shift():
+			_shift_at += board.shift_every
 		time_left -= delta
 	if time_left < TIME_SLOP:
 		time_left = 0.0
@@ -644,12 +667,95 @@ func _regrow() -> void:
 		restore(NOWHERE, due)
 
 
+## A moving level's step (MOVING LEVELS). Returns false, changing nothing, if it has to wait or has stopped.
+# ponytail: tests every item against every moving shape until nothing more is pushed, O(items^2 x bricks) once
+# a move; index the shapes by cell if a level ever moves hundreds of bricks past many items.
+func _shift() -> bool:
+	var by := Vector2(-Board.BRICK.x, 0.0)
+	var moving: Array[PackedVector2Array] = []  # everything that moves, where it lands
+	for cell in board.bricks:
+		if not board.bricks[cell].placed:
+			moving.append(Collide.box(board.cell_rect(cell + Vector2i.LEFT)))
+	var pushed: Array[Layout.Item] = []
+	var more := true
+	while more:
+		more = false
+		for item in layout.items:
+			if item in pushed or item.kind.placement == PlaceableKind.Placement.AREA or item.kind.gate:
+				continue
+			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
+			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
+				pushed.append(item)
+				moving.append(Transform2D(0.0, by) * shape)
+				more = true
+	for shape in moving:
+		for point in shape:
+			if point.x < -Collide.SKIN:
+				_shift_at = INF  # the level has reached the paddle lane
+				return false
+		for ball in balls:
+			if Collide.overlap(shape, Collide.box(Rect2(ball.pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size))):
+				return false
+	var moved_cells: Dictionary[Vector2i, bool] = {}  # the old cells of pushed BRICK items
+	var moved_items: Array[Layout.Item] = []
+	for i in layout.items.size():
+		var item := layout.items[i]
+		if item not in pushed:
+			continue
+		var copy := Layout.Item.new()  # the round's items are the player's layout's own (Layout.fitted)
+		copy.kind = item.kind
+		copy.rot = item.rot
+		copy.pos = item.pos + by if item.kind.placement == PlaceableKind.Placement.FREE else item.pos
+		copy.cell = item.cell if item.kind.placement == PlaceableKind.Placement.FREE else item.cell + Vector2i.LEFT
+		if item.kind.placement != PlaceableKind.Placement.FREE:
+			moved_cells[item.cell] = true
+		else:
+			moved_items.append(copy)
+		layout.items[i] = copy
+	var bricks: Dictionary[Vector2i, Brick] = {}
+	var landed: Array[Vector2i] = []  # where every brick that moved is now
+	for cell in board.bricks:
+		var brick := board.bricks[cell]
+		if not brick.placed or moved_cells.has(cell):
+			landed.append(cell + Vector2i.LEFT)
+			bricks[cell + Vector2i.LEFT] = brick
+		else:
+			bricks[cell] = brick
+	board.bricks = bricks
+	var rebuild: Dictionary[Vector2i, float] = {}
+	for cell in _rebuild:
+		rebuild[cell + Vector2i.LEFT if moved_cells.has(cell) else cell] = _rebuild[cell]
+	_rebuild = rebuild
+	var cells: Dictionary[Vector2i, bool] = {}
+	for cell in level_cells:
+		cells[cell + Vector2i.LEFT] = true
+	level_cells = cells
+	var due: Dictionary[Vector2i, float] = {}
+	for cell in _due:
+		due[cell + Vector2i.LEFT] = _due[cell]
+	_due = due
+	_solids.clear()
+	for item in layout.items:
+		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
+			_solids.append(Collide.solid(item, stats.ball_size))
+	shifted.emit(landed, moved_items)
+	return true
+
+
+## The clock a moving level's next move is due at: in the past while it waits for a ball, INF once it has stopped
+## or on a level that stands still.
+func next_shift() -> float:
+	return _shift_at
+
+
 ## True if a level brick can be brought back to `cell`: it held one once the round was built (level_cells), it
-## is empty now, and no ball overlaps it (touching does not count).
+## is empty now, and no ball and no solid item overlaps it (touching does not count). An item can be there only on
+## a moving level, pushed onto a broken brick's cell.
 func restorable(cell: Vector2i) -> bool:
 	if board.bricks.has(cell) or not level_cells.has(cell):
 		return false
-	return not _ball_over(board.cell_rect(cell))
+	var rect := board.cell_rect(cell)
+	return not _ball_over(rect) and not _solids.any(func(s: Collide.Solid) -> bool: return Collide.overlap(s.item.outline(), Collide.box(rect)))
 
 
 ## Schedules the placed brick broken at `cell` to come back `delay` s of play later (Splitter Respawn), as it was

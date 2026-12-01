@@ -72,6 +72,7 @@ const DIR := "res://assets/audio/wav"
 const VOICES := 4
 ## Seconds between the voices of one cue that are played together.
 const STAGGER := 0.015
+const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## The combo climb in semitones: the major pentatonic scale over two octaves. Combo step n plays CLIMB[n - 1].
 const CLIMB: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 
@@ -190,6 +191,11 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
 	p_round.grew.connect(func(_cell: Vector2i, _reach: float, _cells: Array[Vector2i]) -> void: play(BOOSTER))
 	p_round.restored.connect(_on_block.bind(p_round.board).unbind(1))
+	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE).
+	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
+	p_round.shifted.connect(func(_cells: Array[Vector2i], _items: Array[Layout.Item]) -> void:
+		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
+			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)
 	_round = p_round
 	_second = ceili(p_round.time_left)

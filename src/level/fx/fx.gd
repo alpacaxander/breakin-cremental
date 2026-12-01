@@ -64,6 +64,8 @@ extends Node2D
 ## drop is a reward, not a hit, so it has a ring and squares and no shake.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws the Zap's
 ## bolt and a hit brick's flash no brighter than a brick. Shockwaves, squares, pop-ups and the trail stay.
+## A moving level's step lands with a small shake and squares off its bricks' paddle-side faces (_land); the glow
+## before it and the slide are LevelArena's, timed by the SHIFT_ constants here.
 ## Left without an effect: a wall bounce (the wall is slate, and white is the ball's), the Shockwave upgrade
 ## (the ball it throws leaves with a longer trail, as any boosted ball does), bricks Overgrowth brings back
 ## (they reappear in their 1 HP colour; see _on_restored), and a drop made or missed (the arena draws the drop).
@@ -231,7 +233,16 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"caught", &"exploded", &"zapped", &"grew", &"restored", &"combo_changed", &"time_changed", &"ended"]
+		&"caught", &"exploded", &"zapped", &"grew", &"restored", &"shifted", &"combo_changed", &"time_changed", &"ended"]
+
+## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
+const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
+const SHIFT_EDGE := 3.0  ## That glowing face's width, in units
+const SHIFT_GLOW := 8.0  ## Palette.lit's boost on it at the step, up from the brick's own LIT
+const SHIFT_PALE := 0.6  ## and how far its colour has gone toward Palette.TEXT: a lit colour is at its full hue already
+const SHIFT_SLIDE := 0.12  ## Seconds the picture takes to catch up with the move, easing out. It lags the rules
+const SHIFT_SHAKE := 0.5  ## As it lands: the shake raised to at least this (heat does not grow it)
+const SHIFT_SPARKS := 3.0  ## and squares off each moved brick's paddle-side face
 
 
 class Shape:
@@ -302,6 +313,8 @@ var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
 var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
+var _landing: Array[Vector2i] = []  ## A moving level's step on its way in: where its bricks now are (_land)
+var _landing_at := INF  ## and the round's clock it lands at
 
 var _under := _layer(5, _draw_pools)
 var _links := _layer(12, _draw_chain)  # over the bricks, items and paddle (10), under the squares (15)
@@ -363,6 +376,8 @@ func clear() -> void:
 	_multiplier = 1
 	_count = 0
 	_stepped = false
+	_landing.clear()
+	_landing_at = INF
 	Main.set_bloom(0.0)
 	_redraw()
 
@@ -445,6 +460,8 @@ func _process(delta: float) -> void:
 	if _milestone > 0:
 		_mark_milestone(_milestone)
 		_milestone = 0
+	if _landing_at <= _round.clock:
+		_land()
 
 	# A Zap breaks a row of bricks in one step and a big blast a hundred, so what the frame asked for is dealt out
 	# here: every break gets the same share of DEBRIS, and a row that broke at once sparkles evenly along its length.
@@ -614,6 +631,31 @@ func _on_restored(cell: Vector2i, cells: Array[Vector2i]) -> void:
 		var rect := _round.board.cell_rect(c).grow(-1.0)
 		_shape(_shapes, rect.get_center(), rect.size + Vector2.ONE * HIT_POP * 2.0, rect.size, Palette.PLACEABLE, 2.0, GROW_TIME)
 		_pulse(rect, Palette.brick(_round.board.brick(c)), HIT_POP, GROW_TIME)
+
+
+## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
+## it lands then, in _land.
+func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item]) -> void:
+	_landing = cells
+	_landing_at = _round.clock + SHIFT_SLIDE
+
+
+## The thump of a moving level landing: a small shake, squares off the paddle-side face of every moved brick still
+## standing, in its colour, and a flash on each brick that has just come into view.
+# ponytail: a pushed Wall Segment lands with no effect of its own; give it its bounce pulse if it reads dead.
+func _land() -> void:
+	_landing_at = INF
+	_strength = maxf(_strength, SHIFT_SHAKE)
+	var board := _round.board
+	for cell in _landing:
+		var brick := board.brick(cell)
+		if brick == null or not board.has_cell(cell):
+			continue
+		var rect := board.cell_rect(cell).grow(-1.0)
+		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
+		if cell.x == board.cols - 1 and not brick.placed:
+			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
+	_landing.clear()
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:

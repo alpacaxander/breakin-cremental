@@ -45,6 +45,7 @@ func run(p_t: Node) -> void:
 	_growth()
 	_refresh()
 	_overgrowth()
+	_moving()
 	_balls()
 	_specials()
 	_layouts()
@@ -1730,3 +1731,39 @@ func _timing() -> void:
 				(Time.get_ticks_usec() - began) / 1000, steps * TICK, steps, counts[0], counts[1], round.balls.size()])
 		t.check(round.layout.items.size() == 9, "the timing round has its nine items")
 	print("   rules: a round on 72 x 18 with 256 bricks. ", ". ".join(report))
+
+
+## A moving level (Board.shift_every): its bricks step one column toward the paddle, those off the grid come into
+## view, and placed items in the way are pushed while gates are passed over.
+func _moving() -> void:
+	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(64, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
+	board.shift_every = 1.0
+	var stats := _sealed(board, {&"splitter_count": 1, &"wall_segment_count": 1, &"booster_count": 1})
+	stats.ball_speed = 0.0
+	var splitter := _item(&"splitter", Vector2i(9, 1))
+	var wall := _item(&"wall_segment", Vector2(313, 352))  # 2 units in front of (20, 5)
+	var booster := _item(&"booster", Vector2(471, 224))  # 1 unit in front of (30, 3)
+	var layout := _layout([splitter, wall, booster])
+	var round := Round.new(board, layout, stats, 1)
+	t.check(round.layout.items.size() == 3, "the moving level's test items all fit")
+	var heard := [0]
+	var landed: Array = []
+	round.shifted.connect(func(cells: Array[Vector2i], items: Array[Layout.Item]) -> void:
+		heard[0] += 1
+		landed.append([cells, items]))
+	_run(round, 0.99)
+	t.check(heard[0] == 0 and round.board.brick(Vector2i(10, 1)) != null, "a moving level stands still until its time")
+	_run(round, 0.02)
+	var b := round.board
+	t.check(heard[0] == 1 and b.brick(Vector2i(9, 1)) != null and not b.brick(Vector2i(9, 1)).placed and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(62, 0)) != null,
+			"after shift_every s every level brick is one column nearer the paddle")
+	t.check(b.brick(Vector2i(63, 1)) != null and b.has_cell(Vector2i(63, 1)), "a brick waiting right of the grid comes into view")
+	t.check(b.brick(Vector2i(8, 1)) != null and b.brick(Vector2i(8, 1)).placed and round.layout.items[0].cell == Vector2i(8, 1),
+			"a placed brick in the way is pushed one column")
+	t.check(landed.size() == 1 and Vector2i(63, 1) in landed[0][0] and Vector2i(8, 1) in landed[0][0] and landed[0][1] == [round.layout.items[1]] and round.next_shift() > round.clock,
+			"shifted says where every moved brick now is and which free items it pushed, and next_shift is the next move")
+	t.check(round.layout.items[1].pos == Vector2(297, 352) and round._solids[0].item == round.layout.items[1], "a Wall Segment in the way is pushed one column, keeping its gap, and the ball meets it there")
+	t.check(round.layout.items[2] == booster and booster.pos == Vector2(471, 224), "a gate stays put and the bricks pass over it")
+	t.check(splitter.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
+	_run(round, 2.0)
+	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every shift_every s")
