@@ -84,15 +84,16 @@ func _seam_and_clear() -> void:
 	for i in 3:
 		await t.tree().physics_frame
 	await t.tree().process_frame
-	t.check(fx.squares() > 0 and not fx._shapes.is_empty() and not fx._pools.is_empty() and fx._pops.size() >= 2 and not fx._paths.is_empty(),
-			"a blast leaves squares, shockwaves, a light pool and a pop-up, and the ball has a trail")
+	t.check(fx.squares() > 0 and not fx._shapes.is_empty() and not fx._pools.is_empty() and not fx._paths.is_empty(),
+			"a blast leaves squares, shockwaves and a light pool, and the ball has a trail")
+	t.check(fx._pops.size() == 1 and fx._pops[0].coins == 0 and fx._pops[0].text == "+2s",
+			"in a combo the time pops up and the coins do not: they come in the HUD's cash-out (%d pop-ups)" % fx._pops.size())
 	t.check(main._bloom > 0.0, "and the bloom is up")
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.BLAST_OUTER) and fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.RING_BOOST),
 			"the inner shockwave is lit and the outer one is an unlit echo of it")
 	var dim := Fx._lit(Palette.ABILITY, 0.4)
 	t.check(is_equal_approx(dim.a, 0.4) and is_equal_approx(dim.r, Palette.ABILITY.r) and Fx._lit(Palette.ABILITY, 2.0).a == 1.0 and Fx._lit(Palette.ABILITY, 2.0).r < Fx._lit(Palette.ABILITY, 8.0).r,
 			"a fade lowers a lit colour's brightness first and its alpha only under a strength of 1")
-	t.check(fx._pops[0].coins == round.coins and fx._pops[0].text == "+%d" % round.coins, "one pop-up carries everything a frame paid (%s for %d)" % [fx._pops[0].text, round.coins])
 	t.check(fx._paths.size() == round.balls.size() and fx._paths[round.balls[0].id].size() <= Fx.TRAIL_SAMPLES, "every ball has a path for its trail, of TRAIL_SAMPLES at most")
 
 	var heard := round.brick_broken.get_connections().size()
@@ -416,8 +417,16 @@ func _milestones() -> void:
 
 
 ## Coin pop-ups from bricks side by side join, and a pop-up is drawn in screen pixels on a zoomed level.
+## Coin pop-ups show only outside a combo (G2), so these checks play with combos off.
 func _pop_ups() -> void:
+	await _play(1)
+	round.stats.combo_rank = 0.0
+	round.blast(Vector2i(54, 5), 64.0)
+	t.check(fx._pops.size() == 1 and fx._pops[0].coins == round.coins and fx._pops[0].text == "+%d" % round.coins,
+			"one pop-up carries everything a frame paid (%s for %d)" % [fx._pops[0].text if fx._pops else "none", round.coins])
+
 	await _play(2)
+	round.stats.combo_rank = 0.0
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
 		if round.board.brick(cell).kind == &"":
@@ -436,6 +445,7 @@ func _pop_ups() -> void:
 	t.check(fx._pops.size() == 3, "and so does one next door after POP_JOIN")
 
 	await _play(3)
+	round.stats.combo_rank = 0.0
 	round.blast(Vector2i(40, 2), 64.0)
 	t.check(not fx._pops.is_empty() and round.board.zoom() < 1.0 and fx._text.get_global_transform().get_scale().is_equal_approx(Vector2.ONE),
 			"on a zoomed level a pop-up is still drawn one font pixel to one screen pixel")
@@ -443,6 +453,7 @@ func _pop_ups() -> void:
 	# A top-row brick's coins have no room above it and are pushed down, to where an hourglass's time goes.
 	for number: int in [1, 3]:
 		await _play(number)
+		round.stats.combo_rank = 0.0
 		var top: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return c.y == 0)[0]
 		round.board.brick(top).kind = &"hourglass"
 		round.board.brick(top).hp = 1
@@ -454,6 +465,7 @@ func _pop_ups() -> void:
 func _calm() -> void:
 	await _play(1)
 	Settings.reduce_flashing = true
+	round.stats.combo_rank = 0.0  # so the coins pop up (G2)
 	round.blast(Vector2i(54, 5), 64.0)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pools.is_empty() and fx._kick == 0.0, "reduce flashing: no light pool and no flash")

@@ -1,7 +1,7 @@
 class_name Fx
 extends Node2D
 ## Everything that decorates a round and changes nothing in it: particles, shockwaves, light pools, the ball
-## trail, coin pop-ups, screen shake, freezes, flashes, and the bloom that climbs with the combo
+## trail, coin pop-ups (outside a combo), screen shake, freezes, flashes, and the bloom that climbs with the combo
 ## (docs/art.md, "Effects"). It is built only from a round's signals and the state it reads from the round.
 ##
 ## THE SEAM WITH THE LEVEL SCREEN. The level screen owns everything outside src/level/fx/ and does seven things:
@@ -30,7 +30,8 @@ extends Node2D
 ## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
 ## place (Hints.text(&"arena"), see hint()), which it redraws every frame anyway. It never changes the round,
-## the HUD or anything else the level screen draws.
+## the HUD or anything else the level screen draws. The HUD's cash-out (G2) draws its own effects and asks Fx
+## only for a bloom and a shake, through kick(), which the level screen connects to LevelHud.smashed.
 ##
 ## WHAT IS IN HERE. One script and six layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
@@ -536,7 +537,8 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	# and the Power Brick's drop is the arena's to draw.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
 		_ring(_last, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
-	if coins > 0:
+	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
+	if coins > 0 and _round.combo.count == 0:
 		# ponytail: one pop-up for everything a frame pays, where its first brick broke, so a blast reads "+12"
 		# and not twelve "+1". Two balls that break bricks far apart in the same frame share it; give each
 		# cause its own if that is ever seen.
@@ -726,6 +728,13 @@ func _mark_milestone(count: int) -> void:
 	var ball := _nearest(_last)
 	_shape(_shapes, ball.pos if ball else _last, Vector2.ONE * MILESTONE_RING.x, Vector2.ONE * MILESTONE_RING.y, Palette.fire(heat),
 			MILESTONE_RING_WIDTH, MILESTONE_RING_TIME)
+
+
+## The bloom to at least `bloom` (a flash, so none under reduce flashing) and the shake to at least `shake_to`:
+## the HUD's cash-out as its numbers smash together (LevelHud.smashed, which the level screen connects here).
+func kick(bloom: float, shake_to: float) -> void:
+	_flash(bloom - _glow * HEAT_BLOOM)
+	_strength = maxf(_strength, shake_to)
 
 
 ## A flash: `amount` on top of the bloom, dying away at once. Reduce flashing has none.

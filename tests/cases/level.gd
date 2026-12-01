@@ -42,6 +42,7 @@ func run(p_t: Node) -> void:
 	_heat()
 	_punch()
 	await _ends()
+	await _cash_out()
 	Sfx.played.disconnect(on_played)
 	Progress.coins_changed.disconnect(on_paid)
 	Input.action_release(&"paddle_up")
@@ -522,6 +523,183 @@ func _ends() -> void:
 	(level.find_child("Upgrades", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
 	t.check(play._hub.visible and not is_instance_valid(was) and paid[0] == 0 and Progress.coins == coins, "the pause panel's Upgrades goes to the hub and pays nothing")
+
+
+## The cash-out (docs/combo-effects.md, G2). The round is driven by hand and the HUD's clock too (hud._process),
+## with no frame awaited until the round's end, so each phase is checked at an exact time.
+func _cash_out() -> void:
+	await _open(2)
+	level.start(7)
+	level.round.launch()  # the combo shows only once the ball is off the paddle
+	var round: Round = level.round
+	var hud: LevelHud = level.get_node("Hud")
+	var fx: Fx = level.fx
+	var smashes := [0]
+	hud.smashed.connect(func(_bloom: float, _shake: float) -> void: smashes[0] += 1)
+	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	var hit := func(cell: Vector2i) -> void:
+		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		plain.erase(cell)
+	var end := func() -> void:  # the window runs out, as Round.step would find it
+		round.combo.tick(99.0)
+		round.combo_changed.emit(0, 1)
+	var ok := func() -> bool:  # the counter never shows more than the round has, nor less than it holds back
+		return hud._coins.amount == round.coins - hud.held() and hud._coins.amount <= round.coins
+
+	# A combo with a gold brick and a placed one in it, taken past ×2.
+	var gold: Vector2i = plain[0]
+	round.board.brick(gold).kind = &"gold"
+	var placed: Vector2i = plain[1]
+	round.board.brick(placed).placed = true
+	hit.call(gold)
+	hit.call(placed)
+	var worth := Coins.worth(&"gold")
+	var held := true
+	while round.combo.multiplier < 3:
+		worth += 1
+		hit.call(plain[0])
+		hud._process(0.0)
+		held = held and hud._coins.amount == 0 and ok.call()
+	var run: Tally.Run = round.tally.combos.back()
+	var expected := floori(round.stats.coins_per_brick * worth * run.multiplier)
+	t.check(held and round.coins == expected and fx._pops.is_empty(),
+			"while a combo runs the counter holds back its coins (0 of %d), and no coin pops up over its bricks" % round.coins)
+	t.check(run.worth == worth and LevelHud.pay(run, round.stats) == expected,
+			"the combo's pay is its points at its multiplier: a gold brick %d, a placed brick 0 (%d at ×%d)" % [Coins.worth(&"gold"), expected, run.multiplier])
+	var count := round.combo.count
+	end.call()
+
+	# Grow: the two numbers swell, the count much more than the ×N.
+	hud._process(0.0)
+	t.check(hud._cash == run and hud._cash_times.visible and hud._cash_count.visible and not hud._cash_number.visible
+			and hud._cash_times.text == "×%d" % run.multiplier and hud._cash_count.text == str(count) and ok.call() and hud._coins.amount == 0,
+			"as the combo ends its ×N and count stand in its place, and the counter still holds its coins back")
+	hud._process(LevelHud.CASH_SMASH - 0.01)
+	t.check(hud._cash_count.scale.x > LevelHud.GROW_COUNT - 0.05 and hud._cash_times.scale.x > LevelHud.GROW_TIMES - 0.05
+			and hud._cash_count.get_rect().get_center().distance_to(hud._cash_from[1]) < LevelHud.GROW_TREMBLE * 1.5,
+			"by %.2f s they have grown, the count to %.1f and the ×N to %.1f, where they were" % [LevelHud.CASH_SMASH, LevelHud.GROW_COUNT, LevelHud.GROW_TIMES])
+	# Smash: they rush together, and meet midway.
+	var apart := hud._cash_count.get_rect().get_center().distance_to(hud._cash_times.get_rect().get_center())
+	hud._process(0.1)
+	var closer := hud._cash_count.get_rect().get_center().distance_to(hud._cash_times.get_rect().get_center())
+	t.check(closer < apart and hud._cash_times.visible and smashes[0] == 0, "then they rush together (%.0f px apart, from %.0f)" % [closer, apart])
+	hud._process(LevelHud.CASH_NUMBER - LevelHud.CASH_SMASH - 0.085)  # to 0.455 s
+	t.check(not hud._cash_times.visible and not hud._cash_count.visible and hud._cash_number.visible and hud._cash_number.text == str(expected),
+			"at %.2f s they are one number, the combo's coins (%s)" % [LevelHud.CASH_NUMBER, hud._cash_number.text])
+	t.check(smashes[0] == 1 and fx._kick > 0.0 and fx._strength >= LevelHud.SMASH_SHAKE and hud._ring_age < 0.02
+			and hud._bits.size() == LevelHud.SMASH_SQUARES and hud._effects.get_index() == hud.get_child_count() - 1,
+			"as they meet the bloom and shake kick, and the HUD draws the ring and %d squares over everything in it" % LevelHud.SMASH_SQUARES)
+	t.check(hud._cash_number.scale.x > LevelHud.NUMBER_REST + 0.5 and hud._cash_number.get_rect().get_center().distance_to(hud._meet()) <= LevelHud.NUMBER_TREMBLE * 1.5,
+			"slammed in at %.1f where they met" % LevelHud.NUMBER_SLAM)
+	var hot := hud._cash_number.get_theme_color(&"font_color")
+	var plus := ""
+	for label: Label in [hud._cash_times, hud._cash_count, hud._cash_number]:
+		plus += label.text.replace("×", "") if label.visible else ""
+	t.check(not (plus.contains("+") or plus.contains("=")), "and there is no sum: no + and no =")
+
+	# A new combo starts while the number shows: faint, and held back as well.
+	hit.call(plain[0])
+	hud._process(0.0)
+	t.check(is_equal_approx(hud._times.modulate.a, LevelHud.FAINT) and is_equal_approx(hud._count.modulate.a, LevelHud.FAINT)
+			and is_equal_approx(hud._combo_bar.modulate.a, LevelHud.FAINT) and hud._coins.amount == 0 and ok.call(),
+			"a combo that starts meanwhile is drawn at %d%%, and the counter holds both back" % roundi(LevelHud.FAINT * 100))
+	hud._process(LevelHud.CASH_FLY - LevelHud.CASH_NUMBER - 0.01)
+	t.check(is_equal_approx(hud._cash_number.scale.x, LevelHud.NUMBER_REST) and is_equal_approx(hud._times.modulate.a, LevelHud.FAINT),
+			"the number settles to %.1f, and the new combo stays faint until it flies" % LevelHud.NUMBER_REST)
+	# Fly: in an arc to the coin number, shrinking and cooling, while the new combo comes back.
+	hud._process((LevelHud.CASH_LAND - LevelHud.CASH_FLY) * 0.5)
+	var at := hud._cash_number.get_rect().get_center()
+	var flown := LevelHud._ease((hud._cash_age - LevelHud.CASH_FLY) / (LevelHud.CASH_LAND - LevelHud.CASH_FLY))
+	var straight := hud._meet().lerp(hud.landing(), flown)
+	t.check(hud._cash_number.visible and at.distance_to(straight - Vector2(0, sin(flown * PI) * LevelHud.FLY_ARC)) < 0.01
+			and straight.y - at.y > 1.0 and hud._cash_number.scale.x < LevelHud.NUMBER_REST
+			and hud._cash_number.scale.x > 1.0 and hud._times.modulate.a > LevelHud.FAINT and hud._times.modulate.a < 1.0,
+			"halfway it is %.0f px over the straight line, at %.2f, and the new combo is at %.2f" % [straight.y - at.y, hud._cash_number.scale.x, hud._times.modulate.a])
+	t.check(hud._cash_number.get_theme_color(&"font_color") != hot, "cooling as it goes")
+	t.check(hud._coins.amount == 0 and ok.call(), "the counter waits for it")
+	hud._process((LevelHud.CASH_LAND - LevelHud.CASH_FLY) * 0.5 + 0.01)
+	t.check(not hud._cash_number.visible and hud._cash == null and hud._coins.amount == expected and ok.call()
+			and hud._coins.amount == round.coins - LevelHud.pay(round.tally.combos.back(), round.stats),
+			"at %.2f s it lands: the counter takes its %d and holds back only the running combo" % [LevelHud.CASH_LAND, expected])
+	t.check(hud._bits.filter(func(b: Array) -> bool: return b[5] == Palette.COINS and b[0] == hud.landing()).size() == LevelHud.LAND_SQUARES
+			and hud._times.modulate.a == 1.0, "%d gold squares burst on the coin number, and the new combo is whole again" % LevelHud.LAND_SQUARES)
+	hud._process(1.0)
+	t.check(hud._bits.is_empty() and hud._ring_age > LevelHud.SMASH_RING_TIME, "the squares and the ring go by themselves")
+
+	# Reduce flashing: no bloom kick, the number's tremble halved; the motion plays.
+	while round.combo.multiplier < 2:
+		hit.call(plain[0])
+	end.call()
+	hud._process(0.0)
+	Settings.reduce_flashing = true
+	fx._kick = 0.0
+	hud._process(LevelHud.CASH_NUMBER)
+	t.check(hud._cash_number.visible and fx._kick == 0.0 and fx._strength >= LevelHud.SMASH_SHAKE, "reduce flashing: the smash shakes and does not flash")
+	var widest := 0.0
+	for i in 60:
+		hud._cash_age = LevelHud.CASH_NUMBER
+		hud._show_cash()
+		var off := hud._cash_number.get_rect().get_center() - hud._meet()
+		widest = maxf(widest, maxf(absf(off.x), absf(off.y)))
+	t.check(widest <= LevelHud.NUMBER_TREMBLE * LevelHud.TREMBLE_CALM + 0.01, "and the number trembles half as far (%.1f px)" % widest)
+	Settings.reduce_flashing = false
+
+	# A second combo that ends mid-cash-out: the first lands at once and the second starts.
+	var first := hud._cash
+	while round.combo.multiplier < 2:
+		hit.call(plain[0])
+	hud._process(0.0)
+	t.check(hud._cash == first and ok.call(), "a combo running alongside a cash-out is held back with it")
+	end.call()
+	hud._process(0.0)
+	t.check(hud._cash == round.tally.combos.back() and hud._cash != first and hud._cash_age == 0.0
+			and hud._coins.amount == round.coins - LevelHud.pay(round.tally.combos.back(), round.stats) and ok.call(),
+			"a combo that ends mid-cash-out: the one before lands at once and its own begins")
+
+	# A small combo, which never reached ×2: its coins land at once.
+	hud._process(LevelHud.CASH_LAND)
+	var coins := round.coins
+	hit.call(plain[0])
+	hit.call(plain[0])
+	hud._process(0.0)
+	t.check(hud._coins.amount == coins and round.combo.multiplier == 1, "a small combo is held back while it runs")
+	end.call()
+	hud._process(0.0)
+	t.check(hud._cash == null and not hud._cash_number.visible and not hud._cash_times.visible and hud._coins.amount == round.coins and round.coins == coins + 2,
+			"and when it ends below ×%d its coins land at once, with no cash-out" % LevelHud.CASH_FROM)
+
+	# The round's end: a cash-out and a running combo are dropped and the counter shows round.coins.
+	while round.combo.multiplier < 2:
+		hit.call(plain[0])
+	end.call()
+	hud._process(0.0)
+	hud._process(0.5)
+	hit.call(plain[0])
+	hud._process(0.0)
+	t.check(hud._cash != null and hud._coins.amount < round.coins, "a cash-out and a combo are running as the round ends")
+	round.time_left = 0.03
+	await _until_summary()
+	t.check(level.phase == SUMMARY and hud._cash == null and not hud._cash_number.visible and hud._coins.amount == round.coins,
+			"at the round's end the counter shows round.coins (%d) and the cash-out is dropped" % round.coins)
+	t.check(round.coins == Coins.total(round.tally, round.stats), "round.coins is still the rules' total")
+	await t.tree().create_timer(2.5).timeout
+	t.check(_texts(level.get_node("Summary")).has(str(round.coins)), "and the Summary pays it")
+
+	# No Combo upgrade: the counter climbs with every brick and the coins pop up, as before.
+	Progress.ranks[&"combo"] = 0
+	Progress.ranks[&"combo_window"] = 0
+	await _open(2)
+	level.start(7)
+	round = level.round
+	hud = level.get_node("Hud")
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	for i in 8:  # not `hit`: it holds the first level's round
+		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
+	hud._process(0.0)
+	t.check(round.combo.count == 0 and hud._coins.amount == round.coins and round.coins == 8 and not level.fx._pops.is_empty() and hud.held() == 0,
+			"with no Combo upgrade every brick's coins show at once and pop up (%d)" % hud._coins.amount)
+	Progress.ranks[&"combo"] = 1
+	Progress.ranks[&"combo_window"] = 1
 
 
 func _open(number: int) -> void:

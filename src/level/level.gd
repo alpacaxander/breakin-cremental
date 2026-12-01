@@ -62,6 +62,7 @@ var _pause_panel: Control
 
 func _ready() -> void:
 	fx = _arena.fx
+	_hud.smashed.connect(fx.kick)  # the HUD's cash-out (G2) asks Fx for its bloom and shake
 	_data = Levels.read(level)
 	_stats = Progress.snapshot()
 	_layout = Progress.layout(level).fitted(_data.board, _stats)
