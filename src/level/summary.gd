@@ -6,6 +6,10 @@ extends Control
 ##
 ## It appears a beat after the round ends, so the last hit is seen, then lists its rows one by one and counts
 ## the coins up, with a tally tick for each. The buttons work from the moment the panel shows.
+##
+## A round that falls short shows its score against the target at the head's right, over a bar, and the Summary's
+## hint (Hints, place &"summary") in primary text under the title. A first clear shows the key it paid there, with
+## the hint under it. While a node can be bought, Upgrades comes before Retry, so Space or Enter goes there.
 
 signal retry_pressed
 signal next_pressed
@@ -17,14 +21,17 @@ const COUNT := 0.5  ## Seconds the coins take to count up
 const TICK := 0.05  ## The least time between two tally ticks while they count
 const WIDTH := 880.0
 const COMBO_ROWS := 3  ## The most rows the combos take
+const BAR := 240.0  ## The score bar's width
 
 var _tween: Tween
 var _coins: UiPrice
 var _ticked := 0.0
 
 
-## Shows the result of `round`, which is over. `unlocked` is true if it has just unlocked the next level.
-func open(round: Round, data: LevelData, unlocked: bool) -> void:
+## Shows the result of `round`, which is over. `first_clear` is true if it was the level's first clear: it paid a
+## key, and unlocked the next level if there is one.
+func open(round: Round, data: LevelData, first_clear: bool) -> void:
+	var unlocked := first_clear and data.number < Progress.level_count
 	close()
 	show()
 	var back := UiBackButton.new()
@@ -45,16 +52,42 @@ func open(round: Round, data: LevelData, unlocked: bool) -> void:
 	panel.add_child(box)
 
 	var cleared := round.tally.cleared
+	# Read once: the Summary's hint is decided on the moment before this opens, and nothing changes it while it shows.
+	var hint := Hints.text(&"summary")
+	var heading := HBoxContainer.new()
+	box.add_child(heading)
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override(&"separation", -4)
-	box.add_child(head)
+	head.size_flags_horizontal = SIZE_EXPAND_FILL
+	heading.add_child(head)
 	_text(head, &"Tag", "LEVEL %d - %s" % [data.number, data.title.to_upper()])
 	var title := _text(head, &"Title", "LEVEL CLEARED" if cleared else "BOARD EMPTY" if round.reason == Round.End.CLEARED
 			else "TIME UP" if round.reason == Round.End.TIME else "BALL LOST")
 	if cleared:
 		UiTheme.light(title, Palette.PLAYER)
-	_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Every brick broken" if cleared and round.reason == Round.End.CLEARED
-			else "Score %d of %d" % [round.tally.score, round.tally.target])
+		_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Every brick broken" if round.reason == Round.End.CLEARED
+				else "Score %d of %d" % [round.tally.score, round.tally.target])
+	elif hint:
+		_text(head, &"Lead", hint).name = "Line"
+	var side := VBoxContainer.new()
+	side.alignment = BoxContainer.ALIGNMENT_END
+	side.add_theme_constant_override(&"separation", -4)
+	heading.add_child(side)
+	if not cleared:  # O1: the score against the target, as Play's footer shows it, over a bar
+		_text(side, &"Tag", "SCORE").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_text(side, &"Number", "%d / %d" % [round.tally.score, round.tally.target]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		side.add_child(_bar(float(round.tally.score) / maxf(1.0, round.tally.target)))
+	elif first_clear:  # O9: the key it paid, and on the first one where to spend it
+		var key := UiPrice.new()
+		key.name = "Key"
+		key.style = &"Number"
+		key.key = true
+		key.text = "+1 KEY"
+		side.add_child(key)
+		if hint:
+			var line := _text(side, &"Lead", hint)
+			line.name = "Line"
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	# Two columns of rows: what broke on the left, the combos on the right.
 	var columns := HBoxContainer.new()
@@ -110,9 +143,13 @@ func open(round: Round, data: LevelData, unlocked: bool) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override(&"separation", 12)
 	box.add_child(buttons)
-	# A clear with a level after it offers Next in Retry's place; the last level's clear keeps Retry.
-	var first: Array = ["Next", next_pressed] if cleared and data.number < Progress.level_count else ["Retry", retry_pressed]
-	for b: Array in [first, ["Upgrades", back_pressed]]:
+	# A clear with a level after it offers Next in Retry's place; the last level's clear keeps Retry. O2: while a
+	# node can be bought, Upgrades comes before Retry, so it is the filled, focused one.
+	var order: Array[Array] = [["Next", next_pressed] if cleared and data.number < Progress.level_count else ["Retry", retry_pressed],
+			["Upgrades", back_pressed]]
+	if order[0][0] == "Retry" and _can_buy():
+		order.reverse()
+	for b: Array in order:
 		var button := Button.new()
 		button.name = b[0]
 		button.text = (b[0] as String).to_upper()
@@ -127,7 +164,7 @@ func open(round: Round, data: LevelData, unlocked: bool) -> void:
 	_tween.tween_interval(DELAY)
 	_tween.tween_callback(back.show)
 	_tween.tween_callback(panel.show)
-	_tween.tween_callback((buttons.get_child(0) as Button).grab_focus)  # so Space or Enter retries, or goes on
+	_tween.tween_callback((buttons.get_child(0) as Button).grab_focus)  # so Space or Enter takes the first button
 	for i in rows.size():
 		for cell: Control in rows[i]:
 			cell.modulate.a = 0.0
@@ -145,6 +182,30 @@ func close() -> void:
 		remove_child(child)
 		child.queue_free()  # not free(): Retry is one of them, and it is still emitting `pressed`
 	hide()
+
+
+## True if a node of the web can be bought now: on offer, and the coins or a key cover it.
+# ponytail: instances the web scene (70 nodes) once per Summary to ask it; keep one if a Summary ever stutters.
+static func _can_buy() -> bool:
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var any := web.nodes().any(web.buyable)
+	web.free()
+	return any
+
+
+## The score's bar: neutral, since the palette gives the score no hue. Primary text over the walls' slate.
+static func _bar(value: float) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.name = "Bar"
+	bar.color = Palette.WALL
+	bar.custom_minimum_size = Vector2(BAR, UiBar.HEIGHT)
+	bar.size_flags_horizontal = SIZE_SHRINK_END
+	var fill := ColorRect.new()
+	fill.color = Palette.TEXT
+	fill.anchor_right = clampf(value, 0.0, 1.0)
+	fill.anchor_bottom = 1.0
+	bar.add_child(fill)
+	return bar
 
 
 func _price(amount: int) -> UiPrice:

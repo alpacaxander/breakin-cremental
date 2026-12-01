@@ -27,8 +27,9 @@ extends Node2D
 ## for particles and shockwaves, 18 for pop-ups and 19 for the trail. So no effect, a flash included, covers the
 ## HUD or the Summary, and none covers a ball. Pop-up text uses UiTheme.numbers() and UiTheme.number_size(),
 ## because no theme reaches a Node2D's children.
-## Fx also calls Main.set_bloom as the combo climbs and reads Settings.reduce_flashing. It never changes the
-## round, the HUD or anything else the level screen draws.
+## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
+## place (Hints.text(&"arena"), see hint()), which it redraws every frame anyway. It never changes the round,
+## the HUD or anything else the level screen draws.
 ##
 ## WHAT IS IN HERE. One script and four layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
@@ -39,7 +40,7 @@ extends Node2D
 ##   marks     the same, but small and many: the flash of a brick a ball hit or a Growth pulse grew or a
 ##             Refresh brought back, and the combo's ring. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion
-##   pops      "+12" and "+15s"
+##   pops      "+12" and "+15s", and the arena's hint ("CATCH IT")
 ##   the trail is drawn from where each ball was on the last physics ticks.
 ## Every layer is clipped to the inside of the walls. Which signal sets off what is in the _on_ functions below;
 ## the numbers are the constants that follow.
@@ -147,6 +148,7 @@ const POP_TALL := 20.0  ## Screen pixels from a pop-up's baseline to the top of 
 const POP_RIM := 6  ## Screen pixels of dark rim around the text (3 on each side), so it reads on a brick of any colour
 const POP_JOIN := 0.3  ## A coin pop-up younger than this, in seconds,
 const POP_NEAR := 60.0  ## and this near, in screen pixels, takes the next coins: no new pop-up on top of it
+const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the drop or charge it is about
 
 # Shake, freeze, flash.
 const SHAKE := 8.0  ## Screen pixels at full strength. Strength adds up, and the shake goes with its square
@@ -794,3 +796,38 @@ func _draw_pops() -> void:
 		# A dark rim: on level 3 a pop-up is always over bricks.
 		_text.draw_string_outline(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, POP_RIM, Color(Palette.BASE, colour.a))
 		_text.draw_string(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
+	var label := hint()
+	if label:
+		_text.draw_string_outline(font, label[1], label[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, POP_RIM, Palette.BASE)
+		_text.draw_string(font, label[1], label[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, _lit(Palette.ABILITY, Palette.LIT))
+
+
+## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
+## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
+## stays lit, in the orange of what it is about. "catch" (O6) rides above its drop while the drop falls, and is
+## gone once it is caught or past the paddle. "fire" (O7) sits above the charge waiting on the paddle, from its
+## far side out, and names the selected ability as it is now, or "IT" when none is unlocked (a plain ball). Under
+## the thing when there is no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
+## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be.
+func hint() -> Array:
+	var text := Hints.text(&"arena")
+	if _round == null or text == "":
+		return []
+	var fire := Hints.showing(&"arena") == &"fire"
+	var drop: Drop = Hints.context(&"arena").get("drop")
+	var on: Rect2  # what it is about, in units
+	if fire and _round.waiting and not _round.held:
+		var kind := Kinds.of(_round.ability)
+		text = text.format({"ability": kind.title.to_upper() if kind else "IT"})
+		on = Rect2(_round.waiting.pos - Vector2.ONE * _round.waiting.size * 0.5, Vector2.ONE * _round.waiting.size)
+	elif not fire and drop in _round.drops:
+		on = drop.rect()
+	else:
+		return []
+	var box := Rect2(on.position / _px, on.size / _px)
+	var field := Rect2(_field.position / _px, _field.size / _px).grow(-POP_RIM)
+	var width := UiTheme.numbers().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.number_size(POP_SIZE)).x
+	var at := Vector2(box.end.x + HINT_GAP if fire else box.get_center().x - width * 0.5, box.position.y - HINT_GAP)
+	if at.y - POP_TALL < field.position.y:
+		at.y = box.end.y + HINT_GAP + POP_TALL
+	return [text, Vector2(clampf(at.x, field.position.x, field.end.x - width), at.y).round()]

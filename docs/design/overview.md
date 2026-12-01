@@ -28,7 +28,7 @@ See also: [levels.md](levels.md), [physics.md](physics.md), [placeables.md](plac
 - **Play scene:** you switch between two modes:
   - **Upgrades:** spend coins in the upgrade web, then choose an unlocked level to play.
   - **Level:** a single run, made up of the three phases below. From the Summary you either retry the level or return to Upgrades.
-- **Going back:** a back button, or Esc, goes one step back: from Settings to the main menu, from Upgrades to the main menu, and from a level's Setup or Summary to Upgrades. During Play, Esc pauses instead, as does the window losing focus: a panel offers Resume, Retry and Upgrades, and a round left that way pays nothing. Nothing is lost by leaving, because purchases and layouts are saved as they happen.
+- **Going back:** a back button, or Esc, goes one step back: from Settings to the main menu, from Upgrades to the main menu, and from a level's Setup or Summary to Upgrades. During Play, Esc pauses instead, as does the window losing focus: a panel offers Resume, Retry and Upgrades, and a round left that way pays nothing, which a line on the panel says. Nothing is lost by leaving, because purchases and layouts are saved as they happen.
 
 ## Save data
 
@@ -38,6 +38,7 @@ There is one save slot. It holds:
 - the rank of each upgrade, and which web nodes were bought (an owned node can be undone for a refund)
 - the highest level unlocked. Clearing the last level counts one past it, which is how the save knows the game is won
 - each level's placed layout (see [placeables.md](placeables.md#rules))
+- how many times each onboarding hint has shown (see [design.md](../design.md#onboarding)), so a hint shows only so often in a save's life
 
 Nothing else about a level in progress is saved. The keys are not saved: they are counted from the levels cleared and the key upgrades owned. Settings are stored separately from the save slot.
 
@@ -55,7 +56,7 @@ Nothing else about a level in progress is saved. The keys are not saved: they ar
 |---|---|
 | **Setup** | The timer is stopped. The level's saved layout is already on the board, and you place, move or remove any unlocked placeables. Brick upgrades have already swapped some bricks for special bricks. The ball waits 8 bricks to the right of the paddle, at the arena's vertical centre, and stays there until Start; the keys move the paddle. Press Start to begin. |
 | **Play** | The timer runs: 20 s base, extended by Arena upgrades and hourglass bricks. The round keeps a tally of the bricks broken, by type, and of the combos reached. The run ends when the timer reaches 0, when the last ball is lost with no charge held, no drop still falling and none of the opening volley still to come, or when every brick is broken. |
-| **Summary** | Shows the tally (bricks broken by type, hits that broke nothing, combos), the coins it pays, and whether the level was cleared. Two buttons: Retry goes back to Setup on the same level, and Upgrades returns to the hub. After a clear, Next takes Retry's place and opens the next level's Setup; the last level's clear keeps Retry. |
+| **Summary** | Shows the tally (bricks broken by type, hits that broke nothing, combos), the coins it pays, and whether the level was cleared. Two buttons: Retry goes back to Setup on the same level, and Upgrades returns to the hub. After a clear, Next takes Retry's place and opens the next level's Setup; the last level's clear keeps Retry. Whenever Retry would come first and a node of the web can be bought, Upgrades comes first instead and is the selected one, so Space or Enter goes to spend the coins. |
 
 - **Ball loss** ends the run immediately and goes to Summary. With several balls, only losing the last one ends the run. A held charge counts as a ball: it waits on the paddle, so losing the last ball in play leaves the charge to fire and the run goes on. So does a Power Brick's drop still on its way to the paddle, since it may yet be caught, and a Multiball volley with balls still to come (see [physics.md](physics.md#ball)).
 - **A clear** is a round whose score reaches the level's target (set per level, in [levels.md](levels.md)), however the round ends. It unlocks the next level, and a level's first clear pays one key (see [upgrades.md](upgrades.md#rules)). The score is the coins' points (see "Coins"): the hits and bricks and the combos. Reaching the target does not end the round. The HUD shows the score against the target.

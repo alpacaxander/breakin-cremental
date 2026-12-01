@@ -13,7 +13,7 @@ var level := 1
 var _data: Dictionary[int, LevelData] = {}  # Levels.read builds a scene each call, so each level is read once
 
 @onready var _thumb: Control = %Thumb
-@onready var _play: Button = %Play
+@onready var _play: Button = %PlayLevel
 
 
 func _ready() -> void:

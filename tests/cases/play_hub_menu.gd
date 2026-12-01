@@ -314,7 +314,7 @@ func _levels() -> void:
 	_seed("fresh")
 	await _fresh_hub()
 	var levels: Control = _hub().get_node("Levels")
-	var play: Button = levels.get_node("%Play")
+	var play: Button = levels.get_node("%PlayLevel")
 	t.check(levels.level == 1 and _text("Levels/%Status") == "NOT CLEARED YET" and not play.disabled and play.text == "PLAY LEVEL", "a fresh save shows level 1, not cleared, playable")
 	await _quiet()
 	await _click(levels.get_node("%Next"))
@@ -339,7 +339,7 @@ func _round_trip() -> void:
 	_seed("fresh")
 	await _fresh_hub()
 	var hub := _hub()
-	await _click(hub.get_node("Levels/%Play"))
+	await _click(hub.get_node("Levels/%PlayLevel"))
 	var level := _play().get_child(-1) as Control
 	t.check(level != hub and level.get("level") == 1 and level.get("phase") == 0, "Play Level opens level 1 in Setup")
 	_key(KEY_SPACE)
@@ -361,7 +361,7 @@ func _round_trip() -> void:
 	t.check(hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub")
 	var levels: Control = hub.get_node("Levels")
 	t.check((hub.get_node("Bar/Coins") as UiPrice).amount == earned and Progress.coins == earned and earned >= 5, "the hub shows the %d coins the round paid" % earned)
-	t.check(levels.level == 2 and not (levels.get_node("%Play") as Button).disabled and _text("Levels/%Status") == "NOT CLEARED YET", "the new level 2 is on show and playable")
+	t.check(levels.level == 2 and not (levels.get_node("%PlayLevel") as Button).disabled and _text("Levels/%Status") == "NOT CLEARED YET", "the new level 2 is on show and playable")
 	var seed := _web().seed_node()
 	t.check(not (seed.get_node("Bottom/Price") as UiPrice).dim and (hub.get_node("Detail/%Buy") as Button).theme_type_variation == &"", "the seed's price is gold now and Buy is the primary button")
 	await _click(levels.get_node("%Prev"))
@@ -466,7 +466,7 @@ func _double_clicks() -> void:
 	_seed("fresh")
 	# Play Level, double-clicked: Setup's Start sits under it.
 	await _fresh_hub()
-	var at := (_hub().get_node("Levels/%Play") as Control).get_global_rect().get_center()
+	var at := (_hub().get_node("Levels/%PlayLevel") as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	var level := _play().get_child(-1) as Control
 	t.check(level != _hub() and level.get("phase") == 0,

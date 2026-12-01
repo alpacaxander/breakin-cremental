@@ -22,7 +22,8 @@ The main menu, Settings and the Summary have no mockup. They are described below
 - A tray slot reads "1 OF 2 LEFT", and locked placeables are in the tray. A slot now shows pips, and only unlocked placeables are listed (see [Setup](#setup)).
 - The combo is one number, "×12". It is now the combo count with the multiplier beside it (see [HUD numbers](#level-screen)).
 - The legend lists every brick type. It now lists only what is on the board.
-- The web view has a legend of the node states, zoom buttons and a "drag to pan" hint. The web has none of them: it pans and zooms by drag, wheel and touchpad only (see [Upgrade screen](#upgrade-screen)).
+- The web view has a legend of the node states, zoom buttons and a "drag to pan" hint. The web has none of them: it pans and zooms by drag, wheel and touchpad only, and an onboarding hint on the top bar says so while the web is too big for the view, until the first pan or zoom (see [Upgrade screen](#upgrade-screen)).
+- The mockups have none of the onboarding hints: the HUD's hint line, the swell, the arena hint, the pause line, and the Summary's score, key and hint line (see [Level screen](#level-screen), [UI pieces](#ui-pieces) and [Effects](#effects)). The Summary and the pause panel have no mockup anyway.
 - The web's nodes are drawn larger, with the seed larger still, and the top bar has no hint. Nodes are now 120 × 44 on a 136 × 60 pitch, the seed too, with the name in 12 px; the screen opens zoomed to fit what shows; and a hint beside the title says how to undo (see [Upgrade screen](#upgrade-screen)).
 - A Buy the player can't afford reads "CAN'T AFFORD" in a small font. It reads BUY in the can't-afford look.
 - A locked level's button reads "CLEAR LEVEL N TO UNLOCK". It reads "CLEAR LEVEL N FIRST", which fits in the button font.
@@ -70,12 +71,13 @@ The main menu, Settings and the Summary have no mockup. They are described below
 - **Coins** are the coins of the round on screen, so 0 in Setup. The balance is on the upgrade screen.
 - **In Setup** the centre column is SETUP in lit cyan over two hint lines in secondary text: how to place and remove once a placeable is unlocked, and how to turn once one that turns is (the Wall Segment); otherwise how to start and how to move the paddle. The time label reads "TIME", as in Play.
 - **Waiting to launch.** In Play, while the ball sits on the paddle, the combo column gives way to two hint lines: how to launch (a click or Space) and how to move the paddle. They go when the ball leaves. Once an ability is unlocked the first line reads "Click or Space launches · Q / E or the wheel picks the ability".
+- **A hint on the HUD.** While an onboarding hint (see [design.md](design.md#onboarding)) has the HUD's line, the centre column shows it in the Lead style (16 px Chakra Petch semibold, primary text), centred in 528 px at y 50, and the screen's own text moves down to y 72 and keeps one line. When the hint is the screen's own first line made primary (the drag and launch hints), the second line follows under it, so nothing is said twice. In Setup the column then reads SETUP over the hint and one line.
 - **Guide line.** With the Guide upgrade, while the ball sits on the paddle, a dashed line runs from the ball along the way it would launch, bounces included with Guide Bounces: player cyan at half opacity, 2 units thick in dashes 6 long (`LevelArena.GUIDE_*`), drawn under the ball. It moves with the sway every frame and goes when the ball leaves. A charge waiting on the paddle has it too.
 - **Ability.** In Play, a readout of the selected ability and the charges held, the one waiting on the paddle included, such as "ZAP ×2": an ABILITY tag at y 3 over a 36 px number at y 36–76, both right-aligned to x 376, the inner end of the time column. The number is lit orange while a charge is held, dim orange (`c64524`) at none, and swells when the count goes up. It shows only once an ability is unlocked or a charge is held; with charges and no ability it gives the count alone.
 
 ### Setup
 
-- **Tray slot:** 56 px tall, panel fill, a 2 px blue border. It shows the item's shape (24 px, lit), its name in 14 px Chakra Petch semibold, and one 8 px pip for each one allowed, lit while it is still to place. With all of them placed the border goes grey and the shape dim. Under the cursor the fill turns `00396d`. Only unlocked placeables have a slot; with none, the tray is empty. The tray takes the room the footer's other pieces leave, and scrolls when its slots need more: back and forward icon buttons (`PREV` and `NEXT` glyphs) appear at its ends only then, each disabled at its end, and step it so the next slot cut off on that side comes fully into view. The wheel over the tray does the same while nothing is held. Slots cut off at an edge are clipped there.
+- **Tray slot:** 56 px tall, panel fill, a 2 px blue border. It shows the item's shape (24 px, lit), its name in 14 px Chakra Petch semibold, and one 8 px pip for each one allowed, lit while it is still to place. With all of them placed the border goes grey and the shape dim. Under the cursor the fill turns `00396d`. Only unlocked placeables have a slot; with none, the tray is empty. The tray takes the room the footer's other pieces leave, and scrolls when its slots need more: back and forward icon buttons (`PREV` and `NEXT` glyphs) appear at its ends only then, each disabled at its end, and step it so the next slot cut off on that side comes fully into view. The wheel over the tray does the same while nothing is held. Slots cut off at an edge are clipped there. A tray that fits clips nothing, so a slot can swell (see [UI pieces](#ui-pieces)) past its edge while a hint points at it: the first Setup with an item to place, until one is placed.
 - **This run:** a "THIS RUN" tag over the count of each special brick rolled for this attempt, each with a 6 × 18 swatch (a tough brick's is the 3 HP step), in as many columns as keep it to two rows, 12 px apart.
 - **Start:** the primary button with a triangle, at the right end. Space and Enter do the same.
 - **Backdrop:** the cell lines of the table above, so a snapping item's cell can be seen.
@@ -86,16 +88,17 @@ A panel 880 px wide, centred over the arena, which stays as the round left it. I
 
 - a tag with the level's number and name
 - how the round ended in 56 px Jersey 10: LEVEL CLEARED in lit cyan when the score reached the target, otherwise TIME UP, BALL LOST or BOARD EMPTY in primary text
-- a hint line: the level that was just unlocked, "Every brick broken" for a clear that broke them all, or "Score <score> of <target>"
+- on a clear, a hint line: the level that was just unlocked, or "Every brick broken" for a clear that broke them all. On a round that fell short, the line is an onboarding hint in the Lead style (16 px Chakra Petch semibold, primary text) when one is due, and otherwise there is none
+- at the right of the head, beside the title: on a round that fell short, a SCORE tag over "<score> / <target>" in the 36 px number style, as Play's footer has it, over a 240 × 6 bar filled to the score's share of the target. The bar is primary text over the walls' slate (`2a2f4e`), not a hue: the palette gives the score no meaning of its own, and cyan is the player's and the clear's. On a level's first clear, "+1 KEY" in the 36 px number style with the key glyph, gold, and the first time an onboarding hint under it, right-aligned in the Lead style
 - the tally, in two columns 32 px apart. The left column has one row for each kind of brick broken: a 6 × 18 swatch, the name, the count, and what the row paid as a small gold price. Then, if any hit left a level brick standing, a "Hits" row with the 2 HP swatch, their count and the points they scored. Placed bricks and placeables are not listed. The right column starts with one row per combo that reached ×2 or more, in order: "Combo ×<multiplier>", the bricks in it, and the bonus it added on top of the brick and hit rows as a small gold price. At most 3 such rows: past 3, the two with the biggest bonus keep their rows and the rest share an "<n> more combos" row with no count. There are no other rows, and none without a price: the round pays only its hits, bricks and combos (see [overview.md](design/overview.md#coins)). The prices add up to the total. Rows appear one by one, each with a tally tick
 - COINS and the round's total in 68 px gold, counting up
-- Retry and Upgrades, as a selection (see "UI pieces"): the selected one is primary, the other secondary. After a clear with a level after it, Next stands in Retry's place. The selection starts on Retry or Next, so Space or Enter retries or goes on
+- Retry and Upgrades, as a selection (see "UI pieces"): the selected one is primary, the other secondary. After a clear with a level after it, Next stands in Retry's place. Where Retry would come first and a node of the web can be bought, Upgrades comes first instead. The selection starts on the first, so Space or Enter takes it
 
 The back button sits where Setup and the top bar have it and does what Upgrades does.
 
 ### Pause
 
-During Play, Esc or the window losing focus pauses the round. The arena and its effects hold still under a panel 480 px wide, centred over the arena: PAUSED in the title style, then Resume, Retry and Upgrades as a selection that starts on Resume. Esc resumes too. Retry and Upgrades drop the round and pay nothing. There is no mockup.
+During Play, Esc or the window losing focus pauses the round. The arena and its effects hold still under a panel 480 px wide, centred over the arena: PAUSED in the title style, then Resume, Retry and Upgrades as a selection that starts on Resume. Esc resumes too. Retry and Upgrades drop the round and pay nothing, and a line under the buttons says so: "Retry or Upgrades ends the round with nothing paid", centred, in 14 px Chakra Petch, secondary text. There is no mockup.
 
 ## Arena zoom
 
@@ -134,11 +137,12 @@ Effects take the colour of whatever made them. Sizes below are at their peak, in
 | Time up | A green 72 px ring and 12 green squares at every ball |
 | Level cleared | Three cyan rings (300, 600 and 900 px) from the last brick, 40 cyan squares, a shake and a flash |
 | Coin pop-up | 36 px gold Jersey 10 with a 3 px base-colour rim, so it reads on a brick of any colour. One pop-up carries everything a frame pays, above the first brick that broke. It rises 40 px over 0.9 s and fades. Older pop-ups keep their size and dim to 60%, then 35%, unlit. Coins from a brick within 60 px of a pop-up under 0.3 s old are added to it, so numbers don't pile up |
+| Arena hint | An onboarding hint in the arena ("CATCH IT", "CLICK TO FIRE ZAP"): a pop-up's text, 36 px Jersey 10 with the 3 px base-colour rim, in lit ability orange, that holds still, stays lit and never fades or blinks. "CATCH IT" rides centred 10 px above the drop as it falls; the fire hint starts 10 px right of the charge waiting on the paddle, 10 px above it. Either goes 10 px under its thing when there is no room above, and stays inside the walls. Its size is in screen pixels, as the pop-ups' is, so it reads at every zoom |
 | Ball trail | 7 squares behind the ball, 13 px apart, shrinking from 11 to 5 px and fading from 44% to 8%, along the path the ball took. It's white because it's part of the ball. A boosted ball's trail is longer by its boost |
 | Shake | Up to 8 px, in whole pixels. Strengths add up and the offset goes with the square of the total, so one break isn't felt and a Blast, or many breaks at once, is |
 | Freeze | Only an explosion and a Zap freeze the game, and never twice within 0.4 s |
 | Flash | A kick on top of the bloom that dies away at once. It has no colour of its own |
-| Reduce flashing | Drops the light pool, every flash and the lost ball's red bar, caps bloom and halves the shake. The Zap's bolt is unlit, and a hit brick's flash is no brighter than the brick. Shockwaves, squares, pop-ups and the trail stay |
+| Reduce flashing | Drops the light pool, every flash and the lost ball's red bar, caps bloom and halves the shake. The Zap's bolt is unlit, and a hit brick's flash is no brighter than the brick. A hint's swell goes half as far. Shockwaves, squares, pop-ups and the trail stay |
 
 No effect yet: a wall bounce, and the Shockwave upgrade (the ball it throws leaves with a longer trail). The HUD's numbers swell for a moment when they go up, and an upgrade node swells when it is bought.
 
@@ -179,11 +183,12 @@ At most 600 squares are alive at once, and one frame's breaks share 240 new ones
 | Icons | Flat filled shapes or 2.5 px strokes in the text colour. No emoji or font glyphs for arrows |
 | Coin glyph | A gold square turned 45°, about a quarter of the number's height |
 | Key glyph | A gold square ring with a shaft and one tooth to its right, 14 × 8 units, drawn from squares like the coin. Dim (secondary text) where no key can be spent |
+| Hint swell | A control an onboarding hint points at (a tray slot, a web node, Buy, Play Level) swells to 1.15 × its size from its centre and back over 0.36 s, once every 1.4 s, until the hint goes. Under reduce flashing it swells to 1.075 ×. It stays a working control while it swells |
 | Hit target | At least 44 × 44 |
 
 ## Upgrade screen
 
-**Layout:** a top bar 84 px tall with a back button (to the main menu), the title and, beside it, one hint line ("RIGHT CLICK AN OWNED NODE TO UNDO IT" in 16 px Silkscreen, secondary text, 1 px letter spacing) on the left, and the keys and coins on the right (the key glyph and the keys held, gold above 0 and secondary text at 0, then the coins). Below it, the web view at (24, 88), 864 × 608. On the right, the detail panel at (904, 88), 352 × 284, and the level panel at (904, 388), 352 × 308.
+**Layout:** a top bar 84 px tall with a back button (to the main menu), the title and, beside it, one hint line ("RIGHT CLICK AN OWNED NODE TO UNDO IT" in 16 px Silkscreen, secondary text, 1 px letter spacing; while an onboarding hint has it, the hint in its place in primary text, such as "DRAG TO PAN · WHEEL TO ZOOM") on the left, and the keys and coins on the right (the key glyph and the keys held, gold above 0 and secondary text at 0, then the coins). Below it, the web view at (24, 88), 864 × 608. On the right, the detail panel at (904, 88), 352 × 284, and the level panel at (904, 388), 352 × 308.
 
 **Web view:**
 - **Frame:** a 2 px `2a2f4e` border over a dot grid of 3 px dots every 24 px, also in `2a2f4e`.

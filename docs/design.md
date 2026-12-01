@@ -74,6 +74,10 @@ Win by clearing the final level. There is no loss state: a round that times out 
 - In a round: W/S or the up/down arrows move the paddle. With the mouse, the paddle chases the cursor's vertical position at paddle speed. A left click or Space launches the ball waiting on the paddle, the first ball or a charge. The scroll wheel, or Q and E, cycles the ability a charge fires with.
 - Between rounds: the mouse. Click to buy upgrades, right click to undo one, and drag to place items. The scroll wheel, or Q and E, rotates a rotatable item. Esc, or the back button, goes one step back (see `docs/design/overview.md`).
 
+## Onboarding
+
+There is no tutorial. A new player learns from hints: a line of text, or a control that swells, each shown at the moment it is about (the first Setup, the first drop, the first short round, the first visit to the upgrades) and gone when the player does the thing it asks. A hint never pauses the round and never needs a click to dismiss, and each shows only a few times in a save's life. The list of hints, what each says and when, is the table at the top of `src/autoload/hints.gd`; how they are drawn is in `docs/art.md`.
+
 ## Target audience & platform
 
 Steam players who like incremental games, especially bright, flashy, casual ones. Inspirations: Balatro, "Sir, We Have an Orc Problem".
@@ -105,6 +109,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Coins, and keys for the first clear of each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and placeholder music from `docs/audio.md`.
 - Main menu, Settings (CRT, reduce flashing, music and sound volume) and one save slot.
+- The onboarding hints (see "Onboarding").
 
 Out of the demo: more levels, a prestige layer.
 

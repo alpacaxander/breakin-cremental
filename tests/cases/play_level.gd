@@ -326,7 +326,7 @@ func _level_3() -> void:
 	Main.show_hub()
 	await t.tree().process_frame
 	panel = _play().get_node("Hub/Levels")
-	t.check(panel.level == 3 and (panel.get_node("%Status") as Label).text == "CLEARED" and not (panel.get_node("%Play") as Button).disabled,
+	t.check(panel.level == 3 and (panel.get_node("%Status") as Label).text == "CLEARED" and not (panel.get_node("%PlayLevel") as Button).disabled,
 			"a new hub on a won save opens on the last level, cleared and playable (level %d)" % panel.level)
 
 
@@ -338,7 +338,7 @@ func _check_summary(title: String) -> void:
 	var texts := _texts(summary)
 	t.check(texts.has(title), "the Summary is titled %s (%s)" % [title, texts.slice(0, 3)])
 	if not round.tally.cleared:
-		t.check(texts.has("Score %d of %d" % [round.tally.score, round.tally.target]), "it says the score against the target (%d of %d)" % [round.tally.score, round.tally.target])
+		t.check(texts.has("%d / %d" % [round.tally.score, round.tally.target]), "it says the score against the target (%d of %d)" % [round.tally.score, round.tally.target])
 	var rows := {}
 	var sum := 0
 	for grid: GridContainer in summary.find_children("*", "GridContainer", true, false):  # the two columns
@@ -356,13 +356,13 @@ func _check_summary(title: String) -> void:
 	t.check(rows.keys().all(func(k: String) -> bool: return rows[k][1] is int), "every row pays: no row is a bare stat (%s)" % [rows.keys()])
 	var total := summary.find_children("*", "UiPrice", true, false).filter(func(p: UiPrice) -> bool: return p.style == &"HudNumber")
 	t.check(total.size() == 1 and total[0].amount == round.coins and sum == round.coins, "the rows add up to the total, which is the round's coins (%d, %d, %d)" % [sum, total[0].amount if total else -1, round.coins])
-	var first := "Next" if round.tally.cleared and level.level < Progress.level_count else "Retry"
+	var first := "Next" if round.tally.cleared and level.level < Progress.level_count else "Upgrades" if LevelSummary._can_buy() else "Retry"
 	var focused := summary.find_child(first, true, false) as Button
-	var upgrades := summary.find_child("Upgrades", true, false) as Button
-	t.check(focused.has_focus() and focused.theme_type_variation == &"" and upgrades.theme_type_variation == &"SecondaryButton",
+	var other := focused.get_parent().get_child(1) as Button  # the second button
+	t.check(focused == focused.get_parent().get_child(0) and focused.has_focus() and focused.theme_type_variation == &"" and other.theme_type_variation == &"SecondaryButton",
 			"%s has the focus, and it is the filled one" % first)
-	upgrades.mouse_entered.emit()
-	t.check(upgrades.has_focus() and upgrades.theme_type_variation == &"" and focused.theme_type_variation == &"SecondaryButton",
+	other.mouse_entered.emit()
+	t.check(other.has_focus() and other.theme_type_variation == &"" and focused.theme_type_variation == &"SecondaryButton",
 			"the mouse moves the Summary's selection, as on the main menu")
 	focused.grab_focus()
 

@@ -1,0 +1,193 @@
+extends RefCounted
+## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd), through the real Main: O3 (the seed and Buy
+## pulse, the bar's line after the first purchase, Play Level's pulse), O9's hub part (the key nodes on offer pulse,
+## the previewed ones don't) and O12 (the bar says how to pan and zoom while the web overflows the view, until the
+## player has). The pictures are in tests/shots/hints_hub.gd.
+
+const OPENS := "BUYING A NODE OPENS THE ONES NEXT TO IT"
+const PAN := "DRAG TO PAN · WHEEL TO ZOOM"
+
+var t: Node
+var main: Main
+
+
+func run(p_t: Node) -> void:
+	t = p_t
+	Settings.crt = false  # events land where they are pushed
+	main = (load("res://src/main.tscn") as PackedScene).instantiate()
+	t.add_child(main)
+	await t.tree().process_frame
+	await _o3()
+	await _o9()
+	await _o12()
+	main.free()
+
+
+func _o3() -> void:
+	# Made on the way to a level, the hub is hidden at once: that is no visit.
+	Main.show_level(1)
+	await _frames(2)
+	t.check(Hints.seen(&"seed") == 0 and _swelling().is_empty(), "the hub made on the way to a level reports no visit")
+	# With no coins the seed can't be bought: no pulse, and the visit that can buy it still has its hint.
+	await _open_hub()
+	t.check(Hints.seen(&"seed") == 0 and _swelling().is_empty(), "O3 waits for a visit that can buy the seed")
+
+	Progress.coins = 8
+	await _open_hub()
+	var hub := _hub()
+	var web: HubWeb = hub.get_node("Web")
+	var seed := web.seed_node()
+	var buy: Button = hub.get_node("Detail/%Buy")
+	t.check(seed.name == &"PaddleSpeed" and _swelling() == [seed, buy], "O3: the seed and Buy pulse, and nothing else in the tree (%s)" % [_swelling()])
+	t.check(_bar().text == hub._own_hint and not _bar().has_theme_color_override(&"font_color"), "the fresh web fits the view: the bar keeps its own line")
+	# The swell rests at the view's zoom, through a zoom and a pan.
+	web.zoom_at(web.size / 2, 1.2)
+	web.move(Vector2(30, 0))
+	var top := 0.0
+	for i in 90:
+		await t.tree().process_frame
+		top = maxf(top, seed.scale.x / web.zoom)
+	t.check(seed.has_meta(&"swell") and top > 1.1 and top < UiTheme.PULSE + 0.01, "after a zoom the seed swells from the new zoom (%.3f of it at most)" % top)
+	# A redraw neither stops it nor counts a new showing.
+	Progress.coins = 9
+	Progress.coins_changed.emit(Progress.coins)
+	t.check(seed.has_meta(&"swell") and buy.has_meta(&"swell") and Hints.seen(&"seed") == 1, "a redraw keeps the pulses and the hint")
+	# Buy pulses only while it is the seed's.
+	hub.select(web.get_node("Combo"))
+	t.check(seed.has_meta(&"swell") and not buy.has_meta(&"swell") and buy.scale == Vector2.ONE, "another node selected: Buy is not the seed's and stops")
+	hub.select(seed)
+	t.check(buy.has_meta(&"swell"), "the seed selected again: Buy pulses again")
+
+	_click(buy)
+	await t.tree().process_frame
+	t.check(web.owns(seed), "Buy works under a pulse")
+	await _frames(20)  # the seed's own one-off pulse for a purchase
+	t.check(not seed.has_meta(&"swell") and not buy.has_meta(&"swell") and is_equal_approx(seed.scale.x, web.zoom) and buy.scale == Vector2.ONE,
+			"bought: the seed and Buy stop, at rest (the seed at the zoom, %.3f)" % seed.scale.x)
+	t.check(_bar().text == OPENS and _bar().get_theme_color(&"font_color") == Palette.TEXT, "the bar's line says what buying does, in primary text")
+	var play: Button = hub.get_node("Levels/%PlayLevel")
+	t.check(_swelling() == [play], "and Play Level pulses, and nothing else in the tree (%s)" % [_swelling()])
+	_click(play)
+	await _frames(2)
+	t.check(Hints.seen(&"play") == 1 and Hints.showing(&"hub_play") == &"", "Setup retires Play Level's pulse")
+	await _open_hub()
+	t.check(not play.has_meta(&"swell") and _swelling().is_empty() and play.scale == Vector2.ONE, "the next visit pulses nothing")
+	t.check(_bar().text == hub._own_hint and not _bar().has_theme_color_override(&"font_color"), "and the bar's own line is back")
+	hub.select(web.get_node("Combo"))
+	Progress.coins = 999
+	_click(buy)
+	await t.tree().process_frame
+	t.check(web.owns(web.get_node("Combo")) and _bar().text == hub._own_hint and _swelling().is_empty(), "the second purchase shows nothing")
+	# Undo works with hints about, and an undo back to nothing owned does not show O3 again.
+	Progress.undo(web.get_node("Combo").upgrade, &"Combo")
+	Progress.undo(seed.upgrade, &"PaddleSpeed")
+	await _open_hub()
+	t.check(Progress.owned.is_empty() and _swelling().is_empty() and _bar().text == hub._own_hint, "O3 shows once in a save's life")
+
+
+func _o9() -> void:
+	Progress.reset()
+	Progress.coins = 0
+	# The first point on the web's buying order where one key node is on offer and another is previewed.
+	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key)
+	var count := 0
+	for c in probe.nodes().size():
+		HubWeb.own_first(c)
+		var states := keyed.map(probe.state)
+		if HubNode.State.AVAILABLE in states and HubNode.State.PREVIEW in states:
+			count = c
+			break
+	var spent := keyed.filter(probe.owns).size()
+	probe.free()
+	t.check(count > 0, "the web has a point with one key node on offer and another previewed")
+	Progress.unlocked = 1 + spent  # every key earned is spent
+	Progress.save()
+	await _open_hub()
+	t.check(Progress.keys() == 0 and Hints.seen(&"keys") == 0 and _swelling().is_empty(), "no key held: the key nodes don't pulse")
+	Progress.unlocked += 1
+	Progress.save()
+	await _open_hub()
+	var web: HubWeb = _hub().get_node("Web")
+	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.buyable(n))
+	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.state(n) == HubNode.State.PREVIEW)
+	t.check(not on_offer.is_empty() and not previewed.is_empty() and _swelling() == on_offer,
+			"O9: with a key, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
+	var zap: HubNode = on_offer[0]
+	_hub().select(zap)
+	_click(_hub().get_node("Detail/%Buy"))
+	await t.tree().process_frame
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(), "the key spent: no key node pulses")
+	await _open_hub()
+	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
+
+
+func _o12() -> void:
+	Progress.reset()
+	HubWeb.own_first(70)
+	Progress.save()
+	Main.show_menu()  # a new Play, so the opening view is fitted to the whole web
+	await _open_hub()
+	var hub := _hub()
+	var web: HubWeb = hub.get_node("Web")
+	t.check(not web.shows_all() and _bar().text == PAN and _bar().get_theme_color(&"font_color") == Palette.TEXT,
+			"O12: the whole web overflows the opening view, and the bar says how to look round (%s)" % _bar().text)
+	await _open_hub()
+	t.check(_bar().text == PAN and Hints.seen(&"pan") == 2, "on every visit until the player has")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = web.get_global_rect().get_center()
+	wheel.global_position = wheel.position
+	var zoom := web.zoom
+	t.get_viewport().push_input(wheel, true)
+	t.check(web.zoom < zoom and _bar().text == hub._own_hint and not _bar().has_theme_color_override(&"font_color"), "a wheel notch zooms, and the bar's own line is back")
+	await _open_hub()
+	t.check(_bar().text == hub._own_hint, "and it does not come back")
+	# O3's line takes the place from it when both are due: a web that overflows, and a first purchase.
+	Progress.reset()
+	Progress.coins = 8
+	Progress.save()
+	await _open_hub()
+	web.zoom_at(web.size / 2, 9.0)
+	web.move(Vector2(9999, 0))  # the view's centre over the left edge of the five nodes shown
+	await _open_hub()
+	t.check(_bar().text == PAN, "a fresh web zoomed in and panned off overflows the view too")
+	_click(hub.get_node("Detail/%Buy"))
+	t.check(_bar().text == OPENS, "the first purchase's line takes the bar from the pan line (%s)" % _bar().text)
+
+
+## Opens the hub as a player does, from a level, and lets the deferred visit report.
+func _open_hub() -> void:
+	Main.show_level(1)
+	await t.tree().process_frame
+	Main.show_hub()
+	await _frames(2)
+
+
+func _hub() -> Control:
+	return main.screen.get_child(0).get_node("Hub")
+
+
+func _bar() -> Label:
+	return _hub().get_node("Bar/Hint")
+
+
+## Every control in the tree a hint is swelling.
+func _swelling() -> Array:
+	return t.tree().root.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.has_meta(&"swell"))
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await t.tree().process_frame
+
+
+func _click(c: Control) -> void:
+	for down: bool in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = down
+		b.position = c.get_global_rect().get_center()
+		b.global_position = b.position
+		t.get_viewport().push_input(b, true)

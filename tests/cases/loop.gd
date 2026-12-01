@@ -53,10 +53,10 @@ func _walk() -> void:
 	t.check(hub.is_visible_in_tree() and counter.amount == 0 and Progress.unlocked == 1, "a fresh save: the hub, no coins, level 1")
 	var open := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE)
 	t.check(open.size() == 1 and open[0] == web.seed_node() and buy.theme_type_variation == &"CantAfford", "only the seed is open, and it can't be afforded yet")
-	t.check(levels.level == 1 and not (levels.get_node("%Play") as Button).disabled, "the level panel offers level 1")
+	t.check(levels.level == 1 and not (levels.get_node("%PlayLevel") as Button).disabled, "the level panel offers level 1")
 
 	# Into level 1. Nothing to place, so Start at once, and play the round out.
-	await _click(levels.get_node("%Play"))
+	await _click(levels.get_node("%PlayLevel"))
 	var level := play.get_child(-1) as Control
 	t.check(level != hub and not hub.visible and level.get("level") == 1 and level.get("phase") == SETUP, "Play Level opens level 1 in Setup, and the hub is hidden")
 	if level == hub:
@@ -100,7 +100,7 @@ func _walk() -> void:
 			"buying opens the next ring and previews the one after")
 
 	# The level again: place the Splitter, start with Space, play it out.
-	await _click(levels.get_node("%Play"))
+	await _click(levels.get_node("%PlayLevel"))
 	level = play.get_child(-1) as Control
 	setup = level.get_node("SetupUi")
 	var splitters: Array = setup._slots.filter(func(s: Control) -> bool: return s.kind.id == &"splitter")
@@ -132,7 +132,11 @@ func _walk() -> void:
 	var old: WeakRef = weakref(level.round)
 	var paid := Progress.coins
 	summary = level.get_node("Summary")
-	t.check((summary.find_child("Retry", true, false) as Button).has_focus(), "Retry has the focus in the Summary")
+	var retry := summary.find_child("Retry", true, false) as Button
+	if LevelSummary._can_buy():  # Upgrades comes first while a node can be bought; Right moves on to Retry
+		t.check((summary.find_child("Upgrades", true, false) as Button).has_focus(), "Upgrades has the focus while a node can be bought")
+		_key(KEY_RIGHT)
+	t.check(retry.has_focus(), "Retry has the focus in the Summary")
 	_key(KEY_ENTER)
 	await t.tree().process_frame
 	await t.tree().process_frame

@@ -51,8 +51,8 @@ func shots() -> Array[Dictionary]:
 		# Level 3: smaller, and bursts. A charged ball's Zap along a 2 HP row and along a 1 HP row, its Blast, and
 		# the worst burst there is: every brick at 1 HP, and a Zap and three Blasts in one step.
 		{"name": "l3_break_x12", "save": "maxed", "crt": false, "setup": _breaks.bind(3, 12)},
-		{"name": "l3_zap_hits", "save": "maxed", "crt": false, "setup": _zap.bind(3)},
-		{"name": "l3_zap_breaks_crt", "save": "maxed", "setup": _zap.bind(1)},
+		{"name": "l3_zap_hits", "save": "maxed", "crt": false, "setup": _zap.bind(4, 2)},
+		{"name": "l3_zap_breaks_crt", "save": "maxed", "setup": _zap.bind(0, 1)},
 		{"name": "l3_blast_x12", "save": "maxed", "crt": false, "setup": _charged_blast.bind(3, 12)},
 		{"name": "l3_worst", "save": "maxed", "crt": false, "setup": _worst},
 		{"name": "l3_worst_crt", "save": "maxed", "setup": _worst},
@@ -209,10 +209,13 @@ func _cleared(main: Main) -> void:
 			round.hit_brick(cells[i], Round.Cause.BALL, Vector2.RIGHT)
 
 
-## A charged ball's Zap on brick row `row` of level 3, at the bought range and damage: row 3 is 2 HP and row 1 is
-## 1 HP, and both break.
-func _zap(main: Main, row: int) -> void:
+## A charged ball's Zap on brick row `row` of level 3, at the bought range and damage, with the row's bricks at `hp`
+## (Pairs has only 1 HP bricks, so the 2 HP row is set here). Column 48 holds a brick on rows 0, 4, 8 and 12.
+func _zap(main: Main, row: int, hp: int) -> void:
 	var round := await _start(main, 3, 12)
+	for at: Vector2i in round.board.bricks:
+		if at.y == row:
+			round.board.brick(at).hp = hp
 	var cell := Vector2i(48, row)
 	var brick := round.board.brick(cell)
 	brick.kind = &""

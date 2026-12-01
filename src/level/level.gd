@@ -29,6 +29,8 @@ enum Phase { SETUP, PLAY, SUMMARY }
 
 ## How far the mouse has to move up or down, in screen pixels, to take the paddle back from the keys.
 const MOUSE_WAKES := 4.0
+## The pause panel's line under its buttons, always (O11).
+const UNPAID := "Retry or Upgrades ends the round with nothing paid"
 
 ## Play sets this before the scene enters the tree (see play.gd for these four members).
 var level := 1
@@ -88,6 +90,8 @@ func start(with_seed := -1) -> void:
 	round.ended.connect(_on_ended)
 	fx.watch(round)
 	Sfx.connect_round(round)
+	Hints.connect_round(round)
+	Hints.moment(Hints.WAITING, _hint_ctx())
 	_by_mouse = false
 	_mouse_rest = _mouse_y
 
@@ -116,6 +120,8 @@ func _input(event: InputEvent) -> void:
 	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.waiting and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
+		Hints.moment(Hints.LAUNCHED)
+		Hints.moment(Hints.CLICKED)
 	# From the event: a wheel notch is pressed and released within one frame. Setup's tray is hidden in Play, so
 	# only this reads them then.
 	var steps := int(event.is_action_pressed(&"rotate_cw")) - int(event.is_action_pressed(&"rotate_ccw"))
@@ -137,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.waiting and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
+		Hints.moment(Hints.LAUNCHED)
 
 
 func _notification(what: int) -> void:
@@ -191,6 +198,12 @@ func _build_pause() -> void:
 		button.pressed.connect(b[1])
 		buttons.add_child(button)
 	UiTheme.selection(buttons.get_children())
+	var unpaid := Label.new()  # O11: the one rule here that costs coins if it is learned late
+	unpaid.name = "Unpaid"
+	unpaid.theme_type_variation = &"Hint"
+	unpaid.text = UNPAID
+	unpaid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(unpaid)
 
 
 func _retry() -> void:
@@ -215,6 +228,7 @@ func _setup() -> void:
 	_setup_ui.show()
 	round = null  # a new attempt starts with the paddle centred
 	_build()
+	Hints.moment(Hints.SETUP, _hint_ctx())
 
 
 ## Builds the round from the layout and the seed and puts it on screen. The paddle stays where Setup moved it,
@@ -234,9 +248,12 @@ func _build() -> void:
 
 
 func _on_edited(save: bool) -> void:
+	var placed := _layout.items.size() > round.layout.items.size()
 	if save:
 		Progress.set_layout(level, _layout)
 	_build()
+	if placed:
+		Hints.moment(Hints.PLACED)
 
 
 func _on_ended(_reason: Round.End) -> void:
@@ -245,7 +262,12 @@ func _on_ended(_reason: Round.End) -> void:
 	Progress.finish_round(level, round.coins, round.tally.cleared)
 	_hud.show_round(round, _data, false, false)
 	# The last level's first clear raises `unlocked` too (it is how the win is saved), but opens no level.
-	_summary.open(round, _data, Progress.unlocked > before and level < Progress.level_count)
+	var ctx := _hint_ctx()
+	ctx.cleared = round.tally.cleared
+	ctx.first_clear = Progress.unlocked > before
+	ctx.reason = round.reason
+	Hints.moment(Hints.SUMMARY, ctx)  # first, so the Summary reads its hint as it opens
+	_summary.open(round, _data, ctx.first_clear)
 
 
 ## Back to the hub, from Setup or the Summary. During Play the way out is the pause panel's Upgrades.
@@ -272,3 +294,12 @@ func _paddle_target() -> float:
 		return signf(keys) * INF
 	# The mouse is read in this screen's own pixels, not the Arena's, so a screen shake does not move the target.
 	return _arena.to_units(Vector2(0.0, _mouse_y)).y if _by_mouse else round.paddle.y
+
+
+## What a moment tells the hints (Hints, MOMENTS): the level, its target, the round's stats and the items left in the tray.
+## The stats, not the round: a place keeps its ctx while its hint shows, after the player has left the level.
+func _hint_ctx() -> Dictionary:
+	var tray := 0
+	for k in Kinds.placeables():
+		tray += maxi(0, _stats.count(k.id) - _layout.count(k.id))
+	return {level = level, target = _data.target, stats = _stats, tray = tray}

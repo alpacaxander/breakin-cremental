@@ -34,7 +34,7 @@ func _menu_play(main: Main) -> void:
 ## Play clicked on the menu, then Play Level double-clicked: Setup, with Start under the pointer and not pressed.
 func _double_play_level(main: Main) -> void:
 	await _menu_play(main)
-	var at := (_screen().get_node("Hub/Levels/%Play") as Control).get_global_rect().get_center()
+	var at := (_screen().get_node("Hub/Levels/%PlayLevel") as Control).get_global_rect().get_center()
 	await _click_at(at)
 	await _click_at(at, true)
 
@@ -70,7 +70,7 @@ func _settings_crt_click(main: Main) -> void:
 ## Level 1 from the hub, every brick broken through the rules, then Upgrades on the Summary.
 func _clear_level_1(main: Main) -> void:
 	await _menu_play(main)
-	await _click(_screen().get_node("Hub/Levels/%Play"))
+	await _click(_screen().get_node("Hub/Levels/%PlayLevel"))
 	var level := _screen().get_child(-1) as Control
 	level.start(1)
 	var round: Round = level.round

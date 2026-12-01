@@ -197,6 +197,7 @@ func open(layout: Layout, board: Board, stats: Balance, arena: LevelArena) -> vo
 	for kind in Kinds.placeables():
 		if stats.count(kind.id) > 0:
 			var slot := Slot.new(kind, stats.count(kind.id))
+			slot.name = "Slot_%s" % kind.id  # Hints pulses Slot_*
 			_tray.add_child(slot)
 			_slots.append(slot)
 
@@ -333,6 +334,8 @@ func _fit_arrows() -> void:
 	var over := _tray.get_combined_minimum_size().x > room + 0.5
 	_prev.visible = over
 	_next.visible = over
+	# ponytail: clips only a tray that scrolls, so a slot Hints swells shows whole; one that scrolls clips the swell.
+	_scroll.clip_contents = over
 	var bar := _scroll.get_h_scroll_bar()
 	_prev.disabled = bar.value <= 0.0
 	_next.disabled = bar.value >= bar.max_value - bar.page - 0.5

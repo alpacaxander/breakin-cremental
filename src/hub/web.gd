@@ -17,7 +17,7 @@ extends Control
 ## LOCKED and hidden, and so are its links.
 ##
 ## The view pans and zooms (art.md, "Web view"): a drag with any mouse button or a two-finger swipe pans, the wheel
-## or a pinch zooms about the pointer. The nodes are laid out in web.tscn at zoom 1 with no pan; _layout moves and
+## or a pinch zooms about the pointer, and each is reported as Hints.PANNED. The nodes are laid out in web.tscn at zoom 1 with no pan; _layout moves and
 ## scales them from there. The view's centre stays over the shown nodes, so the web can't be lost off screen. The
 ## hub calls fit() once, when it is made, for the opening view; after that the pan and zoom are the player's.
 
@@ -212,6 +212,12 @@ func zoom_at(at: Vector2, factor: float) -> void:
 	_layout()
 
 
+## True if every node that is not hidden is in the view whole.
+func shows_all() -> bool:
+	return nodes().all(func(n: HubNode) -> bool:
+		return not n.visible or Rect2(Vector2.ZERO, size).encloses(Rect2(pan + n.home().position * zoom, n.size * zoom)))
+
+
 func move(by: Vector2) -> void:
 	pan += by
 	_layout()
@@ -240,8 +246,14 @@ func _layout() -> void:
 			bounds = bounds.merge(n.home())
 		pan = pan.clamp(size / 2 - bounds.end * zoom, size / 2 - bounds.position * zoom)
 	for n in nodes():
+		var swelling := n.has_meta(&"swell")  # a hint's pulse (Hints): its tween owns the scale
+		if swelling and n.zoom != zoom:
+			UiTheme.unswell(n)
 		n.zoom = zoom
-		n.scale = Vector2.ONE * zoom
+		if not n.has_meta(&"swell"):
+			n.scale = Vector2.ONE * zoom
+			if swelling:
+				UiTheme.swell(n)  # it goes on from the new zoom
 		n.position = pan + n.home().get_center() * zoom - n.size / 2
 	queue_redraw()
 
@@ -258,6 +270,7 @@ func _gui_input(event: InputEvent) -> void:
 		move(-event.delta * PAN_GESTURE)
 	else:
 		return
+	Hints.moment(Hints.PANNED)
 	accept_event()
 
 

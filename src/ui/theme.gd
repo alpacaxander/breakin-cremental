@@ -6,6 +6,7 @@ class_name UiTheme
 ## same width; the size actually used follows the arrow.
 ##   Label (no variation)  Chakra Petch 16 on a 22 line, primary text: descriptions, body text
 ##   Hint                  Chakra Petch 14, secondary text: a hint line, a key reminder
+##   Lead                  Chakra Petch SemiBold 16, primary text: a hint line while a hint owns it (Hints)
 ##   Name                  Chakra Petch SemiBold 18: an upgrade's or a level's name in a panel
 ##   SmallName             Chakra Petch SemiBold 14: a name on a tray slot
 ##   NodeName              Chakra Petch SemiBold 12: a name on an upgrade node
@@ -44,7 +45,7 @@ class_name UiTheme
 ##   UiBar         the 6 px timer or combo meter
 ##   UiBackButton  the back button. Connect `pressed`; it has no shortcut, no tooltip and plays no sound
 ##   UiTopBar      the 84 px top bar of the hub and Settings: the back button and the screen's title
-## And here: build(), icon(), light(), pulse(), selection(), numbers(), number_size().
+## And here: build(), icon(), light(), pulse(), swell(), unswell(), selection(), numbers(), number_size().
 ##
 ## A widget here plays no sound: Sfx plays the click of every button by itself.
 ##
@@ -73,6 +74,7 @@ const BUTTON_HEIGHT := 56
 const BORDER := 2
 const PULSE := 1.15  ## How far pulse() swells a control
 const PULSE_TIME := 0.18  ## and for how long, in seconds
+const SWELL := 1.4  ## Seconds from one swell() to the next
 
 static var _theme: Theme
 
@@ -118,6 +120,30 @@ static func pulse(control: Control, anchor := 0.5, by := PULSE, rest := 1.0) -> 
 	control.scale = Vector2.ONE * by * rest
 	# ponytail: a zoom during the pulse is undone when it settles; the next zoom or pan sets the scale right again.
 	control.create_tween().tween_property(control, ^"scale", Vector2.ONE * rest, PULSE_TIME)
+
+
+## pulse() over and over, every SWELL seconds, until unswell(): a control a hint points at (Hints). It swells
+## from the scale it has now and settles back to it. Under Settings.reduce_flashing it swells half as far.
+# ponytail: a zoom during the swell is undone by unswell(), as with pulse(); the next zoom or pan sets it right.
+static func swell(control: Control, anchor := 0.5) -> void:
+	unswell(control)
+	var rest := control.scale
+	control.pivot_offset = control.size * Vector2(anchor, 0.5)
+	var by := lerpf(1.0, PULSE, 0.5 if Settings.reduce_flashing else 1.0)
+	var t := control.create_tween().set_loops()
+	t.tween_property(control, ^"scale", rest * by, PULSE_TIME)
+	t.tween_property(control, ^"scale", rest, PULSE_TIME)
+	t.tween_interval(SWELL - PULSE_TIME * 2.0)
+	control.set_meta(&"swell", [t, rest])
+
+
+## Stops swell() and puts the control back at the scale it swelled from. Does nothing if it is not swelling.
+static func unswell(control: Control) -> void:
+	if control.has_meta(&"swell"):
+		var s: Array = control.get_meta(&"swell")
+		(s[0] as Tween).kill()
+		control.scale = s[1]
+		control.remove_meta(&"swell")
 
 
 ## The menus' one selection (docs/art.md, "Selection") over a screen's list of `controls`: the mouse (hover takes
@@ -181,6 +207,7 @@ static func _build(t: Theme) -> void:
 	t.set_stylebox(&"focus", &"Label", empty)
 	for v: Array in [
 		[&"Hint", CHAKRA, 14, Palette.TEXT_DIM],
+		[&"Lead", CHAKRA_SEMI, 16, Palette.TEXT],
 		[&"Name", CHAKRA_SEMI, 18, Palette.TEXT],
 		[&"SmallName", CHAKRA_SEMI, 14, Palette.TEXT],
 		[&"NodeName", CHAKRA_SEMI, 12, Palette.TEXT],

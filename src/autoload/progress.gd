@@ -8,7 +8,8 @@ extends Node
 ##       "ranks": {"paddle_speed": 2, "bumper": 1},
 ##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Bumper"],
 ##       "unlocked": 2,
-##       "layouts": {"1": [{"kind": "bumper", "x": 512.0, "y": 256.0, "rot": 0.0}]}
+##       "layouts": {"1": [{"kind": "bumper", "x": 512.0, "y": 256.0, "rot": 0.0}]},
+##       "hints": {"setup_target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
 ##   ranks     upgrade id -> ranks owned. A missing id is rank 0. An id with no file is ignored, and a rank above
@@ -19,6 +20,7 @@ extends Node
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
 ##   layouts  level number, as a string -> that level's Layout.to_data().
+##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked` and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked, no layouts. A version 1 file
 ## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). A file that cannot be read, or whose version is newer than VERSION, is renamed to
@@ -61,6 +63,8 @@ var owned: Array[StringName] = []
 var unlocked := 1
 ## Level number -> Layout.to_data(). Read and write it with layout() and set_layout().
 var layouts: Dictionary[int, Array] = {}
+## Hint id -> times shown. Hints reads and writes it; reset() brings every hint back.
+var hints: Dictionary[StringName, int] = {}
 ## How many levels there are: Levels.count(). A test may set it; use() puts it back.
 var level_count := Levels.count()
 
@@ -88,12 +92,13 @@ func reset() -> void:
 	owned = []
 	unlocked = 1
 	layouts = {}
+	hints = {}
 	coins = 0
 
 
 ## Writes the save to `path`.
 func save() -> void:
-	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "owned": owned, "unlocked": unlocked, "layouts": layouts}
+	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "owned": owned, "unlocked": unlocked, "layouts": layouts, "hints": hints}
 	# Written beside the save and then moved over it, so a crash mid-write never leaves half a save.
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -288,6 +293,11 @@ func _load() -> void:
 		for key: Variant in saved_layouts:
 			if str(key).is_valid_int() and saved_layouts[key] is Array:
 				layouts[int(str(key))] = saved_layouts[key]
+	var saved_hints: Variant = data.get("hints")
+	if saved_hints is Dictionary:
+		for id: Variant in saved_hints:
+			if _num(saved_hints[id]):
+				hints[StringName(str(id))] = int(saved_hints[id])
 
 
 static func _num(v: Variant) -> bool:

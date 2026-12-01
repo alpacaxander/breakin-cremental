@@ -47,6 +47,9 @@ var _ability := _label(&"Number", Rect2(LEFT, 36, COLUMN, 40), HORIZONTAL_ALIGNM
 var _combo_bar := UiBar.new()
 var _setup_title := _label(&"Title", Rect2(CENTRE - 264, -1, 528, 60), HORIZONTAL_ALIGNMENT_CENTER, "SETUP")
 var _hint := _label(&"Hint", Rect2(CENTRE - 264, 52, 528, 40), HORIZONTAL_ALIGNMENT_CENTER)
+## The hint that owns the hint line (Hints, place &"hud"), in primary text over one line of _hint. _hint keeps the
+## screen's own text whole.
+var _lead := _label(&"Lead", Rect2(CENTRE - 264, 50, 528, 22), HORIZONTAL_ALIGNMENT_CENTER)
 var _footer := HBoxContainer.new()
 var _level_tag := Label.new()
 var _level_name := Label.new()
@@ -73,6 +76,7 @@ func _ready() -> void:
 	UiTheme.light(_time, Palette.TIME)
 	UiTheme.light(_multiplier, Palette.COINS)
 	UiTheme.light(_setup_title, Palette.PLAYER)
+	Hints.changed.connect(_on_hints)
 	_place(_time_bar, Rect2(LEFT, BAR_Y, TIME_BAR, UiBar.HEIGHT))
 	_combo_bar.meaning = &"coins"
 	_place(_combo_bar, Rect2(CENTRE - COMBO_BAR * 0.5, BAR_Y, COMBO_BAR, UiBar.HEIGHT))
@@ -121,7 +125,7 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	var launch := LAUNCH_HINT if not _abilities else ABILITY_HINT + LAUNCH_HINT.substr(LAUNCH_HINT.find("\n"))
 	_hint.text = launch if not setup else "Press Start, or Space, to begin\nW / S or the arrow keys move the paddle" if tray.is_empty() \
 			else "Drag items onto the board, then press Start\n" + ("Q / E or the wheel turns one  ·  right-click removes one" if turns else "Right-click removes one")
-	_waiting()
+	_show_hint()
 	if setup or not footer:
 		return
 	_level_tag.text = "LEVEL %d" % data.number
@@ -148,10 +152,27 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 			_entry(Palette.of(kind.colour), kind.title.trim_suffix(" Brick").to_upper())
 
 
+## The hint line: the screen's own two lines in secondary text, or, while a hint owns it, the hint in primary
+## over the own line it does not promote. "{line}" in the hint is the own first line, so promoting it keeps line 2.
+func _show_hint() -> void:
+	var first := _hint.text.get_slice("\n", 0)
+	_lead.text = Hints.text(&"hud").format({"line": first})
+	_hint.lines_skipped = int(_lead.text == first)
+	_hint.max_lines_visible = 1 if _lead.text else -1
+	_hint.position.y = 72.0 if _lead.text else 52.0
+	_waiting()
+
+
+func _on_hints(place: StringName) -> void:
+	if place == &"hud" and _round:
+		_show_hint()
+
+
 ## Setup's hint, or Play's launch hint in the combo's place while the ball waits on the paddle.
 func _waiting() -> void:
 	var waiting := _playing and _round.held and not _round.over
 	_hint.visible = not _playing or waiting
+	_lead.visible = _hint.visible and _lead.text != ""
 	for c: Control in [_combo_tag, _combo, _combo_bar, _multiplier]:
 		c.visible = _playing and _combos and not waiting
 

@@ -219,7 +219,7 @@ func run(t: Node) -> void:
 
 	# The level panel: a locked level can be looked at but not played; Play opens the level on show.
 	var levels: Control = hub.get_node("Levels")
-	var play: Button = levels.get_node("%Play")
+	var play: Button = levels.get_node("%PlayLevel")
 	t.check(levels.level == 1, "a fresh save shows level 1")
 	await _click(t, levels.get_node("%Next"))
 	t.check(levels.level == 2 and play.disabled, "the next level is locked and its Play is disabled")

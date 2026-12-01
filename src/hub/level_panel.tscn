@@ -75,7 +75,7 @@ size_flags_horizontal = 4
 size_flags_vertical = 6
 mouse_filter = 2
 
-[node name="Play" type="Button" parent="Box"]
+[node name="PlayLevel" type="Button" parent="Box"]
 unique_name_in_owner = true
 layout_mode = 2
 icon_alignment = 2

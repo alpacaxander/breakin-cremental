@@ -1,0 +1,209 @@
+extends RefCounted
+## The Level bucket of the hints (src/autoload/hints.gd, "# Level") on the real level screen: O4's tray pulse in
+## Setup, O8's combo line while the ball waits, and the Summary's score bar (O1), its line (O2, O10, O9), the key
+## a first clear pays (O9) and Upgrades first while a node can be bought (O2). The pictures are in
+## tests/shots/hints_level.gd.
+
+const COMBO := "Keep hitting bricks to hold the combo. It multiplies every point."
+const KEEP := "You keep the coins. Spend them in Upgrades."
+const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
+const KEY := "Spend it on a node marked KEY in Upgrades"
+
+var t: Node
+var level: Control
+
+
+func run(p_t: Node) -> void:
+	t = p_t
+	Settings.crt = false
+	var main: Main = (load("res://src/main.tscn") as PackedScene).instantiate()
+	t.add_child(main)
+	await t.tree().process_frame
+	await _o4()
+	await _o4_again()
+	await _o8()
+	await _o1_o2_o10()
+	await _o9()
+	main.free()
+
+
+## O4: the slots swell from their centre until an item is dragged out, and drag while they do.
+func _o4() -> void:
+	Progress.reset()
+	Progress.ranks[&"booster"] = 1
+	Progress.save()
+	await _open(1)
+	var setup: LevelSetupUi = level.get_node("SetupUi")
+	var slot: Control = setup._slots[0]
+	t.check(slot.name == "Slot_booster" and slot.has_meta(&"swell"), "O4: the first Setup with an item in the tray swells its slot (%s)" % slot.name)
+	var found: Array[Node] = t.tree().root.find_children("Slot_*", "Control", true, false)
+	t.check(found.size() == 1 and found[0] == slot, "the pattern matches the tray's slots and nothing else")
+	var biggest := 1.0
+	for i in 30:
+		await t.tree().process_frame
+		biggest = maxf(biggest, slot.scale.x)
+	t.check(biggest > 1.05 and slot.pivot_offset.is_equal_approx(slot.size * 0.5), "it swells about its centre (%.2f, pivot %s of %s)" % [biggest, slot.pivot_offset, slot.size])
+	_drag(slot.get_global_rect().get_center(), Vector2(400, 420))
+	await t.tree().process_frame
+	t.check(level.round.layout.items.size() == 1, "a swelling slot still drags an item onto the board")
+	t.check(not slot.has_meta(&"swell") and slot.scale == Vector2.ONE and Hints.seen(&"tray") == 2, "placing it stops the swell for good")
+	level._retry()
+	t.check(not slot.has_meta(&"swell"), "the next Setup has no pulse")
+
+
+## O4 again: Start with the tray full, and the next Setup pulses once more; the one after does not.
+func _o4_again() -> void:
+	Progress.reset()
+	Progress.ranks[&"booster"] = 1
+	Progress.save()
+	await _open(1)
+	var slot: Control = level.get_node("SetupUi")._slots[0]
+	_key(KEY_SPACE)
+	t.check(level.phase == 1 and Hints.seen(&"tray") == 1, "Start with the tray full")
+	level._retry()
+	t.check(slot.has_meta(&"swell") and Hints.seen(&"tray") == 2, "O4: the next Setup pulses the slot once more")
+	level._retry()
+	t.check(not slot.has_meta(&"swell") and slot.scale == Vector2.ONE, "and the one after does not")
+
+
+## O8: the first round with Combo owned, while the ball waits; after O5's launch line if both are due.
+func _o8() -> void:
+	Progress.reset()
+	Progress.ranks[&"combo"] = 1
+	Progress.save()
+	await _open(1)
+	var hud: LevelHud = level.get_node("Hud")
+	_key(KEY_SPACE)
+	t.check(Hints.showing(&"hud") == &"launch" and Hints.seen(&"combo") == 0, "O5's launch line comes first; the combo line waits")
+	Progress.hints[&"launch"] = 3
+	level._retry()
+	_key(KEY_SPACE)
+	t.check(hud._lead.visible and hud._lead.text == COMBO, "O8: the first round after Combo is bought says the combo window (%s)" % hud._lead.text)
+	var font := hud._lead.get_theme_font(&"font")
+	var width := font.get_string_size(COMBO, HORIZONTAL_ALIGNMENT_LEFT, -1, hud._lead.get_theme_font_size(&"font_size")).x
+	t.check(width <= hud._lead.size.x and hud._lead.get_line_count() == 1, "it fits the hint line on one line (%d of %d px)" % [width, hud._lead.size.x])
+	_key(KEY_SPACE)
+	await t.tree().process_frame
+	t.check(not hud._lead.visible, "it goes with the ball, where the combo counter shows")
+	level._retry()
+	_key(KEY_SPACE)
+	t.check(not hud._lead.visible and Hints.seen(&"combo") == 1, "and shows once")
+
+
+## O1, O2 and O10 on short Summaries.
+func _o1_o2_o10() -> void:
+	Progress.reset()
+	Progress.save()
+	await _open(1)
+	var summary := await _end(Round.End.TIME, 10)
+	t.check(_text(summary, "SCORE") and _text(summary, "0 / 10") and summary.find_child("Bar", true, false) != null,
+			"O1: a short Summary shows the score against the target, with a bar")
+	t.check(_line(summary) == KEEP, "O2: the first short Summary says the coins are kept (%s)" % _line(summary))
+	t.check(_buttons(summary) == ["Retry", "Upgrades"] and (summary.find_child("Retry", true, false) as Button).has_focus(),
+			"with no node to buy, Retry is still first and focused")
+	var bar: ColorRect = summary.find_child("Bar", true, false)
+	t.check(bar.color == Palette.WALL and (bar.get_child(0) as ColorRect).color == Palette.TEXT, "the bar is in the neutrals: no hue means score")
+
+	level._retry()
+	Progress.coins = 1000
+	summary = await _end(Round.End.BALL_LOST, 10)
+	t.check(_line(summary) == LOST, "O10: the first BALL LOST says everything hit still pays (%s)" % _line(summary))
+	t.check(_buttons(summary) == ["Upgrades", "Retry"] and (summary.find_child("Upgrades", true, false) as Button).has_focus(),
+			"O2: while a node can be bought, Upgrades is first and focused, so Space or Enter goes there")
+	level._retry()
+	summary = await _end(Round.End.TIME, 10)
+	t.check(_line(summary) == "" and _text(summary, "SCORE"), "each line shows once; the score stays")
+
+	# Both due on one Summary: the first short one lost the ball. One line says both, and O2 has no more to say.
+	Progress.reset()
+	Progress.save()
+	await _open(1)
+	summary = await _end(Round.End.BALL_LOST, 10)
+	t.check(_line(summary) == LOST, "O10 and O2 on one Summary share the line")
+	level._retry()
+	summary = await _end(Round.End.TIME, 10)
+	t.check(_line(summary) == "" and Hints.seen(&"keep_coins") == 0, "and the keep-the-coins line does not come after it")
+
+
+## O9: a first clear shows +1 KEY, with where to spend it the first time only; a later clear shows neither.
+func _o9() -> void:
+	Progress.reset()
+	Progress.save()
+	await _open(1)
+	var summary := await _end(Round.End.TIME, 0)
+	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == KEY, "O9: the first clear shows the key and where to spend it")
+	t.check(not _text(summary, "SCORE") and summary.find_child("Bar", true, false) == null, "a clear has no score bar")
+	t.check(_buttons(summary) == ["Next", "Upgrades"], "a clear keeps Next first")
+	level._retry()
+	summary = await _end(Round.End.TIME, 0)
+	t.check(_key_text(summary) == "", "a level cleared before pays no key, and shows none")
+	Progress.unlocked = Progress.level_count
+	await _open(Progress.level_count)
+	summary = await _end(Round.End.TIME, 0)
+	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == "" and _buttons(summary)[0] == "Retry",
+			"the last level's first clear pays a key too, and the line has shown already")
+
+
+## Starts the round and ends it at once with `how`, against `target`; returns the Summary once its buttons are focused.
+func _end(how: Round.End, target: int) -> Control:
+	level.start()
+	level.round.target = target
+	level.round._end(how)
+	await t.tree().create_timer(LevelSummary.DELAY + 0.05).timeout
+	return level.get_node("Summary")
+
+
+## The Summary's hint line, or "".
+func _line(summary: Control) -> String:
+	var line := summary.find_child("Line", true, false) as Label
+	return line.text if line else ""
+
+
+func _key_text(summary: Control) -> String:
+	var key := summary.find_child("Key", true, false) as UiPrice
+	return key.text if key else ""
+
+
+func _text(root: Node, text: String) -> bool:
+	return root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == text)
+
+
+func _buttons(summary: Control) -> Array:
+	return summary.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.name != "Back").map(func(b: Button) -> String: return b.name)
+
+
+func _open(number: int) -> void:
+	level = Main.show_level(number)
+	await t.tree().process_frame
+	await t.tree().process_frame
+
+
+func _key(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		t.get_viewport().push_input(event, true)
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_mouse(from)
+	_mouse(from, MOUSE_BUTTON_LEFT, true)
+	_mouse(from.lerp(to, 0.5))
+	_mouse(to)
+	_mouse(to, MOUSE_BUTTON_LEFT, false)
+
+
+func _mouse(at: Vector2, button := MOUSE_BUTTON_NONE, pressed := false) -> void:
+	var event: InputEventMouse
+	if button == MOUSE_BUTTON_NONE:
+		event = InputEventMouseMotion.new()
+	else:
+		var b := InputEventMouseButton.new()
+		b.button_index = button
+		b.pressed = pressed
+		event = b
+	event.position = at
+	event.global_position = at
+	t.get_viewport().push_input(event, true)
