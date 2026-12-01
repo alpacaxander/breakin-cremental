@@ -20,7 +20,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
 - Nodes and the detail panel show a pip for every rank, and the panel reads "RANK 2/4". Nodes now show a pip per copy owned, and never the max rank; the panel shows no pips and says how many are owned in a note (see [Upgrade screen](#upgrade-screen)).
 - The detail panel has no undo. On an owned node it now shows what an undo gives back and an Undo button, and a right click on a node undoes it (see [Upgrade screen](#upgrade-screen)).
 - A tray slot reads "1 OF 2 LEFT", and locked placeables are in the tray. A slot now shows pips, and only unlocked placeables are listed (see [Setup](#setup)).
-- The combo is one number, "×12". It is now the combo count with the multiplier beside it (see [HUD numbers](#level-screen)).
+- The combo is one number, "×12". It is now the multiplier, big, with the count small beside it, and the label names the tier (see [HUD numbers](#level-screen)).
 - The legend lists every brick type. It now lists only what is on the board.
 - The web view has a legend of the node states, zoom buttons and a "drag to pan" hint. The web has none of them: it pans and zooms by drag, wheel and touchpad only, and an onboarding hint on the top bar says so while the web is too big for the view, until the first pan or zoom (see [Upgrade screen](#upgrade-screen)).
 - The mockups have none of the onboarding hints: the HUD's hint line, the swell, the arena hint, the pause line, and the Summary's score, key and hint line (see [Level screen](#level-screen), [UI pieces](#ui-pieces) and [Effects](#effects)). The Summary and the pause panel have no mockup anyway.
@@ -64,9 +64,15 @@ The main menu, Settings and the Summary have no mockup. They are described below
 | Placement ghost | Same as the item | Where it fits: fill `00396d`, a 2 px dashed blue border and no glow. For an item that snaps, the cell under it gets a cyan fill at 12% and a 1 px cyan border at 50%. Where it does not fit: fill `891e2b`, a dashed `ff0040` border, and the cell in red instead of cyan. A snapping item whose cell is off the board is drawn at the cursor. The held item is drawn from the press on and above everything else on the screen; outside the arena frame (over the tray and the footer) it is in the look of one that fits, because nothing has refused it yet |
 | Footer | x 96–1184, y 644–700 | Play: level number and name, a legend with 6 × 22 swatches of every HP step up to this board's toughest brick and of its coloured special bricks (a tough brick shows as its HP step), SCORE as "<score> / <target>". Setup: the placeable tray, a count of this run's special bricks, Start (see [Setup](#setup)). Summary: empty. The back button of both is top left, where the top bar has it |
 
-**HUD numbers:** a 12 px Silkscreen label in secondary text with 2 px letter spacing. Below it a 68 px Jersey 10 number (the combo is 84 px), and below that a 6 px bar. Each bar is lit over the dim shade of its meaning: the timer is 220 px of green over `1e6f50`, and the combo window is 160 px of the combo's fire over `8a4836`.
+**HUD numbers:** a 12 px Silkscreen label in secondary text with 2 px letter spacing. Below it a 68 px Jersey 10 number (the combo's ×N is 84 px), and below that a 6 px bar. Each bar is lit over the dim shade of its meaning: the timer is 220 px of green over `1e6f50`, and the combo window is 160 px of the combo's fire over `8a4836`.
 
-- **Combo.** The big number is the combo count, which changes on every hit on a level brick and every break. The multiplier is a 36 px lit "×3" to its right, shown once it is above 1. Both are in the combo's fire (palette.md, "Combo heat"), which stops at orange for numbers, and the window bar runs the whole ramp to red: gold as a combo starts, amber by ×19, orange by ×72, red from ×160. With no combo running the count is 0 in `8a4836`. The whole column is hidden until combos are bought.
+- **Combo.** The big number is the multiplier, "×3", centred: it is what the player chases, and it changes every few hits. The count, which changes on every hit on a level brick and every break, is a 36 px number 10 px to its right (y 36–76). Both are lit in the combo's fire (palette.md, "Combo heat"), which stops at orange for numbers, and the window bar runs the whole ramp to red: gold as a combo starts, amber by a combo of 19, orange by 72, red from 160. With no combo running the big number is "×1" in `8a4836`, unlit, and the count is hidden. The whole column is hidden until combos are bought. The numbers punch (`LevelHud`'s constants):
+  - **Kick.** Every hit swells the count to 1.3 times its size from its left end, settling back in 1/7 s.
+  - **Slam.** A multiplier step swells the ×N to 1.7 times from its centre, settling over 0.25 s with an ease out, so it holds big and drops at the end. The count moves right with it, 10 px clear of its edge; for that moment the ×N covers the label and the bar.
+  - **Tremble.** Above heat 0.45 (a combo of 34) the count shakes by up to (heat − 0.45) × 8 px each frame, 4.4 at the top; half that under reduce flashing.
+  - **Tier.** The label reads "COMBO · HOT", the tier word in 16 px Silkscreen lit in the numbers' fire and the rest in secondary text, centred together: WARM from a combo of 5, HOT from 25, BLAZING from 60, MELTDOWN from 120. Under 5 it reads COMBO.
+  - **Running out.** With less than 30% of the window left the bar's fill is off for half of every 0.16 s, the dim track still showing. Reduce flashing keeps it steady.
+  - At ×200 and a count of 999 the two together are about 200 px wide (x 565–770 at rest), well inside the centre column.
 - **Low timer.** At the low-timer mark the bar turns red. The number stays green: red is never a number.
 - **Coins** are the coins of the round on screen, so 0 in Setup. The balance is on the upgrade screen.
 - **In Setup** the centre column is SETUP in lit cyan over two hint lines in secondary text: how to place and remove once a placeable is unlocked, and how to turn once one that turns is (the Wall Segment); otherwise how to start and how to move the paddle. The time label reads "TIME", as in Play.
@@ -153,7 +159,7 @@ At most 600 squares are alive at once, and one frame's breaks share 240 new ones
 
 | Font | Use | Sizes (px) |
 |---|---|---|
-| Jersey 10 | Numbers, titles, big buttons, pop-ups | 84 combo, 68 HUD numbers, 56 screen title, 46 panel title, 36 buttons and pop-ups |
+| Jersey 10 | Numbers, titles, big buttons, pop-ups | 84 combo ×N, 68 HUD numbers, 56 screen title, 46 panel title, 36 buttons and pop-ups |
 | Silkscreen | Labels, tags, prices on nodes. All caps | 11–16, letter spacing 1–2 |
 | Chakra Petch | Names and body text | 14–18 semibold for names (12 on an upgrade node), 16 on a 22 line for descriptions |
 
