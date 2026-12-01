@@ -784,10 +784,11 @@ func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour:
 
 
 ## The combo's mark on a ball's hit in a combo, at the brick (_last), in its fire and growing with the heat: what
-## makes one hit at x40 plainly bigger than one at x1, on a full wall of bricks too. A ring, squares from `area`
-## thrown along `dir`, and a ring more round it for each doubling of the count. `share` is 1 for a break and
-## HOT_HOLD for a hit the brick holds. Fire shows on every brick colour; a ring in the brick's own was lost on a
-## wall of it. The rings share the SHAPES of _marks, so on a burst at x640 (six a hit) the oldest marks go.
+## makes one hit at a combo of 40 plainly bigger than one at 1, on a full wall of bricks too. A ring, squares from
+## `area` thrown along `dir`, and a ring more round it for each doubling of the count. `share` is 1 for a break
+## and HOT_HOLD for a hit the brick holds. Fire shows on every brick colour; a ring in the brick's own was lost on
+## a wall of it. The rings share the SHAPES of _marks, so on a burst at a combo of 640 (six a hit) the oldest
+## marks go.
 func _mark(area: Rect2, dir: Vector2, share: float) -> void:
 	var fire := Palette.fire(heat)
 	var size := lerpf(HOT_RING.x, HOT_RING.y, heat) * share
@@ -798,8 +799,8 @@ func _mark(area: Rect2, dir: Vector2, share: float) -> void:
 		_shape(_marks, _last, ring * RING_START, ring, fire, DOUBLING_WIDTH, HOT_TIME + DOUBLING_TIME * i)
 
 
-## A point on the chain line at `at`, for a ball's hit that grew a running combo. A ball's only: the chain is the path that built the combo, and a blast's or a Zap's bricks are a burst
-## round the ball's hit that set it off.
+## A point on the chain line at `at`, for a ball's hit that grew a running combo. A ball's only: the chain is the
+## path that built the combo, and a blast's or a Zap's bricks are a burst round the ball's hit that set it off.
 func _link(at: Vector2) -> void:
 	if _count == 0:
 		return
@@ -813,8 +814,9 @@ func _link(at: Vector2) -> void:
 ## A multiplier step: a plus of the combo's fire from `at`, its arms shooting out along the row and the column as
 ## they thin, round a square that shrinks to nothing. A shape nothing else draws: the special ring means only
 ## special things.
-# ponytail: three filled shapes from _shapes, so it eases out and fades as every shape does (a square ease, and
-# brightness then alpha), not the mockup's cubic ease and straight fade. Give Shape an ease if that shows.
+# Three filled shapes from _shapes, so it eases out and fades as every shape does (a square ease, and brightness
+# then alpha), not the mockup's cubic ease and straight fade: the owner kept the game's curve for every shape
+# (docs/combo-effects.md).
 func _flare(at: Vector2) -> void:
 	var fire := Palette.fire(heat)
 	var arm := FLARE_ARM * 2.0
