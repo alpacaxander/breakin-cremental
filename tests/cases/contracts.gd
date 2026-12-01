@@ -300,6 +300,7 @@ func _web(t: Node) -> void:
 	# are owned (so they hang together from the seed), and the levels cleared pay for the keys they spend.
 	for preset: String in Admin.PRESETS:
 		var names: Array = Admin.PRESETS[preset].owned
+		Progress.unlocked = Admin.PRESETS[preset].unlocked  # a key node is on offer only once a key has been paid
 		for i in names.size():
 			web.own(names.slice(0, i))
 			var n := web.get_node_or_null(String(names[i])) as HubNode

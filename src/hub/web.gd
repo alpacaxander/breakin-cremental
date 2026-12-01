@@ -14,7 +14,8 @@ extends Control
 ## the seed without it (can_undo). That is decided here, from the links, never by Progress (which only checks
 ## price, key and max rank). A node one link past an offered one, or up to PEEK links behind a
 ## key node that is on offer or owned, is a PREVIEW: shown dimmed, selectable, not for sale. Every other node is
-## LOCKED and hidden, and so are its links.
+## LOCKED and hidden, and so are its links. Until the first key is paid (Progress.keys_unlocked) a key node is
+## LOCKED and never on offer, so it and what lies behind it stay hidden.
 ##
 ## The view pans and zooms (art.md, "Web view"): a drag with any mouse button or a two-finger swipe pans, the wheel
 ## or a pinch zooms about the pointer, and each is reported as Hints.PANNED. The nodes are laid out in web.tscn at zoom 1 with no pan; _layout moves and
@@ -151,6 +152,8 @@ func state(n: HubNode) -> HubNode.State:
 		return HubNode.State.AVAILABLE
 	if owns(n):
 		return HubNode.State.OWNED
+	if n.upgrade.key and not Progress.keys_unlocked():
+		return HubNode.State.LOCKED
 	if _offered(n):
 		return HubNode.State.AVAILABLE
 	if neighbours(n).any(_offered) or _behind.keys().any(func(g: HubNode) -> bool: return n in _behind[g] and (owns(g) or _offered(g))):
@@ -158,9 +161,10 @@ func state(n: HubNode) -> HubNode.State:
 	return HubNode.State.LOCKED
 
 
-## True if the node is the seed or linked to an owned node: AVAILABLE unless it is owned itself.
+## True if the node is the seed or linked to an owned node, and not a key node before the first key: AVAILABLE
+## unless it is owned itself.
 func _offered(n: HubNode) -> bool:
-	return n.is_seed or neighbours(n).any(owns)
+	return (n.is_seed or neighbours(n).any(owns)) and (Progress.keys_unlocked() or not n.upgrade.key)
 
 
 ## True if this node was bought.

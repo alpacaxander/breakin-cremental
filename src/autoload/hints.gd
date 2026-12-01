@@ -148,7 +148,7 @@ func moment(m: StringName, ctx := {}) -> void:
 		Progress.save()
 		for pattern: String in row.get("pulse", []):
 			for c: Control in get_tree().root.find_children(pattern, "Control", true, false):
-				if c.is_visible_in_tree():
+				if c.is_visible_in_tree() and not (c is BaseButton and c.disabled):  # never pulse what can't be pressed
 					UiTheme.swell(c)
 					_swelled.get_or_add(place, []).append(c)
 		changed.emit(place)

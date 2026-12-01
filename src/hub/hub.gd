@@ -34,6 +34,8 @@ func _ready() -> void:
 	Progress.coins_changed.connect(_refresh.unbind(1))
 	Progress.rank_changed.connect(_refresh.unbind(1))
 	Progress.level_unlocked.connect(_levels.pick)
+	for arrow in ["%Prev", "%Next"]:  # after the panel's own pick, connected in its _ready
+		_levels.get_node(arrow).pressed.connect(_still)
 	visibility_changed.connect(_shown)
 	_web.fit()  # the opening view; Play keeps this screen, so after this the pan and zoom are the player's
 	_shown()
@@ -77,7 +79,8 @@ func _on_hints(place: StringName) -> void:
 
 
 ## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or a key cover, and
-## Buy while it is the seed's and the seed's hint shows. Buy swells again when the seed is selected again.
+## Buy while it is the seed's and the seed's hint shows. Buy swells again when the seed is selected again. Play
+## Level's pulse stays only while it can be pressed: browsing to a locked level stills it, and back swells it.
 func _still() -> void:
 	for n in _web.nodes():
 		if n.has_meta(&"swell") and not _web.buyable(n):
@@ -88,6 +91,12 @@ func _still() -> void:
 		UiTheme.swell(buy)
 	elif not seed_buy:
 		UiTheme.unswell(buy)
+	var play: Button = _levels.get_node("%PlayLevel")
+	var play_on := Hints.showing(&"hub_play") != &"" and not play.disabled
+	if play_on and not play.has_meta(&"swell"):
+		UiTheme.swell(play)
+	elif not play_on:
+		UiTheme.unswell(play)
 
 
 ## A double click on a node buys it, as Buy would. A right click selects it and undoes it, as Undo would. A drag
@@ -113,6 +122,7 @@ func _refresh() -> void:
 	var keys: UiPrice = $Bar/Keys
 	keys.amount = Progress.keys()
 	keys.dim = keys.amount <= 0
+	keys.visible = Progress.keys_unlocked()
 	_web.refresh(selected)
 	_detail.show_node(selected, _web.state(selected), _web.can_undo(selected))
 	_levels.refresh()

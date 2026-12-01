@@ -67,6 +67,10 @@ func _o3() -> void:
 	t.check(_bar().text == OPENS and _bar().get_theme_color(&"font_color") == Palette.TEXT, "the bar's line says what buying does, in primary text")
 	var play: Button = hub.get_node("Levels/%PlayLevel")
 	t.check(_swelling() == [play], "and Play Level pulses, and nothing else in the tree (%s)" % [_swelling()])
+	_click(hub.get_node("Levels/%Next"))
+	t.check(play.disabled and not play.has_meta(&"swell") and play.scale == Vector2.ONE, "a locked level: its Play Level can't be pressed and stops")
+	_click(hub.get_node("Levels/%Prev"))
+	t.check(not play.disabled and play.has_meta(&"swell"), "back to level 1: Play Level pulses again")
 	_click(play)
 	await _frames(2)
 	t.check(Hints.seen(&"play") == 1 and Hints.showing(&"hub_play") == &"", "Setup retires Play Level's pulse")
@@ -91,6 +95,7 @@ func _o9() -> void:
 	# The first point on the web's buying order where one key node is on offer and another is previewed.
 	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key)
+	Progress.unlocked = 2  # before the first key, every key node is hidden
 	var count := 0
 	for c in probe.nodes().size():
 		HubWeb.own_first(c)

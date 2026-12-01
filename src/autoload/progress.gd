@@ -146,6 +146,12 @@ func keys() -> int:
 	return mini(unlocked - 1, level_count) - spent
 
 
+## True once a level has been cleared, so the first key has been paid. Until then the game says nothing of keys:
+## the hub hides the key counter, the level panel's key line and the key nodes.
+func keys_unlocked() -> bool:
+	return unlocked > 1
+
+
 ## True if the next rank exists and a key (for a key upgrade) or the coins cover it. Whether the node is
 ## reachable in the web is the hub's business: the web scene holds the connections, and the hub only offers a
 ## node whose neighbour is owned.

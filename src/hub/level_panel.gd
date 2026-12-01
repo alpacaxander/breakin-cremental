@@ -43,6 +43,7 @@ func refresh() -> void:
 	var key_line: UiPrice = %KeyLine
 	key_line.text = "KEY PAID" if Progress.is_cleared(level) else "FIRST CLEAR PAYS 1 KEY"
 	key_line.dim = Progress.is_cleared(level)
+	key_line.visible = Progress.keys_unlocked()  # no word of keys before the first one is paid
 	%Prev.disabled = level <= 1
 	%Next.disabled = level >= Progress.level_count
 	_thumb.modulate.a = 1.0 if open else LOCKED_ALPHA

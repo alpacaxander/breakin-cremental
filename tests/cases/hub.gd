@@ -226,6 +226,17 @@ func run(t: Node) -> void:
 	await _click(t, play)
 	t.check(main.screen.get_child(0).get_node("Hub").visible, "pressing a locked level's Play opens nothing")
 
+	# Before the first clear nothing speaks of keys: the counter, the key line and every key node (and what lies
+	# behind one) are hidden, even with every coin node around them owned.
+	HubWeb.own_first(11)
+	Progress.rank_changed.emit(seed.upgrade)
+	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and n.visible)
+	t.check(not hub.get_node("Bar/Keys").visible and not levels.get_node("%KeyLine").visible and key_shown.is_empty()
+			and web.state(at.call(&"ZapRange")) == HubNode.State.LOCKED, "no level cleared: no key counter, key line or key node (%s)" % [key_shown])
+	Progress.owned.clear()
+	Progress.ranks.clear()
+	Progress.rank_changed.emit(seed.upgrade)
+
 	# While a level is open the hub is hidden; it shows what changed when it comes back.
 	await _click(t, levels.get_node("%Prev"))
 	web.zoom_at(web.size / 2, 1.2)  # the player's zoom, which the way back keeps
@@ -263,7 +274,7 @@ func run(t: Node) -> void:
 	var panel_price: UiPrice = hub.get_node("Detail/%Price")
 	t.check((hub.get_node("Detail/%Note") as Label).text == "COSTS 1 KEY, NO COINS" and panel_price.key and panel_price.text == "1 KEY"
 			and not panel_price.dim and not buy.disabled and buy.theme_type_variation == &"", "with a key, Zap's panel asks 1 KEY and Buy is the primary button, with no coins")
-	Progress.unlocked = 1  # the key is gone
+	Progress.ranks[&"blast"] = 1  # the key is spent (on a Blast rank with no node, so Zap and Blast stay on offer)
 	hub.select(zap)
 	t.check(keys.amount == 0 and keys.dim and zap_price.dim and panel_price.dim and buy.theme_type_variation == &"CantAfford" and not buy.disabled,
 			"with no key the counter reads 0, dim, the price is dim and Buy has the can't-afford look")
@@ -272,7 +283,7 @@ func run(t: Node) -> void:
 	await _click(t, buy)
 	await t.tree().create_timer(0.15).timeout
 	t.check(not web.owns(zap) and Sfx.CANT_AFFORD in _heard, "Buy with no key buys nothing and plays can't afford (heard %s)" % [_heard])
-	Progress.unlocked = 2
+	Progress.ranks.erase(&"blast")
 	hub.select(zap)
 	_heard.clear()
 	await _click(t, buy)
