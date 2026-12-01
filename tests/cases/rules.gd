@@ -1526,14 +1526,15 @@ func _combo() -> void:
 	break_next.call(round, 1)
 	t.check(round.combo.count == 1 and round.combo.multiplier == 1 and round.combo.window == stats.combo_window and round.combo.time_left == stats.combo_window and log[0] == "combo 1 1",
 			"at combo rank 1 a broken brick starts a combo with the full window, and combo_changed comes before brick_broken")
-	break_next.call(round, 3)
-	t.check(round.combo.count == 4 and round.combo.multiplier == 1, "the multiplier holds for combo_breaks_per_step breaks")
+	break_next.call(round, 2)
+	t.check(round.combo.count == 3 and round.combo.multiplier == 1, "the multiplier holds below combo_breaks_per_step breaks")
 	log.clear()
 	break_next.call(round, 1)
-	t.check(round.combo.multiplier == 2 and is_equal_approx(round.combo.window, stats.combo_window * stats.combo_window_shrink) and log[0] == "combo 5 2" and log[1].ends_with(" 6"),
-			"the break that raises the multiplier pays the rise on the whole combo (5 + 5 - 4), and the window shrinks")
+	t.check(round.combo.multiplier == 2 and is_equal_approx(round.combo.window, stats.combo_window * stats.combo_window_shrink) and log[0] == "combo 4 2" and log[1].ends_with(" 5"),
+			"the break that raises the multiplier pays the rise on the whole combo (4 + 4 - 3), and the window shrinks")
 	break_next.call(round, 4)
-	t.check(round.combo.multiplier == 3 and is_equal_approx(round.combo.window, stats.combo_window * stats.combo_window_shrink ** 2) and round.coins == 9 * 3, "multiplier and window follow balance.tres, and the combo pays its 9 bricks x3")
+	t.check(round.combo.multiplier == 3 and is_equal_approx(round.combo.window, stats.combo_window * stats.combo_window_shrink ** 2) and round.coins == 8 * 3, "multiplier and window follow balance.tres, and the combo pays its 8 bricks x3")
+	break_next.call(round, 1)
 	_run(round, 1.0)
 	t.check(is_equal_approx(round.combo.time_left, round.combo.window - 1.0) and round.combo.count == 9, "the window counts down while nothing breaks")
 	round.hit_brick(Vector2i(10, 1), Round.Cause.BALL, Vector2.RIGHT)
@@ -1549,7 +1550,7 @@ func _combo() -> void:
 	var combo := Combo.new()
 	for i in 200:
 		combo.add(stats)
-	t.check(combo.multiplier == 50 and combo.window == stats.combo_window_min and combo.time_left == stats.combo_window_min, "the window never shrinks below combo_window_min")
+	t.check(combo.multiplier == 51 and combo.window == stats.combo_window_min and combo.time_left == stats.combo_window_min, "the window never shrinks below combo_window_min")
 
 	round = Round.new(board, null, _stats({&"combo_rank": 3}), 1)
 	break_next.call(round, 1)
@@ -1596,14 +1597,14 @@ func _coins() -> void:
 	for column in range(20, 30):
 		bricks[Vector2i(column, 6)] = 1
 	board = _board(bricks)
-	board.bricks[Vector2i(24, 6)].kind = &"gold"
+	board.bricks[Vector2i(23, 6)].kind = &"gold"
 	round = Round.new(board, null, _stats({&"combo_rank": 1}), 1)
 	paid.clear()
 	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
 	for column in range(20, 26):
 		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.tally.broken == {&"": 5, &"gold": 1} and paid == [1, 1, 1, 1, 4 + 2 * worth, 2] and round.coins == 2 * (5 + worth),
-			"the gold brick that raises the combo to x2 pays twice its worth and the rise on the four before it, and all six are paid x2")
+	t.check(round.tally.broken == {&"": 5, &"gold": 1} and paid == [1, 1, 1, 3 + 2 * worth, 2, 2] and round.coins == 2 * (5 + worth),
+			"the gold brick that raises the combo to x2 pays twice its worth and the rise on the three before it, and all six are paid x2")
 
 	# A hit that breaks nothing scores 1 and grows the combo as a break does, unless it is on a placed brick or a block.
 	var placed := Vector2i(32, 6)
@@ -1617,15 +1618,16 @@ func _coins() -> void:
 	round.hit_brick(Vector2i(30, 6), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.coins == 1 and round.combo.count == 1 and round.combo.time_left == round.stats.combo_window and round.tally.combos.size() == 1,
 			"a hit with no combo running scores 1 and starts one with the full window")
-	for column in range(20, 23):
+	for column in range(20, 22):
 		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
 	round.hit_brick(Vector2i(30, 6), Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.combo.count == 5 and round.combo.multiplier == 2 and round.coins == 5 * 2,
-			"a hit during a combo grows it as a break does: the one that takes it to x2 pays itself and the four points before it x2 (%d)" % round.coins)
+	t.check(round.combo.count == 4 and round.combo.multiplier == 2 and round.coins == 4 * 2,
+			"a hit during a combo grows it as a break does: the one that takes it to x2 pays itself and the three points before it x2 (%d)" % round.coins)
 	round.hit_brick(placed, Round.Cause.BALL, Vector2.RIGHT)
 	round.hit_brick(block, Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.combo.count == 5 and round.coins == 10, "a hit on a placed brick or a block during a combo leaves its count alone")
-	round.hit_brick(Vector2i(23, 6), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(round.combo.count == 4 and round.coins == 8, "a hit on a placed brick or a block during a combo leaves its count alone")
+	for column in range(22, 24):
+		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.combo.count == 6 and round.tally.dents == 2 and round.tally.combos.size() == 1 and round.tally.combos[0].count == 6 and round.tally.combos[0].worth == 6 and round.coins == 6 * 2,
 			"the tally's combo has the two hits and four breaks, and pays all six points x2 (%d)" % round.coins)
 

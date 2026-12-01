@@ -768,9 +768,9 @@ func _combo() -> void:
 				continue
 			var count := i + 1
 			@warning_ignore("integer_division")
-			var mult := 1 + (count - 1) / 4
+			var mult := 1 + count / 4
 			@warning_ignore("integer_division")
-			var was := 1 + maxi(count - 2, 0) / 4
+			var was := 1 + (count - 1) / 4
 			var window := maxf(0.5, base_window * pow(0.9, mult - 1))
 			# every brick in the combo is paid at its multiplier, so this break pays itself and the rise on the rest
 			ok = ok and round.combo.count == count and round.combo.multiplier == mult and is_equal_approx(round.combo.window, window) and paid[i] == count * mult - (count - 1) * was and events.back() == [count, mult]
@@ -974,8 +974,8 @@ func _fuzz_round(sd: int) -> void:
 			m.run = 0
 		else:
 			@warning_ignore("integer_division")
-			var want := 1 + (n - 1) / stats.combo_breaks_per_step
-			_fail(n == m.count + 1 and mult == want, "a hit on a level brick or a break adds 1 to the combo; the multiplier is 1 + (count - 1) / 4 (balance.tres)")
+			var want := 1 + n / stats.combo_breaks_per_step
+			_fail(n == m.count + 1 and mult == want, "a hit on a level brick or a break adds 1 to the combo; the multiplier is 1 + count / 4 (balance.tres)")
 			m.best = maxi(m.best, n)
 		m.count = n
 		m.was = m.mult
@@ -1479,7 +1479,7 @@ func _r2_chain_pay() -> void:
 		round.hit_brick(Vector2i(20, 4), Round.Cause.BALL, Vector2.RIGHT)
 		(Kinds.of(&"blast") as AbilityKind).fire(round, Vector2i(20, 4), Vector2.RIGHT, null)
 		var order := [Vector2i(20, 4), Vector2i(17, 4), Vector2i(18, 4), Vector2i(19, 4), Vector2i(20, 3), Vector2i(20, 5), Vector2i(21, 4), Vector2i(22, 4), Vector2i(23, 4), Vector2i(24, 4)]
-		var coins := [1, 1, 1, 1, 44, 0, 2, 2, 29, 3] if rank else [1, 1, 1, 1, 20, 0, 1, 1, 1, 1]
+		var coins := [1, 1, 1, 5, 40, 0, 2, 28, 3, 3] if rank else [1, 1, 1, 1, 20, 0, 1, 1, 1, 1]
 		var want := []
 		for i in order.size():
 			want.append([order[i], coins[i]])

@@ -58,7 +58,7 @@ func _play(number: int) -> void:
 func _combo(of: Round, count: int) -> void:
 	of.combo.count = count
 	@warning_ignore("integer_division")
-	of.combo.multiplier = 1 + maxi(count - 1, 0) / of.stats.combo_breaks_per_step
+	of.combo.multiplier = 1 + count / of.stats.combo_breaks_per_step
 	of.combo.window = 60.0
 	of.combo.time_left = 60.0
 	of.combo_changed.emit(count, of.combo.multiplier)
@@ -260,13 +260,13 @@ func _combo_marks() -> void:
 	fx._kick = 0.0
 	var shapes := fx._shapes.size()
 	var step := round.stats.combo_breaks_per_step
-	_combo(round, step * 9)
+	_combo(round, step * 9 - 1)
 	round.hit_brick(plain[13], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx._stepped and fx._multiplier == 10, "the hit steps the multiplier to 10")
 	fx._process(0.0)
 	var flare := fx._shapes.slice(shapes)
 	var at := round.board.cell_rect(plain[13]).get_center()
-	t.check(flare.size() == 3 and flare.all(func(s: Fx.Shape) -> bool: return s.width == 0.0 and s.at.is_equal_approx(at) and s.colour == Palette.fire(Fx.heat_of(step * 9 + 1))),
+	t.check(flare.size() == 3 and flare.all(func(s: Fx.Shape) -> bool: return s.width == 0.0 and s.at.is_equal_approx(at) and s.colour == Palette.fire(Fx.heat_of(step * 9))),
 			"a step flares three filled shapes of fire at the brick (%d)" % flare.size())
 	t.check(flare.size() == 3 and flare[0].to == Vector2(Fx.FLARE_ARM.y * 2.0, Fx.FLARE_WIDTH.y) and is_equal_approx(flare[1].to.y, flare[0].to.x * Fx.FLARE_TALL) and flare[2].to == Vector2.ZERO,
 			"a row's arm, a column's arm %.1f of it, and a square shrinking to nothing" % Fx.FLARE_TALL)
@@ -350,9 +350,9 @@ func _milestones() -> void:
 		var flash := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.MILESTONE_FLASH and s.to == fx._field.size)
 		var ring := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to == Vector2.ONE * Fx.MILESTONE_RING.y)
 		if calm:
-			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1, "calm: no bloom kick and no flash, the shockwave stays")
+			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1 + 3, "calm: no bloom kick and no flash, the shockwave stays (beside the three shapes of the step to x3 a milestone also is)")
 		else:
-			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2, "wild: the bloom kicked to the top, the arena flashed and a shockwave")
+			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2 + 3, "wild: the bloom kicked to the top, the arena flashed and a shockwave (beside the step's three shapes)")
 		fx._process(Fx.STAMP_TIME)
 		t.check(fx._stamp == null and not fx.frozen, "%s: the stamp is gone after %.0f s" % ["calm" if calm else "wild", Fx.STAMP_TIME])
 	Settings.reduce_flashing = false

@@ -15,7 +15,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "hud_meltdown_crt", "save": "maxed", "setup": _combo.bind(160), "settle": 20},
 		{"name": "hud_widest", "save": "maxed", "crt": false, "setup": _combo.bind(999, 200), "settle": 20},
 		{"name": "hud_widest_crt", "save": "maxed", "setup": _combo.bind(999, 200), "settle": 20},
-		{"name": "hud_slam", "save": "maxed", "crt": false, "setup": _combo.bind(41), "settle": 0, "frames": 4, "every": 4},
+		{"name": "hud_slam", "save": "maxed", "crt": false, "setup": _combo.bind(40), "settle": 0, "frames": 4, "every": 4},
 		{"name": "hud_running_out", "save": "maxed", "crt": false, "setup": _combo.bind(30, 0, 0.5), "settle": 20},
 		# The cash-out, at a low heat and at the top: grow, the smash's ring, the number with a new combo faint
 		# behind it, in flight, and the landing's squares.
@@ -44,7 +44,7 @@ func _combo(main: Main, count: int, times := 0, left := 0.0) -> void:
 	await main.get_tree().process_frame
 	round.combo.count = count
 	@warning_ignore("integer_division")
-	round.combo.multiplier = times if times else 1 + maxi(count - 1, 0) / round.stats.combo_breaks_per_step
+	round.combo.multiplier = times if times else 1 + count / round.stats.combo_breaks_per_step
 	round.combo.window = 2.0 if count else 0.0
 	round.combo.time_left = (left if left else 2.0) if count else 0.0
 	round.combo_changed.emit(count, round.combo.multiplier)

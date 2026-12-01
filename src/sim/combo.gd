@@ -25,7 +25,7 @@ var held := 0.0
 func add(stats: Balance) -> void:
 	count += 1
 	@warning_ignore("integer_division")
-	multiplier = 1 + (count - 1) / maxi(stats.combo_breaks_per_step, 1)
+	multiplier = 1 + count / maxi(stats.combo_breaks_per_step, 1)
 	window = maxf(stats.combo_window_min, (stats.combo_window + stats.combo_window_per_rank * (stats.combo_rank - 1.0))
 			* pow(stats.combo_window_shrink, multiplier - 1))
 	time_left = window

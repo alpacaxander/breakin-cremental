@@ -67,7 +67,7 @@ extends Resource
 @export var overgrowth_delay: float  ## With Overgrowth, seconds of play (Round.clock) before a broken level brick comes back
 
 @export_group("Combo")
-# multiplier = 1 + (count - 1) / combo_breaks_per_step, in whole numbers.
+# multiplier = 1 + count / combo_breaks_per_step, in whole numbers: it steps at combo_breaks_per_step, twice it, ...
 # window = max(combo_window_min,
 #         (combo_window + combo_window_per_rank * (combo_rank - 1)) * combo_window_shrink ^ (multiplier - 1))
 @export var combo_window: float  ## Seconds to hit the next brick, at combo rank 1 and multiplier 1

@@ -32,10 +32,10 @@ func shots() -> Array[Dictionary]:
 		# Past the top the mark grows by doublings: five rings more at 640.
 		{"name": "break_x640", "save": "maxed", "crt": false, "setup": _breaks.bind(1, 640, true)},
 		{"name": "break_x640_crt", "save": "maxed", "setup": _breaks.bind(1, 640, true)},
-		# A multiplier step: the plus that flares, low and hot.
-		{"name": "step_x11", "save": "maxed", "crt": false, "setup": _step.bind(2)},
-		{"name": "step_x46", "save": "maxed", "crt": false, "setup": _step.bind(9)},
-		{"name": "step_x46_crt", "save": "maxed", "setup": _step.bind(9)},
+		# A multiplier step: the plus that flares, low and hot. 10 is a milestone too, so its stamp shows as well.
+		{"name": "step_x10", "save": "maxed", "crt": false, "setup": _step.bind(2)},
+		{"name": "step_x45", "save": "maxed", "crt": false, "setup": _step.bind(9)},
+		{"name": "step_x45_crt", "save": "maxed", "setup": _step.bind(9)},
 		# The combo's path (the chain line, item C): eight ball hits 4 frames apart, low and hot, and on level 3.
 		{"name": "chain_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12)},
 		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
@@ -109,7 +109,7 @@ func _start(main: Main, number: int, combo := 0, placed := []) -> Round:
 func _combo(round: Round, count: int) -> void:
 	round.combo.count = count
 	@warning_ignore("integer_division")
-	round.combo.multiplier = 1 + maxi(count - 1, 0) / round.stats.combo_breaks_per_step
+	round.combo.multiplier = 1 + count / round.stats.combo_breaks_per_step
 	round.combo.window = 60.0
 	round.combo.time_left = 60.0
 	round.combo_changed.emit(count, round.combo.multiplier)
@@ -229,7 +229,7 @@ func _holds(main: Main, combo: int) -> void:
 func _step(main: Main, step: int) -> void:
 	var round := await _start(main, 1)
 	round.launch()
-	_combo(round, step * round.stats.combo_breaks_per_step)
+	_combo(round, step * round.stats.combo_breaks_per_step - 1)
 	for i in 20:
 		await main.get_tree().process_frame
 	var soft := _plain(round, 1)
