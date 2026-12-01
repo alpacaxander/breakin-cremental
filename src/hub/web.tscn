@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed.tres" id="paddle_speed"]
 [ext_resource type="Resource" path="res://data/upgrades/pulse_rate.tres" id="pulse_rate"]
 [ext_resource type="Resource" path="res://data/upgrades/rear_paddle.tres" id="rear_paddle"]
+[ext_resource type="Resource" path="res://data/upgrades/round_time.tres" id="round_time"]
 [ext_resource type="Resource" path="res://data/upgrades/shockwave.tres" id="shockwave"]
 [ext_resource type="Resource" path="res://data/upgrades/multiball.tres" id="multiball"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_health.tres" id="splitter_health"]
@@ -390,3 +391,23 @@ links = Array[NodePath]([NodePath("../Splitter5")])
 upgrade = ExtResource("overgrowth")
 cell = Vector2i(2, 2)
 links = Array[NodePath]([NodePath("../ComboWindow2")])
+
+[node name="RoundTime" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("round_time")
+cell = Vector2i(3, -1)
+links = Array[NodePath]([NodePath("../ComboWindow")])
+
+[node name="RoundTime2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("round_time")
+cell = Vector2i(0, 5)
+links = Array[NodePath]([NodePath("../Growth")])
+
+[node name="RoundTime3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("round_time")
+cell = Vector2i(0, -6)
+links = Array[NodePath]([NodePath("../Guide2")])
+
+[node name="HourglassBrick3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("hourglass_brick")
+cell = Vector2i(4, 5)
+links = Array[NodePath]([NodePath("../HourglassTime2")])

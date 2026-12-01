@@ -28,7 +28,7 @@ const TABLE := {
 	&"explosion_damage": [AB, 2, 300, &"explosion_damage", 1.0, false],
 	&"shockwave": [AB, 1, 600, &"shockwave", 1.0, false],
 	&"gold_brick": [B, 3, 30, &"gold_count", 1.0, false],
-	&"hourglass_brick": [B, 2, 25, &"hourglass_count", 1.0, false],
+	&"hourglass_brick": [B, 3, 25, &"hourglass_count", 1.0, false],
 	&"hourglass_time": [B, 2, 1200, &"hourglass_time", 5.0, false],
 	&"hourglass_freeze": [B, 2, 800, &"hourglass_freeze", 1.0, false],
 	&"tough_brick": [B, 3, 20, &"tough_count", 1.0, false],
@@ -39,6 +39,7 @@ const TABLE := {
 	&"guide": [A, 4, 30, &"guide", 250.0, false],
 	&"guide_bounces": [A, 1, 250, &"guide_bounces", 1.0, false],
 	&"multiball": [A, 3, 300, &"multiball", 1.0, false],
+	&"round_time": [A, 3, 40, &"round_time", 10.0, false],
 }
 ## The key upgrades: one key each and no coins.
 const KEYS := [&"zap", &"blast", &"overgrowth"]
@@ -61,7 +62,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 31 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 32 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -74,7 +75,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost, "%s's first rank costs its first cost" % u.id)
 		t.check(u.key == (u.id in KEYS), "%s %s a key upgrade" % [u.id, "is" if u.id in KEYS else "is not"])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 70, "the web holds 70 purchases, not %d" % purchases)
+	t.check(purchases == 74, "the web holds 74 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

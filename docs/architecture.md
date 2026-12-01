@@ -106,7 +106,7 @@ The demo's kinds. The id is the file name in `data/kinds/`, and `<id>_count` is 
 | `refresh` | PlaceableKind, BRICK, `unbreakable`, 2 panes | A brick cell that never breaks | `placeable` | `place_item` (on `restored`) | A ball's hit brings back the `refresh_size` broken level bricks nearest it (`round.broken_near`, `round.restore`), then it cools for 4 s (`cooldown`), in `Brick.ready_at` |
 | `power` | BrickKind | 1 HP, worth 1 | `ability` | `splitter` | `round.drop(cell)` when it breaks, by any cause |
 | `gold` | BrickKind | 1 HP, worth 20 | `coins` | `gold_brick` | |
-| `hourglass` | BrickKind | 1 HP | `time` | `hourglass_brick` | Adds 15 s |
+| `hourglass` | BrickKind | 1 HP | `time` | `hourglass_brick` | Adds 5 s |
 | `tough` | BrickKind (no script of its own) | 3 HP | none: drawn in the HP steps, like a plain brick | none (the brick sounds) | |
 | `zap` | AbilityKind | none: it is not drawn | `ability` | none (Sfx plays `zap` on `zapped`) | Range and damage come from the `zap_range` and `zap_damage` stats |
 | `blast` | AbilityKind | none: it is not drawn | `ability` | none (Sfx plays `explosion` on `exploded`) | Reach and damage come from the `blast_size` and `explosion_damage` stats |

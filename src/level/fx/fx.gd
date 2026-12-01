@@ -42,7 +42,7 @@ extends Node2D
 ##             Refresh brought back, and the combo's mark with its doublings. Kept apart, so a run of them never
 ##             pushes a shockwave out
 ##   pools     the light under an explosion
-##   pops      "+12" and "+15s", and the arena's hint ("CATCH IT")
+##   pops      "+12" and "+5s", and the arena's hint ("CATCH IT")
 ##   chain     the combo's ball hits in order, joined by a line of its fire (_link); emptied when the combo ends
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -1043,7 +1043,7 @@ func _draw_trail() -> void:
 func _draw_pops() -> void:
 	var font := UiTheme.numbers()
 	var size := UiTheme.number_size(POP_SIZE)
-	var newer := 0  # coin pop-ups after this one. Only they age each other: "+15s" is rare and stays whole
+	var newer := 0  # coin pop-ups after this one. Only they age each other: "+5s" is rare and stays whole
 	for pop in _pops:
 		newer += 1 if pop.coins > 0 else 0
 	for pop in _pops:  # oldest first, so the newest is on top

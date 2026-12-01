@@ -28,7 +28,7 @@ const TABLE := {
 	&"splitter_health": ["Splitter Health", Upgrade.Category.PLACEABLES, 2, "A Splitter takes one more hit", 500, 6.0],
 	&"wall_segment": ["Wall Segment", Upgrade.Category.PLACEABLES, 2, "One more Wall Segment", 40, 10.0],
 	&"gold_brick": ["Gold Brick", Upgrade.Category.BRICKS, 3, "One more gold brick", 30, 6.0],
-	&"hourglass_brick": ["Hourglass Brick", Upgrade.Category.BRICKS, 2, "One more hourglass brick", 25, 100.0],
+	&"hourglass_brick": ["Hourglass Brick", Upgrade.Category.BRICKS, 3, "One more hourglass brick", 25, 10.0],
 	&"hourglass_time": ["Hourglass Time", Upgrade.Category.BRICKS, 2, "An hourglass brick adds 5 s more", 1200, 5.0],
 	&"hourglass_freeze": ["Hourglass Freeze", Upgrade.Category.BRICKS, 2, "Breaking an hourglass brick holds the combo", 800, 5.0],
 	&"tough_brick": ["Tough Brick", Upgrade.Category.BRICKS, 3, "One more tough brick", 20, 6.0],
@@ -39,6 +39,7 @@ const TABLE := {
 	&"guide": ["Guide", Upgrade.Category.ARENA, 4, "+250 guide length", 30, 4.0],
 	&"guide_bounces": ["Guide Bounces", Upgrade.Category.ARENA, 1, "The guide line bounces", 250, 1.0],
 	&"multiball": ["Multiball", Upgrade.Category.ARENA, 3, "One more ball", 300, 5.0],
+	&"round_time": ["Round Time", Upgrade.Category.ARENA, 3, "+10 s on the timer", 40, 10.0],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 25, 4.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "Unlocks Zap: a charged ball hits the rest of its brick's row", 0, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 400, 5.0],
@@ -86,7 +87,9 @@ const DRAWN := {
 	&"PaddleSize5": [Vector2i(-6, 3), &"BlastSize2"], &"HourglassTime2": [Vector2i(3, 5), &"HourglassBrick2"],
 	&"GrowthPulses2": [Vector2i(2, 6), &"GoldBrick3"], &"Splitter5": [Vector2i(-5, 5), &"Multiball2"],
 	&"Multiball3": [Vector2i(-6, -4), &"ZapDamage2"], &"SplitterRespawn3": [Vector2i(-5, 4), &"Splitter5"],
-	&"Overgrowth": [Vector2i(2, 2), &"ComboWindow2"],
+	&"Overgrowth": [Vector2i(2, 2), &"ComboWindow2"], &"RoundTime": [Vector2i(3, -1), &"ComboWindow"],
+	&"RoundTime2": [Vector2i(0, 5), &"Growth"], &"RoundTime3": [Vector2i(0, -6), &"Guide2"],
+	&"HourglassBrick3": [Vector2i(4, 5), &"HourglassTime2"],
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]

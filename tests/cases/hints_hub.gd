@@ -129,7 +129,7 @@ func _o9() -> void:
 
 func _o12() -> void:
 	Progress.reset()
-	HubWeb.own_first(70)
+	HubWeb.own_first(74)
 	Progress.save()
 	Main.show_menu()  # a new Play, so the opening view is fitted to the whole web
 	await _open_hub()

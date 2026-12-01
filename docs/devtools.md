@@ -76,7 +76,7 @@ Nothing in it acts on a round in progress.
 29. **Web editor.** Drag nodes on the grid, draw and cut connections, assign an upgrade to a node, and mark key nodes.
 30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
 31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
-32. **Economy table.** Every upgrade in one table with prices by band and the totals (103,044 coins and 3 keys today), editable in place.
+32. **Economy table.** Every upgrade in one table with prices by band and the totals (107,734 coins and 3 keys today), editable in place.
 33. **Kind editor.** Each brick and placeable kind's HP, worth and size, with its colour picked from the palette.
 
 ## Other editors

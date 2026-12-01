@@ -185,7 +185,7 @@ func close() -> void:
 
 
 ## True if a node of the web can be bought now: on offer, and the coins or a key cover it.
-# ponytail: instances the web scene (70 nodes) once per Summary to ask it; keep one if a Summary ever stutters.
+# ponytail: instances the web scene (74 nodes) once per Summary to ask it; keep one if a Summary ever stutters.
 static func _can_buy() -> bool:
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var any := web.nodes().any(web.buyable)

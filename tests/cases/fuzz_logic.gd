@@ -1093,7 +1093,7 @@ func _fuzz_round(sd: int) -> void:
 	spy.time_changed.connect(func(left_now: float, added: float) -> void:
 		if m.ended:
 			m.after += 1
-		_fail(m.last == "broken" and m.expect == "time" and added == 15.0 and left_now == spy.time_left, "an hourglass brick adds 15 s when it breaks, and only then (upgrades.md)")
+		_fail(m.last == "broken" and m.expect == "time" and added == 5.0 and left_now == spy.time_left, "an hourglass brick adds 5 s when it breaks, and only then (upgrades.md)")
 		m.added += added
 		_seen.hourglass = _seen.get("hourglass", 0) + 1
 		m.last = "time")
@@ -1451,8 +1451,8 @@ func _r2_timer() -> void:
 		stats.round_time = 20.0
 		var round := Round.new(board, null, stats, 1)
 		var n := _r2_count_steps(round, 1.0 / rate, {rate * 3: Vector2i(40, 2), rate * 21 + 7: Vector2i(44, 6)})
-		if n != rate * 50 or round.reason != Round.End.TIME:
-			wrong.append("20 s + two hourglasses at %d/s: %d steps, want %d" % [rate, n, rate * 50])
+		if n != rate * 30 or round.reason != Round.End.TIME:
+			wrong.append("20 s + two hourglasses at %d/s: %d steps, want %d" % [rate, n, rate * 30])
 	t.check(wrong.is_empty(), "a round whose time is a whole number of steps plays exactly that many, any other to the end of the step its time runs out in (Round ONE STEP 4): %s" % [wrong])
 
 
@@ -1483,7 +1483,7 @@ func _r2_end_order() -> void:
 	round = Round.new(board, null, stats, 1)
 	round.balls[0].put(Vector2(470, 224), Vector2(0.8, 0.6))
 	round.step(1.0 / 60.0, round.paddle.y)
-	t.check(not round.over and round.board.bricks.size() == 1 and absf(round.time_left - 15.0) < 1e-9, "an hourglass broken in the last step adds its 15 s before the timer is read (Round ONE STEP 4): time %s, over %s" % [round.time_left, round.over])
+	t.check(not round.over and round.board.bricks.size() == 1 and absf(round.time_left - 5.0) < 1e-9, "an hourglass broken in the last step adds its 5 s before the timer is read (Round ONE STEP 4): time %s, over %s" % [round.time_left, round.over])
 
 
 ## A hit that breaks a brick, then a Blast charge at its cell that breaks nine more: every brick in the combo is paid
