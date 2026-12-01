@@ -31,6 +31,7 @@ func run(p_t: Node) -> void:
 	await _seam_and_clear()
 	await _freeze()
 	await _bloom()
+	await _combo_marks()
 	await _pop_ups()
 	await _calm()
 	await _abilities()
@@ -198,6 +199,88 @@ func _bloom() -> void:
 	t.check(round.reason == Round.End.TIME and fx._shapes.size() >= round.balls.size() and fx.squares() > 0, "time running out leaves a ring and squares at every ball")
 
 
+## The combo's fire and its mark: the heat ramp, the mark on hits that hold, the doublings and what a full list
+## drops, the step flare, and the calm shake of breaks.
+func _combo_marks() -> void:
+	var stops := Palette.HEAT
+	t.check(Palette.fire(0.0) == Palette.COINS and Palette.fire(-1.0) == Palette.COINS and Palette.fire(1.0).is_equal_approx(stops[3]) and Palette.fire(3.0).is_equal_approx(stops[3]),
+			"the fire is gold with no heat and red from the top")
+	t.check(Palette.fire(1.0 / 3.0).is_equal_approx(stops[1]) and Palette.fire(2.0 / 3.0).is_equal_approx(stops[2]), "amber at a third, orange at two thirds")
+	var half := Palette.fire(0.5)
+	t.check(half.g < stops[1].g and half.g > stops[2].g, "and blended between the stops")
+	t.check(Palette.fire_text(1.0).is_equal_approx(stops[2]) and Palette.fire_text(0.5) == half, "the numbers' fire stops at orange")
+
+	await _play(2)
+	var plain: Array[Vector2i] = []
+	for cell: Vector2i in round.board.bricks:
+		if round.board.brick(cell).kind == &"":
+			plain.append(cell)
+	plain.sort()
+	var rings := func() -> Array[Fx.Shape]: return fx._marks.filter(func(s: Fx.Shape) -> bool: return s.width > 0.0)
+	# Fix 1: a hit that holds has the mark, smaller; with no combo yet there is none.
+	round.board.brick(plain[0]).hp = 3
+	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)
+	t.check(round.combo.count == 1 and rings.call().is_empty(), "the hit that starts a combo has no mark")
+	_combo(round, 29)
+	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)
+	var heat := Fx.heat_of(30)
+	var ring: Fx.Shape = rings.call()[0] if rings.call().size() == 1 else null
+	t.check(ring != null and ring.colour == Palette.fire(heat) and is_equal_approx(ring.to.x, lerpf(Fx.HOT_RING.x, Fx.HOT_RING.y, heat) * Fx.HOT_HOLD)
+			and is_equal_approx(ring.width, lerpf(Fx.HOT_WIDTH.x, Fx.HOT_WIDTH.y, heat) * Fx.HOT_HOLD) and ring.life == Fx.HOT_TIME,
+			"a hit that holds rings in the combo's fire, at %.1f of a break's size and line" % Fx.HOT_HOLD)
+	fx._marks.clear()
+	round.hit_brick(plain[1], Round.Cause.BALL, Vector2.RIGHT)
+	ring = rings.call()[0] if rings.call().size() == 1 else null
+	t.check(ring != null and ring.colour == Palette.fire(Fx.heat_of(31)) and is_equal_approx(ring.to.x, lerpf(Fx.HOT_RING.x, Fx.HOT_RING.y, Fx.heat_of(31))),
+			"a break rings at the full size")
+
+	# Fix 2: a ring more for each doubling, each DOUBLING_GAP further out and a little longer.
+	t.check([39, 40, 79, 80, 159, 160, 320, 640].map(Fx.doublings) == [0, 1, 1, 2, 2, 3, 4, 5], "the count doubles from 40 at 40, 80, 160, 320 and 640")
+	_combo(round, 639)
+	fx._marks.clear()
+	round.hit_brick(plain[2], Round.Cause.BALL, Vector2.RIGHT)
+	var all: Array[Fx.Shape] = rings.call()
+	var ok := all.size() == 6
+	for i in range(1, all.size()):
+		ok = ok and is_equal_approx(all[i].to.x, all[0].to.x + Fx.DOUBLING_GAP * i) and all[i].width == Fx.DOUBLING_WIDTH \
+				and is_equal_approx(all[i].life, Fx.HOT_TIME + Fx.DOUBLING_TIME * i) and all[i].colour.is_equal_approx(Palette.fire(1.0))
+	t.check(ok, "a break at 640 rings once and five times more, each further out, in red (%d rings)" % all.size())
+	# A burst fills the list: the newest marks stay, the oldest go.
+	for i in range(3, 13):
+		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
+	var last := round.board.cell_rect(plain[12]).get_center()
+	t.check(fx._marks.size() == Fx.SHAPES and fx._marks[-1].at == last and fx._marks.filter(func(s: Fx.Shape) -> bool: return s.at == last).size() == 7,
+			"a burst at 640 fills the %d marks and keeps the newest: the last brick's flash, ring and doublings" % Fx.SHAPES)
+
+	# Fix 3: a multiplier step flares a plus, and no special ring; the flash stays.
+	fx._process(1.0)
+	fx._kick = 0.0
+	var shapes := fx._shapes.size()
+	var step := round.stats.combo_breaks_per_step
+	_combo(round, step * 9)
+	round.hit_brick(plain[13], Round.Cause.BALL, Vector2.RIGHT)
+	t.check(fx._stepped and fx._multiplier == 10, "the hit steps the multiplier to 10")
+	fx._process(0.0)
+	var flare := fx._shapes.slice(shapes)
+	var at := round.board.cell_rect(plain[13]).get_center()
+	t.check(flare.size() == 3 and flare.all(func(s: Fx.Shape) -> bool: return s.width == 0.0 and s.at.is_equal_approx(at) and s.colour == Palette.fire(Fx.heat_of(step * 9 + 1))),
+			"a step flares three filled shapes of fire at the brick (%d)" % flare.size())
+	t.check(flare.size() == 3 and flare[0].to == Vector2(Fx.FLARE_ARM.y * 2.0, Fx.FLARE_WIDTH.y) and is_equal_approx(flare[1].to.y, flare[0].to.x * Fx.FLARE_TALL) and flare[2].to == Vector2.ZERO,
+			"a row's arm, a column's arm %.1f of it, and a square shrinking to nothing" % Fx.FLARE_TALL)
+	t.check(not fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to.x == Fx.SPECIAL_RING) and fx._kick > 0.0, "no special ring, and the flash stays")
+
+	# Fix 5: at full heat a break adds BREAK_SHAKE, no more, and breaks stop at BREAK_SHAKE_TOP; a blast does not.
+	_combo(round, Fx.COMBO_TOP)
+	fx._strength = 0.0
+	round.hit_brick(plain[14], Round.Cause.BALL, Vector2.RIGHT)
+	t.check(is_equal_approx(fx._strength, Fx.BREAK_SHAKE), "a break's shake does not grow with the heat (%.2f)" % fx._strength)
+	for i in range(15, 30):
+		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
+	t.check(is_equal_approx(fx._strength, Fx.BREAK_SHAKE_TOP), "breaks alone stop at %.1f (%.2f)" % [Fx.BREAK_SHAKE_TOP, fx._strength])
+	round.blast(plain[40], 64.0)
+	t.check(fx._strength > Fx.BREAK_SHAKE_TOP + Fx.BLAST_SHAKE, "a blast still shakes past it, heat and all (%.2f)" % fx._strength)
+
+
 ## Coin pop-ups from bricks side by side join, and a pop-up is drawn in screen pixels on a zoomed level.
 func _pop_ups() -> void:
 	await _play(2)
@@ -323,7 +406,7 @@ func _bursts() -> void:
 	# What one frame may add: DEBRIS shared by the breaks, and each blast's own squares.
 	var most := Fx.DEBRIS + 1.0 + 3 * Fx.BLAST_SPARKS * (1.0 + Fx.MORE_SPARKS)
 	t.check(fx.squares() > 100 and fx.squares() <= most and most < Fx.PARTICLES, "the burst adds no more squares than a frame may, and fewer than there are (%d of %d)" % [fx.squares(), most])
-	t.check(fx._marks.size() <= 8, "a burst leaves no mark on each brick: only the four a ball broke flash and ring (%d)" % fx._marks.size())
+	t.check(fx._marks.size() <= 4 * (2 + Fx.doublings(round.combo.count)), "a burst leaves no mark on each brick: only the four a ball broke flash and ring, with their doublings (%d)" % fx._marks.size())
 	t.check(fx._shapes.size() >= 7 and fx._shapes.size() <= Fx.SHAPES, "its three blasts' shockwaves and the bolt are all there (%d)" % fx._shapes.size())
 	t.check(fx._pools.size() <= Fx.POOLS and fx._pops.size() <= Fx.POPS, "pools and pop-ups stay under their caps")
 

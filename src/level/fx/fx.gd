@@ -36,9 +36,10 @@ extends Node2D
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
 ##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, a Growth area's reach, the outline
 ##             closing on a brick a Refresh brought back, the Zap's bolt, the ring where the paddle caught a drop,
-##             the red bar where a ball left
+##             the red bar where a ball left, the plus that flares on a multiplier step
 ##   marks     the same, but small and many: the flash of a brick a ball hit or a Growth pulse grew or a
-##             Refresh brought back, and the combo's ring. Kept apart, so a run of them never pushes a shockwave out
+##             Refresh brought back, and the combo's mark with its doublings. Kept apart, so a run of them never
+##             pushes a shockwave out
 ##   pools     the light under an explosion
 ##   pops      "+12" and "+15s", and the arena's hint ("CATCH IT")
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -47,8 +48,10 @@ extends Node2D
 ## FADES. A lit colour is its palette colour times a strength (see _lit), and a fade lowers the strength, not
 ## the alpha: the picture shows every over-bright colour at its full hue, so a lit colour at half alpha looks
 ## the same as at full. Above a strength of 1 a thing glows less and less; under 1 it turns see-through.
-## `heat` is how far the combo is up its curve, 0 to 1 (heat_of). Squares, shockwaves, the shake and the bloom
-## all grow with it, and a ball's break gets a gold ring and gold squares that grow with it too.
+## `heat` is how far the combo is up its curve, 0 to 1 (heat_of). Squares, shockwaves, the shake (but a break's)
+## and the bloom all grow with it, and a ball's hit in a combo gets the combo's mark (_mark), a ring and squares in
+## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
+## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion; a Zap freezes and shakes;
 ## a lost ball and the last brick of a clear shake, and the clear flashes. Nothing else freezes the game: a caught
 ## drop is a reward, not a hit, so it has a ring and squares and no shake.
@@ -89,18 +92,32 @@ const BREAK_POP := 8.0  ## A brick a ball broke is filled once more, growing by 
 const BREAK_POP_TIME := 0.08  ## Short: any longer and the brick still looks whole
 const HIT_POP := 6.0  ## The same for a brick that held: its flash
 const HIT_POP_TIME := 0.15
-# A ball's break in a combo, in the combo's gold: a ring and squares. Each pair is the value as the combo starts
-# and at COMBO_TOP.
+# The combo's mark on a ball's hit in a combo, in the combo's fire (Palette.fire): a ring and squares. Each pair is
+# the value as the combo starts and at COMBO_TOP.
 const HOT_RING := Vector2(40, 120)  ## The ring's size
 const HOT_WIDTH := Vector2(2, 5)  ## and its line
-const HOT_SPARKS := 10.0  ## Gold squares at COMBO_TOP
+const HOT_SPARKS := 10.0  ## Squares at COMBO_TOP
 const HOT_THROW := 1.6  ## They fly this many times as far as the brick's own, out into the open
+const HOT_TIME := 0.35
+const HOT_HOLD := 0.6  ## A hit the brick holds: its mark's ring, line and squares are this share of a break's
+## From a combo of DOUBLING, the mark has one more ring per doubling of the count: 1 at 40, 2 at 80, 3 at 160...
+## So the mark keeps growing past COMBO_TOP, where the heat stops.
+const DOUBLING := 40
+const DOUBLING_GAP := 24.0  ## Each ring is this much bigger than the one inside it, in units
+const DOUBLING_WIDTH := 2.0
+const DOUBLING_TIME := 0.06  ## Ring i lasts HOT_TIME + i times this
+# A multiplier step: a plus of the combo's fire from the brick, over FLARE_TIME. Each pair is from and to.
+const FLARE_ARM := Vector2(16, 300)  ## From the centre to the end of the row's arm, in units
+const FLARE_TALL := 0.6  ## The column's arm is this share of the row's
+const FLARE_WIDTH := Vector2(6, 2)
+const FLARE_CORE := 24.0  ## A square at the centre, shrinking to nothing
+const FLARE_TIME := 0.35
 
 # Shapes.
 const SHAPES := 48  ## The most shapes at once, and the most marks
 const RING_START := 0.35  ## A shockwave starts at this share of its peak size
 const RING_BOOST := 8.0  ## Palette.lit's boost for outlines: a thin line shows no halo at the 4 of a filled shape
-const SPECIAL_RING := 72.0  ## The ring from a gold or hourglass brick, a new ball, a lost ball, a multiplier step, time running out
+const SPECIAL_RING := 72.0  ## The ring from a gold or hourglass brick, a new ball, a lost ball, time running out
 const SPECIAL_TIME := 0.3
 const ITEM_RING := 18.0  ## A placed item's outline grows by this when a ball bounces off it
 const ITEM_TIME := 0.25
@@ -155,6 +172,7 @@ const SHAKE := 8.0  ## Screen pixels at full strength. Strength adds up, and the
 const SHAKE_TIME := 0.4  ## Seconds for full strength to die away
 const SHAKE_CALM := 0.5  ## With reduce flashing on
 const BREAK_SHAKE := 0.07  ## One break cannot be felt (0.07 squared); many at once can
+const BREAK_SHAKE_TOP := 0.3  ## but breaks alone never take the shake past this, and the heat does not grow theirs
 const BLAST_SHAKE := 0.55
 const ZAP_SHAKE := 0.4
 const LOST_SHAKE := 0.8
@@ -239,6 +257,7 @@ var _glow := 0.0  ## The bloom that follows the heat
 var _kick := 0.0  ## The flash on top of it
 var _sent := 0.0  ## What Main.set_bloom last got
 var _multiplier := 1
+var _count := 0  ## The combo count
 var _stepped := false  ## The multiplier went up this frame
 var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
 
@@ -295,6 +314,7 @@ func clear() -> void:
 	_kick = 0.0
 	_sent = 0.0
 	_multiplier = 1
+	_count = 0
 	_stepped = false
 	Main.set_bloom(0.0)
 	_redraw()
@@ -303,6 +323,17 @@ func clear() -> void:
 ## How far up the curve a combo of `count` is, 0 to 1.
 static func heat_of(count: int) -> float:
 	return pow(clampf((count - 1.0) / (COMBO_TOP - 1.0), 0.0, 1.0), COMBO_CURVE)
+
+
+## How many times a combo of `count` has doubled from DOUBLING: 0 under it, 1 at 40, 2 at 80, 3 at 160, 4 at 320.
+static func doublings(count: int) -> int:
+	var n := 0
+	@warning_ignore("integer_division")
+	var times := count / DOUBLING
+	while times > 0:
+		n += 1
+		times >>= 1
+	return n
 
 
 ## How many squares are on screen.
@@ -340,7 +371,7 @@ func _process(delta: float) -> void:
 		Main.set_bloom(bloom)
 	if _stepped:
 		_stepped = false
-		_ring(_last, SPECIAL_RING, 2.0, Palette.COINS, SPECIAL_TIME)
+		_flare(_last)
 		_flash(STEP_FLASH)
 
 	# A Zap breaks a row of bricks in one step and a big blast a hundred, so what the frame asked for is dealt out
@@ -396,6 +427,10 @@ func _on_brick_hit(cell: Vector2i, _hp_left: int, cause: Round.Cause) -> void:
 	var at := ball.pos.clamp(rect.position, rect.end)
 	_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
 	_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
+	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
+	# the face that was hit. Not on a placed brick: its hits do not grow the combo.
+	if heat > 0.0 and not _round.board.brick(cell).placed:
+		_mark(Rect2(at, Vector2.ZERO), at.direction_to(ball.pos), HOT_HOLD)
 
 
 func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
@@ -408,18 +443,16 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	var by_ball := cause == Round.Cause.BALL
 	_ask(rect, colour, -dir if by_ball else dir,
 			BREAK_SPARKS * (SPECIAL_SPARKS if kind else 1.0) * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
-	_shake(BREAK_SHAKE)
+	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
+	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
+	if _strength < BREAK_SHAKE_TOP:
+		_strength = minf(_strength + BREAK_SHAKE, BREAK_SHAKE_TOP)
 	if by_ball:
 		# The brick flashes as it goes. Not for a blast or a Zap: they have a shockwave or a bolt, and the hole
 		# they leave is the picture.
 		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
-	# In a combo a ball's break also rings and throws squares in the combo's gold, more the hotter it is: what
-	# makes one break at x40 plainly bigger than one at x1, on a full wall of bricks too. Gold shows on every
-	# brick colour; a ring in the brick's own colour was lost on a wall of it.
 	if by_ball and heat > 0.0:
-		var size := Vector2.ONE * lerpf(HOT_RING.x, HOT_RING.y, heat)
-		_shape(_marks, _last, size * RING_START, size, Palette.COINS, lerpf(HOT_WIDTH.x, HOT_WIDTH.y, heat), SPECIAL_TIME)
-		_ask(rect, Palette.COINS, -dir, HOT_SPARKS * heat, BREAK_THROW * HOT_THROW)
+		_mark(rect, -dir, 1.0)
 	# A brick worth more than one (gold) rings as it pays. The hourglass has a signal of its own (time_changed),
 	# and the Power Brick's drop is the arena's to draw.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
@@ -541,6 +574,7 @@ func _on_ball_lost(ball: Ball) -> void:
 
 func _on_combo_changed(count: int, multiplier: int) -> void:
 	heat = heat_of(count)
+	_count = count
 	_stepped = _stepped or multiplier > _multiplier
 	_multiplier = multiplier
 
@@ -632,6 +666,34 @@ func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour:
 	if list.size() > SHAPES:
 		list.pop_front()
 	return shape
+
+
+## The combo's mark on a ball's hit in a combo, at the brick (_last), in its fire and growing with the heat: what
+## makes one hit at x40 plainly bigger than one at x1, on a full wall of bricks too. A ring, squares from `area`
+## thrown along `dir`, and a ring more round it for each doubling of the count. `share` is 1 for a break and
+## HOT_HOLD for a hit the brick holds. Fire shows on every brick colour; a ring in the brick's own was lost on a
+## wall of it. The rings share the SHAPES of _marks, so on a burst at x640 (six a hit) the oldest marks go.
+func _mark(area: Rect2, dir: Vector2, share: float) -> void:
+	var fire := Palette.fire(heat)
+	var size := lerpf(HOT_RING.x, HOT_RING.y, heat) * share
+	_shape(_marks, _last, Vector2.ONE * size * RING_START, Vector2.ONE * size, fire, lerpf(HOT_WIDTH.x, HOT_WIDTH.y, heat) * share, HOT_TIME)
+	_ask(area, fire, dir, HOT_SPARKS * heat * share, BREAK_THROW * HOT_THROW)
+	for i in range(1, doublings(_count) + 1):
+		var ring := Vector2.ONE * (size + DOUBLING_GAP * i)
+		_shape(_marks, _last, ring * RING_START, ring, fire, DOUBLING_WIDTH, HOT_TIME + DOUBLING_TIME * i)
+
+
+## A multiplier step: a plus of the combo's fire from `at`, its arms shooting out along the row and the column as
+## they thin, round a square that shrinks to nothing. A shape nothing else draws: the special ring means only
+## special things.
+# ponytail: three filled shapes from _shapes, so it eases out and fades as every shape does (a square ease, and
+# brightness then alpha), not the mockup's cubic ease and straight fade. Give Shape an ease if that shows.
+func _flare(at: Vector2) -> void:
+	var fire := Palette.fire(heat)
+	var arm := FLARE_ARM * 2.0
+	_shape(_shapes, at, Vector2(arm.x, FLARE_WIDTH.x), Vector2(arm.y, FLARE_WIDTH.y), fire, 0.0, FLARE_TIME)
+	_shape(_shapes, at, Vector2(FLARE_WIDTH.x, arm.x * FLARE_TALL), Vector2(FLARE_WIDTH.y, arm.y * FLARE_TALL), fire, 0.0, FLARE_TIME)
+	_shape(_shapes, at, Vector2.ONE * FLARE_CORE, Vector2.ZERO, fire, 0.0, FLARE_TIME)
 
 
 ## A square shockwave in `colour` that grows to `size`.

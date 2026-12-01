@@ -22,9 +22,23 @@ func shots() -> Array[Dictionary]:
 	var list: Array[Dictionary] = [
 		# A brick broken by a ball, three times over, and two bricks hit that held.
 		{"name": "break_x0", "crt": false, "setup": _breaks.bind(1, 0)},
-		{"name": "break_x12", "save": "maxed", "crt": false, "setup": _breaks.bind(1, 12)},
-		{"name": "break_top", "save": "maxed", "crt": false, "setup": _breaks.bind(1, Fx.COMBO_TOP)},
-		{"name": "break_top_crt", "save": "maxed", "setup": _breaks.bind(1, Fx.COMBO_TOP)},
+		{"name": "break_x12", "save": "maxed", "crt": false, "setup": _breaks.bind(1, 12, true)},
+		{"name": "break_top", "save": "maxed", "crt": false, "setup": _breaks.bind(1, Fx.COMBO_TOP, true)},
+		{"name": "break_top_crt", "save": "maxed", "setup": _breaks.bind(1, Fx.COMBO_TOP, true)},
+		# The combo's fire at a low, a middle and the full heat (x12 and the top are above): its mark on breaks and
+		# on hits that hold, the count, the x N and the window's bar.
+		{"name": "break_x72", "save": "maxed", "crt": false, "setup": _breaks.bind(1, 72, true)},
+		{"name": "holds_x72", "save": "maxed", "crt": false, "setup": _holds.bind(72)},
+		# Past the top the mark grows by doublings: five rings more at 640.
+		{"name": "break_x640", "save": "maxed", "crt": false, "setup": _breaks.bind(1, 640, true)},
+		{"name": "break_x640_crt", "save": "maxed", "setup": _breaks.bind(1, 640, true)},
+		# A multiplier step: the plus that flares, low and hot.
+		{"name": "step_x11", "save": "maxed", "crt": false, "setup": _step.bind(2)},
+		{"name": "step_x46", "save": "maxed", "crt": false, "setup": _step.bind(9)},
+		{"name": "step_x46_crt", "save": "maxed", "setup": _step.bind(9)},
+		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
+		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
+		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
 		# The same on level 3's full wall, where the combo has to show too.
 		{"name": "l3_break_x0", "save": "maxed", "setup": _breaks.bind(3, 0)},
 		{"name": "l3_break_top", "save": "maxed", "setup": _breaks.bind(3, Fx.COMBO_TOP)},
@@ -110,8 +124,10 @@ func _of_kind(round: Round, kind: StringName) -> Array[Vector2i]:
 
 
 ## Three 1 HP bricks broken as a ball would, each from another side, and a brick or two hit that held.
-func _breaks(main: Main, number: int, combo: int) -> void:
+func _breaks(main: Main, number: int, combo: int, launched := false) -> void:
 	var round := await _start(main, number, combo)
+	if launched:
+		round.launch()  # so the HUD shows the combo in place of the launch hint
 	var soft := _plain(round, 1)
 	var dirs: Array[Vector2] = [Vector2(1, 0.4).normalized(), Vector2(1, -0.6).normalized(), Vector2(-1, 0.5).normalized()]
 	for i in 3:
@@ -120,6 +136,7 @@ func _breaks(main: Main, number: int, combo: int) -> void:
 		var hard := _plain(round, hp)
 		if not hard.is_empty():
 			round.hit_brick(hard[hard.size() / 3], Round.Cause.BALL, Vector2.RIGHT)
+	_combo(round, round.combo.count)  # a window that outlasts the strip: past x100 it is 0.1 s
 
 
 func _blast(main: Main, number: int, combo: int) -> void:
@@ -182,6 +199,43 @@ func _time_up(main: Main) -> void:
 	round.add_ball(Vector2(500, 380), Vector2(1, 0.5).normalized())
 	round.time_left = 0.0
 	await main.get_tree().physics_frame
+
+
+## Four of level 1's bricks, given 3 HP, hit once each by a ball in a combo of `combo`: hits that hold, no break.
+func _holds(main: Main, combo: int) -> void:
+	var round := await _start(main, 1, combo)
+	round.launch()
+	var soft := _plain(round, 1)
+	for i in 4:
+		var cell := soft[i * (soft.size() - 1) / 3]
+		round.board.brick(cell).hp = 3
+		round.hit_brick(cell, Round.Cause.BALL, Vector2(1, 0.3 * (i - 1.5)).normalized())
+	_combo(round, round.combo.count)
+
+
+## A ball's break that steps the multiplier from `step` to `step` + 1.
+func _step(main: Main, step: int) -> void:
+	var round := await _start(main, 1)
+	round.launch()
+	_combo(round, step * round.stats.combo_breaks_per_step)
+	for i in 20:
+		await main.get_tree().process_frame
+	var soft := _plain(round, 1)
+	round.hit_brick(soft[soft.size() / 4], Round.Cause.BALL, Vector2.RIGHT)
+	_combo(round, round.combo.count)
+
+
+## At the top of the curve: breaks in the fire, a blast in the abilities' orange and the timer in danger's red
+## warning. (A lost ball's red bar is in paddle_lost.)
+func _hot_beside(main: Main) -> void:
+	var round := await _start(main, 1, Fx.COMBO_TOP)
+	round.launch()
+	var soft := _plain(round, 1)
+	for i in 3:
+		round.hit_brick(soft[i * 4], Round.Cause.BALL, Vector2(1, 0.4).normalized())
+	charged(round, soft[soft.size() - 6], &"blast")
+	round.time_left = round.stats.low_time - 0.5  # after the blast: it breaks hourglass bricks
+	_combo(round, round.combo.count)
 
 
 ## The launch into the paddle, and a second ball that goes out past it.
