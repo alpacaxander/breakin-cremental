@@ -1,6 +1,6 @@
 # Combo effects
 
-What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I, C, E and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
+What the combo's effects become next. Each item has a letter id from the mockup ([combo mockups](https://claude.ai/artifact/2jSntwog9Xa9YYq1TU5XVV)); refer to it by that letter and don't reletter when one is done or dropped. Tick the box when an item is built. Built: I, C, E, F and fixes 1, 2, 3 and 5, each with a note where the build differs. Ideas D (points fly home), G (cash-out, the first version) and H (comet ball) were mocked up and are not part of the plan.
 
 Every number is a first value taken from the mockup, which has only been seen as still frames and short loops. None has been felt in play. The mockup draws at half scale; the values here are doubled to the game's 1280 × 720. Sizes inside the arena are in units on a 16-row level and zoom with the level, as every effect does ([art.md](art.md#effects)); HUD sizes are screen pixels. Every timing and size becomes a named constant at the top of `src/level/fx/fx.gd` or `src/level/hud.gd`, as the effects' numbers are now.
 
@@ -44,7 +44,7 @@ Every number is a first value taken from the mockup, which has only been seen as
 
 ## F: milestone stamp
 
-- [ ] At a combo of 10, 25, 50, 100, 150 and every 100 after 150, the arena marks the moment. A handful a round at most.
+- [x] At a combo of 10, 25, 50, 100, 150 and every 100 after 150, the arena marks the moment. A handful a round at most. *Built:* `Fx._mark_milestone`, in the `_process` after `combo_changed` brings a milestone (`Fx.milestone`). It goes off only when the count rises by one, as play always does, so a test or a shot that sets the count by hand stamps nothing. The stamp is a `Pop` drawn first on the light pools' layer (z 5, under the bricks, the cells and the pools), centred on the field (the grid and the paddle lane), in screen pixels like every text, so it does not zoom; its 30% is a strength under 1 (see art.md "Fading"), so it is unlit, and the digits' baseline sits 140 px under the middle and "COMBO"'s 116 px over it, which centres the pair. The flash is a filled `Shape` the size of the field at a strength of 0.12 on the squares' layer (z 15), over the bricks; the shockwave is a `Shape` too, so both go through `SHAPES`. No new layer.
   - A freeze of 0.08 s (through `_freeze`, so `FREEZE_GAP` still applies), the bloom kicked to the top, and the shake raised to at least 0.7.
   - The count stamped behind the bricks in the middle of the arena: 360 px digits with "COMBO" over them (32 px Silkscreen, 8 px spacing), in the text colour of fire, at 30% alpha fading out over 1 s, shrinking from 1.5 times to its size over the first 0.12 s.
   - The inside of the arena flashes fire at 12% alpha for 0.25 s. Reduce flashing drops this and the bloom kick, as it does every flash.

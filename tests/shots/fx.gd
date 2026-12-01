@@ -41,9 +41,14 @@ func shots() -> Array[Dictionary]:
 		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
 		{"name": "l3_chain_top_crt", "save": "maxed", "setup": _chain.bind(3, Fx.COMBO_TOP)},
 		# The arena ignites (item E) in the same shots: walls warming and throbbing, the squares under the hits filling.
-		# x6 is under WALL_LIT, so its walls are only mixed; the strip shows the throb dying between hits.
+		# x6 is under WALL_LIT, so its walls are only mixed at first; the strip shows the throb dying between hits, and
+		# its hits reach 10, a milestone, whose stamp fades behind them.
 		{"name": "arena_x6", "save": "maxed", "crt": false, "setup": _chain.bind(1, 6)},
 		{"name": "l3_arena_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
+		# The milestone stamp (item F), from the hit that reached it: low on level 1, high on level 3, and calm.
+		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 0, "frames": 8, "every": 6},
+		{"name": "l3_milestone_x250_crt", "save": "maxed", "setup": _milestone.bind(3, 250), "settle": 0, "frames": 8, "every": 6},
+		{"name": "milestone_x150_calm", "save": "maxed", "crt": false, "calm": true, "setup": _milestone.bind(1, 150), "settle": 0, "frames": 4, "every": 6},
 		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
@@ -247,6 +252,16 @@ func _chain(main: Main, number: int, combo: int) -> void:
 		_combo(round, round.combo.count)
 		for j in 4:
 			await main.get_tree().process_frame
+
+
+## A ball's hit takes the combo to `combo`, a milestone; the strip runs from that frame through the stamp's fade.
+func _milestone(main: Main, number: int, combo: int) -> void:
+	var round := await _start(main, number, combo)
+	round.launch()
+	var cell := _plain(round, 1)[0]
+	round.board.brick(cell).hp = 3
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	_combo(round, round.combo.count)
 
 
 ## At the top of the curve: breaks in the fire, a blast in the abilities' orange and the timer in danger's red

@@ -46,6 +46,7 @@ extends Node2D
 ##   chain     the combo's ball hits in order, joined by a line of its fire (_link); emptied when the combo ends
 ##   cells     the backdrop square under each of those hits, filling and fading (_link); the walls warm and throb
 ##             with the combo (walls()) and are the arena's own slate without one
+##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
 ## Every layer but the walls' is clipped to the inside of the walls. Which signal sets off what is in the _on_
 ## functions below; the numbers are the constants that follow.
@@ -57,7 +58,8 @@ extends Node2D
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion; a Zap freezes and shakes;
-## a lost ball and the last brick of a clear shake, and the clear flashes. Nothing else freezes the game: a caught
+## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
+## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game: a caught
 ## drop is a reward, not a hit, so it has a ring and squares and no shake.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws the Zap's
 ## bolt and a hit brick's flash no brighter than a brick. Shockwaves, squares, pop-ups and the trail stay.
@@ -130,6 +132,26 @@ const WALL_REST := 0.35  ## That copy's share of its strength between hits; a hi
 const WALL_FALL := 5.0  ## How fast a hit's throb dies away, a second
 const CELL_ALPHA := 0.7  ## A backdrop square (Board.BRICK.y on a side) under a hit fills with COINS_DIM at this
 const CELL_TIME := 0.5  ## and fades out over this
+# The milestone stamp: at a combo of MILESTONES, then every MILESTONE_EVERY after the last, the arena marks it.
+const MILESTONES: Array[int] = [10, 25, 50, 100, 150]
+const MILESTONE_EVERY := 100
+const MILESTONE_FREEZE := 0.08  ## Seconds, through _freeze, so FREEZE_GAP still applies
+const MILESTONE_KICK := 1.0  ## The bloom kicked to the top (a flash: reduce flashing has none)
+const MILESTONE_SHAKE := 0.7  ## The shake raised to at least this, whatever breaks have done (BREAK_SHAKE_TOP)
+const STAMP_SIZE := 360  ## The count stamped behind the bricks, in screen px (UiTheme.number_size)
+const STAMP_LABEL := 32  ## "COMBO" over it, Silkscreen, in screen px
+const STAMP_SPACING := 8  ## between its letters, in screen px
+const STAMP_DIGITS := 140.0  ## The digits' baseline under the arena's middle, in screen px: the pair sits centred
+const STAMP_ABOVE := 116.0  ## and "COMBO"'s baseline over it
+const STAMP_ALPHA := 0.3  ## In the text colour of fire, a strength (see _lit), fading out over
+const STAMP_TIME := 1.0
+const STAMP_FROM := 1.5  ## It shrinks from this times its size to its size
+const STAMP_LAND := 0.12  ## over this many seconds
+const MILESTONE_FLASH := 0.12  ## The inside of the arena flashes fire at this alpha
+const MILESTONE_FLASH_TIME := 0.25
+const MILESTONE_RING := Vector2(16, 2200)  ## A shockwave of fire from the ball, from and to, in units: it crosses the arena
+const MILESTONE_RING_WIDTH := 2.0
+const MILESTONE_RING_TIME := 0.75
 
 # Shapes.
 const SHAPES := 48  ## The most shapes at once, and the most marks
@@ -282,6 +304,9 @@ var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
 var _chain := PackedVector2Array()  ## The chain line's points, oldest first, in units
 var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
 var _throb := 0.0  ## The walls' throb: 1 on a hit in a combo, dying away at WALL_FALL
+var _milestone := 0  ## A milestone the combo reached this frame, or 0
+var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
+static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
 
 var _walls := _layer(1, _draw_walls, false)  # over the arena's slate walls (0), which are outside the field
 var _under := _layer(5, _draw_pools)
@@ -340,6 +365,8 @@ func clear() -> void:
 	_glow = 0.0
 	_kick = 0.0
 	_throb = 0.0
+	_milestone = 0
+	_stamp = null
 	_sent = 0.0
 	_multiplier = 1
 	_count = 0
@@ -351,6 +378,12 @@ func clear() -> void:
 ## How far up the curve a combo of `count` is, 0 to 1.
 static func heat_of(count: int) -> float:
 	return pow(clampf((count - 1.0) / (COMBO_TOP - 1.0), 0.0, 1.0), COMBO_CURVE)
+
+
+## Whether the arena marks a combo reaching `count`: MILESTONES, then every MILESTONE_EVERY after the last.
+static func milestone(count: int) -> bool:
+	var last := MILESTONES[-1]
+	return count in MILESTONES or (count > last and (count - last) % MILESTONE_EVERY == 0)
 
 
 ## How many times a combo of `count` has doubled from DOUBLING: 0 under it, 1 at 40, 2 at 80, 3 at 160, 4 at 320.
@@ -402,6 +435,13 @@ func _process(delta: float) -> void:
 		_stepped = false
 		_flare(_last)
 		_flash(STEP_FLASH)
+	if _stamp:
+		_stamp.age += delta
+		if _stamp.age >= STAMP_TIME:
+			_stamp = null
+	if _milestone > 0:
+		_mark_milestone(_milestone)
+		_milestone = 0
 
 	# A Zap breaks a row of bricks in one step and a big blast a hundred, so what the frame asked for is dealt out
 	# here: every break gets the same share of DEBRIS, and a row that broke at once sparkles evenly along its length.
@@ -615,6 +655,8 @@ func _on_combo_changed(count: int, multiplier: int) -> void:
 	heat = heat_of(count)
 	if count > _count:  # a hit: the walls throb
 		_throb = 1.0
+		if count == _count + 1 and milestone(count):  # the combo grows one at a time: a jump is a test setting it
+			_milestone = count
 	_count = count
 	if count == 0:  # the chain ends with the combo
 		_chain.clear()
@@ -666,6 +708,24 @@ func _freeze(seconds: float) -> void:
 		return
 	_hold = seconds
 	_rest = seconds + FREEZE_GAP
+
+
+## The combo reached a milestone (F): a freeze, the bloom kicked to the top, a big shake, the count stamped
+## behind the bricks, the arena flashing fire and a shockwave from the ball across it. Reduce flashing drops the
+## kick and the flash, and halves the shake as it does every shake.
+func _mark_milestone(count: int) -> void:
+	_freeze(MILESTONE_FREEZE)
+	_flash(MILESTONE_KICK)
+	_strength = maxf(_strength, MILESTONE_SHAKE)
+	_stamp = Pop.new()
+	_stamp.at = _field.get_center()
+	_stamp.text = str(count)
+	_stamp.colour = Palette.fire_text(heat)
+	if not Settings.reduce_flashing:
+		_shape(_shapes, _field.get_center(), _field.size, _field.size, Palette.fire(heat), 0.0, MILESTONE_FLASH_TIME).boost = MILESTONE_FLASH
+	var ball := _nearest(_last)
+	_shape(_shapes, ball.pos if ball else _last, Vector2.ONE * MILESTONE_RING.x, Vector2.ONE * MILESTONE_RING.y, Palette.fire(heat),
+			MILESTONE_RING_WIDTH, MILESTONE_RING_TIME)
 
 
 ## A flash: `amount` on top of the bloom, dying away at once. Reduce flashing has none.
@@ -864,6 +924,22 @@ func _draw_walls() -> void:
 
 
 func _draw_pools() -> void:
+	if _stamp:  # at the back, under the bricks and every other thing here, in screen px about the arena's middle
+		var t := _stamp.age / STAMP_TIME
+		var land := STAMP_FROM + (1.0 - STAMP_FROM) * minf(_stamp.age / STAMP_LAND, 1.0)
+		var colour := _lit(_stamp.colour, STAMP_ALPHA * (1.0 - t))
+		var font := UiTheme.numbers()
+		var size := UiTheme.number_size(STAMP_SIZE)
+		if _label_font == null:
+			_label_font = FontVariation.new()
+			_label_font.base_font = UiTheme.SILKSCREEN
+			_label_font.spacing_glyph = STAMP_SPACING
+		_under.draw_set_transform(_stamp.at, 0.0, Vector2.ONE * _px * land)
+		var wide := font.get_string_size(_stamp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		_under.draw_string(font, Vector2(-wide * 0.5, STAMP_DIGITS), _stamp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
+		wide = _label_font.get_string_size("COMBO", HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_LABEL).x - STAMP_SPACING  # no space after the O
+		_under.draw_string(_label_font, Vector2(-wide * 0.5, -STAMP_ABOVE), "COMBO", HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_LABEL, colour)
+		_under.draw_set_transform(Vector2.ZERO)
 	for cell in _cells:  # under the light pools, in the same layer under the bricks
 		_under.draw_rect(Rect2(cell.at - cell.to * 0.5, cell.to), Color(cell.colour, CELL_ALPHA * (1.0 - cell.age / cell.life)))
 	for pool in _pools:

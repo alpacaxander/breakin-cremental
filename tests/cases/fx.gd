@@ -34,6 +34,7 @@ func run(p_t: Node) -> void:
 	await _combo_marks()
 	await _chain()
 	await _arena()
+	await _milestones()
 	await _pop_ups()
 	await _calm()
 	await _abilities()
@@ -360,6 +361,58 @@ func _arena() -> void:
 	t.check(fx._cells.size() == 1, "it is still fading half way")
 	fx._process(Fx.CELL_TIME * 0.5)
 	t.check(fx._cells.is_empty(), "and gone after %.1f s" % Fx.CELL_TIME)
+
+
+## Item F: at 10, 25, 50, 100, 150 and every 100 after it, the arena marks the combo: a freeze, the bloom kicked
+## to the top, a shake of at least MILESTONE_SHAKE, the count stamped, the arena flashed and a shockwave. Reduce
+## flashing drops the kick and the flash.
+func _milestones() -> void:
+	var marked: Array[int] = []
+	for count in 1000:
+		if Fx.milestone(count):
+			marked.append(count)
+	t.check(marked == [10, 25, 50, 100, 150, 250, 350, 450, 550, 650, 750, 850, 950], "the milestones are 10, 25, 50, 100, 150 and every 100 after: %s" % [marked])
+	t.check(not Fx.milestone(200), "and 200 is not one")
+
+	for calm: bool in [false, true]:
+		Settings.reduce_flashing = calm
+		await _play(1)
+		var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+		round.board.brick(cell).hp = 3
+		_combo(round, 8)
+		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		fx._process(1.0 / 60.0)
+		t.check(fx._stamp == null and not fx.frozen, "%s: x9 is no milestone" % ["calm" if calm else "wild"])
+		var shapes := fx._shapes.size()
+		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		fx._process(1.0 / 60.0)
+		t.check(fx._stamp != null and fx._stamp.text == "10" and fx._stamp.colour == Palette.fire_text(fx.heat), "%s: x10 stamps its count in the fire's text colour" % ["calm" if calm else "wild"])
+		t.check(fx.frozen and is_equal_approx(fx._hold, Fx.MILESTONE_FREEZE), "%s: and freezes the game for %.2f s" % ["calm" if calm else "wild", Fx.MILESTONE_FREEZE])
+		t.check(fx._strength >= Fx.MILESTONE_SHAKE, "%s: and shakes it at %.1f at least (%.2f)" % ["calm" if calm else "wild", Fx.MILESTONE_SHAKE, fx._strength])
+		var flash := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.MILESTONE_FLASH and s.to == fx._field.size)
+		var ring := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to == Vector2.ONE * Fx.MILESTONE_RING.y)
+		if calm:
+			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1, "calm: no bloom kick and no flash, the shockwave stays")
+		else:
+			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2, "wild: the bloom kicked to the top, the arena flashed and a shockwave")
+		fx._process(Fx.STAMP_TIME)
+		t.check(fx._stamp == null and not fx.frozen, "%s: the stamp is gone after %.0f s" % ["calm" if calm else "wild", Fx.STAMP_TIME])
+	Settings.reduce_flashing = false
+
+	await _play(1)
+	var brick: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+	round.board.brick(brick).hp = 3
+	_combo(round, 199)
+	fx._process(1.0)
+	round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
+	fx._process(1.0 / 60.0)
+	t.check(fx._stamp == null, "x200 stamps nothing")
+	_combo(round, 249)
+	round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
+	fx._process(1.0 / 60.0)
+	t.check(fx._stamp != null and fx._stamp.text == "250", "x250 does")
+	fx.clear()
+	t.check(fx._stamp == null and fx._milestone == 0, "clear() takes the stamp away")
 
 
 ## Coin pop-ups from bricks side by side join, and a pop-up is drawn in screen pixels on a zoomed level.
