@@ -45,6 +45,15 @@ func _init() -> void:
 	_paint()
 
 
+## An amount in at most four characters' worth: as it is under 10,000, then 12.5K, 107K, 1.2M.
+static func short(n: int) -> String:
+	if n < 10000:
+		return str(n)
+	var unit := "K" if n < 1000000 else "M"
+	var v := n / (1000.0 if unit == "K" else 1000000.0)
+	return ("%.1f" % v).trim_suffix(".0") + unit if v < 100 else "%d%s" % [int(v), unit]
+
+
 func _paint() -> void:
 	_label.theme_type_variation = style
 	var px := UiTheme.build().get_font_size(&"font_size", style)

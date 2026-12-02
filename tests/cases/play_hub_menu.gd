@@ -186,8 +186,8 @@ func _details(save: String) -> void:
 		# The node, its pips and its lit lines all take Palette.of(meaning()); the panel lights the category in it.
 		var hue: Color = HUE[row[1]]
 		t.check(Palette.of(u.meaning()) == hue and (_hub().get_node("Detail/%Category") as Label).get_theme_color(&"font_color") == Palette.lit(hue, Palette.LIT_TEXT)
-				and (n.get_node("Bottom/Pips") as UiPips).meaning == u.meaning(),
-				"%s: the node, its pips and the panel's category are in art.md's %s" % [what, hue.to_html(false)])
+				and (web.state(n) != HubNode.State.OWNED or n.border() == Palette.lit(hue)),
+				"%s: the node's border and the panel's category are in art.md's %s" % [what, hue.to_html(false)])
 		var text := _hub().get_node("Detail/%Text") as Label
 		t.check(text.get_line_count() <= 2 and text.get_visible_line_count() == text.get_line_count(),
 				"%s: the text fits the panel's two lines (%d lines, %d shown)" % [what, text.get_line_count(), text.get_visible_line_count()])
@@ -201,26 +201,26 @@ func _details(save: String) -> void:
 		t.check(u.max_rank == row[2] and _text("Detail/%Note") == note, "%s: the note reads \"%s\" (reads \"%s\")" % [what, note, _text("Detail/%Note")])
 		var note_label := _hub().get_node("Detail/%Note") as Label
 		t.check(note_label.get_minimum_size().x <= note_label.size.x + 0.5, "%s: the note fits the panel" % what)
-		t.check((n.get_node("Bottom/Pips") as UiPips).total == (0 if u.key else r), "%s: %d pips on the node, one per copy owned, none on a key node" % [what, r])
 		t.check(_text("Detail/%Text").begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], _text("Detail/%Text")])
 		t.check(_text("Detail/%State") == HubNode.State.keys()[web.state(n)] and (owned or open or web.state(n) == HubNode.State.PREVIEW),
 				"%s: the state on the panel is the node's (%s)" % [what, _text("Detail/%State")])
 		var price: int = roundi(row[4] * pow(row[5], r))
 		if not owned:
-			t.check((_hub().get_node("Detail/%Price") as UiPrice).amount == price and (n.get_node("Bottom/Price") as UiPrice).amount == price,
+			t.check((_hub().get_node("Detail/%Price") as UiPrice).amount == price and _tip(_web(), n).amount == price,
 					"%s: the next copy costs %d, on the panel and on the node" % [what, price])
 		elif not u.key:
 			var back: int = roundi(row[4] * pow(row[5], r - 1))
 			t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == back,
 					"%s: the panel offers a refund of %d, the last price paid" % [what, back])
-		t.check((n.get_node("Bottom/Price") as Control).visible != owned, "%s: the node's price shows only until it is bought" % what)
+		t.check(_tip(_web(), n).visible == open, "%s: the tooltip shows a price only while the node is on offer" % what)
 		t.check(buy.text == ("BUY" if open else ("UNDO" if undo else "IN USE") if owned else "LOCKED") and buy.disabled == not (open or undo),
 				"%s: Buy reads %s" % [what, buy.text])
 		var can := open and (Progress.keys() > 0 if u.key else Progress.coins >= price)
-		t.check((n.get_node("Bottom/Price") as UiPrice).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
+		t.check(_tip(_web(), n).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
 		t.check((_hub().get_node("Detail") as Control).get_global_rect() == DETAIL, "%s: the detail panel keeps its size (is %s)" % [what, (_hub().get_node("Detail") as Control).get_global_rect()])
-		var label := n.get_node("Name") as Label
-		t.check(label.get_minimum_size().x <= label.size.x + 0.5 or not label.clip_text, "%s: the name fits on the node" % what)
+		_tip(_web(), n)
+		var label := _web()._tip.get_node("Row/Name") as Label
+		t.check(label.text == u.title, "%s: hovering it shows its name" % what)
 
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
@@ -286,9 +286,9 @@ func _max_and_poor() -> void:
 	await _heard_settle()
 	t.check(heard == [Sfx.BUY] and Progress.coins == 195, "buying the seed costs 5 and plays the buy cue once and nothing else (heard %s)" % [heard])
 	t.check(_web().state(seed) == HubNode.State.OWNED and not buy.disabled and buy.text == "UNDO", "once bought it is owned, and Buy reads UNDO: the seed is the only node owned")
-	t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == 5 and not (seed.get_node("Bottom/Price") as Control).visible,
+	t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == 5 and not _tip(_web(), seed).visible,
 			"the panel offers the 5 back, and the node's price is gone")
-	t.check((_web().get_node("PaddleSpeed2/Bottom/Price") as UiPrice).amount == 150, "Paddle Speed's other copy now costs 150, its second rank")
+	t.check(_tip(_web(), _web().get_node("PaddleSpeed2")).amount == 150, "Paddle Speed's other copy now costs 150, its second rank")
 	# A right click on it undoes it, through the CRT as the player sees it; a right drag that ends there too only pans.
 	var pan := _web().pan
 	await _quiet()
@@ -300,7 +300,7 @@ func _max_and_poor() -> void:
 	await _heard_settle()
 	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM] and _hub().selected == seed and buy.text == "BUY",
 			"a right click on the seed undoes it: the 5 come back, place item plays once and nothing else (heard %s)" % [heard])
-	t.check((_web().get_node("PaddleSpeed2/Bottom/Price") as UiPrice).amount == 5, "and the other copy's price falls back to 5")
+	t.check(_tip(_web(), _web().get_node("PaddleSpeed2")).amount == 5, "and the other copy's price falls back to 5")
 	await _click(buy)
 	await _quiet()
 	await _click(buy)
@@ -366,7 +366,7 @@ func _round_trip() -> void:
 	t.check((hub.get_node("Bar/Coins") as UiPrice).amount == earned and Progress.coins == earned and earned >= 5, "the hub shows the %d coins the round paid" % earned)
 	t.check(levels.level == 2 and not (levels.get_node("%PlayLevel") as Button).disabled and _text("Levels/%Status") == "NOT CLEARED YET", "the new level 2 is on show and playable")
 	var seed := _web().seed_node()
-	t.check(not (seed.get_node("Bottom/Price") as UiPrice).dim and (hub.get_node("Detail/%Buy") as Button).theme_type_variation == &"", "the seed's price is gold now and Buy is the primary button")
+	t.check(not _tip(_web(), seed).dim and (hub.get_node("Detail/%Buy") as Button).theme_type_variation == &"", "the seed's price is gold now and Buy is the primary button")
 	await _click(levels.get_node("%Prev"))
 	t.check(_text("Levels/%Status") == "CLEARED", "level 1 reads CLEARED")
 
@@ -719,3 +719,9 @@ func _right_click_at(at: Vector2, drag := Vector2.ZERO) -> void:
 		await t.tree().process_frame
 	_mouse(at + drag, MOUSE_BUTTON_RIGHT, false)
 	await t.tree().process_frame
+
+
+## Hovers n and gives back its tooltip's price (the node shows no price of its own).
+func _tip(web: HubWeb, n: HubNode) -> UiPrice:
+	n.mouse_entered.emit()
+	return web._tip.get_node("Row/Price")

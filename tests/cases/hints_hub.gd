@@ -155,7 +155,7 @@ func _o12() -> void:
 	Progress.save()
 	await _open_hub()
 	web.zoom_at(web.size / 2, 9.0)
-	web.move(Vector2(9999, 0))  # the view's centre over the left edge of the five nodes shown
+	web.move(Vector2(9999, 9999))  # the view's centre over the top left corner of the five nodes shown
 	await _open_hub()
 	t.check(_bar().text == PAN, "a fresh web zoomed in and panned off overflows the view too")
 	_click(hub.get_node("Detail/%Buy"))

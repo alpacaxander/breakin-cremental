@@ -1,22 +1,27 @@
 @tool
 class_name HubNode
 extends Button
-## One node of the upgrade web (docs/art.md, "Upgrade screen"): a flat box in its category's colour with the
-## upgrade's name, a pip per copy of the upgrade owned and, until it is bought, the next copy's price. web.tscn
-## places one per purchase: an upgrade has max_rank nodes, its copies, which share its price ladder (buying any
-## copy raises the others' price). See web.gd for how to add one. A key node (its upgrade's `key`) has a second
-## outline, no pips, and the key glyph and KEY where the others show a price.
+## One node of the upgrade web (docs/art.md, "Upgrade screen"): a 56 x 56 tile with its upgrade's icon
+## (UpgradeIcon), its border in its category's colour. No name, pips or price on it: HubWeb's tooltip shows the
+## name and price under the hovered node, and the detail panel the rest. web.tscn places one per purchase: an
+## upgrade has max_rank nodes, its copies, which share its price ladder (buying any copy raises the others' price).
+## See web.gd for how to add one. A key node (its upgrade's `key`) has a frame 7 px outside the tile, gold while it
+## can be bought.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
-## In the editor (this is a @tool script so the web can be laid out by eye) it shows its node name and the
-## available look in the text colour, and never reads Progress.
+## In the editor (this is a @tool script so the web can be laid out by eye) it shows the available look in the text
+## colour and its node name as a tooltip, and never reads Progress.
 
 enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }
 
-const PITCH := Vector2(136, 60)  ## art.md: one grid step, centre to centre
+const PITCH := Vector2(96, 96)  ## art.md: one grid step, centre to centre
 const ORIGIN := Vector2(432, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
-const SIZE := Vector2(120, 44)
+const SIZE := Vector2(56, 56)
+const ICON := 48.0  ## The glyph's square, centred in the tile
 const DASH := 6.0
+const KEY_FRAME := 6.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 7 px out
+const PULSE_TIME := 1.6  ## s: one swell of an affordable node's border
+const PULSE_TOP := 1.6  ## Its brightest, times the lit colour
 
 ## The upgrade this node sells: a .tres from data/upgrades/.
 @export var upgrade: Upgrade:
@@ -45,6 +50,13 @@ var selected := false:
 	set(v):
 		selected = v
 		queue_redraw()
+## Another copy of the selected node's upgrade: the selection outline, dashed.
+var kin := false:
+	set(v):
+		kin = v
+		queue_redraw()
+## Whether it can be bought now (see show_state).
+var affordable := false
 
 
 func _ready() -> void:
@@ -53,6 +65,8 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_PASS  # the wheel and drags over a node go on to the web, which pans and zooms
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
+	set_process(false)
+	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())  # the focused node is the selected one, which draws its own ring
 	_place()
 	if not Engine.is_editor_hint():  # this node was just bought: it swells for a moment
 		_rank = Progress.rank(upgrade)
@@ -64,28 +78,19 @@ func _ready() -> void:
 			_rank = Progress.rank(u))
 
 
-## Shows the node in `s`. `affordable` lights the price gold.
-func show_state(s: State, affordable: bool) -> void:
+## Shows the node in `s`. `can` is whether it can be bought now (HubWeb.buyable): an available node's border
+## pulses if so and is dim if not.
+func show_state(s: State, can: bool) -> void:
 	state = s
+	affordable = can
 	var u := upgrade
 	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs one key" if u.key else "%d owned" % Progress.rank(u)]
-	var pips: UiPips = $Bottom/Pips
-	pips.total = 0 if u.key else Progress.rank(u)
-	pips.owned = pips.total
-	pips.meaning = u.meaning()
-	var price: UiPrice = $Bottom/Price
-	price.visible = s != State.OWNED
-	price.key = u.key
-	price.amount = Progress.cost(u)
-	if u.key:
-		price.text = "KEY"
-	price.dim = not affordable
-	var name_label: Label = $Name
-	if s == State.PREVIEW:
-		name_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM)
-	else:
-		name_label.remove_theme_color_override(&"font_color")
+	set_process(s == State.AVAILABLE and can)
 	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()  # the pulse
 
 
 ## Where the node sits in web.tscn's layout: at zoom 1 with no pan.
@@ -97,36 +102,56 @@ func _place() -> void:
 	size = SIZE
 	pivot_offset = size / 2
 	position = home().position
-	if is_node_ready():
-		($Name as Label).text = String(name) if Engine.is_editor_hint() or upgrade == null else upgrade.title
+	if Engine.is_editor_hint():
+		tooltip_text = String(name)
+
+
+## The border's colour now: lit in the category's colour; slate on a preview; on offer, pulsing if it can be
+## bought and dim if not.
+func border() -> Color:
+	if Engine.is_editor_hint() or upgrade == null:
+		return Palette.TEXT
+	if state == State.PREVIEW:
+		return Palette.BORDER
+	if state == State.AVAILABLE and not affordable:
+		return Palette.dim(upgrade.meaning())
+	var c := Palette.lit(Palette.of(upgrade.meaning()))
+	if state == State.AVAILABLE:
+		var k := lerpf(1.0, PULSE_TOP, 0.5 - 0.5 * cos(TAU * Time.get_ticks_msec() / 1000.0 / PULSE_TIME))
+		c = Color(c.r * k, c.g * k, c.b * k)
+	return c
 
 
 func _draw() -> void:
+	if state == State.LOCKED:
+		return  # the web hides a locked node
 	var editor := Engine.is_editor_hint() or upgrade == null
-	var hue := Palette.TEXT if editor else Palette.of(upgrade.meaning())
 	var r := Rect2(Vector2.ZERO, size)
-	var edge := Rect2(Vector2.ONE, size - Vector2(2, 2))  # a 2 px stroke centred 1 px in, so it stays inside the box
-	var border := Palette.BORDER if state == State.PREVIEW else hue if editor else Palette.lit(hue)
-	match state:
-		State.OWNED:
-			draw_rect(r, Palette.dim(upgrade.meaning()))
-			draw_rect(edge, border, false, 2)
-		State.AVAILABLE:
-			draw_rect(r, Palette.BASE)
-			var p := [edge.position, Vector2(edge.end.x, edge.position.y), edge.end, Vector2(edge.position.x, edge.end.y)]
-			for i in 4:
-				draw_dashed_line(p[i], p[(i + 1) % 4], border, 2, DASH)
-		State.PREVIEW:
-			draw_rect(r, Palette.BASE)  # base, not clear: the links run to the centres and would show through
-			draw_rect(edge, border, false, 2)
-		# LOCKED draws nothing: the web hides a locked node.
-	# A key node's second outline: 2 px wide, 3 px outside the box. The selection ring then goes outside it.
-	var out := 3.0
+	var edge := r.grow(-1)  # a 2 px stroke centred 1 px in, so it stays inside the tile
+	var fill := Palette.dim(upgrade.meaning()) if state == State.OWNED else Palette.BASE  # base, not clear: links run to centres
+	draw_rect(r, fill)
+	if state == State.AVAILABLE:
+		_dashed(edge, border())
+	else:
+		draw_rect(edge, border(), false, 2)
+	var ink := Palette.TEXT_DIM if state == State.PREVIEW else Palette.TEXT
+	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2((size - Vector2.ONE * ICON) / 2, Vector2.ONE * ICON), ink, fill)
+	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
+	var out := 5.0
 	if not editor and upgrade.key:
-		draw_rect(r.grow(3), border, false, 2)
-		out = 7.0
+		var gold := state == State.AVAILABLE and affordable
+		draw_rect(r.grow(KEY_FRAME), Palette.lit(Palette.COINS) if gold else Palette.WALL, false, 2)
+		out = 11.0
+	var cyan := Palette.lit(Palette.PLAYER, Palette.LIT_TEXT)
 	if selected:
-		# Over the theme's focus ring (2 px, 4 px out), so a focused, selected node shows one cyan ring.
-		draw_rect(r.grow(out), Palette.lit(Palette.PLAYER, Palette.LIT_TEXT), false, 2)
+		draw_rect(r.grow(out), cyan, false, 2)
+	elif kin:
+		_dashed(r.grow(out), cyan)
 	elif is_hovered():
 		draw_rect(r.grow(out), Palette.TEXT_DIM, false, 2)  # where the selection goes, unlit
+
+
+func _dashed(r: Rect2, colour: Color) -> void:
+	var p := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		draw_dashed_line(p[i], p[(i + 1) % 4], colour, 2, DASH)
