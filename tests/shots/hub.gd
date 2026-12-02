@@ -6,7 +6,8 @@ extends RefCounted
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
 ## offer for the one key with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
 ## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Hourglass
-## Brick: IN USE). And the widest tooltip, at zoom 1, and a key node's (Blast) with a key in hand.
+## Brick: IN USE). And the widest price on a tile (12.5K), at zoom 1, and the pointer over a key node (Blast) with a
+## key in hand.
 
 
 func shots() -> Array[Dictionary]:
@@ -95,7 +96,7 @@ func _key(main: Main, node: StringName) -> void:
 	_pick(main, node)
 
 
-## The widest tooltip: Splitter Respawn's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
+## The widest price: Splitter Respawn's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
 ## Splitter's last copy selected.
 func _widest(main: Main) -> void:
 	Progress.undo(load("res://data/upgrades/splitter_respawn.tres"), &"SplitterRespawn3")
@@ -107,7 +108,7 @@ func _widest(main: Main) -> void:
 	_hover(main, &"SplitterRespawn3")
 
 
-## The key moment with Zap selected and the pointer over Blast, whose tooltip says KEY in gold.
+## The key moment with Zap selected and the pointer over Blast, whose strip says KEY in gold.
 func _key_hover(main: Main) -> void:
 	_key(main, &"Zap")
 	_hover(main, &"Blast")
