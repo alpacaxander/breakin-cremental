@@ -44,6 +44,9 @@ const CASH_NUMBER := 0.45
 const CASH_FLY := 0.85
 const CASH_LAND := 1.45
 const CASH_FROM := 2  ## A combo that never reached this multiplier lands its coins at once, with no cash-out
+## A round that ends on a cash-out (a combo still running at its end that reached CASH_FROM) holds the Summary's
+## panel back until this long after its end: the landing, and a beat to see it (the audio demo's 0.2 s).
+const CASH_END := CASH_LAND + 0.2
 const GROW_TIMES := 1.3  ## The ×N grows to this
 const GROW_COUNT := 2.6  ## and the count to this, so they end up much the same size
 const GROW_TREMBLE := 3.0  ## px, as they grow and rush
@@ -74,6 +77,8 @@ const ABILITY_HINT := "Click or Space launches  ·  Q / E or the wheel picks the
 
 ## The cash-out's two numbers have met (G2): the level screen hands this to Fx.kick, which owns the bloom and shake.
 signal smashed(bloom: float, shake: float)
+## A cash-out starts, once for each, the round's last too: `count` is what its combo ended at (for the payoff's sound).
+signal cashed(count: int)
 
 var _round: Round
 var _playing := false
@@ -198,8 +203,15 @@ func _ready() -> void:
 	_effects.draw.connect(_draw_effects)
 
 
-## Shows `round`, in Setup's dress or in Play's. The Summary keeps Play's HUD, without the footer.
+## Shows `round`, in Setup's dress or in Play's. The Summary keeps Play's HUD, without the footer, and the same
+## round's cash-out plays on into it (G2, the round's end).
 func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> void:
+	if round != _round:
+		_banked = round.tally.combos.size()
+		_cash = null
+		_bits.clear()
+		_ring_age = INF
+		_coins.amount = round.coins
 	_round = round
 	_playing = not setup
 	_time_was = round.time_left
@@ -207,11 +219,6 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	_times_was = 1
 	_kick = 0.0
 	_slam = 0.0
-	_banked = round.tally.combos.size()  # the Summary's: what ran to the end is in round.coins, shown whole
-	_cash = null
-	_bits.clear()
-	_ring_age = INF
-	_coins.amount = round.coins
 	_combos = round.stats.combo_rank >= 1.0
 	_abilities = not round.abilities().is_empty()
 	_charges_was = 0
@@ -318,7 +325,7 @@ func _process(delta: float) -> void:
 		UiTheme.pulse(_coins, 1.0)
 	_coins.amount = coins
 	if _times.visible:
-		var combo := _round.combo
+		var combo := _round.combo if not _round.over else Combo.new()  # the round's end ends its combo
 		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers and the tier word run behind it and stop short of orange (fire_text).
 		var heat := Fx.heat_of(combo.count)
 		var fire := Palette.fire_text(heat)
@@ -362,11 +369,11 @@ func _process(delta: float) -> void:
 
 
 ## What the coin counter leaves out of round.coins now (G2): the running combo's coins and those of the one cashing
-## out. 0 without the Combo upgrade and once the round is over, when the counter shows round.coins whole.
+## out. 0 without the Combo upgrade.
 ## ponytail: each part is floored on its own, so with a coins_per_brick that is not whole the counter can dip by 1
 ## as a combo grows; it is 1.0. Hold back points rather than coins if that changes.
 func held() -> int:
-	if not _combos or _round.over:
+	if not _combos:
 		return 0
 	return (_cash_coins if _cash else 0) + (pay(_round.tally.combos.back(), _round.stats) if _running() else 0)
 
@@ -376,18 +383,27 @@ static func pay(run: Tally.Run, stats: Balance) -> int:
 	return Coins.pay(run.worth * run.multiplier, stats)
 
 
-## Whether the tally's last combo is still running. A count set by hand (the tests' and shots') matches no combo.
+## Whether the tally's last combo is still running: never once the round is over, which ends it. A count set by
+## hand (the tests' and shots') matches no combo.
 func _running() -> bool:
 	var runs := _round.tally.combos
-	return _round.combo.count > 0 and not runs.is_empty() and runs.back().count == _round.combo.count
+	return not _round.over and _round.combo.count > 0 and not runs.is_empty() and runs.back().count == _round.combo.count
 
 
 static func _ease(t: float) -> float:
 	return 1.0 - pow(1.0 - t, 3.0)
 
 
-## Starts a cash-out for each combo that has ended since the last frame; one still playing lands at once, and so
-## does a combo that never reached CASH_FROM. Then plays the one there is: the smash, and the landing.
+## Whether the round, which has just ended, ends on a cash-out: its last combo, not yet shown (it ran to the end),
+## reached CASH_FROM. The level screen holds the Summary back for it (CASH_END).
+func cashes_at_end() -> bool:
+	var runs := _round.tally.combos
+	return _combos and _banked < runs.size() and runs.back().multiplier >= CASH_FROM
+
+
+## Starts a cash-out for each combo that has ended since the last frame, the round's end ending the last; one
+## still playing lands at once, and so does a combo that never reached CASH_FROM. Then plays the one there is: the
+## smash, and the landing.
 ## ponytail: the HUD is not paused with the arena, so a cash-out plays on under the pause panel and a smash's kick
 ## waits in Fx until the game goes on. Pause the HUD too if that is ever seen.
 func _cash_out(delta: float) -> void:
@@ -397,8 +413,7 @@ func _cash_out(delta: float) -> void:
 		bit[1] *= exp(-SQUARE_DRAG * delta)
 	_bits = _bits.filter(func(bit: Array) -> bool: return bit[4] < bit[3])
 	_ring_age += delta
-	if not _combos or _round.over:
-		_cash = null
+	if not _combos:
 		return
 	var runs := _round.tally.combos
 	while _banked < runs.size() - int(_running()):
@@ -414,6 +429,7 @@ func _cash_out(delta: float) -> void:
 		# Where its numbers were as it ended: the ×N's centre, and the count's, which swells from its left end.
 		_cash_from = [_times.get_rect().get_center(),
 				_count.position + Vector2(_count.get_minimum_size().x * _count.scale.x * 0.5, _count.size.y * 0.5)]
+		cashed.emit(run.count)
 		return  # it starts this frame
 	if _cash == null:
 		return
