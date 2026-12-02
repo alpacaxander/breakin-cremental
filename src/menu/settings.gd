@@ -1,5 +1,5 @@
 extends Control
-## Settings: the CRT filter, reduce flashing, and the music and sound volumes. Each control sets its Settings
+## Settings: the CRT filter, reduce flashing, the music and sound volumes, and muting in the background. Each control sets its Settings
 ## property when it changes, and Settings applies and saves it at once, so there is nothing to confirm. A slider
 ## moves in steps of 5%, so a drag writes the file once per step it crosses, never once per frame. The back
 ## button and Esc return to the main menu.
@@ -13,6 +13,9 @@ func _ready() -> void:
 	_calm.set_pressed_no_signal(Settings.reduce_flashing)
 	_crt.toggled.connect(func(on: bool) -> void: Settings.crt = on)
 	_calm.toggled.connect(func(on: bool) -> void: Settings.reduce_flashing = on)
+	var mute: CheckBox = %Mute
+	mute.set_pressed_no_signal(Settings.mute_unfocused)
+	mute.toggled.connect(func(on: bool) -> void: Settings.mute_unfocused = on)
 	for pair: Array in [[%Music, &"music_volume"], [%Sound, &"sound_volume"]]:
 		var slider: HSlider = pair[0]
 		var shown: Label = slider.get_parent().get_node(^"Value")
@@ -22,7 +25,7 @@ func _ready() -> void:
 			Settings.set(pair[1], v)
 			shown.text = _percent(v))
 	($Bar as UiTopBar).back.pressed.connect(Main.show_menu)
-	UiTheme.selection([_crt, _calm, %Music, %Sound])  # the cursor shows which
+	UiTheme.selection([_crt, _calm, %Music, %Sound, %Mute])  # the cursor shows which
 	_crt.grab_focus()
 
 

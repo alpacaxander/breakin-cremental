@@ -132,6 +132,22 @@ theme_type_variation = &"Number"
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="MuteRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+layout_mode = 2
+
+[node name="Mute" type="CheckBox" parent="Panel/Margin/Rows/MuteRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mute in background"
+
+[node name="Hint" type="Label" parent="Panel/Margin/Rows/MuteRow"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+size_flags_horizontal = 3
+text = "Silent while the window is out of focus"
+horizontal_alignment = 2
+vertical_alignment = 1
+
 [node name="Cursor" type="TextureRect" parent="."]
 layout_mode = 0
 script = ExtResource("3")

@@ -272,9 +272,9 @@ No mockup. The menu is an empty arena, drawn flat like the game's and not moving
 No mockup. The top bar with the title SETTINGS, and a panel 640 px wide centred at y 176 with 24 px of extra padding at the sides for the focus cursor:
 
 - a DISPLAY tag over two toggles, "CRT filter" and "Reduce flashing", each with a hint at the right end of its row
-- a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%
+- a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%, and under them a "Mute in background" toggle (on by default) with its hint, which mutes Master while the window is out of focus
 
-The four controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; there is nothing to confirm. The back button and Esc go to the main menu.
+The five controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; there is nothing to confirm. The back button and Esc go to the main menu.
 
 ## CRT
 

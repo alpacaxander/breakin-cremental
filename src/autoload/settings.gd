@@ -1,5 +1,5 @@
 extends Node
-## Autoload `Settings`: the four settings, kept apart from the save.
+## Autoload `Settings`: the five settings, kept apart from the save.
 ##
 ## The file is a ConfigFile at `path`, section "settings", one key per property below. It is loaded at start and
 ## by use(), and written on every change. A key that is missing or holds the wrong type keeps its default.
@@ -7,6 +7,7 @@ extends Node
 ## Who reacts to what: Main applies `crt` and the bloom cap of `reduce_flashing`. Effects read `reduce_flashing`
 ## themselves. This script sets the volume of the BUS_MUSIC and BUS_SOUND buses from the two volumes
 ## (AudioServer.set_bus_volume_linear), so nothing else touches a bus. It does so on every change and in use().
+## It also mutes Master while the window is out of focus, when `mute_unfocused` is on.
 ## The check that a volume reaches its bus is in the state lane's case; Sfx only picks which bus a player is on.
 
 ## A setting changed, or use() loaded another file.
@@ -16,7 +17,7 @@ signal changed
 const BUS_MUSIC := &"Music"
 const BUS_SOUND := &"Sfx"
 const SECTION := "settings"
-const KEYS: Array[StringName] = [&"crt", &"reduce_flashing", &"music_volume", &"sound_volume"]
+const KEYS: Array[StringName] = [&"crt", &"reduce_flashing", &"music_volume", &"sound_volume", &"mute_unfocused"]
 
 ## Where the settings file is. Change it with use(), never directly.
 var path := "user://settings.cfg"
@@ -40,6 +41,16 @@ var sound_volume := 0.5:
 	set(v):
 		sound_volume = clampf(v, 0.0, 1.0)
 		_changed()
+## Silence while the window is out of focus. On by default.
+var mute_unfocused := true:
+	set(v):
+		mute_unfocused = v
+		_changed()
+## Whether the window has the focus, from the focus notifications. Not a setting, so never saved.
+var focused := true:
+	set(v):
+		focused = v
+		_apply()
 
 ## True while use() sets the values, so it neither saves nor emits once per value.
 var _loading := false
@@ -58,6 +69,7 @@ func use(new_path: String) -> void:
 	reduce_flashing = false
 	music_volume = 0.5
 	sound_volume = 0.5
+	mute_unfocused = true
 	var cfg := ConfigFile.new()
 	if FileAccess.file_exists(path) and cfg.load(path) == OK:
 		for key in KEYS:
@@ -80,6 +92,13 @@ func save() -> void:
 		push_error("cannot write the settings to %s: %s" % [path, error_string(err)])
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		focused = true
+
+
 func _changed() -> void:
 	if _loading:
 		return
@@ -91,3 +110,4 @@ func _changed() -> void:
 func _apply() -> void:
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(BUS_MUSIC), music_volume)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(BUS_SOUND), sound_volume)
+	AudioServer.set_bus_mute(0, mute_unfocused and not focused)  # bus 0 is Master

@@ -274,6 +274,14 @@ func _settings(t: Node) -> void:
 	t.check(count[0] == 7, "use() emits changed once")
 	t.check(not Settings.crt and Settings.reduce_flashing and Settings.music_volume == 0.25 and Settings.sound_volume == 1.0, "the four settings come back from the file")
 	Settings.changed.disconnect(on_changed)
+	t.check(Settings.mute_unfocused and not AudioServer.is_bus_mute(0), "mute in background is on by default, and Master plays while focused")
+	Settings.focused = false
+	t.check(AudioServer.is_bus_mute(0), "losing the focus mutes Master")
+	Settings.mute_unfocused = false
+	t.check(not AudioServer.is_bus_mute(0), "turning the setting off unmutes it")
+	Settings.mute_unfocused = true
+	Settings.focused = true
+	t.check(not AudioServer.is_bus_mute(0), "the focus coming back unmutes it")
 
 	_write(path, "[settings]\ncrt=\"yes\"\nmusic_volume=0.1\nfuture=3\n")
 	Settings.use(path)

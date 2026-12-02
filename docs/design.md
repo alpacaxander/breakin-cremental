@@ -108,7 +108,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Power Bricks, drops and charges, and the two abilities, Zap and Blast.
 - Coins, and keys for the first clear of each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and placeholder music from `docs/audio.md`.
-- Main menu, Settings (CRT, reduce flashing, music and sound volume) and one save slot.
+- Main menu, Settings (CRT, reduce flashing, music and sound volume, mute in background) and one save slot.
 - The onboarding hints (see "Onboarding").
 
 Out of the demo: more levels, a prestige layer.
