@@ -8,7 +8,8 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 
 - add coins or zero them;
 - set the highest level unlocked;
-- apply a preset: the nodes the bot's average player owns on reaching each level;
+- apply a preset: the nodes owned at the start of each level's three phases (phase 1 is the bot's average player on reaching the level, phases 2 and 3 are guesses between), or after the last clear;
+- show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all;
 - own every ability.
 

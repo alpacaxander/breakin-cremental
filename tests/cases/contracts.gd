@@ -298,22 +298,27 @@ func _web(t: Node) -> void:
 		t.check(early.is_empty(), "no %s node can be reached without a %s node first (%s can)" % [id, NEEDS[id], early])
 	# The Admin panel's presets are the bot's purchases, in order: each is a node, on offer once the ones before it
 	# are owned (so they hang together from the seed), and the levels cleared pay for the keys they spend.
-	for preset: String in Admin.PRESETS:
-		var names: Array = Admin.PRESETS[preset].owned
-		Progress.unlocked = Admin.PRESETS[preset].unlocked  # a key node is on offer only once a key has been paid
+	for preset: String in Admin.presets:
+		var names: Array = Admin.presets[preset].owned
+		Progress.unlocked = Admin.presets[preset].unlocked  # a key node is on offer only once a key has been paid
 		for i in names.size():
 			web.own(names.slice(0, i))
 			var n := web.get_node_or_null(String(names[i])) as HubNode
 			t.check(n != null and web.state(n) == HubNode.State.AVAILABLE,
 					"the admin preset %s's %s is a web node, on offer once the ones before it are owned" % [preset, names[i]])
 		web.own(names)
-		Progress.unlocked = Admin.PRESETS[preset].unlocked
+		Progress.unlocked = Admin.presets[preset].unlocked
 		t.check(Progress.owned.size() == names.size() and Progress.keys() >= 0,
 				"the admin preset %s owns each of its nodes once and leaves %d keys, not fewer than 0" % [preset, Progress.keys()])
+	# Show all: on a fresh save every node shows, none locked.
+	Progress.reset()
+	HubWeb.reveal = true
+	t.check(nodes.all(func(n: HubNode) -> bool: return web.state(n) != HubNode.State.LOCKED), "the admin's Show all leaves no node locked")
+	HubWeb.reveal = false
 	# The panel's count per upgrade owns that upgrade's first nodes and leaves the rest alone, ranks in step.
 	var admin := Admin.new()
 	t.add_child(admin)
-	admin._apply(Admin.PRESETS["Level 3"])
+	admin._apply(Admin.presets["Level 3.1"])
 	var splitter := Progress.upgrade(&"splitter")
 	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != splitter)
 	admin._set_rank(2, splitter)

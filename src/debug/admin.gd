@@ -14,27 +14,33 @@ extends Node
 ## node with no level cleared shows a negative key count.
 
 const KEY := KEY_QUOTELEFT
-## The web nodes the balance bot's average player owns on reaching each level (and after clearing the last), in
-## the order it bought them, with `unlocked` to match: from `tests/run.sh bot campaign skill=average` (key=zap) on
-## 2026-11-24 after the third Power Brick moved behind Zap, levels cleared on rounds 3, 9 and 26; each list holds
-## what was bought up to and on that round (9, 19 and 41 nodes).
-## Applying one replaces every owned node and leaves the coins alone; the keys come out at 0.
+## The web nodes in the order the balance bot's average player bought them: from `tests/run.sh bot campaign
+## skill=average` (key=zap) on 2026-11-24, on the old levels, with Blast moved back three places so level 2's
+## phases need no second key.
 # ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
-const PRESETS := {
-	"Level 1": {"unlocked": 1, "owned": []},
-	"Level 2": {"unlocked": 2, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
-			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide"]},
-	"Level 3": {"unlocked": 3, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
-			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"WallSegment",
-			&"PaddleSize2", &"Booster2", &"Blast", &"Splitter", &"PowerBrick2", &"Growth", &"PaddleSpeed2"]},
-	"Cleared": {"unlocked": 4, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
-			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"WallSegment",
-			&"PaddleSize2", &"Booster2", &"Blast", &"Splitter", &"PowerBrick2", &"Growth", &"PaddleSpeed2",
-			&"ToughBrick2", &"Guide2", &"BlastSize", &"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball",
-			&"RearPaddle", &"GrowthReach", &"BlastDamage", &"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed",
-			&"Guide4", &"SplitterHealth2", &"ComboWindow2", &"Overgrowth", &"Shockwave", &"ToughBrick3", &"Growth2",
-			&"WallSegment2"]},
-}
+const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
+		&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"WallSegment", &"PaddleSize2",
+		&"Booster2", &"Splitter", &"PowerBrick2", &"Blast", &"Growth", &"PaddleSpeed2", &"ToughBrick2", &"Guide2",
+		&"BlastSize", &"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle", &"GrowthReach",
+		&"BlastDamage", &"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
+		&"ComboWindow2", &"Overgrowth", &"Shockwave", &"ToughBrick3", &"Growth2", &"WallSegment2"]
+## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
+## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
+## is the bot's purchases on reaching the level (10 and 20 nodes).
+# ponytail: phases 2 and 3 are guesses between those, not measured. The bot's stage probes can replace them.
+const PHASES := [[0, 3, 5], [10, 14, 17], [20, 28, 34]]
+## Preset name -> {unlocked, owned}: the levels unlocked and the nodes owned, in buying order. Applying one replaces
+## every owned node and leaves the coins alone; the keys come out at 0.
+static var presets := _presets()
+
+
+static func _presets() -> Dictionary:
+	var out := {}
+	for level in PHASES.size():
+		for phase in 3:
+			out["Level %d.%d" % [level + 1, phase + 1]] = {"unlocked": level + 1, "owned": ORDER.slice(0, PHASES[level][phase])}
+	out["Cleared"] = {"unlocked": PHASES.size() + 1, "owned": ORDER.duplicate()}
+	return out
 
 var _win := Window.new()
 var _coins: Label  # made by _build
@@ -109,16 +115,28 @@ func _build() -> void:
 
 	# Presets
 	box.add_child(HSeparator.new())
-	var presets := HBoxContainer.new()
-	box.add_child(presets)
-	var preset_label := Label.new()
-	preset_label.text = "Bot at"
-	presets.add_child(preset_label)
-	for preset_name: String in PRESETS:
-		presets.add_child(_button(preset_name, func() -> void: _apply(PRESETS[preset_name])))
-
-	presets.add_child(_button("Max abilities", func() -> void:
+	var phases := GridContainer.new()
+	phases.columns = 4
+	box.add_child(phases)
+	for level in PHASES.size():
+		var level_label := Label.new()
+		level_label.text = "Level %d phase" % (level + 1)
+		phases.add_child(level_label)
+		for phase in 3:
+			var preset_name := "Level %d.%d" % [level + 1, phase + 1]
+			phases.add_child(_button(str(phase + 1), func() -> void: _apply(presets[preset_name])))
+	var presets_row := HBoxContainer.new()
+	box.add_child(presets_row)
+	presets_row.add_child(_button("Cleared", func() -> void: _apply(presets["Cleared"])))
+	presets_row.add_child(_button("Max abilities", func() -> void:
 		_own(Progress.owned + _names(func(n: HubNode) -> bool: return n.upgrade.category == Upgrade.Category.ABILITIES))))
+	var reveal := CheckButton.new()
+	reveal.text = "Show all nodes"
+	reveal.button_pressed = HubWeb.reveal
+	reveal.toggled.connect(func(on: bool) -> void:
+		HubWeb.reveal = on
+		Progress.coins_changed.emit(Progress.coins))  # the hub redraws on it
+	presets_row.add_child(reveal)
 
 	# Upgrades
 	box.add_child(HSeparator.new())

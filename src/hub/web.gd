@@ -33,6 +33,8 @@ const FIT_MIN := 0.75  ## fit() zooms out no further than this, so the names (9 
 const PAN_GESTURE := 16.0  ## px per unit of a touchpad swipe
 const REVEAL := 12.0  ## px kept between the selected node and the frame when the view moves to show it
 const PEEK := 3  ## how many links past a key node the web previews what only that key opens
+## Set by the Admin panel's Show all: every node a player could not see yet shows as a preview. Never set in a release.
+static var reveal := false
 
 ## Where the web's origin is in the view, and its scale. (0, 0) and 1 show it as web.tscn lays it out.
 var pan := Vector2.ZERO
@@ -154,12 +156,17 @@ func state(n: HubNode) -> HubNode.State:
 	if owns(n):
 		return HubNode.State.OWNED
 	if n.upgrade.key and not Progress.keys_unlocked():
-		return HubNode.State.LOCKED
+		return _hidden()
 	if _offered(n):
 		return HubNode.State.AVAILABLE
 	if neighbours(n).any(func(m: HubNode) -> bool: return _offered(m) and not m.is_seed) or _behind.keys().any(func(g: HubNode) -> bool: return n in _behind[g] and (owns(g) or _offered(g))):
 		return HubNode.State.PREVIEW
-	return HubNode.State.LOCKED
+	return _hidden()
+
+
+## LOCKED, or PREVIEW while the Admin panel shows every node.
+func _hidden() -> HubNode.State:
+	return HubNode.State.PREVIEW if reveal else HubNode.State.LOCKED
 
 
 ## True if the node is the seed or linked to an owned node, and not a key node before the first key: AVAILABLE
