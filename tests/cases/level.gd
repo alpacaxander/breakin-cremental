@@ -11,8 +11,7 @@ const PLAY := 1
 const SUMMARY := 2
 ## Tray slots, in Kinds.placeables() order.
 const BOOSTER := 0
-const WALL := 1
-const SPLITTER := 2
+const SPLITTER := 1
 
 var t: Node
 var main: Main
@@ -28,6 +27,7 @@ func run(p_t: Node) -> void:
 		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
+	Progress.ranks[&"booster"] = 2  # two Boosters: one to place, one to turn
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	var on_played := func(cue: StringName, _player: AudioStreamPlayer) -> void: heard.append(cue)
@@ -84,7 +84,7 @@ func _seam() -> void:
 	legend = _texts(level.get_node("Hud")._legend).filter(func(s: String) -> bool: return s.ends_with("HP"))
 	t.check(legend == ["1 HP", "2 HP", "3 HP", "4+ HP"], "the legend stops at the palette's top step, 4+ HP (%s)" % [legend])
 
-	# The hint names turning only when something in the tray turns: of the placeables the Booster and the Wall Segment do.
+	# The hint names turning only when something in the tray turns: of the placeables only the Booster does.
 	var ranks := Progress.ranks.duplicate()
 	for only: Array in [[&"splitter", false], [&"booster", true]]:
 		Progress.ranks.clear()
@@ -131,22 +131,22 @@ func _placing() -> void:
 	await _drag(_slot(BOOSTER), _screen(at))
 
 	# Rotation: the wheel while dragging, then Q and E over the placed item.
-	var wall := Vector2(400, 300)
-	_mouse(_slot(WALL), MOUSE_BUTTON_LEFT, true)
-	_mouse(_screen(wall))
-	_mouse(_screen(wall), MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(_screen(wall), MOUSE_BUTTON_LEFT, false)
+	var second := Vector2(400, 300)
+	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, true)
+	_mouse(_screen(second))
+	_mouse(_screen(second), MOUSE_BUTTON_WHEEL_DOWN, true)
+	_mouse(_screen(second), MOUSE_BUTTON_LEFT, false)
 	await t.tree().process_frame
 	var step: float = level.round.stats.rotate_step
-	t.check(_rot(&"wall_segment") == step, "the wheel turns the item being dragged by one step")
+	t.check(_at(second).rot == step, "the wheel turns the item being dragged by one step")
 	_key(KEY_E)
 	_key(KEY_E)
-	t.check(_rot(&"wall_segment") == step * 3.0, "E turns the item under the cursor clockwise")
+	t.check(_at(second).rot == step * 3.0, "E turns the item under the cursor clockwise")
 	_key(KEY_Q)
-	t.check(_rot(&"wall_segment") == step * 2.0 and is_equal_approx(_saved().layouts["1"][1].rot, step * 2.0), "Q turns it back, and the turn is saved")
+	t.check(_at(second).rot == step * 2.0 and is_equal_approx(_saved().layouts["1"][1].rot, step * 2.0), "Q turns it back, and the turn is saved")
 	_mouse(_screen(at))
 	_key(KEY_E)
-	t.check(_rot(&"booster") == step, "a Booster turns as well")
+	t.check(_at(at).rot == step, "and so does the first Booster, under the cursor")
 
 	# A placeable brick snaps to its cell.
 	await _drag(_slot(SPLITTER), _screen(Vector2(333, 140)))
@@ -164,7 +164,7 @@ func _leaving() -> void:
 	t.check(play != null and play._hub.visible and not is_instance_valid(was), "Esc in Setup goes to the hub, and one Esc goes no further")
 	Progress.use(Progress.path)  # from the file, as a new session would
 	await _open(1)
-	t.check(_items().size() == 3 and _rot(&"wall_segment") == level.round.stats.rotate_step * 2.0, "the layout is on the board when the level is opened again")
+	t.check(_items().size() == 3 and _at(Vector2(400, 300)).rot == level.round.stats.rotate_step * 2.0, "the layout is on the board when the level is opened again")
 	var back: Button = level.get_node("SetupUi").find_child("Back", true, false)
 	back.pressed.emit()
 	await t.tree().process_frame
@@ -276,23 +276,23 @@ func _abilities() -> void:
 	var round: Round = level.round
 	var hud: LevelHud = level.get_node("Hud")
 	var arena: LevelArena = level.get_node("Arena")
-	var wall: Layout.Item = _items().filter(func(i: Layout.Item) -> bool: return i.kind.id == &"wall_segment")[0]
-	var rot := wall.rot
+	var item: Layout.Item = _items().filter(func(i: Layout.Item) -> bool: return i.kind.id == &"booster")[1]
+	var rot := item.rot
 	t.check(round.ability == &"zap" and not round.held and round.waiting == null, "with Zap and Blast unlocked, Play starts on Zap")
 	t.check(hud._hint.text.contains("picks the ability"), "the launch hint says how to pick the ability (%s)" % hud._hint.text)
 	hud._process(0.0)
 	t.check(hud._ability.visible and hud._ability.text == "ZAP ×0", "the readout shows the ability with no charge held (%s)" % hud._ability.text)
-	var on_wall := _screen(wall.pos)
-	_mouse(on_wall, MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(on_wall, MOUSE_BUTTON_WHEEL_DOWN, false)
-	t.check(round.ability == &"blast" and wall.rot == rot, "a wheel notch down picks the next ability, and turns no placed item under the cursor")
+	var on_item := _screen(item.pos)
+	_mouse(on_item, MOUSE_BUTTON_WHEEL_DOWN, true)
+	_mouse(on_item, MOUSE_BUTTON_WHEEL_DOWN, false)
+	t.check(round.ability == &"blast" and item.rot == rot, "a wheel notch down picks the next ability, and turns no placed item under the cursor")
 	_key(KEY_E)
 	t.check(round.ability == &"zap", "E picks the next one, wrapping round")
 	_key(KEY_Q)
 	t.check(round.ability == &"blast", "Q picks the one before")
-	_mouse(on_wall, MOUSE_BUTTON_WHEEL_UP, true)
-	_mouse(on_wall, MOUSE_BUTTON_WHEEL_UP, false)
-	t.check(round.ability == &"zap" and wall.rot == rot, "and so does a wheel notch up")
+	_mouse(on_item, MOUSE_BUTTON_WHEEL_UP, true)
+	_mouse(on_item, MOUSE_BUTTON_WHEEL_UP, false)
+	t.check(round.ability == &"zap" and item.rot == rot, "and so does a wheel notch up")
 
 	# A drop put in the paddle's way, driven by the round: catching it is the paddle's part, not the player's.
 	var caught: Array[Drop] = []
@@ -802,11 +802,9 @@ func _items() -> Array[Layout.Item]:
 	return level.round.layout.items
 
 
-func _rot(kind: StringName) -> float:
-	for item in _items():
-		if item.kind.id == kind:
-			return item.rot
-	return NAN
+## The placed item at `pos`, the one Setup dropped there (a turn may reorder the layout's items).
+func _at(pos: Vector2) -> Layout.Item:
+	return _items().filter(func(i: Layout.Item) -> bool: return i.pos.is_equal_approx(pos))[0]
 
 
 ## The special bricks of a round: brick cell -> kind id.

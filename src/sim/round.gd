@@ -24,16 +24,15 @@ extends RefCounted
 ##      and the seed only, never on the layout, so building again with the same seed and an edited layout gives
 ##      the same special bricks. Setup relies on this: it shows a round, and Start builds it again.
 ##   3. The layout is fitted (Layout.fitted) and applied: a BRICK item becomes a placed brick (Brick.placed,
-##      kind = the item's kind id, hp = kind.hp), a FREE item is an obstacle and an AREA item is nothing in play
-##      (its kind's on_step acts). `layout` holds the fitted layout afterwards.
+##      kind = the item's kind id, hp = kind.hp) and a FREE item is an obstacle. `layout` holds the fitted layout
+##      afterwards.
 ##   4. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ##      time_left is stats.round_time. `charges` is 0: charges come only from caught drops. `ability` is the
 ##      first of abilities(), or &"" when none is unlocked.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle. Nothing
 ## placed is in its way: Layout.fits keeps every item out of launch_path().
-## A round counts its bricks as it is built: after that, change the board only through hit_brick and restore
-## (grow changes only hp).
+## A round counts its bricks as it is built: after that, change the board only through hit_brick and restore.
 ##
 ## ONE STEP, in this order:
 ##   1. The paddle moves toward paddle_target at stats.paddle_speed.
@@ -46,13 +45,9 @@ extends RefCounted
 ##      point and ball_added is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out, as in 5.
-##   4. `clock` goes up by delta. Then each placed brick still on the board and each AREA item, in layout order,
-##      gets its kind's on_step hook (Growth pulses here: see grow), and each broken one whose rebuild() is due comes back
-##      unless a ball is over it. Then, with Overgrowth (stats.overgrowth >= 1) and a level
-##      brick still standing, every broken level cell whose time has come (see ONE BRICK HIT) comes back, in the
-##      order they broke, through one restore(NOWHERE, cells) call; a cell a ball is over waits for the next
-##      step. With no level brick standing nothing comes back, so 6 ends a cleared board whatever is pending.
-##      Then, on a moving level, the level moves if its time has come (see MOVING LEVELS).
+##   4. `clock` goes up by delta. Then each broken placed brick whose rebuild() is due comes back, in layout
+##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
+##      MOVING LEVELS).
 ##   5. time_left counts down. It stops at 0, and less than TIME_SLOP left is 0: a step such as 1/120 s is not an
 ##      exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
 ##      at some rates and not at others. A round whose time is a whole number of steps plays exactly that many;
@@ -78,8 +73,8 @@ extends RefCounted
 ## their hp and kind; bricks waiting right of the grid come into view that way. A placed item with collision (a
 ## BRICK item, broken or not, or a FREE item that is not a gate) that a moving brick would overlap on its way is
 ## pushed the same columns too, and so is anything a pushed item would overlap on its way, so everything keeps
-## the gap it had to the group. Gates and areas stay put and bricks pass over them. Pushed items are copies from
-## then on, so the player's layout never moves. The group's level_cells and Overgrowth's due cells move with its
+## the gap it had to the group. Gates stay put and bricks pass over them. Pushed items are copies from
+## then on, so the player's layout never moves. The group's level_cells move with its
 ## bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
 ## While a ball overlaps the way of anything that would move, or a placed brick it pushes would land on a brick
 ## that does not move with it, the group waits for the next step, and its step after keeps its time. Once a brick
@@ -100,7 +95,7 @@ extends RefCounted
 ## and the ability's fire() runs at that brick's cell: Zap calls zap(), Blast calls blast().
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Growth), which keeps its hp
+##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
 ##   If combos are on (stats.combo_rank >= 1) and the hit is on a level brick or breaks the brick, the combo grows
 ##   and combo_changed is emitted: a hit that leaves a placed brick or a block standing does not grow it. Every
@@ -108,8 +103,7 @@ extends RefCounted
 ##   the earlier ones too (Coins.total).
 ##   If it has hp left: a level brick (not a placed one) scores 1 point (Tally.dent, into the running combo's
 ##   worth too) and `coins` is updated. Then brick_hit is emitted.
-##   If not: it is erased from the board. With Overgrowth, a level brick's cell is due back at clock +
-##   stats.overgrowth_delay (see ONE STEP, 4). The tally and `coins` are updated. brick_broken is emitted. Then
+##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted. Then
 ##   its kind's on_broken hook runs.
 ##   Hits a blast or a Zap gives go through hit_brick too. Nothing a hit sets off hits bricks again, so there
 ##   are no chains.
@@ -122,8 +116,8 @@ extends RefCounted
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
 ## Turned like that, a ball can leave straight back along the line it came on. Once is harmless. Twice, with
-## whatever it touched in between, can be a ball passed back and forth for ever: between two Wall Segments
-## turned 105 degrees one above the other, in the neck between two Bumpers, between one Bumper and a paddle
+## whatever it touched in between, can be a ball passed back and forth for ever: in the neck between two
+## Bumpers, between one Bumper and a paddle
 ## that stays put. So every second time a ball is turned straight back (Ball.back) it gets the same angle on
 ## the other side of the axis instead. That still leaves the surface.
 ## # ponytail: only straight back is caught. A loop through three surfaces is not: a Bumper in a corner beside
@@ -171,8 +165,6 @@ const TIME_SLOP := 1e-6
 ## Without the Guide the launch sways at most this many degrees above or below level: a 90 degree spread. With
 ## it, the sway goes as steep as the minimum angles allow (see launch_dir).
 const LAUNCH_ANGLE := 45.0
-## restored's `cell` when no block brought the bricks back (Overgrowth). It is off the board.
-const NOWHERE := Vector2i(-1, -1)
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored its point: `coins` includes it.
@@ -216,18 +208,12 @@ signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
 ##   cells  every brick the Zap is about to hit, from the paddle side to the back wall
 signal zapped(cell: Vector2i, cells: Array[Vector2i])
 
-## A Growth area's pulse gave bricks 1 HP each. Emitted after they gained it, and only if one did.
-##   cell   the area's brick cell
-##   reach  how far the pulse reaches out from that cell's edges, in units
-##   cells  every brick that gained, by column from the paddle side and then down
-signal grew(cell: Vector2i, reach: float, cells: Array[Vector2i])
-
-## Broken bricks came back (restore: Refresh, Overgrowth; rebuild: a placed Splitter). Emitted after they are on
+## Broken bricks came back (restore: Refresh; rebuild: a placed Splitter). Emitted after they are on
 ## the board, and only if one came.
-##   cell   where they were brought back from: the Refresh block's brick cell, NOWHERE for Overgrowth, or the
+##   cell   where they were brought back from: the Refresh block's brick cell or the
 ##          rebuilt Splitter's own cell
-##   cells  every brick that came back, in the order they were asked for (Refresh: nearest first; Overgrowth:
-##          the order they broke in, all that came due in one step; a Splitter: its cell)
+##   cells  every brick that came back, in the order they were asked for (Refresh: nearest first; a Splitter:
+##          its cell)
 signal restored(cell: Vector2i, cells: Array[Vector2i])
 
 ## A group of a moving level moved `columns` columns toward the paddle, with what it pushed (see MOVING LEVELS).
@@ -267,7 +253,7 @@ var tally := Tally.new()
 ## Seconds left on the timer.
 var time_left: float
 ## Seconds of play: it goes up as time_left goes down, but an hourglass brick does not move it. 0 until the first
-## step of play. Pulses are timed by it.
+## step of play.
 var clock := 0.0
 ## What the tally pays so far: Coins.total(tally, stats). The HUD shows this during Play, and it is what the
 ## round pays when it ends, however it ends.
@@ -306,9 +292,6 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
-# With Overgrowth: each broken level cell waiting to come back, and the clock it is due at. In the order they
-# broke, which is the order they are due in, because the delay is the same for all.
-var _due: Dictionary[Vector2i, float] = {}
 # Broken placed bricks that come back (rebuild: Splitter Respawn), and the clock each is due at.
 var _rebuild: Dictionary[Vector2i, float] = {}
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
@@ -336,8 +319,6 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 		match item.kind.placement:
 			PlaceableKind.Placement.BRICK:
 				board.bricks[item.cell] = _placed(item.kind)
-			PlaceableKind.Placement.AREA:
-				pass  # nothing in play: its on_step acts
 			_:
 				if item.kind.gate:
 					_gates.append(item)
@@ -515,17 +496,10 @@ func step(delta: float, paddle_target: float) -> void:
 			combo_changed.emit(0, 1)
 		clock += delta
 		for item in layout.items:
-			var brick := board.brick(item.cell)
-			if item.kind.placement == PlaceableKind.Placement.AREA:
-				item.kind.on_step(self, item.cell, null, delta)
-			elif item.kind.placement == PlaceableKind.Placement.BRICK and brick and brick.placed:
-				item.kind.on_step(self, item.cell, brick, delta)
-			elif brick == null and _rebuild.get(item.cell, INF) <= clock + TIME_SLOP and not _ball_over(board.cell_rect(item.cell)):
+			if board.brick(item.cell) == null and _rebuild.get(item.cell, INF) <= clock + TIME_SLOP and not _ball_over(board.cell_rect(item.cell)):
 				_rebuild.erase(item.cell)
 				board.bricks[item.cell] = _placed(item.kind)
 				restored.emit(item.cell, [item.cell] as Array[Vector2i])
-		if _left > 0 and not _due.is_empty():
-			_regrow()
 		for g in _shift_at.size():
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
@@ -597,8 +571,6 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, ball: Ball = null) ->
 	board.bricks.erase(cell)
 	if not brick.placed:
 		_left -= 1
-		if stats.overgrowth >= 1.0:
-			_due[cell] = clock + stats.overgrowth_delay
 	tally.add(brick, combo)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
@@ -650,25 +622,10 @@ func zap(cell: Vector2i) -> void:
 			hit_brick(c, Cause.ZAP, Vector2.LEFT if c.x < cell.x else Vector2.RIGHT)
 
 
-## A pulse from the Growth area on `cell`, reaching `reach` units out from the cell's edges by the blast's rule
-## (Board.bricks_in). Every level brick there (not a placed one) under stats.max_hp gains 1 hp. That is no hit:
-## it scores nothing and the tally does not see it. Emits grew if any brick gained.
-func grow(cell: Vector2i, reach: float) -> void:
-	var cells: Array[Vector2i] = []
-	for c in board.bricks_in(board.cell_rect(cell).grow(reach)):
-		var brick := board.brick(c)
-		if not brick.placed and brick.hp < stats.max_hp:
-			brick.hp += 1
-			cells.append(c)
-	if not cells.is_empty():
-		grew.emit(cell, reach, cells)
-
-
-## Brings broken level bricks back (Refresh, Overgrowth). Each of `cells` that can take one
-## (restorable()) gets a standard 1 HP level brick: no kind, not placed, whatever was there before. It
-## scores and counts toward a clear like any level brick, and Overgrowth no longer waits for it. Emits
-## restored(cell, those cells) if any came back, and returns them, so a caller can try a cell a ball was over
-## again later. `cell` is where they came back from: the block, or NOWHERE.
+## Brings broken level bricks back (Refresh). Each of `cells` that can take one (restorable()) gets a standard
+## 1 HP level brick: no kind, not placed, whatever was there before. It scores and counts toward a clear like any
+## level brick. Emits restored(cell, those cells) if any came back, and returns them. `cell` is the block they
+## came back from.
 func restore(cell: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]:
 	var back: Array[Vector2i] = []
 	for c in cells:
@@ -676,22 +633,10 @@ func restore(cell: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]:
 			board.bricks[c] = Brick.new()
 			board.bricks[c].group = level_cells[c]
 			_left += 1
-			_due.erase(c)
 			back.append(c)
 	if not back.is_empty():
 		restored.emit(cell, back)
 	return back
-
-
-## Overgrowth's part of a step: every cell due by now (TIME_SLOP, as for the timer), in one restore call.
-func _regrow() -> void:
-	var due: Array[Vector2i] = []
-	for c in _due:
-		if _due[c] > clock + TIME_SLOP:
-			break
-		due.append(c)
-	if not due.is_empty():
-		restore(NOWHERE, due)
 
 
 ## A moving level's step for group `g` (MOVING LEVELS). Returns false, changing nothing, if it has to wait or
@@ -712,7 +657,7 @@ func _shift(g: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed or item.kind.placement == PlaceableKind.Placement.AREA or item.kind.gate:
+			if item in pushed or item.kind.gate:
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -766,10 +711,6 @@ func _shift(g: int) -> bool:
 	for cell in _rebuild:
 		rebuild[cell + step if moved_cells.has(cell) else cell] = _rebuild[cell]
 	_rebuild = rebuild
-	var due: Dictionary[Vector2i, float] = {}
-	for cell in _due:
-		due[cell + step if level_cells.get(cell, -1) == g else cell] = _due[cell]
-	_due = due
 	var cells: Dictionary[Vector2i, int] = {}
 	for cell in level_cells:
 		if level_cells[cell] != g:

@@ -110,9 +110,6 @@ class Slot:
 					LevelArena.panes(self, Rect2(c - Vector2(2, 10), Vector2(4, 20)), kind.panes, 2.0, fill)
 				else:
 					draw_rect(Rect2(c - Vector2(3, 12), Vector2(6, 24)), colour)
-			PlaceableKind.Placement.AREA:  # a frame round its cell, as in Setup
-				draw_rect(Rect2(c - Vector2(11, 11), Vector2(22, 22)), colour, false, 2.0)
-				draw_rect(Rect2(c - Vector2(2, 6), Vector2(4, 12)), colour)
 			_:
 				if kind.gate:  # upright and as long as the icon, so its dashes show
 					LevelArena.gate(self, c, Vector2(6.0, ICON), 0.0, colour,

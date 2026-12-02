@@ -66,7 +66,7 @@ const punch = (thump = 110, dur = 0.3, g = 1) => layer([tone({ f: thump, f1: thu
 const CUES = {
 	// --- Ball and paddle ---
 	paddle_hit: { g: "Ball and paddle", d: "ball bounces off the paddle", gen: () => layer([tone({ f: 440, f1: 294, dur: 0.07 })], [tone({ f: 150, f1: 70, dur: 0.06, wave: "sin" }), 0, 0.7]) },
-	wall_bounce: { g: "Ball and paddle", d: "ball bounces off a wall or a Wall Segment", gen: () => tone({ f: 880, f1: 740, dur: 0.04, duty: 0.25 }), gain: 0.8 },
+	wall_bounce: { g: "Ball and paddle", d: "ball bounces off a wall", gen: () => tone({ f: 880, f1: 740, dur: 0.04, duty: 0.25 }), gain: 0.8 },
 	ball_lost: { g: "Ball and paddle", d: "a ball leaves through the open side (big)", gen: () => layer([tone({ f: 660, f1: 110, dur: 0.45, vib: 0.03, vibf: 18, k: 5 })], [punch(90, 0.35), 0, 1.1]) },
 	pierce: { g: "Ball and paddle", d: "a ball passes through a brick on its pierce: a fast tearing zip over the break", gen: () => layer([noise({ dur: 0.06, lp: 2000, lp1: 10000, hp: 1500, k: 40 })], [tone({ f: 784, f1: 1568, dur: 0.05, wave: "saw", k: 50 }), 0, 0.4]), gain: 0.7 },
 	ball_catch: { g: "Ball and paddle", d: "the paddle catches a ball (Catch): a soft magnetic clamp", gen: () => layer([click(1800, 0.005)], [tone({ f: 523, f1: 392, dur: 0.06, wave: "tri", k: 40 }), 0.003], [tone({ f: 120, f1: 90, dur: 0.06, wave: "sin" }), 0.003, 0.8]) },

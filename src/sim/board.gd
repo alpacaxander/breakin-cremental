@@ -105,7 +105,7 @@ func brick(cell: Vector2i) -> Brick:
 
 
 ## Every cell holding a brick whose rectangle overlaps `area` (touching edges do not count), by column from the
-## paddle side and then down. A blast and a Growth pulse both reach this way.
+## paddle side and then down. A blast reaches this way.
 func bricks_in(area: Rect2) -> Array[Vector2i]:
 	var first := cell_at(area.position).max(Vector2i.ZERO)
 	var last := cell_at(area.end).min(Vector2i(cols - 1, rows / 2 - 1))  # never a brick off the grid

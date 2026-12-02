@@ -6,11 +6,10 @@ extends Node2D
 ## Each child is one z layer (the numbers are fx.gd's seam). A layer has no script: it is drawn from here through
 ## its `draw` signal, and only when what it shows has changed.
 ##   Backdrop     0  the backdrop (BACKDROP) and the walls     every frame
-##   BoardView   10  every brick, in one draw                  when a brick is hit, broken, grown or brought back,
+##   BoardView   10  every brick, in one draw                  when a brick is hit, broken or brought back,
 ##                                                             and when a Refresh block's cooldown ends, and every
 ##                                                             frame a moving level glows or slides
-##   ItemViews   10  the free-form placed items, and in Setup  with the round, and every frame a moving level slides
-##                   the areas (Growth) over the bricks
+##   ItemViews   10  the free-form placed items                with the round, and every frame a moving level slides
 ##
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves in the rules at once; the picture catches up. For Fx.SHIFT_WARN s
 ## before a group's step its bricks' paddle-side faces glow brighter, holding while the step waits for a ball. On
@@ -47,7 +46,6 @@ const MARK_RIM := 2.0  ## The orange rim round a charged ball, in units; the bal
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
 const DASH := 6.0  ## The ghost's border: dashes this long, 2 units thick
 const GHOST_EDGE := 2.0
-const AREA_ALPHA := 0.15  ## An area's fill in Setup, see-through so the bricks under it show
 ## A gate's look, as shares of its length so the tray's icon is the same picture smaller. At the 96 units of the
 ## Booster: caps 6 long, a centre line 2 thick in dashes 8 long that stops 4 short of each cap.
 const GATE_POST := 1.0 / 16.0
@@ -132,7 +130,6 @@ func show_round(p_round: Round, setup: bool) -> void:
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
-	round.grew.connect(_bricks.queue_redraw.unbind(3))
 	round.restored.connect(_bricks.queue_redraw.unbind(2))
 	round.shifted.connect(_on_shifted)
 	_slid_cells.clear()
@@ -171,7 +168,7 @@ func to_units(point: Vector2) -> Vector2:
 
 
 ## Shows `item` as the placement ghost, in blue if it fits and in red if it does not; null shows none. A BRICK
-## or AREA item is drawn on its cell, or at item.pos while that cell is off the board.
+## item is drawn on its cell, or at item.pos while that cell is off the board.
 func ghost(item: Layout.Item, fits := false) -> void:
 	_ghost = item
 	_ghost_fits = fits
@@ -422,7 +419,7 @@ static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour:
 
 ## A gate (PlaceableKind.gate), `size` wide by long, centred on `at` and turned `angle` radians: a cap
 ## across each end, in `lit`, and between them an unlit span in `dim` with a dashed `lit` line down its middle,
-## the line the ball crosses. Dashes because it can be crossed, so it never reads as a Wall Segment. The tray's icon
+## the line the ball crosses. Dashes because it can be crossed, so it never reads as a wall. The tray's icon
 ## is drawn with this too.
 static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: Color, dim: Color) -> void:
 	var along := Vector2.DOWN.rotated(angle)
@@ -445,12 +442,6 @@ func _draw_items() -> void:
 	var slide := _slide()
 	for item in round.layout.items:
 		_items.draw_set_transform(Vector2(slide * Board.BRICK.x * _slid_items.get(item, 0), 0.0))
-		if item.kind.placement == PlaceableKind.Placement.AREA and _setup:
-			# ponytail: Setup only. In Play its pulses show it (Fx); draw it there too if players lose track of it.
-			var r := _area(item)
-			_items.draw_rect(r, Color(Palette.PLACEABLE, AREA_ALPHA))
-			_items.draw_rect(r.grow(-1.0), Palette.PLACEABLE, false, 2.0)
-			_items.draw_rect(round.board.cell_rect(item.cell).grow(-2.0), Palette.lit(Palette.PLACEABLE), false, 2.0)
 		if item.kind.placement != PlaceableKind.Placement.FREE:
 			continue
 		if item.kind.gate:
@@ -518,19 +509,9 @@ func _draw_ghost() -> void:
 		_ghost_view.draw_rect(cell.grow(-0.5), Color(under, 0.5), false, 1.0)
 	else:
 		cell.position = _ghost.pos - cell.size * 0.5
-	if kind.placement == PlaceableKind.Placement.AREA:
-		var r := _area(_ghost) if round.board.has_cell(_ghost.cell) else cell
-		_ghost_view.draw_rect(r, Color(fill, 0.5))
-		_dashed(Collide.box(r.grow(-GHOST_EDGE * 0.5)), edge)
-	else:
-		var body := cell.grow(-1.0 - GHOST_EDGE * 0.5)
-		_ghost_view.draw_rect(body, fill)
-		_dashed(Collide.box(body), edge)
-
-
-# What an AREA item covers, cut to the board.
-func _area(item: Layout.Item) -> Rect2:
-	return item.kind.area(round.board, item.cell, round.stats).intersection(Rect2(Vector2.ZERO, round.board.size()))
+	var body := cell.grow(-1.0 - GHOST_EDGE * 0.5)
+	_ghost_view.draw_rect(body, fill)
+	_dashed(Collide.box(body), edge)
 
 
 # A free-form item's shape, filled.

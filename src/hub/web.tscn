@@ -11,17 +11,13 @@
 [ext_resource type="Resource" path="res://data/upgrades/explosion_damage.tres" id="explosion_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/power_brick.tres" id="power_brick"]
 [ext_resource type="Resource" path="res://data/upgrades/gold_brick.tres" id="gold_brick"]
-[ext_resource type="Resource" path="res://data/upgrades/growth_reach.tres" id="growth_reach"]
-[ext_resource type="Resource" path="res://data/upgrades/growth.tres" id="growth"]
 [ext_resource type="Resource" path="res://data/upgrades/guide.tres" id="guide"]
 [ext_resource type="Resource" path="res://data/upgrades/guide_bounces.tres" id="guide_bounces"]
 [ext_resource type="Resource" path="res://data/upgrades/hourglass_brick.tres" id="hourglass_brick"]
 [ext_resource type="Resource" path="res://data/upgrades/hourglass_freeze.tres" id="hourglass_freeze"]
 [ext_resource type="Resource" path="res://data/upgrades/hourglass_time.tres" id="hourglass_time"]
-[ext_resource type="Resource" path="res://data/upgrades/overgrowth.tres" id="overgrowth"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size.tres" id="paddle_size"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed.tres" id="paddle_speed"]
-[ext_resource type="Resource" path="res://data/upgrades/pulse_rate.tres" id="pulse_rate"]
 [ext_resource type="Resource" path="res://data/upgrades/rear_paddle.tres" id="rear_paddle"]
 [ext_resource type="Resource" path="res://data/upgrades/round_time.tres" id="round_time"]
 [ext_resource type="Resource" path="res://data/upgrades/shockwave.tres" id="shockwave"]
@@ -30,7 +26,6 @@
 [ext_resource type="Resource" path="res://data/upgrades/splitter_respawn.tres" id="splitter_respawn"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter.tres" id="splitter"]
 [ext_resource type="Resource" path="res://data/upgrades/tough_brick.tres" id="tough_brick"]
-[ext_resource type="Resource" path="res://data/upgrades/wall_segment.tres" id="wall_segment"]
 [ext_resource type="Resource" path="res://data/upgrades/zap_damage.tres" id="zap_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/zap_range.tres" id="zap_range"]
 [ext_resource type="Resource" path="res://data/upgrades/zap.tres" id="zap"]
@@ -97,11 +92,6 @@ upgrade = ExtResource("combo_window")
 cell = Vector2i(1, 0)
 links = Array[NodePath]([NodePath("../HourglassBrick")])
 
-[node name="WallSegment" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("wall_segment")
-cell = Vector2i(-1, 4)
-links = Array[NodePath]([NodePath("../GoldBrick")])
-
 [node name="Zap" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("zap")
 cell = Vector2i(-3, 0)
@@ -127,11 +117,6 @@ upgrade = ExtResource("power_brick")
 cell = Vector2i(-4, 1)
 links = Array[NodePath]([NodePath("../PowerBrick")])
 
-[node name="Growth" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("growth")
-cell = Vector2i(-1, 5)
-links = Array[NodePath]([NodePath("../WallSegment")])
-
 [node name="PaddleSpeed2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_speed")
 cell = Vector2i(0, -3)
@@ -154,8 +139,8 @@ links = Array[NodePath]([NodePath("../PaddleSize2")])
 
 [node name="Splitter2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
-cell = Vector2i(-2, 5)
-links = Array[NodePath]([NodePath("../Growth")])
+cell = Vector2i(-1, 4)
+links = Array[NodePath]([NodePath("../GoldBrick")])
 
 [node name="GuideBounces" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("guide_bounces")
@@ -171,11 +156,6 @@ links = Array[NodePath]([NodePath("../PaddleSize2")])
 upgrade = ExtResource("rear_paddle")
 cell = Vector2i(1, -2)
 links = Array[NodePath]([NodePath("../Splitter")])
-
-[node name="GrowthReach" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("growth_reach")
-cell = Vector2i(0, 5)
-links = Array[NodePath]([NodePath("../Growth")])
 
 [node name="PaddleSize3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
@@ -204,23 +184,13 @@ links = Array[NodePath]([NodePath("../Multiball")])
 
 [node name="ToughBrick3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("tough_brick")
-cell = Vector2i(-2, 6)
+cell = Vector2i(-1, 5)
 links = Array[NodePath]([NodePath("../Splitter2")])
-
-[node name="Growth2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("growth")
-cell = Vector2i(-3, 6)
-links = Array[NodePath]([NodePath("../ToughBrick3")])
-
-[node name="WallSegment2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("wall_segment")
-cell = Vector2i(-3, 7)
-links = Array[NodePath]([NodePath("../Growth2")])
 
 [node name="Splitter3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
-cell = Vector2i(-4, 6)
-links = Array[NodePath]([NodePath("../Growth2")])
+cell = Vector2i(-2, 5)
+links = Array[NodePath]([NodePath("../ToughBrick3")])
 
 [node name="ZapDamage" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("zap_damage")
@@ -237,15 +207,10 @@ upgrade = ExtResource("hourglass_freeze")
 cell = Vector2i(2, 4)
 links = Array[NodePath]([NodePath("../ComboWindow2")])
 
-[node name="GrowthPulses" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("pulse_rate")
-cell = Vector2i(0, 6)
-links = Array[NodePath]([NodePath("../GrowthReach")])
-
 [node name="GoldBrick3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("gold_brick")
-cell = Vector2i(0, 7)
-links = Array[NodePath]([NodePath("../GrowthPulses")])
+cell = Vector2i(-2, 3)
+links = Array[NodePath]([NodePath("../GoldBrick")])
 
 [node name="HourglassTime" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("hourglass_time")
@@ -279,12 +244,12 @@ links = Array[NodePath]([NodePath("../Guide2")])
 
 [node name="Multiball2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
-cell = Vector2i(-5, 6)
+cell = Vector2i(-3, 5)
 links = Array[NodePath]([NodePath("../Splitter3")])
 
 [node name="SplitterHealth" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter_health")
-cell = Vector2i(-5, 7)
+cell = Vector2i(-3, 6)
 links = Array[NodePath]([NodePath("../Multiball2")])
 
 [node name="PowerBrick4" parent="." instance=ExtResource("node")]
@@ -337,11 +302,6 @@ upgrade = ExtResource("blast_size")
 cell = Vector2i(-7, 3)
 links = Array[NodePath]([NodePath("../PowerBrick4")])
 
-[node name="GrowthReach2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("growth_reach")
-cell = Vector2i(-1, 7)
-links = Array[NodePath]([NodePath("../GoldBrick3")])
-
 [node name="BoosterSpeed2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("booster_speed")
 cell = Vector2i(2, -5)
@@ -372,14 +332,9 @@ upgrade = ExtResource("hourglass_time")
 cell = Vector2i(2, 6)
 links = Array[NodePath]([NodePath("../HourglassBrick2")])
 
-[node name="GrowthPulses2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("pulse_rate")
-cell = Vector2i(1, 7)
-links = Array[NodePath]([NodePath("../GoldBrick3")])
-
 [node name="Splitter5" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
-cell = Vector2i(-6, 6)
+cell = Vector2i(-4, 5)
 links = Array[NodePath]([NodePath("../Multiball2")])
 
 [node name="Multiball3" parent="." instance=ExtResource("node")]
@@ -389,18 +344,13 @@ links = Array[NodePath]([NodePath("../ZapDamage2")])
 
 [node name="SplitterRespawn3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter_respawn")
-cell = Vector2i(-6, 5)
+cell = Vector2i(-5, 5)
 links = Array[NodePath]([NodePath("../Splitter5")])
-
-[node name="Overgrowth" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("overgrowth")
-cell = Vector2i(1, 3)
-links = Array[NodePath]([NodePath("../ComboWindow2")])
 
 [node name="RoundTime2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("round_time")
-cell = Vector2i(-1, 6)
-links = Array[NodePath]([NodePath("../Growth")])
+cell = Vector2i(0, 3)
+links = Array[NodePath]([NodePath("../GoldBrick")])
 
 [node name="RoundTime3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("round_time")

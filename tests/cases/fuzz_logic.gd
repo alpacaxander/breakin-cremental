@@ -20,7 +20,7 @@ const NUMBERS := {
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
 	&"explosion_damage": 1.0, &"zap_range": 8.0, &"zap_damage": 1.0, &"splitter_respawn": 0.0,
 }
-const PLACEABLES: Array[StringName] = [&"bumper", &"booster", &"wall_segment", &"splitter"]
+const PLACEABLES: Array[StringName] = [&"bumper", &"booster", &"wall", &"splitter"]
 ## Kinds.bricks() order, which is the order they are rolled in, and the HP each has (upgrades.md: "A special brick has
 ## 1 HP, a tough brick 3").
 const SPECIALS: Array[StringName] = [&"power", &"gold", &"hourglass", &"tough"]
@@ -116,6 +116,7 @@ class Spy:
 
 func run(p_t: Node) -> void:
 	t = p_t
+	t.wall()
 	_blast_reach()
 	_no_chains()
 	_shockwave()
@@ -613,13 +614,13 @@ func _charged() -> void:
 # --- drops -----------------------------------------------------------------------------------------------------
 
 ## upgrades.md: "A Power Brick makes a drop when it breaks, however it broke (a ball, a blast or a Zap)", one each, at
-## its cell; Overgrowth brings it back plain, "so a Power Brick drops only once".
+## its cell; a brick brought back (Refresh) comes back plain (placeables.md), so a Power Brick drops only once.
 func _drops() -> void:
 	var powers: Array[Vector2i] = [Vector2i(31, 3), Vector2i(33, 3), Vector2i(40, 6), Vector2i(40, 3)]
 	var board := _board({FAR: SOLID, Vector2i(30, 3): 2})
 	for c in powers:
 		board.bricks[c] = Brick.new(1, &"power")
-	var stats := _sealed(board, {&"overgrowth": 1.0, &"overgrowth_delay": 0.5, &"ball_speed": 1.0})
+	var stats := _sealed(board, {&"ball_speed": 1.0})
 	var round := Round.new(board, null, stats, 1)
 	var made := []
 	round.dropped.connect(func(d: Drop) -> void: made.append([d.id, d.pos]))
@@ -631,12 +632,12 @@ func _drops() -> void:
 	for i in powers.size():
 		want.append([i, board.cell_rect(powers[i]).get_center()])
 	t.check(made == want, "every Power Brick broken by a ball, a blast or a Zap makes one drop, at its cell's centre, in the order they broke: %s" % [made])
-	_run(round, 1.0)
+	round.restore(Vector2i(30, 3), powers)
 	var bricks := round.board
 	var back := powers.all(func(c: Vector2i) -> bool: return bricks.brick(c) != null and bricks.brick(c).kind == &"" and bricks.brick(c).hp == 1)
 	for c in powers:
 		round.hit_brick(c, Round.Cause.BALL, Vector2.RIGHT)
-	t.check(back and made.size() == powers.size(), "a Power Brick Overgrowth brings back is a plain 1 HP brick and drops nothing when it breaks again (upgrades.md)")
+	t.check(back and made.size() == powers.size(), "a Power Brick brought back is a plain 1 HP brick and drops nothing when it breaks again")
 
 
 # --- special bricks --------------------------------------------------------------------------------------------
@@ -695,7 +696,7 @@ func _specials() -> void:
 
 func _fits() -> void:
 	var board := _board({Vector2i(30, 3): 1, Vector2i(31, 3): 2, Vector2i(0, 0): 1, Vector2i(63, 7): 1})
-	var stats := _stats({&"bumper_count": 3, &"booster_count": 2, &"wall_segment_count": 2, &"splitter_count": 2})
+	var stats := _stats({&"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"splitter_count": 2})
 	var empty := Layout.new()
 	var rest := Round.ball_start(board, stats)
 	var cases := [
@@ -704,21 +705,21 @@ func _fits() -> void:
 		[empty, _item(&"bumper", Vector2(488, 224)), false, "a Bumper on a brick"],
 		[empty, _item(&"bumper", Vector2(8, 32)), false, "a Bumper on a brick at the grid's corner"],
 		[empty, _item(&"bumper", Vector2(-30, 256)), false, "a Bumper in the paddle lane"],
-		[empty, _item(&"wall_segment", Vector2(4, 300)), false, "a Wall Segment reaching into the paddle lane"],
-		[empty, _item(&"wall_segment", Vector2(5, 400)), true, "a Wall Segment touching the lane's edge"],
+		[empty, _item(&"wall", Vector2(4, 300)), false, "a wall reaching into the paddle lane"],
+		[empty, _item(&"wall", Vector2(5, 400)), true, "a wall touching the lane's edge"],
 		[empty, _item(&"bumper", rest), false, "a Bumper on the ball at rest"],
-		[empty, _item(&"wall_segment", Vector2(5, 300)), false, "a Wall Segment between the ball at rest and the paddle"],
+		[empty, _item(&"wall", Vector2(5, 300)), false, "a wall between the ball at rest and the paddle"],
 		[empty, _item(&"splitter", Vector2i(0, 3)), false, "a Splitter between the ball at rest and the paddle"],
 		[empty, _item(&"booster", rest + Vector2(13, 0)), false, "a Booster over the ball at rest"],
 		[empty, _item(&"booster", Vector2(1100, 300)), false, "a Booster off the board"],
 		[empty, _item(&"booster", Vector2(500, -10)), false, "a Booster over the top wall"],
 		[empty, _item(&"booster", Vector2(500, 515)), false, "a Booster over the bottom wall"],
-		[empty, _item(&"wall_segment", Vector2(1020, 300)), false, "a Wall Segment through the back wall"],
-		[empty, _item(&"wall_segment", Vector2(500, 40)), false, "a Wall Segment through the top wall"],
-		[empty, _item(&"wall_segment", Vector2(500, 40), 90.0), true, "a Wall Segment turned flat near the top wall"],
+		[empty, _item(&"wall", Vector2(1020, 300)), false, "a wall through the back wall"],
+		[empty, _item(&"wall", Vector2(500, 40)), false, "a wall through the top wall"],
+		[empty, _item(&"wall", Vector2(500, 40), 90.0), true, "a wall turned flat near the top wall"],
 		[_layout([_item(&"bumper", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "two Bumpers on one spot"],
 		[_layout([_item(&"booster", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "a Bumper on a Booster"],
-		[_layout([_item(&"wall_segment", Vector2(300, 100))]), _item(&"wall_segment", Vector2(300, 100), 90.0), false, "two Wall Segments crossed"],
+		[_layout([_item(&"wall", Vector2(300, 100))]), _item(&"wall", Vector2(300, 100), 90.0), false, "two walls crossed"],
 		[_layout([_item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"bumper", Vector2(500, 100))]), _item(&"bumper", Vector2(700, 100)), false, "a fourth Bumper over a count of 3"],
 		[empty, _item(&"splitter", Vector2i(10, 2)), true, "a Splitter on an empty cell"],
 		[empty, _item(&"splitter", Vector2i(30, 3)), false, "a Splitter on a brick"],
@@ -1580,17 +1581,17 @@ func _r2_fits_rest() -> void:
 	var wrong := []
 	for rows: int in [14, 16, 18, 20]:
 		var board := _board({}, rows)
-		var stats := _stats({&"wall_segment_count": 1, &"splitter_count": 1})
+		var stats := _stats({&"wall_count": 1, &"splitter_count": 1})
 		var rest := Round.ball_start(board, stats)
 		var empty := Layout.new()
-		var right := rest.x + 6.0 + 5.0  # an upright Wall Segment's centre with its left face on the ball's right edge
+		var right := rest.x + 6.0 + 5.0  # an upright wall's centre with its left face on the ball's right edge
 		for c: Array in [[right, true], [right - 0.1, false]]:
-			if empty.fits(_item(&"wall_segment", Vector2(c[0], rest.y)), board, stats) != c[1]:
-				wrong.append("%d rows: Wall Segment at x %.2f" % [rows, c[0]])
-		var below := rest.y + 6.0 + 5.0  # a flat Wall Segment's centre with its top face on the ball's bottom edge
+			if empty.fits(_item(&"wall", Vector2(c[0], rest.y)), board, stats) != c[1]:
+				wrong.append("%d rows: wall at x %.2f" % [rows, c[0]])
+		var below := rest.y + 6.0 + 5.0  # a flat wall's centre with its top face on the ball's bottom edge
 		for c: Array in [[below + 0.1, true], [below, false]]:
-			if empty.fits(_item(&"wall_segment", Vector2(maxf(rest.x, 57.0), c[0]), 90.0), board, stats) != c[1]:
-				wrong.append("%d rows: flat Wall Segment at y %.2f" % [rows, c[0]])
+			if empty.fits(_item(&"wall", Vector2(maxf(rest.x, 57.0), c[0]), 90.0), board, stats) != c[1]:
+				wrong.append("%d rows: flat wall at y %.2f" % [rows, c[0]])
 		var face := Round.paddle_face(board, stats)
 		var ball := Rect2(face, rest.y - 6.0, rest.x + 6.0 - face, 12.0)
 		for x in 4:
@@ -1607,7 +1608,7 @@ func _r2_fits_rest() -> void:
 ## Free items are put where the mouse puts them, in units, so their numbers are not round.
 func _r2_save_trip() -> void:
 	var zoom := 16.0 / 18.0
-	var layout := _layout([_item(&"bumper", Vector2(437.0, 211.0) / zoom), _item(&"wall_segment", Vector2(300.1, 99.7) / zoom, 15.0 * 7.0),
+	var layout := _layout([_item(&"bumper", Vector2(437.0, 211.0) / zoom), _item(&"wall", Vector2(300.1, 99.7) / zoom, 15.0 * 7.0),
 			_item(&"booster", Vector2(0.1 + 0.2, 0.7) * 1000.0 / 3.0), _item(&"splitter", Vector2i(30, 3))])
 	var before := layout.to_data()
 	var old := Progress.path

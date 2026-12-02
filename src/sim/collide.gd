@@ -16,7 +16,7 @@ class_name Collide
 ##   - A brick is hit on the face the ray enters through: one of LEFT, RIGHT, UP, DOWN. An exact corner takes
 ##     the side face. When the ball lands across two bricks at once, the one more of the ball is on takes the
 ##     hit, so a seam inside a wall of bricks is never an edge.
-##   - An item (Bumper, Wall Segment) bounces the ball off its faces. Where a corner of the item meets a flat
+##   - An item (Bumper) bounces the ball off its faces. Where a corner of the item meets a flat
 ##     side of the ball, the normal is that side's. A gate (the Booster) is not a solid: Round checks it.
 ##   - The paddle is solid on every side, so its ends save a ball too. If the paddle moves onto a ball that is
 ##     heading out, the ball bounces where it is and is then let out of the paddle.

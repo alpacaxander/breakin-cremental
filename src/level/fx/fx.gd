@@ -35,10 +35,10 @@ extends Node2D
 ## WHAT IS IN HERE. One script and five layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
-##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, a Growth area's reach, the outline
+##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, the outline
 ##             closing on a brick a Refresh brought back, the Zap's bolt, the ring where the paddle caught a drop,
 ##             the red bar where a ball left, the plus that flares on a multiplier step
-##   marks     the same, but small and many: the flash of a brick a ball hit or a Growth pulse grew or a
+##   marks     the same, but small and many: the flash of a brick a ball hit or a
 ##             Refresh brought back, and the combo's mark with its doublings. Kept apart, so a run of them never
 ##             pushes a shockwave out
 ##   pools     the light under an explosion
@@ -67,8 +67,8 @@ extends Node2D
 ## A moving level's step lands with a small shake and squares off its bricks' paddle-side faces (_land); the glow
 ## before it and the slide are LevelArena's, timed by the SHIFT_ constants here.
 ## Left without an effect: a wall bounce (the wall is slate, and white is the ball's), the Shockwave upgrade
-## (the ball it throws leaves with a longer trail, as any boosted ball does), bricks Overgrowth brings back
-## (they reappear in their 1 HP colour; see _on_restored), and a drop made or missed (the arena draws the drop).
+## (the ball it throws leaves with a longer trail, as any boosted ball does), and a drop made or missed (the
+## arena draws the drop).
 
 # The combo.
 const COMBO_TOP := 160  ## The combo count at which the effects are at their biggest
@@ -168,7 +168,7 @@ const CATCH_RING := 48.0  ## The ring where the paddle caught a drop
 const CATCH_SPARKS := 6.0  ## and its squares, thrown out into the open
 const PADDLE_RING := 34.0
 const PADDLE_SPARKS := 5.0
-const GROW_TIME := 0.5  ## A Growth pulse or bricks brought back (Refresh): outlines and the bricks flashing
+const GROW_TIME := 0.5  ## Bricks brought back (Refresh): outlines and the bricks flashing
 
 # The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
 const BLAST_RINGS: Array[float] = [96.0, 160.0]  ## Peak sizes
@@ -233,7 +233,7 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"caught", &"exploded", &"zapped", &"grew", &"restored", &"shifted", &"combo_changed", &"time_changed", &"ended"]
+		&"caught", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -611,21 +611,9 @@ func _on_caught(drop: Drop) -> void:
 	_ask(Rect2(drop.pos, Vector2.ZERO), Palette.ABILITY, Vector2.RIGHT, CATCH_SPARKS, HIT_THROW)
 
 
-## A Growth area pulsed: a blue outline grows from its cell out to the edge of its reach, and every brick that
-## gained HP flashes in its new colour. No shake and no freeze: it is not a hit.
-func _on_grew(cell: Vector2i, reach: float, cells: Array[Vector2i]) -> void:
-	var rect := _round.board.cell_rect(cell).grow(-1.0)
-	_shape(_shapes, rect.get_center(), rect.size, rect.size + Vector2.ONE * reach * 2.0, Palette.PLACEABLE, 2.0, GROW_TIME)
-	for c in cells:
-		_pulse(_round.board.cell_rect(c).grow(-1.0), Palette.brick(_round.board.brick(c)), HIT_POP, GROW_TIME)
-
-
 ## Bricks brought back (Refresh): an outline closing in on each, in the Placeables blue, as it flashes in, and the
-## block that brought them flashing too. Overgrowth's (no block: Round.NOWHERE) have none: on level 3 hundreds
-## come back in a few seconds, and one each would push the shockwaves and the combo's ring out of their lists.
+## block that brought them flashing too.
 func _on_restored(cell: Vector2i, cells: Array[Vector2i]) -> void:
-	if cell == Round.NOWHERE:
-		return
 	_pulse(_round.board.cell_rect(cell).grow(-1.0), Palette.PLACEABLE, HIT_POP, GROW_TIME)
 	for c in cells:
 		var rect := _round.board.cell_rect(c).grow(-1.0)
@@ -643,7 +631,7 @@ func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item], columns: in
 
 ## The thump of a moving level landing: a small shake, squares off the paddle-side face of every moved brick still
 ## standing, in its colour, and a flash on each brick that has just come into view.
-# ponytail: a pushed Wall Segment lands with no effect of its own; give it its bounce pulse if it reads dead.
+# ponytail: a pushed free-form item lands with no effect of its own; give it its bounce pulse if it reads dead.
 func _land() -> void:
 	_landing_at = INF
 	_strength = maxf(_strength, SHIFT_SHAKE)
@@ -666,7 +654,7 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 			_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, ITEM_TIME)
 			_ask(Rect2(at, Vector2.ZERO), Palette.PLAYER, ball.dir, PADDLE_SPARKS, HIT_THROW * 1.5)
 		Hit.Surface.ITEM:
-			# The item's own outline, growing: a diamond off the Bumper, a bar off the Wall Segment, a frame round
+			# The item's own outline, growing: a diamond off the Bumper, a frame round
 			# the Booster's gate.
 			var kind := hit.item.kind
 			var colour := Palette.of(kind.colour)
