@@ -32,8 +32,8 @@ func run(t: Node) -> void:
 	# owned for this, so every node is shown; the hub opens again on a fresh save below.
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
-	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"Splitter"], [&"Combo", KEY_DOWN, &"GrowthReach"], [&"RoundTime", KEY_UP, &"GuideBounces"],
-			[&"RoundTime", KEY_DOWN, &"Splitter2"], [&"Booster", KEY_RIGHT, &"PaddleSpeed"], [&"Blast", KEY_RIGHT, &"ToughBrick"],
+	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"Splitter"], [&"Combo", KEY_DOWN, &"RoundTime2"], [&"RoundTime", KEY_UP, &"GuideBounces"],
+			[&"RoundTime", KEY_DOWN, &"GoldBrick3"], [&"Booster", KEY_RIGHT, &"PaddleSpeed"], [&"Blast", KEY_RIGHT, &"ToughBrick"],
 			[&"HourglassFreeze", KEY_RIGHT, &"HourglassTime"], [&"Zap", KEY_UP, &"PowerBrick3"], [&"Shockwave", KEY_LEFT, &"PowerBrick4"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
@@ -52,15 +52,14 @@ func run(t: Node) -> void:
 	t.check(UiPrice.short(9999) == "9999" and UiPrice.short(12500) == "12.5K" and UiPrice.short(107734) == "107K" and UiPrice.short(40000) == "40K",
 			"short prices: 9999, 12.5K, 107K, 40K")
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
-	# The web is 13 rows tall and the view shows about 4½ at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
+	# The web is 12 rows tall and the view shows about 4½ at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
-	var bottom: HubNode = at.call(&"GrowthReach2")
+	var bottom: HubNode = at.call(&"HourglassTime2")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
-	t.check(not web.get_global_rect().encloses(bottom.get_global_rect()), "at first the bottom row (GrowthReach2) is below the view")
+	t.check(not web.get_global_rect().encloses(bottom.get_global_rect()), "at first the bottom row (HourglassTime2) is below the view")
 	web.move(Vector2(0, -99999))
-	t.check(web.get_global_rect().encloses(bottom.get_global_rect()) and web.get_global_rect().encloses(at.call(&"GrowthPulses2").get_global_rect()),
-			"a drag up brings the bottom row, GrowthReach2 to GrowthPulses2, into the view")
+	t.check(web.get_global_rect().encloses(bottom.get_global_rect()), "a drag up brings the bottom row (HourglassTime2) into the view")
 	_walk(t, web, "every node owned")
 	for count in [5, 20, 40]:
 		HubWeb.own_first(count)
@@ -226,7 +225,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter, the key line and every key node (and what lies
 	# behind one) are hidden, even with every coin node around them owned.
-	HubWeb.own_first(12)
+	HubWeb.own_first(11)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and n.visible)
 	t.check(not hub.get_node("Bar/Keys").visible and not levels.get_node("%KeyLine").visible and key_shown.is_empty()
@@ -250,11 +249,11 @@ func run(t: Node) -> void:
 	t.check(levels.level == 2 and not play.disabled, "a newly unlocked level is the one on show, and playable")
 	t.check(focus.call() == hub.selected, "back from a level, the selected node has the focus again")
 
-	# Keys: level 1 is cleared, so one is held. With the first 12 nodes owned (Power Brick among them), Zap and Blast
+	# Keys: level 1 is cleared, so one is held. With the first 11 nodes owned (Power Brick among them), Zap and Blast
 	# are on offer, and up to 3 links behind each of them is previewed; past that, and past another way in, is not.
 	var keys: UiPrice = hub.get_node("Bar/Keys")
 	t.check(Progress.keys() == 1 and keys.amount == 1 and not keys.dim and keys.key, "the top bar shows the key level 1 paid, in gold")
-	HubWeb.own_first(12)
+	HubWeb.own_first(11)
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
 	for pair: Array in [[&"Zap", HubNode.State.AVAILABLE], [&"Blast", HubNode.State.AVAILABLE], [&"PowerBrick3", HubNode.State.PREVIEW],
@@ -292,14 +291,14 @@ func run(t: Node) -> void:
 	t.check(buy.theme_type_variation == &"CantAfford" and _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can't be afforded")
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
-	# nodes without it. With the first 12 nodes owned, the leaves can and the nodes others hang off can't.
-	HubWeb.own_first(12)
+	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
+	HubWeb.own_first(11)
 	Progress.unlocked = 1
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"ComboWindow", true], [&"PowerBrick", true], [&"WallSegment", true], [&"PaddleSize", false],
+	for pair: Array in [[&"ComboWindow", true], [&"PowerBrick", true], [&"GoldBrick", true], [&"PaddleSize", false],
 			[&"HourglassBrick", false], [&"PaddleSpeed", false], [&"Zap", false], [&"PowerBrick3", false]]:
-		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 12 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
+		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
 	# The web's one loop, bottom right: Hourglass Freeze, Hourglass Time, Hourglass Freeze 2, Hourglass Brick 2.
 	HubWeb.own_first(web.nodes().size())
 	t.check(web.can_undo(at.call(&"HourglassTime")) and web.can_undo(at.call(&"HourglassFreeze2")) and not web.can_undo(at.call(&"HourglassFreeze")),

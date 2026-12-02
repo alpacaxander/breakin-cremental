@@ -21,7 +21,6 @@ const TABLE := {
 	&"splitter": [P, 5, 80, &"splitter_count", 1.0, false],
 	&"splitter_respawn": [P, 3, 2000, &"splitter_respawn", 1.0, false],
 	&"splitter_health": [P, 2, 500, &"splitter_health", 1.0, false],
-	&"wall_segment": [P, 2, 40, &"wall_segment_count", 1.0, false],
 	&"power_brick": [AB, 4, 25, &"power_count", 1.0, false],
 	&"blast": [AB, 1, 0, &"blast_count", 1.0, false],
 	&"blast_size": [AB, 2, 150, &"blast_size", 1.0, false],
@@ -32,17 +31,13 @@ const TABLE := {
 	&"hourglass_time": [B, 2, 1200, &"hourglass_time", 5.0, false],
 	&"hourglass_freeze": [B, 2, 800, &"hourglass_freeze", 1.0, false],
 	&"tough_brick": [B, 3, 20, &"tough_count", 1.0, false],
-	&"growth": [P, 2, 100, &"growth_count", 1.0, false],
-	&"growth_reach": [P, 2, 300, &"growth_reach", 1.0, false],
-	&"pulse_rate": [P, 2, 1000, &"growth_pulses", 1.0, false],
-	&"overgrowth": [A, 1, 0, &"overgrowth", 1.0, false],
 	&"guide": [A, 4, 30, &"guide", 250.0, false],
 	&"guide_bounces": [A, 1, 250, &"guide_bounces", 1.0, false],
 	&"multiball": [A, 3, 300, &"multiball", 1.0, false],
 	&"round_time": [A, 3, 40, &"round_time", 10.0, false],
 }
 ## The key upgrades: one key each and no coins.
-const KEYS := [&"zap", &"blast", &"overgrowth"]
+const KEYS := [&"zap", &"blast"]
 
 
 func run(t: Node) -> void:
@@ -75,7 +70,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost, "%s's first rank costs its first cost" % u.id)
 		t.check(u.key == (u.id in KEYS), "%s %s a key upgrade" % [u.id, "is" if u.id in KEYS else "is not"])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 74, "the web holds 74 purchases, not %d" % purchases)
+	t.check(purchases == 65, "the web holds 65 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -239,6 +234,25 @@ func _bad_saves(t: Node) -> void:
 		t.check(Progress.ranks.is_empty() and Progress.owned.is_empty() and Progress.coins == 50 + refund,
 				"a version %s save's ranks are dropped and refunded: %d coins, not %d" % [version, 50 + refund, Progress.coins])
 		t.check(Progress.unlocked == 3 and Progress.layouts.keys() == [1] and Progress.keys() == 2, "and it keeps the levels, the layouts and so the keys")
+
+	# Version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth. A version 2 save's copies of
+	# them are refunded at the prices they had (40 + 400, 100, 300 + 3000, 1000), their nodes are dropped,
+	# Overgrowth's key comes back, and its layouts' Wall Segments and Growth areas are skipped on load.
+	_write(path, JSON.stringify({"version": 2, "coins": 50, "unlocked": 4,
+			"ranks": {"wall_segment": 2, "growth": 1, "growth_reach": 2, "pulse_rate": 1, "overgrowth": 1, "zap": 1},
+			"owned": ["PaddleSpeed", "WallSegment", "WallSegment2", "Growth", "GrowthReach", "GrowthReach2", "GrowthPulses", "Overgrowth", "Zap"],
+			"layouts": {"1": [{"kind": "wall_segment", "x": 300.0, "y": 200.0, "rot": 30.0}, {"kind": "growth", "col": 40, "row": 3},
+				{"kind": "bumper", "x": 500.0, "y": 300.0, "rot": 0.0}]}}))
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 4840, "a version 2 save's copies of the removed upgrades are refunded: %d coins, not %d" % [50 + 4840, Progress.coins])
+	t.check(Progress.owned == ([&"PaddleSpeed", &"Zap"] as Array[StringName]) and Progress.ranks == ({&"zap": 1} as Dictionary[StringName, int]),
+			"and their nodes and ranks are dropped (%s, %s)" % [Progress.owned, Progress.ranks])
+	t.check(Progress.keys() == 2, "and Overgrowth's key is free again: 3 levels cleared, Zap owned, 2 keys (%d)" % Progress.keys())
+	t.check(Progress.layout(1).items.map(func(i: Layout.Item) -> StringName: return i.kind.id) == [&"bumper"],
+			"a saved layout's Wall Segment and Growth area are skipped on load, the rest kept")
+	Progress.save()
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 4840, "a version 3 file refunds nothing again")
 
 	_write(path, JSON.stringify({"version": 1, "coins": "lots", "unlocked": 3}))
 	Progress.use(path)

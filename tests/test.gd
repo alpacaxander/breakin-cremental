@@ -58,6 +58,21 @@ func tree() -> SceneTree:
 	return get_tree()
 
 
+## Makes the kind &"wall" for this case (Kinds.add) and returns it: a solid FREE item, 10 x 112, that turns and
+## does nothing but bounce the ball. The game has no such item since the Wall Segment was cut; the rules cases
+## still need a plain wall to place. Its count is the stat &"wall_count".
+func wall() -> PlaceableKind:
+	var kind := PlaceableKind.new()
+	kind.id = &"wall"
+	kind.title = "Wall"
+	kind.colour = &"placeable"
+	kind.cue = Sfx.WALL_BOUNCE
+	kind.size = Vector2(10, 112)
+	kind.rotatable = true
+	Kinds.add(kind)
+	return kind
+
+
 func _ready() -> void:
 	OS.add_logger(_errors)
 	var only := OS.get_cmdline_user_args()

@@ -13,9 +13,7 @@ const PLAY := 1
 const SUMMARY := 2
 ## Tray slots, in Kinds.placeables() order.
 const BOOSTER := 0
-const WALL := 1
-const SPLITTER := 2
-const GROWTH := 3
+const SPLITTER := 1
 
 var t: Node
 var main: Main
@@ -44,6 +42,7 @@ func _own_one_of_each() -> void:
 	Progress.unlocked = 1
 	for u in Progress.upgrades():
 		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
+	Progress.ranks[&"booster"] = 2  # two Boosters: one to move and take off, one to turn
 	Progress.save()
 
 
@@ -145,25 +144,21 @@ func _placing() -> void:
 	Main.show_hub()
 	await _open(1)
 	var setup: LevelSetupUi = level.get_node("SetupUi")
-	t.check(setup._slots.size() == 4, "a maxed save has four slots in the tray")
+	t.check(setup._slots.size() == 2, "a maxed save has two slots in the tray")
 	var start := setup.find_child("Start", true, false) as Control
 	t.check(start.get_global_rect().end.x <= LevelHud.FOOTER.end.x + 0.5, "with every slot and this run's special bricks the footer holds Start (its right edge is at %d)" % start.get_global_rect().end.x)
 	await _scrolling(setup)
 	var ok_spots := {
-		BOOSTER: [Vector2(400, 200)],
-		WALL: [Vector2(620, 200)],
+		BOOSTER: [Vector2(400, 200), Vector2(620, 200)],
 		SPLITTER: [Vector2(620, 340)],
-		GROWTH: [Vector2(684, 100)],  # over bricks: nothing touches an area
 	}
 	## Refused wherever the layout stands: off the grid, in the paddle lane, on the launch path, on a brick.
 	var refused := {
 		BOOSTER: [Vector2(-30, 100), Vector2(30, 200), Vector2(554, 300), Vector2(300, 32), Vector2(40, 194)],
-		WALL: [Vector2(600, 10), Vector2(684, 300)],
 		SPLITTER: [Vector2(554, 100), Vector2(24, 200), Vector2(800, 100)],
-		GROWTH: [Vector2(-20, 300), Vector2(800, 100)],
 	}
 	## Refused once the first ok spot is taken: on top of it.
-	var on_first := {BOOSTER: Vector2(410, 210), WALL: Vector2(624, 210), SPLITTER: Vector2(620, 340), GROWTH: Vector2(684, 100)}
+	var on_first := {BOOSTER: Vector2(410, 210), SPLITTER: Vector2(620, 340)}
 	for slot: int in ok_spots:
 		var title := setup._slots[slot].kind.title
 		for spot: Vector2 in refused[slot]:
@@ -187,7 +182,7 @@ func _placing() -> void:
 	var step: float = level.round.stats.rotate_step
 	_mouse(_screen(Vector2(620, 200)), MOUSE_BUTTON_WHEEL_DOWN, true)
 	_mouse(_screen(Vector2(620, 200)), MOUSE_BUTTON_WHEEL_DOWN, false)
-	t.check(wall != null and wall.rot == step, "the wheel turns a placed Wall Segment")
+	t.check(wall != null and wall.rot == step, "the wheel turns a placed Booster")
 	_key(KEY_E)
 	_key(KEY_Q)
 	_key(KEY_Q)
@@ -218,14 +213,14 @@ func _placing() -> void:
 	await _open(1)
 
 
-## Six more slots than the web has: the tray scrolls inside the footer, a slot at a time, with the arrows or
+## Eight more slots than the web has: the tray scrolls inside the footer, a slot at a time, with the arrows or
 ## the wheel, and a slot out of view cannot be picked. Then the extra slots go.
 func _scrolling(setup: LevelSetupUi) -> void:
 	var start := setup.find_child("Start", true, false) as Control
-	var arrows := setup._next.visible  # whether four slots fit depends on this run's special bricks beside them
+	var arrows := setup._next.visible  # whether two slots fit depends on this run's special bricks beside them
 	var extra: Array[Node] = []
-	for i in 6:
-		var slot := LevelSetupUi.Slot.new(setup._slots[i].kind, 1)
+	for i in 8:
+		var slot := LevelSetupUi.Slot.new(setup._slots[i % 2].kind, 1)
 		setup._tray.add_child(slot)
 		setup._slots.append(slot)
 		extra.append(slot)
@@ -252,7 +247,7 @@ func _scrolling(setup: LevelSetupUi) -> void:
 		slot.free()
 	await t.tree().process_frame
 	await t.tree().process_frame
-	t.check(setup._next.visible == arrows and setup._scroll.scroll_horizontal == 0, "back to four slots, the tray is as it was")
+	t.check(setup._next.visible == arrows and setup._scroll.scroll_horizontal == 0, "back to two slots, the tray is as it was")
 
 
 ## Level 1 maxed, everything placed: a real start, some real play, then every brick broken. The Summary, the
@@ -262,7 +257,7 @@ func _clear_1() -> void:
 	(level.get_node("SetupUi").find_child("Start", true, false) as Button).pressed.emit()
 	var round: Round = level.round
 	round.launch()
-	t.check(level.phase == PLAY and round.layout.items.size() == 3 and _specials(round) == specials, "Start plays the board Setup showed")
+	t.check(level.phase == PLAY and round.layout.items.size() == 2 and _specials(round) == specials, "Start plays the board Setup showed")
 	await _follow(30)
 	for cell: Vector2i in round.board.bricks.keys():
 		while not round.over and round.board.brick(cell):

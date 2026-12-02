@@ -1,9 +1,8 @@
 extends RefCounted
 ## The level screen in each state that matters: Setup on a fresh save and with everything unlocked and placed,
 ## a drag that fits and one that does not, an item held over the tray, Play early, mid-combo, with tough bricks
-## hit, with bricks grown by a Growth area, with bricks Overgrowth brought back, with a drop falling, charges in
-## reserve and a charge on the paddle and then fired, on the zoomed level 3 and paused, and the Summary for each
-## of the three ends and with several combos, and level 1 after it has moved four times (Board.moves). Compare them with docs/art.md ("Level screen") and the level mockup.
+## hit, with a drop falling, charges in reserve and a charge on the paddle and then fired, on the zoomed level 3
+## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -13,11 +12,9 @@ const PLACED := [
 	{"kind": "bumper", "x": 300.0, "y": 120.0, "rot": 0.0},
 	{"kind": "bumper", "x": 400.0, "y": 300.0, "rot": 0.0},
 	{"kind": "booster", "x": 620.0, "y": 300.0, "rot": 0.0},
-	{"kind": "wall_segment", "x": 536.0, "y": 250.0, "rot": 0.0},  # against the first column: it gets pushed
-	{"kind": "wall_segment", "x": 200.0, "y": 300.0, "rot": 60.0},
+	{"kind": "booster", "x": 536.0, "y": 250.0, "rot": 0.0},  # against the first column: it gets pushed
 	{"kind": "splitter", "col": 38, "row": 2},
 	{"kind": "splitter", "col": 41, "row": 5},  # against the second column: pushed too
-	{"kind": "growth", "col": 47, "row": 3},
 ]
 ## Frames the Summary waits, past its own delay, for a combo running at the round's end to cash out (level.gd).
 const CASH_WAIT := roundi((LevelHud.CASH_END - LevelSummary.DELAY) * 60.0)
@@ -32,10 +29,9 @@ func shots() -> Array[Dictionary]:
 		{"name": "setup_mid_2", "save": "mid", "crt": false, "setup": _open.bind(2, [])},
 		{"name": "setup_maxed_3", "save": "maxed", "setup": _open.bind(3, [])},
 		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, [], 150, 0)},
-		{"name": "drag_fits", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(520, 300), &"wall_segment")},
-		{"name": "drag_refused", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(1138, 300), &"wall_segment")},
+		{"name": "drag_fits", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(520, 300), &"booster")},
+		{"name": "drag_refused", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(1138, 300), &"booster")},
 		{"name": "drag_brick", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(700, 420), &"splitter")},
-		{"name": "drag_growth", "save": "maxed", "crt": false, "setup": _drag.bind(Vector2(900, 420), &"growth")},
 		{"name": "hold_tray", "save": "maxed", "crt": false, "setup": _hold.bind(&"booster", Vector2(30, -8))},
 		{"name": "hold_tray_splitter", "save": "maxed", "crt": false, "setup": _hold.bind(&"splitter", Vector2.ZERO)},
 		{"name": "tray_scrolled", "save": "maxed", "setup": _scrolled},
@@ -52,8 +48,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_guide", "save": "maxed", "setup": _guide},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_tough", "save": "maxed", "crt": false, "setup": _tough},
-		{"name": "play_growth", "save": "maxed", "setup": _growth, "settle": 12},
-		{"name": "play_overgrowth", "save": "maxed", "crt": false, "setup": _overgrowth, "settle": 60},
 		{"name": "play_charged", "save": "maxed", "crt": false, "setup": _charged.bind(false)},
 		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
 		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
@@ -83,7 +77,7 @@ func _drag(main: Main, to: Vector2, slot: StringName) -> void:
 	_mouse(main, from, true)
 	for i in 4:
 		_mouse(main, from.lerp(to, (i + 1) / 4.0))
-	if slot == &"wall_segment":
+	if slot == &"booster":
 		var wheel := InputEventMouseButton.new()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 		wheel.pressed = true
@@ -152,33 +146,6 @@ func _tough(main: Main) -> void:
 	for i in tough.size():
 		for j in i:
 			round.hit_brick(tough[i], Round.Cause.BLAST, Vector2.RIGHT)
-
-
-## Level 1 in Play with everything placed, after the Growth area has pulsed twice: the bricks in it have
-## grown, and the second pulse's effect is still on screen.
-func _growth(main: Main) -> void:
-	var level := await _play(main, 1, PLACED, 0, 0)
-	var round: Round = level.get("round")
-	for i in 2:
-		round.grow(Vector2i(47, 3), round.stats.growth_reach * Board.BRICK.y)
-
-
-## Level 3 in Play with Overgrowth (the maxed save owns it): the bricks in columns 40-47, brick rows 1-3, were broken
-## 8 s of play ago and have grown back, and those in rows 5-7, broken since, are a gap.
-func _overgrowth(main: Main) -> void:
-	var level := await _play(main, 3, [], 30, 0)
-	var round: Round = level.get("round")
-	var smash := func(rows: Array) -> void:
-		for column in range(40, 48):
-			for row: int in rows:
-				while round.board.brick(Vector2i(column, row)):
-					round.hit_brick(Vector2i(column, row), Round.Cause.BLAST, Vector2.RIGHT)
-	smash.call([1, 2, 3])
-	round.clock += round.stats.overgrowth_delay  # 8 s of play skipped
-	round.launch()  # a held round waits, regrowth too
-	round.step(1.0 / 120.0, round.paddle.y)  # the step that brings the top block back
-	round.hold()  # the ball back on the paddle, so the shot does not depend on where it goes
-	smash.call([5, 6, 7])
 
 
 ## Level 1 in Play with everything placed, the first ball out: a drop falling toward the paddle, a charge on the
@@ -278,7 +245,7 @@ func _paddle_top(main: Main) -> void:
 
 
 ## Level 1 with PLACED after 12.5 s of play: the level has moved four times (Board.moves), its back column has
-## come into view, and the Wall Segment and Splitter in front of it have been pushed. With `until` 8.8, a strip
+## come into view, and the Booster and Splitter in front of it have been pushed. With `until` 8.8, a strip
 ## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
 func _moved(main: Main, until := 12.5) -> void:
 	var level := _open(main, 1, PLACED)

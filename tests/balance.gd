@@ -33,11 +33,11 @@ extends Node
 ##           round's last SPEND seconds, when what is left is spent; launch: it goes at once
 ##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
 ##           every charge is fired with. One that is not unlocked changes nothing
-##   key     zap (default), blast or overgrowth: the key node the campaign's buyer takes first when a key is in
+##   key     zap (default) or blast: the key node the campaign's buyer takes first when a key is in
 ##           hand and more than one key node is on offer
 ##
 ## tests/layouts/found.json is what the search found, kept: on levels 1 and 2 the Splitters only (wherever
-## the search puts a Bumper, a Booster or a Wall Segment there, this player does no better, and often worse: it does
+## the search puts a Bumper or a Booster there, this player does no better, and often worse: it does
 ## not foresee a bounce off its own item), on level 3 every item, from the best of several searches with every
 ## upgrade owned. Tuning compared numbers on it. A campaign with it takes a second; with the search, minutes. It
 ## was searched before the ability system, when Zaps were placed items. It is empty now: each of its levels has
@@ -470,7 +470,7 @@ func _fill(level: int, start: Layout, stats: Balance) -> Layout:
 	return layout
 
 
-## Every place one more `kind` could go that the search tries. A free-form item, a placed brick or an area: the centre of
+## Every place one more `kind` could go that the search tries. A free-form item or a placed brick: the centre of
 ## each 64-unit square of the grid (a 4 x 1 block of brick cells), at each of ROTATIONS if it turns.
 # ponytail: a raster, not every spot. A finer one costs time squared; try it if layouts look clumsy.
 func _spots(board: Board, layout: Layout, kind: PlaceableKind, stats: Balance) -> Array[Layout.Item]:
@@ -491,7 +491,7 @@ func _spots(board: Board, layout: Layout, kind: PlaceableKind, stats: Balance) -
 ## The spot that pays most: each is played with SEARCH_SEEDS by the average player, and the best KEEP of those
 ## are played again with FINAL_SEEDS, which decide. What pays is coins: every hit on a level brick scores, so a
 ## spot that only wears the bricks down still beats one that does nothing, and a hit on a placed brick or a
-## block (Growth, Refresh) counts only for what it does to the level bricks.
+## block (Refresh) counts only for what it does to the level bricks.
 func _best_spot(level: int, layout: Layout, spots: Array[Layout.Item], stats: Balance) -> Layout.Item:
 	var scored := []
 	for item in spots:

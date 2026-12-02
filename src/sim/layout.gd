@@ -3,8 +3,8 @@ extends RefCounted
 ## The items a player placed on one level. The save keeps one per level; a round is built from one.
 ##
 ## SAVED FORM. to_data() gives an Array of Dictionaries, one per item, holding only JSON types:
-##     {"kind": "wall_segment", "x": 600.0, "y": 256.0, "rot": 90.0}    a FREE item
-##     {"kind": "splitter", "col": 30, "row": 3}                        a BRICK or AREA item
+##     {"kind": "booster", "x": 600.0, "y": 256.0, "rot": 90.0}         a FREE item
+##     {"kind": "splitter", "col": 30, "row": 3}                        a BRICK item
 ## "kind" is the PlaceableKind's id. x, y are the item's centre in round units; rot is in degrees. col, row are
 ## a brick cell (Board). from_data() reads the same thing and skips an entry whose kind no longer exists.
 ## The save is JSON, which hands every number back as a float, so from_data() reads "col": 30.0 as column 30.
@@ -26,7 +26,7 @@ class Item:
 	var kind: PlaceableKind
 	## FREE: the centre of the shape, in round units. Not snapped to anything.
 	var pos: Vector2
-	## BRICK and AREA: the brick cell.
+	## BRICK: the brick cell.
 	var cell: Vector2i
 	## FREE and kind.rotatable: degrees, clockwise on screen, added to kind.turn. 0 otherwise.
 	var rot := 0.0
@@ -101,14 +101,10 @@ func add(item: Item) -> void:
 ##     above and below. It may touch the right side of the ball at rest.
 ##   - BRICK: board.has_cell(cell). The cell holds no brick and no other BRICK item, no FREE item overlaps it,
 ##     and it is clear of the launch path in the same way.
-##   - AREA: board.has_cell(cell) and no other AREA item is on that cell. Bricks and other items do not matter:
-##     nothing touches an area.
 ## Pass the level's board as read (Levels.read), not a round's board, which already has the layout's bricks on it.
 func fits(item: Item, board: Board, stats: Balance) -> bool:
 	if count(item.kind.id) >= stats.count(item.kind.id):
 		return false
-	if item.kind.placement == PlaceableKind.Placement.AREA:
-		return board.has_cell(item.cell) and _on(item.cell, PlaceableKind.Placement.AREA) == null
 	var shape: PackedVector2Array
 	if item.kind.placement == PlaceableKind.Placement.BRICK:
 		if not board.has_cell(item.cell) or board.brick(item.cell) != null or _on(item.cell, PlaceableKind.Placement.BRICK) != null:
@@ -157,7 +153,7 @@ func remove(item: Item) -> void:
 
 
 ## The item whose shape contains `point` (round units), or null. The topmost is the last one added. A BRICK item
-## is hit anywhere in its cell. An AREA item is hit anywhere in its own cell, after every other item there.
+## is hit anywhere in its cell.
 func item_at(point: Vector2) -> Item:
 	var cell := Vector2i((point / Board.BRICK).floor())
 	for i in range(items.size() - 1, -1, -1):
@@ -169,7 +165,7 @@ func item_at(point: Vector2) -> Item:
 			PlaceableKind.Placement.FREE:
 				if Geometry2D.is_point_in_polygon(point, item.outline()):
 					return item
-	return _on(cell, PlaceableKind.Placement.AREA)
+	return null
 
 
 # The item of one placement on a brick cell, or null.

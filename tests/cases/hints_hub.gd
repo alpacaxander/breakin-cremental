@@ -92,7 +92,8 @@ func _o3() -> void:
 func _o9() -> void:
 	Progress.reset()
 	Progress.coins = 0
-	# The first point on the web's buying order where one key node is on offer and another is previewed.
+	# The first point on the web's buying order where a key node is on offer. (Since Overgrowth went, no key node is
+	# previewed while another is on offer: Zap and Blast open together.)
 	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key)
 	Progress.unlocked = 2  # before the first key, every key node is hidden
@@ -100,12 +101,12 @@ func _o9() -> void:
 	for c in probe.nodes().size():
 		HubWeb.own_first(c)
 		var states := keyed.map(probe.state)
-		if HubNode.State.AVAILABLE in states and HubNode.State.PREVIEW in states:
+		if HubNode.State.AVAILABLE in states:
 			count = c
 			break
 	var spent := keyed.filter(probe.owns).size()
 	probe.free()
-	t.check(count > 0, "the web has a point with one key node on offer and another previewed")
+	t.check(count > 0, "the web has a point with a key node on offer")
 	Progress.unlocked = 1 + spent  # every key earned is spent
 	Progress.save()
 	await _open_hub()
@@ -116,7 +117,7 @@ func _o9() -> void:
 	var web: HubWeb = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.buyable(n))
 	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.state(n) == HubNode.State.PREVIEW)
-	t.check(not on_offer.is_empty() and not previewed.is_empty() and _swelling() == on_offer,
+	t.check(not on_offer.is_empty() and _swelling() == on_offer,
 			"O9: with a key, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
 	var zap: HubNode = on_offer[0]
 	_hub().select(zap)
@@ -129,7 +130,7 @@ func _o9() -> void:
 
 func _o12() -> void:
 	Progress.reset()
-	HubWeb.own_first(74)
+	HubWeb.own_first(65)
 	Progress.save()
 	Main.show_menu()  # a new Play, so the opening view is fitted to the whole web
 	await _open_hub()

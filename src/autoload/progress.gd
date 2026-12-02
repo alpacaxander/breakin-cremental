@@ -3,7 +3,7 @@ extends Node
 ##
 ## THE SAVE is one JSON file:
 ##     {
-##       "version": 2,
+##       "version": 3,
 ##       "coins": 142,
 ##       "ranks": {"paddle_speed": 2, "bumper": 1},
 ##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Bumper"],
@@ -23,7 +23,8 @@ extends Node
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked` and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked, no layouts. A version 1 file
-## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). A file that cannot be read, or whose version is newer than VERSION, is renamed to
+## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). A file
+## older than version 3 has the copies of the upgrades removed then (GONE_3) refunded and their nodes dropped. A file that cannot be read, or whose version is newer than VERSION, is renamed to
 ## <path>.bad and the game starts fresh.
 ##
 ## It saves after every purchase (buy) and undo (undo), after every round (finish_round) and when a layout changes (set_layout).
@@ -42,7 +43,12 @@ signal rank_changed(upgrade: Upgrade)
 ## A level was unlocked. `level` is the new highest level, and it exists: clearing the last level emits nothing.
 signal level_unlocked(level: int)
 
-const VERSION := 2
+const VERSION := 3
+## Version 3 removed these upgrades and their web nodes. Id -> the coin price of each copy then, for the refund.
+## (Overgrowth, a key upgrade, refunds nothing: its key comes back by itself.)
+const GONE_3 := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000]}
+const GONE_3_NODES: Array[StringName] = [&"WallSegment", &"WallSegment2", &"Growth", &"Growth2", &"GrowthReach",
+		&"GrowthReach2", &"GrowthPulses", &"GrowthPulses2", &"Overgrowth"]
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 
@@ -283,6 +289,15 @@ func _load() -> void:
 	# ponytail: a version 1 file (or one with no version) has ranks but no node names, so it cannot say which web
 	# nodes are owned. Its ranks are dropped and what they cost at today's prices is added to the coins (a key
 	# upgrade refunds nothing: its key comes back by itself). The next format change adds its step here too.
+	# Version 3 removed the upgrades in GONE_3: their copies are refunded at the prices they had, from any older
+	# file (upgrade() no longer knows them, so the ranks above skipped them), and their nodes are dropped below.
+	var old: bool = not _num(version) or version < 3
+	if old and saved_ranks is Dictionary:
+		for id: StringName in GONE_3:
+			var r: Variant = saved_ranks.get(String(id))
+			if _num(r):
+				for price: int in GONE_3[id].slice(0, maxi(0, int(r))):
+					coins += price
 	if not _num(version) or version < 2:
 		for id: StringName in ranks:
 			var u := upgrade(id)
@@ -292,7 +307,7 @@ func _load() -> void:
 	var saved_owned: Variant = data.get("owned")
 	if saved_owned is Array:
 		for n: Variant in saved_owned:
-			if n is String:
+			if n is String and not (old and StringName(n) in GONE_3_NODES):
 				owned.append(StringName(n))
 	var saved_layouts: Variant = data.get("layouts")
 	if saved_layouts is Dictionary:

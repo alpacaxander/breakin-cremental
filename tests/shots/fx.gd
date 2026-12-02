@@ -12,8 +12,7 @@ const STRIP := {"settle": 0, "frames": 8, "every": 4}
 const PLACED := [
 	{"kind": "bumper", "x": 300.0, "y": 120.0, "rot": 0.0},
 	{"kind": "booster", "x": 610.0, "y": 180.0, "rot": 0.0},
-	{"kind": "wall_segment", "x": 720.0, "y": 300.0, "rot": 0.0},
-	{"kind": "wall_segment", "x": 200.0, "y": 380.0, "rot": 60.0},
+	{"kind": "booster", "x": 720.0, "y": 300.0, "rot": 0.0},
 	{"kind": "splitter", "col": 40, "row": 5},
 ]
 

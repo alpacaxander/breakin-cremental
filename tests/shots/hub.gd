@@ -1,6 +1,6 @@
 extends RefCounted
 ## The upgrade screen: fresh, mid (the first half of the web bought) and maxed saves, with and without the CRT, a
-## node of each shown state selected (and Growth Pulses, low on the web, and Overgrowth, a key node, not bought),
+## node of each shown state selected (and Splitter Health, low on the web, not bought),
 ## the orange Abilities branch part bought with Blast, the longest text, in the panel, Shockwave scrolled into
 ## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
@@ -20,8 +20,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "mid_locked_level", "save": "mid", "crt": false, "setup": _level.bind(3)},
 		{"name": "maxed", "save": "maxed", "setup": _hub},
 		{"name": "maxed_flat", "save": "maxed", "crt": false, "setup": _pick.bind(&"Combo")},
-		{"name": "mid_growth_pulses", "save": "mid", "crt": false, "setup": _pick.bind(&"GrowthPulses")},
-		{"name": "mid_overgrowth", "save": "mid", "crt": false, "setup": _pick.bind(&"Overgrowth")},
+		{"name": "mid_splitter_health", "save": "mid", "crt": false, "setup": _pick.bind(&"SplitterHealth")},
 		{"name": "mid_undo", "save": "mid", "crt": false, "setup": _pick.bind(&"ComboWindow")},
 		{"name": "mid_in_use", "save": "mid", "crt": false, "setup": _pick.bind(&"HourglassBrick")},
 		{"name": "mid_abilities", "save": "mid", "crt": false, "setup": _pick.bind(&"Blast")},

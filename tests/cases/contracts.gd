@@ -262,8 +262,7 @@ func _names(t: Node) -> void:
 ## seed without passing through a node of the second.
 const NEEDS := {
 	&"booster_speed": &"booster", &"splitter_respawn": &"splitter", &"splitter_health": &"splitter",
-	&"growth_reach": &"growth", &"pulse_rate": &"growth", &"hourglass_time": &"hourglass_brick",
-	&"hourglass_freeze": &"hourglass_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
+	&"hourglass_time": &"hourglass_brick", &"hourglass_freeze": &"hourglass_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
 	&"zap": &"power_brick", &"blast": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
 	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",
 }

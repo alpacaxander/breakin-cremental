@@ -261,9 +261,7 @@ static func combo_pitch(count: int) -> float:
 ##   zapped         ZAP
 ##   exploded       EXPLOSION
 ##   ball_lost      BALL_LOST
-##   grew           BOOSTER, its rising sweep: a Growth area pulsed (the kind has no cue, as it has no block)
 ##   restored       the cue of the block that brought bricks back (Refresh: PLACE_ITEM, the thunk of a brick put down).
-##                  Overgrowth's (cell Round.NOWHERE, no block) is silent: hundreds can grow back in a few seconds
 ##   ended         CLEARED: LEVEL_CLEARED
 ## It also plays LOW_TIMER_TICK each time round.time_left crosses a whole second at or under
 ## round.stats.low_time, by watching the round from _process.
@@ -277,7 +275,6 @@ func connect_round(p_round: Round) -> void:
 	p_round.zapped.connect(func(_cell: Vector2i, _cells: Array[Vector2i]) -> void: play(ZAP))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
-	p_round.grew.connect(func(_cell: Vector2i, _reach: float, _cells: Array[Vector2i]) -> void: play(BOOSTER))
 	p_round.restored.connect(_on_block.bind(p_round.board).unbind(1))
 	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE).
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
@@ -297,8 +294,7 @@ func _on_ended(reason: Round.End) -> void:
 		play(LEVEL_CLEARED)
 
 
-## A placed block acted (Refresh bringing bricks back): its kind's cue. Nothing if the cell holds
-## no kind (Overgrowth's NOWHERE).
+## A placed brick acted (Refresh bringing bricks back, a Splitter rebuilt): its kind's cue, if it has one.
 func _on_block(cell: Vector2i, board: Board) -> void:
 	var kind: Kind = Kinds.of(board.brick(cell).kind) if board.brick(cell) else null
 	if kind:

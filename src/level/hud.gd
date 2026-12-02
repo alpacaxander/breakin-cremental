@@ -224,7 +224,7 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	_charges_was = 0
 	_setup_title.visible = setup
 	_footer.visible = footer
-	# The hint names only what this tray can do: turning waits for an item that turns (the Wall Segment).
+	# The hint names only what this tray can do: turning waits for an item that turns (the Booster).
 	var tray := Kinds.placeables().filter(func(k: PlaceableKind) -> bool: return round.stats.count(k.id) > 0)
 	var turns := tray.any(func(k: PlaceableKind) -> bool: return k.rotatable)
 	var launch := LAUNCH_HINT if not _abilities else ABILITY_HINT + LAUNCH_HINT.substr(LAUNCH_HINT.find("\n"))
