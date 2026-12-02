@@ -124,12 +124,11 @@ func run(t: Node) -> void:
 	t.check(web.seed_node() == at.call(&"PaddleSpeed"), "Paddle Speed is the seed")
 	t.check(web.seed_node().get_global_rect().get_center().is_equal_approx(web.get_global_rect().get_center()),
 			"the seed sits at the centre of the view")
-	t.check(web.zoom == 1.0, "a fresh save opens at zoom 1: the seed and its four previews fit with room to spare")
+	t.check(web.zoom == 1.0, "a fresh save opens at zoom 1: the seed alone fits with room to spare")
 
-	# A fresh save: only the seed is open, its four neighbours are previews, and the rest is hidden.
-	var ring: Array[StringName] = [&"Booster", &"Combo", &"PaddleSize", &"ToughBrick"]
+	# A fresh save: only the seed shows; its neighbours too are hidden until it is bought.
 	for n in web.nodes():
-		var want := HubNode.State.AVAILABLE if n.is_seed else HubNode.State.PREVIEW if StringName(n.name) in ring else HubNode.State.LOCKED
+		var want := HubNode.State.AVAILABLE if n.is_seed else HubNode.State.LOCKED
 		t.check(web.state(n) == want and n.visible == (want != HubNode.State.LOCKED),
 				"on a fresh save %s is %s (is %s, %s)" % [n.name, HubNode.State.keys()[want], HubNode.State.keys()[web.state(n)], "shown" if n.visible else "hidden"])
 	t.check((hub.get_node("Bar/Keys") as UiPrice).amount == 0 and (hub.get_node("Bar/Keys") as UiPrice).dim, "the top bar shows no keys, dim")

@@ -149,7 +149,8 @@ func neighbours(n: HubNode) -> Array[HubNode]:
 
 
 ## OWNED if the node was bought, AVAILABLE if it is the seed or linked to an owned node, PREVIEW if it is linked
-## to an AVAILABLE node or behind a key node that is AVAILABLE or OWNED (see _read_behind), LOCKED otherwise.
+## to an AVAILABLE node other than the seed (a fresh save shows the seed alone) or behind a key node that is
+## AVAILABLE or OWNED (see _read_behind), LOCKED otherwise.
 func state(n: HubNode) -> HubNode.State:
 	if Engine.is_editor_hint():
 		return HubNode.State.AVAILABLE
@@ -159,7 +160,7 @@ func state(n: HubNode) -> HubNode.State:
 		return HubNode.State.LOCKED
 	if _offered(n):
 		return HubNode.State.AVAILABLE
-	if neighbours(n).any(_offered) or _behind.keys().any(func(g: HubNode) -> bool: return n in _behind[g] and (owns(g) or _offered(g))):
+	if neighbours(n).any(func(m: HubNode) -> bool: return _offered(m) and not m.is_seed) or _behind.keys().any(func(g: HubNode) -> bool: return n in _behind[g] and (owns(g) or _offered(g))):
 		return HubNode.State.PREVIEW
 	return HubNode.State.LOCKED
 

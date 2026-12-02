@@ -307,6 +307,8 @@ func _max_and_poor() -> void:
 	await _heard_settle()
 	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM], "bought again, a click on UNDO undoes it too (heard %s)" % [heard])
 	await _quiet()
+	await _click(buy)  # the seed again, so its neighbours show
+	await _quiet()
 	await _click(_web().get_node("Combo"))
 	await _heard_settle()
 	t.check(heard == [Sfx.CLICK], "clicking a node clicks once (heard %s)" % [heard])

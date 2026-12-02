@@ -149,17 +149,8 @@ func _o12() -> void:
 	t.check(web.zoom < zoom and _bar().text == hub._own_hint and not _bar().has_theme_color_override(&"font_color"), "a wheel notch zooms, and the bar's own line is back")
 	await _open_hub()
 	t.check(_bar().text == hub._own_hint, "and it does not come back")
-	# O3's line takes the place from it when both are due: a web that overflows, and a first purchase.
-	Progress.reset()
-	Progress.coins = 8
-	Progress.save()
-	await _open_hub()
-	web.zoom_at(web.size / 2, 9.0)
-	web.move(Vector2(9999, 9999))  # the view's centre over the top left corner of the five nodes shown
-	await _open_hub()
-	t.check(_bar().text == PAN, "a fresh web zoomed in and panned off overflows the view too")
-	_click(hub.get_node("Detail/%Buy"))
-	t.check(_bar().text == OPENS, "the first purchase's line takes the bar from the pan line (%s)" % _bar().text)
+	# ponytail: O3's line (the seed's purchase) can't meet the pan line any more: a fresh save shows the seed alone,
+	# which never overflows the view. Test the two together again if a first purchase can come with a bigger web.
 
 
 ## Opens the hub as a player does, from a level, and lets the deferred visit report.
