@@ -6,7 +6,7 @@ extends Control
 ## web.tscn holds only layout: one node per purchase, so an upgrade with max_rank 3 has three nodes, its copies,
 ## anywhere on the web. TO ADD AN UPGRADE: make its .tres in data/upgrades/, then in web.tscn instance
 ## src/hub/upgrade_node.tscn as a child of Web max_rank times, and for each set its Upgrade, its Cell (column, row;
-## the seed is at (0, 0), the centre of the view, and one step is 96 x 96 px) and its Links (the node or nodes it
+## the seed is at (0, 0), the centre of the view, and one step is 136 x 136 px) and its Links (the node or nodes it
 ## hangs off). No code changes. tests/cases/hub.gd checks the copies, the seed and what each node needs first.
 ##
 ## A node is bought once (its name goes into Progress.owned). An unbought node is on offer once a node it links to
@@ -26,14 +26,13 @@ const SCENE := "res://src/hub/web.tscn"
 const DOT := 3.0
 const DOT_STEP := 24
 const LINE := 3.0
-const ZOOM_MIN := 0.5
+const ZOOM_MIN := 0.34  ## the whole web (1456 x 1728 at zoom 1) just fits the 864 x 608 view
 const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
-const FIT_MIN := 0.6  ## fit() zooms out no further than this, so the icons stay readable
+const FIT_MIN := 0.75  ## fit() zooms out no further than this, so the names (9 px here) stay readable
 const PAN_GESTURE := 16.0  ## px per unit of a touchpad swipe
 const REVEAL := 12.0  ## px kept between the selected node and the frame when the view moves to show it
 const PEEK := 3  ## how many links past a key node the web previews what only that key opens
-const TIP_GAP := 10.0  ## px between a node's bottom and its tooltip, at zoom 1
 
 ## Where the web's origin is in the view, and its scale. (0, 0) and 1 show it as web.tscn lays it out.
 var pan := Vector2.ZERO
@@ -44,8 +43,6 @@ var _links: Array[Array] = []
 var _neighbours := {}  # HubNode -> Array of the HubNodes linked to it
 var _depth := {}  # HubNode -> links from the seed
 var _behind := {}  # key HubNode -> Array of the HubNodes it previews (see _read_behind)
-var _tip: PanelContainer  # see _show_tip; made in _ready
-var _tip_node: HubNode
 
 
 ## Every node of the web, in scene order.
@@ -206,8 +203,6 @@ func refresh(selected: HubNode) -> void:
 		n.visible = n.state != HubNode.State.LOCKED
 		n.selected = n == selected
 		n.kin = selected != null and n != selected and n.upgrade == selected.upgrade
-	if _tip_node:
-		_show_tip(_tip_node)  # a buy changes its price
 	_focus_neighbours()
 	if selected:
 		var r := Rect2(pan + selected.home().position * zoom, selected.size * zoom).grow(REVEAL)
@@ -266,7 +261,6 @@ func _layout() -> void:
 			if swelling:
 				UiTheme.swell(n)  # it goes on from the new zoom
 		n.position = pan + n.home().get_center() * zoom - n.size / 2
-	_place_tip()
 	queue_redraw()
 
 
@@ -298,34 +292,6 @@ func _ready() -> void:
 	add_child(frame, false, INTERNAL_MODE_BACK)
 	if Engine.is_editor_hint():
 		child_order_changed.connect(queue_redraw)
-		return
-	_tip = PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Palette.PANEL
-	box.border_color = Palette.BORDER
-	box.set_border_width_all(1)
-	box.set_content_margin_all(2)
-	box.content_margin_left = 6
-	box.content_margin_right = 6
-	_tip.add_theme_stylebox_override(&"panel", box)
-	_tip.mouse_filter = MOUSE_FILTER_IGNORE
-	var row := HBoxContainer.new()
-	row.name = "Row"
-	row.add_theme_constant_override(&"separation", 8)
-	var label := Label.new()
-	label.name = "Name"
-	label.theme_type_variation = &"NodeName"
-	var price := UiPrice.new()
-	price.name = "Price"
-	price.style = &"SmallTag"
-	row.add_child(label)
-	row.add_child(price)
-	_tip.add_child(row)
-	_tip.hide()
-	add_child(_tip, false, INTERNAL_MODE_FRONT)
-	for n in nodes():
-		n.mouse_entered.connect(_show_tip.bind(n))
-		n.mouse_exited.connect(func() -> void: if _tip_node == n: _show_tip(null))
 
 
 ## The arrows go to the nearest shown node in line on the grid. Godot's own search goes by the boxes and can land
@@ -364,30 +330,3 @@ func _draw() -> void:
 		var colour := Palette.lit(Palette.of(outer.upgrade.meaning()), Palette.LIT_TEXT) if lit else Palette.BORDER
 		# ponytail: a straight line between centres; the web's links are all straight across or straight down.
 		draw_line(a.position + a.size / 2, b.position + b.size / 2, colour, LINE * zoom)
-
-
-## The tooltip under the hovered node (null hides it): its name and, while it is on offer, its price in short form
-## (12.5K from 10,000), gold if it can be bought now and secondary text if not, or the key glyph and KEY. It is
-## drawn over everything in the view and kept inside it.
-func _show_tip(n: HubNode) -> void:
-	_tip_node = n
-	if n == null:
-		_tip.hide()
-		return
-	(_tip.get_node("Row/Name") as Label).text = n.upgrade.title
-	var price: UiPrice = _tip.get_node("Row/Price")
-	price.visible = n.state == HubNode.State.AVAILABLE
-	price.key = n.upgrade.key
-	price.amount = Progress.cost(n.upgrade)
-	price.text = "KEY" if n.upgrade.key else UiPrice.short(price.amount)
-	price.dim = not n.affordable
-	_tip.reset_size()
-	_tip.show()
-	_place_tip()
-
-
-func _place_tip() -> void:
-	if _tip_node == null:
-		return
-	var below := _tip_node.position + _tip_node.size * Vector2(0.5, 0.5 + 0.5 * zoom) + Vector2(0, TIP_GAP * zoom)
-	_tip.position = Vector2(clampf(below.x - _tip.size.x / 2, 4, size.x - 4 - _tip.size.x), below.y)

@@ -38,25 +38,21 @@ func run(t: Node) -> void:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
-	# A node is a 56 px tile on a 96 px pitch. Hovering one shows its name under it, inside the view, and its copies
-	# are kin of the selected one.
-	var tip: PanelContainer = web._tip
+	# A node is a 96 px tile on a 136 px pitch with its name in at most two lines between the icon and the price strip,
+	# which reads OWNED on an owned node. Its copies are kin of the selected one.
 	for n in web.nodes():
-		t.check(n.size == Vector2(56, 56), "%s is a 56 px tile" % n.name)
-		n.mouse_entered.emit()
-		t.check(tip.visible and (tip.get_node("Row/Name") as Label).text == n.upgrade.title, "hovering %s shows its name" % n.name)
-		t.check(Rect2(Vector2.ZERO, web.size).encloses(tip.get_rect()) or tip.position.y > web.size.y - 30 or not n.get_rect().intersects(Rect2(Vector2.ZERO, web.size)),
-				"%s's tooltip stays inside the view across" % n.name)
-		t.check(not (tip.get_node("Row/Price") as Control).visible, "an owned node's tooltip shows no price")
-		n.mouse_exited.emit()
-	t.check(not tip.visible, "the tooltip goes when the pointer leaves")
+		var label := n.get_node("Name") as Label
+		t.check(n.size == Vector2(96, 96), "%s is a 96 px tile" % n.name)
+		t.check(label.text == n.upgrade.title and label.get_line_count() <= 2 and label.get_minimum_size().y <= label.size.y,
+				"%s's name fits the tile in two lines (%d lines, %.0f px of %.0f)" % [n.name, label.get_line_count(), label.get_minimum_size().y, label.size.y])
+		t.check((n.get_node("Owned") as Control).visible and not _tip(web, n).visible, "an owned node reads OWNED and shows no price")
 	web.refresh(at.call(&"PaddleSpeed"))
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.kin == (n.upgrade == at.call(&"PaddleSpeed").upgrade and n.name != &"PaddleSpeed")),
 			"the selected node's other copies, and only they, are its kin")
 	t.check(UiPrice.short(9999) == "9999" and UiPrice.short(12500) == "12.5K" and UiPrice.short(107734) == "107K" and UiPrice.short(40000) == "40K",
 			"short prices: 9999, 12.5K, 107K, 40K")
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
-	# The web is 13 rows tall and the view shows 10 at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
+	# The web is 13 rows tall and the view shows about 4½ at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
 	var bottom: HubNode = at.call(&"GrowthReach2")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
@@ -107,7 +103,7 @@ func run(t: Node) -> void:
 	web.move(web.size / 2 - bounds.get_center() * web.zoom - web.pan)
 	for n in web.nodes():
 		t.check(web.get_global_rect().encloses(n.get_global_rect()), "%s sits inside the view zoomed out" % n.name)
-	# The opening fit: every node shown is wider than the view at 0.6, so it stops there, centred on them.
+	# The opening fit: every node shown is wider than the view at FIT_MIN, so it stops there, centred on them.
 	web.fit()
 	t.check(web.zoom == HubWeb.FIT_MIN and (web.pan + bounds.get_center() * web.zoom).is_equal_approx(web.size / 2),
 			"with every node shown, fit() zooms to %.1f centred on the web (zoom %.2f)" % [HubWeb.FIT_MIN, web.zoom])
@@ -471,7 +467,6 @@ func _right_click(t: Node, control: Control, drag := Vector2.ZERO, back := false
 		await t.tree().process_frame
 
 
-## Hovers n and gives back its tooltip's price (the node shows no price of its own).
-func _tip(web: HubWeb, n: HubNode) -> UiPrice:
-	n.mouse_entered.emit()
-	return web._tip.get_node("Row/Price")
+## The price on n's price strip.
+func _tip(_w: HubWeb, n: HubNode) -> UiPrice:
+	return n.get_node("Price")

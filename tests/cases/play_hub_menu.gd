@@ -212,15 +212,13 @@ func _details(save: String) -> void:
 			var back: int = roundi(row[4] * pow(row[5], r - 1))
 			t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == back,
 					"%s: the panel offers a refund of %d, the last price paid" % [what, back])
-		t.check(_tip(_web(), n).visible == open, "%s: the tooltip shows a price only while the node is on offer" % what)
+		t.check(_tip(_web(), n).visible == not owned, "%s: the node shows a price until it is owned" % what)
 		t.check(buy.text == ("BUY" if open else ("UNDO" if undo else "IN USE") if owned else "LOCKED") and buy.disabled == not (open or undo),
 				"%s: Buy reads %s" % [what, buy.text])
 		var can := open and (Progress.keys() > 0 if u.key else Progress.coins >= price)
 		t.check(_tip(_web(), n).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
 		t.check((_hub().get_node("Detail") as Control).get_global_rect() == DETAIL, "%s: the detail panel keeps its size (is %s)" % [what, (_hub().get_node("Detail") as Control).get_global_rect()])
-		_tip(_web(), n)
-		var label := _web()._tip.get_node("Row/Name") as Label
-		t.check(label.text == u.title, "%s: hovering it shows its name" % what)
+		t.check((n.get_node("Name") as Label).text == u.title, "%s: the node shows its name" % what)
 
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
@@ -725,7 +723,6 @@ func _right_click_at(at: Vector2, drag := Vector2.ZERO) -> void:
 	await t.tree().process_frame
 
 
-## Hovers n and gives back its tooltip's price (the node shows no price of its own).
-func _tip(web: HubWeb, n: HubNode) -> UiPrice:
-	n.mouse_entered.emit()
-	return web._tip.get_node("Row/Price")
+## The price on n's price strip.
+func _tip(_w: HubWeb, n: HubNode) -> UiPrice:
+	return n.get_node("Price")

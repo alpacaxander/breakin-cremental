@@ -1,9 +1,9 @@
 @tool
 class_name HubNode
 extends Button
-## One node of the upgrade web (docs/art.md, "Upgrade screen"): a 56 x 56 tile with its upgrade's icon
-## (UpgradeIcon), its border in its category's colour. No name, pips or price on it: HubWeb's tooltip shows the
-## name and price under the hovered node, and the detail panel the rest. web.tscn places one per purchase: an
+## One node of the upgrade web (docs/art.md, "Upgrade screen"): a 96 x 96 tile, its border in its category's
+## colour, with its upgrade's icon (UpgradeIcon) at the top, its name under it and a strip along the bottom with
+## the next copy's price (short form: 12.5K), KEY on a key node, or OWNED. web.tscn places one per purchase: an
 ## upgrade has max_rank nodes, its copies, which share its price ladder (buying any copy raises the others' price).
 ## See web.gd for how to add one. A key node (its upgrade's `key`) has a frame 7 px outside the tile, gold while it
 ## can be bought.
@@ -14,10 +14,11 @@ extends Button
 
 enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }
 
-const PITCH := Vector2(96, 96)  ## art.md: one grid step, centre to centre
+const PITCH := Vector2(136, 136)  ## art.md: one grid step, centre to centre
 const ORIGIN := Vector2(432, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
-const SIZE := Vector2(56, 56)
-const ICON := 48.0  ## The glyph's square, centred in the tile
+const SIZE := Vector2(96, 96)
+const ICON := Vector2(30, 8)  ## The glyph's 32 px square (2 px a unit); its badge reaches 4 px past it, so the pair is centred across
+const STRIP := 76.0  ## y of the price strip's 1 px top line
 const DASH := 6.0
 const KEY_FRAME := 6.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 7 px out
 const PULSE_TIME := 1.6  ## s: one swell of an affordable node's border
@@ -67,6 +68,7 @@ func _ready() -> void:
 	mouse_exited.connect(queue_redraw)
 	set_process(false)
 	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())  # the focused node is the selected one, which draws its own ring
+	($Price as UiPrice).alignment = BoxContainer.ALIGNMENT_CENTER  # here, not in the scene: UiPrice._init sets END after it
 	_place()
 	if not Engine.is_editor_hint():  # this node was just bought: it swells for a moment
 		_rank = Progress.rank(upgrade)
@@ -86,6 +88,18 @@ func show_state(s: State, can: bool) -> void:
 	var u := upgrade
 	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs one key" if u.key else "%d owned" % Progress.rank(u)]
 	set_process(s == State.AVAILABLE and can)
+	var price: UiPrice = $Price
+	price.visible = s != State.OWNED
+	price.key = u.key
+	price.amount = Progress.cost(u)
+	price.text = "KEY" if u.key else UiPrice.short(price.amount)
+	price.dim = not can
+	($Owned as Control).visible = s == State.OWNED
+	var name_label: Label = $Name
+	if s == State.PREVIEW:
+		name_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM)
+	else:
+		name_label.remove_theme_color_override(&"font_color")
 	queue_redraw()
 
 
@@ -104,6 +118,11 @@ func _place() -> void:
 	position = home().position
 	if Engine.is_editor_hint():
 		tooltip_text = String(name)
+	if is_node_ready():
+		($Name as Label).text = String(name) if upgrade == null else upgrade.title
+		if Engine.is_editor_hint():
+			($Price as Control).hide()
+			($Owned as Control).hide()
 
 
 ## The border's colour now: lit in the category's colour; slate on a preview; on offer, pulsing if it can be
@@ -135,7 +154,8 @@ func _draw() -> void:
 	else:
 		draw_rect(edge, border(), false, 2)
 	var ink := Palette.TEXT_DIM if state == State.PREVIEW else Palette.TEXT
-	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2((size - Vector2.ONE * ICON) / 2, Vector2.ONE * ICON), ink, fill)
+	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2(ICON, Vector2.ONE * 32), ink, fill)
+	draw_rect(Rect2(2, STRIP, size.x - 4, 1), Color(Palette.BASE, 0.5) if state == State.OWNED else Palette.WALL)
 	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
 	var out := 5.0
 	if not editor and upgrade.key:
