@@ -6,7 +6,7 @@ extends RefCounted
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
 ## offer for the one key with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
 ## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Hourglass
-## Brick: IN USE). And the widest pips and price a node shows, at zoom 1.
+## Brick: IN USE). And the widest tooltip, at zoom 1, and a key node's (Blast) with a key in hand.
 
 
 func shots() -> Array[Dictionary]:
@@ -33,6 +33,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "key", "crt": false, "setup": _key.bind(&"Zap")},
 		{"name": "key_crt", "setup": _key.bind(&"Zap")},
 		{"name": "key_preview", "crt": false, "setup": _key.bind(&"ZapRange")},
+		{"name": "key_hover", "crt": false, "setup": _key_hover},
 		{"name": "maxed_widest", "save": "maxed", "crt": false, "setup": _widest},
 	]
 
@@ -94,13 +95,19 @@ func _key(main: Main, node: StringName) -> void:
 	_pick(main, node)
 
 
-## The widest bottom rows a node shows: Splitter's last copy (4 pips and 6480) and Splitter Respawn's (2 and
-## 12500), each the last copy undone from the maxed save, at zoom 1 with Splitter's selected.
+## The widest tooltip: Splitter Respawn's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
+## Splitter's last copy selected.
 func _widest(main: Main) -> void:
-	var splitter: Upgrade = load("res://data/upgrades/splitter.tres")
-	Progress.undo(splitter, &"Splitter5")
 	Progress.undo(load("res://data/upgrades/splitter_respawn.tres"), &"SplitterRespawn3")
 	_pick(main, &"Splitter5")
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
-	_screen(main).select(web.get_node("Splitter5"))  # scrolls it into view again
+	_screen(main).select(web.get_node("SplitterRespawn3"))  # scrolls it into view
+	_screen(main).select(web.get_node("Splitter5"))
+	_hover(main, &"SplitterRespawn3")
+
+
+## The key moment with Zap selected and the pointer over Blast, whose tooltip says KEY in gold.
+func _key_hover(main: Main) -> void:
+	_key(main, &"Zap")
+	_hover(main, &"Blast")

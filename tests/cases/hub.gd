@@ -38,20 +38,23 @@ func run(t: Node) -> void:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
-	# Every name fits its box on one line, unclipped ("Splitter Respawn" is the longest), and so does the widest
-	# bottom row each upgrade can show: a price shows only beside max_rank - 1 pips at most, with the last copy's
-	# price (Splitter: 4 pips and 6480; Splitter Respawn: 2 and 12500). Five pips never sit beside a price, and
-	# wouldn't fit beside a 5-digit one.
-	var row: Control = web.seed_node().get_node("Bottom")
-	var room := web.seed_node().size.x - 16  # 8 px in from each side
+	# A node is a 56 px tile on a 96 px pitch. Hovering one shows its name under it, inside the view, and its copies
+	# are kin of the selected one.
+	var tip: PanelContainer = web._tip
 	for n in web.nodes():
-		var label: Label = n.get_node("Name")
-		var wide := label.get_theme_font(&"font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size(&"font_size")).x
-		t.check(wide <= label.size.x, "%s's name fits its box (%d of %d px)" % [label.text, wide, label.size.x])
-		(row.get_node("Pips") as UiPips).total = n.upgrade.max_rank - 1
-		(row.get_node("Price") as UiPrice).amount = n.upgrade.cost(n.upgrade.max_rank - 1)
-		(row.get_node("Price") as Control).show()
-		t.check(row.get_combined_minimum_size().x <= room, "%s's last pips and price fit a box (%d of %d px)" % [label.text, row.get_combined_minimum_size().x, room])
+		t.check(n.size == Vector2(56, 56), "%s is a 56 px tile" % n.name)
+		n.mouse_entered.emit()
+		t.check(tip.visible and (tip.get_node("Row/Name") as Label).text == n.upgrade.title, "hovering %s shows its name" % n.name)
+		t.check(Rect2(Vector2.ZERO, web.size).encloses(tip.get_rect()) or tip.position.y > web.size.y - 30 or not n.get_rect().intersects(Rect2(Vector2.ZERO, web.size)),
+				"%s's tooltip stays inside the view across" % n.name)
+		t.check(not (tip.get_node("Row/Price") as Control).visible, "an owned node's tooltip shows no price")
+		n.mouse_exited.emit()
+	t.check(not tip.visible, "the tooltip goes when the pointer leaves")
+	web.refresh(at.call(&"PaddleSpeed"))
+	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.kin == (n.upgrade == at.call(&"PaddleSpeed").upgrade and n.name != &"PaddleSpeed")),
+			"the selected node's other copies, and only they, are its kin")
+	t.check(UiPrice.short(9999) == "9999" and UiPrice.short(12500) == "12.5K" and UiPrice.short(107734) == "107K" and UiPrice.short(40000) == "40K",
+			"short prices: 9999, 12.5K, 107K, 40K")
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
 	# The web is 13 rows tall and the view shows 10 at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
@@ -153,8 +156,8 @@ func run(t: Node) -> void:
 	# Copies share a price ladder and the pips: the other Paddle Speed node now asks the second rank's price, and
 	# both show the one copy owned.
 	var copy: HubNode = at.call(&"PaddleSpeed2")
-	t.check((copy.get_node("Bottom/Price") as UiPrice).amount == seed.upgrade.cost(1) and (copy.get_node("Bottom/Pips") as UiPips).total == 1
-			and (seed.get_node("Bottom/Pips") as UiPips).total == 1 and not (seed.get_node("Bottom/Price") as Control).visible,
+	t.check(_tip(web, copy).amount == seed.upgrade.cost(1) and Progress.rank(copy.upgrade) == 1
+			and Progress.rank(seed.upgrade) == 1 and not _tip(web, seed).visible,
 			"the other copy asks %d, the next copy's price, every copy shows one pip, and the bought one no price" % seed.upgrade.cost(1))
 	# A click leaves no focus on Buy: Space is Start and Retry in a level, and here it would press Buy again.
 	_key(t, KEY_SPACE)
@@ -180,7 +183,7 @@ func run(t: Node) -> void:
 	await _click(t, power)
 	t.check(hub.selected == power and buy.disabled and buy.text == "LOCKED" and (hub.get_node("Detail/%State") as Label).text == "PREVIEW"
 			and (hub.get_node("Detail/%Note") as Label).text == "BUY A NODE NEXT TO IT FIRST", "a preview is selected, and the panel says it can't be bought yet")
-	t.check((power.get_node("Bottom/Price") as UiPrice).dim and (hub.get_node("Detail/%Price") as UiPrice).dim, "a preview's price is dim, on the node and the panel")
+	t.check(_tip(web, power).dim and (hub.get_node("Detail/%Price") as UiPrice).dim, "a preview's price is dim, on the node and the panel")
 	var before_coins := Progress.coins
 	await t.tree().create_timer(0.15).timeout
 	await _click(t, power, true)
@@ -267,8 +270,8 @@ func run(t: Node) -> void:
 		t.check(web.state(n) == pair[1] and n.visible == (pair[1] != HubNode.State.LOCKED),
 				"with Power Brick owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
 	var zap: HubNode = at.call(&"Zap")
-	var zap_price: UiPrice = zap.get_node("Bottom/Price")
-	t.check(zap_price.key and zap_price.text == "KEY" and not zap_price.dim and (zap.get_node("Bottom/Pips") as UiPips).total == 0,
+	var zap_price: UiPrice = _tip(web, zap)
+	t.check(zap_price.key and zap_price.text == "KEY" and not zap_price.dim and Progress.rank(zap.upgrade) == 0,
 			"a key node shows the key glyph and KEY, gold with a key in hand, and no pips")
 	hub.select(zap)
 	var panel_price: UiPrice = hub.get_node("Detail/%Price")
@@ -291,7 +294,7 @@ func run(t: Node) -> void:
 	t.check(web.owns(zap) and Progress.coins == 0 and Progress.keys() == 0 and keys.amount == 0 and Sfx.BUY in _heard,
 			"Buy with the key owns Zap, spends the key and no coins (heard %s)" % [_heard])
 	hub.select(at.call(&"Blast"))
-	t.check(buy.theme_type_variation == &"CantAfford" and (at.call(&"Blast").get_node("Bottom/Price") as UiPrice).dim, "then Blast, the other key node, can't be afforded")
+	t.check(buy.theme_type_variation == &"CantAfford" and _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can't be afforded")
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
 	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
@@ -333,8 +336,8 @@ func run(t: Node) -> void:
 	t.check(not web.owns(size2) and Progress.rank(size_u) == 1 and Progress.coins == size_u.cost(1) and hub.selected == size2
 			and web.state(size2) == HubNode.State.AVAILABLE, "a right click undoes it: one copy, %d coins back, on offer again and selected" % size_u.cost(1))
 	t.check(Sfx.PLACE_ITEM in _heard and not Sfx.CLICK in _heard, "an undo plays place item and no click (heard %s)" % [_heard])
-	t.check((size2.get_node("Bottom/Price") as UiPrice).amount == size_u.cost(1) and (at.call(&"PaddleSize3").get_node("Bottom/Price") as UiPrice).amount == size_u.cost(1)
-			and (at.call(&"PaddleSize").get_node("Bottom/Pips") as UiPips).total == 1, "the copies ask %d again, and the one left shows one pip" % size_u.cost(1))
+	t.check(_tip(web, size2).amount == size_u.cost(1) and _tip(web, at.call(&"PaddleSize3")).amount == size_u.cost(1)
+			and Progress.rank(at.call(&"PaddleSize").upgrade) == 1, "the copies ask %d again, and the one left shows one pip" % size_u.cost(1))
 	t.check(web.state(at.call(&"Multiball")) == HubNode.State.PREVIEW and web.state(at.call(&"GoldBrick2")) == HubNode.State.PREVIEW
 			and web.state(at.call(&"ComboWindow2")) == HubNode.State.LOCKED and not at.call(&"ComboWindow2").visible,
 			"what it alone opened is a preview again, and the ring past that hidden")
@@ -467,3 +470,9 @@ func _right_click(t: Node, control: Control, drag := Vector2.ZERO, back := false
 		e.global_position = e.position
 		t.get_viewport().push_input(e, true)
 		await t.tree().process_frame
+
+
+## Hovers n and gives back its tooltip's price (the node shows no price of its own).
+func _tip(web: HubWeb, n: HubNode) -> UiPrice:
+	n.mouse_entered.emit()
+	return web._tip.get_node("Row/Price")
