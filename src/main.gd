@@ -63,9 +63,12 @@ var _fresh := false
 @onready var env: Environment = $View/WorldEnvironment.environment
 
 
+## Opens the main menu, with the bed of the highest level unlocked (Sfx keeps that to a level that exists).
+## Settings changes no music.
 static func show_menu() -> void:
 	if _it:
 		_it._show(MENU)
+		Sfx.music(Progress.unlocked, &"upgrades")
 
 
 static func show_settings() -> void:
@@ -118,7 +121,6 @@ func _ready() -> void:
 	Settings.changed.connect(_apply)
 	_fit()
 	_apply()
-	Sfx.start_music()
 	if OS.is_debug_build():
 		add_child(Admin.new())  # ` opens it; see src/debug/admin.gd
 	show_menu()

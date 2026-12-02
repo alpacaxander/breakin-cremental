@@ -32,6 +32,7 @@ var _ticked := 0.0
 ## key, and unlocked the next level if there is one.
 func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var unlocked := first_clear and data.number < Progress.level_count
+	Sfx.music(data.number, &"summary")
 	close()
 	show()
 	var back := UiBackButton.new()
