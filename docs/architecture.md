@@ -294,7 +294,7 @@ src/
               fx/fx.gd
   hub/        hub.tscn  web.tscn  upgrade_node.tscn  detail_panel.tscn  level_panel.tscn, each with its script
   menu/       main_menu.tscn  settings.tscn, each with its script, and cursor.gd
-  ui/         palette.gd  theme.gd  glyph.gd  coin.gd  price.gd  pips.gd  bar.gd  back_button.gd  top_bar.gd
+  ui/         palette.gd  theme.gd  glyph.gd  upgrade_icon.gd  coin.gd  price.gd  pips.gd  bar.gd  back_button.gd  top_bar.gd
   debug/      admin.gd    the testing panel (` in a debug build): coins and keys, the web nodes owned (a count per upgrade owns its first nodes, joined to the seed or not; `HubWeb.own`), levels unlocked, the bot's presets (node lists), Max abilities
 data/
   balance.tres
