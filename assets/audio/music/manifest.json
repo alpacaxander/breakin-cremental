@@ -1,0 +1,323 @@
+{
+	"about": "Made by render.js. Volumes are linear, 0 to 1; a count is the round's combo count. See HANDOFF.md.",
+	"sample_rate": 44100,
+	"screens": {
+		"upgrades": [1, 0, 0, 0],
+		"setup": [1, 1, 0, 0],
+		"play": [1, 1, 1, 1],
+		"summary": [1, 1, 0, 0]
+	},
+	"stem_follow_seconds": 0.12,
+	"levels": [
+		{
+			"level": 1,
+			"name": "Columns",
+			"say": "A march in C major at 132 bpm: a bass that walks on every beat, a plain backbeat and one climbing hook, do mi sol, with whole bars of rest.",
+			"bpm": 132,
+			"bars": 48,
+			"seconds": 87.2727,
+			"samples": 3848727,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass walking on every beat, soft chord pad",
+					"file": "music_1_bed.wav",
+					"peak": 0.237,
+					"rms": 0.065
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hat, loudest on the beat",
+					"file": "music_1_hat.wav",
+					"peak": 0.082,
+					"rms": 0.003
+				},
+				{
+					"role": "drums",
+					"what": "Kick, backbeat snare, a roll into each section",
+					"file": "music_1_drums.wav",
+					"peak": 0.204,
+					"rms": 0.018
+				},
+				{
+					"role": "lead",
+					"what": "Pulse-wave melody with an echo",
+					"file": "music_1_lead.wav",
+					"peak": 0.189,
+					"rms": 0.033
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_1_arp.wav",
+					"peak": 0.125,
+					"rms": 0.042
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_1_arp_high.wav",
+					"peak": 0.17,
+					"rms": 0.052
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_1_fire_front.wav",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_1_near_blaze.wav",
+					"peak": 0.4,
+					"rms": 0.068
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.496,
+				"25": 0.524,
+				"60": 0.656,
+				"120": 0.713,
+				"160": 0.757
+			}
+		},
+		{
+			"level": 2,
+			"name": "Pairs",
+			"say": "A duet in D dorian at 148 bpm: one voice calls, a quieter one answers an octave below, over a bass that leaps in octaves and lands off the beat.",
+			"bpm": 148,
+			"bars": 64,
+			"seconds": 103.7838,
+			"samples": 4576865,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass in octave leaps, soft pad, offbeat chord stabs",
+					"file": "music_2_bed.wav",
+					"peak": 0.27,
+					"rms": 0.067
+				},
+				{
+					"role": "hat",
+					"what": "Offbeat noise hi-hat with a quiet second tick",
+					"file": "music_2_hat.wav",
+					"peak": 0.095,
+					"rms": 0.004
+				},
+				{
+					"role": "drums",
+					"what": "Kick in pairs, a snare that answers itself, a crash",
+					"file": "music_2_drums.wav",
+					"peak": 0.198,
+					"rms": 0.027
+				},
+				{
+					"role": "lead",
+					"what": "Two pulse voices, a call and its answer, with an echo",
+					"file": "music_2_lead.wav",
+					"peak": 0.199,
+					"rms": 0.037
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_2_arp.wav",
+					"peak": 0.122,
+					"rms": 0.042
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_2_arp_high.wav",
+					"peak": 0.162,
+					"rms": 0.052
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_2_fire_front.wav",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_2_near_blaze.wav",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.498,
+				"25": 0.542,
+				"60": 0.659,
+				"120": 0.767,
+				"160": 0.813
+			}
+		},
+		{
+			"level": 3,
+			"name": "Checkerboard",
+			"say": "Machine: E phrygian at 164 bpm. An octave bass on a 3+3+2 accent, pad and hats gated in blocks that swap every bar, terse riffs with gaps, one section of long notes.",
+			"bpm": 164,
+			"bars": 64,
+			"seconds": 93.6585,
+			"samples": 4130341,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass in octaves on 3+3+2, gated pad",
+					"file": "music_3_bed.wav",
+					"peak": 0.264,
+					"rms": 0.06
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hat in on and off blocks",
+					"file": "music_3_hat.wav",
+					"peak": 0.089,
+					"rms": 0.004
+				},
+				{
+					"role": "drums",
+					"what": "Driving kick, snare, a 3+3+2 fill, a crash on a new section",
+					"file": "music_3_drums.wav",
+					"peak": 0.249,
+					"rms": 0.029
+				},
+				{
+					"role": "lead",
+					"what": "Pulse riffs with gaps and an echo, one section of long notes",
+					"file": "music_3_lead.wav",
+					"peak": 0.191,
+					"rms": 0.039
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_3_arp.wav",
+					"peak": 0.122,
+					"rms": 0.042
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_3_arp_high.wav",
+					"peak": 0.159,
+					"rms": 0.051
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_3_fire_front.wav",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_3_near_blaze.wav",
+					"peak": 0.4,
+					"rms": 0.068
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.506,
+				"25": 0.549,
+				"60": 0.677,
+				"120": 0.76,
+				"160": 0.808
+			}
+		}
+	],
+	"heat": {
+		"name": "Firestorm",
+		"say": "A fire driven by wind, off the beat: gusts heave it up and let it fall back. At BLAZING (60) a fire front gusts, crackling at each peak. At MELTDOWN (120) a nearer, bigger fire fills the lulls, with whip-cracks and falling timber.",
+		"note": "gain_by_count[c] is a layer's volume at a combo count of c; past 160 use the last value. A layer is silent outside Play.",
+		"layers": [
+			{
+				"name": "Arp",
+				"slug": "arp",
+				"on": "WARM · 5",
+				"what": "A dark, soft triangle arp in eighths, low",
+				"rise_seconds": 0.08,
+				"fall_seconds": 0.4,
+				"gain_by_count": [0, 0, 0, 0, 0, 0.18, 0.2135, 0.247, 0.2805, 0.314, 0.3475, 0.381, 0.4145, 0.448, 0.4815, 0.515, 0.5485, 0.582, 0.6155, 0.649, 0.6825, 0.716, 0.7495, 0.783, 0.8165, 0.85, 0.8543, 0.8586, 0.8629, 0.8671, 0.8714, 0.8757, 0.88, 0.8843, 0.8886, 0.8929, 0.8971, 0.9014, 0.9057, 0.91, 0.9143, 0.9186, 0.9229, 0.9271, 0.9314, 0.9357, 0.94, 0.9443, 0.9486, 0.9529, 0.9571, 0.9614, 0.9657, 0.97, 0.9743, 0.9786, 0.9829, 0.9871, 0.9914, 0.9957, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+			},
+			{
+				"name": "Arp high",
+				"slug": "arp_high",
+				"on": "HOT · 25",
+				"what": "The same arp in pulse sixteenths, an octave up, two voices, echo",
+				"rise_seconds": 0.08,
+				"fall_seconds": 0.25,
+				"gain_by_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.16, 0.1754, 0.1909, 0.2063, 0.2217, 0.2371, 0.2526, 0.268, 0.2834, 0.2989, 0.3143, 0.3297, 0.3451, 0.3606, 0.376, 0.3914, 0.4069, 0.4223, 0.4377, 0.4531, 0.4686, 0.484, 0.4994, 0.5149, 0.5303, 0.5457, 0.5611, 0.5766, 0.592, 0.6074, 0.6229, 0.6383, 0.6537, 0.6691, 0.6846, 0.7, 0.7033, 0.7067, 0.71, 0.7133, 0.7167, 0.72, 0.7233, 0.7267, 0.73, 0.7333, 0.7367, 0.74, 0.7433, 0.7467, 0.75, 0.7533, 0.7567, 0.76, 0.7633, 0.7667, 0.77, 0.7733, 0.7767, 0.78, 0.7833, 0.7867, 0.79, 0.7933, 0.7967, 0.8, 0.8033, 0.8067, 0.81, 0.8133, 0.8167, 0.82, 0.8233, 0.8267, 0.83, 0.8333, 0.8367, 0.84, 0.8433, 0.8467, 0.85, 0.8533, 0.8567, 0.86, 0.8633, 0.8667, 0.87, 0.8733, 0.8767, 0.88, 0.8833, 0.8867, 0.89, 0.8933, 0.8967, 0.9, 0.9025, 0.905, 0.9075, 0.91, 0.9125, 0.915, 0.9175, 0.92, 0.9225, 0.925, 0.9275, 0.93, 0.9325, 0.935, 0.9375, 0.94, 0.9425, 0.945, 0.9475, 0.95, 0.9525, 0.955, 0.9575, 0.96, 0.9625, 0.965, 0.9675, 0.97, 0.9725, 0.975, 0.9775, 0.98, 0.9825, 0.985, 0.9875, 0.99, 0.9925, 0.995, 0.9975, 1]
+			},
+			{
+				"name": "Fire front",
+				"slug": "fire_front",
+				"on": "BLAZING · 60",
+				"what": "Rumble, roar and hiss heaving in gusts; crackle bursts on each peak",
+				"rise_seconds": 0.12,
+				"fall_seconds": 0.6,
+				"gain_by_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.65, 0.6535, 0.657, 0.6605, 0.664, 0.6675, 0.671, 0.6745, 0.678, 0.6815, 0.685, 0.6885, 0.692, 0.6955, 0.699, 0.7025, 0.706, 0.7095, 0.713, 0.7165, 0.72, 0.7235, 0.727, 0.7305, 0.734, 0.7375, 0.741, 0.7445, 0.748, 0.7515, 0.755, 0.7585, 0.762, 0.7655, 0.769, 0.7725, 0.776, 0.7795, 0.783, 0.7865, 0.79, 0.7935, 0.797, 0.8005, 0.804, 0.8075, 0.811, 0.8145, 0.818, 0.8215, 0.825, 0.8285, 0.832, 0.8355, 0.839, 0.8425, 0.846, 0.8495, 0.853, 0.8565, 0.86, 0.8635, 0.867, 0.8705, 0.874, 0.8775, 0.881, 0.8845, 0.888, 0.8915, 0.895, 0.8985, 0.902, 0.9055, 0.909, 0.9125, 0.916, 0.9195, 0.923, 0.9265, 0.93, 0.9335, 0.937, 0.9405, 0.944, 0.9475, 0.951, 0.9545, 0.958, 0.9615, 0.965, 0.9685, 0.972, 0.9755, 0.979, 0.9825, 0.986, 0.9895, 0.993, 0.9965, 1]
+			},
+			{
+				"name": "Near blaze",
+				"slug": "near_blaze",
+				"on": "MELTDOWN · 120",
+				"what": "A nearer, bigger fire gusting in the lulls; whip-cracks and thuds",
+				"rise_seconds": 0.12,
+				"fall_seconds": 0.6,
+				"gain_by_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 0.805, 0.81, 0.815, 0.82, 0.825, 0.83, 0.835, 0.84, 0.845, 0.85, 0.855, 0.86, 0.865, 0.87, 0.875, 0.88, 0.885, 0.89, 0.895, 0.9, 0.905, 0.91, 0.915, 0.92, 0.925, 0.93, 0.935, 0.94, 0.945, 0.95, 0.955, 0.96, 0.965, 0.97, 0.975, 0.98, 0.985, 0.99, 0.995, 1]
+			}
+		]
+	},
+	"payoff": {
+		"name": "Jackpot",
+		"say": "An arcade machine paying out: a ratchet winds up, a clunk strikes a bell, coin chimes climb and coins pour into the tray. WARM is a ding and three coins; MELTDOWN hammers an alarm bell over a two-second shower of coins.",
+		"note": "Played once, from the moment a combo that reached x2 ends; picked by the count it ended at.",
+		"cash_out_seconds": {
+			"smash": 0.45,
+			"fly": 0.85,
+			"land": 1.45
+		},
+		"tiers": [
+			{
+				"tier": "WARM",
+				"from_count": 5,
+				"seconds": 1.8,
+				"what": "Five ticks, a small clunk and a bell, three chimes, three coins",
+				"file": "payoff_warm.wav",
+				"peak": 0.5,
+				"rms": 0.04
+			},
+			{
+				"tier": "HOT",
+				"from_count": 25,
+				"seconds": 2.2,
+				"what": "A faster ratchet, a real thump under a bigger bell, five chimes, a handful of coins",
+				"file": "payoff_hot.wav",
+				"peak": 0.65,
+				"rms": 0.078
+			},
+			{
+				"tier": "BLAZING",
+				"from_count": 60,
+				"seconds": 2.8,
+				"what": "A reel spinning up, a heavy clunk, the bell hammered, eight chimes, a second of coins",
+				"file": "payoff_blazing.wav",
+				"peak": 0.8,
+				"rms": 0.138
+			},
+			{
+				"tier": "MELTDOWN",
+				"from_count": 120,
+				"seconds": 4,
+				"what": "The jackpot: the alarm bell rings on over a two-second shower and a shimmering chord",
+				"file": "payoff_meltdown.wav",
+				"peak": 0.8,
+				"rms": 0.184
+			}
+		]
+	}
+}
