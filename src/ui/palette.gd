@@ -61,6 +61,15 @@ const MEANINGS: Dictionary = {
 	&"bricks": [BRICKS, BRICKS_DIM],
 }
 
+## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, Setup's cell lines, the
+## backdrop's light (its vignette and motif), its specks (the dust, the clusters, and the walls)]. Violet is the
+## neutrals above. The others are darks picked in the backdrop mixer, not Endesga 64 (docs/palette.md).
+const TINTS: Dictionary = {
+	&"violet": [BASE, PANEL, WALL, WALL],
+	&"sea": [Color("050f1c"), Color("0c2131"), Color("0c2e44"), Color("123448")],
+	&"rust": [Color("120909"), Color("22120f"), Color("391f21"), Color("44261f")],
+}
+
 # Boosts for lit(). They were measured in the render spike at glow_intensity 0.06.
 const LIT := 4.0  ## Shapes and big numbers: bricks, placeables, bars, the paddle stripe, text of 36 px and up
 const LIT_BALL := 12.0  ## The ball and its trail. The strongest halo on screen; nothing else may use it
@@ -79,6 +88,11 @@ static func lit(c: Color, boost := LIT) -> Color:
 	var l := c.srgb_to_linear() * boost
 	l.a = c.a
 	return l.linear_to_srgb()
+
+
+## A level's tint by name (see TINTS); an unknown name gives violet.
+static func tint(name: StringName) -> Array:
+	return TINTS.get(name, TINTS[&"violet"])
 
 
 ## The lit colour of a meaning, by name (see MEANINGS). An unknown name gives TEXT.

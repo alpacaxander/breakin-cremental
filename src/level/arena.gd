@@ -5,7 +5,7 @@ extends Node2D
 ##
 ## Each child is one z layer (the numbers are fx.gd's seam). A layer has no script: it is drawn from here through
 ## its `draw` signal, and only when what it shows has changed.
-##   Backdrop     0  the backdrop grid and the walls           when the round or the phase changes
+##   Backdrop     0  the backdrop (BACKDROP) and the walls     every frame
 ##   BoardView   10  every brick, in one draw                  when a brick is hit, broken, grown or brought back,
 ##                                                             and when a Refresh block's cooldown ends, and every
 ##                                                             frame a moving level glows or slides
@@ -23,6 +23,16 @@ extends Node2D
 ##   Ghost      101  the item being dragged in Setup           when it moves. Over SetupUi (100): it follows the
 ##                   cursor over the tray
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
+##
+## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
+## it is drawn, so the bricks sit over it. From the back: the tint over the whole screen (level.gd), a vignette of
+## RINGS steps lighter toward the middle, the level's motif (level.gd `motif`: drawn at half the bricks' size,
+## stepping MOTIF_RATE of its group's columns each time the group steps, by Round.moved, and easing in as the bricks
+## slide; while no round runs, in Setup and the Summary, it goes on stepping on the level's own rhythm, the groups'
+## `first` and `every`, and Play carries on from where it is), in Setup the grid, then the dust (half of it nearer:
+## bigger, brighter and twice as fast) drifting toward the paddle a unit at a time, and the clusters crawling that
+## way along the grid's lines. The dust and the clusters thin out over THIN units from the paddle side. All of it
+## runs on the screen's clock, so it moves in every phase and holds still only under the pause panel.
 ##
 ## The round steps 120 times a second and the screen draws at its own rate, so the paddle, the balls and the
 ## drops are drawn between where they were one step ago and where they are now (remember()). That is one step, 8 ms,
@@ -49,6 +59,23 @@ const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
 ## The charges in reserve are stacked this many ball sizes apart.
 const CHARGE_PITCH := 1.5
+## The backdrop (BACKDROP). A share is how far toward its colour a thing shows on screen; it is drawn at alpha
+## share ^ Fx.SCREEN_GAMMA. Sizes and speeds are in units, so they zoom with the level.
+const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom
+const RING := 0.09  ## and each this share further toward the tint's light
+const MOTIF_RATE := 0.5
+const MOTIF_SHARE := {&"columns": 0.2, &"pairs": 0.49, &"checker": 0.14}
+const DUST := 260
+const DUST_GRAIN := 3.0  ## Dust sits on a grid this many units apart
+const DUST_NEAR := Vector3(3.0, 0.6, 8.0)  ## A near speck's size in units, its share, and its speed in units a second
+const DUST_FAR := Vector3(2.0, 0.35, 4.0)
+const CLUSTERS := 7  ## Runs of 3 to 5 squares
+const CLUSTER := 4.0  ## A cluster's square and its step, in units: CROSSING steps from one grid line to the next
+const CROSSING := 16
+const CLUSTER_RATE := 4.0  ## Steps a second
+const CLUSTER_TURN := 0.3  ## The chance at each crossing that a cluster turns up or down for one square
+const CLUSTER_SHARE := 0.52
+const THIN := 128.0
 
 var round: Round
 
@@ -65,6 +92,20 @@ var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, 
 var _slid_items: Dictionary = {}  # Layout.Item: columns
 var _slid_at := -INF
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
+## The level being shown, for its tint and motif; null draws violet with no motif.
+var level: LevelData
+var _time := 0.0  # the backdrop's clock (BACKDROP), the screen's
+var _crawl := 0.0  # time towards the clusters' next step
+var _dust: Array[Vector2] = []
+var _clusters: Array[Dictionary] = []  # each {trail: Array[Vector2i] in steps, head first, size, dir: -1 up, 1 down, 0 left, left: steps to go}
+var _rng := RandomNumberGenerator.new()
+var _moved_was: Array[int] = []  # Round.moved as last seen
+## For each group: the columns its motif has stepped, the _time it last stepped at, and while no round runs, the
+## _time of its next step on its own.
+var _stepped: Array[int] = []
+var _moved_at: Array[float] = []
+var _next: Array[float] = []
+var _idle := false
 
 @onready var fx: Fx = $Fx
 @onready var _backdrop: Node2D = $Backdrop
@@ -97,6 +138,15 @@ func show_round(p_round: Round, setup: bool) -> void:
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
+	_moved_was = round.moved.duplicate()
+	if _stepped.size() != _moved_was.size():
+		_stepped.resize(_moved_was.size())
+		_moved_at.resize(_moved_was.size())
+		_moved_at.fill(-INF)
+		_next.resize(_moved_was.size())
+	_idle = false
+	if _dust.is_empty():
+		_scatter()
 	remember()
 	for layer: Node2D in [_backdrop, _bricks, _items, _paddle, _balls]:
 		layer.queue_redraw()
@@ -128,10 +178,26 @@ func ghost(item: Layout.Item, fits := false) -> void:
 	_ghost_view.queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	position = ORIGIN + fx.shake
 	if round == null:
 		return
+	_time += delta
+	_crawl += delta
+	var idle := _setup or round.over
+	for g in _next.size():
+		var move := round.board.moves[g]
+		if idle and not _idle:
+			_next[g] = _time + move.first
+		elif idle and _time >= _next[g]:
+			_stepped[g] += move.by
+			_moved_at[g] = _time
+			_next[g] += move.every
+	_idle = idle
+	while _crawl >= 1.0 / CLUSTER_RATE:
+		_crawl -= 1.0 / CLUSTER_RATE
+		_step_clusters()
+	_backdrop.queue_redraw()
 	var p := round.paddle
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
@@ -161,6 +227,11 @@ func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int
 	for item in items:
 		_slid_items[item] = columns
 	_slid_at = round.clock
+	for g in round.moved.size():
+		if round.moved[g] != _moved_was[g]:
+			_stepped[g] += round.moved[g] - _moved_was[g]
+			_moved_was[g] = round.moved[g]
+			_moved_at[g] = _time
 	_bricks.queue_redraw()
 	_items.queue_redraw()
 
@@ -185,22 +256,136 @@ func _between() -> float:
 
 func _draw_backdrop() -> void:
 	var size := round.board.size()
+	var grid := Rect2(Vector2.ZERO, size)
+	var tint := Palette.tint(level.tint if level else &"violet")
+	for k in range(1, RINGS + 1):
+		var inset := Vector2(Board.BRICK.y, Board.BRICK.y * 0.5) * k
+		_backdrop.draw_rect(Rect2(inset, size - inset * 2.0), tint[0].lerp(tint[2], 1.0 - pow(1.0 - RING, k)))
+	if level:
+		_draw_motif(level.motif, Color(tint[2], pow(MOTIF_SHARE.get(level.motif, 0.0), Fx.SCREEN_GAMMA)), grid)
 	if _setup:
 		for x in range(0, int(size.x), int(Board.CELL.x)):
-			_backdrop.draw_rect(Rect2(x, 0, 1, size.y), Palette.PANEL)
+			_backdrop.draw_rect(Rect2(x, 0, 1, size.y), tint[1])
 		for y in range(0, int(size.y), int(Board.CELL.y)):
-			_backdrop.draw_rect(Rect2(0, y, size.x, 1), Palette.PANEL)
-	var line := Palette.WALL if _setup else Palette.PANEL
-	for x in range(0, int(size.x), int(Board.BRICK.y)):
-		_backdrop.draw_rect(Rect2(x, 0, 2, size.y), line)
-	for y in range(0, int(size.y), int(Board.BRICK.y)):
-		_backdrop.draw_rect(Rect2(0, y, size.x, 2), line)
+			_backdrop.draw_rect(Rect2(0, y, size.x, 1), tint[1])
+		for x in range(0, int(size.x), int(Board.BRICK.y)):
+			_backdrop.draw_rect(Rect2(x, 0, 2, size.y), tint[3])
+		for y in range(0, int(size.y), int(Board.BRICK.y)):
+			_backdrop.draw_rect(Rect2(0, y, size.x, 2), tint[3])
+	for i in _dust.size():
+		var d := DUST_FAR if i % 2 else DUST_NEAR
+		var at := Vector2(fposmod(_dust[i].x - floorf(_time * d.z), size.x), _dust[i].y)
+		_backdrop.draw_rect(Rect2(at, Vector2(d.x, d.x)), Color(tint[3], pow(d.y * _thin(at.x), Fx.SCREEN_GAMMA)))
+	for c in _clusters:
+		for p: Vector2i in c.trail:
+			var at := Vector2(p) * CLUSTER - Vector2.ONE * (CLUSTER * 0.5 - 1.0)  # centred on a 2-unit grid line
+			_backdrop.draw_rect(Rect2(at, Vector2(CLUSTER, CLUSTER)), Color(tint[3], pow(CLUSTER_SHARE * _thin(at.x), Fx.SCREEN_GAMMA)))
 	# The walls keep their place and thickness on screen at every zoom.
 	var px := 1.0 / round.board.zoom()
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
-	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), Palette.WALL)
-	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), Palette.WALL)
-	_backdrop.draw_rect(Rect2(size.x, frame.position.y, WALL * px, frame.size.y), Palette.WALL)
+	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[3])
+	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[3])
+	_backdrop.draw_rect(Rect2(size.x, frame.position.y, WALL * px, frame.size.y), tint[3])
+
+
+# The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.
+# ponytail: one per demo level, each tied to its level's groups; a new level picks one or adds a match arm.
+func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
+	var col := Board.BRICK.x
+	var cols := float(round.board.cols)
+	var sq := Board.BRICK.y
+	match motif:
+		&"columns":  # a band 1 column wide every 4, at half the bricks' 2 every 8, on group 0's clock
+			var off := _motif_off(0)
+			var k := 3.0 + 4.0 * floorf(off / 4.0) - 4.0
+			while k < cols + off + 4.0:
+				_fill(Rect2((k - off) * col, 0, col, grid.size.y), grid, colour)
+				k += 4.0
+		&"pairs":  # in each empty brick row, two lines 1 unit thick in dashes 2 columns long every 4, on the clock of the brick row under it
+			for row in range(1, round.board.rows / 2, 2):
+				var off := _motif_off(0 if row % 4 == 1 else 1)  # Pairs: rows 2 and 6 are group 0, the rest group 1
+				var d := 4.0 * floorf(off / 4.0) - 4.0
+				while d < cols + off + 4.0:
+					for y: float in [row * sq + sq * 0.3, row * sq + sq * 0.7 - 1.0]:
+						_fill(Rect2((d - off) * col, y, 2.0 * col, 1.0), grid, colour)
+					d += 4.0
+		&"checker":  # squares of a square (4 columns, half the bricks' 8) in strips 8 columns wide, strip i on group i's clock
+			for i in ceili(cols / 8.0):
+				var off := _motif_off(i)
+				var strip := Rect2(i * 8 * col, 0, 8 * col, grid.size.y).intersection(grid)
+				var k := floori((i * 8 + off) / 4.0) - 1
+				while k * 4 < i * 8 + 8 + off:
+					for j in round.board.rows / 2:
+						if posmod(k + j, 2) == 0:
+							_fill(Rect2((k * 4 - off) * col, j * sq, 4 * col, sq), strip, colour)
+					k += 1
+
+
+# How many columns toward the paddle the motif of group `g` (clamped to the groups there are) is drawn: MOTIF_RATE
+# of the columns it has stepped, its last step easing in as bricks slide (_slide).
+func _motif_off(g: int) -> float:
+	if _stepped.is_empty():
+		return 0.0
+	g = clampi(g, 0, _stepped.size() - 1)
+	var u := (_time - _moved_at[g]) / Fx.SHIFT_SLIDE
+	var back := 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u) * round.board.moves[g].by
+	return MOTIF_RATE * (_stepped[g] - back)
+
+
+func _fill(r: Rect2, clip: Rect2, colour: Color) -> void:
+	r = r.intersection(clip)
+	if r.has_area():
+		_backdrop.draw_rect(r, colour)
+
+
+# How much of the dust and the clusters shows at `x`: none at the paddle side, all from THIN units in.
+func _thin(x: float) -> float:
+	return clampf(x / THIN, 0.0, 1.0)
+
+
+# Places the dust and the clusters for this board, the same every time for the same size.
+func _scatter() -> void:
+	var size := round.board.size()
+	_rng.seed = round.board.rows
+	for i in DUST:
+		_dust.append(Vector2(floorf(_rng.randf() * size.x / DUST_GRAIN), floorf(_rng.randf() * size.y / DUST_GRAIN)) * DUST_GRAIN)
+	for i in CLUSTERS:
+		var head := Vector2i(_rng.randi_range(0, int(size.x / CLUSTER) - 1), CROSSING * _rng.randi_range(1, _lines()))
+		var trail: Array[Vector2i] = []
+		var n := _rng.randi_range(3, 5)
+		for k in n:
+			trail.append(head + Vector2i(k, 0))
+		_clusters.append({trail = trail, size = n, dir = 0, left = 0})
+
+
+# The grid's lines inside the board, top and bottom left out, that the clusters crawl on.
+func _lines() -> int:
+	return maxi(1, round.board.rows / 2 - 1)
+
+
+# One step of every cluster: left along its line, at a crossing sometimes up or down a square instead, and once
+# wholly past the paddle side, back in at the back wall on a line picked at random.
+func _step_clusters() -> void:
+	for c in _clusters:
+		var head: Vector2i = c.trail[0]
+		if c.dir == 0:
+			head.x -= 1
+			if head.x % CROSSING == 0 and head.x > 0 and _rng.randf() < CLUSTER_TURN:
+				var up: bool = head.y > CROSSING
+				var down: bool = head.y < _lines() * CROSSING
+				c.dir = -1 if up and (not down or _rng.randf() < 0.5) else 1 if down else 0
+				c.left = CROSSING
+		else:
+			head.y += c.dir
+			c.left -= 1
+			if c.left == 0:
+				c.dir = 0
+		c.trail.push_front(head)
+		if c.trail.size() > c.size:
+			c.trail.pop_back()
+		if c.trail.all(func(p: Vector2i) -> bool: return p.x < -2):
+			c.trail = [Vector2i(int(round.board.size().x / CLUSTER) + CROSSING, CROSSING * _rng.randi_range(1, _lines()))] as Array[Vector2i]
+			c.dir = 0
 
 
 func _draw_bricks() -> void:

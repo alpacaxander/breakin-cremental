@@ -285,6 +285,8 @@ var target := 0
 ## as keys, each with its brick's group (Brick.group). Only these can have a brick brought back (restore), and it
 ## comes back in that group. On a moving level they move with their group.
 var level_cells: Dictionary[Vector2i, int] = {}
+## A moving level: how many columns each group (Board.moves) has stepped so far. The backdrop's motif follows it.
+var moved: Array[int] = []
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
 var sway := 0.0
 
@@ -343,6 +345,7 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 					_solids.append(Collide.solid(item, stats.ball_size))
 	for move in board.moves:
 		_shift_at.append(move.first)
+		moved.append(0)
 	_left = board.remaining()
 	for cell in board.bricks:
 		if not board.bricks[cell].placed:
@@ -783,6 +786,7 @@ func _shift(g: int) -> bool:
 		if seed[1].group == g:
 			seed[0] += step
 	_repeat(g)
+	moved[g] += columns
 	shifted.emit(landed, moved_items, columns)
 	return true
 

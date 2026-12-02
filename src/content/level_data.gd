@@ -9,6 +9,9 @@ var number: int
 var title: String
 ## The score a round needs to clear it (Round.target).
 var target: int
+## Its tint (Palette.TINTS) and its backdrop's motif (LevelArena, BACKDROP), as level.gd names them.
+var tint: StringName
+var motif: StringName
 ## The level's bricks and its size (board.rows). Every brick has `placed` false and no mod. Treat it as
 ## read-only: Round copies it, and so should anything else that wants to change it.
 var board: Board

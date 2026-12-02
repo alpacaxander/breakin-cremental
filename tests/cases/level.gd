@@ -101,6 +101,10 @@ func _placing() -> void:
 	await _open(1)
 	var at := Vector2(300, 100)
 	var arena: LevelArena = level.get_node("Arena")
+	var stepped := arena._stepped[0]
+	arena._process(3.5)  # past level 1's first step at 3 s
+	arena._process(0.0)
+	t.check(arena._stepped[0] > stepped, "in Setup the backdrop's motif steps on its own, though the bricks stand still")
 	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, true)
 	t.check(arena._ghost != null and arena._ghost_fits, "a press on a tray slot shows the item at once, in the look of one that fits")
 	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, false)

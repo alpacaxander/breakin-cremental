@@ -45,6 +45,8 @@ static func read(number: int) -> LevelData:
 	level.number = number
 	level.title = layer.title
 	level.target = layer.target
+	level.tint = layer.tint
+	level.motif = layer.motif
 	level.board = Board.new(layer.rows)
 	level.board.moves = layer.moves
 	level.board.repeat = layer.repeat

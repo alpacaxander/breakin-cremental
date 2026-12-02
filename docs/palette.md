@@ -28,6 +28,16 @@ Source: [Endesga 64](https://lospec.com/palette-list/endesga-64) by ENDESGA. The
 | Secondary text | `92a1b9` |
 | Primary text | `c7cfdd` |
 
+## Level tints
+
+Each level picks a tint in its scene (`tint`): its whole screen's background, its backdrop and its walls take it, so screenshots of the levels differ. Violet is the neutrals above. Sea and rust are darks picked in the backdrop mixer, outside Endesga 64; like the neutrals they never glow.
+
+| Tint | Background | Setup cell lines | Light (vignette, motif) | Speck (dust, clusters, walls, Setup square lines) | Level |
+|---|---|---|---|---|---|
+| Violet | `0e071b` | `1a1932` | `2a2f4e` | `2a2f4e` | 1 Columns |
+| Sea | `050f1c` | `0c2131` | `0c2e44` | `123448` | 2 Pairs |
+| Rust | `120909` | `22120f` | `391f21` | `44261f` | 3 Checkerboard |
+
 ## Meanings
 
 | Meaning | Lit | Dim | Used for |

@@ -16,4 +16,5 @@ title = "Columns"
 target = 36
 moves = Array[ExtResource("3_bt44k")]([SubResource("Resource_kx6l7")])
 repeat = 8
+motif = "columns"
 rows = 12

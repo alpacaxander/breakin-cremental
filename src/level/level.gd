@@ -66,6 +66,7 @@ func _ready() -> void:
 	_hud.smashed.connect(fx.kick)  # the HUD's cash-out (G2) asks Fx for its bloom and shake
 	_hud.cashed.connect(Sfx.payoff)  # and its sound (Jackpot) starts with it, the hit and coins baked in at CASH_NUMBER, CASH_LAND
 	_data = Levels.read(level)
+	_arena.level = _data
 	_stats = Progress.snapshot()
 	_layout = Progress.layout(level).fitted(_data.board, _stats)
 	_setup_ui.open(_layout, _data.board, _stats, _arena)
@@ -77,6 +78,11 @@ func _ready() -> void:
 	_summary.back_pressed.connect(_leave)
 	_build_pause()
 	_setup()
+
+
+## The whole screen in the level's tint (Palette.tint), behind everything (LevelArena, BACKDROP).
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Palette.tint(_data.tint)[0])
 
 
 ## What the Start button does (see play.gd): builds the round from the layout as it is and goes from Setup to

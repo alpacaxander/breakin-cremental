@@ -1806,6 +1806,7 @@ func _moving_groups() -> void:
 			"level_cells move with their group")
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(29, 3)) != null and b.brick(Vector2i(16, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "the other group steps on its own clock")
+	t.check(round.moved == ([4, 1] as Array[int]), "moved counts the columns each group has stepped")
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(12, 1)) != null and b.brick(Vector2i(10, 1)) != null and b.brick(Vector2i(29, 3)) != null, "and the first steps again `every` s after its first")
 	round.hit_brick(Vector2i(12, 1), Round.Cause.BLAST, Vector2.RIGHT)
