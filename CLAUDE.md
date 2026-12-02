@@ -60,7 +60,7 @@ These are spread across several docs:
 - **Hand-made content:** each level is its own scene, painted in the editor (for example a TileMapLayer) with per-brick HP. The upgrade web is a scene that holds layout and connections; each upgrade's cost, growth, max rank and effect are in its own resource file. There is no procedural generation.
 - **Structure:** rules, screens and data are separate layers (see `docs/architecture.md`). Adding a level, an upgrade, a placeable or a brick kind should mean adding a file.
 - **Save:** one slot holding the coin balance, each upgrade's rank, the web nodes bought, the highest level unlocked, each level's placed layout and how many times each hint has shown; keys are not stored but counted from the levels cleared less the key nodes owned. Nothing else about a level in progress is saved. Settings are stored separately.
-- **Rendering:** stretch mode `canvas_items`, aspect `keep`, at 1280 × 720. Shapes are flat and drawn in the engine (`ColorRect`, `Polygon2D`, `draw_rect`), with no textures. Use squares, never circles; the Booster placeable is the one exception. Glow comes only from WorldEnvironment bloom with HDR 2D on: the threshold sits above the slate neutrals and lit colours are pushed over it. White is reserved for the ball and its trail.
+- **Rendering:** stretch mode `canvas_items`, aspect `keep`, at 1280 × 720. Shapes are flat and drawn in the engine (`ColorRect`, `Polygon2D`, `draw_rect`), with no textures. Use squares, never circles. Glow comes only from WorldEnvironment bloom with HDR 2D on: the threshold sits above the slate neutrals and lit colours are pushed over it. White is reserved for the ball and its trail.
 
 ## History
 

@@ -8,9 +8,9 @@ See also: [overview.md](overview.md#level-phases), [levels.md](levels.md), [phys
 
 | Kind | Where it can go | Items in the demo |
 |---|---|---|
-| **Free-form** | Anywhere in the arena where it doesn't overlap a brick, another placed item or the paddle lane, and is clear of the ball where it rests and of its way to the paddle. It doesn't snap to the grid. Some free-form items can be rotated | Bumper, Booster (rotatable), Wall Segment (rotatable) |
+| **Free-form** | Anywhere in the arena where it doesn't overlap a brick, another placed item or the paddle lane, and is clear of the ball where it rests and of its way to the paddle. It doesn't snap to the grid. Some free-form items can be rotated | Bumper, Booster (rotatable), Valve (rotatable), Black Hole, Cannon (rotatable) |
 | **Placeable brick** | Snaps to the brick grid, on empty brick cells only, and not on the ball where it rests or its way to the paddle | Splitter, Refresh |
-| **Area** | Snaps to any brick cell, with a brick on it or not, but not to another area's cell. It covers a rectangle around that cell and is not solid: the ball and every other item ignore it, and other items can go on or over it | Growth |
+| **Area** | Snaps to any brick cell, with a brick on it or not, but not to another area's cell. It covers a rectangle around that cell and is not solid: the ball and every other item ignore it, and other items can go on or over it | None since Growth was cut |
 
 The paddle lane is the strip between the open side and the first grid column (see [art.md](../art.md#level-screen)).
 
@@ -22,9 +22,10 @@ Each item is unlocked by the node of the same name in the [upgrade web](upgrades
 |---|---|---|
 | **Bumper** | Free-form | A diamond. The ball bounces off its faces. It doesn't change the ball's speed |
 | **Booster** | Free-form, rotatable | A gate. The ball passes through it either way, never bounces, and comes out faster by 10% of its base speed (50 units/s). The extra speed is a boost (see [physics.md](physics.md#ball)) |
-| **Wall Segment** | Free-form, rotatable | A straight wall the ball bounces off |
+| **Valve** | Free-form, rotatable | A one-way wall, 64 units long with none of Valve Size. A ball passes through it one way, untouched in direction and speed, and bounces off it the other way. After a bounce it lets balls through both ways for 2 s, less 0.5 s per copy of Valve Cooldown, then bounces again. The cooldown is what stops it trapping a ball among the bricks for good |
+| **Black Hole** | Free-form | A 24-unit square, twice the ball's side. It pulls every ball within 160 units toward it, strongly near it and fading to nothing at the edge. The pull only turns a ball and never changes its speed. A ball whose centre reaches the square is held at its centre for 0.5 s, then sent out the way it came in, faster by 20% of base speed plus Black Hole Speed; the extra speed is a boost (see [physics.md](physics.md#ball)). A held ball counts as in play. With Wormhole the ball comes out of a random other Black Hole instead, and further copies send out copies of the ball from random Black Holes (see [upgrades.md](upgrades.md#mechanics-by-level)) |
+| **Cannon** | Free-form, rotatable | A bar 64 × 12 units, lying horizontal unless turned. The ball bounces off it, and every hit fires a shot out of its right end, along its length (down range when horizontal), the shots from its own shots too. The bar's hits score nothing |
 | **Splitter** | Placeable brick | A 1 HP brick. When a ball hits it, that ball splits in two: one bounces back off it as usual and the other goes on the way the ball came in, out of its far side (through the gap, if it broke). If it still stands (Splitter Health) and the far side holds a brick or is past a wall, the new ball leaves the near side instead, mirrored to the bounced one along the face. With Splitter Respawn a broken Splitter comes back, with its full HP, 6 s of play later, 2 s sooner for each copy after the first, once no ball is over its cell. If a blast or a Zap breaks it, it just breaks (and still comes back). A charged ball that hits it keeps its charge for the next level brick |
-| **Growth** | Area | Covers its cell and 1 square out from the cell's edges (the area of a base blast); each copy of Growth Reach adds one more square. It pulses once at the start of a round, 0.5 s of play in, and once more 0.5 s after that for each copy of Growth Pulses (at most 3 pulses, done 1.5 s in). Each pulse gives 1 HP to each level brick in the area, up to 4 HP. It never grows a placed brick, and nothing hits it |
 | **Refresh** | Placeable brick | A block that never breaks: a ball bounces off it as off a brick, and no hit takes its HP. When a ball hits it, the 3 broken level bricks nearest it come back as plain 1 HP bricks; each copy of Refresh Size brings 2 more. Then it waits 4 s, drawn dim. A brick that came back scores and counts toward the target and the clear like any level brick. Nearest is by distance between the cells' centres, ties to the lower column, then the lower row. A cell a ball is in is skipped and special bricks come back plain. A hit that finds nothing to bring back leaves it ready. A blast or a Zap does not set it off |
 
 Zap was a brick mod, a fourth kind that went on a brick already on the board. It is now an ability a charge fires (see [upgrades.md](upgrades.md#what-the-abilities-do)), and the brick-mod kind is gone. A saved layout that still holds one skips it on load, as it skips any entry whose kind is no longer a placeable.
@@ -40,8 +41,8 @@ Zap was a brick mod, a fourth kind that went on a brick already on the board. It
   - pay no coins
   - don't count toward clearing the level
   - extend the combo when broken; a hit that leaves one standing does not (a hit on a level brick does, broken or not)
-  - Refresh never breaks: its hits pay nothing and don't extend the combo (a Growth area is never hit)
-- **Ball speed.** Only the Booster changes a ball's speed, and it is the one placeable the ball goes through, Growth aside, which it does not touch at all. Every other placeable just bounces the ball (see [physics.md](physics.md#ball)).
+  - Refresh never breaks: its hits pay nothing and don't extend the combo
+- **Ball speed.** Only the Booster and the Black Hole change a ball's speed, each with a boost. The ball goes through a Booster, through a Valve the one way, and into a Black Hole; every other placeable just bounces it (see [physics.md](physics.md#ball)).
 
 ## Controls
 

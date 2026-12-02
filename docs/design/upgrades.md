@@ -2,11 +2,28 @@
 
 See also: [placeables.md](placeables.md), [physics.md](physics.md), [overview.md](overview.md).
 
+## Terms
+
+From the broadest to the narrowest:
+
+- **Category**: what kind of thing an upgrade is: Arena, Placeables, Bricks or Abilities (see [Categories](#categories)). It sets the node's colour, and categories are mixed across the web on purpose.
+- **Mechanic**: one thing in play that upgrades bring in or change: the Splitter, Growth, Zap, the paddle. Every upgrade belongs to exactly one, and **its icon's primary glyph names it** (`UpgradeIcon.ICON`): Splitter, Splitter Health and Splitter Respawn all draw the splitter glyph, and the badge says what each does to it (one more, faster, more HP, comes back). A new mechanic gets a new glyph; an upgrade that changes an existing mechanic reuses that mechanic's glyph. A mechanic's upgrades share one category.
+  - **Base mechanic**: one in play from the first round with nothing owned: the paddle, the ball, the timer and the level's bricks. Its upgrades all extend it.
+  - **Unlock**: the upgrade that brings a mechanic into play, such as Splitter, Combo or Zap. A mechanic is **introduced** by its unlock's first copy.
+  - **Extension**: every other purchase in a mechanic: the unlock's later copies (a second Splitter) and the upgrades that change it (Splitter Health, Splitter Respawn).
+- **Upgrade**: one resource file in `data/upgrades/`, with its name, effect and price ladder, such as Paddle Size.
+- **Copy**: one purchase of an upgrade, on a node of its own in the web. Paddle Size has five. The copies share one price ladder. The code calls the copies owned a **rank** (`Progress.ranks`, `max_rank`).
+- **Node**: a place in the web. Each holds one copy.
+- **Price band**: the prices that one level's rounds pay for (see "The prices come in three bands" below).
+
 ## Rules
 
 - Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). Each node unlocks once a connected node has been bought. Until then the upgrade screen shows it only as a dimmed preview, and only if it is next to a node on offer other than the unbought seed (a fresh save shows the seed alone), or a few links behind a key node that is on offer or owned (a look at what the key opens); every other node is hidden, with its lines. Until the first key is paid the key nodes are hidden too, with what lies behind them, and the screen says nothing of keys.
 - An upgrade can be bought **one or more times**, each more expensive than the last. Each purchase is its own node in the web, a copy of the upgrade, bought once. The copies share one price ladder: whichever copy is bought next costs the next step, so buying one raises the price of the others wherever they sit. (In the code a copy owned is a rank: `Progress.ranks`, `max_rank`.)
-- **Keys.** Each level's first clear pays one key, so the demo has three. Zap, Blast and Overgrowth are key upgrades: each costs one key and no coins, and any key buys any of them.
+- **Keys.** Each level's first clear pays keys: 1 for level 1, 2 for level 2 and 5 for level 3, 8 in the demo. Each level from 2 on offers two **key options**, unlocks that cost keys and no coins: 1 key each on level 2 (Valve, Black Hole) and 2 each on level 3 (Zap, Blast). A level 4 would offer two at 4 keys each. Any key buys any key option. The intended path buys one option on arriving at each level and the other one later, but only the key count enforces that: a player may spend level 2's keys on the second level 2 option instead. So the keys must never lock the player out of a critical upgrade:
+  - **The key rule:** the keys paid up to each level's clear cover one option for every level up to the next one (1 ≥ 1, 3 ≥ 1 + 2, 8 ≥ 1 + 2 + 4). After level 3's clear the spare key buys the other level 2 option.
+  - Every level can be cleared without its key option. The option makes the level faster to clear, not possible.
+  - Undo gives keys back, so a player who spent them the other way can take that back.
 - **Undo** gives back the last price paid for the upgrade (its copies fall one step down the ladder) or the key, and leaves the node available again. A node can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so does Undo in the detail panel.
 - **Categories are mixed across the web.** A category says what kind of thing a node is, not where it sits. Every path out from the seed should pass through different categories, so the player picks up a mix as they go.
 - **A node that needs another node branches off it.** Zap and Blast only do something once there are charges to fire, so both connect directly to Power Brick, and Blast Size, Blast Damage and Shockwave only once there are blasts, so they hang off Blast. Every copy of a node that improves another sits behind a copy of what it improves (Booster Speed behind a Booster, Hourglass Time behind an Hourglass Brick, Combo Window behind Combo and so on; `tests/cases/contracts.gd` lists the pairs), and undo keeps it so, because what hangs off a node has to be undone first.
@@ -19,23 +36,79 @@ See also: [placeables.md](placeables.md), [physics.md](physics.md), [overview.md
 
 | Category | What it does | Nodes in the demo |
 |---|---|---|
-| **Placeables** | Items you unlock and then place in the arena during the Setup phase to help yourself. The three kinds and their rules are in [placeables.md](placeables.md) | Booster, Booster Speed, Splitter, Splitter Respawn, Splitter Health, Wall Segment, Growth, Growth Reach, Growth Pulses |
+| **Placeables** | Items you unlock and then place in the arena during the Setup phase to help yourself. The three kinds and their rules are in [placeables.md](placeables.md) | Booster, Booster Speed, Splitter, Splitter Respawn, Splitter Health, Valve, Valve Cooldown, Valve Size, Black Hole, Black Hole Speed, Wormhole, Cannon, Cannon Pierce, Booster Shot |
 | **Bricks** | When a level starts, some standard bricks are randomly replaced by special bricks that do something when broken. Some nodes improve a special brick instead | Gold Brick, Tough Brick, Hourglass Brick, Hourglass Time, Hourglass Freeze |
 | **Abilities** | The Power Brick, a special brick whose drop the paddle catches as a charge, and the abilities a charge fires a ball with, with the nodes that improve them (see "Charges and abilities" below). The Power Brick follows the special-brick rules | Power Brick, Zap, Zap Range, Zap Damage, Blast, Blast Size, Blast Damage, Shockwave |
-| **Arena** | Changes the arena's base stats and rules | Paddle Speed, Paddle Size, Combo, Combo Window, Rear Paddle, Overgrowth, Guide, Guide Bounces, Multiball |
+| **Arena** | Changes the arena's base stats and rules | Paddle Speed, Paddle Size, Combo, Combo Window, Rear Paddle, Guide, Guide Bounces, Multiball, Round Time, Pierce, Catch, Power Efficiency |
 
 ## Counts come from ranks
 
 Placeables and special bricks share one rule: the upgrade that unlocks the item has copies on the web, and each copy owned (a rank, in the code) adds one.
 
 - **Placeables:** N copies let you place N of that item.
-- **Special bricks:** N copies replace N random standard bricks with that brick type when the level starts. The bricks are picked again on every attempt, including a retry. The Power Brick is one, though its node is in Abilities.
-
-A count is the same on every level, so 2 Power Bricks matter far more among level 1's 28 bricks than among level 3's 210.
+- **Special bricks:** when the level starts, some random standard bricks are replaced with special bricks. They are picked again on every attempt, including a retry. The Power Brick is one, though its node is in Abilities.
+  - **Gold and Tough are a share:** each copy replaces 5% of the level's standard bricks (rounded, at least 1), so they matter as much on a big level as on a small one.
+  - **Hourglass and Power Brick are a count:** N copies replace N bricks. A count is the same on every level, so it matters more among few bricks than among many. A Power Brick's count also caps the charges a round can hold, and an hourglass's time does not grow with the level.
 
 ## Speed
 
 The ball and the paddle both start slow, and upgrades speed them up. The ball's speed is constant during play, except for boosts from the Booster and from Shockwave (see [physics.md](physics.md#ball)).
+
+## Mechanics by level
+
+**The goal.** Each level introduces a few mechanics on purpose, and holds few extensions of them. Later levels mix extensions of earlier mechanics in with their own new ones. Every level's mechanics are listed here explicitly.
+
+- A mechanic belongs to the level whose price band holds its unlock's first copy. A key upgrade belongs to the level where the player can first buy it: the one after the level whose clear pays the key.
+- Only prices put a mechanic on a level. A player who farms an earlier level can buy ahead. Where a mechanic needs a hard gate, a key provides it.
+- Each level's key options are a choice of two (see Keys under [Rules](#rules)): the player buys one on arrival and can buy the other later.
+- Power Brick comes a level before the abilities. Until one is owned, a charge fires a plain ball, a spare the player launches. Once Zap or Blast is owned, a charge fires with the selected ability, and the plain ball is no longer one of the choices.
+
+**The plan.** *Italic* marks a base mechanic, which is in play from the first round. Extensions of a mechanic can land on any level from its own on, and their prices set which.
+
+| Level | Mechanic (glyph) | Category | Upgrades |
+|---|---|---|---|
+| 1 | *Paddle* (`paddle`) | Arena | Paddle Speed (the seed), Paddle Size |
+| 1 | *Timer* (`timer`) | Arena | Round Time |
+| 1 | Combo (`combo`) | Arena | Combo, Combo Window |
+| 1 | Booster (`booster`) | Placeables | Booster, Booster Speed |
+| 2 | Guide (`guide`) | Arena | Guide, Guide Bounces |
+| 2 | Rear Paddle (`rear`) | Arena | Rear Paddle |
+| 2 | Splitter (`splitter`) | Placeables | Splitter, Splitter Health, Splitter Respawn |
+| 2 | Power Brick (`power`) | Abilities | Power Brick |
+| 2 | Hourglass (`hourglass`) | Bricks | Hourglass Brick, Hourglass Time, Hourglass Freeze |
+| 2 | *Ball* (`ball`) | Arena | Multiball, its first copy (more on level 3) |
+| 2, key | Valve (new glyph) | Placeables | Valve (1 key), Valve Cooldown, Valve Size |
+| 2, key | Black Hole (new glyph) | Placeables | Black Hole (1 key), Black Hole Speed, Wormhole |
+| 3 | Tough Brick (`tough`) | Bricks | Tough Brick (a share) |
+| 3 | Gold Brick (`gold`) | Bricks | Gold Brick (a share) |
+| 3 | Pierce (new glyph) | Arena | Pierce |
+| 3 | Cannon (new glyph) | Placeables | Cannon, Cannon Pierce, Booster Shot |
+| 3 | Catch (new glyph) | Arena | Catch, Power Efficiency |
+| 3, key | Zap (`zap`) | Abilities | Zap (2 keys), Zap Range, Zap Damage |
+| 3, key | Blast (`blast`) | Abilities | Blast (2 keys), Blast Size, Blast Damage, Shockwave |
+
+- **Level 1** introduces Combo and the Booster on top of the paddle and the timer.
+- **Level 2** introduces five mechanics and one key option, and extends the ball.
+- **Level 3** introduces five mechanics and one key option, and extends the ball again.
+- **Cut:** Wall Segment, Growth (with Growth Reach and Growth Pulses) and Overgrowth.
+
+**The new upgrades.** Every number is a first value.
+
+| Upgrade | Each copy | Copies |
+|---|---|---|
+| Valve | One Valve (see [placeables.md](placeables.md#items)) | 2 |
+| Valve Cooldown | The Valve's bounce cooldown is 0.5 s shorter (2 s with none) | 2 |
+| Valve Size | The Valve is 32 units longer (64 with none) | 2 |
+| Black Hole | One Black Hole | 3 |
+| Black Hole Speed | A Black Hole sends the ball out 10% of base speed faster | 2 |
+| Wormhole | The first copy sends a ball held in a Black Hole out of a random other Black Hole; each further copy also sends out one more copy of the ball, from a random Black Hole (the one it entered included). It hangs behind Black Hole's second copy in the web, which is where it starts to matter; nothing else gates it | 3 |
+| Cannon | One Cannon. The demo has at most one | 1 |
+| Cannon Pierce | A Cannon's shot pierces 2 more (4 with none) | 2 |
+| Booster Shot | A Cannon's shot that has passed through a Booster sets off a small blast on every brick it hits, the pierced ones too | 1 |
+| Pierce | A ball pierces 1 more HP of bricks (see [physics.md](physics.md#ball)) | 3 |
+| Catch | Holding right click (or Shift) catches every ball that touches the paddle (see [physics.md](physics.md#paddle)) | 1 |
+| Power Efficiency | A fired charge also fires one caught ball, carrying the same ability | 2 |
+| Tough Brick, Gold Brick | 5% of the level's standard bricks, at least 1 | 3 |
 
 ## The demo's web
 

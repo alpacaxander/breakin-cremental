@@ -1,7 +1,7 @@
 class_name UpgradeIcon
 extends RefCounted
 ## The upgrade web's pixel icons, ported from the approved mockup (upgrade-web-v2.html): a primary glyph for the
-## thing an upgrade acts on, on a 16-unit grid, and an optional 5 x 5 badge for what it changes, set bottom right
+## upgrade's mechanic (docs/design/upgrades.md, "Terms": one glyph per mechanic), on a 16-unit grid, and an optional 5 x 5 badge for what it changes, set bottom right
 ## on a 7 x 7 cut-out at (11, 11) that reaches 2 units past the glyph's square. Rects only: no circles, no fonts.
 ## ponytail: the mockup's half-tone tail pixel on the ball is dropped; add an alpha per rect if it's missed.
 
