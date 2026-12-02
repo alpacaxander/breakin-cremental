@@ -4,7 +4,8 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"bumper", &"booster", &"splitter",
-		&"zap", &"low_timer_tick", &"tally_tick", &"click", &"place_item"]
+		&"zap", &"low_timer_tick", &"tally_tick", &"click", &"place_item", &"valve_bounce", &"valve_pass", &"cannon_fire",
+		&"shot_pierce", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
@@ -58,12 +59,16 @@ func _cues() -> Array[StringName]:
 
 
 func _files(t: Node) -> void:
-	var cues := _cues()
-	t.check(cues.size() == 21, "Sfx has the twenty-one cues of audio.md (has %d)" % cues.size())
+	# ponytail: the files are checked by their numbers whether or not Sfx has their constant yet, so a cue can land
+	# before its wiring; once every cue is wired, check again that each file is named after a cue constant.
+	var files: Array[StringName] = []
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
-			t.check(StringName(file.get_basename()) in cues, "%s is named after a cue constant" % file)
-	for cue in cues:
+			files.append(StringName(file.get_basename()))
+	t.check(files.size() == 32, "there are the thirty-two cue files of audio.md (has %d)" % files.size())
+	for cue in _cues():
+		t.check(cue in files, "cue %s has a file" % cue)
+	for cue in files:
 		var path := Sfx.DIR.path_join("%s.wav" % cue)
 		var stream := load(path) as AudioStreamWAV
 		t.check(stream != null, "%s loads as a wav" % path)

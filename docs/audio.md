@@ -16,14 +16,14 @@ Every sound is synthesised by one script. Nothing is recorded or downloaded.
 
 ## Sound cues
 
-There are 21 cues: 21 files in `assets/audio/wav/`, each a constant in `Sfx`. The newest is catch.
+There are 32 cues: 32 files in `assets/audio/wav/`, each a constant in `Sfx`. The newest are the eleven for the mechanics by level (Valve, Black Hole, Cannon, Pierce, Catch).
 
 | Group | Cues |
 |---|---|
-| Ball and paddle | paddle hit, wall bounce, ball lost |
+| Ball and paddle | paddle hit, wall bounce, ball lost. Pierce, a fast tearing zip, when a ball goes through a brick on its pierce, over the brick's own break cue (one pierce per brick, however much HP it dealt). Ball catch, a soft clamp, when the paddle catches a ball (Catch), in place of paddle hit. Catch release, a rising flick, for each caught ball fired, as it leaves the paddle: a volley plays it once per ball, 0.15 s apart, with the balls. A charge fired ahead of the caught balls plays it too |
 | Bricks | brick hit, brick break, gold brick, hourglass brick |
 | Abilities | catch, when the paddle catches a drop; zap, when a Zap goes off; explosion, when a Blast goes off. A Power Brick breaking plays splitter: both lead to a new ball. A drop that is missed and a charge going onto the paddle are silent |
-| Placeables | bumper, booster, splitter. A Growth pulse plays booster, its rising sweep; bricks a Refresh block brings back play place item, the thunk of a brick put down. Bricks Overgrowth brings back are silent: hundreds come back in a few seconds on level 3, which would bury the break and combo cues under a steady patter, and it is the arena acting, not the player |
+| Placeables | bumper, booster, splitter. Valve bounce, a latch snapping shut, when a ball bounces off a Valve's closed side; valve pass, a quiet swish, when a ball goes through a Valve (either way while it cools down). Black hole capture, a sinking gulp, when a Black Hole takes a ball; black hole launch, a heavier booster sweep, when it sends the ball out of the hole it entered; wormhole, a warp, when the ball comes out of another Black Hole instead, and for each copy Wormhole sends out (a copy plays wormhole, not splitter). Cannon fire, a short pew, for every hit on a Cannon, a shot's too; it stands for the bounce, so the bar plays nothing else. Shot pierce, a light tick, when a Cannon's shot goes through a brick, over the brick's own cue. Booster shot blast, a small explosion, once for each blast of a boosted shot, over the cues of the bricks it hits. A shot that dies is silent: it dies on a brick, whose cue plays, or at a wall or the open side, away from the play. A Growth pulse plays booster, its rising sweep; bricks a Refresh block brings back play place item, the thunk of a brick put down. Bricks Overgrowth brings back are silent: hundreds come back in a few seconds on level 3, which would bury the break and combo cues under a steady patter, and it is the arena acting, not the player |
 | Round | round start, low-timer tick, level cleared, summary tally tick |
 | UI | click, buy, can't afford, place item |
 
@@ -33,6 +33,7 @@ There are 21 cues: 21 files in `assets/audio/wav/`, each a constant in `Sfx`. Th
 - **Punch.** Big cues (explosion, level cleared, ball lost) layer a low sine thump and a noise burst under the square wave. The master bus has a limiter.
 - **Voice cap.** Many bricks can break in one frame, for example the dozens a big blast hits. Stagger those sounds by a few milliseconds and cap the voices per cue so the mix doesn't clip. `Sfx` gives each cue 4 voices and starts them 15 ms apart; a play beyond that in one burst is dropped.
 - **Low timer.** `Sfx` ticks once for each whole second the timer crosses from the low-timer mark down to 1.
+- **Gaps for the fast cues.** A Cannon chain, a shot piercing a row and a ball piercing a column can each fire a cue dozens of times a second, which the voice cap alone would let through as a buzz. `Sfx` plays each of these at most once per gap and drops the plays inside it, rather than queueing them: cannon fire 60 ms, shot pierce 40 ms, pierce 40 ms, booster shot blast 50 ms, valve pass 80 ms. Every other cue follows the voice cap only.
 - **Volumes.** `Sfx` never sets a volume. Settings owns the two bus volumes, and the balance between music and sounds is in the files.
 - **Effects follow the cause.** A sound is played because of a game event, such as a brick breaking. Game rules never depend on a sound.
 
@@ -60,4 +61,4 @@ Each level has its own piece (Columns, Pairs, Checkerboard) in four stems, a hea
 - **Payoff.** `Sfx.payoff(count)` plays the tier with the highest `from_count` at or under the count, and nothing under the lowest (5). It plays on the sound bus, as the cash-out's sound, through one player, so a new payoff cuts the one still sounding. The level screen connects `LevelHud.cashed` to it, so it starts with every cash-out, the round's last included.
 - **Check.** `tests/cases/audio.gd` checks the targets and the follow as numbers (`_music_rules`), the payoff tiers (`_payoff`) and the hooks through the real `Main` (`_music`). Headless, so none of it was heard.
 
-**Nobody has listened to the cues yet**, catch included. They were checked by their numbers only (format, length, peak, loudness, silent ends). Judge them by ear on `assets/audio/demo.html`. Settings has a volume slider for music and one for sound.
+**Nobody has listened to the cues yet**, the mechanics' eleven included. They were checked by their numbers only (format, length, peak, loudness, silent ends). Judge them by ear on `assets/audio/demo.html`. Settings has a volume slider for music and one for sound.
