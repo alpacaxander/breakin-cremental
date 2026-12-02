@@ -1,5 +1,5 @@
 {
-	"about": "Made by render.js. Volumes are linear, 0 to 1; a count is the round's combo count. See HANDOFF.md.",
+	"about": "Made by assets/audio/music/gen.js. Volumes are linear, 0 to 1; a count is the round's combo count. See docs/audio.md.",
 	"sample_rate": 44100,
 	"screens": {
 		"upgrades": [1, 0, 0, 0],
@@ -21,28 +21,28 @@
 				{
 					"role": "bed",
 					"what": "Triangle bass walking on every beat, soft chord pad",
-					"file": "music_1_bed.wav",
+					"file": "music_1_bed.ogg",
 					"peak": 0.237,
 					"rms": 0.065
 				},
 				{
 					"role": "hat",
 					"what": "Noise hi-hat, loudest on the beat",
-					"file": "music_1_hat.wav",
+					"file": "music_1_hat.ogg",
 					"peak": 0.082,
 					"rms": 0.003
 				},
 				{
 					"role": "drums",
 					"what": "Kick, backbeat snare, a roll into each section",
-					"file": "music_1_drums.wav",
+					"file": "music_1_drums.ogg",
 					"peak": 0.204,
 					"rms": 0.018
 				},
 				{
 					"role": "lead",
 					"what": "Pulse-wave melody with an echo",
-					"file": "music_1_lead.wav",
+					"file": "music_1_lead.ogg",
 					"peak": 0.189,
 					"rms": 0.033
 				}
@@ -50,25 +50,25 @@
 			"heat": [
 				{
 					"layer": "arp",
-					"file": "music_1_arp.wav",
+					"file": "music_1_arp.ogg",
 					"peak": 0.125,
 					"rms": 0.042
 				},
 				{
 					"layer": "arp_high",
-					"file": "music_1_arp_high.wav",
+					"file": "music_1_arp_high.ogg",
 					"peak": 0.17,
 					"rms": 0.052
 				},
 				{
 					"layer": "fire_front",
-					"file": "music_1_fire_front.wav",
+					"file": "music_1_fire_front.ogg",
 					"peak": 0.39,
 					"rms": 0.069
 				},
 				{
 					"layer": "near_blaze",
-					"file": "music_1_near_blaze.wav",
+					"file": "music_1_near_blaze.ogg",
 					"peak": 0.4,
 					"rms": 0.068
 				}
@@ -94,28 +94,28 @@
 				{
 					"role": "bed",
 					"what": "Triangle bass in octave leaps, soft pad, offbeat chord stabs",
-					"file": "music_2_bed.wav",
+					"file": "music_2_bed.ogg",
 					"peak": 0.27,
 					"rms": 0.067
 				},
 				{
 					"role": "hat",
 					"what": "Offbeat noise hi-hat with a quiet second tick",
-					"file": "music_2_hat.wav",
+					"file": "music_2_hat.ogg",
 					"peak": 0.095,
 					"rms": 0.004
 				},
 				{
 					"role": "drums",
 					"what": "Kick in pairs, a snare that answers itself, a crash",
-					"file": "music_2_drums.wav",
+					"file": "music_2_drums.ogg",
 					"peak": 0.198,
 					"rms": 0.027
 				},
 				{
 					"role": "lead",
 					"what": "Two pulse voices, a call and its answer, with an echo",
-					"file": "music_2_lead.wav",
+					"file": "music_2_lead.ogg",
 					"peak": 0.199,
 					"rms": 0.037
 				}
@@ -123,25 +123,25 @@
 			"heat": [
 				{
 					"layer": "arp",
-					"file": "music_2_arp.wav",
+					"file": "music_2_arp.ogg",
 					"peak": 0.122,
 					"rms": 0.042
 				},
 				{
 					"layer": "arp_high",
-					"file": "music_2_arp_high.wav",
+					"file": "music_2_arp_high.ogg",
 					"peak": 0.162,
 					"rms": 0.052
 				},
 				{
 					"layer": "fire_front",
-					"file": "music_2_fire_front.wav",
+					"file": "music_2_fire_front.ogg",
 					"peak": 0.39,
 					"rms": 0.069
 				},
 				{
 					"layer": "near_blaze",
-					"file": "music_2_near_blaze.wav",
+					"file": "music_2_near_blaze.ogg",
 					"peak": 0.4,
 					"rms": 0.069
 				}
@@ -167,28 +167,28 @@
 				{
 					"role": "bed",
 					"what": "Triangle bass in octaves on 3+3+2, gated pad",
-					"file": "music_3_bed.wav",
+					"file": "music_3_bed.ogg",
 					"peak": 0.264,
 					"rms": 0.06
 				},
 				{
 					"role": "hat",
 					"what": "Noise hi-hat in on and off blocks",
-					"file": "music_3_hat.wav",
+					"file": "music_3_hat.ogg",
 					"peak": 0.089,
 					"rms": 0.004
 				},
 				{
 					"role": "drums",
 					"what": "Driving kick, snare, a 3+3+2 fill, a crash on a new section",
-					"file": "music_3_drums.wav",
+					"file": "music_3_drums.ogg",
 					"peak": 0.249,
 					"rms": 0.029
 				},
 				{
 					"role": "lead",
 					"what": "Pulse riffs with gaps and an echo, one section of long notes",
-					"file": "music_3_lead.wav",
+					"file": "music_3_lead.ogg",
 					"peak": 0.191,
 					"rms": 0.039
 				}
@@ -196,25 +196,25 @@
 			"heat": [
 				{
 					"layer": "arp",
-					"file": "music_3_arp.wav",
+					"file": "music_3_arp.ogg",
 					"peak": 0.122,
 					"rms": 0.042
 				},
 				{
 					"layer": "arp_high",
-					"file": "music_3_arp_high.wav",
+					"file": "music_3_arp_high.ogg",
 					"peak": 0.159,
 					"rms": 0.051
 				},
 				{
 					"layer": "fire_front",
-					"file": "music_3_fire_front.wav",
+					"file": "music_3_fire_front.ogg",
 					"peak": 0.39,
 					"rms": 0.069
 				},
 				{
 					"layer": "near_blaze",
-					"file": "music_3_near_blaze.wav",
+					"file": "music_3_near_blaze.ogg",
 					"peak": 0.4,
 					"rms": 0.068
 				}
@@ -287,7 +287,7 @@
 				"from_count": 5,
 				"seconds": 1.8,
 				"what": "Five ticks, a small clunk and a bell, three chimes, three coins",
-				"file": "payoff_warm.wav",
+				"file": "payoff_warm.ogg",
 				"peak": 0.5,
 				"rms": 0.04
 			},
@@ -296,7 +296,7 @@
 				"from_count": 25,
 				"seconds": 2.2,
 				"what": "A faster ratchet, a real thump under a bigger bell, five chimes, a handful of coins",
-				"file": "payoff_hot.wav",
+				"file": "payoff_hot.ogg",
 				"peak": 0.65,
 				"rms": 0.078
 			},
@@ -305,7 +305,7 @@
 				"from_count": 60,
 				"seconds": 2.8,
 				"what": "A reel spinning up, a heavy clunk, the bell hammered, eight chimes, a second of coins",
-				"file": "payoff_blazing.wav",
+				"file": "payoff_blazing.ogg",
 				"peak": 0.8,
 				"rms": 0.138
 			},
@@ -314,7 +314,7 @@
 				"from_count": 120,
 				"seconds": 4,
 				"what": "The jackpot: the alarm bell rings on over a two-second shower and a shimmering chord",
-				"file": "payoff_meltdown.wav",
+				"file": "payoff_meltdown.ogg",
 				"peak": 0.8,
 				"rms": 0.184
 			}
