@@ -487,7 +487,7 @@ func _ends() -> void:
 	await _steps(12)
 	t.check(round.reason == Round.End.CLEARED and paid[0] == 1 and Progress.coins == coins + round.coins, "clearing the level ends the round in the Summary, paid once")
 	t.check(Progress.unlocked == 2 and _saved().unlocked == 2, "clearing level 1 unlocks level 2")
-	await t.tree().create_timer(0.7).timeout
+	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout  # a combo runs to the end: the Summary waits for its cash-out
 	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED") and _texts(level.get_node("Summary")).has("Level 2 unlocked"), "the Summary says the level was cleared and what it unlocked")
 	var next := level.get_node("Summary").find_child("Next", true, false) as Button
 	t.check(next != null and next.has_focus() and level.get_node("Summary").find_child("Retry", true, false) == null, "a clear offers Next, focused, in Retry's place")
@@ -506,7 +506,7 @@ func _ends() -> void:
 		while round.board.brick(cell):
 			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary()
-	await t.tree().create_timer(0.7).timeout
+	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout
 	was = level
 	(level.get_node("Summary").find_child("Next", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
@@ -669,22 +669,77 @@ func _cash_out() -> void:
 	t.check(hud._cash == null and not hud._cash_number.visible and not hud._cash_times.visible and hud._coins.amount == round.coins and round.coins == coins + 2,
 			"and when it ends below ×%d its coins land at once, with no cash-out" % LevelHud.CASH_FROM)
 
-	# The round's end: a cash-out and a running combo are dropped and the counter shows round.coins.
+	# The round's end: the cash-out under way lands at once, the combo still running is paid with its own, and the
+	# Summary waits for it to land. `cashed` says each cash-out's count, once, as it starts.
+	var counts: Array[int] = []
+	hud.cashed.connect(func(c: int) -> void: counts.append(c))
 	while round.combo.multiplier < 2:
 		hit.call(plain[0])
+	var first_count := round.combo.count
 	end.call()
 	hud._process(0.0)
 	hud._process(0.5)
-	hit.call(plain[0])
+	while round.combo.multiplier < 2:
+		hit.call(plain[0])
 	hud._process(0.0)
-	t.check(hud._cash != null and hud._coins.amount < round.coins, "a cash-out and a combo are running as the round ends")
+	var last: Tally.Run = round.tally.combos.back()
+	t.check(hud._cash != null and hud._cash != last and hud._coins.amount < round.coins and counts == [first_count],
+			"a cash-out and a combo at ×2 are running as the round ends, and cashed said the first's count once (%s)" % [counts])
+	var summary: Control = level.get_node("Summary")
+	paid[0] = 0
 	round.time_left = 0.03
 	await _until_summary()
-	t.check(level.phase == SUMMARY and hud._cash == null and not hud._cash_number.visible and hud._coins.amount == round.coins,
-			"at the round's end the counter shows round.coins (%d) and the cash-out is dropped" % round.coins)
-	t.check(round.coins == Coins.total(round.tally, round.stats), "round.coins is still the rules' total")
-	await t.tree().create_timer(2.5).timeout
-	t.check(_texts(level.get_node("Summary")).has(str(round.coins)), "and the Summary pays it")
+	var ended := Time.get_ticks_msec()
+	await t.tree().process_frame
+	t.check(level.phase == SUMMARY and not hud.cashes_at_end() and hud._cash == last and counts == [first_count, last.count]
+			and hud._coins.amount == round.coins - LevelHud.pay(last, round.stats) and hud._times.text == "×1",
+			"at the round's end the one under way lands, the running combo's cash-out starts (cashed %d) and the counter holds its %d back"
+			% [last.count, LevelHud.pay(last, round.stats)])
+	t.check(round.coins == Coins.total(round.tally, round.stats) and paid[0] == 1, "round.coins is still the rules' total, and it is paid as the round ends")
+	t.check(not summary.visible, "the Summary does not open while it cashes out")
+	await t.tree().create_timer(LevelHud.CASH_LAND).timeout
+	t.check(hud._cash == null and hud._coins.amount == round.coins and counts.size() == 2,
+			"it lands: the counter shows round.coins (%d)" % round.coins)
+	for i in 300:
+		if summary.get_child_count() > 0 and (summary.get_child(-1).get_child(0) as Control).visible:
+			break
+		await t.tree().process_frame
+	var waited := (Time.get_ticks_msec() - ended) / 1000.0
+	t.check(absf(waited - LevelHud.CASH_END) < 0.1, "the Summary's panel shows %.2f s after the end (%.2f)" % [LevelHud.CASH_END, waited])
+	await t.tree().create_timer(1.5).timeout
+	t.check(_texts(summary).has(str(round.coins)), "and the Summary pays it")
+
+	# A combo under ×2 at the end lands at once, with no cash-out and no wait.
+	summary.retry_pressed.emit()
+	level.start(7)
+	level.round.launch()
+	round = level.round
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)  # not `hit`: it holds the last round
+	round.time_left = 0.03
+	await _until_summary()
+	await t.tree().process_frame
+	t.check(summary.visible and hud._cash == null and hud._coins.amount == round.coins and counts.size() == 2,
+			"a combo under ×%d at the round's end lands at once, and the Summary opens as ever" % LevelHud.CASH_FROM)
+
+	# Esc while the Summary waits: the hub, with the round paid, and the wait goes with the screen.
+	summary.retry_pressed.emit()
+	level.start(7)
+	level.round.launch()
+	round = level.round
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	while round.combo.multiplier < 2:
+		round.hit_brick(plain.pop_back(), Round.Cause.BALL, Vector2.RIGHT)
+	paid[0] = 0
+	round.time_left = 0.03
+	await _until_summary()
+	await t.tree().process_frame
+	var was: Control = level
+	t.check(hud._cash != null and not summary.visible, "a round that ends at ×2 waits for its cash-out")
+	_key(KEY_ESCAPE)
+	await t.tree().create_timer(LevelHud.CASH_END).timeout
+	t.check(not is_instance_valid(was) and (main.screen.get_child(0) as Play)._hub.visible and paid[0] == 1,
+			"Esc meanwhile goes to the hub, the round paid once, and no Summary follows")
 
 	# No Combo upgrade: the counter climbs with every brick and the coins pop up, as before.
 	Progress.ranks[&"combo"] = 0

@@ -84,7 +84,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
   - **Small combos.** A combo that never reached ×2 lands at once.
   - **A new combo.** One that starts during a cash-out shows its ×N, count and bar 21% of the way to their unlit colour, and comes back to lit as the number flies.
   - **A second end.** A combo that ends mid-cash-out lands the earlier one at once.
-  - **The round's end.** It drops a cash-out under way and shows the round's coins whole.
+  - **The round's end.** A combo still running is cashed out (one under way lands at once), and the Summary's panel waits for it: 1.65 s after the end instead of half a second.
   - **Reduce flashing** drops the bloom kick and halves the shake and trembles.
   - **Where it draws.** The ring and squares are on the HUD's own layer, over everything in it. That layer is not clipped to the arena and not shaken.
   - **Without the Combo upgrade** the counter shows the round's coins as they come.
@@ -103,7 +103,7 @@ The main menu, Settings and the Summary have no mockup. They are described below
 
 ### Summary
 
-A panel 880 px wide, centred over the arena, which stays as the round left it. It appears half a second after the round ends, so the last hit is seen. From the top:
+A panel 880 px wide, centred over the arena, which stays as the round left it. It appears half a second after the round ends, so the last hit is seen, or 1.65 s after when the round ends on a combo of ×2 or more, so its cash-out lands first (HUD, "The round's end"). From the top:
 
 - a tag with the level's number and name
 - how the round ended in 56 px Jersey 10: LEVEL CLEARED in lit cyan when the score reached the target, otherwise TIME UP, BALL LOST or BOARD EMPTY in primary text

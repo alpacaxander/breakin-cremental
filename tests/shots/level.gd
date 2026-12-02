@@ -19,6 +19,8 @@ const PLACED := [
 	{"kind": "splitter", "col": 41, "row": 5},  # against the second column: pushed too
 	{"kind": "growth", "col": 47, "row": 3},
 ]
+## Frames the Summary waits, past its own delay, for a combo running at the round's end to cash out (level.gd).
+const CASH_WAIT := roundi((LevelHud.CASH_END - LevelSummary.DELAY) * 60.0)
 
 
 func shots() -> Array[Dictionary]:
@@ -56,12 +58,14 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
 		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, [], 60, 0), "settle": 0, "frames": 4, "every": 2},
-		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110},
-		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110},
-		{"name": "summary_time", "save": "mid", "crt": false, "setup": _end.bind(Round.End.TIME), "settle": 110},
+		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
+		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
+		{"name": "summary_time", "save": "mid", "crt": false, "setup": _end.bind(Round.End.TIME), "settle": 110 + CASH_WAIT},
 		{"name": "summary_ball_lost", "crt": false, "setup": _end.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "summary_combos", "save": "maxed", "crt": false, "setup": _combos, "settle": 140},
-		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38, "frames": 4, "every": 8},
+		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + CASH_WAIT, "frames": 4, "every": 8},
+		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens (G2).
+		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.TIME), "settle": 0, "frames": 4, "every": 15},
 	]
 
 

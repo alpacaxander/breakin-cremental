@@ -23,7 +23,8 @@ extends Control
 ## used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed. A key
 ## takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it was
 ## left and a resting mouse never pulls it away.
-## SUMMARY pays the round, once, as it ends, and shows the result.
+## SUMMARY pays the round, once, as it ends, and shows the result: at once, or once the cash-out of a combo still
+## running at the end has landed (LevelHud.CASH_END).
 
 enum Phase { SETUP, PLAY, SUMMARY }
 
@@ -267,6 +268,16 @@ func _on_ended(_reason: Round.End) -> void:
 	ctx.cleared = round.tally.cleared
 	ctx.first_clear = Progress.unlocked > before
 	ctx.reason = round.reason
+	# A combo still running is paid with its cash-out (docs/combo-effects.md, G2), and the Summary's panel waits
+	# for it to land: it shows LevelHud.CASH_END after the end, not LevelSummary.DELAY. The round is paid already,
+	# so leaving meanwhile (Esc) loses nothing. The tween is this screen's: it goes when the screen does.
+	if _hud.cashes_at_end():
+		create_tween().tween_callback(_open_summary.bind(ctx)).set_delay(LevelHud.CASH_END - LevelSummary.DELAY)
+	else:
+		_open_summary(ctx)
+
+
+func _open_summary(ctx: Dictionary) -> void:
 	Hints.moment(Hints.SUMMARY, ctx)  # first, so the Summary reads its hint as it opens
 	_summary.open(round, _data, ctx.first_clear)
 
