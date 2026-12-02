@@ -22,6 +22,7 @@ func run(t: Node) -> void:
 	await _burst(t)
 	await _buttons(t)
 	await _music(t)
+	_music_files(t)
 	for h: Array in heard:
 		t.check(h[2] == (Settings.BUS_MUSIC if h[0] == Sfx.MUSIC else Settings.BUS_SOUND), "%s plays on its bus" % h[0])
 	for p: AudioStreamPlayer in Sfx.find_children("*", "AudioStreamPlayer", false, false):
@@ -249,3 +250,53 @@ func _music(t: Node) -> void:
 		Sfx.start_music()
 		Sfx.start_music())
 	t.check(got == [Sfx.MUSIC], "start_music starts the loop once")
+
+
+## The music files (assets/audio/music/gen.js) against their manifest: a level's eight stems are one length and
+## loop from 0, the payoffs do not loop, and each level's Play mix at full heat, decoded by Godot in one
+## AudioStreamSynchronized as the game plays it, peaks where the manifest says (Vorbis moves a peak a little).
+func _music_files(t: Node) -> void:
+	const DIR := "res://assets/audio/music"
+	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join("manifest.json")))
+	var rate: float = m.sample_rate
+	var full: Array = m.heat.layers.map(func(l: Dictionary) -> float: return l.gain_by_count[-1])
+	t.check(m.levels.size() == 3 and m.payoff.tiers.size() == 4, "the manifest has three levels and four payoffs")
+	for level: Dictionary in m.levels:
+		var sync := AudioStreamSynchronized.new()
+		var parts: Array = level.stems + level.heat
+		sync.stream_count = parts.size()
+		t.check(parts.size() == 8, "level %d has eight files" % level.level)
+		for i in parts.size():
+			var s := load(DIR.path_join(parts[i].file)) as AudioStreamOggVorbis
+			t.check(s != null, "%s loads as an Ogg" % parts[i].file)
+			if s == null:
+				return
+			t.check(absf(s.get_length() * rate - level.samples) < 1.0, "%s is %d samples long (%.1f)" % [parts[i].file, level.samples, s.get_length() * rate])
+			t.check(s.has_loop() and s.get_loop_offset() == 0.0, "%s loops from its start" % parts[i].file)
+			sync.set_sync_stream(i, s)
+			sync.set_sync_stream_volume(i, 0.0 if i < 4 else linear_to_db(full[i - 4]))
+		var peak := _peak(sync, int(level.samples))
+		var want: float = level.mix_peak_by_count["160"]
+		t.check(peak < want + 0.03 and peak < 0.9, "level %d's Play mix at full heat peaks at %.3f (the manifest says %.3f)" % [level.level, peak, want])
+	for tier: Dictionary in m.payoff.tiers:
+		var s := load(DIR.path_join(tier.file)) as AudioStreamOggVorbis
+		t.check(s != null and not s.has_loop() and absf(s.get_length() - tier.seconds) < 0.001, "%s loads, lasts %.1f s and does not loop" % [tier.file, tier.seconds])
+		if s != null:
+			var peak := _peak(s, int(tier.seconds * rate))
+			t.check(peak < tier.peak + 0.03 and peak < 0.9, "%s peaks at %.3f (the manifest says %.3f)" % [tier.file, peak, tier.peak])
+
+
+## The loudest sample of `stream`'s first `frames` frames, as Godot decodes and mixes it.
+func _peak(stream: AudioStream, frames: int) -> float:
+	var pb := stream.instantiate_playback()
+	pb.start()
+	var peak := 0.0
+	while frames > 0:
+		var f := pb.mix_audio(1.0, mini(frames, 65536)).to_byte_array().to_float32_array()
+		if f.is_empty():
+			break
+		frames -= f.size() / 2
+		f.sort()
+		peak = maxf(peak, maxf(-f[0], f[-1]))
+	pb.stop()
+	return peak

@@ -303,7 +303,8 @@ data/
 levels/       level_1.tscn  level_2.tscn  level_3.tscn
               level.gd  bricks.tres  bricks.png    the root script and the tile set every level shares
 assets/
-  audio/      gen.mjs  demo.html  wav/
+  audio/      gen.mjs  demo.html  wav/    the sound cues
+    music/    gen.js  kit/  manifest.json  music_<level>_<role>.ogg  payoff_<tier>.ogg    the music (audio.md, "Music files")
   fonts/      each font with its licence
   shaders/    crt.gdshader
 tests/
