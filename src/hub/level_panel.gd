@@ -51,6 +51,16 @@ func refresh() -> void:
 	_play.disabled = not open
 	_play.text = "PLAY LEVEL" if open else "CLEAR LEVEL %d FIRST" % (level - 1)
 	_play.icon = UiTheme.icon(UiGlyph.Shape.PLAY, 18) if open else null
+	_music.call_deferred()
+
+
+## The bed of the level on show, or of the highest unlocked while a locked one is: its piece stays unheard. Only
+## while the hub is on screen: Progress's signals refresh this under a level too, and Play makes the hub on its way
+## into a level and hides it at once. Deferred, as hub.gd's _report is, for that, and because the hub's
+## visibility_changed comes before this panel's is_visible_in_tree turns true.
+func _music() -> void:
+	if is_visible_in_tree():
+		Sfx.music(level if Progress.is_unlocked(level) else Progress.unlocked, &"upgrades")
 
 
 func _on_play() -> void:

@@ -87,6 +87,7 @@ func start(with_seed := -1) -> void:
 	if with_seed != -1:
 		_seed = with_seed
 	phase = Phase.PLAY
+	Sfx.music(level, &"play")
 	_setup_ui.hide()
 	_build()
 	round.ended.connect(_on_ended)
@@ -160,6 +161,7 @@ func pause(on: bool) -> void:
 	if on == paused or (on and phase != Phase.PLAY):
 		return
 	paused = on
+	Sfx.music(level, &"setup" if on else &"play")  # paused: Setup's mix, so the heat falls away
 	_arena.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 	_pause_panel.visible = on
 	if on:
@@ -224,6 +226,7 @@ func _setup() -> void:
 	fx.clear()
 	_summary.close()
 	phase = Phase.SETUP
+	Sfx.music(level, &"setup")
 	# ponytail: a new seed, not a check that the special bricks moved. With one special brick among level 1's 20
 	# bricks, 1 retry in 20 shows it where it was; compare and roll again if anyone notices.
 	_seed = randi()

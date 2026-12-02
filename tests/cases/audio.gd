@@ -8,7 +8,7 @@ const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"b
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
-## What Sfx.played reported: [cue, pitch_scale, bus, usec].
+## What Sfx.played reported: [cue, pitch_scale, bus, usec, player].
 var heard: Array[Array] = []
 
 
@@ -21,10 +21,12 @@ func run(t: Node) -> void:
 	_climb(t)
 	await _burst(t)
 	await _buttons(t)
+	_music_rules(t)
+	await _payoff(t)
 	await _music(t)
 	_music_files(t)
 	for h: Array in heard:
-		t.check(h[2] == (Settings.BUS_MUSIC if h[0] == Sfx.MUSIC else Settings.BUS_SOUND), "%s plays on its bus" % h[0])
+		t.check(h[2] == Settings.BUS_SOUND, "%s plays on the sound bus" % h[0])
 	for p: AudioStreamPlayer in Sfx.find_children("*", "AudioStreamPlayer", false, false):
 		t.check(p.volume_db == 0.0, "Sfx sets no volume (%s)" % p.stream.resource_path)
 	Sfx.played.disconnect(_on_played)
@@ -32,7 +34,7 @@ func run(t: Node) -> void:
 
 
 func _on_played(cue: StringName, player: AudioStreamPlayer) -> void:
-	heard.append([cue, player.pitch_scale, player.bus, Time.get_ticks_usec()])
+	heard.append([cue, player.pitch_scale, player.bus, Time.get_ticks_usec(), player])
 
 
 ## Runs `f`, waits for staggered voices to land, and returns the cues heard meanwhile.
@@ -57,36 +59,26 @@ func _cues() -> Array[StringName]:
 
 func _files(t: Node) -> void:
 	var cues := _cues()
-	t.check(cues.size() == 22, "Sfx has the twenty-one cues of audio.md and the music (has %d)" % cues.size())
+	t.check(cues.size() == 21, "Sfx has the twenty-one cues of audio.md (has %d)" % cues.size())
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			t.check(StringName(file.get_basename()) in cues, "%s is named after a cue constant" % file)
-	var sfx_peak := 1.0
-	var music_peak := 0.0
 	for cue in cues:
 		var path := Sfx.DIR.path_join("%s.wav" % cue)
 		var stream := load(path) as AudioStreamWAV
 		t.check(stream != null, "%s loads as a wav" % path)
 		if stream == null:
 			continue
-		var loop := cue == Sfx.MUSIC
-		t.check(stream.loop_mode == (AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED),
-				"%s %s" % [cue, "loops" if loop else "does not loop"])
+		t.check(stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "%s does not loop" % cue)
 		var n := _numbers(t, path)
 		if n.is_empty():
 			continue
-		var limit := 40.0 if loop else 0.8 if cue in BIG else 0.15 if cue in RAPID else 0.35
-		t.check(n.seconds >= (20.0 if loop else 0.005) and n.seconds <= limit,
+		var limit := 0.8 if cue in BIG else 0.15 if cue in RAPID else 0.35
+		t.check(n.seconds >= 0.005 and n.seconds <= limit,
 				"%s lasts at most %.2f s (%.3f s)" % [cue, limit, n.seconds])
 		t.check(n.peak < 0.9, "%s does not clip (peak %.2f)" % [cue, n.peak])
 		t.check(n.peak > 0.3 and n.rms > 0.03, "%s is not silent (peak %.2f, rms %.3f)" % [cue, n.peak, n.rms])
 		t.check(absf(n.last) < 0.01, "%s ends on silence, so it stops without a click" % cue)
-		if loop:
-			t.check(absf(n.first) < 0.01, "the music starts on silence, so its seam has no click")
-			music_peak = n.peak
-		else:
-			sfx_peak = minf(sfx_peak, n.peak)
-	t.check(music_peak < sfx_peak, "the music is quieter than every sound (%.2f < %.2f)" % [music_peak, sfx_peak])
 
 
 ## The format, length, peak, RMS, first and last sample of a wav as gen.mjs writes it, in full scale (1 = 32767).
@@ -245,11 +237,124 @@ func _buttons(t: Node) -> void:
 	b.free()
 
 
+## The music's rules as pure functions: the eight volumes a screen and a combo count ask for, and one step of the
+## follow toward them.
+func _music_rules(t: Node) -> void:
+	t.check(Sfx.music_targets(&"upgrades", 0) == [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Upgrades: the bed alone")
+	t.check(Sfx.music_targets(&"setup", 0) == [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Setup: the bed and the hat")
+	t.check(Sfx.music_targets(&"summary", 0) == Sfx.music_targets(&"setup", 0), "the Summary: as Setup")
+	t.check(Sfx.music_targets(&"play", 0) == [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "Play with no combo: the four base stems, no heat")
+	var warm := Sfx.music_targets(&"play", 5)
+	t.check(is_equal_approx(warm[4], 0.18) and warm.slice(5) == [0.0, 0.0, 0.0], "a combo of 5 brings in the arp alone (%s)" % [warm])
+	t.check(Sfx.music_targets(&"play", 160) == [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "a combo of 160: every layer at full")
+	t.check(Sfx.music_targets(&"play", 999) == Sfx.music_targets(&"play", 160), "past 160 the heat stays at its top")
+	for screen: StringName in [&"upgrades", &"setup", &"summary"]:
+		t.check(Sfx.music_targets(screen, 160).slice(4) == [0.0, 0.0, 0.0, 0.0], "no heat on %s, whatever the combo" % screen)
+
+	var zero: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var full: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+	var up := Sfx.music_step(zero, full, 0.12)
+	t.check(is_equal_approx(up[0], 1.0 - exp(-1.0)), "a base stem rises with a time constant of 0.12 s (%.3f)" % up[0])
+	t.check(is_equal_approx(up[4], 1.0 - exp(-0.12 / 0.08)), "the arp rises over its rise_seconds (%.3f)" % up[4])
+	var down := Sfx.music_step(full, zero, 0.4)
+	t.check(is_equal_approx(down[4], exp(-1.0)), "the arp falls over its fall_seconds, 0.4 s (%.3f)" % down[4])
+	t.check(is_equal_approx(down[0], exp(-0.4 / 0.12)), "a base stem falls as it rises")
+	var frame := Sfx.music_step(zero, full, 1.0 / 60.0)
+	t.check(frame.all(func(v: float) -> bool: return v > 0.0 and v < 0.5), "one frame moves every volume part of the way, never all of it (%s)" % [frame])
+
+
+## The payoff: the tier whose from_count is the highest at or under the count, nothing under the lowest; one at a time.
+func _payoff(t: Node) -> void:
+	var tiers: Array = (load(Sfx.MUSIC_DIR.path_join("manifest.json")) as JSON).data.payoff.tiers
+	var cue := func(i: int) -> Array: return [StringName((tiers[i].file as String).get_basename())]
+	for want: Array in [[4, []], [5, cue.call(0)], [24, cue.call(0)], [25, cue.call(1)], [59, cue.call(1)],
+			[60, cue.call(2)], [120, cue.call(3)], [999, cue.call(3)]]:
+		var got := await _hear(t, func() -> void: Sfx.payoff(want[0]))
+		t.check(got == want[1], "a combo ending at %d pays %s (heard %s)" % [want[0], want[1], got])
+	heard.clear()
+	Sfx.payoff(30)
+	Sfx.payoff(130)
+	var player: AudioStreamPlayer = heard[1][4] if heard.size() == 2 else null
+	t.check(player != null and heard[0][4] == player and player.stream.resource_path.get_file() == tiers[3].file,
+			"a new payoff stops the one still sounding: one player, now on the newest")
+	player.stop()
+
+
+## The hooks, through the real Main: which level's piece plays and which screen its base stems follow.
 func _music(t: Node) -> void:
-	var got := await _hear(t, func() -> void:
-		Sfx.start_music()
-		Sfx.start_music())
-	t.check(got == [Sfx.MUSIC], "start_music starts the loop once")
+	var main := (load("res://src/main.tscn") as PackedScene).instantiate()
+	t.add_child(main)
+	await t.tree().process_frame
+	t.check(Sfx.music_level == 1 and Sfx.music_screen == &"upgrades", "a fresh save's menu plays level 1's bed")
+	var piece := _piece()
+	t.check(piece != null and piece.bus == Settings.BUS_MUSIC and piece.playing, "the piece plays on the music bus")
+	t.check(piece != null and (piece.stream as AudioStreamSynchronized).stream_count == 8, "the piece is eight stems locked together")
+	await t.tree().create_timer(0.6).timeout
+	t.check(_near(Sfx.music_targets(&"upgrades", 0)), "the volumes follow their targets (%s)" % [Sfx.gains])
+	var stream := piece.stream
+
+	Progress.unlocked = 2
+	Main.show_settings()
+	t.check(Sfx.music_level == 1 and Sfx.music_screen == &"upgrades", "Settings changes nothing")
+	Main.show_menu()
+	t.check(Sfx.music_level == 2 and _piece().stream != stream, "the menu plays the highest level unlocked, from its top")
+	Progress.unlocked = 4
+	Main.show_settings()
+	Main.show_menu()
+	t.check(Sfx.music_level == 3, "once the last level is cleared, the last level's")
+
+	Progress.unlocked = 2
+	Main.show_hub()
+	await t.tree().process_frame  # the level panel sets the music deferred
+	var levels: Control = main.find_child("Levels", true, false)
+	t.check(Sfx.music_level == 2 and Sfx.music_screen == &"upgrades", "the hub plays the bed of the level on show")
+	(levels.get_node("%Prev") as Button).pressed.emit()
+	await t.tree().process_frame
+	t.check(Sfx.music_level == 1, "picking another level plays its bed")
+	(levels.get_node("%Next") as Button).pressed.emit()
+	(levels.get_node("%Next") as Button).pressed.emit()
+	await t.tree().process_frame
+	t.check(levels.level == 3 and Sfx.music_level == 2, "a locked level on show plays the highest unlocked")
+	stream = _piece().stream
+
+	var level := Main.show_level(1)
+	t.check(Sfx.music_level == 1 and Sfx.music_screen == &"setup", "Setup: its level, the setup mix")
+	t.check(_piece().stream != stream, "a level other than the one playing starts from its top")
+	stream = _piece().stream
+	level.start(1)
+	t.check(Sfx.music_screen == &"play" and Sfx.combo == 0, "Play: the play mix, no combo yet")
+	t.check(Sfx.gains[2] < 0.5, "the drums do not jump in")
+	level.round.combo_changed.emit(30, 7)
+	t.check(Sfx.combo == 30 and Sfx.music_targets(Sfx.music_screen, Sfx.combo)[5] > 0.0, "the combo heats the music")
+	level.pause(true)
+	t.check(Sfx.music_screen == &"setup", "pause: the setup mix, and so no heat")
+	level.pause(false)
+	t.check(Sfx.music_screen == &"play", "resume: the play mix again")
+	level.round.combo_changed.emit(0, 1)
+	t.check(Sfx.combo == 0, "a combo's end is a count of 0 at once")
+	(level.find_child("Summary", true, false) as LevelSummary).open(level.round, Levels.read(1), false)
+	t.check(Sfx.music_screen == &"summary", "the Summary: the summary mix")
+	t.check(_piece().stream == stream, "through Setup, Play, pause and the Summary of one level the piece carries on")
+	level.round.over = true
+	Main.show_hub()
+	await t.tree().process_frame
+	t.check(Sfx.music_level == 2 and Sfx.music_screen == &"upgrades", "back to the hub: the bed of the level it shows")
+	main.free()
+
+
+## The player of the level's piece.
+func _piece() -> AudioStreamPlayer:
+	for p: AudioStreamPlayer in Sfx.find_children("*", "AudioStreamPlayer", false, false):
+		if p.stream is AudioStreamSynchronized:
+			return p
+	return null
+
+
+func _near(want: Array[float]) -> bool:
+	for i in want.size():
+		if absf(Sfx.gains[i] - want[i]) > 0.02:
+			return false
+	return true
 
 
 ## The music files (assets/audio/music/gen.js) against their manifest: a level's eight stems are one length and

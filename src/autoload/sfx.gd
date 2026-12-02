@@ -3,8 +3,13 @@ extends Node
 ##
 ## The wavs are made by assets/audio/gen.mjs (`nix develop -c node assets/audio/gen.mjs`); assets/audio/demo.html
 ## plays each one. tests/cases/audio.gd checks every file by its numbers (format, length, peak, RMS, the loop's
-## seam), because nobody has listened to them yet: judge them by ear on demo.html. The music loops through its .import
-## (edit/loop_mode=2, Forward); regenerating the wav keeps that file.
+## seam), because nobody has listened to them yet: judge them by ear on demo.html.
+##
+## THE MUSIC (docs/audio.md, "Music playback") is in assets/audio/music/: manifest.json and the files it names.
+## Each level has a piece of eight stems that start on one sample and loop, played as one AudioStreamSynchronized:
+## four base stems, which the screen sets, and four heat layers, which the combo sets on Play. Screens call
+## music(level, screen) as they open; connect_round feeds the combo count; _process moves every stem's volume toward
+## its target (music_targets, music_step). payoff(count) plays a cash-out's sound.
 ##
 ## Each cue has up to VOICES players of its own, made on first use and kept as children of this node. Plays of one
 ## cue closer together than STAGGER are queued STAGGER apart; once VOICES are queued in one burst, the rest are
@@ -12,8 +17,9 @@ extends Node
 ## (about 16 ms at 60 fps); sample-accurate starts would need an AudioStreamGenerator mixer.
 ##
 ## A cue is a StringName and the name of its file: assets/audio/wav/<cue>.wav. Sounds play on the Settings.BUS_SOUND
-## bus and the music on Settings.BUS_MUSIC. This script never sets a volume: Settings sets the two bus volumes,
-## and the check that a volume setting reaches its bus is in the state lane's case, not the audio lane's.
+## bus (the payoff too) and the music on Settings.BUS_MUSIC. This script sets no player's volume: Settings sets the
+## two bus volumes, and the check that a volume setting reaches its bus is in the state lane's case, not the audio
+## lane's. The one volume it does set is each stem's inside the music's AudioStreamSynchronized.
 ##
 ## Everything a round makes is wired by connect_round, so no scene holds audio glue for the rules. The audio case
 ## drives a round by hand (it emits the round's signals itself and sets round.combo.count and round.time_left);
@@ -63,10 +69,10 @@ const CLICK := &"click"
 const BUY := &"buy"
 const CANT_AFFORD := &"cant_afford"
 const PLACE_ITEM := &"place_item"
-# The placeholder loop
-const MUSIC := &"music"
 
 const DIR := "res://assets/audio/wav"
+## The music, the heat and the payoff: manifest.json and the files it names.
+const MUSIC_DIR := "res://assets/audio/music"
 
 ## Voices one cue may sound at once.
 const VOICES := 4
@@ -87,15 +93,28 @@ var _voices: Dictionary[StringName, Array] = {}
 var _next: Dictionary[StringName, float] = {}
 ## Voices waiting for their stagger: [at, cue, pitch].
 var _queue: Array[Array] = []
-var _music: AudioStreamPlayer
 ## The round connect_round is watching for the low-timer tick, until it is over.
 var _round: Round
 var _second := 0
+
+## The level whose piece is playing, 0 before any.
+var music_level := 0
+## The row of manifest.screens the piece's four base stems follow: &"upgrades", &"setup", &"play" or &"summary".
+var music_screen := &"upgrades"
+## The combo count of the round connect_round last wired; the heat follows it on Play.
+var combo := 0
+## Each stem's volume now, 0 to 1: the four base stems, then the four heat layers (the order of a manifest level's
+## `stems` then `heat`).
+var gains: Array[float] = []
+var _manifest: Dictionary
+var _piece: AudioStreamPlayer
+var _payoff: AudioStreamPlayer
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # music and clicks go on while the tree is paused
 	get_tree().node_added.connect(_on_node_added)
+	_manifest = (load(MUSIC_DIR.path_join("manifest.json")) as JSON).data
 
 
 ## An autoload leaves the tree only when the game quits. A sound still playing then is never released by the
@@ -108,7 +127,7 @@ func _exit_tree() -> void:
 	OS.delay_msec(150)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var now := _now()
 	var due := _queue.filter(func(q: Array) -> bool: return q[0] <= now)
 	_queue = _queue.filter(func(q: Array) -> bool: return q[0] > now)
@@ -121,6 +140,9 @@ func _process(_delta: float) -> void:
 		_second = second
 		if _round.over:
 			_round = null
+	if _piece:
+		gains = music_step(gains, music_targets(music_screen, combo), delta)
+		_set_gains()
 
 
 ## Plays a cue once. `pitch` is a pitch scale: 1 is as recorded, 2 is an octave up. An empty cue or one with no
@@ -140,16 +162,82 @@ func play(cue: StringName, pitch := 1.0) -> void:
 		_queue.append([at, cue, pitch])
 
 
-## Starts the music loop if it is not playing. Main calls it once; the loop then runs on every screen.
-func start_music() -> void:
-	if _music == null:
-		_music = AudioStreamPlayer.new()
-		_music.stream = _stream(MUSIC)
-		_music.bus = Settings.BUS_MUSIC
-		add_child(_music)
-	if not _music.playing:
-		_music.play()
-		played.emit(MUSIC, _music)
+## Sets the music for a screen: level `level`'s piece (kept between 1 and the last piece), its base stems following
+## `screen`'s row of manifest.screens. Each screen calls it as it opens (see docs/audio.md, "Music playback").
+## Another level starts its piece from the top, with every stem at its target; the same level carries on, and its
+## volumes move toward the new targets in _process.
+func music(level: int, screen: StringName) -> void:
+	var levels: Array = _manifest.levels
+	level = clampi(level, 1, levels.size())
+	music_screen = screen
+	if level == music_level:
+		return
+	music_level = level
+	if _piece == null:
+		_piece = AudioStreamPlayer.new()
+		_piece.bus = Settings.BUS_MUSIC
+		add_child(_piece)
+	var files: Array = levels[level - 1].stems + levels[level - 1].heat
+	var sync := AudioStreamSynchronized.new()
+	sync.stream_count = files.size()
+	for i in files.size():
+		sync.set_sync_stream(i, load(MUSIC_DIR.path_join(files[i].file)))
+	_piece.stream = sync
+	gains = music_targets(screen, combo)
+	_set_gains()
+	_piece.play()
+
+
+## The volume, 0 to 1, each of a piece's eight stems heads for on `screen` at combo count `count`: the screen's row
+## of manifest.screens for the four base stems, then each heat layer's gain_by_count at the count (its last value
+## past the end) on Play, and 0 on any other screen.
+func music_targets(screen: StringName, count: int) -> Array[float]:
+	var out: Array[float] = []
+	out.assign(_manifest.screens[screen])
+	for layer: Dictionary in _manifest.heat.layers:
+		var by: Array = layer.gain_by_count
+		out.append(by[mini(count, by.size() - 1)] if screen == &"play" else 0.0)
+	return out
+
+
+## Every volume in `now` after `dt` seconds of moving toward its target in `want`, exponentially: a base stem with
+## a time constant of stem_follow_seconds, a heat layer with its rise_seconds going up and fall_seconds going down.
+func music_step(now: Array[float], want: Array[float], dt: float) -> Array[float]:
+	var layers: Array = _manifest.heat.layers
+	var out: Array[float] = []
+	for i in now.size():
+		var heat := i - (now.size() - layers.size())
+		var tau: float = _manifest.stem_follow_seconds if heat < 0 \
+				else layers[heat].rise_seconds if want[i] > now[i] else layers[heat].fall_seconds
+		out.append(want[i] + (now[i] - want[i]) * exp(-dt / tau))
+	return out
+
+
+## Plays the payoff of a cash-out whose combo ended at `count`: the tier whose from_count is the highest at or under
+## it, and nothing under the lowest. It plays on the sound bus, as a cue does. One at a time: a new one stops the one
+## still sounding. ponytail: a hard stop (a new stream on the one player), where the demo faded it over 20 ms; if
+## the cut clicks, a second player and a short fade, which needs the "Sfx sets no volume" rule bent for it.
+func payoff(count: int) -> void:
+	var file := ""
+	for tier: Dictionary in _manifest.payoff.tiers:
+		if count >= tier.from_count:
+			file = tier.file
+	if file.is_empty():
+		return
+	if _payoff == null:
+		_payoff = AudioStreamPlayer.new()
+		_payoff.bus = Settings.BUS_SOUND
+		add_child(_payoff)
+	_payoff.stream = load(MUSIC_DIR.path_join(file))
+	_payoff.play()
+	played.emit(StringName(file.get_basename()), _payoff)
+
+
+## Each stem's volume inside the piece's stream, in dB. The player's own volume_db stays 0.
+func _set_gains() -> void:
+	var sync := _piece.stream as AudioStreamSynchronized
+	for i in gains.size():
+		sync.set_sync_stream_volume(i, linear_to_db(maxf(gains[i], 0.0001)))  # -80 dB for silence, not -inf
 
 
 ## The pitch scale of the brick break at this combo count: one pentatonic step per combo step, from 1 at a count
@@ -197,6 +285,8 @@ func connect_round(p_round: Round) -> void:
 		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
 			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)
+	p_round.combo_changed.connect(func(count: int, _multiplier: int) -> void: combo = count)
+	combo = p_round.combo.count
 	_round = p_round
 	_second = ceili(p_round.time_left)
 	play(ROUND_START)

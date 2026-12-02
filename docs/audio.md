@@ -48,4 +48,16 @@ Each level has its own piece (Columns, Pairs, Checkerboard) in four stems, a hea
 - **Manifest:** `assets/audio/music/manifest.json` holds every number the game needs to play them: which stems sound on each screen, each heat layer's volume at each combo count (0 to 160), its rise and fall, the payoff tiers and the cash-out timing, and each file's peak and RMS. `mix_peak_by_count` is the peak of a level's Play mix with the heat at each count, before encoding: 0.757, 0.813 and 0.808 at 160. The script stops if that is over 0.9.
 - **Check:** `tests/cases/audio.gd` (`_music_files`) loads every file, checks the lengths and loop flags against the manifest, and mixes each level at full heat in Godot to check the peak.
 
+### Music playback
+
+`Sfx` plays the music from the manifest (`src/autoload/sfx.gd`, "THE MUSIC"); nothing else touches it.
+
+- **One piece at a time.** `Sfx.music(level, screen)` plays a level's eight files locked together in one `AudioStreamSynchronized` on one player on the music bus. Calling it with the level already playing only changes the screen, so the piece never restarts while the level stays; another level starts from its top, with its volumes already at their targets. The level is kept between 1 and the last level.
+- **Who calls it.** The main menu (`Main.show_menu`) plays the highest level unlocked; Settings changes nothing. The hub plays the level its level panel shows, or the highest unlocked while a locked one is on show. A level plays its own: Setup on `setup`, Play on `play`, the Summary on `summary` (`LevelSummary.open`). Pause plays the `setup` mix, and resume `play` again.
+- **Base stems.** The screen picks the four stems' volumes from the manifest's `screens` (hub and menu: `upgrades`).
+- **Heat.** Only on `play`: each heat layer's volume is its `gain_by_count` at the combo count, which `Sfx` takes from the round's `combo_changed` (wired in `connect_round`), held at 160 past the top. Off Play the heat is 0, so pause has none.
+- **Follow.** Every volume follows its target exponentially, every frame (`Sfx` runs while paused): the base stems with a time constant of `stem_follow_seconds` (0.12 s), each heat layer with its `rise_seconds` going up and its `fall_seconds` going down. The volumes are set as dB inside the synchronized stream (`set_sync_stream_volume`); silence is -80 dB, and the player's own volume stays 0.
+- **Payoff.** `Sfx.payoff(count)` plays the tier with the highest `from_count` at or under the count, and nothing under the lowest (5). It plays on the sound bus, as the cash-out's sound, through one player, so a new payoff cuts the one still sounding. Nothing calls it yet: the HUD's cash-out is to.
+- **Check.** `tests/cases/audio.gd` checks the targets and the follow as numbers (`_music_rules`), the payoff tiers (`_payoff`) and the hooks through the real `Main` (`_music`). Headless, so none of it was heard.
+
 **Nobody has listened to the cues yet**, catch included. They were checked by their numbers only (format, length, peak, loudness, silent ends). Judge them by ear on `assets/audio/demo.html`. Settings has a volume slider for music and one for sound.
