@@ -673,6 +673,11 @@ func _cash_out() -> void:
 	# Summary waits for it to land. `cashed` says each cash-out's count, once, as it starts.
 	var counts: Array[int] = []
 	hud.cashed.connect(func(c: int) -> void: counts.append(c))
+	var payoffs: Array[StringName] = []  # the level screen wires cashed to Sfx.payoff
+	var on_played := func(cue: StringName, _player: AudioStreamPlayer) -> void:
+		if String(cue).begins_with("payoff_"):
+			payoffs.append(cue)
+	Sfx.played.connect(on_played)
 	while round.combo.multiplier < 2:
 		hit.call(plain[0])
 	var first_count := round.combo.count
@@ -697,6 +702,8 @@ func _cash_out() -> void:
 			% [last.count, LevelHud.pay(last, round.stats)])
 	t.check(round.coins == Coins.total(round.tally, round.stats) and paid[0] == 1, "round.coins is still the rules' total, and it is paid as the round ends")
 	t.check(not summary.visible, "the Summary does not open while it cashes out")
+	Sfx.played.disconnect(on_played)
+	t.check(payoffs.size() == 2, "each cash-out plays its payoff as it starts, the round's last included (%s)" % [payoffs])
 	await t.tree().create_timer(LevelHud.CASH_LAND).timeout
 	t.check(hud._cash == null and hud._coins.amount == round.coins and counts.size() == 2,
 			"it lands: the counter shows round.coins (%d)" % round.coins)

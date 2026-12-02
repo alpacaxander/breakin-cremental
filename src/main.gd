@@ -1,6 +1,6 @@
 class_name Main
 extends Node
-## The root of the game. It is never unloaded, so bloom, the CRT and the music are set up once.
+## The root of the game. It is never unloaded, so bloom and the CRT are set up once.
 ##
 ## NAVIGATION. Screens move between each other only through the static functions here:
 ##     Main.show_menu()  Main.show_settings()  Main.show_hub()  Main.show_level(n)  Main.quit()

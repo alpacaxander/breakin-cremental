@@ -4,7 +4,8 @@ extends Control
 ## level's target, the tally by brick type, the hits that broke nothing, each combo's bonus, the coins it paid, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where Setup and the top bar have it.
 ##
-## It appears a beat after the round ends, so the last hit is seen, then lists its rows one by one and counts
+## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
+## ends, or later when the round's last combo is cashing out (LevelHud.CASH_END from the end in all). It then lists its rows one by one and counts
 ## the coins up, with a tally tick for each. The buttons work from the moment the panel shows.
 ##
 ## A round that falls short shows its score against the target at the head's right, over a bar, and the Summary's
