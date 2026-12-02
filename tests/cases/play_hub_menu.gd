@@ -52,44 +52,44 @@ const TABLE := {
 ## The drawn web of upgrades.md, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
-	&"PaddleSpeed": [Vector2i(0, 0)], &"Combo": [Vector2i(1, 0), &"PaddleSpeed"],
-	&"Booster": [Vector2i(0, -1), &"PaddleSpeed"], &"PaddleSize": [Vector2i(-1, 0), &"PaddleSpeed"],
-	&"ToughBrick": [Vector2i(0, 1), &"PaddleSpeed"], &"PowerBrick": [Vector2i(-2, 0), &"PaddleSize"],
-	&"HourglassBrick": [Vector2i(2, 0), &"Combo"], &"Guide": [Vector2i(0, -2), &"Booster"],
-	&"GoldBrick": [Vector2i(0, 2), &"ToughBrick"], &"ComboWindow": [Vector2i(2, -1), &"HourglassBrick"],
-	&"WallSegment": [Vector2i(0, 3), &"GoldBrick"], &"Zap": [Vector2i(-2, -1), &"PowerBrick"],
-	&"PaddleSize2": [Vector2i(3, 0), &"HourglassBrick"], &"Booster2": [Vector2i(0, -3), &"Guide"],
-	&"Splitter": [Vector2i(1, -3), &"Booster2"], &"PowerBrick2": [Vector2i(-3, 0), &"PowerBrick"],
-	&"Growth": [Vector2i(0, 4), &"WallSegment"], &"PaddleSpeed2": [Vector2i(1, -4), &"Splitter"],
-	&"ToughBrick2": [Vector2i(1, -5), &"PaddleSpeed2"], &"Guide2": [Vector2i(0, -5), &"ToughBrick2"],
-	&"GoldBrick2": [Vector2i(4, 0), &"PaddleSize2"], &"Splitter2": [Vector2i(-1, 4), &"Growth"],
-	&"GuideBounces": [Vector2i(-1, -3), &"Booster2"], &"Multiball": [Vector2i(3, 1), &"PaddleSize2"],
-	&"RearPaddle": [Vector2i(2, -3), &"Splitter"], &"GrowthReach": [Vector2i(1, 4), &"Growth"],
-	&"PaddleSize3": [Vector2i(-4, 0), &"PowerBrick2"], &"PowerBrick3": [Vector2i(-2, -2), &"Zap"],
-	&"ZapRange": [Vector2i(-3, -2), &"PowerBrick3"], &"BoosterSpeed": [Vector2i(3, -3), &"RearPaddle"],
-	&"ComboWindow2": [Vector2i(3, 2), &"Multiball"], &"ToughBrick3": [Vector2i(-1, 5), &"Splitter2"],
-	&"Growth2": [Vector2i(-2, 5), &"ToughBrick3"], &"WallSegment2": [Vector2i(-2, 6), &"Growth2"],
-	&"Splitter3": [Vector2i(-3, 5), &"Growth2"], &"ZapDamage": [Vector2i(-4, -2), &"ZapRange"],
-	&"Guide3": [Vector2i(-4, -3), &"ZapDamage"], &"HourglassFreeze": [Vector2i(3, 3), &"ComboWindow2"],
-	&"GrowthPulses": [Vector2i(1, 5), &"GrowthReach"], &"GoldBrick3": [Vector2i(1, 6), &"GrowthPulses"],
-	&"HourglassTime": [Vector2i(4, 3), &"HourglassFreeze"], &"Blast": [Vector2i(-2, 1), &"PowerBrick"],
-	&"BlastSize": [Vector2i(-2, 2), &"Blast"], &"BlastDamage": [Vector2i(-3, 2), &"BlastSize"],
-	&"Shockwave": [Vector2i(-4, 2), &"BlastDamage"], &"PaddleSize4": [Vector2i(-1, -5), &"Guide2"],
-	&"Multiball2": [Vector2i(-4, 5), &"Splitter3"], &"SplitterHealth": [Vector2i(-4, 6), &"Multiball2"],
-	&"PowerBrick4": [Vector2i(-5, 2), &"Shockwave"], &"Guide4": [Vector2i(3, -4), &"BoosterSpeed"],
-	&"SplitterRespawn": [Vector2i(1, -6), &"ToughBrick2"], &"ZapRange2": [Vector2i(-4, -4), &"Guide3"],
-	&"Splitter4": [Vector2i(-5, -2), &"ZapDamage"], &"HourglassBrick2": [Vector2i(3, 4), &"HourglassFreeze"],
-	&"BlastDamage2": [Vector2i(-4, 3), &"Shockwave"], &"SplitterHealth2": [Vector2i(3, -5), &"Guide4"],
-	&"RearPaddle2": [Vector2i(4, -5), &"SplitterHealth2"], &"BlastSize2": [Vector2i(-6, 2), &"PowerBrick4"],
-	&"GrowthReach2": [Vector2i(0, 6), &"GoldBrick3"], &"BoosterSpeed2": [Vector2i(3, -6), &"SplitterHealth2"],
-	&"HourglassFreeze2": [Vector2i(4, 4), &"HourglassTime", &"HourglassBrick2"],
-	&"ZapDamage2": [Vector2i(-5, -4), &"ZapRange2"], &"SplitterRespawn2": [Vector2i(-6, -2), &"Splitter4"],
-	&"PaddleSize5": [Vector2i(-6, 3), &"BlastSize2"], &"HourglassTime2": [Vector2i(3, 5), &"HourglassBrick2"],
-	&"GrowthPulses2": [Vector2i(2, 6), &"GoldBrick3"], &"Splitter5": [Vector2i(-5, 5), &"Multiball2"],
-	&"Multiball3": [Vector2i(-6, -4), &"ZapDamage2"], &"SplitterRespawn3": [Vector2i(-5, 4), &"Splitter5"],
-	&"Overgrowth": [Vector2i(2, 2), &"ComboWindow2"], &"RoundTime": [Vector2i(3, -1), &"ComboWindow"],
-	&"RoundTime2": [Vector2i(0, 5), &"Growth"], &"RoundTime3": [Vector2i(0, -6), &"Guide2"],
-	&"HourglassBrick3": [Vector2i(4, 5), &"HourglassTime2"],
+	&"PaddleSpeed": [Vector2i(0, 0)], &"Combo": [Vector2i(0, 1), &"PaddleSpeed"],
+	&"Booster": [Vector2i(-1, 0), &"PaddleSpeed"], &"PaddleSize": [Vector2i(-1, 1), &"Combo"],
+	&"ToughBrick": [Vector2i(-1, 2), &"PaddleSize"], &"RoundTime": [Vector2i(-2, 1), &"PaddleSize"],
+	&"PowerBrick": [Vector2i(-3, 1), &"RoundTime"], &"HourglassBrick": [Vector2i(1, 1), &"Combo"],
+	&"Guide": [Vector2i(-1, -1), &"Booster"], &"GoldBrick": [Vector2i(-1, 3), &"ToughBrick"],
+	&"ComboWindow": [Vector2i(1, 0), &"HourglassBrick"], &"WallSegment": [Vector2i(-1, 4), &"GoldBrick"],
+	&"Zap": [Vector2i(-3, 0), &"PowerBrick"], &"PaddleSize2": [Vector2i(2, 1), &"HourglassBrick"],
+	&"Booster2": [Vector2i(-1, -2), &"Guide"], &"Splitter": [Vector2i(0, -2), &"Booster2"],
+	&"PowerBrick2": [Vector2i(-4, 1), &"PowerBrick"], &"Growth": [Vector2i(-1, 5), &"WallSegment"],
+	&"PaddleSpeed2": [Vector2i(0, -3), &"Splitter"], &"ToughBrick2": [Vector2i(0, -4), &"PaddleSpeed2"],
+	&"Guide2": [Vector2i(-1, -4), &"ToughBrick2"], &"GoldBrick2": [Vector2i(3, 1), &"PaddleSize2"],
+	&"Splitter2": [Vector2i(-2, 5), &"Growth"], &"GuideBounces": [Vector2i(-2, -2), &"Booster2"],
+	&"Multiball": [Vector2i(2, 2), &"PaddleSize2"], &"RearPaddle": [Vector2i(1, -2), &"Splitter"],
+	&"GrowthReach": [Vector2i(0, 5), &"Growth"], &"PaddleSize3": [Vector2i(-5, 1), &"PowerBrick2"],
+	&"PowerBrick3": [Vector2i(-3, -1), &"Zap"], &"ZapRange": [Vector2i(-4, -1), &"PowerBrick3"],
+	&"BoosterSpeed": [Vector2i(2, -2), &"RearPaddle"], &"ComboWindow2": [Vector2i(2, 3), &"Multiball"],
+	&"ToughBrick3": [Vector2i(-2, 6), &"Splitter2"], &"Growth2": [Vector2i(-3, 6), &"ToughBrick3"],
+	&"WallSegment2": [Vector2i(-3, 7), &"Growth2"], &"Splitter3": [Vector2i(-4, 6), &"Growth2"],
+	&"ZapDamage": [Vector2i(-5, -1), &"ZapRange"], &"Guide3": [Vector2i(-5, -2), &"ZapDamage"],
+	&"HourglassFreeze": [Vector2i(2, 4), &"ComboWindow2"], &"GrowthPulses": [Vector2i(0, 6), &"GrowthReach"],
+	&"GoldBrick3": [Vector2i(0, 7), &"GrowthPulses"], &"HourglassTime": [Vector2i(3, 4), &"HourglassFreeze"],
+	&"Blast": [Vector2i(-3, 2), &"PowerBrick"], &"BlastSize": [Vector2i(-3, 3), &"Blast"],
+	&"BlastDamage": [Vector2i(-4, 3), &"BlastSize"], &"Shockwave": [Vector2i(-5, 3), &"BlastDamage"],
+	&"PaddleSize4": [Vector2i(-2, -4), &"Guide2"], &"Multiball2": [Vector2i(-5, 6), &"Splitter3"],
+	&"SplitterHealth": [Vector2i(-5, 7), &"Multiball2"], &"PowerBrick4": [Vector2i(-6, 3), &"Shockwave"],
+	&"Guide4": [Vector2i(2, -3), &"BoosterSpeed"], &"SplitterRespawn": [Vector2i(0, -5), &"ToughBrick2"],
+	&"ZapRange2": [Vector2i(-5, -3), &"Guide3"], &"Splitter4": [Vector2i(-6, -1), &"ZapDamage"],
+	&"HourglassBrick2": [Vector2i(2, 5), &"HourglassFreeze"], &"BlastDamage2": [Vector2i(-5, 4), &"Shockwave"],
+	&"SplitterHealth2": [Vector2i(2, -4), &"Guide4"], &"RearPaddle2": [Vector2i(3, -4), &"SplitterHealth2"],
+	&"BlastSize2": [Vector2i(-7, 3), &"PowerBrick4"], &"GrowthReach2": [Vector2i(-1, 7), &"GoldBrick3"],
+	&"BoosterSpeed2": [Vector2i(2, -5), &"SplitterHealth2"],
+	&"HourglassFreeze2": [Vector2i(3, 5), &"HourglassTime", &"HourglassBrick2"],
+	&"ZapDamage2": [Vector2i(-6, -3), &"ZapRange2"], &"SplitterRespawn2": [Vector2i(-7, -1), &"Splitter4"],
+	&"PaddleSize5": [Vector2i(-7, 4), &"BlastSize2"], &"HourglassTime2": [Vector2i(2, 6), &"HourglassBrick2"],
+	&"GrowthPulses2": [Vector2i(1, 7), &"GoldBrick3"], &"Splitter5": [Vector2i(-6, 6), &"Multiball2"],
+	&"Multiball3": [Vector2i(-7, -3), &"ZapDamage2"], &"SplitterRespawn3": [Vector2i(-6, 5), &"Splitter5"],
+	&"Overgrowth": [Vector2i(1, 3), &"ComboWindow2"], &"RoundTime2": [Vector2i(-1, 6), &"Growth"],
+	&"RoundTime3": [Vector2i(-1, -5), &"Guide2"], &"HourglassBrick3": [Vector2i(3, 6), &"HourglassTime2"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
@@ -497,8 +497,10 @@ func _double_clicks() -> void:
 	t.check(_hub().selected == _web().seed_node(), "the hub still has the seed selected (selected %s)" % _hub().selected.name)
 	HubWeb.own_first(DRAWN.size())  # every node owned, so whichever is under the pointer is shown
 	Progress.rank_changed.emit(_web().seed_node().upgrade)
+	var combo := _web().get_node("Combo") as HubNode
+	_web().move(at - combo.get_global_rect().get_center())  # a node under the pointer, wherever the layout puts them
 	await _double_click_at(at)
-	t.check(_hub().selected != _web().seed_node(), "a double click that starts in the hub is not dropped: the node under it is selected")
+	t.check(_hub().selected == combo, "a double click that starts in the hub is not dropped: the node under it is selected")
 	Progress.ranks.clear()
 	Progress.owned.clear()
 	Progress.rank_changed.emit(_web().seed_node().upgrade)

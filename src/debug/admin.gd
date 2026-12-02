@@ -22,12 +22,12 @@ const KEY := KEY_QUOTELEFT
 # ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
 const PRESETS := {
 	"Level 1": {"unlocked": 1, "owned": []},
-	"Level 2": {"unlocked": 2, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick",
+	"Level 2": {"unlocked": 2, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
 			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide"]},
-	"Level 3": {"unlocked": 3, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick",
+	"Level 3": {"unlocked": 3, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
 			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"WallSegment",
 			&"PaddleSize2", &"Booster2", &"Blast", &"Splitter", &"PowerBrick2", &"Growth", &"PaddleSpeed2"]},
-	"Cleared": {"unlocked": 4, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick",
+	"Cleared": {"unlocked": 4, "owned": [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
 			&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"WallSegment",
 			&"PaddleSize2", &"Booster2", &"Blast", &"Splitter", &"PowerBrick2", &"Growth", &"PaddleSpeed2",
 			&"ToughBrick2", &"Guide2", &"BlastSize", &"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball",
