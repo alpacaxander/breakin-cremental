@@ -1,8 +1,8 @@
 // Procedural sound: square-wave bleeps with a modern punch (docs/audio.md).
 // Generates assets/audio/wav/<cue>.wav (44.1 kHz mono 16-bit) and assets/audio/demo.html.
 // Run from the repo root: nix develop -c node assets/audio/gen.mjs   (no dependencies). Played by src/autoload/sfx.gd.
-// The numbers each file must meet (length, peak, RMS, no clipping, the loop's seam) are checked in tests/cases/audio.gd.
-// music.wav loops through edit/loop_mode=2 (Forward) in its .import, which a regen leaves alone.
+// The numbers each file must meet (length, peak, RMS, no clipping) are checked in tests/cases/audio.gd.
+// The music is made by assets/audio/music/gen.js.
 import { writeFileSync, mkdirSync } from "node:fs";
 
 const SR = 44100;
@@ -13,7 +13,7 @@ let rs = 0;
 Math.random = () => { rs = (rs + 0x6d2b79f5) | 0; let t = Math.imul(rs ^ (rs >>> 15), 1 | rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // One synth voice: pitch glides f -> f1 (exponential), amplitude = linear attack `a` then exp decay.
-// k = decay rate per second (default lands near silence at dur); k = 0 sustains (for loops).
+// k = decay rate per second (default lands near silence at dur); k = 0 sustains.
 function tone({ f, f1 = f, dur = 0.1, wave = "sq", duty = 0.5, a = 0.002, k = null, vib = 0, vibf = 30, lp = 0, trem = 0, tremf = 20 }) {
 	const n = Math.round(dur * SR), out = new Float32Array(n), decay = k ?? 6 / dur;
 	let ph = 0, y = 0;
@@ -93,33 +93,10 @@ const CUES = {
 	place_item: { g: "UI", d: "an item is put down in Setup", gen: () => layer([tone({ f: 659, f1: 523, dur: 0.04 })], [noise({ dur: 0.03, lp: 1500 }), 0, 0.4]) },
 };
 
-// The placeholder loop: square lead, triangle bass, noise hi-hat. 16 bars of 4/4 at 150 bpm, A minor, Am F C G.
-// Every note fades out inside its own slot, so the loop starts and ends on silence and the seam has no click.
-const BPM = 150, BARS = 16, E8 = 60 / BPM / 2; // seconds per eighth note
-function music() {
-	const L = Math.round(BARS * 8 * E8 * SR), out = new Float32Array(L);
-	const put = (buf, at, g) => { const o = Math.round(at * SR), m = Math.min(buf.length, L - o), f = Math.round(0.005 * SR); for (let i = 0; i < m; i++) out[o + i] += buf[i] * g * Math.min(1, (m - 1 - i) / f); };
-	const hz = n => 440 * Math.pow(2, n / 12); // semitones from A4
-	const roots = [-24, -28, -21, -26]; // bass roots A2 F2 C3 G2: Am F C G
-	const chords = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]]; // chord tones from A4
-	const shape = [0, 2, 1, 2, 0, 1, 2, 1]; // which chord tone each eighth plays
-	for (let bar = 0; bar < BARS; bar++) {
-		const c = Math.floor(bar / 2) % 4, t0 = bar * 8 * E8;
-		for (let e = 0; e < 8; e++) {
-			const t = t0 + e * E8;
-			put(tone({ f: hz(roots[c] + (e % 2 ? 12 : 0)), dur: E8 * 0.9, wave: "tri", k: 3 }), t, 0.5);
-			put(noise({ dur: 0.04, lp: 12000, hp: 6000, a: 0.001 }), t, e % 2 ? 0.25 : 0.12);
-			const rest = bar % 4 === 3 && e >= 6; // breathe at the end of each phrase
-			if (!rest && (e % 2 === 0 || bar % 2 === 1)) put(tone({ f: hz(chords[c][shape[(e + bar) % 8]] + (bar >= 8 ? 12 : 0)), dur: E8 * 0.9, duty: 0.25, k: 6 }), t, 0.22);
-		}
-	}
-	return out;
-}
-
-function finish(buf, gain = 1, loop = false) {
+function finish(buf, gain = 1) {
 	let peak = 0;
 	for (const s of buf) { if (Number.isNaN(s)) throw new Error("NaN sample"); peak = Math.max(peak, Math.abs(s)); }
-	const g = (0.8 * gain) / (peak || 1), fade = loop ? 0 : Math.min(buf.length, Math.round(0.003 * SR));
+	const g = (0.8 * gain) / (peak || 1), fade = Math.min(buf.length, Math.round(0.003 * SR));
 	for (let i = 0; i < buf.length; i++) buf[i] *= g * (i >= buf.length - fade ? (buf.length - 1 - i) / fade : 1);
 	return buf;
 }
@@ -134,15 +111,13 @@ function wav(buf) {
 	return b;
 }
 
-CUES.music = { g: "Music", d: "the placeholder loop, on the Music bus, quieter than the sounds", gen: music, gain: 0.45, loop: true };
-
 mkdirSync("assets/audio/wav", { recursive: true });
 const meta = {};
 for (const [name, c] of Object.entries(CUES)) {
 	rs = [...name].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 0x811c9dc5); // per-cue seed: a recipe change rewrites only its own wav
-	const buf = finish(c.gen(), c.gain, c.loop);
+	const buf = finish(c.gen(), c.gain);
 	writeFileSync(`assets/audio/wav/${name}.wav`, wav(buf));
-	meta[name] = { g: c.g, d: c.d, ms: Math.round(buf.length / SR * 1000), loop: !!c.loop };
+	meta[name] = { g: c.g, d: c.d, ms: Math.round(buf.length / SR * 1000) };
 }
 
 // The combo climb as Sfx plays it: one pentatonic step per combo step, up to two octaves.
@@ -154,18 +129,16 @@ body{background:#14151c;color:#e6e8ef;font:14px/1.4 ui-monospace,monospace;margi
 h1{font-size:20px}h2{font-size:15px;margin:24px 0 8px;border-bottom:1px solid #3a3d4d}
 .row{display:flex;align-items:center;gap:8px;padding:3px 0}
 button{background:#2a2c38;color:#e6e8ef;border:1px solid #4a4e62;border-radius:3px;padding:3px 10px;cursor:pointer;font:inherit}
-button:hover{background:#4a4e62}button.on{background:#2f7d8c}
+button:hover{background:#4a4e62}
 .name{width:150px}.desc{flex:1;color:#9a9eb2}.ms{width:60px;text-align:right;color:#6b7086}p{color:#9a9eb2}
 </style>
 <h1>BreakIn cremental: audio cues</h1>
-<p>Generated by <code>assets/audio/gen.mjs</code>, played by <code>src/autoload/sfx.gd</code>. Judge them by ear here. The music button toggles the loop.</p>
+<p>Generated by <code>assets/audio/gen.mjs</code>, played by <code>src/autoload/sfx.gd</code>. Judge them by ear here.</p>
 <p>Scenes: <button onclick="combo()">combo climb (brick_break)</button> <button onclick="burst()">64 breaks in one frame, capped and staggered</button></p>
 <div id="list"></div>
 <script>
 const M=${JSON.stringify(meta)}, CLIMB=${JSON.stringify(climb)}, VOICES=4, STAGGER=15;
-const loops={};
 function play(n,rate=1){const a=new Audio('wav/'+n+'.wav');a.preservesPitch=false;a.playbackRate=rate;a.play();return a}
-function toggle(n,b){if(loops[n]){loops[n].pause();delete loops[n];b.classList.remove('on')}else{const a=play(n);a.loop=true;loops[n]=a;b.classList.add('on')}}
 function combo(){CLIMB.concat([CLIMB[10],CLIMB[10]]).forEach((r,i)=>setTimeout(()=>play('brick_break',r),i*140))}
 function burst(){play('zap');for(let i=0;i<VOICES;i++)setTimeout(()=>play('brick_break'),i*STAGGER)}
 const list=document.getElementById('list');let g='';
@@ -173,7 +146,7 @@ for(const [n,m] of Object.entries(M)){
  if(m.g!==g){g=m.g;const h=document.createElement('h2');h.textContent=g;list.appendChild(h)}
  const r=document.createElement('div');r.className='row';
  r.innerHTML='<button>&#9654;</button><span class="name">'+n+'</span><span class="desc">'+m.d+'</span><span class="ms">'+m.ms+' ms</span>';
- const b=r.querySelector('button');b.onclick=()=>m.loop?toggle(n,b):play(n);
+ const b=r.querySelector('button');b.onclick=()=>play(n);
  list.appendChild(r);
 }
 </script>`;

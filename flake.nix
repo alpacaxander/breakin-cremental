@@ -10,8 +10,9 @@
     in {
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          # xvfb-run: tests/shots.gd renders offscreen. nodejs: assets/audio/gen.mjs synthesises the sounds
-          packages = [ pkgs.godot pkgs.xvfb-run pkgs.nodejs ];
+          # xvfb-run: tests/shots.gd renders offscreen. nodejs: assets/audio/gen.mjs synthesises the sounds.
+          # vorbis-tools: oggenc encodes the music (assets/audio/music/gen.js)
+          packages = [ pkgs.godot pkgs.xvfb-run pkgs.nodejs pkgs.vorbis-tools ];
         };
       });
     };
