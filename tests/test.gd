@@ -35,14 +35,18 @@ var _failed := 0
 var _errors := ErrorCount.new()
 
 
-## Counts what Godot logs as an error while a case runs. Warnings are let through.
+## Counts what Godot logs as an error while a case runs. Warnings are let through, and so are the SDL joypad
+## driver's: Godot starts it even headless, with no switch to turn it off, and when an input device the host
+## calls a joystick (the Planck EZ keyboard's System Control is one) reconnects during a slow frame, opening it
+## fails with "Error opening gamepad/joystick at index N" in whatever case is running. No test uses a joypad.
+# ponytail: drops every error from that one engine file; if a Godot version adds a switch, turn SDL off instead.
 class ErrorCount:
 	extends Logger
 	var n := 0
 
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+	func _log_error(_function: String, file: String, _line: int, _code: String, _rationale: String,
 			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type != ERROR_TYPE_WARNING:
+		if error_type != ERROR_TYPE_WARNING and file != "drivers/sdl/joypad_sdl.cpp":
 			n += 1
 
 
