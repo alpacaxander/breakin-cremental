@@ -226,6 +226,12 @@ func _burst(t: Node) -> void:
 	var players := Sfx.find_children("*", "AudioStreamPlayer", false, false).filter(func(p: AudioStreamPlayer) -> bool:
 		return p.stream.resource_path.ends_with("brick_break.wav"))
 	t.check(players.size() <= Sfx.VOICES, "one cue never has more than %d players" % Sfx.VOICES)
+	# A cue with a GAP: a pierce through eight bricks in one frame is one sound, and the next after the gap sounds.
+	for n in 2:
+		got = await _hear(t, func() -> void:
+			for i in 8:
+				r.pierced.emit(Ball.new(), Vector2i(i, 0)))
+		t.check(got == [Sfx.PIERCE], "eight pierces in one frame play PIERCE once, and again after its gap (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

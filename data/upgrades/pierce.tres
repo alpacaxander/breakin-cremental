@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Pierce"
+category = 0
+text = "A ball goes through 1 more HP of bricks before it next touches the paddle."
+first_cost = 2000
+growth = 2.5
+max_rank = 3
+stat = &"pierce"
+amount = 1.0

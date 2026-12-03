@@ -15,6 +15,7 @@ extends Node
 ## cue closer together than STAGGER are queued STAGGER apart; once VOICES are queued in one burst, the rest are
 ## dropped. ponytail: the queue is served from _process, so a stagger shorter than a frame lands on the next frame
 ## (about 16 ms at 60 fps); sample-accurate starts would need an AudioStreamGenerator mixer.
+## A cue in GAP plays at most once per its gap instead, and a play inside the gap is dropped, not queued.
 ##
 ## A cue is a StringName and the name of its file: assets/audio/wav/<cue>.wav. Sounds play on the Settings.BUS_SOUND
 ## bus (the payoff too) and the music on Settings.BUS_MUSIC. This script sets no player's volume: Settings sets the
@@ -46,6 +47,7 @@ const QUIET := &"quiet"
 const PADDLE_HIT := &"paddle_hit"
 const WALL_BOUNCE := &"wall_bounce"
 const BALL_LOST := &"ball_lost"
+const PIERCE := &"pierce"
 # Bricks
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
@@ -78,6 +80,9 @@ const MUSIC_DIR := "res://assets/audio/music"
 const VOICES := 4
 ## Seconds between the voices of one cue that are played together.
 const STAGGER := 0.015
+## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a pierce through a row of
+## bricks is one sound, not a stutter).
+const GAP: Dictionary[StringName, float] = {PIERCE: 0.04}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## The combo climb in semitones: the major pentatonic scale over two octaves. Combo step n plays CLIMB[n - 1].
 const CLIMB: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
@@ -152,6 +157,12 @@ func play(cue: StringName, pitch := 1.0) -> void:
 	if _stream(cue) == null:
 		return
 	var now := _now()
+	if GAP.has(cue):
+		if now < _next.get(cue, 0.0):
+			return
+		_next[cue] = now + GAP[cue]
+		_start(cue, pitch)
+		return
 	var at := maxf(now, _next.get(cue, 0.0))
 	if at - now > (VOICES - 0.5) * STAGGER:
 		return  # this burst already holds every voice (half a stagger of slack: `now` creeps during a burst)
@@ -250,6 +261,7 @@ static func combo_pitch(count: int) -> float:
 ## to step, when Play starts. Connections end with the round; a new round needs a new call.
 ##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT. ITEM: hit.item.kind.cue
 ##   brick_hit      BRICK_HIT
+##   pierced        PIERCE, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
 ##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, HOURGLASS_BRICK, and
 ##                  SPLITTER for a Power Brick (its drop leads to a new ball, as a Splitter's split does)
@@ -270,6 +282,7 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
 	p_round.brick_hit.connect(func(_cell: Vector2i, _hp_left: int, _cause: Round.Cause) -> void: play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
+	p_round.pierced.connect(func(_ball: Ball, _cell: Vector2i) -> void: play(PIERCE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.caught.connect(func(_drop: Drop) -> void: play(CATCH))
 	p_round.zapped.connect(func(_cell: Vector2i, _cells: Array[Vector2i]) -> void: play(ZAP))

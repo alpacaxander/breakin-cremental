@@ -34,6 +34,7 @@ extends Resource
 @export var guide: float  ## 0: off. Above 0: a line this many units long shows where the held ball would go (Round.guide)
 @export var guide_bounces: float  ## 0: the Guide's line ends at the first thing the ball would touch. 1: it bounces on
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
+@export var pierce: float  ## Level-brick HP a ball goes through before it next touches the paddle (Round, PIERCE)
 ## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many
 ## of that kind the player may place (a placeable) or how many are rolled onto the board (a special brick). A name
 ## that is missing is 0, so the shipped file leaves this empty. An entry here is a free item before any upgrade.

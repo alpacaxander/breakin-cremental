@@ -57,6 +57,7 @@ func run(p_t: Node) -> void:
 	_launch()
 	_charges()
 	_multiball()
+	_pierce()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -1731,3 +1732,64 @@ func _repeating() -> void:
 			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
 	t.check(b.brick(Vector2i(60, 1)).kind == &"" and b.brick(Vector2i(60, 1)).group == 0 and b.brick(Vector2i(48, 1)).kind == &"",
 			"a copy is a standard brick in its group, never a rolled special")
+
+
+## Pierce (Round, PIERCE): a ball goes through level bricks whose hp its pierce left covers, spending it, and the
+## paddle fills it again.
+func _pierce() -> void:
+	# Along brick row 3: a 2 HP brick, a 1 HP one, then a 2 HP one, in one step. Pierce 3 covers the first two.
+	var board := _board({FAR: SOLID, Vector2i(20, 3): 2, Vector2i(22, 3): 1, Vector2i(24, 3): 2})
+	var stats := _sealed(board, {&"pierce": 3.0, &"combo_rank": 1.0})
+	var round := Round.new(board, null, stats, 1)
+	var ball := round.balls[0]
+	t.check(ball.pierce == 3, "a ball starts with int(stats.pierce) pierce")
+	var log := _events(round)
+	var seen := []
+	var live := round.board
+	round.pierced.connect(func(b: Ball, c: Vector2i) -> void: seen.append([c, b.pierce, live.brick(c).hp if live.brick(c) else 0]))
+	ball.put(Vector2(264, 224), Vector2.RIGHT)
+	round.step(0.25, round.paddle.y)
+	var hits := log.filter(func(e: String) -> bool: return e.begins_with("hit") or e.begins_with("broke"))
+	t.check(seen == [[Vector2i(20, 3), 1, 2], [Vector2i(22, 3), 0, 1]], "pierced comes before the hits land, with the pierce already spent (%s)" % [seen])
+	t.check(hits.size() == 4 and hits[0] == "hit (20, 3) 1 0" and hits[1].begins_with("broke (20, 3)") and hits[2].begins_with("broke (22, 3)") and hits[3] == "hit (24, 3) 1 0",
+			"the ball goes through the bricks its pierce covers, dealing all their hp, and bounces off the next with one hit (%s)" % [hits])
+	t.check(ball.dir.x < 0.0 and ball.pierce == 0 and round.board.brick(Vector2i(24, 3)).hp == 1, "it turns only at the brick it could not pierce, all in one step")
+	t.check(round.combo.count == 4, "every hit of a pierce grows the combo (%d)" % round.combo.count)
+	ball.put(Vector2(round.paddle.x + 40.0, round.paddle.y), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(ball.dir.x > 0.0 and ball.pierce == 3, "touching the paddle fills the pierce again")
+
+	# A brick more than the pierce left, and a placed brick, are bounced off and leave the pierce alone.
+	board = _board({FAR: SOLID, Vector2i(20, 3): 4, Vector2i(30, 3): 1})
+	board.brick(Vector2i(30, 3)).placed = true
+	round = Round.new(board, null, stats, 1)
+	ball = round.balls[0]
+	ball.put(Vector2(264, 224), Vector2.RIGHT)
+	round.step(0.1, round.paddle.y)
+	t.check(ball.dir.x < 0.0 and ball.pierce == 3 and round.board.brick(Vector2i(20, 3)).hp == 3, "a brick with more hp than the pierce left is bounced off with one hit")
+	ball.put(Vector2(424, 224), Vector2.RIGHT)
+	round.step(0.1, round.paddle.y)
+	t.check(ball.dir.x < 0.0 and ball.pierce == 3 and round.board.brick(Vector2i(30, 3)) == null, "a placed brick is never pierced")
+
+	# Every ball made starts full: a Splitter's, the volley's, a charge.
+	stats = _sealed(board, {&"pierce": 2.0, &"multiball": 1.0})
+	round = Round.new(_board({FAR: SOLID}), null, stats, 1)
+	t.check(round.add_ball(Vector2(100, 100), Vector2.RIGHT, 1.0).pierce == 2, "a Splitter's ball starts with full pierce")
+	round.hold()
+	round.launch()
+	_run(round, 0.2)
+	t.check(round.balls.size() == 3 and round.balls[2].pierce == 2, "a volley ball starts with full pierce")
+	round.add_charge()
+	round.step(TICK, round.paddle.y)
+	t.check(round.waiting != null and round.waiting.pierce == 2, "a charge starts with full pierce")
+
+	# A charged ball's ability goes off at the brick it pierces, and the ball goes on.
+	board = _board({FAR: SOLID, Vector2i(20, 3): 1, Vector2i(20, 6): 1})
+	round = Round.new(board, null, _sealed(board, {&"pierce": 1.0, &"zap_count": 1.0}), 1)
+	ball = round.balls[0]
+	ball.charge = &"zap"
+	var zaps := []
+	round.zapped.connect(func(c: Vector2i, _cells: Array[Vector2i]) -> void: zaps.append(c))
+	ball.put(Vector2(264, 224), Vector2.RIGHT)
+	round.step(0.1, round.paddle.y)
+	t.check(zaps == [Vector2i(20, 3)] and ball.charge == &"" and ball.dir == Vector2.RIGHT and ball.pierce == 0, "a charged ball's ability goes off at a brick it pierces, and the ball carries on (%s)" % [zaps])

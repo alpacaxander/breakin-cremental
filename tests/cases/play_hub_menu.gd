@@ -35,6 +35,7 @@ const TABLE := {
 	&"guide_bounces": ["Guide Bounces", Upgrade.Category.ARENA, 1, "The guide line bounces", 250, 1.0],
 	&"multiball": ["Multiball", Upgrade.Category.ARENA, 3, "One more ball", 300, 5.0],
 	&"round_time": ["Round Time", Upgrade.Category.ARENA, 3, "+10 s on the timer", 40, 10.0],
+	&"pierce": ["Pierce", Upgrade.Category.ARENA, 3, "A ball goes through 1 more HP of bricks", 2000, 2.5],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 25, 4.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "Unlocks Zap: a charged ball hits the rest of its brick's row", 0, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 400, 5.0],
@@ -83,7 +84,8 @@ const DRAWN := {
 	&"Splitter5": [Vector2i(-4, 5), &"Multiball2"],
 	&"Multiball3": [Vector2i(-7, -3), &"ZapDamage2"], &"SplitterRespawn3": [Vector2i(-5, 5), &"Splitter5"],
 	&"RoundTime2": [Vector2i(0, 3), &"GoldBrick"],
-	&"RoundTime3": [Vector2i(-1, -5), &"Guide2"], &"HourglassBrick3": [Vector2i(3, 6), &"HourglassTime2"]
+	&"RoundTime3": [Vector2i(-1, -5), &"Guide2"], &"HourglassBrick3": [Vector2i(3, 6), &"HourglassTime2"],
+	&"Pierce": [Vector2i(1, 2), &"Multiball"], &"Pierce2": [Vector2i(1, 3), &"Pierce"], &"Pierce3": [Vector2i(1, 4), &"Pierce2"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]

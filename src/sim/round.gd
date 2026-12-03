@@ -38,7 +38,7 @@ extends RefCounted
 ## ONE STEP, in this order:
 ##   1. The paddle moves toward paddle_target at stats.paddle_speed.
 ##   2. Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
-##      passed through. Every contact is resolved where it happens and its signals are emitted then. A ball made
+##      passed through (a brick a ball pierces is gone through on purpose: see PIERCE). Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step (a Splitter) starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
 ##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then, while the
@@ -95,6 +95,14 @@ extends RefCounted
 ## level brick (not a placed one) lands as usual (ONE BRICK HIT), then the charge is spent (Ball.charge = &"")
 ## and the ability's fire() runs at that brick's cell: Zap calls zap(), Blast calls blast().
 ##
+## PIERCE. A ball has pierce left (Ball.pierce): int(stats.pierce) when it is made (_spawn: the first ball, the
+## volley's, a Splitter's, a charge) and again each time it touches the paddle. A ball that meets a level brick (not
+## a placed one) whose hp is no more than its pierce left goes through it: `pierced` is emitted, its pierce drops by
+## that hp, and the brick takes that many hits (ONE BRICK HIT, Cause.BALL, the ball's dir), so it breaks. The ball
+## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
+## does not count toward being wedged. A charged ball's ability then goes off at that cell, as after a bounce. Any
+## other brick it bounces off as usual, with one hit, keeping its pierce.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
@@ -112,7 +120,7 @@ extends RefCounted
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick, item   mirrored in the surface (Hit.normal)
 ##   paddle              RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
-##                       1 at the bottom end. The angle it came in at does not matter. Its boost goes back to ball.kept (what Boosters gave).
+##                       1 at the bottom end. The angle it came in at does not matter. Its boost goes back to ball.kept (what Boosters gave), and its pierce fills again.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -187,8 +195,13 @@ signal brick_hit(cell: Vector2i, hp_left: int, cause: Cause)
 ##          blast's centre (BLAST), or along the row away from the zapped brick, LEFT or RIGHT (ZAP).
 ##   coins  what this break added to `coins`. 0 for a placed brick.
 ## combo.count and combo.multiplier already include this break. For a BALL the ball has already bounced: it
-## is on the brick's face (ball.pos) with its new dir.
+## is on the brick's face (ball.pos) with its new dir. A ball that pierced it is on the face it went in by, its dir
+## unchanged.
 signal brick_broken(cell: Vector2i, brick: Brick, cause: Cause, dir: Vector2, coins: int)
+
+## A ball goes through the level brick at `cell` on its pierce (PIERCE). Emitted before the brick's hits land, so it
+## is still on the board with the hp the ball is about to deal; ball.pierce is already spent.
+signal pierced(ball: Ball, cell: Vector2i)
 
 ## A ball bounced off a wall, the paddle or a free-form placed item. Not emitted for bricks: those give brick_hit
 ## or brick_broken. ball.dir is the new direction. For an ITEM, the item's on_ball_hit hook has already run.
@@ -447,7 +460,7 @@ func launch_dir() -> Vector2:
 ## where the line ends. The line is stats.guide units long, bounces included. Without stats.guide_bounces it ends
 ## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
 ## on the player. Empty with no Guide or no ball waiting.
-## It is the way with nothing else changing: no blast, Shockwave, Splitter or brick brought back is foreseen.
+## It is the way with nothing else changing: no blast, Shockwave, Splitter, pierce or brick brought back is foreseen.
 func guide() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if waiting == null or stats.guide <= 0.0:
@@ -836,6 +849,7 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 	ball.id = _next_id
 	_next_id += 1
 	ball.size = stats.ball_size
+	ball.pierce = int(stats.pierce)
 	ball.put(pos, dir)
 	set_boost(ball, boost)
 	balls.append(ball)
@@ -886,6 +900,8 @@ func _move(ball: Ball, time: float) -> void:
 		time = maxf(time - hit.travel / speed, 0.0)
 		ball.pos = hit.point
 		_cross(ball, was)
+		if _pierce(ball, hit):
+			continue
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
 		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever), or in a
@@ -928,10 +944,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			var charged := ball.charge != &"" and not board.brick(hit.cell).placed  # a level brick (ABILITIES)
 			hit_brick(hit.cell, Cause.BALL, was, ball)
 			if charged:
-				var kind := Kinds.of(ball.charge) as AbilityKind
-				ball.charge = &""
-				if kind:
-					kind.fire(self, hit.cell, was, ball)
+				_fire(ball, hit.cell, was)
 		Hit.Surface.ITEM:
 			hit.item.kind.on_ball_hit(self, ball, hit)
 			ball_bounced.emit(ball, hit)
@@ -941,8 +954,33 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			ball_bounced.emit(ball, hit)
 
 
-## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost. Returns the
-## direction it had. The Guide turns its ghost ball with this too.
+## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.
+func _pierce(ball: Ball, hit: Hit) -> bool:
+	var brick := board.brick(hit.cell) if hit.surface == Hit.Surface.BRICK else null
+	if brick == null or brick.placed or brick.hp > ball.pierce:
+		return false
+	ball.gone += hit.travel  # on along the same line, so the step size still does not matter (TICK RATE)
+	ball.pos = ball.from + ball.dir * ball.gone
+	ball.pierce -= brick.hp
+	var charged := ball.charge != &""
+	pierced.emit(ball, hit.cell)
+	for i in range(brick.hp):  # made once, before the hits land
+		hit_brick(hit.cell, Cause.BALL, ball.dir, ball)
+	if charged:
+		_fire(ball, hit.cell, ball.dir)
+	return true
+
+
+## Spends a charged ball's charge: its ability goes off at `cell` (ABILITIES).
+func _fire(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
+	var kind := Kinds.of(ball.charge) as AbilityKind
+	ball.charge = &""
+	if kind:
+		kind.fire(self, cell, dir, ball)
+
+
+## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost and
+## fills its pierce again. Returns the direction it had. The Guide turns its ghost ball with this too.
 func _turn(ball: Ball, hit: Hit) -> Vector2:
 	var was := ball.dir
 	var n := hit.normal
@@ -950,6 +988,7 @@ func _turn(ball: Ball, hit: Hit) -> Vector2:
 		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
 		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
 		set_boost(ball, ball.kept)
+		ball.pierce = int(stats.pierce)
 	elif was.dot(n) < 0.0:
 		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
 		# unit vector again or the speed would creep.

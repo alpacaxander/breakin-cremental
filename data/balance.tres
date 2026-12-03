@@ -24,6 +24,7 @@ refresh_size = 3.0
 guide = 0.0
 guide_bounces = 0.0
 multiball = 0.0
+pierce = 0.0
 ball_size = 12.0
 launch_gap = 128.0
 min_angle_vertical = 20.0

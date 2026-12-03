@@ -232,7 +232,7 @@ const CLEAR_TIME := 0.6
 const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
-const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"ball_bounced", &"ball_added", &"ball_lost",
+const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"caught", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
@@ -287,7 +287,7 @@ var _life := PackedFloat32Array()
 var _col := PackedColorArray()  ## Palette colours, in linear light
 var _next := 0
 var _live := 0
-## What this frame's breaks and hits ask for: [area, colour, dir, how many, throw]. Dealt out in _process.
+## What this frame's breaks and hits ask for: [area, colour, dir, how many, throw, spread]. Dealt out in _process.
 var _asked: Array[Array] = []
 var _asked_n := 0.0
 
@@ -308,6 +308,9 @@ var _multiplier := 1
 var _count := 0  ## The combo count
 var _stepped := false  ## The multiplier went up this frame
 var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
+## Cell -> the far face (a Rect2 with no width or no height) of a brick a ball is going through on its pierce,
+## from `pierced` until the brick breaks a moment later: its hits draw nothing, its break is a punch through.
+var _pierced := {}
 var _chain := PackedVector2Array()  ## The chain line's points, oldest first, in units
 var _chain_age := PackedFloat32Array()  ## and how long ago each was hit
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
@@ -355,6 +358,7 @@ func clear() -> void:
 	_asked.clear()
 	_asked_n = 0.0
 	_shapes.clear()
+	_pierced.clear()
 	_marks.clear()
 	_pools.clear()
 	_pops.clear()
@@ -471,7 +475,7 @@ func _process(delta: float) -> void:
 		owed += ask[3] * share
 		while owed >= 1.0:
 			owed -= 1.0
-			_square(ask[0], ask[1], ask[2], ask[4], BREAK_SIZE)
+			_square(ask[0], ask[1], ask[2], ask[4], BREAK_SIZE, ask[5])
 	_asked.clear()
 	_asked_n = 0.0
 	_paid = null
@@ -509,6 +513,8 @@ func _process(delta: float) -> void:
 # --- What sets off what. ---
 
 func _on_brick_hit(cell: Vector2i, _hp_left: int, cause: Round.Cause) -> void:
+	if _pierced.has(cell):  # one picture for the whole pierce, at the break
+		return
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	_last = rect.get_center()
 	var colour := Palette.brick(_round.board.brick(cell))
@@ -538,8 +544,13 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
 	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
 	var by_ball := cause == Round.Cause.BALL
-	_ask(rect, colour, -dir if by_ball else dir,
-			BREAK_SPARKS * (SPECIAL_SPARKS if kind else 1.0) * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
+	# A pierce's fly on through, out of the far face, in half the spread: a punch through.
+	var through := _pierced.has(cell)
+	var from: Rect2 = _pierced.get(cell, rect)
+	_pierced.erase(cell)
+	_ask(from, colour, dir if through or not by_ball else -dir,
+			BREAK_SPARKS * (SPECIAL_SPARKS if kind else 1.0) * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat),
+			SPREAD * (0.5 if through else 1.0))
 	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
 	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
 	if _strength < BREAK_SHAKE_TOP:
@@ -551,7 +562,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	if by_ball:
 		_link(_last)
 	if by_ball and heat > 0.0:
-		_mark(rect, -dir, 1.0)
+		_mark(from, dir if through else -dir, 1.0)
 	# A brick worth more than one (gold) rings as it pays. The hourglass has a signal of its own (time_changed),
 	# and the Power Brick's drop is the arena's to draw.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
@@ -565,6 +576,17 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 			_paid = _pop(Vector2(_last.x, rect.position.y - POP_ABOVE * _px), Palette.COINS, true)
 		_paid.coins += coins
 		_paid.text = "+%d" % _paid.coins
+
+
+## A ball is going through the brick at `cell` on its pierce. It is still on the board; the ball is on the face it
+## went in by, so the far face is the opposite one.
+func _on_pierced(ball: Ball, cell: Vector2i) -> void:
+	var rect := _round.board.cell_rect(cell).grow(-1.0)
+	var off := (ball.pos - rect.get_center()) / rect.size
+	if absf(off.x) > absf(off.y):
+		_pierced[cell] = Rect2(rect.position.x + (0.0 if off.x > 0.0 else rect.size.x), rect.position.y, 0.0, rect.size.y)
+	else:
+		_pierced[cell] = Rect2(rect.position.x, rect.position.y + (0.0 if off.y > 0.0 else rect.size.y), rect.size.x, 0.0)
 
 
 ## A Blast went off. Only a charged ball sets one off and nothing chains, so the blasts of one frame are one per
@@ -776,16 +798,16 @@ func _flash(amount: float) -> void:
 
 ## Asks for `n` squares from somewhere in `area`, thrown along `dir` (ZERO: every way) to land between throw.x
 ## and throw.y units out. _process deals them out, fewer of each when the frame asks for more than DEBRIS.
-func _ask(area: Rect2, colour: Color, dir: Vector2, n: float, throw: Vector2) -> void:
-	_asked.append([area, colour, dir, n, throw])
+func _ask(area: Rect2, colour: Color, dir: Vector2, n: float, throw: Vector2, spread := SPREAD) -> void:
+	_asked.append([area, colour, dir, n, throw, spread])
 	_asked_n += n
 
 
 ## One square in `colour` (a palette colour), now. It takes the place of the oldest when PARTICLES are out.
-func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vector2) -> void:
+func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vector2, spread := SPREAD) -> void:
 	var i := _next
 	_next = (i + 1) % PARTICLES
-	var way := dir.rotated(randf_range(-SPREAD, SPREAD)) if dir else Vector2.from_angle(randf() * TAU)
+	var way := dir.rotated(randf_range(-spread, spread)) if dir else Vector2.from_angle(randf() * TAU)
 	_pos[i] = area.position + area.size * Vector2(randf(), randf())
 	_vel[i] = way * randf_range(throw.x, throw.y) * DRAG  # slowing by DRAG a second, it travels speed / DRAG
 	_size[i] = randf_range(size.x, size.y)

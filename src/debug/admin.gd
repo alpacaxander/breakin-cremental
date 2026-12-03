@@ -18,14 +18,15 @@ const KEY := KEY_QUOTELEFT
 ## skill=average` (key=zap) on 2026-11-24, on the old levels and the old keys (1 a level, 1 a key node), with the
 ## nodes of upgrades since removed taken out. For today's keys (1, 2 and 5 a clear; Zap and Blast at 2 each) Zap
 ## moved to where Blast was, the 17th, so it is bought on reaching level 3 with level 1's and 2's three keys, and
-## Blast and the nodes behind it moved to the end, after level 3's clear pays the next five.
+## Blast and the nodes behind it moved to the end, after level 3's clear pays the next five. Pierce, which came after
+## the campaign, is last.
 # ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
 const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
 		&"PowerBrick", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"PaddleSize2",
 		&"Booster2", &"Splitter", &"PowerBrick2", &"PaddleSpeed2", &"Zap", &"ToughBrick2", &"Guide2",
 		&"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
 		&"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
-		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave"]
+		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce"]
 ## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
 ## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
 ## is the bot's purchases on reaching the level (10 and 18 nodes).

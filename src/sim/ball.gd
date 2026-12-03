@@ -24,6 +24,8 @@ var charge: StringName = &""
 ## ball bounces next does not depend on how the time was cut into steps.
 var from: Vector2
 var gone := 0.0
+## Level-brick HP it can still go through before it next touches the paddle (Round, PIERCE).
+var pierce := 0
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false

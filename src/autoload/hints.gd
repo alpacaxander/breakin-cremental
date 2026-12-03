@@ -95,6 +95,10 @@ var rows: Array[Dictionary] = [
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.
 	{"id": &"combo", "on": WAITING, "at": &"hud", "text": "Keep hitting bricks to hold the combo. It multiplies every point.",
 			"when": func(c: Dictionary) -> bool: return c.stats.combo_rank >= 1.0},
+	# After the combo line, so a round due both says the combo first. The HUD's line shows only while a ball waits
+	# on the paddle, so the pierce is told before the round, not at the first pierce, which no one would see.
+	{"id": &"pierce", "on": WAITING, "at": &"hud", "text": "The ball goes through bricks with Pierce. It refills at the paddle.",
+			"when": func(c: Dictionary) -> bool: return c.stats.pierce >= 1.0},
 
 	# Hub. Pulses are web node names (web.tscn) and the panels' buttons. hub.gd stills a pulse on a web node that
 	# can't be bought now, and keeps Buy's only while Buy is the seed's.
