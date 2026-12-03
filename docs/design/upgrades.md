@@ -176,6 +176,9 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Growth | Placeables | One Growth area | 2 | ×4.5 | 100, 450 |
 | Growth Reach | Placeables | Growth areas reach one square further | 2 | ×10 | 300, 3,000 |
 | Growth Pulses | Placeables | Growth pulses once more | 2 | ×6 | 1,000, 6,000 |
+| Cannon | Placeables | One Cannon: a turnable bar that fires a piercing shot along itself each time it is hit (see [physics.md](physics.md#ball)) | 1 |  | 3,000 |
+| Cannon Pierce | Placeables | A Cannon's shot pierces 2 more HP of bricks (4 with none) | 2 | ×3 | 4,000, 12,000 |
+| Booster Shot | Placeables | A shot that has passed through a Booster blasts every brick it hits | 1 |  | 6,000 |
 | Gold Brick | Bricks | 5% of the level's standard bricks turn gold, at least 1 | 3 | ×6 | 30, 180, 1,080 |
 | Tough Brick | Bricks | 5% of the level's standard bricks turn tough, at least 1 | 3 | ×6 | 20, 120, 720 |
 | Hourglass Brick | Bricks | One hourglass brick | 3 | ×10 | 25, 250, 2,500 |

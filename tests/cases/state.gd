@@ -38,6 +38,9 @@ const TABLE := {
 	&"pierce": [A, 3, 2000, &"pierce", 1.0, false],
 	&"catch": [A, 1, 2500, &"catch", 1.0, false],
 	&"power_efficiency": [A, 2, 3000, &"power_efficiency", 1.0, false],
+	&"cannon": [P, 1, 3000, &"cannon_count", 1.0, false],
+	&"cannon_pierce": [P, 2, 4000, &"shot_pierce", 2.0, false],
+	&"booster_shot": [P, 1, 6000, &"booster_shot", 1.0, false],
 }
 ## The key upgrades and their key prices (upgrades.md: Zap and Blast are level 3's options, 2 keys each).
 const KEYS := {&"zap": 2, &"blast": 2}
@@ -60,7 +63,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 32 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 35 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -73,7 +76,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost, "%s's first rank costs its first cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 71, "the web holds 71 purchases, not %d" % purchases)
+	t.check(purchases == 75, "the web holds 75 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

@@ -119,6 +119,22 @@ extends RefCounted
 ## caught while the release runs waits for the next launch. While a release runs, launch() does nothing. A caught
 ## ball keeps an ability it has not spent; a release with no charge leaves it as it is.
 ##
+## SHOTS. A Cannon (a placed FREE item) fires a shot (fire_cannon) every time a ball or a shot touches it: a Shot of
+## side stats.shot_size, made just inside the bar's firing end and heading along the bar (kind.turn + rot), at the
+## ball's base speed, with int(stats.shot_pierce) pierce. `fired` is emitted. Shots live in `shots`, apart from
+## `balls`, and move in step 2 after the balls, in `shots` order; one fired during a step moves from the next. A shot:
+##   - pierces a level brick as a ball does (PIERCE: `pierced`, then hp hits with Cause.BALL, each scoring and
+##     growing the combo). A brick with more hp than the pierce left takes that many hits instead, with no `pierced`.
+##     A shot whose pierce is spent, or that a brick stopped, is gone.
+##   - bounces off the top and bottom walls and off placed items, FREE and BRICK, as a ball does (ONE BOUNCE), but
+##     with no hit and no ball_bounced: a placed brick takes nothing from it. Touching a Cannon fires that Cannon.
+##   - is gone at the back wall and wholly past the open side. The paddle never touches it, and Catch never catches it.
+##   - passing a Booster gives it no speed; with Booster Shot (stats.booster_shot >= 1) it becomes `charged`, and then
+##     every brick it hits, pierced or not, sets off a shot blast (_shot_blast): each level brick a 32-unit square
+##     centred where it hit covers takes one hit with Cause.BLAST. `shot_blasted` comes first. Nothing chains.
+##   - does not keep the round alive (6), and is gone stats.shot_life s after it was fired.
+## Each shot that is gone emits shot_ended once and leaves `shots`.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
@@ -199,6 +215,10 @@ const TIME_SLOP := 1e-6
 ## Without the Guide the launch sways at most this many degrees above or below level: a 90 degree spread. With
 ## it, the sway goes as steep as the minimum angles allow (see launch_dir).
 const LAUNCH_ANGLE := 45.0
+## Cannon shots in flight at most (fire_cannon).
+const MAX_SHOTS := 64
+## Units: the side of Booster Shot's blast square (SHOTS).
+const SHOT_BLAST := 32.0
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored its point: `coins` includes it.
@@ -275,6 +295,18 @@ signal combo_changed(count: int, multiplier: int)
 ## Time was added to the timer (an hourglass brick). `added` is the seconds added.
 signal time_changed(seconds_left: float, added: float)
 
+## A Cannon (`item`) fired `shot` (SHOTS). It is already in `shots`, inside the bar's firing end.
+signal fired(item: Layout.Item, shot: Shot)
+
+## A shot is gone (SHOTS). It is already out of `shots`. `out`: it left through the open side or ran out of
+## stats.shot_life, so nothing marks where it ended; otherwise it ended in a brick or at the back wall, at shot.pos.
+signal shot_ended(shot: Shot, out: bool)
+
+## A charged shot hit a brick (SHOTS, Booster Shot). Emitted before its hits land.
+##   pos    the centre of the blast: where the shot met the brick
+##   cells  every level brick the blast is about to hit
+signal shot_blasted(pos: Vector2, cells: Array[Vector2i])
+
 ## The round is over. Emitted once.
 signal ended(reason: End)
 
@@ -294,6 +326,8 @@ var charges := 0
 var caught_balls: Array[Ball] = []
 ## The player is holding the catch (CATCH): the level screen and the bot set it before each step.
 var catching := false
+## Every Cannon shot in flight (see SHOTS), oldest first.
+var shots: Array[Shot] = []
 ## Every drop in flight (see CHARGES), oldest first.
 var drops: Array[Drop] = []
 ## The selected ability's id, which the next charge fired carries; &"" when none is unlocked (see ABILITIES).
@@ -330,6 +364,8 @@ var sway := 0.0
 # The FREE items as the sweep sees them (Collide.Solid), in layout order.
 # ponytail: grown for a ball of stats.ball_size. Every ball is that size; if one ever is not, grow per size.
 var _solids: Array[Collide.Solid] = []
+# The same, grown for a shot (stats.shot_size).
+var _shot_solids: Array[Collide.Solid] = []
 ## FREE items the ball passes through (PlaceableKind.gate).
 var _gates: Array[Layout.Item] = []
 # Level bricks still to break: board.remaining(), kept as a count because walking 512 bricks every step makes a
@@ -381,6 +417,7 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 					_gates.append(item)
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
+					_shot_solids.append(Collide.solid(item, stats.shot_size))
 	for move in board.moves:
 		_shift_at.append(move.first)
 		moved.append(0)
@@ -569,9 +606,18 @@ func step(delta: float, paddle_target: float) -> void:
 	if face():
 		sway += delta
 	if not held:
+		var flying := shots.duplicate()  # before the balls: a shot fired this step moves from the next
 		for ball in balls.duplicate():  # a copy: a Splitter adds to `balls` and a lost ball leaves it
 			if ball != waiting:
 				_move(ball, delta)
+		for shot: Shot in flying:
+			shot.age += delta
+			# ponytail: a cap on its life, so a shot bounced between walls and items for ever still goes; it ends
+			# at either end of the board first in every layout seen. Drop it if shots ever need to linger.
+			if shot.age > stats.shot_life:
+				_end_shot(shot, true)
+			else:
+				_move(shot, delta)
 		_move_drops(delta)
 		if _volley > 0:
 			_volley_wait -= delta
@@ -823,9 +869,11 @@ func _shift(g: int) -> bool:
 			cells[cell + step] = g
 	level_cells = cells
 	_solids.clear()
+	_shot_solids.clear()
 	for item in layout.items:
 		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
 			_solids.append(Collide.solid(item, stats.ball_size))
+			_shot_solids.append(Collide.solid(item, stats.shot_size))
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -968,6 +1016,9 @@ func _move(ball: Ball, time: float) -> void:
 			if out <= reach and (hit == null or out < hit.travel):
 				ball.gone += maxf(out, 0.0)
 				ball.pos = ball.from + ball.dir * ball.gone
+				if ball is Shot:
+					_end_shot(ball, true)
+					return
 				balls.erase(ball)
 				ball_lost.emit(ball)
 				return
@@ -981,7 +1032,13 @@ func _move(ball: Ball, time: float) -> void:
 		ball.pos = hit.point
 		_cross(ball, was)
 		if _pierce(ball, hit):
+			if ball is Shot and ball.pierce <= 0:  # spent, on this brick or by it (a brick it could not pierce)
+				_end_shot(ball, false)
+				return
 			continue
+		if ball is Shot and hit.surface == Hit.Surface.WALL and hit.normal == Vector2.LEFT:  # the back wall
+			_end_shot(ball, false)
+			return
 		if hit.surface == Hit.Surface.PADDLE and catching and stats.catch >= 1.0:
 			_catch(ball)
 			return
@@ -1002,7 +1059,8 @@ func _move(ball: Ball, time: float) -> void:
 		last = hit.normal
 
 
-## Runs on_ball_hit for every gate whose long centre line the ball crossed going from `was` to ball.pos.
+## Runs on_ball_hit (on_shot_hit for a shot) for every gate whose long centre line the ball crossed going from `was`
+## to ball.pos.
 # ponytail: the new speed applies from the next move, not mid-move; fine at 60 Hz steps.
 func _cross(ball: Ball, was: Vector2) -> void:
 	for item in _gates:
@@ -1016,12 +1074,19 @@ func _cross(ball: Ball, was: Vector2) -> void:
 		hit.item = item
 		hit.point = ball.pos
 		hit.normal = -ball.dir
+		if ball is Shot:
+			item.kind.on_shot_hit(self, ball, hit)
+			continue
 		item.kind.on_ball_hit(self, ball, hit)
 		ball_bounced.emit(ball, hit)
 
 
 func _bounce(ball: Ball, hit: Hit) -> void:
 	var was := _turn(ball, hit)
+	if ball is Shot:  # SHOTS: a wall or a placed item, with no hit and no ball_bounced
+		if hit.surface == Hit.Surface.ITEM:
+			hit.item.kind.on_shot_hit(self, ball, hit)
+		return
 	match hit.surface:
 		Hit.Surface.BRICK:
 			var charged := ball.charge != &"" and not board.brick(hit.cell).placed  # a level brick (ABILITIES)
@@ -1038,20 +1103,57 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 
 
 ## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.
+## A shot (SHOTS) takes any level brick: one its pierce does not cover takes the pierce left as hits and keeps the
+## shot on its face, with no `pierced`. A charged shot's blast follows the hits.
 func _pierce(ball: Ball, hit: Hit) -> bool:
 	var brick := board.brick(hit.cell) if hit.surface == Hit.Surface.BRICK else null
-	if brick == null or brick.placed or brick.hp > ball.pierce:
+	if brick == null or brick.placed or (brick.hp > ball.pierce and not (ball is Shot)):
 		return false
-	ball.gone += hit.travel  # on along the same line, so the step size still does not matter (TICK RATE)
-	ball.pos = ball.from + ball.dir * ball.gone
-	ball.pierce -= brick.hp
+	var hits := mini(brick.hp, ball.pierce)
+	ball.pierce -= hits
+	if hits == brick.hp:
+		ball.gone += hit.travel  # on along the same line, so the step size still does not matter (TICK RATE)
+		ball.pos = ball.from + ball.dir * ball.gone
+		pierced.emit(ball, hit.cell)
 	var charged := ball.charge != &""
-	pierced.emit(ball, hit.cell)
-	for i in range(brick.hp):  # made once, before the hits land
+	for i in hits:  # made once, before the hits land
 		hit_brick(hit.cell, Cause.BALL, ball.dir, ball)
 	if charged:
 		_fire(ball, hit.cell, ball.dir)
+	if ball is Shot and ball.charged:
+		_shot_blast(hit.point, ball.dir)
 	return true
+
+
+## Fires a Cannon (SHOTS): a shot from just inside the firing end of `item`, along it. Kinds call this.
+# ponytail: at most MAX_SHOTS in flight, so shots firing a Cannon back and forth cannot grow without end; a shot
+# past it is not made. Raise it if a layout ever needs more.
+func fire_cannon(item: Layout.Item) -> void:
+	if shots.size() >= MAX_SHOTS:
+		return
+	var dir := Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))
+	var shot := Shot.new()
+	shot.id = _next_id
+	_next_id += 1
+	shot.size = stats.shot_size
+	shot.pierce = int(stats.shot_pierce)
+	shot.put(item.pos + dir * (item.kind.size.x - stats.shot_size) * 0.5, dir)
+	shots.append(shot)
+	fired.emit(item, shot)
+
+
+func _end_shot(shot: Shot, out: bool) -> void:
+	shots.erase(shot)
+	shot_ended.emit(shot, out)
+
+
+# Booster Shot's blast at `point` (SHOTS): one hit on each level brick in a SHOT_BLAST square centred there.
+func _shot_blast(point: Vector2, dir: Vector2) -> void:
+	var cells := board.bricks_in(Rect2(point - Vector2.ONE * SHOT_BLAST * 0.5, Vector2.ONE * SHOT_BLAST))
+	cells.assign(cells.filter(func(c: Vector2i) -> bool: return not board.brick(c).placed))
+	shot_blasted.emit(point, cells)
+	for c in cells:
+		hit_brick(c, Cause.BLAST, dir)
 
 
 ## The paddle catches a ball that touched it (CATCH).

@@ -79,9 +79,12 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	var p := a + d * gone
 	var q := a + d * far
 
+	var shot := ball is Shot  # the paddle never touches a shot (Round, SHOTS)
 	var pad := round.paddle.rect(round.board.size().y).grow(h)
 	var e := _slab(pad.position.x, pad.position.y, pad.end.x, pad.end.y, a, d, gone)
-	if e == INF and d.x < 0.0 and pad.grow(-SKIN).has_point(p):
+	if shot:
+		e = INF
+	elif e == INF and d.x < 0.0 and pad.grow(-SKIN).has_point(p):
 		e = gone  # the paddle moved onto a ball that is heading out
 		_plane = NAN
 		_normal = Vector2.RIGHT if p.x >= round.paddle.x else (Vector2.UP if p.y < pad.get_center().y else Vector2.DOWN)
@@ -120,7 +123,7 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 				cell = c
 
 	var path := Rect2(p, Vector2.ZERO).expand(q)
-	for s: Solid in round._solids:
+	for s: Solid in round._shot_solids if shot else round._solids:
 		if not s.box.intersects(path, true):
 			continue
 		e = _poly(s, a, d, gone)

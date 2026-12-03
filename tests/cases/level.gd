@@ -11,7 +11,8 @@ const PLAY := 1
 const SUMMARY := 2
 ## Tray slots, in Kinds.placeables() order.
 const BOOSTER := 0
-const SPLITTER := 1
+const CANNON := 1
+const SPLITTER := 2
 
 var t: Node
 var main: Main

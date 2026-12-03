@@ -23,6 +23,7 @@ const P := {
 	&"zap": [8, 1, 5, 2,  6, 3, 5, 2,  4, 5, 5, 2,  3, 7, 10, 2,  5, 9, 5, 2,  4, 11, 4, 2,  3, 13, 3, 2],
 	&"pierce": [3, 1, 3, 5,  3, 10, 3, 5,  8, 1, 3, 5,  8, 10, 3, 5,  0, 7, 12, 2,  12, 6, 4, 4],
 	&"catch": [1, 1, 3, 14,  4, 1, 5, 2,  4, 13, 5, 2,  5, 6, 4, 4],
+	&"cannon": [0, 5, 10, 4,  11, 6, 2, 2,  14, 6, 2, 2,  3, 9, 4, 3,  1, 12, 8, 2],
 	&"blast": [4, 4, 8, 2,  4, 10, 8, 2,  4, 6, 2, 4,  10, 6, 2, 4,  7, 7, 2, 2,  0, 0, 2, 2,  14, 0, 2, 2,  0, 14, 2, 2,  14, 14, 2, 2,  7, 0, 2, 2,  7, 14, 2, 2,  0, 7, 2, 2,  14, 7, 2, 2],
 }
 ## Badges: the same, on a 5 x 5 grid.
@@ -38,6 +39,7 @@ const S := {
 	&"freeze": [0, 0, 2, 5,  3, 0, 2, 5],
 	&"pierce": [1, 0, 1, 5,  0, 2, 5, 1,  3, 1, 1, 1,  3, 3, 1, 1],
 	&"pair": [0, 1, 2, 2,  3, 1, 2, 2,  0, 4, 5, 1],
+	&"burst": [0, 0, 1, 1,  4, 0, 1, 1,  0, 4, 1, 1,  4, 4, 1, 1,  1, 1, 3, 1,  1, 3, 3, 1,  1, 2, 1, 1,  3, 2, 1, 1],
 }
 ## Upgrade id -> [primary, badge]. A primary's own id (such as &"seed") draws it with no badge.
 const ICON := {
@@ -55,6 +57,9 @@ const ICON := {
 	&"power_efficiency": [&"catch", &"pair"],
 	&"booster": [&"booster", &"plus"],
 	&"booster_speed": [&"booster", &"fast"],
+	&"cannon": [&"cannon"],
+	&"cannon_pierce": [&"cannon", &"pierce"],
+	&"booster_shot": [&"cannon", &"burst"],
 	&"splitter": [&"splitter", &"plus"],
 	&"splitter_health": [&"splitter", &"hp"],
 	&"splitter_respawn": [&"splitter", &"loop"],

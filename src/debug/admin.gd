@@ -27,7 +27,8 @@ const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"Paddle
 		&"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
 		&"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
 		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce",
-		&"Catch", &"PowerEfficiency", &"PowerEfficiency2"]
+		&"Catch", &"PowerEfficiency", &"PowerEfficiency2",
+		&"Cannon", &"CannonPierce", &"CannonPierce2", &"BoosterShot"]
 ## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
 ## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
 ## is the bot's purchases on reaching the level (10 and 18 nodes).

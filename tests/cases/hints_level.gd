@@ -10,6 +10,7 @@ const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
 const KEY := "Spend keys on a node marked KEY in Upgrades"
 const PIERCE := "The ball goes through bricks with Pierce. It refills at the paddle."
 const HOLD := "Hold right click or Shift to catch balls. Click to fire them."
+const AIM := "Aim the Cannon: turn it with the wheel or Q / E"
 
 var t: Node
 var level: Control
@@ -26,6 +27,7 @@ func run(p_t: Node) -> void:
 	await _o8()
 	await _pierce()
 	await _catch()
+	await _aim()
 	await _o1_o2_o10()
 	await _o9()
 	main.free()
@@ -140,6 +142,24 @@ func _catch() -> void:
 	level._retry()
 	_key(KEY_SPACE)
 	t.check(not hud._lead.visible and Hints.seen(&"hold") == 1, "the hold shows once")
+
+
+## The aim: the first Setup with a Cannon to place says how to turn it, swells its slot, and shows once.
+func _aim() -> void:
+	Progress.reset()
+	Progress.ranks[&"cannon"] = 1
+	Progress.hints[&"target"] = 1
+	Progress.hints[&"drag"] = 3
+	Progress.hints[&"tray"] = 2
+	Progress.save()
+	await _open(1)
+	var hud: LevelHud = level.get_node("Hud")
+	var font := hud._lead.get_theme_font(&"font")
+	var width := font.get_string_size(AIM, HORIZONTAL_ALIGNMENT_LEFT, -1, hud._lead.get_theme_font_size(&"font_size")).x
+	t.check(Hints.showing(&"hud") == &"cannon" and hud._lead.visible and hud._lead.text == AIM and width <= hud._lead.size.x, "the first Setup with a Cannon says how to aim it, on one line (%s, %d of %d px)" % [hud._lead.text, width, hud._lead.size.x])
+	t.check(level.get_node("SetupUi").find_child("Slot_cannon", true, false) != null, "the Cannon's slot is there to swell")
+	level._retry()
+	t.check(Hints.showing(&"hud") != &"cannon" and Hints.seen(&"cannon") == 1, "and shows once")
 
 ## O1, O2 and O10 on short Summaries.
 func _o1_o2_o10() -> void:

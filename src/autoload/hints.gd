@@ -86,6 +86,10 @@ var rows: Array[Dictionary] = [
 	# O4: the tray's slots (setup_ui names them Slot_<kind>) until an item is placed; a second Setup if not.
 	{"id": &"tray", "on": SETUP, "at": &"tray", "pulse": ["Slot_*"], "until": PLACED, "times": 2,
 			"when": func(c: Dictionary) -> bool: return c.tray > 0},
+	# The Cannon is the one placeable whose turn decides what it does: the first Setup that has one to place says how
+	# to aim it, over the HUD's own line, and swells its slot.
+	{"id": &"cannon", "on": SETUP, "at": &"hud", "text": "Aim the Cannon: turn it with the wheel or Q / E", "pulse": ["Slot_cannon"],
+			"when": func(c: Dictionary) -> bool: return c.stats.count(&"cannon") >= 1},
 	# O10, and O2 in the same line, so the first short Summary that lost the ball says both; keep_coins then has
 	# nothing left to say. After keep_coins, the first BALL LOST still shows this whole line.
 	{"id": &"lost", "on": SUMMARY, "at": &"summary", "text": "Everything you hit still pays. Spend the coins in Upgrades.",

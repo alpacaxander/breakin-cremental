@@ -13,7 +13,8 @@ const PLAY := 1
 const SUMMARY := 2
 ## Tray slots, in Kinds.placeables() order.
 const BOOSTER := 0
-const SPLITTER := 1
+const CANNON := 1
+const SPLITTER := 2
 
 var t: Node
 var main: Main
@@ -145,21 +146,23 @@ func _placing() -> void:
 	Main.show_hub()
 	await _open(1)
 	var setup: LevelSetupUi = level.get_node("SetupUi")
-	t.check(setup._slots.size() == 2, "a maxed save has two slots in the tray")
+	t.check(setup._slots.size() == 3, "a maxed save has three slots in the tray")
 	var start := setup.find_child("Start", true, false) as Control
 	t.check(start.get_global_rect().end.x <= LevelHud.FOOTER.end.x + 0.5, "with every slot and this run's special bricks the footer holds Start (its right edge is at %d)" % start.get_global_rect().end.x)
 	await _scrolling(setup)
 	var ok_spots := {
 		BOOSTER: [Vector2(400, 200), Vector2(620, 200)],
+		CANNON: [Vector2(250, 100)],
 		SPLITTER: [Vector2(620, 340)],
 	}
 	## Refused wherever the layout stands: off the grid, in the paddle lane, on the launch path, on a brick.
 	var refused := {
 		BOOSTER: [Vector2(-30, 100), Vector2(30, 200), Vector2(554, 300), Vector2(300, 32), Vector2(40, 194)],
+		CANNON: [Vector2(554, 100), Vector2(-30, 100), Vector2(250, 4)],
 		SPLITTER: [Vector2(554, 100), Vector2(24, 200), Vector2(800, 100)],
 	}
 	## Refused once the first ok spot is taken: on top of it.
-	var on_first := {BOOSTER: Vector2(410, 210), SPLITTER: Vector2(620, 340)}
+	var on_first := {BOOSTER: Vector2(410, 210), CANNON: Vector2(270, 104), SPLITTER: Vector2(620, 340)}
 	for slot: int in ok_spots:
 		var title := setup._slots[slot].kind.title
 		for spot: Vector2 in refused[slot]:
@@ -218,7 +221,7 @@ func _placing() -> void:
 ## the wheel, and a slot out of view cannot be picked. Then the extra slots go.
 func _scrolling(setup: LevelSetupUi) -> void:
 	var start := setup.find_child("Start", true, false) as Control
-	var arrows := setup._next.visible  # whether two slots fit depends on this run's special bricks beside them
+	var arrows := setup._next.visible  # whether three slots fit depends on this run's special bricks beside them
 	var extra: Array[Node] = []
 	for i in 8:
 		var slot := LevelSetupUi.Slot.new(setup._slots[i % 2].kind, 1)
@@ -227,7 +230,7 @@ func _scrolling(setup: LevelSetupUi) -> void:
 		extra.append(slot)
 	await t.tree().process_frame
 	await t.tree().process_frame
-	t.check(setup._prev.visible and setup._next.visible, "ten slots overflow: the arrows show")
+	t.check(setup._prev.visible and setup._next.visible, "eleven slots overflow: the arrows show")
 	t.check(setup._prev.disabled and not setup._next.disabled, "at the start only the right arrow works")
 	t.check(start.get_global_rect().end.x <= LevelHud.FOOTER.end.x + 0.5, "the tray scrolls instead of pushing Start out of the footer")
 	var last := setup._slots[-1] as Control
@@ -248,7 +251,7 @@ func _scrolling(setup: LevelSetupUi) -> void:
 		slot.free()
 	await t.tree().process_frame
 	await t.tree().process_frame
-	t.check(setup._next.visible == arrows and setup._scroll.scroll_horizontal == 0, "back to two slots, the tray is as it was")
+	t.check(setup._next.visible == arrows and setup._scroll.scroll_horizontal == 0, "back to three slots, the tray is as it was")
 
 
 ## Level 1 maxed, everything placed: a real start, some real play, then every brick broken. The Summary, the
@@ -258,7 +261,7 @@ func _clear_1() -> void:
 	(level.get_node("SetupUi").find_child("Start", true, false) as Button).pressed.emit()
 	var round: Round = level.round
 	round.launch()
-	t.check(level.phase == PLAY and round.layout.items.size() == 2 and _specials(round) == specials, "Start plays the board Setup showed")
+	t.check(level.phase == PLAY and round.layout.items.size() == 3 and _specials(round) == specials, "Start plays the board Setup showed")
 	await _follow(30)
 	for cell: Vector2i in round.board.bricks.keys():
 		while not round.over and round.board.brick(cell):

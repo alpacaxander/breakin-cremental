@@ -47,6 +47,13 @@ const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out f
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
+const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
+const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
+const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
+const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
+const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
+const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
+const SHOT_FRAME := 1.0  ## A charged shot's frame (Booster Shot): this thick and this far out from the shot, in units
 const DASH := 6.0  ## The ghost's border: dashes this long, 2 units thick
 const GHOST_EDGE := 2.0
 ## A gate's look, as shares of its length so the tray's icon is the same picture smaller. At the 96 units of the
@@ -88,6 +95,7 @@ var _was: Dictionary[int, Vector2] = {}
 var _was_drops: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
+var _kicks: Dictionary = {}  # Layout.Item (a Cannon): the _time it last fired
 var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
@@ -137,7 +145,9 @@ func show_round(p_round: Round, setup: bool) -> void:
 	round.restored.connect(_bricks.queue_redraw.unbind(2))
 	round.shifted.connect(_on_shifted)
 	round.ball_caught.connect(_on_ball_caught)
+	round.fired.connect(_on_fired)
 	_catches.clear()
+	_kicks.clear()
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
@@ -161,7 +171,7 @@ func show_round(p_round: Round, setup: bool) -> void:
 func remember() -> void:
 	_was_paddle = round.paddle.y
 	_was.clear()
-	for ball in round.balls + round.caught_balls:
+	for ball: Ball in round.balls + round.caught_balls + round.shots:
 		_was[ball.id] = ball.pos
 	_was_drops.clear()
 	for d in round.drops:
@@ -215,6 +225,10 @@ func _process(delta: float) -> void:
 			_cooling = cooling
 			_bricks.queue_redraw()
 		var moving := _slide() > 0.0 or _glow(-1) > 0.0
+		for item: Layout.Item in _kicks.keys():  # one more redraw after the kick puts the Cannon home
+			if _time - _kicks[item] > CANNON_KICK_TIME:
+				_kicks.erase(item)
+			moving = true
 		if moving or _moving:
 			_bricks.queue_redraw()
 			_items.queue_redraw()
@@ -444,13 +458,33 @@ static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: 
 			size.y * GATE_DASH, false)
 
 
+## A Cannon, `size` long by wide, centred on `at` and turned `angle` radians: a bar in `body` with a bore in
+## `bore` down the middle of its firing end (the +x end before it is turned), open at that end. The rails beside
+## the bore are the barrel, so the open end shows which way it fires. The tray's icon and the ghost use this too.
+static func cannon(on: CanvasItem, at: Vector2, size: Vector2, angle: float, body: Color, bore: Color) -> void:
+	on.draw_set_transform(at, angle)
+	on.draw_rect(Rect2(-size * 0.5, size), body)
+	var long := size.x * CANNON_BORE.x
+	var wide := size.y * CANNON_BORE.y
+	on.draw_rect(Rect2(size.x * 0.5 - long, -wide * 0.5, long, wide), bore)
+	on.draw_set_transform(Vector2.ZERO)
+
+
 func _draw_items() -> void:
 	var slide := _slide()
 	for item in round.layout.items:
-		_items.draw_set_transform(Vector2(slide * Board.BRICK.x * _slid_items.get(item, 0), 0.0))
+		var shift := Vector2(slide * Board.BRICK.x * _slid_items.get(item, 0), 0.0)
+		_items.draw_set_transform(shift)
 		if item.kind.placement != PlaceableKind.Placement.FREE:
 			continue
-		if item.kind.gate:
+		if item.kind.id == &"cannon":
+			var angle := deg_to_rad(item.kind.turn + item.rot)
+			# A Cannon that fired is kicked back along its length, easing home.
+			var u := clampf((_time - _kicks.get(item, -INF)) / CANNON_KICK_TIME, 0.0, 1.0)
+			var kick := -Vector2.RIGHT.rotated(angle) * CANNON_KICK * (1.0 - u) * (1.0 - u)
+			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)),
+					Palette.of(item.kind.colour))
+		elif item.kind.gate:
 			gate(_items, item.pos, item.kind.size, deg_to_rad(item.kind.turn + item.rot),
 					Palette.lit(Palette.of(item.kind.colour)), Palette.dim(item.kind.colour))
 		else:
@@ -481,6 +515,24 @@ func _draw_balls() -> void:
 	for d in round.drops:  # over the bricks and items they pass through, under the balls
 		var at: Vector2 = _was_drops.get(d.id, d.pos).lerp(d.pos, t)
 		_balls.draw_rect(Rect2(at - Vector2.ONE * d.size * 0.5, Vector2.ONE * d.size), Palette.lit(Palette.ABILITY))
+	# A Cannon's shots, lit blue and never white, over the bricks and under the balls, each with a trail of squares
+	# straight behind it; a charged one (Booster Shot) in a frame, the base colour in the gap, with a longer trail.
+	# ponytail: the trail is laid along the shot's way now, so it swings round at a bounce; keep a path as Fx does
+	# for the ball's if that reads wrong.
+	var lit := Palette.lit(Palette.PLACEABLE)
+	for shot in round.shots:
+		var at: Vector2 = _was.get(shot.id, shot.pos).lerp(shot.pos, t)
+		var trail := 5 if shot.charged else 3
+		for i in trail:
+			var u := float(i) / (trail - 1)
+			var side := lerpf(SHOT_TRAIL_SIZE.x, SHOT_TRAIL_SIZE.y, u)
+			_balls.draw_rect(Rect2(at - shot.dir * SHOT_TRAIL * (i + 1) - Vector2.ONE * side * 0.5, Vector2.ONE * side),
+					Color(lit, lerpf(SHOT_TRAIL_ALPHA.x, SHOT_TRAIL_ALPHA.y, u)))
+		var square := Rect2(at - Vector2.ONE * shot.size * 0.5, Vector2.ONE * shot.size)
+		if shot.charged:
+			_balls.draw_rect(square.grow(SHOT_FRAME * 2.0), lit)
+			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.PLACEABLE)
+		_balls.draw_rect(square, lit)
 	# The charges in reserve: ball squares up the strip behind the paddle, from the bottom wall, without the
 	# ball's halo, so they never pass for one in play. The one on the paddle is drawn as a ball.
 	# ponytail: one column, so about 25 fit on a 16-row board; the HUD's readout counts them past that.
@@ -524,7 +576,10 @@ func _draw_ghost() -> void:
 	var edge := Palette.PLACEABLE if _ghost_fits else Palette.DANGER
 	var kind := _ghost.kind
 	if kind.placement == PlaceableKind.Placement.FREE:
-		_shape(_ghost_view, _ghost, fill)
+		if kind.id == &"cannon":  # the bore stays, so the way it fires shows while it turns
+			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, edge)
+		else:
+			_shape(_ghost_view, _ghost, fill)
 		_dashed(_ghost.outline(), edge)
 		return
 	var cell := round.board.cell_rect(_ghost.cell)
@@ -551,3 +606,7 @@ func _dashed(outline: PackedVector2Array, colour: Color) -> void:
 
 func _on_ball_caught(ball: Ball) -> void:
 	_catches[ball.id] = [ball.pos, _time]
+
+
+func _on_fired(item: Layout.Item, _shot: Shot) -> void:
+	_kicks[item] = _time

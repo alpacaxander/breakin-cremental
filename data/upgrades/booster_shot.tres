@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Booster Shot"
+category = 1
+text = "A Cannon's shot that has passed through a Booster blasts every brick it hits."
+first_cost = 6000
+growth = 1.0
+max_rank = 1
+stat = &"booster_shot"
+amount = 1.0

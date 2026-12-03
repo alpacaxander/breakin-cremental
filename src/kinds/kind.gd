@@ -53,3 +53,10 @@ func on_hit(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Cause, 
 ## Called after brick_broken is emitted. The Power Brick makes a drop here.
 func on_broken(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Cause, _dir: Vector2, _ball: Ball) -> void:
 	pass
+
+
+## A Cannon's shot touched this placed item (FREE placeables only; Round, SHOTS). As on_ball_hit, but for a shot:
+## it has already bounced off, or for a gate it is crossing its middle line. No ball_bounced follows. The Cannon
+## fires here, and the Booster charges the shot for Booster Shot.
+func on_shot_hit(_round: Round, _shot: Shot, _hit: Hit) -> void:
+	pass

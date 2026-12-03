@@ -38,6 +38,9 @@ const TABLE := {
 	&"pierce": ["Pierce", Upgrade.Category.ARENA, 3, "A ball goes through 1 more HP of bricks", 2000, 2.5],
 	&"catch": ["Catch", Upgrade.Category.ARENA, 1, "Hold right click or Shift to catch every ball", 2500, 1.0],
 	&"power_efficiency": ["Power Efficiency", Upgrade.Category.ARENA, 2, "A fired charge also fires 1 more caught ball", 3000, 4.0],
+	&"cannon": ["Cannon", Upgrade.Category.PLACEABLES, 1, "One Cannon: a bar that fires a piercing shot each time", 3000, 1.0],
+	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.PLACEABLES, 2, "A Cannon's shot pierces 2 more HP", 4000, 3.0],
+	&"booster_shot": ["Booster Shot", Upgrade.Category.PLACEABLES, 1, "A Cannon's shot that has passed through a Booster blasts", 6000, 1.0],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 25, 4.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "Unlocks Zap: a charged ball hits the rest of its brick's row", 0, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 400, 5.0],
@@ -89,7 +92,9 @@ const DRAWN := {
 	&"RoundTime3": [Vector2i(-1, -5), &"Guide2"], &"HourglassBrick3": [Vector2i(3, 6), &"HourglassTime2"],
 	&"Pierce": [Vector2i(1, 2), &"Multiball"], &"Pierce2": [Vector2i(1, 3), &"Pierce"], &"Pierce3": [Vector2i(1, 4), &"Pierce2"],
 	&"Catch": [Vector2i(3, 2), &"Multiball"], &"PowerEfficiency": [Vector2i(3, 3), &"Catch"],
-	&"PowerEfficiency2": [Vector2i(4, 3), &"PowerEfficiency"]
+	&"PowerEfficiency2": [Vector2i(4, 3), &"PowerEfficiency"],
+	&"Cannon": [Vector2i(3, -2), &"BoosterSpeed"], &"CannonPierce": [Vector2i(4, -2), &"Cannon"],
+	&"CannonPierce2": [Vector2i(4, -3), &"CannonPierce"], &"BoosterShot": [Vector2i(3, -3), &"Cannon"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]

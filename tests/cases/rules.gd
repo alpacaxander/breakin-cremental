@@ -17,6 +17,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"rotate_step": 15.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
+	&"shot_pierce": 4.0, &"shot_size": 6.0, &"shot_life": 10.0,
 	&"explosion_damage": 1.0, &"zap_range": 64.0, &"zap_damage": 1.0, &"splitter_respawn": 0.0,
 }
 
@@ -59,6 +60,7 @@ func run(p_t: Node) -> void:
 	_multiball()
 	_pierce()
 	_catch()
+	_cannon()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -353,12 +355,13 @@ func _shipped() -> void:
 
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
-	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"splitter", &"refresh"], "the placeables are the four of the kinds table, in tray order")
+	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"splitter", &"refresh"], "the placeables are the five of the kinds table, in tray order")
 	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"tough"], "the special bricks are the four of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, gate, cue]
 	var placeables := {
 		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, false, Sfx.BUMPER],
 		&"booster": [PlaceableKind.Placement.FREE, Vector2(16, 96), 0.0, true, true, Sfx.BOOSTER],
+		&"cannon": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, false, &""],  # no cue: Sfx plays CANNON_FIRE from fired
 		&"splitter": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, &""],  # no cue: Sfx plays SPLITTER from ball_added
 		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
 	}
@@ -1883,3 +1886,147 @@ func _catch() -> void:
 	round.balls[0].put(at_paddle, Vector2.LEFT)
 	_run(round, 0.2)
 	t.check(round.caught_balls.is_empty() and round.balls[0].dir.x > 0.0, "holding the catch without Catch bounces the ball")
+
+
+## Takes a round's ball out of play: a caught ball (Catch) stands still and keeps the round going, so only the
+## shots move. A held ball would hold everything still.
+func _park(round: Round) -> void:
+	round.caught_balls.append(round.balls.pop_back())
+
+
+## The Cannon and its shots (Round, SHOTS). Each round parks its ball unless the check needs one.
+func _cannon() -> void:
+	var board := _board({FAR: SOLID})
+	var stats := _sealed(board, {&"cannon_count": 1.0, &"combo_rank": 1.0})
+	var cannon := _item(&"cannon", Vector2(500, 100))
+	var round := Round.new(board, _layout([cannon]), stats, 1)
+	_park(round)
+	var log := _events(round)
+	var fired := []
+	var ended := []
+	round.fired.connect(func(item: Layout.Item, shot: Shot) -> void: fired.append([item, shot.pos, shot.dir, shot.pierce]))
+	var ball := round.add_ball(Vector2(500, 60), Vector2.DOWN)
+	_run(round, 0.1)
+	t.check(fired.size() == 1 and fired[0][0] == round.layout.items[0] and fired[0][1] == Vector2(529, 100) and fired[0][2] == Vector2.RIGHT and fired[0][3] == 4
+			and ball.dir.y < 0.0 and log.any(func(e: String) -> bool: return e.begins_with("bounce %d %d" % [ball.id, Hit.Surface.ITEM])),
+			"a ball off a Cannon bounces and fires a shot from just inside its firing end, along it, with shot_pierce (%s)" % [fired])
+	t.check(Coins.points(round.tally, round.stats) == 0 and round.combo.count == 0, "a Cannon's hits score nothing")
+	stats = _sealed(board, {&"cannon_count": 1.0, &"shot_pierce": 6.0})
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(500, 300), 90.0)]), stats, 1)
+	round.fire_cannon(round.layout.items[0])
+	t.check(round.shots[0].dir.is_equal_approx(Vector2.DOWN) and round.shots[0].pierce == 6 and round.shots[0].pos.is_equal_approx(Vector2(500, 329)),
+			"a turned Cannon fires along its turn, and Cannon Pierce adds to the pierce")
+
+	# Pierce: along brick row 3, a 2 HP brick, a 1 HP one, then a 2 HP one. Pierce 4 goes through the first two
+	# and is spent on the third, which keeps 1 HP.
+	board = _board({FAR: SOLID, Vector2i(20, 3): 2, Vector2i(22, 3): 1, Vector2i(24, 3): 2, Vector2i(26, 3): 1})
+	stats = _sealed(board, {&"cannon_count": 1.0, &"combo_rank": 1.0})
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(200, 224))]), stats, 1)
+	_park(round)
+	log = _events(round)
+	var pierced := []
+	round.pierced.connect(func(b: Ball, c: Vector2i) -> void: pierced.append([c, b is Shot]))
+	round.shot_ended.connect(func(shot: Shot, out: bool) -> void: ended.append([shot.id, out]))
+	round.fire_cannon(round.layout.items[0])
+	round.step(0.4, round.paddle.y)
+	var hits := log.filter(func(e: String) -> bool: return e.begins_with("hit") or e.begins_with("broke"))
+	t.check(pierced == [[Vector2i(20, 3), true], [Vector2i(22, 3), true]] and hits.size() == 4 and hits[0] == "hit (20, 3) 1 0" and hits[1].begins_with("broke (20, 3)")
+			and hits[2].begins_with("broke (22, 3)") and hits[3] == "hit (24, 3) 1 0" and round.board.brick(Vector2i(26, 3)) != null,
+			"a shot pierces as a ball does, and a brick with more hp than it has left takes the rest as hits (%s)" % [hits])
+	t.check(round.shots.is_empty() and ended.size() == 1 and ended[0][1] == false, "a shot whose pierce is spent is gone, in the brick")
+	t.check(round.combo.count == 4 and round.tally.dents == 2 and round.tally.broken.values() == [2], "a shot's hits on level bricks score and grow the combo (%d, %s)" % [round.combo.count, round.tally.broken])
+
+	# The walls: the back wall ends a shot, the top wall turns it, and it goes through the paddle and out the open side.
+	board = _board({FAR: SOLID})
+	stats = _sealed(board, {&"cannon_count": 3.0})
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(950, 300)), _item(&"cannon", Vector2(500, 256), -60.0), _item(&"cannon", Vector2(200, 300), 180.0)]), stats, 1)
+	_park(round)
+	ended.clear()
+	round.shot_ended.connect(func(shot: Shot, out: bool) -> void: ended.append([shot.id, out]))
+	log = _events(round)
+	for item in round.layout.items:
+		round.fire_cannon(item)
+	var ids := round.shots.map(func(s: Shot) -> int: return s.id)
+	var climbing := round.shots[1]
+	_run(round, 0.7)
+	t.check(ended.size() == 2 and ended.has([ids[0], false]) and ended.has([ids[2], true]), "a shot is gone at the back wall, and past the open side (%s)" % [ended])
+	t.check(round.shots == [climbing] and climbing.dir.y > 0.0, "a shot bounces off the top wall")
+	t.check(not round.over and not log.any(func(e: String) -> bool: return e.begins_with("bounce") or e.begins_with("lost")), "the paddle never touches a shot, and a shot is no ball")
+	stats.shot_life = 0.5
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(500, 256), -60.0)]), stats, 1)
+	_park(round)
+	round.fire_cannon(round.layout.items[0])
+	_run(round, 0.49)
+	var lasted := round.shots.size()
+	_run(round, 0.02)
+	t.check(lasted == 1 and round.shots.is_empty(), "a shot is gone after shot_life s")
+
+	# A shot does not keep the round alive.
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(500, 256), -60.0)]), _stats({&"cannon_count": 1.0}), 1)
+	round.fire_cannon(round.layout.items[0])
+	round.balls[0].put(Vector2(20, 20), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(round.over and round.reason == Round.End.BALL_LOST and round.shots.size() == 1, "losing the last ball ends the round with a shot in flight")
+
+	# A placed brick turns a shot with no hit, and a shot touching a Cannon fires it.
+	board = _board({FAR: SOLID, Vector2i(34, 3): 1})  # 12 units past the firing end
+	board.brick(Vector2i(34, 3)).placed = true
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(500, 224))]), _sealed(board, {&"cannon_count": 1.0}), 1)
+	_park(round)
+	log = _events(round)
+	fired.clear()
+	round.fired.connect(func(item: Layout.Item, shot: Shot) -> void: fired.append([item, shot.pos, shot.dir, shot.pierce]))
+	round.fire_cannon(round.layout.items[0])
+	var first := round.shots[0]
+	for i in 240:
+		if fired.size() > 1:
+			break
+		round.step(TICK, round.paddle.y)
+	t.check(round.board.brick(Vector2i(34, 3)).hp == 1 and not log.any(func(e: String) -> bool: return e.begins_with("hit") or e.begins_with("bounce")) and first.pierce == 4,
+			"a placed brick turns a shot and takes nothing from it")
+	t.check(fired.size() == 2 and first.dir.x > 0.0, "a shot that comes back to the Cannon fires it again, and bounces off it (%s %s)" % [fired, first.pos])
+
+	# Booster Shot: through a Booster a shot keeps its speed and, with Booster Shot, is charged; then every brick it
+	# hits sets off a 32-unit square that hits each level brick it covers once.
+	for charge: float in [0.0, 1.0]:
+		board = _board({FAR: SOLID, Vector2i(30, 3): 2, Vector2i(30, 4): 1, Vector2i(29, 4): 1, Vector2i(31, 3): 3})
+		board.brick(Vector2i(29, 4)).placed = true
+		stats = _sealed(board, {&"cannon_count": 1.0, &"booster_count": 1.0, &"booster_shot": charge})
+		round = Round.new(board, _layout([_item(&"cannon", Vector2(200, 250)), _item(&"booster", Vector2(300, 250))]), stats, 1)
+		_park(round)
+		var blasts := []
+		round.shot_blasted.connect(func(_pos: Vector2, cells: Array[Vector2i]) -> void: blasts.append(cells.duplicate()))
+		round.fire_cannon(round.layout.items[0])
+		var shot := round.shots[0]
+		_run(round, 0.2)
+		t.check(shot.charged == (charge >= 1.0) and shot.boost == 1.0, "a Booster gives a shot no speed, and charges it only with Booster Shot")
+		_run(round, 0.4)
+		if charge < 1.0:
+			t.check(blasts.is_empty() and round.board.brick(Vector2i(30, 4)) != null and round.board.brick(Vector2i(31, 3)).hp == 1, "an uncharged shot sets off nothing")
+		else:
+			t.check(blasts.size() == 2 and blasts[0] == [Vector2i(30, 4)] and round.board.brick(Vector2i(30, 4)) == null,
+					"a charged shot's blast hits the level bricks round the brick it pierced, never a placed one (%s)" % [blasts])
+			t.check(round.board.brick(Vector2i(29, 4)).hp == 1 and round.board.brick(Vector2i(31, 3)) == null,
+					"and goes off at the brick that stopped it too, after its hits; nothing chains")
+
+	# A moving level pushes a Cannon, keeping its turn, and shots meet it where it is.
+	board = _board({FAR: SOLID, Vector2i(20, 5): 1})
+	board.moves = [_move(1, 1.0, 1.0)]
+	for cell in board.bricks:
+		board.bricks[cell].group = 0
+	stats = _sealed(board, {&"cannon_count": 1.0})
+	stats.ball_speed = 0.0
+	round = Round.new(board, _layout([_item(&"cannon", Vector2(312, 352), 90.0)]), stats, 1)  # its right face 2 units in front of (20, 5)
+	t.check(round.layout.items.size() == 1, "a Cannon turned upright fits in front of a brick")
+	_run(round, 1.01)
+	var now := round.layout.items[0]
+	t.check(now.pos == Vector2(296, 352) and now.rot == 90.0 and round._shot_solids[0].item == now, "a moving level pushes a Cannon one column, turn and all, and shots meet it there")
+
+	# Placing and the save: it turns, and its turn is saved.
+	board = _board({Vector2i(30, 3): 1})
+	stats = _stats({&"cannon_count": 1.0})
+	t.check(Layout.new().fits(_item(&"cannon", Vector2(200, 200), 45.0), board, stats) and not Layout.new().fits(_item(&"cannon", Vector2(470, 224)), board, stats),
+			"a Cannon fits on open board, turned, and not over a brick")
+	var data := _layout([_item(&"cannon", Vector2(200, 200), 45.0)]).to_data()
+	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
+	t.check(data[0].kind == "cannon" and read.items[0].kind == Kinds.of(&"cannon") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Cannon's turn is saved")

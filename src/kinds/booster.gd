@@ -10,3 +10,8 @@ func on_ball_hit(round: Round, ball: Ball, _hit: Hit) -> void:
 	var add := boost + round.stats.booster_speed
 	round.set_boost(ball, ball.boost + add)
 	ball.kept = clampf(ball.kept + add, 1.0, maxf(round.stats.boost_cap, 1.0))
+
+
+## A shot gets no speed from a Booster; with Booster Shot it is charged (Round, SHOTS).
+func on_shot_hit(round: Round, shot: Shot, _hit: Hit) -> void:
+	shot.charged = shot.charged or round.stats.booster_shot >= 1.0

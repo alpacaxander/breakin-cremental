@@ -32,6 +32,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/zap_damage.tres" id="zap_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/zap_range.tres" id="zap_range"]
 [ext_resource type="Resource" path="res://data/upgrades/zap.tres" id="zap"]
+[ext_resource type="Resource" path="res://data/upgrades/cannon.tres" id="cannon"]
+[ext_resource type="Resource" path="res://data/upgrades/cannon_pierce.tres" id="cannon_pierce"]
+[ext_resource type="Resource" path="res://data/upgrades/booster_shot.tres" id="booster_shot"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -394,3 +397,23 @@ links = Array[NodePath]([NodePath("../Catch")])
 upgrade = ExtResource("power_efficiency")
 cell = Vector2i(4, 3)
 links = Array[NodePath]([NodePath("../PowerEfficiency")])
+
+[node name="Cannon" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("cannon")
+cell = Vector2i(3, -2)
+links = Array[NodePath]([NodePath("../BoosterSpeed")])
+
+[node name="CannonPierce" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("cannon_pierce")
+cell = Vector2i(4, -2)
+links = Array[NodePath]([NodePath("../Cannon")])
+
+[node name="CannonPierce2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("cannon_pierce")
+cell = Vector2i(4, -3)
+links = Array[NodePath]([NodePath("../CannonPierce")])
+
+[node name="BoosterShot" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("booster_shot")
+cell = Vector2i(3, -3)
+links = Array[NodePath]([NodePath("../Cannon")])

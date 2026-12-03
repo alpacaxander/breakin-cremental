@@ -168,6 +168,16 @@ const CATCH_RING := 48.0  ## The ring where the paddle caught a drop
 const CATCH_SPARKS := 6.0  ## and its squares, thrown out into the open
 const PADDLE_RING := 34.0
 const PADDLE_SPARKS := 5.0
+const MUZZLE_RING := Vector2(8, 32)  ## A Cannon's ring at its muzzle as it fires, from and to, in units
+const MUZZLE_TIME := 0.15
+const MUZZLE_SPARKS := 3.0  ## thrown down range
+const SHOT_RING := Vector2(8, 24)  ## Where a shot ends, in a brick or at the back wall
+const SHOT_RING_TIME := 0.2
+const SHOT_SPARKS := 3.0  ## thrown back the way it came
+const SHOT_BLAST := Vector2(16, 32)  ## Booster Shot's square: its border from and to, in units
+const SHOT_BLAST_GROW := 0.08  ## The border's life: it has reached its full size by then
+const SHOT_BLAST_TIME := 0.25  ## The fill's: the square is gone by then
+const SHOT_BLAST_FILL := 0.25  ## The fill's alpha
 const HOLD_RING := Vector2(34.0, 12.0)  ## A ball caught (Catch): a ring closing from this size to this onto it
 const HOLD_TIME := 0.15
 const GROW_TIME := 0.5  ## Bricks brought back (Refresh): outlines and the bricks flashing
@@ -236,7 +246,7 @@ const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed",
-		&"ended"]
+		&"fired", &"shot_ended", &"shot_blasted", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -725,6 +735,32 @@ func _on_ball_lost(ball: Ball) -> void:
 	_shake(LOST_SHAKE)
 
 
+## A Cannon fired: a ring at its muzzle and squares down range. The arena kicks the bar. No shake: it fires on
+## every touch.
+func _on_fired(item: Layout.Item, shot: Shot) -> void:
+	var muzzle := item.pos + shot.dir * item.kind.size.x * 0.5
+	_shape(_shapes, muzzle, Vector2.ONE * MUZZLE_RING.x, Vector2.ONE * MUZZLE_RING.y, Palette.PLACEABLE, 2.0, MUZZLE_TIME)
+	_ask(Rect2(muzzle, Vector2.ZERO), Palette.PLACEABLE, shot.dir, MUZZLE_SPARKS, HIT_THROW)
+
+
+## A shot ended. In a brick or at the back wall a ring and squares thrown back the way it came; `out` (the open
+## side, or its lifetime) shows nothing.
+func _on_shot_ended(shot: Shot, out: bool) -> void:
+	if out:
+		return
+	_shape(_shapes, shot.pos, Vector2.ONE * SHOT_RING.x, Vector2.ONE * SHOT_RING.y, Palette.PLACEABLE, 2.0, SHOT_RING_TIME)
+	_ask(Rect2(shot.pos, Vector2.ZERO), Palette.PLACEABLE, -shot.dir, SHOT_SPARKS, HIT_THROW)
+
+
+## Booster Shot went off at `pos`: a blue square, its border growing to full size and holding, over a faint fill.
+## The bricks' own hits and breaks show a blast's picture (brick_hit, brick_broken).
+func _on_shot_blasted(pos: Vector2, _cells: Array[Vector2i]) -> void:
+	var full := Vector2.ONE * SHOT_BLAST.y
+	_shape(_shapes, pos, Vector2.ONE * SHOT_BLAST.x, full, Palette.PLACEABLE, 2.0, SHOT_BLAST_GROW)
+	_shape(_shapes, pos, full, full, Palette.PLACEABLE, 2.0, SHOT_BLAST_TIME - SHOT_BLAST_GROW, SHOT_BLAST_GROW)
+	_shape(_shapes, pos, full, full, Palette.PLACEABLE, 0.0, SHOT_BLAST_TIME).boost = SHOT_BLAST_FILL
+
+
 func _on_combo_changed(count: int, multiplier: int) -> void:
 	heat = heat_of(count)
 	if count == _count + 1 and milestone(count):  # the combo grows one at a time: a jump is a test setting it
@@ -907,10 +943,10 @@ func _pulse(rect: Rect2, colour: Color, grow: float, life: float) -> void:
 
 
 ## The ball nearest to `point`, or null when there is none. Round.brick_hit does not say which ball it was, but
-## that ball is on the brick's face as the signal arrives.
+## that ball is on the brick's face as the signal arrives. A Cannon's shot counts as a ball.
 func _nearest(point: Vector2) -> Ball:
 	var best: Ball = null
-	for ball in _round.balls:
+	for ball: Ball in _round.balls + _round.shots:
 		if best == null or ball.pos.distance_squared_to(point) < best.pos.distance_squared_to(point):
 			best = ball
 	return best

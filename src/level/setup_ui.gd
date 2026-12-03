@@ -115,6 +115,9 @@ class Slot:
 					LevelArena.gate(self, c, Vector2(6.0, ICON), 0.0, colour,
 							Palette.dim(kind.colour) if on else Palette.BORDER)
 					return
+				if kind.id == &"cannon":  # 24 × 6, bore and all, firing right
+					LevelArena.cannon(self, c, Vector2(ICON, 6.0), 0.0, colour, Palette.of(kind.colour) if on else fill)
+					return
 				# The item's own rectangle, shrunk until its turned outline fits the icon's box, no side under 5 px.
 				var item := Layout.Item.new()
 				item.kind = kind
