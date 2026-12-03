@@ -227,7 +227,7 @@ func run(t: Node) -> void:
 	# behind one) are hidden, even with every coin node around them owned.
 	HubWeb.own_first(11)
 	Progress.rank_changed.emit(seed.upgrade)
-	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and n.visible)
+	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
 	t.check(not hub.get_node("Bar/Keys").visible and not levels.get_node("%KeyLine").visible and key_shown.is_empty()
 			and web.state(at.call(&"ZapRange")) == HubNode.State.LOCKED, "no level cleared: no key counter, key line or key node (%s)" % [key_shown])
 	Progress.owned.clear()

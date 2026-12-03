@@ -41,9 +41,13 @@ const TABLE := {
 	&"cannon": [P, 1, 3000, &"cannon_count", 1.0, false],
 	&"cannon_pierce": [P, 2, 4000, &"shot_pierce", 2.0, false],
 	&"booster_shot": [P, 1, 6000, &"booster_shot", 1.0, false],
+	&"valve": [P, 2, 600, &"valve_count", 1.0, false],
+	&"valve_cooldown": [P, 2, 1500, &"valve_cooldown", -0.5, false],
+	&"valve_size": [P, 2, 1000, &"valve_size", 32.0, false],
 }
-## The key upgrades and their key prices (upgrades.md: Zap and Blast are level 3's options, 2 keys each).
-const KEYS := {&"zap": 2, &"blast": 2}
+## The key upgrades and their key prices (upgrades.md: the Valve is a level 2 option at 1 key, Zap and Blast are level
+## 3's, 2 keys each). A key upgrade's first copy costs the keys and no coins, and its later copies coins.
+const KEYS := {&"valve": 1, &"zap": 2, &"blast": 2}
 
 
 func run(t: Node) -> void:
@@ -63,7 +67,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 35 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 38 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -73,10 +77,10 @@ func _upgrades(t: Node) -> void:
 		t.check(u.title != "" and u.text != "", "%s has a title and a text" % u.id)
 		t.check([u.category, u.max_rank, u.first_cost, u.stat] == row.slice(0, 4), "%s has the category, ranks, first cost and stat of the table" % u.id)
 		t.check(is_equal_approx(u.amount, row[4]) and u.percent == row[5], "%s adds %s%s per rank" % [u.id, row[4], " of the base" if row[5] else ""])
-		t.check(u.cost(0) == u.first_cost, "%s's first rank costs its first cost" % u.id)
+		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 75, "the web holds 75 purchases, not %d" % purchases)
+	t.check(purchases == 81, "the web holds 81 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -142,6 +146,19 @@ func _keys(t: Node) -> void:
 	t.check(Progress.owned == ([&"Zap"] as Array[StringName]), "buy records the node it was given")
 	Progress.unlocked = 9
 	t.check(Progress.keys() == 6, "keys count only the levels there are: 8 from 3 cleared, less Zap's 2")
+	# A key upgrade of two copies (the Valve): the first costs its key and no coins, the second coins and no key.
+	Progress.reset()
+	Progress.level_count = 3
+	Progress.unlocked = 2
+	var valve := Progress.upgrade(&"valve")
+	Progress.coins = 1000
+	t.check(Progress.cost(valve) == 0 and Progress.buy(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 0,
+			"the Valve's first copy costs level 1's key and no coins")
+	t.check(Progress.cost(valve) == 600 and valve.key_cost(1) == 0 and Progress.buy(valve, &"Valve2") and Progress.coins == 400
+			and Progress.keys() == 0 and Progress.maxed(valve), "its second costs 600 coins and no key")
+	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 1000 and Progress.keys() == 0, "undoing the second gives back its 600 coins")
+	t.check(Progress.undo(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 1 and Progress.owned.is_empty(),
+			"and undoing the first gives back the key and no coins")
 	Progress.reset()
 
 

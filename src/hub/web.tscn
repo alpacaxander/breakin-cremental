@@ -35,6 +35,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/cannon.tres" id="cannon"]
 [ext_resource type="Resource" path="res://data/upgrades/cannon_pierce.tres" id="cannon_pierce"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_shot.tres" id="booster_shot"]
+[ext_resource type="Resource" path="res://data/upgrades/valve.tres" id="valve"]
+[ext_resource type="Resource" path="res://data/upgrades/valve_cooldown.tres" id="valve_cooldown"]
+[ext_resource type="Resource" path="res://data/upgrades/valve_size.tres" id="valve_size"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -417,3 +420,33 @@ links = Array[NodePath]([NodePath("../CannonPierce")])
 upgrade = ExtResource("booster_shot")
 cell = Vector2i(3, -3)
 links = Array[NodePath]([NodePath("../Cannon")])
+
+[node name="Valve" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve")
+cell = Vector2i(1, -1)
+links = Array[NodePath]([NodePath("../ComboWindow")])
+
+[node name="Valve2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve")
+cell = Vector2i(2, -1)
+links = Array[NodePath]([NodePath("../Valve")])
+
+[node name="ValveCooldown" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_cooldown")
+cell = Vector2i(2, 0)
+links = Array[NodePath]([NodePath("../Valve2")])
+
+[node name="ValveCooldown2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_cooldown")
+cell = Vector2i(3, 0)
+links = Array[NodePath]([NodePath("../ValveCooldown")])
+
+[node name="ValveSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_size")
+cell = Vector2i(3, -1)
+links = Array[NodePath]([NodePath("../Valve2")])
+
+[node name="ValveSize2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_size")
+cell = Vector2i(4, -1)
+links = Array[NodePath]([NodePath("../ValveSize")])

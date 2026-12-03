@@ -41,6 +41,9 @@ const TABLE := {
 	&"cannon": ["Cannon", Upgrade.Category.PLACEABLES, 1, "One Cannon: a bar that fires a piercing shot each time", 3000, 1.0],
 	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.PLACEABLES, 2, "A Cannon's shot pierces 2 more HP", 4000, 3.0],
 	&"booster_shot": ["Booster Shot", Upgrade.Category.PLACEABLES, 1, "A Cannon's shot that has passed through a Booster blasts", 6000, 1.0],
+	&"valve": ["Valve", Upgrade.Category.PLACEABLES, 2, "One more Valve", 600, 1.0],
+	&"valve_cooldown": ["Valve Cooldown", Upgrade.Category.PLACEABLES, 2, "After a bounce a Valve lets balls through for 0.5 s less", 1500, 3.0],
+	&"valve_size": ["Valve Size", Upgrade.Category.PLACEABLES, 2, "A Valve is 32 units longer", 1000, 4.0],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 25, 4.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "Unlocks Zap: a charged ball hits the rest of its brick's row", 0, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 400, 5.0],
@@ -94,7 +97,10 @@ const DRAWN := {
 	&"Catch": [Vector2i(3, 2), &"Multiball"], &"PowerEfficiency": [Vector2i(3, 3), &"Catch"],
 	&"PowerEfficiency2": [Vector2i(4, 3), &"PowerEfficiency"],
 	&"Cannon": [Vector2i(3, -2), &"BoosterSpeed"], &"CannonPierce": [Vector2i(4, -2), &"Cannon"],
-	&"CannonPierce2": [Vector2i(4, -3), &"CannonPierce"], &"BoosterShot": [Vector2i(3, -3), &"Cannon"]
+	&"CannonPierce2": [Vector2i(4, -3), &"CannonPierce"], &"BoosterShot": [Vector2i(3, -3), &"Cannon"],
+	&"Valve": [Vector2i(1, -1), &"ComboWindow"], &"Valve2": [Vector2i(2, -1), &"Valve"],
+	&"ValveCooldown": [Vector2i(2, 0), &"Valve2"], &"ValveCooldown2": [Vector2i(3, 0), &"ValveCooldown"],
+	&"ValveSize": [Vector2i(3, -1), &"Valve2"], &"ValveSize2": [Vector2i(4, -1), &"ValveSize"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
@@ -199,28 +205,29 @@ func _details(save: String) -> void:
 		var owned := StringName(n.name) in Progress.owned
 		var open := web.state(n) == HubNode.State.AVAILABLE
 		var undo := owned and web.can_undo(n)  # the rule itself is checked in hub.gd
-		var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if u.keys else "BUY A NODE NEXT TO IT FIRST" if not open \
+		var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if n.keyed else "BUY A NODE NEXT TO IT FIRST" if not open \
 				else "YOU OWN %d. EACH ONE RAISES THE REST" % r if r else "NONE OWNED YET"
 		if owned:
-			note = "UNDO WHAT HANGS OFF IT FIRST" if not undo else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if u.keys else "UNDO REFUNDS THE LAST PRICE PAID"
+			note = "UNDO WHAT HANGS OFF IT FIRST" if not undo else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if n.keyed else "UNDO REFUNDS THE LAST PRICE PAID"
 		t.check(u.max_rank == row[2] and _text("Detail/%Note") == note, "%s: the note reads \"%s\" (reads \"%s\")" % [what, note, _text("Detail/%Note")])
 		var note_label := _hub().get_node("Detail/%Note") as Label
 		t.check(note_label.get_minimum_size().x <= note_label.size.x + 0.5, "%s: the note fits the panel" % what)
 		t.check(_text("Detail/%Text").begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], _text("Detail/%Text")])
 		t.check(_text("Detail/%State") == HubNode.State.keys()[web.state(n)] and (owned or open or web.state(n) == HubNode.State.PREVIEW),
 				"%s: the state on the panel is the node's (%s)" % [what, _text("Detail/%State")])
-		var price: int = roundi(row[4] * pow(row[5], r))
+		var later := 1 if u.keys else 0  # a key upgrade's coin ladder starts on its second copy
+		var price: int = 0 if n.keyed else roundi(row[4] * pow(row[5], maxi(r - later, 0)))
 		if not owned:
 			t.check((_hub().get_node("Detail/%Price") as UiPrice).amount == price and _tip(_web(), n).amount == price,
 					"%s: the next copy costs %d, on the panel and on the node" % [what, price])
-		elif not u.keys:
-			var back: int = roundi(row[4] * pow(row[5], r - 1))
+		elif not n.keyed:
+			var back: int = roundi(row[4] * pow(row[5], r - 1 - later))
 			t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == back,
 					"%s: the panel offers a refund of %d, the last price paid" % [what, back])
 		t.check(_tip(_web(), n).visible == not owned, "%s: the node shows a price until it is owned" % what)
 		t.check(buy.text == ("BUY" if open else ("UNDO" if undo else "IN USE") if owned else "LOCKED") and buy.disabled == not (open or undo),
 				"%s: Buy reads %s" % [what, buy.text])
-		var can := open and (Progress.keys() >= u.keys if u.keys else Progress.coins >= price)
+		var can := open and Progress.keys() >= u.key_cost(r) and Progress.coins >= price
 		t.check(_tip(_web(), n).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
 		t.check((_hub().get_node("Detail") as Control).get_global_rect() == DETAIL, "%s: the detail panel keeps its size (is %s)" % [what, (_hub().get_node("Detail") as Control).get_global_rect()])
 		t.check((n.get_node("Name") as Label).text == u.title, "%s: the node shows its name" % what)
@@ -251,7 +258,8 @@ func _paths() -> void:
 			var before := Progress.coins
 			var r := Progress.rank(n.upgrade)
 			var row: Array = TABLE[n.upgrade.id]
-			var price: int = roundi(row[4] * pow(row[5], r))
+			var keyed := n.upgrade.keys > 0  # a key upgrade's first copy costs its keys, the rest climb from row[4]
+			var price: int = 0 if keyed and r == 0 else roundi(row[4] * pow(row[5], r - 1 if keyed else r))
 			await _click(buy)
 			t.check(Progress.rank(n.upgrade) == r + 1 and StringName(step) in Progress.owned and before - Progress.coins == price,
 					"on the path to %s, Buy on %s buys copy %d for %d" % [leaf, step, r + 1, price])

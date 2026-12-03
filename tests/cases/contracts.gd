@@ -271,6 +271,7 @@ const NEEDS := {
 	&"hourglass_time": &"hourglass_brick", &"hourglass_freeze": &"hourglass_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
 	&"zap": &"power_brick", &"blast": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
 	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",
+	&"valve_cooldown": &"valve", &"valve_size": &"valve",
 }
 
 
@@ -292,15 +293,14 @@ func _web(t: Node) -> void:
 		t.check(web.neighbours(nodes[i]).any(func(m: HubNode) -> bool: return nodes.find(m) < i),
 				"web node %s links to a node before it in the scene, so it can be reached from the seed" % nodes[i].name)
 	for id: StringName in NEEDS:
-		var seen: Array[HubNode] = [web.seed_node()]
-		var i := 0
-		while i < seen.size():
-			for m in web.neighbours(seen[i]):
-				if m.upgrade.id != NEEDS[id] and not m in seen:
-					seen.append(m)
-			i += 1
+		var seen := _reach(web, func(m: HubNode) -> bool: return m.upgrade.id != NEEDS[id])
 		var early := seen.filter(func(n: HubNode) -> bool: return n.upgrade.id == id).map(func(n: HubNode) -> StringName: return n.name)
 		t.check(early.is_empty(), "no %s node can be reached without a %s node first (%s can)" % [id, NEEDS[id], early])
+	# A key upgrade's key node is its first, and its other copies cost coins (Upgrade.keys): they hang off it.
+	for key: HubNode in nodes.filter(func(n: HubNode) -> bool: return n.keyed):
+		var seen := _reach(web, func(m: HubNode) -> bool: return m != key)
+		t.check(not seen.any(func(m: HubNode) -> bool: return m.upgrade == key.upgrade),
+				"%s's other copies can be reached only through its key node, %s" % [key.upgrade.id, key.name])
 	# The Admin panel's presets are the bot's purchases, in order: each is a node, on offer once the ones before it
 	# are owned (so they hang together from the seed), and the levels cleared pay for the keys they spend.
 	for preset: String in Admin.presets:
@@ -335,6 +335,18 @@ func _web(t: Node) -> void:
 	web.free()
 
 
+## The web's nodes reached from the seed through the nodes `open` lets through.
+func _reach(web: HubWeb, open: Callable) -> Array[HubNode]:
+	var seen: Array[HubNode] = [web.seed_node()]
+	var i := 0
+	while i < seen.size():
+		for m in web.neighbours(seen[i]):
+			if open.call(m) and not m in seen:
+				seen.append(m)
+		i += 1
+	return seen
+
+
 ## The key rule (upgrades.md, "Keys"): the keys levels 1 to k-1 pay cover the cheapest key option of each of
 ## levels 2 to k, for every k, so a player who clears the levels can always take an option on each. A key option
 ## belongs to the first level the keys paid before it cover; a level with no option costs 0.
@@ -349,7 +361,7 @@ func _key_rule(t: Node) -> void:
 			if paid >= u.keys:
 				level = k
 				break
-		t.check(level > 0 and u.first_cost == 0, "the key option %s (%d keys, no coins) belongs to a level" % [u.id, u.keys])
+		t.check(level > 0 and u.cost(0) == 0, "the key option %s (%d keys, no coins) belongs to a level" % [u.id, u.keys])
 		if level:
 			cheapest[level] = mini(cheapest.get(level, u.keys), u.keys)
 	var paid := 0
@@ -366,8 +378,8 @@ func _snapshot(t: Node) -> void:
 	_own_everything()
 	var stats := Progress.snapshot()
 	for u in Progress.upgrades():
-		t.check(stats.base(u.stat) > Progress.balance.base(u.stat) and is_equal_approx(stats.base(u.stat), Progress.stat(u.stat)),
-				"owning %s raises %s in the snapshot" % [u.id, u.stat])
+		t.check(signf(stats.base(u.stat) - Progress.balance.base(u.stat)) == signf(u.amount) and is_equal_approx(stats.base(u.stat), Progress.stat(u.stat)),
+				"owning %s moves %s in the snapshot the way its amount says" % [u.id, u.stat])
 	var round := Round.new(Levels.read(1).board, null, stats, 1)
 	t.check(round.paddle.length == stats.paddle_size and round.time_left == stats.round_time
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle, timer and ball speed from the snapshot")

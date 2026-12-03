@@ -24,6 +24,7 @@ From the broadest to the narrowest:
   - **The key rule:** the keys paid up to each level's clear cover one option for every level up to the next one (1 ≥ 1, 3 ≥ 1 + 2, 8 ≥ 1 + 2 + 4). After level 3's clear the spare key buys the other level 2 option.
   - Every level can be cleared without its key option. The option makes the level faster to clear, not possible.
   - Undo gives keys back, so a player who spent them the other way can take that back.
+  - A key option with more than one copy costs its keys on its first copy only, the **key node**, the first of its nodes in the web's scene; its other copies cost coins, on a ladder that starts at the first price (the Valve's second copy costs 600), and hang off the key node, so it is always bought first. The Valve's key node hangs off Combo Window, so level 1's key can buy it on reaching level 2; Valve Cooldown and Valve Size hang off its second copy.
 - **Undo** gives back the last price paid for the upgrade (its copies fall one step down the ladder) or the key, and leaves the node available again. A node can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so does Undo in the detail panel.
 - **Categories are mixed across the web.** A category says what kind of thing a node is, not where it sits. Every path out from the seed should pass through different categories, so the player picks up a mix as they go.
 - **A node that needs another node branches off it.** Zap and Blast only do something once there are charges to fire, so both connect directly to Power Brick, and Blast Size, Blast Damage and Shockwave only once there are blasts, so they hang off Blast. Every copy of a node that improves another sits behind a copy of what it improves (Booster Speed behind a Booster, Hourglass Time behind an Hourglass Brick, Combo Window behind Combo and so on; `tests/cases/contracts.gd` lists the pairs), and undo keeps it so, because what hangs off a node has to be undone first.
@@ -179,6 +180,9 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Cannon | Placeables | One Cannon: a turnable bar that fires a piercing shot along itself each time it is hit (see [physics.md](physics.md#ball)) | 1 |  | 3,000 |
 | Cannon Pierce | Placeables | A Cannon's shot pierces 2 more HP of bricks (4 with none) | 2 | ×3 | 4,000, 12,000 |
 | Booster Shot | Placeables | A shot that has passed through a Booster blasts every brick it hits | 1 |  | 6,000 |
+| Valve | Placeables | One Valve: a turnable one-way wall (see [physics.md](physics.md#ball)) | 2 |  | 1 key, 600 |
+| Valve Cooldown | Placeables | After a bounce a Valve lets balls through for 0.5 s less (2 s with none) | 2 | ×3 | 1,500, 4,500 |
+| Valve Size | Placeables | A Valve is 32 units longer (64 with none) | 2 | ×4 | 1,000, 4,000 |
 | Gold Brick | Bricks | 5% of the level's standard bricks turn gold, at least 1 | 3 | ×6 | 30, 180, 1,080 |
 | Tough Brick | Bricks | 5% of the level's standard bricks turn tough, at least 1 | 3 | ×6 | 20, 120, 720 |
 | Hourglass Brick | Bricks | One hourglass brick | 3 | ×10 | 25, 250, 2,500 |

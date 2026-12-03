@@ -50,6 +50,15 @@ const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this 
 const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
 const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
 const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
+## A Valve (docs/art.md): a FACE lit side down the side that bounces (+x before it is turned), the rest of its width dim
+## with lit chevrons on it, VALVE_CHEVRON tall and deep, one centred in each VALVE_PITCH of length, pointing +x.
+const VALVE_FACE := 4.0
+const VALVE_CHEVRON := Vector2(6.0, 10.0)
+const VALVE_PITCH := 16.0
+const VALVE_LINE := 2.0
+const VALVE_FLASH := 0.15  ## Passing: the chevrons are drawn twice as wide for this long. Closing: the face swells
+const VALVE_SWELL := 6.0  ## by this, in units, over the same time
+const VALVE_GLOW := 8.0  ## Palette.lit's boost on either flash (Palette.LIT, the item's own, under reduce flashing)
 const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
@@ -96,6 +105,7 @@ var _was_drops: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
 var _kicks: Dictionary = {}  # Layout.Item (a Cannon): the _time it last fired
+var _passes: Dictionary = {}  # Layout.Item (a Valve): the _time a ball or shot last went through it
 var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
@@ -146,8 +156,10 @@ func show_round(p_round: Round, setup: bool) -> void:
 	round.shifted.connect(_on_shifted)
 	round.ball_caught.connect(_on_ball_caught)
 	round.fired.connect(_on_fired)
+	round.valve_passed.connect(func(item: Layout.Item, _ball: Ball) -> void: _passes[item] = _time)
 	_catches.clear()
 	_kicks.clear()
+	_passes.clear()
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
@@ -229,6 +241,13 @@ func _process(delta: float) -> void:
 			if _time - _kicks[item] > CANNON_KICK_TIME:
 				_kicks.erase(item)
 			moving = true
+		for item: Layout.Item in _passes.keys():  # the chevrons' flash
+			if _time - _passes[item] > VALVE_FLASH:
+				_passes.erase(item)
+			moving = true
+		for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
+			if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
+				moving = true
 		if moving or _moving:
 			_bricks.queue_redraw()
 			_items.queue_redraw()
@@ -458,6 +477,24 @@ static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: 
 			size.y * GATE_DASH, false)
 
 
+## A Valve, `size` wide by long, centred on `at` and turned `angle` radians: a `body` bar with its +x side, the face, in
+## `face` over the middle `share` of its length and `body` beyond, and `chevron` chevrons `line` thick on the rest,
+## pointing +x, the way through. The tray's icon and the ghost use this too.
+static func valve(on: CanvasItem, at: Vector2, size: Vector2, angle: float, face: Color, body: Color, chevron: Color,
+		share := 1.0, line := VALVE_LINE) -> void:
+	on.draw_set_transform(at, angle)
+	var half := size * 0.5
+	on.draw_rect(Rect2(-half, size), body)
+	var lit := size.y * share
+	on.draw_rect(Rect2(half.x - VALVE_FACE, -lit * 0.5, VALVE_FACE, lit), face)
+	var x := -VALVE_FACE * 0.5  # the middle of the dim side
+	var c := VALVE_CHEVRON * 0.5
+	for i in floori(size.y / VALVE_PITCH):
+		var y := -half.y + VALVE_PITCH * (i + 0.5)
+		on.draw_polyline(PackedVector2Array([Vector2(x - c.x, y - c.y), Vector2(x + c.x, y), Vector2(x - c.x, y + c.y)]), chevron, line)
+	on.draw_set_transform(Vector2.ZERO)
+
+
 ## A Cannon, `size` long by wide, centred on `at` and turned `angle` radians: a bar in `body` with a bore in
 ## `bore` down the middle of its firing end (the +x end before it is turned), open at that end. The rails beside
 ## the bore are the barrel, so the open end shows which way it fires. The tray's icon and the ghost use this too.
@@ -484,6 +521,8 @@ func _draw_items() -> void:
 			var kick := -Vector2.RIGHT.rotated(angle) * CANNON_KICK * (1.0 - u) * (1.0 - u)
 			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)),
 					Palette.of(item.kind.colour))
+		elif item.kind.one_way:
+			_valve(item, shift)
 		elif item.kind.gate:
 			gate(_items, item.pos, item.kind.size, deg_to_rad(item.kind.turn + item.rot),
 					Palette.lit(Palette.of(item.kind.colour)), Palette.dim(item.kind.colour))
@@ -578,6 +617,8 @@ func _draw_ghost() -> void:
 	if kind.placement == PlaceableKind.Placement.FREE:
 		if kind.id == &"cannon":  # the bore stays, so the way it fires shows while it turns
 			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, edge)
+		elif kind.one_way:  # the face and chevrons stay, so the way through shows while it turns
+			valve(_ghost_view, _ghost.pos, _ghost.size(), deg_to_rad(kind.turn + _ghost.rot), edge, fill, edge)
 		else:
 			_shape(_ghost_view, _ghost, fill)
 		_dashed(_ghost.outline(), edge)
@@ -592,6 +633,30 @@ func _draw_ghost() -> void:
 	var body := cell.grow(-1.0 - GHOST_EDGE * 0.5)
 	_ghost_view.draw_rect(body, fill)
 	_dashed(Collide.box(body), edge)
+
+
+## A placed Valve. Cooling after a bounce, its face and chevrons are dim and the face fills back in lit from its middle
+## over the cooldown; as it closes the face swells VALVE_SWELL and fades back over VALVE_FLASH; for VALVE_FLASH after
+## a pass the chevrons are twice as wide. Both flashes glow at VALVE_GLOW, or at the item's own LIT under reduce flashing.
+func _valve(item: Layout.Item, shift: Vector2) -> void:
+	var colour := Palette.of(item.kind.colour)
+	var dim := Palette.dim(item.kind.colour)
+	var lit := Palette.lit(colour)
+	var glow := Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW)
+	var angle := deg_to_rad(item.kind.turn + item.rot)
+	var size := item.size()
+	var left := round.open_until(item) - round.clock
+	if left > 0.0:
+		valve(_items, item.pos + shift, size, angle, lit, dim, dim, 1.0 - left / maxf(round.stats.valve_cooldown, 0.001))
+		return
+	var passing: bool = _time - _passes.get(item, -INF) < VALVE_FLASH
+	valve(_items, item.pos + shift, size, angle, lit, dim, glow if passing else lit, 1.0, VALVE_LINE * (2.0 if passing else 1.0))
+	var closed := -left / VALVE_FLASH  # 0 as it closes, 1 once the flash is over
+	if closed < 1.0:
+		var swell := Vector2(VALVE_FACE + VALVE_SWELL * (1.0 - closed), size.y + VALVE_SWELL * (1.0 - closed))
+		_items.draw_set_transform(item.pos + shift + Vector2.RIGHT.rotated(angle) * (size.x - VALVE_FACE) * 0.5, angle)
+		_items.draw_rect(Rect2(-swell * 0.5, swell), Fx._lit(colour, (Palette.LIT if Settings.reduce_flashing else VALVE_GLOW) * (1.0 - closed)))
+		_items.draw_set_transform(Vector2.ZERO)
 
 
 # A free-form item's shape, filled.

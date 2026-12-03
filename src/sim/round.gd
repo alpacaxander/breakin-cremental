@@ -135,6 +135,17 @@ extends RefCounted
 ##   - does not keep the round alive (6), and is gone stats.shot_life s after it was fired.
 ## Each shot that is gone emits shot_ended once and leaves `shots`.
 ##
+## VALVES. A Valve (a FREE item whose kind is one_way) is a wall that lets things through one way: its pass
+## direction is +x turned by kind.turn + rot, the way its chevrons point. The sweep (Collide.sweep) skips it for a
+## ball or shot whose dir has a positive dot with that direction, so they go straight through as if it were not there,
+## and for everything while it is cooling (lets()). Anything else bounces off it as off any FREE item (ONE BOUNCE),
+## and that bounce, by a ball or a shot, starts its cooldown: for stats.valve_cooldown s from then it lets everything
+## through both ways. Each Valve has its own cooldown, and a bounce while it cools (only possible on the clock's
+## very edge) starts it again. valve_bounced is emitted on each bounce, after ball_bounced for a ball, and
+## valve_passed each time a ball or shot crosses its long centre line, either way. A ball already inside it when it
+## closes is let out (Collide._poly). Its length is kind.size.y + stats.valve_size (Layout.Item.grow). A pushed
+## Valve keeps its cooldown.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
@@ -306,6 +317,10 @@ signal shot_ended(shot: Shot, out: bool)
 ##   pos    the centre of the blast: where the shot met the brick
 ##   cells  every level brick the blast is about to hit
 signal shot_blasted(pos: Vector2, cells: Array[Vector2i])
+## A ball or shot bounced off a Valve, which is now cooling until open_until(item) (VALVES).
+signal valve_bounced(item: Layout.Item, ball: Ball, hit: Hit)
+## A ball or shot crossed a Valve's long centre line (VALVES).
+signal valve_passed(item: Layout.Item, ball: Ball)
 
 ## The round is over. Emitted once.
 signal ended(reason: End)
@@ -368,6 +383,9 @@ var _solids: Array[Collide.Solid] = []
 var _shot_solids: Array[Collide.Solid] = []
 ## FREE items the ball passes through (PlaceableKind.gate).
 var _gates: Array[Layout.Item] = []
+## The Valves (VALVES), which are in _solids too, and the clock at which each stops cooling.
+var _valves: Array[Layout.Item] = []
+var _open: Dictionary[Layout.Item, float] = {}
 # Level bricks still to break: board.remaining(), kept as a count because walking 512 bricks every step makes a
 # round ten times slower.
 # ponytail: so a brick put on or taken off round.board by hand is not seen. Count again there if that is needed.
@@ -418,6 +436,8 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
 					_shot_solids.append(Collide.solid(item, stats.shot_size))
+					if item.kind.one_way:
+						_valves.append(item)
 	for move in board.moves:
 		_shift_at.append(move.first)
 		moved.append(0)
@@ -843,6 +863,10 @@ func _shift(g: int) -> bool:
 		copy.cell = item.cell if item.kind.placement == PlaceableKind.Placement.FREE else item.cell + step
 		if item.kind.placement == PlaceableKind.Placement.FREE:
 			moved_items.append(copy)
+		copy.grow = item.grow
+		if _open.has(item):
+			_open[copy] = _open[item]
+			_open.erase(item)
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -870,10 +894,13 @@ func _shift(g: int) -> bool:
 	level_cells = cells
 	_solids.clear()
 	_shot_solids.clear()
+	_valves.clear()
 	for item in layout.items:
 		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
 			_solids.append(Collide.solid(item, stats.ball_size))
 			_shot_solids.append(Collide.solid(item, stats.shot_size))
+			if item.kind.one_way:
+				_valves.append(item)
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -1061,6 +1088,7 @@ func _move(ball: Ball, time: float) -> void:
 
 ## Runs on_ball_hit (on_shot_hit for a shot) for every gate whose long centre line the ball crossed going from `was`
 ## to ball.pos.
+## Then emits valve_passed for every Valve whose long centre line it crossed (VALVES).
 # ponytail: the new speed applies from the next move, not mid-move; fine at 60 Hz steps.
 func _cross(ball: Ball, was: Vector2) -> void:
 	for item in _gates:
@@ -1079,6 +1107,10 @@ func _cross(ball: Ball, was: Vector2) -> void:
 			continue
 		item.kind.on_ball_hit(self, ball, hit)
 		ball_bounced.emit(ball, hit)
+	for item in _valves:
+		var half := Vector2(0.0, item.size().y * 0.5).rotated(deg_to_rad(item.kind.turn + item.rot))
+		if Geometry2D.segment_intersects_segment(was, ball.pos, item.pos - half, item.pos + half) != null:
+			valve_passed.emit(item, ball)
 
 
 func _bounce(ball: Ball, hit: Hit) -> void:
@@ -1140,6 +1172,23 @@ func fire_cannon(item: Layout.Item) -> void:
 	shot.put(item.pos + dir * (item.kind.size.x - stats.shot_size) * 0.5, dir)
 	shots.append(shot)
 	fired.emit(item, shot)
+
+
+## True if the Valve `item` lets something moving along `dir` through now: it goes the Valve's way, or the Valve is
+## cooling (VALVES).
+func lets(item: Layout.Item, dir: Vector2) -> bool:
+	return clock < open_until(item) or dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
+
+
+## The clock at which the Valve `item` stops cooling: -INF if it has never been bounced off.
+func open_until(item: Layout.Item) -> float:
+	return _open.get(item, -INF)
+
+
+## A ball or shot bounced off the Valve `item` (the kind's hooks): its cooldown starts (VALVES).
+func bounce_valve(item: Layout.Item, ball: Ball, hit: Hit) -> void:
+	_open[item] = clock + stats.valve_cooldown
+	valve_bounced.emit(item, ball, hit)
 
 
 func _end_shot(shot: Shot, out: bool) -> void:

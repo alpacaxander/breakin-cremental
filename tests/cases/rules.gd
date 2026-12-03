@@ -18,6 +18,7 @@ const NUMBERS := {
 	&"coins_per_brick": 1.0, &"rotate_step": 15.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
 	&"shot_pierce": 4.0, &"shot_size": 6.0, &"shot_life": 10.0,
+	&"valve_cooldown": 2.0, &"valve_size": 0.0,
 	&"explosion_damage": 1.0, &"zap_range": 64.0, &"zap_damage": 1.0, &"splitter_respawn": 0.0,
 }
 
@@ -61,6 +62,7 @@ func run(p_t: Node) -> void:
 	_pierce()
 	_catch()
 	_cannon()
+	_valve()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -355,7 +357,7 @@ func _shipped() -> void:
 
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
-	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"splitter", &"refresh"], "the placeables are the five of the kinds table, in tray order")
+	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"splitter", &"valve", &"refresh"], "the placeables are the six of the kinds table, in tray order")
 	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"tough"], "the special bricks are the four of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, gate, cue]
 	var placeables := {
@@ -364,6 +366,7 @@ func _kinds() -> void:
 		&"cannon": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, false, &""],  # no cue: Sfx plays CANNON_FIRE from fired
 		&"splitter": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, &""],  # no cue: Sfx plays SPLITTER from ball_added
 		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
+		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, false, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
 	}
 	for id: StringName in placeables:
 		var k := Kinds.of(id) as PlaceableKind
@@ -2030,3 +2033,117 @@ func _cannon() -> void:
 	var data := _layout([_item(&"cannon", Vector2(200, 200), 45.0)]).to_data()
 	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
 	t.check(data[0].kind == "cannon" and read.items[0].kind == Kinds.of(&"cannon") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Cannon's turn is saved")
+
+
+## The Valve (Round, VALVES): one way through, a bounce the other, a cooldown that lets both ways through, its length,
+## its turn, shots, the push and the save. Its +x side is its face; its pass direction is +x turned by rot.
+func _valve() -> void:
+	var board := _board({FAR: SOLID})
+	var stats := _sealed(board, {&"valve_count": 1.0})
+	var shoot := func(rot: float, from: Vector2, dir: Vector2, s: Balance) -> Array:
+		var r := Round.new(board, _layout([_item(&"valve", Vector2(500, 256), rot)]), s, 1)
+		var bounced := []
+		var passed := []
+		r.valve_bounced.connect(func(item: Layout.Item, b: Ball, _hit: Hit) -> void: bounced.append([item, b, r.clock]))
+		r.valve_passed.connect(func(item: Layout.Item, b: Ball) -> void: passed.append([item, b, r.clock]))
+		r.balls[0].put(from, dir)
+		_run(r, 0.3)
+		return [r, bounced, passed]
+
+	var got: Array = shoot.call(0.0, Vector2(400, 256), Vector2.RIGHT, stats)
+	var ball: Ball = got[0].balls[0]
+	t.check(got[1].is_empty() and got[2].size() == 1 and ball.dir == Vector2.RIGHT and ball.pos.x > 520.0,
+			"a ball moving along the chevrons goes straight through a Valve, and valve_passed is emitted once (%s)" % ball.pos)
+	got = shoot.call(0.0, Vector2(600, 256), Vector2.LEFT, stats)
+	ball = got[0].balls[0]
+	t.check(got[1].size() == 1 and got[1][0][1] == ball and got[2].is_empty() and ball.dir.x > 0.0 and ball.pos.x > 506.0,
+			"a ball moving against them bounces off its face, and valve_bounced is emitted")
+	var round: Round = got[0]
+	var item: Layout.Item = round.layout.items[0]
+	t.check(is_equal_approx(round.open_until(item), got[1][0][2] + 2.0) and round.lets(item, Vector2.LEFT),
+			"the bounce starts a cooldown of valve_cooldown s, in which the Valve lets a ball through against its chevrons")
+	# Cooling: the ball comes straight back and passes; once the cooldown is over it bounces again.
+	ball.put(Vector2(560, 256), Vector2.LEFT)
+	_run(round, 0.3)
+	t.check(got[2].size() == 1 and ball.pos.x < 450.0 and ball.dir == Vector2.LEFT, "while it cools a ball goes through it the wrong way, and valve_passed is emitted")
+	round.clock += 2.0
+	t.check(not round.lets(item, Vector2.LEFT) and round.lets(item, Vector2.RIGHT), "after valve_cooldown s it is closed again, one way")
+	ball.put(Vector2(600, 256), Vector2.LEFT)
+	_run(round, 0.3)
+	t.check(got[1].size() == 2 and ball.dir.x > 0.0, "and bounces a ball again")
+	# The cooldown is per Valve.
+	var two := Round.new(board, _layout([_item(&"valve", Vector2(300, 256)), _item(&"valve", Vector2(700, 256))]), _sealed(board, {&"valve_count": 2.0}), 1)
+	two.balls[0].put(Vector2(800, 256), Vector2.LEFT)
+	_run(two, 0.3)
+	t.check(two.layout.items.size() == 2 and two.lets(two.layout.items[1], Vector2.LEFT) and not two.lets(two.layout.items[0], Vector2.LEFT),
+			"each Valve has its own cooldown")
+	# Valve Cooldown: 0.5 s shorter a copy.
+	got = shoot.call(0.0, Vector2(600, 256), Vector2.LEFT, _sealed(board, {&"valve_count": 1.0, &"valve_cooldown": 1.0}))
+	t.check(got[1].size() == 1 and is_equal_approx(got[0].open_until(got[0].layout.items[0]) - got[1][0][2], 1.0), "the cooldown is stats.valve_cooldown long")
+	# Turned 90: the chevrons point down, so a ball moving down passes and one moving up bounces off.
+	got = shoot.call(90.0, Vector2(500, 150), Vector2.DOWN, stats)
+	t.check(got[1].is_empty() and got[2].size() == 1 and got[0].balls[0].pos.y > 300.0, "a Valve turned 90 lets a ball moving down through")
+	got = shoot.call(90.0, Vector2(500, 350), Vector2.UP, stats)
+	t.check(got[1].size() == 1 and got[0].balls[0].dir.y > 0.0, "and bounces one moving up off its face")
+	# A slant: what counts is the dot of the ball's way with the pass direction.
+	var slant := Vector2.from_angle(deg_to_rad(60.0))
+	got = shoot.call(0.0, Vector2(500, 256) - slant * 100.0, slant, stats)
+	t.check(got[1].is_empty() and got[2].size() == 1, "a ball crossing it at a slant with the chevrons passes")
+	# Valve Size: 32 units longer; a ball 40 units off its centre misses a plain Valve and meets a grown one.
+	var short: Array = shoot.call(0.0, Vector2(600, 296), Vector2.LEFT, stats)
+	var long: Array = shoot.call(0.0, Vector2(600, 296), Vector2.LEFT, _sealed(board, {&"valve_count": 1.0, &"valve_size": 32.0}))
+	t.check(short[1].is_empty() and long[1].size() == 1 and is_equal_approx(long[0].layout.items[0].size().y, 96.0),
+			"Valve Size makes it valve_size longer: a ball 40 units off centre misses a plain Valve and meets a grown one")
+	# A ball that starts a step inside a closed Valve, moving against it, is let out, not held.
+	got = shoot.call(0.0, Vector2(500, 256), Vector2.LEFT, stats)
+	t.check(got[0].balls[0].pos.x < 450.0, "a ball inside a closed Valve moving against it is let out, not stuck (%s)" % got[0].balls[0].pos)
+
+	# Shots: through one way, bounced the other, and a shot's bounce starts the cooldown too.
+	stats = _sealed(board, {&"valve_count": 1.0, &"cannon_count": 1.0})
+	round = Round.new(board, _layout([_item(&"valve", Vector2(500, 100)), _item(&"cannon", Vector2(300, 100))]), stats, 1)
+	_park(round)
+	var shot_passes := []
+	round.valve_passed.connect(func(_i: Layout.Item, b: Ball) -> void: shot_passes.append(b is Shot))
+	round.fire_cannon(round.layout.items[1])
+	_run(round, 0.4)
+	t.check(shot_passes == [true] and round.open_until(round.layout.items[0]) == -INF, "a shot moving with the chevrons goes through a Valve")
+	round = Round.new(board, _layout([_item(&"valve", Vector2(500, 100), 180.0), _item(&"cannon", Vector2(300, 100))]), stats, 1)
+	_park(round)
+	var shot_bounces := []
+	round.valve_bounced.connect(func(_i: Layout.Item, b: Ball, _h: Hit) -> void: shot_bounces.append(b is Shot))
+	round.fire_cannon(round.layout.items[1])
+	_run(round, 0.4)
+	t.check(shot_bounces == [true] and round.open_until(round.layout.items[0]) > 0.0 and round.shots.size() == 1 and round.shots[0].dir.x < 0.0,
+			"a shot moving against them bounces off, and starts the cooldown (%s)" % [shot_bounces])
+
+	# A moving level pushes a Valve, keeping its turn, its length and its cooldown.
+	board = _board({FAR: SOLID, Vector2i(20, 5): 1})
+	board.moves = [_move(1, 1.0, 1.0)]
+	for cell in board.bricks:
+		board.bricks[cell].group = 0
+	stats = _sealed(board, {&"valve_count": 1.0, &"valve_size": 32.0})
+	stats.ball_speed = 0.0
+	round = Round.new(board, _layout([_item(&"valve", Vector2(312, 352))]), stats, 1)  # its right face 2 units in front of (20, 5)
+	t.check(round.layout.items.size() == 1, "a Valve fits in front of a brick")
+	var was := round.layout.items[0]
+	round._open[was] = 5.0
+	_run(round, 1.01)
+	var now := round.layout.items[0]
+	t.check(now != was and now.pos == Vector2(296, 352) and now.rot == 0.0 and now.grow == 32.0 and round.open_until(now) == 5.0
+			and round._valves.size() == 1 and round._valves[0] == now and round._solids[0].item == now,
+			"a moving level pushes a Valve one column, with its turn, length and cooldown, and balls meet it there")
+
+	# Placing and the save: it turns, its length comes from the stats it is fitted with, and its turn is saved.
+	board = _board({Vector2i(30, 3): 1})
+	var valve := _item(&"valve", Vector2(200, 200), 45.0)
+	t.check(Layout.new().fits(valve, board, _stats({&"valve_count": 1.0})) and valve.size() == Vector2(12, 64)
+			and not Layout.new().fits(_item(&"valve", Vector2(476, 224)), board, _stats({&"valve_count": 1.0})),
+			"a Valve fits on open board, turned, and not over a brick")
+	t.check(not Layout.new().fits(_item(&"valve", Vector2(200, 200)), board, _stats()), "with no Valve owned none fits")
+	t.check(Layout.new().fits(valve, board, _stats({&"valve_count": 1.0, &"valve_size": 64.0})) and valve.size() == Vector2(12, 128), "fitted with Valve Size it is longer")
+	var fits_short := Layout.new().fits(_item(&"valve", Vector2(476, 140)), board, _stats({&"valve_count": 1.0}))
+	var fits_long := Layout.new().fits(_item(&"valve", Vector2(476, 140)), board, _stats({&"valve_count": 1.0, &"valve_size": 64.0}))
+	t.check(fits_short and not fits_long, "so a spot that fits a plain Valve can be too short for a grown one")
+	var data := _layout([valve]).to_data()
+	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
+	t.check(data[0].kind == "valve" and read.items[0].kind == Kinds.of(&"valve") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Valve's turn is saved")

@@ -95,7 +95,7 @@ func _o9() -> void:
 	# The first point on the web's buying order where a key node is on offer. (Since Overgrowth went, no key node is
 	# previewed while another is on offer: Zap and Blast open together.)
 	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys)
+	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.keyed)
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	var count := 0
 	for c in probe.nodes().size():
@@ -114,8 +114,8 @@ func _o9() -> void:
 	Progress.save()
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
-	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and web.buyable(n))
-	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and web.state(n) == HubNode.State.PREVIEW)
+	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
+	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.state(n) == HubNode.State.PREVIEW)
 	t.check(not on_offer.is_empty() and _swelling() == on_offer,
 			"O9: with 3 keys, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
 	var zap: HubNode = on_offer[0]
@@ -125,6 +125,18 @@ func _o9() -> void:
 	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(), "2 keys spent, 1 left: no key node pulses")
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
+	# The Valve, level 2's 1-key option, hangs off Combo Window: once that is owned, level 1's one key buys it.
+	Progress.reset()
+	Progress.coins = 0
+	Progress.unlocked = 2
+	probe = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	HubWeb.own_first(probe.nodes().find(probe.get_node("ComboWindow")) + 1)
+	probe.free()
+	Progress.save()
+	await _open_hub()
+	web = _hub().get_node("Web")
+	t.check(Progress.keys() == 1 and _swelling() == [web.get_node("Valve")],
+			"O9: with level 1's key the Valve, at 1 key, pulses, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
 
 
 func _o12() -> void:

@@ -62,6 +62,8 @@ const HOURGLASS_BRICK := &"hourglass_brick"
 const BUMPER := &"bumper"
 const BOOSTER := &"booster"
 const SPLITTER := &"splitter"
+const VALVE_BOUNCE := &"valve_bounce"
+const VALVE_PASS := &"valve_pass"
 # Abilities
 const CATCH := &"catch"
 const ZAP := &"zap"
@@ -87,7 +89,7 @@ const VOICES := 4
 const STAGGER := 0.015
 ## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a pierce through a row of
 ## bricks is one sound, not a stutter).
-const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05}
+const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05, VALVE_PASS: 0.08}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## The combo climb in semitones: the major pentatonic scale over two octaves. Combo step n plays CLIMB[n - 1].
 const CLIMB: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
@@ -269,6 +271,8 @@ static func combo_pitch(count: int) -> float:
 ##   pierced        PIERCE, SHOT_PIERCE for a shot, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
 ##   fired          CANNON_FIRE, at most once per GAP: a Cannon fired. A ball off the Cannon makes no bounce sound of its own
 ##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
+##   valve_bounced  VALVE_BOUNCE, a ball's or a shot's: the Valve's kind has no cue, so its ball_bounced plays nothing
+##   valve_passed   VALVE_PASS, at most once per GAP: through a Valve, either way while it cools
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
 ##   released       CATCH_RELEASE, once per ball leaving the face in a release, a charge leading one too
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
@@ -294,6 +298,8 @@ func connect_round(p_round: Round) -> void:
 	p_round.pierced.connect(func(ball: Ball, _cell: Vector2i) -> void: play(SHOT_PIERCE if ball is Shot else PIERCE))
 	p_round.fired.connect(func(_item: Layout.Item, _shot: Shot) -> void: play(CANNON_FIRE))
 	p_round.shot_blasted.connect(func(_pos: Vector2, _cells: Array[Vector2i]) -> void: play(BOOSTER_SHOT_BLAST))
+	p_round.valve_bounced.connect(func(_item: Layout.Item, _ball: Ball, _hit: Hit) -> void: play(VALVE_BOUNCE))
+	p_round.valve_passed.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(VALVE_PASS))
 	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
 	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))

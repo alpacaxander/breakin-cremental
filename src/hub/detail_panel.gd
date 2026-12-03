@@ -38,16 +38,16 @@ func show_node(node: HubNode, state: HubNode.State, undoable := false) -> void:
 	(%Name as Label).text = u.title
 	(%Text as Label).text = u.text
 	var got := Progress.rank(u)
-	var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if u.keys else "BUY A NODE NEXT TO IT FIRST" if not open \
+	var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if node.keyed else "BUY A NODE NEXT TO IT FIRST" if not open \
 			else "YOU OWN %d. EACH ONE RAISES THE REST" % got if got else "NONE OWNED YET"
 	if owned:
-		note = "UNDO WHAT HANGS OFF IT FIRST" if not undoable else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if u.keys else "UNDO REFUNDS THE LAST PRICE PAID"
+		note = "UNDO WHAT HANGS OFF IT FIRST" if not undoable else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if node.keyed else "UNDO REFUNDS THE LAST PRICE PAID"
 	(%Note as Label).text = note
 	(%PriceTag as Label).text = "REFUND" if owned else "PRICE"
 	var price: UiPrice = %Price
-	price.key = u.keys > 0
-	price.amount = u.cost(got - 1) if owned else Progress.cost(u)
-	if u.keys:
+	price.key = node.keyed
+	price.amount = u.cost(got - 1) if owned else node.cost()
+	if node.keyed:
 		price.text = UiPrice.keys(u.keys)
 	price.dim = not (owned or open and Progress.can_buy(u))
 	_buy.disabled = not open and not (owned and undoable)

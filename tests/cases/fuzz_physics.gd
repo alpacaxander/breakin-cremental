@@ -393,7 +393,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 			if board.bricks.has(Vector2i(column, row)) and not grown.has(Vector2i(column, row)):
 				return "brick %s" % Vector2i(column, row)
 	for item: Layout.Item in round.layout.items:
-		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.gate or point.distance_to(item.pos) > 90.0:
+		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.gate or item.kind.one_way or point.distance_to(item.pos) > 90.0:
 			continue
 		if not Geometry2D.intersect_polygons(Collide.box(square), item.outline()).is_empty():
 			return String(item.kind.id)
@@ -815,6 +815,11 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	stats.put(&"splitter_count", 0)
 	stats.put(&"power_count", 0)  # one ball: no charges
 	stats.put(&"multiball", 0)  # and no volley
+	stats.put(&"cannon_count", 0)  # and no shots
+	# A Valve's cooldown and a Booster's speed run on the step's clock (Round._cross), so with either one time
+	# behind a brick's return, the tick rate can change what is hit. The Valves stay in, one way only.
+	stats.put(&"valve_cooldown", 0)
+	stats.put(&"booster_count", 0)
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var layout := _random_layout(rng, board, stats)

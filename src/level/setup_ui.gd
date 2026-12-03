@@ -115,6 +115,11 @@ class Slot:
 					LevelArena.gate(self, c, Vector2(6.0, ICON), 0.0, colour,
 							Palette.dim(kind.colour) if on else Palette.BORDER)
 					return
+				if kind.one_way:  # 6 × 24: the face down its right side and one chevron, pointing right, the way through
+					draw_rect(Rect2(c - Vector2(3, 12), Vector2(6, 24)), Palette.dim(kind.colour) if on else Palette.BORDER)
+					draw_rect(Rect2(c + Vector2(1, -12), Vector2(2, 24)), colour)
+					draw_polyline(PackedVector2Array([c + Vector2(-3, -5), c, c + Vector2(-3, 5)]), colour, 2.0)
+					return
 				if kind.id == &"cannon":  # 24 × 6, bore and all, firing right
 					LevelArena.cannon(self, c, Vector2(ICON, 6.0), 0.0, colour, Palette.of(kind.colour) if on else fill)
 					return

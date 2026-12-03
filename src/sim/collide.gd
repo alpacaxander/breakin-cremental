@@ -126,6 +126,8 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	for s: Solid in round._shot_solids if shot else round._solids:
 		if not s.box.intersects(path, true):
 			continue
+		if s.item.kind.one_way and round.lets(s.item, d):  # a Valve it passes (Round, VALVES)
+			continue
 		e = _poly(s, a, d, gone)
 		if e < t:
 			t = e

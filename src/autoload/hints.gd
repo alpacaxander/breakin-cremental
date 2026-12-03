@@ -119,7 +119,7 @@ var rows: Array[Dictionary] = [
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3
 	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": SETUP,
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or Setup
-	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Zap", "Blast"],
+	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Valve", "Zap", "Blast"],
 			"when": func(c: Dictionary) -> bool: return c.keys},  # O9: until bought, or the next visit
 
 	# Arena

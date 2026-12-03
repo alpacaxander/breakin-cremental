@@ -15,6 +15,8 @@ const PLACED := [
 	{"kind": "booster", "x": 536.0, "y": 250.0, "rot": 0.0},  # against the first column: it gets pushed
 	{"kind": "splitter", "col": 38, "row": 2},
 	{"kind": "splitter", "col": 41, "row": 5},  # against the second column: pushed too
+	{"kind": "valve", "x": 200.0, "y": 230.0, "rot": 0.0},
+	{"kind": "valve", "x": 470.0, "y": 120.0, "rot": 90.0},
 ]
 ## Frames the Summary waits, past its own delay, for a combo running at the round's end to cash out (level.gd).
 const CASH_WAIT := roundi((LevelHud.CASH_END - LevelSummary.DELAY) * 60.0)

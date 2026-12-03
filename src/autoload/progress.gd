@@ -146,14 +146,15 @@ func cost(u: Upgrade) -> int:
 	return u.cost(rank(u))
 
 
-## Keys in hand: what the levels cleared paid (level_keys), less the key price (Upgrade.keys) of each copy owned.
+## Keys in hand: what the levels cleared paid (level_keys), less the key price (Upgrade.keys) of each key upgrade
+## whose first copy is owned.
 ## Below 0 only on a save that owns more key nodes than its clears pay for (Admin, or prices raised since).
 func keys() -> int:
 	var paid := 0
 	for i in mini(unlocked - 1, level_count):
 		paid += level_keys[i]
 	for u: Upgrade in _all().values():
-		paid -= u.keys * rank(u)
+		paid -= u.keys * mini(rank(u), 1)
 	return paid
 
 
@@ -163,20 +164,20 @@ func keys_unlocked() -> bool:
 	return unlocked > 1
 
 
-## True if the next rank exists and the keys (for a key upgrade) or the coins cover it. Whether the node is
+## True if the next rank exists and the keys (for a key upgrade's first copy) and the coins cover it. Whether the node is
 ## reachable in the web is the hub's business: the web scene holds the connections, and the hub only offers a
 ## node whose neighbour is owned.
 func can_buy(u: Upgrade) -> bool:
-	return not maxed(u) and (keys() >= u.keys if u.keys else coins >= cost(u))
+	return not maxed(u) and keys() >= u.key_cost(rank(u)) and coins >= cost(u)
 
 
-## Buys the next rank if can_buy: takes the coins (a key upgrade takes none: owning it spends its keys), raises
+## Buys the next rank if can_buy: takes the coins (a key upgrade's first copy takes none: owning it spends its keys), raises
 ## the rank, records `node` in `owned` when given, saves, and emits coins_changed and rank_changed. Returns false
 ## and changes nothing otherwise.
 func buy(u: Upgrade, node := &"") -> bool:
 	if not can_buy(u):
 		return false
-	var price := 0 if u.keys else cost(u)
+	var price := cost(u)
 	ranks[u.id] = rank(u) + 1
 	if node:
 		owned.append(node)
@@ -187,7 +188,7 @@ func buy(u: Upgrade, node := &"") -> bool:
 
 
 ## Undoes one copy: lowers the rank by one, gives back what that copy cost (u.cost of the new rank; nothing for a
-## key upgrade, whose keys come back through keys()), forgets `node` when given, saves, and emits coins_changed
+## key upgrade's first copy, whose keys come back through keys()), forgets `node` when given, saves, and emits coins_changed
 ## and rank_changed. Needs a copy owned, and `node` in `owned` when given; returns false and changes nothing
 ## otherwise. Whether the web still hangs together without the node is the hub's question, not this one's.
 func undo(u: Upgrade, node := &"") -> bool:
@@ -199,7 +200,7 @@ func undo(u: Upgrade, node := &"") -> bool:
 	else:
 		ranks.erase(u.id)
 	owned.erase(node)
-	coins += 0 if u.keys else u.cost(r)
+	coins += u.cost(r)
 	save()
 	rank_changed.emit(u)
 	return true
@@ -314,7 +315,7 @@ func _load() -> void:
 		for id: StringName in ranks:
 			var u := upgrade(id)
 			for r in ranks[id]:
-				coins += 0 if u.keys else u.cost(r)
+				coins += u.cost(r)
 		ranks = {}
 	var saved_owned: Variant = data.get("owned")
 	if saved_owned is Array:

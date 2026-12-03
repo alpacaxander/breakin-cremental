@@ -19,6 +19,12 @@ enum Placement {
 @export var rotatable: bool
 ## FREE only: the ball passes through it instead of bouncing, and on_ball_hit runs as it crosses its long centre line.
 @export var gate := false
+## FREE only: a one-way wall (the Valve). A ball or shot moving along its +x (before it is turned) passes through it
+## and one moving against it bounces off, unless it is cooling (Round, VALVES).
+@export var one_way := false
+## FREE only: the stat whose value is added to size.y, its length (the Valve's valve_size); &"" for none. Layout.fits
+## sets Layout.Item.grow from it.
+@export var grow_stat: StringName
 ## BRICK only: the placed brick's HP.
 @export var hp := 1
 ## BRICK only: true for a block that never breaks (Refresh). The ball bounces off it as off a brick, and a hit

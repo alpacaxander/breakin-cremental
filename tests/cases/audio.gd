@@ -236,6 +236,21 @@ func _burst(t: Node) -> void:
 	t.check(got == [Sfx.BALL_CATCH], "a ball caught plays BALL_CATCH (heard %s)" % [got])
 	got = await _hear(t, func() -> void: r.released.emit(Ball.new()))
 	t.check(got == [Sfx.CATCH_RELEASE], "a ball released plays CATCH_RELEASE (heard %s)" % [got])
+	# The Valve: its bounce plays VALVE_BOUNCE, a shot's too, and not the item's cue (it has none); a pass has a GAP.
+	var valve := Layout.Item.new()
+	valve.kind = Kinds.of(&"valve")
+	var off := Hit.new()
+	off.surface = Hit.Surface.ITEM
+	off.item = valve
+	got = await _hear(t, func() -> void:
+		r.ball_bounced.emit(Ball.new(), off)
+		r.valve_bounced.emit(valve, Shot.new(), off))
+	t.check(got == [Sfx.VALVE_BOUNCE], "a bounce off a Valve plays VALVE_BOUNCE once, from valve_bounced (heard %s)" % [got])
+	for n in 2:
+		got = await _hear(t, func() -> void:
+			for i in 4:
+				r.valve_passed.emit(valve, Ball.new()))
+		t.check(got == [Sfx.VALVE_PASS], "four passes in one frame play VALVE_PASS once, and again after its gap (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

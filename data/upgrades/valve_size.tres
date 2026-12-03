@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Valve Size"
+category = 1
+text = "A Valve is 32 units longer (64 with none)."
+first_cost = 1000
+growth = 4.0
+max_rank = 2
+stat = &"valve_size"
+amount = 32.0

@@ -39,6 +39,8 @@ extends Resource
 @export var power_efficiency: float  ## Caught balls that follow a fired charge off the paddle, carrying its ability (Round, CATCH)
 @export var shot_pierce: float  ## Level-brick HP a Cannon's shot goes through before it is spent (Round, SHOTS)
 @export var booster_shot: float  ## 1 or more: a shot that has passed through a Booster blasts every brick it hits (Round, SHOTS)
+@export var valve_cooldown: float  ## Seconds a Valve lets everything through after a bounce (Round, VALVES)
+@export var valve_size: float  ## Units added to a Valve's length (PlaceableKind.grow_stat)
 ## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many
 ## of that kind the player may place (a placeable) or how many are rolled onto the board (a special brick). A name
 ## that is missing is 0, so the shipped file leaves this empty. An entry here is a free item before any upgrade.

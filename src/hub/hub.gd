@@ -63,7 +63,7 @@ func _shown() -> void:
 func _report() -> void:
 	if not is_visible_in_tree():
 		return
-	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.upgrade.keys and _web.buyable(n))
+	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.keyed and _web.buyable(n))
 	Hints.moment(Hints.HUB, {fits = _web.shows_all(), seed = _web.buyable(_web.seed_node()), keys = keys})
 	_still()
 

@@ -146,7 +146,7 @@ func _placing() -> void:
 	Main.show_hub()
 	await _open(1)
 	var setup: LevelSetupUi = level.get_node("SetupUi")
-	t.check(setup._slots.size() == 3, "a maxed save has three slots in the tray")
+	t.check(setup._slots.size() == 4, "a maxed save has four slots in the tray (Booster, Cannon, Splitter, Valve)")
 	var start := setup.find_child("Start", true, false) as Control
 	t.check(start.get_global_rect().end.x <= LevelHud.FOOTER.end.x + 0.5, "with every slot and this run's special bricks the footer holds Start (its right edge is at %d)" % start.get_global_rect().end.x)
 	await _scrolling(setup)
@@ -221,7 +221,7 @@ func _placing() -> void:
 ## the wheel, and a slot out of view cannot be picked. Then the extra slots go.
 func _scrolling(setup: LevelSetupUi) -> void:
 	var start := setup.find_child("Start", true, false) as Control
-	var arrows := setup._next.visible  # whether three slots fit depends on this run's special bricks beside them
+	var arrows := setup._next.visible  # whether four slots fit depends on this run's special bricks beside them
 	var extra: Array[Node] = []
 	for i in 8:
 		var slot := LevelSetupUi.Slot.new(setup._slots[i % 2].kind, 1)
@@ -230,7 +230,7 @@ func _scrolling(setup: LevelSetupUi) -> void:
 		extra.append(slot)
 	await t.tree().process_frame
 	await t.tree().process_frame
-	t.check(setup._prev.visible and setup._next.visible, "eleven slots overflow: the arrows show")
+	t.check(setup._prev.visible and setup._next.visible, "twelve slots overflow: the arrows show")
 	t.check(setup._prev.disabled and not setup._next.disabled, "at the start only the right arrow works")
 	t.check(start.get_global_rect().end.x <= LevelHud.FOOTER.end.x + 0.5, "the tray scrolls instead of pushing Start out of the footer")
 	var last := setup._slots[-1] as Control

@@ -89,7 +89,8 @@ const KEEP := 4
 const FINAL_SEEDS := [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012]
 const ROTATIONS := [0.0, 45.0, 90.0, 135.0]
 ## A Cannon fires out of its right end (Round, SHOTS), and the bricks lie right: its turns aim it into them, level
-## and a step up or down (clockwise on screen, so 315 is up and right).
+## and a step up or down (clockwise on screen, so 315 is up and right). A Valve lets through toward its right (Round,
+## VALVES), so the same turns let balls in among the bricks and bounce them back there.
 const AIMS := [0.0, 45.0, 315.0]
 ## Where each level's stages should end (_stages), in rounds from its first: [stage 1, stage 2]. The goals in
 ## docs/design.md, "Progression"; change them there too.
@@ -486,13 +487,13 @@ func _fill(level: int, start: Layout, stats: Balance) -> Layout:
 
 
 ## Every place one more `kind` could go that the search tries. A free-form item or a placed brick: the centre of
-## each 64-unit square of the grid (a 4 x 1 block of brick cells), at each of ROTATIONS if it turns (AIMS for a Cannon).
+## each 64-unit square of the grid (a 4 x 1 block of brick cells), at each of ROTATIONS if it turns (AIMS for a Cannon or a Valve).
 # ponytail: a raster, not every spot. A finer one costs time squared; try it if layouts look clumsy.
 func _spots(board: Board, layout: Layout, kind: PlaceableKind, stats: Balance) -> Array[Layout.Item]:
 	var out: Array[Layout.Item] = []
 	for x in range(32, int(board.size().x), 64):
 		for y in range(32, int(board.size().y), 64):
-			for rot: float in AIMS if kind.id == &"cannon" else ROTATIONS if kind.rotatable else [0.0]:
+			for rot: float in AIMS if kind.id == &"cannon" or kind.one_way else ROTATIONS if kind.rotatable else [0.0]:
 				var item := Layout.Item.new()
 				item.kind = kind
 				item.pos = Vector2(x, y)
@@ -594,7 +595,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 			if pick == null:
 				break
 			var u := pick.upgrade
-			var price := 0 if u.keys else Progress.cost(u)
+			var price := Progress.cost(u)
 			Progress.buy(u, pick.name)
 			last_progress = i + 1
 			purchases.append({"round": i + 1, "node": String(pick.name), "id": String(u.id), "rank": Progress.rank(u), "cost": price})
@@ -612,7 +613,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 	var of := _web.nodes().size()
 	_web.free()
 	var done := done_on > 0
-	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).keys > 0)
+	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).keys > 0 and p.rank == 1)
 	var first_key: String = keyed[0].node if keyed else "none"
 	print("%s, %d rounds played, %d of %d nodes bought, first key node %s, %d coins left. Last progress on round %d." % [
 			"Finished on round %d" % done_on if done else "STUCK on level %d" % Progress.unlocked, rounds.size(),

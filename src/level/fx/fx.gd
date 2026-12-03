@@ -246,7 +246,7 @@ const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed",
-		&"fired", &"shot_ended", &"shot_blasted", &"ended"]
+		&"fired", &"shot_ended", &"shot_blasted", &"valve_bounced", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -687,18 +687,28 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 		Hit.Surface.PADDLE:
 			_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
 		Hit.Surface.ITEM:
-			# The item's own outline, growing: a diamond off the Bumper, a frame round
-			# the Booster's gate.
-			var kind := hit.item.kind
-			var colour := Palette.of(kind.colour)
-			# A gate's only widens, opening round the line the ball went through.
-			var size := kind.size
-			var grow := Vector2(ITEM_RING * 2.0, 0.0) if kind.gate else Vector2.ONE * ITEM_RING
-			_shape(_shapes, hit.item.pos, size, size + grow, colour, 2.0, ITEM_TIME, 0.0,
-					deg_to_rad(kind.turn + hit.item.rot))
-			_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
-					BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
+			if not hit.item.kind.one_way:  # a Valve's, a shot's too, is valve_bounced's
+				_item_hit(ball, hit)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
+
+
+## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, a frame round the
+## Booster's gate, the Valve's bar grown by Valve Size), and squares off where it hit.
+func _item_hit(ball: Ball, hit: Hit) -> void:
+	var kind := hit.item.kind
+	var colour := Palette.of(kind.colour)
+	# A gate's only widens, opening round the line the ball went through.
+	var size := hit.item.size()
+	var grow := Vector2(ITEM_RING * 2.0, 0.0) if kind.gate else Vector2.ONE * ITEM_RING
+	_shape(_shapes, hit.item.pos, size, size + grow, colour, 2.0, ITEM_TIME, 0.0,
+			deg_to_rad(kind.turn + hit.item.rot))
+	_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
+			BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
+
+
+## A ball or a shot bounced off a Valve's face: the item's bounce. The arena draws it cooling and closing.
+func _on_valve_bounced(_item: Layout.Item, ball: Ball, hit: Hit) -> void:
+	_item_hit(ball, hit)
 
 
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:
