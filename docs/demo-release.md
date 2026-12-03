@@ -29,8 +29,8 @@ What the build left for a person, gathered when the release branches merged (202
 
 - Items 1 and 2, which the links above wait on.
 - Whether a renamed or removed node refunding at today's price, and a removed upgrade at its `Progress.GONE` prices, is what a save is owed; a changed price on a node that still exists refunds nothing (16).
-- A name from `docs/store-kit.md` section 5, then a full trademark clearance search, since the doc's was only a knockout check; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
-- One of the three short descriptions in store-kit.md section 1, and the seven tags and their order (17).
+- A name from `docs/business/store-kit.md` section 5, then a full trademark clearance search, since the doc's was only a knockout check; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
+- One of the three short descriptions in `docs/business/store-kit.md` section 1, and the seven tags and their order (17).
 - Which festivals to apply to (Journiarc's itch.io showcase closes Dec 15, 2026, MGN Feb 28, 2027, Monochropoly Mar 2, 2027); most need a public Steam page first. Set a reminder for the 2027 An Event About Incrementals, Short Games Showcase and Tiny Teams.
 - The demo's length (O15): this list says 35 minutes, the store kit 30, the bot ~20 rounds (about 25 minutes). Time a fresh save by hand.
 - .pck beside the binary or embedded (`binary_format/embed_pck`; antivirus tools flag some embedded ones), and whether an unsigned Windows .exe is acceptable (SmartScreen warns) (3).
@@ -48,7 +48,7 @@ What the build left for a person, gathered when the release branches merged (202
 - The main menu with the links set: the Version label (x 64, y 656) beside the Wishlist/Feedback row (y 600 to 656) was never in one screenshot (`tests/run.sh shots menu`) (5, 10).
 - The reset confirmation's wording ("Erase coins, upgrades and levels?", ERASE, KEEP), and that the onboarding hints come back after a reset (7).
 - The credits' text and scrolling with the wheel and the arrow keys (19).
-- The store shots and clip in `tests/out/store/` (not committed: copy them somewhere permanent, and drop the save.json and settings.cfg beside them). Is `5_level1_early.png` too sparse? Does the clip clip (it peaks at 0 dB)? The shots were rendered with llvmpipe, so compare the bloom and CRT on a real GPU (17).
+- The store shots and clip in `docs/business/media/`: see item 27 (17).
 - The music and cues in the game, at the default volumes, on speakers and headphones (15). The clip's mix peaks at 0 dB, so stacked cues may clip.
 - The web build in a real browser (`tests/run.sh export web`, serve `build/web/`): music after the first click, clean cues with no gaps or crackle, colours (the Compatibility `to_srgb` branch in `assets/shaders/crt.gdshader`), and bloom at `GLOW_COMPAT` 4, whose menu, hub and coin halos are about a third as strong as desktop's and whose ball halo is mostly gone (18).
 - The play log's lines from real play, including a round left from the pause panel and counts across sessions; and a save from an older build loaded after a web change, to see the refunds (16, 20).
@@ -69,10 +69,10 @@ What the build left for a person, gathered when the release branches merged (202
 
 - `WISHLIST_URL` and `FEEDBACK_URL` in `src/ui/links.gd`, once item 2 is decided; check each opens in the system browser on Windows and Linux (10).
 - `MADE_BY` in `src/menu/credits.gd` (19).
-- The privacy policy in store-kit.md: match what ships (the play log, the feedback link, Steam Cloud), the contact address and date, a public URL, and a read by someone qualified (17).
+- The privacy policy in `docs/business/store-kit.md`: match what ships (the play log, the feedback link, Steam Cloud), the contact address and date, a public URL, and a read by someone qualified (17).
 - The cover image and the three sentences (17).
 - The full game's price, level count, node count and length in the About text and the launch email (17).
-- Before emailing a channel from store-kit.md: still active, its business address, its fit video watched, and the [first name] and [video title] slots (17). The channel list, counts, dates and links were read once and not checked at their source.
+- Before emailing a channel from `docs/business/store-kit.md`: still active, its business address, its fit video watched, and the [first name] and [video title] slots (17). The channel list, counts, dates and links were read once and not checked at their source.
 - A version number in the Windows preset, and the icon in `application/icon` (3, 5).
 - A button in Settings that opens the user folder (`OS.shell_open(ProjectSettings.globalize_path("user://"))`), so a tester can find playlog.jsonl (20).
 
@@ -87,7 +87,7 @@ What the build left for a person, gathered when the release branches merged (202
 - The end screen also shows for a save won before this build, on the next Summary exit of any level, once (8).
 - A round cut short by closing the window is not logged, the log is never trimmed, and a reset save keeps its round counts (20).
 - Shells opened before the export merge need to re-enter `nix develop` for `GODOT_EXPORT_TEMPLATES`. python3 is not in the dev shell; `nix shell nixpkgs#ffmpeg` needs `env -u LD_LIBRARY_PATH` inside it.
-- `docs/release-and-marketing.md` says a 74-node web (it has 89), and `docs/design.md`'s selling point still names wall segments, which were cut.
+- `docs/business/release-and-marketing.md` says a 74-node web (it has 89), and `docs/design.md`'s selling point still names wall segments, which were cut.
 
 ## Must have
 
@@ -117,9 +117,11 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 - [x] **10. A feedback link.** On the main menu and on the end screen. The demo exists to answer whether placement and combos are fun; this is how the answer arrives. Built (`src/ui/links.gd`); the URLs are empty, so the buttons are hidden until item 2 gives them.
 - [ ] **11. Watch three to five people play.** People who have not seen it, with nobody explaining. Note where each one stops, and what they never find. This decides which of the priority 2 onboarding items are needed; do it before building them.
+- [ ] **24. Fill in the links and the name in the credits.** Items 8, 10 and 19 are built but wait on three values: `FEEDBACK_URL` and `WISHLIST_URL` in `src/ui/links.gd` and `MADE_BY` in `src/menu/credits.gd`. The feedback link needs a form somewhere (a Google Form, the itch.io page's comments or a Discord), minutes of work; the wishlist link needs the Steam page (item 1, and the paperwork in `docs/business/release-and-marketing.md`), weeks. Until the Steam page exists, ship with only the feedback link. Check each link opens in the system browser on Windows and Linux.
 
 ### Another machine
 
+- [ ] **25. Pre-check the builds here.** Before item 12 needs another computer: run the Windows export under Wine and the Linux export in a plain distro container (Ubuntu, no Nix), each under xvfb. That catches a missing file, a crash on start, a save landing in the wrong folder or an Admin panel in a release build. Both still render in software, so the look and the frame rate stay item 12's.
 - [ ] **12. Run it somewhere else.** On a machine without the dev shell, on integrated graphics (bloom, HDR 2D and the CRT all cost), at 1080p, at a 16:10 size and on a high refresh rate monitor. Level 3's worst burst is more than 80 bricks at once; check the frame rate there.
 
 ### Yours
@@ -133,7 +135,9 @@ The demo works without these, and is noticeably worse.
 - [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built; item 11 decides which stay.
 - [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
 - [x] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do). Built (the refund rule in `src/autoload/progress.gd`: a dropped node refunds at today's price, a removed upgrade at its `Progress.GONE` prices); tested headless only. Whoever removes an upgrade adds its prices to `GONE`.
-- [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu ("CREMENTAL") and in the project ("BreakIn cremental") should match what the page calls it. Partly built: drafts in `docs/store-kit.md`, five shots and a clip from `tests/run.sh shots store` and `tests/clip.tscn` in `tests/out/store/` (not committed). The cover image, the three sentences and the name are still to do.
+- [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu ("CREMENTAL") and in the project ("BreakIn cremental") should match what the page calls it. Partly built: drafts in `docs/business/store-kit.md`, five shots and a clip from `tests/run.sh shots store` and `tests/clip.tscn` in `docs/business/media/` (item 27 reviews and expands them). The cover image, the three sentences and the name are still to do.
+- [ ] **26. Check the store kit and clear the name.** `docs/business/store-kit.md` is research read once: recheck the channels (active, subscriber counts, the fit videos), the festival dates and form links, and the name knockout checks at their sources, then mark what changed. The name still needs a full trademark clearance search and an attorney's opinion before any public page (`docs/business/release-and-marketing.md`); the knockout check is not that.
+- [ ] **27. Review the store media and expand it.** The first batch in `docs/business/media/` (`tests/run.sh shots store` and `tests/clip.tscn`) is a good example of how to make it: real play by the bot's good player through the mouse, bloom and CRT on, the best frame picked by eye. Review it: is `5_level1_early.png` too sparse, does the clip's audio clip (it peaks at 0 dB), should its first second of an empty board go, and does it end on the Summary or before it. The shots were rendered with llvmpipe, so compare the bloom and CRT on a real GPU. Then expand it the same way: a shot of each level and of the end screen; Steam's capsule sizes as crops or layouts to brief the capsule artist (920 × 430 header, 462 × 174 small, 1232 × 706 main, 600 × 900 library); 10 to 15 s vertical clips (1080 × 1920) of big cash-outs for r/incremental_games, Shorts and creator emails; a small GIF for the emails; and a clip of the web filling in, the genre's signature image. Rerender on a real GPU before anything goes public.
 - [x] **18. Web build**, if item 1 is itch.io. Check that bloom, HDR 2D and the CRT look the same in the web renderer, and that the synthesised audio starts (browsers hold audio until the first click). Built (`tests/run.sh export web`, single-threaded); checked only in headless Chrome. Its bloom is weaker than desktop's (`GLOW_COMPAT` in `src/main.gd`) and nobody has heard its audio.
 - [x] **19. Credits.** One screen or a few lines in Settings: you, Godot, the three fonts, Endesga 64. Built (`src/menu/credits.gd`, in Settings); "Made by" is still the placeholder `YOUR NAME`.
 

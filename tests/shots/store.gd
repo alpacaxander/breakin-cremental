@@ -2,7 +2,7 @@ extends RefCounted
 ## The store page's pictures (docs/demo-release.md, item 17), from real play with the bloom and the CRT: a big
 ## combo's cash-out mid-flight, a busy late round on level 3, Setup with items placed, the web well filled in, and
 ## level 1 early. The rounds are played by the balance bot's good player (tests/balance.gd, Player) through the
-## mouse, as a person would. Most are strips; pick the best frame by eye and copy it to tests/out/store/.
+## mouse, as a person would. Most are strips; pick the best frame by eye and copy it to docs/business/media/.
 ## tests/clip.gd records the clip with the same player.
 
 const Bot := preload("res://tests/balance.gd")

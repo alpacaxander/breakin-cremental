@@ -1,6 +1,6 @@
 # Store kit
 
-Drafts for the store page, the privacy policy, creator emails, festivals and the name, for the developer to edit. They follow `docs/release-and-marketing.md` (the plan), `docs/design.md` and the game as built, and serve `docs/demo-release.md` items 2, 17 and 19 and its O15. Gathered on December 3, 2026; everything here is provisional, and anything marked *unverified* was not checked at its source.
+Drafts for the store page, the privacy policy, creator emails, festivals and the name, for the developer to edit. They follow `docs/business/release-and-marketing.md` (the plan), `docs/design.md` and the game as built, and serve `docs/demo-release.md` items 2, 17 and 19 and its O15. Gathered on December 3, 2026; everything here is provisional, and anything marked *unverified* was not checked at its source.
 
 The game's name is still open (see "Name" below), so the drafts say **[Name]**.
 
@@ -16,9 +16,9 @@ The game's name is still open (see "Name" below), so the drafts say **[Name]**.
 | Special bricks | Gold (worth 20), Hourglass (+time), Tough (3 HP), Power Brick (drops a charge) | `docs/design.md` |
 | Abilities | Zap (hits the rest of the row), Blast (an explosion) | `docs/design.md` |
 | Demo length | about 30 minutes: the design aims at ~30 rounds and ~35 minutes; the bot's average campaign clears it in ~20 rounds, about 25 minutes at ~1¼ minutes a round | `docs/design.md`, "Progression" |
-| Full game length | not built; the plan says three to five hours | `docs/release-and-marketing.md` |
+| Full game length | not built; the plan says three to five hours | `docs/business/release-and-marketing.md` |
 
-`docs/release-and-marketing.md`'s example short description says "a 74-node upgrade web"; the web has 89 nodes now.
+`docs/business/release-and-marketing.md`'s example short description says "a 74-node upgrade web"; the web has 89 nodes now.
 
 ## 1. Store page
 
@@ -184,7 +184,7 @@ These closed in 2026 and fit well; each is likely to run again.
 
 ## 5. Name
 
-**This is a preliminary knockout check, not a clearance search, and not legal advice.** It looks only for obvious conflicts: identical or near-identical live marks at the USPTO, Steam games with the same or a close name, and the first page of a web search. It misses phonetic and visual similarity, design marks, state registrations, common-law use, and every register outside the US (EUIPO, UK IPO, WIPO). `docs/release-and-marketing.md` already says the name needs a clearance search and a trademark attorney's opinion before the Steam page opens; whichever name is picked goes to that search.
+**This is a preliminary knockout check, not a clearance search, and not legal advice.** It looks only for obvious conflicts: identical or near-identical live marks at the USPTO, Steam games with the same or a close name, and the first page of a web search. It misses phonetic and visual similarity, design marks, state registrations, common-law use, and every register outside the US (EUIPO, UK IPO, WIPO). `docs/business/release-and-marketing.md` already says the name needs a clearance search and a trademark attorney's opinion before the Steam page opens; whichever name is picked goes to that search.
 
 How it was checked, on December 3, 2026: USPTO's trademark search ([tmsearch.uspto.gov](https://tmsearch.uspto.gov/)), live marks whose word mark or pseudo-mark contains the name, read for classes 9 (game software), 28 (games and toys) and 41 (online game services); Steam's store search; a web search for the name with "game".
 
