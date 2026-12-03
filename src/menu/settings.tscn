@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/menu/settings.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/top_bar.gd" id="2"]
 [ext_resource type="Script" path="res://src/menu/cursor.gd" id="3"]
+[ext_resource type="Script" path="res://src/menu/credits.gd" id="4"]
 
 [node name="Settings" type="Control"]
 layout_mode = 3
@@ -22,9 +23,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -320.0
-offset_top = 176.0
+offset_top = 104.0
 offset_right = 320.0
-offset_bottom = 176.0
+offset_bottom = 104.0
 grow_horizontal = 2
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
@@ -69,7 +70,23 @@ text = "Reduce flashing"
 layout_mode = 2
 theme_type_variation = &"Hint"
 size_flags_horizontal = 3
-text = "No flashes, a softer glow"
+text = "No flashes, a softer glow, less shake"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="FullRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+layout_mode = 2
+
+[node name="Full" type="CheckBox" parent="Panel/Margin/Rows/FullRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fullscreen"
+
+[node name="Hint" type="Label" parent="Panel/Margin/Rows/FullRow"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+size_flags_horizontal = 3
+text = "Alt+Enter, on any screen"
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -147,6 +164,68 @@ size_flags_horizontal = 3
 text = "Silent while the window is out of focus"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="Gap2" type="Control" parent="Panel/Margin/Rows"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="GameRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Credits" type="Button" parent="Panel/Margin/Rows/GameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CREDITS"
+
+[node name="Reset" type="Button" parent="Panel/Margin/Rows/GameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "RESET SAVE"
+
+[node name="ConfirmRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Ask" type="Label" parent="Panel/Margin/Rows/ConfirmRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Name"
+text = "Erase coins, upgrades and levels?"
+vertical_alignment = 1
+
+[node name="Erase" type="Button" parent="Panel/Margin/Rows/ConfirmRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ERASE"
+
+[node name="Keep" type="Button" parent="Panel/Margin/Rows/ConfirmRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "KEEP"
+
+[node name="CreditsPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -480.0
+offset_top = 104.0
+offset_right = 480.0
+offset_bottom = 680.0
+grow_horizontal = 2
+
+[node name="Text" type="RichTextLabel" parent="CreditsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("4")
 
 [node name="Cursor" type="TextureRect" parent="."]
 layout_mode = 0

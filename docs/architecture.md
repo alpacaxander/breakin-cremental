@@ -192,6 +192,7 @@ Main                         never unloaded (src/main.tscn)
 
 - **Navigation.** Screens call `Main.show_menu()`, `Main.show_settings()`, `Main.show_hub()`, `Main.show_level(n)` and `Main.quit()`. `Main` swaps the child of `Screen` and `Play` switches between the hub and a level. Nothing uses `change_scene_to_file`, so bloom, the CRT and the music are set up once. `Main.show_level(n)` returns the level scene's root.
 - **Back.** Every screen but the main menu has a back icon button and handles `ui_cancel` (Esc) itself: Settings and the hub go to the main menu, and a level in Setup or in the Summary goes to the hub. During Play, Esc pauses (and resumes) instead: `Level.pause()` stops the round, disables the Arena (so Fx holds still too) and shows a panel with Resume, Retry and Upgrades; the latter two drop the round unpaid. The window losing focus (`NOTIFICATION_APPLICATION_FOCUS_OUT`) pauses it as well. A handler marks the event handled (`get_viewport().set_input_as_handled()`) before it navigates, or the screen it wakes gets the same Esc.
+- **Fullscreen.** Alt+Enter is the `toggle_fullscreen` action, and `Main._input` takes it before passing input on to `View`, so the Enter never presses the focused button or starts a round. It checks the action exactly, since a plain Enter's release matches it otherwise. It turns `Settings.fullscreen` over, and `Settings` sets the window mode.
 - **Entry scenes.** Each screen lane owns one or two scenes at fixed paths: `src/menu/main_menu.tscn`, `src/menu/settings.tscn`, `src/hub/hub.tscn` and `src/level/level.tscn`. Each root is a full-rect `Control`.
 - **The level's root** has four members, written out in `src/play.gd`: `level: int`, which `Play` sets before the scene enters the tree; `round`, the round on screen; `fx`, its `Fx` node; and `start(seed := -1)`, which does what the Start button does, with a fixed seed if one is given. Tests, shots and the effects drive the real level screen through them.
 - `Level` (`level.gd`) holds the phase as an enum (setup, play, summary). There is no state machine library. It owns the clock: it builds the round, steps it on the physics tick, and hands it to `Arena`, `Hud`, `SetupUi` and `Summary`, which only read it. It calls `Progress.finish_round` once, as the round ends.
@@ -246,7 +247,7 @@ A render spike settled this in Godot 4.7.2 before any screen was built.
 |---|---|---|
 | `Progress` | The save slot: coins, upgrade ranks, the web nodes bought (`owned`), highest level unlocked, each level's layout and how many times each hint has shown (`hints`). Also `upgrades()`, `rank`, `cost`, `keys()` (the keys the levels cleared paid, less the key prices of the key upgrades owned; `level_keys` holds each level's payout), `can_buy`, `buy(u, node)`, `undo(u, node)`, `stat(name)`, `snapshot()`, `is_unlocked`, `is_cleared`, `finish_round`, `layout`, `set_layout` and `save()`. `level_count` is the number of levels, which a test may set | `coins_changed(coins)`, `rank_changed(upgrade)`, `level_unlocked(level)` |
 | `Hints` | The onboarding hints: one table of rows (`rows`), the moments (`SETUP`, `WAITING` ...), `moment(m, ctx)`, `text(place)`, `showing(place)`, `context(place)`, `seen(id)` and `connect_round(round)`. The seen counts are `Progress.hints`. See [Hints](#hints) | `changed(place)` |
-| `Settings` | CRT, reduce flashing, music volume, sound volume, mute in background. It also sets the two bus volumes, and mutes Master while the window is out of focus if asked | `changed` |
+| `Settings` | CRT, reduce flashing, fullscreen, music volume, sound volume, mute in background. It also sets the two bus volumes, and mutes Master while the window is out of focus if asked | `changed` |
 | `Sfx` | A constant for every cue, `play(cue, pitch)`, `music(level, screen)` (the level's piece, its base stems set by the screen and its heat by the combo; `music_targets` and `music_step` are the rules as pure functions), `payoff(count)` (a combo's cash-out tier), and `connect_round(round)`, which wires a round's signals to their cues and the combo count to the heat so no scene holds audio glue (see [audio.md](audio.md), "Music playback"). It also plays the click of every button itself, by listening for buttons entering the tree, except those in the group `Sfx.QUIET`; the header of `sfx.gd` says which screen plays each other UI cue. `Sfx.combo_pitch(count)` is the brick break's pitch at a combo count. A cue in `Sfx.GAP` (cue to seconds: pierce, cannon fire, shot pierce, booster shot blast, valve pass) plays at most once per its gap, and a play inside it is dropped | `played(cue, player)`, for tests |
 
 - The save is `user://save.json` with a `version` field, so a later build can read an older save (version 1 had no node names, so its ranks are refunded as coins; version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth, so an older save's copies of them are refunded at the prices they had and their nodes dropped). Its shape is written at the top of `src/autoload/progress.gd`. Settings are `user://settings.cfg`.
@@ -286,7 +287,7 @@ A pulse needs no screen code: `Hints` swells every visible control whose name ma
 ## File layout
 
 ```
-project.godot  default_bus_layout.tres
+project.godot  default_bus_layout.tres  icon.svg  icon.png (the boot splash, a render of icon.svg)
 flake.nix  flake.lock     the Nix dev shell: Godot, xvfb-run and Node
 src/
   main.tscn  main.gd      the render chain and navigation
@@ -299,7 +300,7 @@ src/
   level/      level.tscn  level.gd  arena.gd  hud.gd  setup_ui.gd  summary.gd
               fx/fx.gd
   hub/        hub.tscn  web.tscn  upgrade_node.tscn  detail_panel.tscn  level_panel.tscn, each with its script
-  menu/       main_menu.tscn  settings.tscn, each with its script, and cursor.gd
+  menu/       main_menu.tscn  settings.tscn, each with its script, cursor.gd and credits.gd (the credits text)
   ui/         palette.gd  theme.gd  glyph.gd  upgrade_icon.gd  coin.gd  price.gd  pips.gd  bar.gd  back_button.gd  top_bar.gd
   debug/      admin.gd    the testing panel (` in a debug build): coins and keys, the web nodes owned (a count per upgrade owns its first nodes, joined to the seed or not; `HubWeb.own`), levels unlocked, presets for each level's three phases (`phases.gd`), Max abilities, Show all (`HubWeb.reveal`: locked nodes show as previews)
               phases.gd   `Phases`: the nodes owned at the start of each level's three phases (upgrades.md, "Mechanics by level"), read by the Admin presets and `bot phases`

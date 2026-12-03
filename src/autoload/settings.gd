@@ -1,5 +1,5 @@
 extends Node
-## Autoload `Settings`: the five settings, kept apart from the save.
+## Autoload `Settings`: the six settings, kept apart from the save.
 ##
 ## The file is a ConfigFile at `path`, section "settings", one key per property below. It is loaded at start and
 ## by use(), and written on every change. A key that is missing or holds the wrong type keeps its default.
@@ -7,7 +7,8 @@ extends Node
 ## Who reacts to what: Main applies `crt` and the bloom cap of `reduce_flashing`. Effects read `reduce_flashing`
 ## themselves. This script sets the volume of the BUS_MUSIC and BUS_SOUND buses from the two volumes
 ## (AudioServer.set_bus_volume_linear), so nothing else touches a bus. It does so on every change and in use().
-## It also mutes Master while the window is out of focus, when `mute_unfocused` is on.
+## It also mutes Master while the window is out of focus, when `mute_unfocused` is on, and puts the window in or
+## out of fullscreen. Main turns `fullscreen` over on Alt+Enter (the `toggle_fullscreen` action), on every screen.
 ## The check that a volume reaches its bus is in the state lane's case; Sfx only picks which bus a player is on.
 
 ## A setting changed, or use() loaded another file.
@@ -17,7 +18,7 @@ signal changed
 const BUS_MUSIC := &"Music"
 const BUS_SOUND := &"Sfx"
 const SECTION := "settings"
-const KEYS: Array[StringName] = [&"crt", &"reduce_flashing", &"music_volume", &"sound_volume", &"mute_unfocused"]
+const KEYS: Array[StringName] = [&"crt", &"reduce_flashing", &"music_volume", &"sound_volume", &"mute_unfocused", &"fullscreen"]
 
 ## Where the settings file is. Change it with use(), never directly.
 var path := "user://settings.cfg"
@@ -46,6 +47,11 @@ var mute_unfocused := true:
 	set(v):
 		mute_unfocused = v
 		_changed()
+## Fullscreen. Off by default: the game starts in a window.
+var fullscreen := false:
+	set(v):
+		fullscreen = v
+		_changed()
 ## Whether the window has the focus, from the focus notifications. Not a setting, so never saved.
 var focused := true:
 	set(v):
@@ -70,6 +76,7 @@ func use(new_path: String) -> void:
 	music_volume = 0.5
 	sound_volume = 0.5
 	mute_unfocused = true
+	fullscreen = false
 	var cfg := ConfigFile.new()
 	if FileAccess.file_exists(path) and cfg.load(path) == OK:
 		for key in KEYS:
@@ -111,3 +118,7 @@ func _apply() -> void:
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(BUS_MUSIC), music_volume)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(BUS_SOUND), sound_volume)
 	AudioServer.set_bus_mute(0, mute_unfocused and not focused)  # bus 0 is Master
+	# Only on a change, so a maximised window stays maximised when another setting changes.
+	var window := get_window()
+	if fullscreen != (window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]):
+		window.mode = Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED

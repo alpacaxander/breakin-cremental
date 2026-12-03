@@ -1,7 +1,8 @@
 extends RefCounted
 ## The main menu and Settings, driven through the real Main with the keyboard alone: focus starts on Play and
 ## shows, each button goes where it says, each setting reaches Settings, Main and the buses and survives a reload,
-## a slider drag writes no more often than the slider steps, and Esc in Settings goes back one screen only.
+## a slider drag writes no more often than the slider steps, and Esc in Settings goes back one screen only. Then
+## the release pieces: the version on the menu, Alt+Enter on every screen, the credits, and Reset save's question.
 
 
 func run(t: Node) -> void:
@@ -56,6 +57,8 @@ func run(t: Node) -> void:
 	_key(t, KEY_SPACE)
 	t.check(Settings.reduce_flashing, "Space on Reduce flashing turns it on")
 	_key(t, KEY_DOWN)
+	t.check((settings.get_node(^"%Full") as Control).has_focus(), "Down reaches the fullscreen toggle")
+	_key(t, KEY_DOWN)
 	t.check(music.has_focus(), "Down reaches the music slider")
 	_key(t, KEY_RIGHT)
 	t.check(is_equal_approx(Settings.music_volume, 0.55), "Right raises the music volume a step")
@@ -98,6 +101,62 @@ func run(t: Node) -> void:
 	var scene := _screen(main)
 	t.check(scene.scene_file_path == Main.PLAY and scene.get_child(-1).get("level") == 1, "Play opens the highest level unlocked, level 1 on a fresh save")
 
+	# Alt+Enter anywhere, and nowhere else: a plain Enter on the level would start the round.
+	var full := Settings.fullscreen
+	_alt_enter(t)
+	t.check(Settings.fullscreen != full and _screen(main) == scene, "Alt+Enter in a level turns fullscreen over and leaves the screen as it was")
+	Settings.use(Settings.path)
+	t.check(Settings.fullscreen != full, "fullscreen survives a reload from the file")
+	_alt_enter(t)
+	t.check(Settings.fullscreen == full, "a second Alt+Enter turns it back")
+
+	Main.show_menu()
+	menu = _screen(main)
+	t.check((menu.get_node(^"%Version") as Label).text == "v" + str(ProjectSettings.get_setting("application/config/version")),
+			"the main menu shows the version")
+	_alt_enter(t)
+	t.check(_screen(main) == menu and Settings.fullscreen != full, "Alt+Enter on the menu does not press Play")
+	Main.show_settings()
+	settings = _screen(main)
+	var full_box: CheckBox = settings.get_node(^"%Full")
+	t.check(full_box.button_pressed == Settings.fullscreen, "the fullscreen toggle shows the setting")
+	_alt_enter(t)
+	t.check(full_box.button_pressed == Settings.fullscreen and Settings.fullscreen == full, "and follows Alt+Enter on the Settings screen")
+	full_box.button_pressed = true
+	t.check(Settings.fullscreen, "the toggle turns fullscreen on")
+	full_box.button_pressed = false
+
+	# Credits, and back.
+	(settings.get_node(^"%Credits") as Button).pressed.emit()
+	var text: RichTextLabel = settings.get_node(^"%Text")
+	t.check((settings.get_node(^"%CreditsPanel") as Control).visible and not (settings.get_node(^"Panel") as Control).visible and text.has_focus(),
+			"Credits shows the credits, with the focus on them to scroll")
+	t.check(text.get_parsed_text().contains(Engine.get_license_text().strip_edges().get_slice("\n", 0)) and text.get_parsed_text().contains("FreeType"),
+			"the credits carry Godot's licence and the third-party notices")
+	_key(t, KEY_ESCAPE)
+	t.check(_screen(main) == settings and (settings.get_node(^"Panel") as Control).visible and (settings.get_node(^"%Credits") as Control).has_focus(),
+			"Esc in the credits goes back to Settings, not further")
+
+	# Reset save: a question first, KEEP keeps, ERASE erases.
+	Progress.coins = 500
+	Progress.unlocked = 3
+	Progress.hints[&"goal"] = 2
+	Progress.save()
+	(settings.get_node(^"%Reset") as Button).pressed.emit()
+	t.check((settings.get_node(^"%ConfirmRow") as Control).visible and (settings.get_node(^"%Keep") as Control).has_focus(),
+			"Reset save asks first, with the focus on KEEP")
+	_key(t, KEY_ENTER)
+	t.check(Progress.coins == 500 and (settings.get_node(^"%Reset") as Control).has_focus(), "KEEP changes nothing and puts the row back")
+	(settings.get_node(^"%Reset") as Button).pressed.emit()
+	_key(t, KEY_ESCAPE)
+	t.check(_screen(main) == settings and Progress.coins == 500, "Esc at the question only takes the question away")
+	(settings.get_node(^"%Reset") as Button).pressed.emit()
+	(settings.get_node(^"%Erase") as Button).pressed.emit()
+	t.check(_screen(main).scene_file_path == Main.MENU, "ERASE goes to the main menu")
+	Progress.use(Progress.path)
+	t.check(Progress.coins == 0 and Progress.unlocked == 1 and Progress.owned.is_empty() and Progress.hints.is_empty(),
+			"ERASE leaves a fresh save on disk, hints included")
+
 	for file in ["main_menu.gd", "settings.gd", "cursor.gd"]:
 		var code := FileAccess.get_file_as_string("res://src/menu/" + file)
 		t.check(not code.contains("Sfx") and not code.contains("AudioServer"), "src/menu/%s plays no sound and sets no bus" % file)
@@ -113,6 +172,16 @@ func _screen(main: Main) -> Node:
 
 func _bus(bus: StringName) -> float:
 	return AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus))
+
+
+func _alt_enter(t: Node) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ENTER
+		e.physical_keycode = KEY_ENTER
+		e.alt_pressed = true
+		e.pressed = down
+		t.get_viewport().push_input(e)
 
 
 ## Presses and releases `key`, through the window as a player would.

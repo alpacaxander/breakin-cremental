@@ -175,6 +175,12 @@ func _warp(p: Vector2) -> Vector2:
 
 ## View is not in a SubViewportContainer, so nothing reaches it unless it is pushed here.
 func _input(event: InputEvent) -> void:
+	# Alt+Enter, before View sees it: there the Enter would also press the focused button.
+	if event.is_action(&"toggle_fullscreen", true):  # exact: a plain Enter's release matches otherwise
+		if event.is_pressed() and not event.is_echo():
+			Settings.fullscreen = not Settings.fullscreen
+		get_viewport().set_input_as_handled()
+		return
 	var click := event as InputEventMouseButton
 	if click and click.pressed:
 		# The second press of a double click belongs to the button the first one pressed. If that one changed the
