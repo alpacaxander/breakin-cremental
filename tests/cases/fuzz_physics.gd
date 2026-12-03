@@ -24,12 +24,7 @@ func run(p_t: Node) -> void:
 	_timer_rates()
 	_launch()
 	_shuttle()
-	# ponytail: seeds 13 to 30, past two open findings the hunt made once cutting Wall Segment and Growth changed
-	# _random_stats' draws (FUZZ_FROM=12 / 43 FUZZ_ROUNDS=1 replays them): seed 12, 14 rows, 60/s, the paddle's end
-	# pins a ball 0.03 under a ball's width from the bottom wall, which shuttles it 257 times in a step (opposite
-	# normals, so Round's WEDGED way out never fires); seed 43, 14 rows, 30/s, a ball leaves at 7.3 degrees at
-	# (-14.75, 6). Fix them in Round and go back to seeds 1 to 18.
-	_hunt(13, 18)
+	_hunt(1, 18)
 
 
 # --- findings, cut to the smallest board -----------------------------------------------------------------------
@@ -497,9 +492,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var used := {}
 	var boost := {}
 	var dirs := {}
-	var launched := {}  # ball id -> the dir it was launched along: with the Guide that may be flat, until it touches something
+	var launched := {}  # ball id -> a line it may take at any angle until it turns: its launch (with the Guide that may be flat), the volley's, a wedge exit's
 	var skip := {}
-	var still := {}  # contacts in a row with no movement, per ball: a wedge exit may leave at any angle
+	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
 	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact
@@ -537,7 +532,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				if what:
 					me._say(wrong, "a ball's path goes into a " + what.get_slice(" ", 0), "%s: ball %d at %s (%s)" % [tag, ball.id, p, what])
 					break
-			still[ball.id] = still[ball.id] + 1 if a.distance_to(ball.pos) < 0.02 else 0
+			if still[ball.id] >= Round.WEDGED - 1 and ball.dir != dirs[ball.id]:
+				launched[ball.id] = ball.dir  # turned out of a wedge, maybe flat (Round, ONE BOUNCE)
+			still[ball.id] = still[ball.id] + 1 if a.distance_to(ball.pos) < Round.WEDGE_TRAVEL else 0
 			if still[ball.id] == 3:
 				seen.tight = seen.get(&"tight", 0) + 1
 			used[ball.id] += a.distance_to(ball.pos) / (stats.ball_speed * boost[ball.id])
@@ -629,6 +626,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 1.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
 				me._say(wrong, "a ball is added that is neither a Splitter's nor the opening volley's", "%s: ball %d at %s along %s; volley %s, %.4f s after the launch" % [tag, b.id, b.pos, b.dir, volley, gone])
 			volley[0] -= 1
+			launched[b.id] = b.dir  # the first ball's line, flat too after a flat Guide launch
 			seen.volley = seen.get(&"volley", 0) + 1
 		follow.call("added"))
 	round.dropped.connect(func(d: Drop) -> void:
