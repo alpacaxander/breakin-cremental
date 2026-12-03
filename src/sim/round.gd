@@ -80,12 +80,13 @@ extends RefCounted
 ## the gap it had to the group. Gates stay put and bricks pass over them. Pushed items are copies from
 ## then on, so the player's layout never moves. The group's level_cells move with its
 ## bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
-## While a ball overlaps the way of anything that would move, or a placed brick it pushes would land on a brick
-## that does not move with it, the group waits for the next step, and its step after keeps its time. Once a brick
+## While a ball overlaps the way of anything that would move, a brick of the group would land on another group's
+## level brick, or a placed brick it pushes would land on a brick that does not move with it, the group waits for
+## the next step, and its step after keeps its time. Once a brick
 ## of the group or an item it pushes would leave the grid on the paddle side, that group stops. Groups move in
 ## Board.moves order when due in the same step.
-## # ponytail: a group is not stopped by another group's bricks, and a FREE item it pushes may come to overlap
-## # one; a level's pattern keeps its groups apart (levels.md). Make other groups block the move if one collides.
+## # ponytail: a FREE item a group pushes may come to overlap another group's brick; a level's pattern keeps its
+## # groups apart (levels.md). Push items along with any group they would meet if one ever does.
 ## With Board.repeat, the pattern goes on for ever: the level bricks in the last `repeat` columns of the board as
 ## given (copied before specials are rolled) are copied every `repeat` columns further right, each in its brick's
 ## group, so a group always has bricks waiting at least its widest step off screen (they are made at build and
@@ -889,6 +890,9 @@ func _shift(g: int) -> bool:
 	for cell in board.bricks:
 		var brick := board.bricks[cell]
 		if not brick.placed and brick.group == g:
+			var under := board.brick(cell + step)
+			if under and not under.placed and under.group != g:
+				return false  # another group's brick is in the way
 			moving.append(Collide.box(board.cell_rect(cell).merge(board.cell_rect(cell + step))))
 	var pushed: Array[Layout.Item] = []
 	var more := true

@@ -1718,6 +1718,14 @@ func _moving_groups() -> void:
 	_run(held, 1.51)
 	t.check(held.board.brick(Vector2i(20, 1)) != null and held.board.brick(Vector2i(14, 1)) != null and held.board.brick(Vector2i(18, 1)).placed and held.next_shift(0) < held.clock,
 			"a group waits while a placed brick it pushes would land on a brick that stays")
+	var jam := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(14, 1): 1})
+	jam.moves = [_move(4, 9.0, 9.0), _move(4, 1.0, 2.0)]
+	jam.brick(Vector2i(10, 1)).group = 0
+	jam.brick(Vector2i(14, 1)).group = 1
+	var queued := Round.new(jam, null, stats, 1)
+	_run(queued, 1.51)
+	t.check(queued.board.brick(Vector2i(10, 1)).group == 0 and queued.board.brick(Vector2i(14, 1)).group == 1 and queued.next_shift(1) < queued.clock,
+			"a group waits while one of its bricks would land on another group's brick")
 
 
 ## A pattern that repeats (Board.repeat) goes on for ever: copies of its last `repeat` columns are made off screen
