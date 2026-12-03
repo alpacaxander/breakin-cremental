@@ -275,15 +275,24 @@ No mockup. The menu is an empty arena, drawn flat like the game's and not moving
 - **Bricks:** three columns of lit bricks in front of the back wall: 1, 2 and 3 HP from the front, with three of the front bricks already broken.
 - **Title:** "BREAKIN" spelled in lit 18 px square bricks on a 20 px pitch, five rows from y 124, each row in a brick HP colour from 4 HP at the top to 1 HP at the bottom. Under it "CREMENTAL" in 68 px Jersey 10, lit gold.
 - **Buttons:** Play, Settings and Exit in a column 360 px wide from y 384, 16 px apart. Under them at y 600, in the same 360 px, Wishlist and Feedback side by side, 16 px apart, each shown only once its link is set (`src/ui/links.gd`), so a build with no links shows neither. They are a selection (see "UI pieces"): the selected one is primary, the others secondary, and there is no cursor. Focus starts on Play. Esc does nothing here.
+- **Version:** the version (`application/config/version`, "v0.1.0") in `Hint` text at the bottom left, x 64, y 656.
+
+## Icon
+
+`icon.svg` at the project root, the project's and the window's icon, drawn on a 16 × 16 unit grid in flat squares with no anti-aliasing: a base-colour (`0e071b`) field, the paddle in lit cyan at the left, the white ball, and two columns of bricks at the right, the front one (`ca52c9`) with its middle brick broken and the back one (`db3ffd`) whole. It reads at 16 and 32 px. The boot splash shows `icon.png`, a 256 px render of it (the splash takes PNG only), on the default background; render it again when the SVG changes.
 
 ## Settings
 
-No mockup. The top bar with the title SETTINGS, and a panel 640 px wide centred at y 176 with 24 px of extra padding at the sides for the focus cursor:
+No mockup. The top bar with the title SETTINGS, and a panel 640 px wide centred from y 104 with 24 px of extra padding at the sides for the focus cursor:
 
-- a DISPLAY tag over two toggles, "CRT filter" and "Reduce flashing", each with a hint at the right end of its row
+- a DISPLAY tag over three toggles, "CRT filter", "Reduce flashing" and "Fullscreen", each with a hint at the right end of its row. Fullscreen is off by default; Alt+Enter turns it over on any screen, and the toggle follows
 - a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%, and under them a "Mute in background" toggle (on by default) with its hint, which mutes Master while the window is out of focus
+- 12 px lower, CREDITS and RESET SAVE sharing one row, 16 px apart
 
-The five controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; there is nothing to confirm. The back button and Esc go to the main menu.
+The eight controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; only Reset save asks first. The back button and Esc go to the main menu.
+
+- **Reset save:** the button row gives way to a question in its place: "Erase coins, upgrades and levels?" in `Name` text, then ERASE and KEEP, with the focus on KEEP. KEEP or Esc puts the row back; ERASE writes a fresh save (the hints too) and goes to the main menu. No OS dialog.
+- **Credits:** the panel gives way to one 960 px wide, from y 104 to 680, and the title reads CREDITS. Inside is a scrolling text in 16 px Chakra Petch on 22 px lines, each section under a `Tag` heading: Made by, the three fonts and their OFL notice, the Endesga 64 palette, then Godot's version and licence, each third-party component in Godot with its copyright, and the full text of each licence they use (all read from the engine, so they match the build). It takes the focus, so the arrows and the wheel scroll it. The scroll bar is a 6 px `2a2f4e` track with a cyan grabber. The back button and Esc go back to Settings.
 
 ## End of the demo
 

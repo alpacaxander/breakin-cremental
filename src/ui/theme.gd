@@ -33,6 +33,8 @@ class_name UiTheme
 ##                         icon = UiTheme.icon(UiGlyph.Shape.PREV). Disabled turns the border 424c6e
 ##   CheckBox, CheckButton the toggle: a 44 x 44 square, base fill off, lit cyan fill on, its text to the right
 ##   HSlider               the slider: a 6 px track, lit cyan up to a 16 x 28 grabber, 44 tall
+##   RichTextLabel         long body text in Chakra Petch 16, primary text; its VScrollBar a 6 px track with a
+##                         cyan grabber
 ##   OptionButton          a dropdown in the SecondaryButton look with a chevron; its popup is a panel
 ##   Panel, PanelContainer the panel: 1a1932 fill, 2 px 424c6e border, 20 px padding (PanelContainer)
 ##   Tooltips              any tooltip_text shows in a small panel in Chakra Petch 14
@@ -59,7 +61,7 @@ class_name UiTheme
 ## Godot's default theme, and a _draw in a Node2D has no theme at all. Fx's coin pop-ups under the Arena are the
 ## known case. There, set `theme = UiTheme.build()` on the Control, or draw with numbers() and number_size().
 ##
-## ponytail: only the controls the demo's screens use are styled. A VSlider, ScrollBar, LineEdit, TabBar or
+## ponytail: only the controls the demo's screens use are styled. A VSlider, HScrollBar, LineEdit, TabBar or
 ## ItemList still shows Godot's default look; style it here when a screen first needs one.
 
 const JERSEY := preload("res://assets/fonts/jersey10/Jersey10-Regular.ttf")
@@ -295,6 +297,15 @@ static func _build(t: Theme) -> void:
 	t.set_icon(&"grabber_highlight", &"HSlider", t.get_icon(&"grabber", &"HSlider"))  # no hover look, as on the toggle
 	t.set_icon(&"grabber_disabled", &"HSlider", UiGlyph.new(UiGlyph.Shape.GRABBER, Vector2(16, HIT), Palette.BORDER))
 	t.set_icon(&"tick", &"HSlider", none)
+
+	# Long text (the credits): body text in primary, and a scroll bar like the slider's track with a cyan grabber.
+	t.set_color(&"default_color", &"RichTextLabel", Palette.TEXT)
+	t.set_constant(&"line_separation", &"RichTextLabel", 22 - roundi(CHAKRA.get_height(16)))
+	t.set_stylebox(&"scroll", &"VScrollBar", _box(Palette.WALL, Palette.CLEAR, 3, 0))
+	for s in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		t.set_stylebox(s, &"VScrollBar", _box(Palette.PLAYER, Palette.CLEAR, 3, 0))
+	for s in [&"increment", &"increment_highlight", &"increment_pressed", &"decrement", &"decrement_highlight", &"decrement_pressed"]:
+		t.set_icon(s, &"VScrollBar", none)
 
 	# The dropdown: the SecondaryButton look, a chevron in the text colour, and a panel for its list.
 	var row_y := (HIT - CHAKRA_SEMI.get_height(18)) / 2.0

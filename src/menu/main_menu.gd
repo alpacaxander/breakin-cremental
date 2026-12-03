@@ -3,7 +3,8 @@ extends Control
 ## leads to the upgrades), Settings and Exit, a row with Wishlist and Feedback (Links; each hidden while its URL is
 ## empty), in front of an empty arena
 ## drawn like the game's: walls, a paddle on the left with the ball resting by it, bricks at the back. It is the one
-## screen with no way back, so Esc does nothing here. Focus starts on Play; the arrow keys, the mouse and Enter
+## screen with no way back, so Esc does nothing here. The version (application/config/version) sits small in the
+## bottom-left corner, so a report can be placed. Focus starts on Play; the arrow keys, the mouse and Enter
 ## work it, and the focused button is the filled one (UiTheme.selection).
 
 ## "BREAKIN" in bricks, one string per letter, rows split by "/", "#" a brick.
@@ -32,6 +33,7 @@ const BALL_GAP := 48  ## from the paddle's stripe, as in Setup
 
 func _ready() -> void:
 	UiTheme.light(%Subtitle, Palette.COINS)
+	(%Version as Label).text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	_play.pressed.connect(func() -> void: Main.show_level(mini(Progress.unlocked, Progress.level_count)))
 	(%Settings as Button).pressed.connect(Main.show_settings)
 	(%Exit as Button).pressed.connect(Main.quit)

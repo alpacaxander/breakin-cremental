@@ -24,7 +24,7 @@ See also: [levels.md](levels.md), [physics.md](physics.md), [placeables.md](plac
 ```
 
 - **Main menu:** Play, Settings, Exit, and Wishlist and Feedback, each shown only once its link is set (`src/ui/links.gd`). Play opens the Setup of the highest level unlocked (the last level once every level is cleared); going back from there reaches Upgrades.
-- **Settings:** the CRT filter toggle, the "reduce flashing" toggle, volume sliders for music and sound, and "Mute in background" (on by default: no sound while the window is out of focus).
+- **Settings:** the CRT filter toggle, the "reduce flashing" toggle, a fullscreen toggle (off by default; Alt+Enter on any screen does the same), volume sliders for music and sound, "Mute in background" (on by default: no sound while the window is out of focus), the credits, and Reset save, which asks first and leaves a fresh save.
 - **Play scene:** you switch between two modes:
   - **Upgrades:** spend coins in the upgrade web, then choose an unlocked level to play.
   - **Level:** a single run, made up of the three phases below. From the Summary you either retry the level or return to Upgrades.

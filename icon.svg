@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 16 16" shape-rendering="crispEdges">
+<!-- The game's icon on a 16 x 16 grid, one unit a pixel at 16 px: the paddle on the left, the ball, and two
+     columns of bricks at the back with one front brick broken. Colours from docs/palette.md. -->
+<rect width="16" height="16" fill="#0e071b"/>
+<rect x="1" y="5" width="2" height="6" fill="#0cf1ff"/>
+<rect x="6" y="9" width="2" height="2" fill="#ffffff"/>
+<rect x="10" y="1" width="2" height="4" fill="#ca52c9"/>
+<rect x="10" y="11" width="2" height="4" fill="#ca52c9"/>
+<rect x="13" y="1" width="2" height="4" fill="#db3ffd"/>
+<rect x="13" y="6" width="2" height="4" fill="#db3ffd"/>
+<rect x="13" y="11" width="2" height="4" fill="#db3ffd"/>
+</svg>
