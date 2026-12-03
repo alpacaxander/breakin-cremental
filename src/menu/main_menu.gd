@@ -1,6 +1,7 @@
 extends Control
 ## The main menu (docs/design/overview.md, "Flow"): the title, Play (Setup of the highest level unlocked; Esc there
-## leads to the upgrades), Settings and Exit, in front of an empty arena
+## leads to the upgrades), Settings and Exit, a row with Wishlist and Feedback (Links; each hidden while its URL is
+## empty), in front of an empty arena
 ## drawn like the game's: walls, a paddle on the left with the ball resting by it, bricks at the back. It is the one
 ## screen with no way back, so Esc does nothing here. Focus starts on Play; the arrow keys, the mouse and Enter
 ## work it, and the focused button is the filled one (UiTheme.selection).
@@ -34,7 +35,9 @@ func _ready() -> void:
 	_play.pressed.connect(func() -> void: Main.show_level(mini(Progress.unlocked, Progress.level_count)))
 	(%Settings as Button).pressed.connect(Main.show_settings)
 	(%Exit as Button).pressed.connect(Main.quit)
-	UiTheme.selection($Buttons.get_children())
+	Links.wire(%Wishlist, Links.WISHLIST_URL)
+	Links.wire(%Feedback, Links.FEEDBACK_URL)
+	UiTheme.selection($Buttons.get_children() + $Links.get_children())
 	_play.grab_focus()
 
 

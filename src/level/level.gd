@@ -24,7 +24,8 @@ extends Control
 ## takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it was
 ## left and a resting mouse never pulls it away.
 ## SUMMARY pays the round, once, as it ends, and shows the result: at once, or once the cash-out of a combo still
-## running at the end has landed (LevelHud.CASH_END).
+## running at the end has landed (LevelHud.CASH_END). Once the demo is won, the first way out of a Summary opens
+## the end of the demo instead, once (_ending).
 
 enum Phase { SETUP, PLAY, SUMMARY }
 
@@ -235,6 +236,8 @@ func _quit() -> void:
 
 ## Setup: a new attempt, with the special bricks rolled again.
 func _setup() -> void:
+	if _ending():
+		return
 	fx.clear()
 	_summary.close()
 	phase = Phase.SETUP
@@ -300,7 +303,7 @@ func _open_summary(ctx: Dictionary) -> void:
 
 ## Back to the hub, from Setup or the Summary. During Play the way out is the pause panel's Upgrades.
 func _leave() -> void:
-	if phase == Phase.PLAY:
+	if phase == Phase.PLAY or _ending():
 		return
 	get_viewport().set_input_as_handled()  # or the hub gets the same Esc and goes on to the main menu
 	fx.clear()
@@ -309,8 +312,21 @@ func _leave() -> void:
 
 ## The Summary's Next, after a clear: the next level's Setup, in a new level screen.
 func _next() -> void:
+	if _ending():
+		return
 	fx.clear()
 	Main.show_level(level + 1)
+
+
+## The demo's end (EndScreen): once the demo is won, the first way out of a Summary (Retry, Next, Upgrades, the
+## back button or Esc) opens it in place of where that was going, once. True if it did.
+func _ending() -> bool:
+	if phase != Phase.SUMMARY or not EndScreen.take():
+		return false
+	get_viewport().set_input_as_handled()  # or the end screen gets the same Esc and goes on to the hub
+	fx.clear()
+	Main.show_end()
+	return true
 
 
 ## Where the paddle's centre should go, in units (Round.step).

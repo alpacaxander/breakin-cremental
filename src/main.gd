@@ -3,8 +3,8 @@ extends Node
 ## The root of the game. It is never unloaded, so bloom and the CRT are set up once.
 ##
 ## NAVIGATION. Screens move between each other only through the static functions here:
-##     Main.show_menu()  Main.show_settings()  Main.show_hub()  Main.show_level(n)  Main.quit()
-## Main swaps the one child of Screen between the main menu, Settings and Play; Play (play.gd) switches between
+##     Main.show_menu()  Main.show_settings()  Main.show_hub()  Main.show_level(n)  Main.show_end()  Main.quit()
+## Main swaps the one child of Screen between the main menu, Settings, the demo's end and Play; Play (play.gd) switches between
 ## the Hub and a Level. A scene run on its own, without Main, can still call them: they do nothing.
 ##
 ## BACK. Every screen but the main menu has a way back, and each screen handles its own: a back icon button, and
@@ -13,6 +13,7 @@ extends Node
 ## one Esc in a level goes on through the Hub to the main menu.
 ##     Settings -> Main.show_menu()        the Hub -> Main.show_menu()
 ##     a Level in Setup or in the Summary -> Main.show_hub()        a Level in Play: pauses it (level.gd)
+##     the end of the demo -> Main.show_hub()
 ## Leaving loses nothing: a purchase and a layout change are saved when they happen.
 ##
 ## THE RENDER CHAIN (measured in the render spike, see docs/architecture.md "Rendering"):
@@ -44,6 +45,7 @@ const AWAY := Vector2(-1000, -1000)
 const MENU := "res://src/menu/main_menu.tscn"
 const SETTINGS := "res://src/menu/settings.tscn"
 const PLAY := "res://src/play.tscn"
+const END := "res://src/menu/end.tscn"
 
 ## Glow level weights at a 720-pixel-high window, most local level first.
 const GLOW_LEVELS: Array[float] = [1.0, 0.35]
@@ -86,6 +88,12 @@ static func show_hub() -> void:
 ## there is no Main. The caller checks Progress.is_unlocked first.
 static func show_level(number: int) -> Control:
 	return (_it._show(PLAY) as Play).show_level(number) if _it else null
+
+
+## Opens the end of the demo (src/menu/end.gd). The music goes on as it was.
+static func show_end() -> void:
+	if _it:
+		_it._show(END)
 
 
 static func quit() -> void:

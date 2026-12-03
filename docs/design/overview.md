@@ -23,11 +23,12 @@ See also: [levels.md](levels.md), [physics.md](physics.md), [placeables.md](plac
                         └──────────────────────────────────────────┘
 ```
 
-- **Main menu:** Play, Settings, Exit. Play opens the Setup of the highest level unlocked (the last level once every level is cleared); going back from there reaches Upgrades.
+- **Main menu:** Play, Settings, Exit, and Wishlist and Feedback, each shown only once its link is set (`src/ui/links.gd`). Play opens the Setup of the highest level unlocked (the last level once every level is cleared); going back from there reaches Upgrades.
 - **Settings:** the CRT filter toggle, the "reduce flashing" toggle, volume sliders for music and sound, and "Mute in background" (on by default: no sound while the window is out of focus).
 - **Play scene:** you switch between two modes:
   - **Upgrades:** spend coins in the upgrade web, then choose an unlocked level to play.
   - **Level:** a single run, made up of the three phases below. From the Summary you either retry the level or return to Upgrades.
+- **The end of the demo:** once, after the first Summary on a save that has cleared the last level (the Summary of that clear, unless the save was won before the screen existed), whichever way the player leaves it (Retry, Upgrades, back or Esc) opens a screen in its place: the demo is over, thank you, a wishlist link first and a feedback link second (each hidden while its link is empty), and that the save goes on. Keep Playing, back or Esc go to Upgrades. It counts as shown in the save's hint counts, so a reset brings it back.
 - **Going back:** a back button, or Esc, goes one step back: from Settings to the main menu, from Upgrades to the main menu, and from a level's Setup or Summary to Upgrades. During Play, Esc pauses instead, as does the window losing focus: a panel offers Resume, Retry and Upgrades, and a round left that way pays nothing, which a line on the panel says. Nothing is lost by leaving, because purchases and layouts are saved as they happen.
 
 ## Save data
@@ -38,7 +39,7 @@ There is one save slot. It holds:
 - the rank of each upgrade, and which web nodes were bought (an owned node can be undone for a refund)
 - the highest level unlocked. Clearing the last level counts one past it, which is how the save knows the game is won
 - each level's placed layout (see [placeables.md](placeables.md#rules))
-- how many times each onboarding hint has shown (see [design.md](../design.md#onboarding)), so a hint shows only so often in a save's life
+- how many times each onboarding hint has shown (see [design.md](../design.md#onboarding)), so a hint shows only so often in a save's life, and whether the end of the demo has shown (`demo_end`, with them)
 
 Nothing else about a level in progress is saved. The keys are not saved: they are counted from the levels cleared and the key upgrades owned. Settings are stored separately from the save slot.
 
