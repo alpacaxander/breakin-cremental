@@ -18,18 +18,18 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 ### A build
 
 - [ ] **3. Export presets.** There is no `export_presets.cfg`. Windows and Linux at least. Include the Godot licence text and the fonts' `OFL.txt` files (they are in `assets/fonts/`), which both licences require of a distributed build.
-- [ ] **4. Check the release export.** A release build has no Admin panel (`Main` adds it only when `OS.is_debug_build()`), and so no way to the test level (level 0). Confirm both in the exported game, and that it starts with no errors.
+- [ ] **4. Check the release export.** A release build has no Admin panel (`Main` adds it only when `OS.is_debug_build()`). Confirm it in the exported game, and that it starts with no errors.
 - [ ] **5. Icon, window title and a version.** The project has no icon. Show the version on the main menu: the demo will be tweaked after release, and a report without a version can't be placed.
 - [ ] **6. Fullscreen.** Settings has the CRT, reduce flashing and two volumes. Add a fullscreen toggle (and Alt+Enter), and decide which the game starts in.
 - [ ] **7. Reset the save.** A button in Settings, with a confirmation. Today the only way is the Admin panel or deleting the file.
 
 ### An ending
 
-- [ ] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about half the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level).
+- [ ] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about a third of the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level).
 
 ### Teaching the game
 
-- [ ] **9. Onboarding, priority 1.** Items O1 to O5 under "Onboarding" below.
+- [x] **9. Onboarding, priority 1.** Items O1 to O5 under "Onboarding" below. Built (`src/autoload/hints.gd`); nobody has seen them in motion.
 
 ### Hearing back
 
@@ -42,14 +42,14 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Yours
 
-- [ ] **13. Level 3.** Pairs is untuned: the target (210), the brick HP, and `COMBO_TOP`, which the best combos pass. Tuned by hand, in your own time. Every level 3 figure in the docs was measured on The Tunnel; rerun the bot's campaign after the tuning so the docs can be corrected.
+- [ ] **13. Level 3.** Checkerboard is tuned by the bot only: the target (12,000), its 25 painted Gold Bricks, its 4 s steps, and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
 
 ## Should have
 
 The demo works without these, and is noticeably worse.
 
-- [ ] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs.
-- [ ] **15. Music.** One placeholder loop for about 35 minutes. Replace it, or add a second loop, or decide it stays. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
+- [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built; item 11 decides which stay.
+- [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
 - [ ] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do).
 - [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu ("CREMENTAL") and in the project ("BreakIn cremental") should match what the page calls it.
 - [ ] **18. Web build**, if item 1 is itch.io. Check that bloom, HDR 2D and the CRT look the same in the web renderer, and that the synthesised audio starts (browsers hold audio until the first click).
@@ -59,7 +59,7 @@ The demo works without these, and is noticeably worse.
 
 Worth doing, not for the first release.
 
-- [ ] **20. A play log.** A local file of rounds per level, nodes bought and first clears, that a tester can send, to set real players beside the bot's 5, 13 and 24 rounds.
+- [ ] **20. A play log.** A local file of rounds per level, nodes bought and first clears, that a tester can send, to set real players beside the bot's 3, 11 and 20 rounds.
 - [ ] **21. A Mac build.** It needs signing and notarising to open without a warning.
 - [ ] **22. Steam Deck.** 1280 × 800 and a paddle on a stick or the touchpad.
 
@@ -75,8 +75,8 @@ Always on, in small secondary text:
 
 - **Setup:** "Drag items onto the board, then press Start", with the keys that turn and remove an item, or "Press Start, or Space, to begin" when the tray is empty.
 - **Waiting to launch:** "Click, or press Space, to launch the ball" and how to move the paddle; once an ability is owned, how to pick one.
-- **Play:** the score against the target ("12 / 28"), and a legend of the bricks on the board.
-- **Summary:** why the round ended, "Score 12 of 28" or "Level 2 unlocked".
+- **Play:** the score against the target ("12 / 40"), and a legend of the bricks on the board.
+- **Summary:** why the round ended, "Score 12 of 40" or "Level 2 unlocked".
 - **Upgrade screen:** "Right click an owned node to undo it"; in the detail panel, what an upgrade does, "Buy a node next to it first", "Costs 1 key, no coins" and the undo notes; in the level panel, "First clear pays 1 key" and "Clear level 1 first".
 
 So the controls are covered. What is missing is the goal, the loop, and a few mechanics that do nothing unless the player knows to act.
@@ -90,7 +90,7 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 
 ### Priority 1: without these a new player is stuck or misreads the game
 
-- **O1. The goal.** Nothing says before the first round what clearing a level takes, and a Breakout player assumes it is breaking every brick. In level 1's first Setup, name it: "Score 28 to clear the level". On a Summary that falls short, make "Score 12 of 28" bigger than a hint line, or a bar.
+- **O1. The goal.** Nothing says before the first round what clearing a level takes, and a Breakout player assumes it is breaking every brick. In level 1's first Setup, name it: "Score 40 to clear the level". On a Summary that falls short, make "Score 12 of 40" bigger than a hint line, or a bar.
 - **O2. Losing is the plan.** After the first round that doesn't clear: "You keep the coins. Spend them in Upgrades", and make Upgrades the first button rather than Retry while the player can afford a node. A player who retries six times with nothing bought has not found the game.
 - **O3. The first purchase.** The first time the upgrade screen opens, pulse the seed node and its Buy button. After the first purchase, one line: "Buying a node opens the ones next to it". Then pulse Play Level once, since nothing else points back to the level.
 - **O4. The first item to place.** The first Setup with an item in the tray: pulse the tray slot until the item has been dragged out. Placement is the pitch, and today its only prompt is a hint line in small grey type. A player who presses Start with a full tray gets the hint again, once, in the next Setup.
@@ -116,13 +116,13 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 
 Below this, a hint costs more attention than it returns. A round is 20 seconds; anything that takes reading during one is lost, and anything that stops one breaks the thing the demo is testing.
 
-- **A scripted tutorial level**, or steps that lock input until the player does as told. Level 1 is 28 points and about five rounds; it is the tutorial.
+- **A scripted tutorial level**, or steps that lock input until the player does as told. Level 1 is 40 points and about three rounds; it is the tutorial.
 - **Pop-ups that pause the round** to explain what just happened.
 - **A tour of the HUD.** Time, combo, coins and score are labelled.
-- **An explainer for each of the twelve kinds** as it first appears. The legend names what is on the board, and an upgrade's text says what it does at the moment it is bought.
+- **An explainer for each of the thirteen kinds** as it first appears. The legend names what is on the board, and an upgrade's text says what it does at the moment it is bought.
 - **Placement advice**: ghost outlines, suggested layouts, "try a Booster here". Finding the layout is the game.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost, the boost cap. They are felt in a few rounds.
-- **Animated previews** of each upgrade in the detail panel. Good, and a lot of work for 31 upgrades; a later build.
+- **Animated previews** of each upgrade in the detail panel. Good, and a lot of work for 39 upgrades; a later build.
 - **A codex or help screen** listing every brick, item and ability.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.

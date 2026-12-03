@@ -8,7 +8,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 
 - add coins or zero them;
 - set the highest level unlocked;
-- apply a preset: the nodes owned at the start of each level's three phases (phase 1 is the bot's average player on reaching the level, phases 2 and 3 are guesses between), or after the last clear;
+- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all;
 - own every ability.
@@ -36,7 +36,7 @@ Nothing in it acts on a round in progress.
 6. **Grant a charge or spawn a drop.** Test Zap and Blast on any level, without Power Bricks.
 7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 2.
 8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and trigger a clear to test the key payout.
-9. **Click a brick to set its HP, break it or bring it back.** For testing Growth, Overgrowth and Splitter Respawn.
+9. **Click a brick to set its HP, break it or bring it back.** For testing Refresh, Splitter Respawn and the moving levels.
 10. **Unlimited placeables in Setup.** Any kind in any number, including the Bumper and Refresh, which are in the code but not in the web.
 
 ## Live tuning
@@ -53,7 +53,7 @@ Nothing in it acts on a round in progress.
 
 ## Bot and save
 
-17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why level 3 is a lottery.
+17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why a round pays what it does.
 18. **Load a bot layout into Setup.** Bring in a layout from `tests/layouts` or from a campaign, to play what the bot built.
 19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
 20. **Presets for the other skills.** The clumsy and good players' campaigns beside the average one.
@@ -68,7 +68,7 @@ Nothing in it acts on a round in progress.
 
 24. **Level editor.** Paint bricks, their HP, special kinds and the aim tile, set the row count and the target, and save to `levels/level_N.tscn`.
 25. **Play from the editor.** One key to start a round on the level as painted, and one to come back to where you were painting.
-26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 210 bricks, 210 hits, target 210).
+26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 200 bricks, 25 of them gold, target 12,000).
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
 28. **Bot run on this level.** Run a batch from the editor and show the first clear and what a round pays for each skill.
 

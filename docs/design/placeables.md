@@ -10,7 +10,6 @@ See also: [overview.md](overview.md#level-phases), [levels.md](levels.md), [phys
 |---|---|---|
 | **Free-form** | Anywhere in the arena where it doesn't overlap a brick, another placed item or the paddle lane, and is clear of the ball where it rests and of its way to the paddle. It doesn't snap to the grid. Some free-form items can be rotated | Bumper, Booster (rotatable), Valve (rotatable), Black Hole, Cannon (rotatable) |
 | **Placeable brick** | Snaps to the brick grid, on empty brick cells only, and not on the ball where it rests or its way to the paddle | Splitter, Refresh |
-| **Area** | Snaps to any brick cell, with a brick on it or not, but not to another area's cell. It covers a rectangle around that cell and is not solid: the ball and every other item ignore it, and other items can go on or over it | None since Growth was cut |
 
 The paddle lane is the strip between the open side and the first grid column (see [art.md](../art.md#level-screen)).
 

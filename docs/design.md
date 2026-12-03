@@ -32,7 +32,7 @@ Feel like a high-score engineer: clever setup turns a stubborn wall of bricks in
 - **Timer:** 20 s base, extended by hourglass bricks (and further by Hourglass Time).
 - **Coins:** the main currency; the other is keys (below). They are calculated from the round's tally of hits, bricks broken (by type) and combos. The formula is an open question; until it is decided every hit on a brick pays 1 coin, broken or not, multiplied by the combo.
 - **Combos:** off at the start, then unlocked and upgraded through Arena upgrades. Each hit on a level brick within the combo window, whether it breaks the brick or not, extends the combo and raises its multiplier, which multiplies the coins of every hit in that combo. The window shrinks as the combo grows, so long combos need dense hits. If the window runs out, the combo resets. Combo Window widens it.
-- **Placeables:** items placed during Setup. There are three kinds: free-form items that go anywhere clear of bricks and the paddle lane (some can be rotated), placeable bricks that snap to the grid, and areas laid over the bricks. Fencing the ball into the board is allowed.
+- **Placeables:** items placed during Setup. There are two kinds: free-form items that go anywhere clear of bricks and the paddle lane (some can be rotated), and placeable bricks that snap to the grid. Fencing the ball into the board is allowed.
 - **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. An upgrade can be bought one or more times, each more expensive than the last, and each purchase is a node of its own, a copy of the upgrade; the copies share one price ladder, so buying any of them raises the price of the rest. Clearing levels 1, 2 and 3 pays 1, 2 and 5 keys, which buy each level's two key options (Valve or Black Hole on level 2 at 1 key, Zap or Blast on level 3 at 2) with no coins. A bought node can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 39 upgrades in four categories, which are mixed across the web so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
   - **Placeables:** unlock the items above (Booster, Splitter, Valve, a one-way wall, Black Hole, which pulls balls in and sends them out faster, and Cannon, a bar that fires a piercing shot down range when hit; the Bumper and Refresh are in the code but no node unlocks them), and nodes that improve them. Each copy owned lets you place one more.
   - **Bricks:** at level start, some standard bricks are randomly replaced by special bricks that do something when broken: gold (worth 20 bricks), hourglass (+time) and tough (3 HP). Each copy of Gold or Tough replaces 5% of the standard bricks, and each copy of Hourglass one more brick; the bricks are picked again on every attempt.
@@ -96,7 +96,7 @@ A modern take on arcade and Atari: everything on screen is as simple as a 2600 g
 - **Effects:** particles on every break, light screen shake, a brief freeze on big hits, ball trails and pop-ups. Effects scale with the combo: the board is quiet early and turns into a light show when a big combo lands.
 - **Motion:** smooth 60 fps and eased animation, even though the art looks low-res.
 - **CRT:** scanlines and screen curvature as a filter over the whole game. It's on by default and can be turned off in Settings.
-- **Audio:** square-wave bleeps whose pitch climbs with each hit in a combo, given modern punch, over one simple placeholder music loop. Every sound is synthesised by a script (see `docs/audio.md`).
+- **Audio:** square-wave bleeps whose pitch climbs with each hit in a combo, given modern punch, over music: one piece per level in stems, which the combo heats and each cash-out answers. Every sound is synthesised by a script (see `docs/audio.md`).
 - **Accessibility:** a "reduce flashing" toggle in Settings.
 
 ## Demo
@@ -107,10 +107,10 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Setup → play → summary, with Retry and Upgrades on the summary.
 - The ball and paddle from `docs/design/physics.md`.
 - The upgrade web, with all four categories: placeables, special bricks, abilities and arena stats, including paddle speed and combos. The 39 upgrades and the 89-node web are in `docs/design/upgrades.md`.
-- The three kinds of placeables, with layouts saved per level.
+- The two kinds of placeables, with layouts saved per level.
 - Power Bricks, drops and charges, and the two abilities, Zap and Blast.
 - Coins, and keys for the first clear of each level.
-- Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and placeholder music from `docs/audio.md`.
+- Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.
 - Main menu, Settings (CRT, reduce flashing, music and sound volume, mute in background) and one save slot.
 - The onboarding hints (see "Onboarding").
 
