@@ -12,41 +12,41 @@ const TABLE := {
 	&"paddle_size": [A, 5, 20, &"paddle_size", 0.4, true],
 	&"combo": [A, 1, 4, &"combo_rank", 1.0, false],
 	&"combo_window": [A, 2, 40, &"combo_rank", 1.0, false],
-	&"rear_paddle": [A, 2, 350, &"rear_paddle", 0.2, false],
+	&"rear_paddle": [A, 2, 450, &"rear_paddle", 0.2, false],
 	&"booster": [P, 2, 5, &"booster_count", 1.0, false],
-	&"booster_speed": [P, 2, 450, &"booster_speed", 0.2, false],
+	&"booster_speed": [P, 2, 550, &"booster_speed", 0.2, false],
 	&"zap": [AB, 1, 0, &"zap_count", 1.0, false],
-	&"zap_range": [AB, 2, 750, &"zap_range", 2.0, false],
-	&"zap_damage": [AB, 2, 1250, &"zap_damage", 1.0, false],
-	&"splitter": [P, 5, 200, &"splitter_count", 1.0, false],
-	&"splitter_respawn": [P, 3, 1000, &"splitter_respawn", 1.0, false],
-	&"splitter_health": [P, 2, 450, &"splitter_health", 1.0, false],
-	&"power_brick": [AB, 4, 200, &"power_count", 1.0, false],
+	&"zap_range": [AB, 2, 950, &"zap_range", 2.0, false],
+	&"zap_damage": [AB, 2, 1500, &"zap_damage", 1.0, false],
+	&"splitter": [P, 5, 250, &"splitter_count", 1.0, false],
+	&"splitter_respawn": [P, 3, 1250, &"splitter_respawn", 1.0, false],
+	&"splitter_health": [P, 2, 550, &"splitter_health", 1.0, false],
+	&"power_brick": [AB, 4, 250, &"power_count", 1.0, false],
 	&"blast": [AB, 1, 0, &"blast_count", 1.0, false],
-	&"blast_size": [AB, 2, 750, &"blast_size", 1.0, false],
-	&"explosion_damage": [AB, 2, 1250, &"explosion_damage", 1.0, false],
-	&"shockwave": [AB, 1, 2000, &"shockwave", 1.0, false],
-	&"gold_brick": [B, 3, 1000, &"gold_count", 1.0, false],
-	&"hourglass_brick": [B, 3, 200, &"hourglass_count", 1.0, false],
-	&"hourglass_time": [B, 2, 650, &"hourglass_time", 5.0, false],
-	&"hourglass_freeze": [B, 2, 550, &"hourglass_freeze", 1.0, false],
-	&"tough_brick": [B, 3, 750, &"tough_count", 1.0, false],
-	&"guide": [A, 4, 200, &"guide", 250.0, false],
-	&"guide_bounces": [A, 1, 330, &"guide_bounces", 1.0, false],
-	&"multiball": [A, 3, 350, &"multiball", 1.0, false],
+	&"blast_size": [AB, 2, 950, &"blast_size", 1.0, false],
+	&"explosion_damage": [AB, 2, 1500, &"explosion_damage", 1.0, false],
+	&"shockwave": [AB, 1, 2500, &"shockwave", 1.0, false],
+	&"gold_brick": [B, 3, 1250, &"gold_count", 1.0, false],
+	&"hourglass_brick": [B, 3, 250, &"hourglass_count", 1.0, false],
+	&"hourglass_time": [B, 2, 800, &"hourglass_time", 5.0, false],
+	&"hourglass_freeze": [B, 2, 700, &"hourglass_freeze", 1.0, false],
+	&"tough_brick": [B, 3, 950, &"tough_count", 1.0, false],
+	&"guide": [A, 4, 250, &"guide", 250.0, false],
+	&"guide_bounces": [A, 1, 400, &"guide_bounces", 1.0, false],
+	&"multiball": [A, 3, 450, &"multiball", 1.0, false],
 	&"round_time": [A, 3, 40, &"round_time", 10.0, false],
-	&"pierce": [A, 3, 1000, &"pierce", 1.0, false],
-	&"catch": [A, 1, 1250, &"catch", 1.0, false],
-	&"power_efficiency": [A, 2, 1500, &"power_efficiency", 1.0, false],
-	&"cannon": [P, 1, 1500, &"cannon_count", 1.0, false],
-	&"cannon_pierce": [P, 2, 2000, &"shot_pierce", 2.0, false],
-	&"booster_shot": [P, 1, 3000, &"booster_shot", 1.0, false],
-	&"valve": [P, 2, 480, &"valve_count", 1.0, false],
-	&"valve_cooldown": [P, 2, 750, &"valve_cooldown", -0.5, false],
-	&"valve_size": [P, 2, 600, &"valve_size", 32.0, false],
-	&"black_hole": [P, 3, 480, &"black_hole_count", 1.0, false],
-	&"black_hole_speed": [P, 2, 750, &"black_hole_boost", 0.1, false],
-	&"wormhole": [P, 3, 1000, &"wormhole", 1.0, false],
+	&"pierce": [A, 3, 1250, &"pierce", 1.0, false],
+	&"catch": [A, 1, 1500, &"catch", 1.0, false],
+	&"power_efficiency": [A, 2, 2000, &"power_efficiency", 1.0, false],
+	&"cannon": [P, 1, 2000, &"cannon_count", 1.0, false],
+	&"cannon_pierce": [P, 2, 2500, &"shot_pierce", 2.0, false],
+	&"booster_shot": [P, 1, 4000, &"booster_shot", 1.0, false],
+	&"valve": [P, 2, 600, &"valve_count", 1.0, false],
+	&"valve_cooldown": [P, 2, 950, &"valve_cooldown", -0.5, false],
+	&"valve_size": [P, 2, 750, &"valve_size", 32.0, false],
+	&"black_hole": [P, 3, 600, &"black_hole_count", 1.0, false],
+	&"black_hole_speed": [P, 2, 950, &"black_hole_boost", 0.1, false],
+	&"wormhole": [P, 3, 1250, &"wormhole", 1.0, false],
 }
 ## The key upgrades and their key prices (upgrades.md: the Valve and the Black Hole are level 2's options at 1 key, Zap and Blast are level
 ## 3's, 2 keys each). A key upgrade's first copy costs the keys and no coins, and its later copies coins.
@@ -157,19 +157,19 @@ func _keys(t: Node) -> void:
 	Progress.coins = 1000
 	t.check(Progress.cost(valve) == 0 and Progress.buy(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 0,
 			"the Valve's first copy costs level 1's key and no coins")
-	t.check(Progress.cost(valve) == 480 and valve.key_cost(1) == 0 and Progress.buy(valve, &"Valve2") and Progress.coins == 520
-			and Progress.keys() == 0 and Progress.maxed(valve), "its second costs 480 coins and no key")
-	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 1000 and Progress.keys() == 0, "undoing the second gives back its 480 coins")
+	t.check(Progress.cost(valve) == 600 and valve.key_cost(1) == 0 and Progress.buy(valve, &"Valve2") and Progress.coins == 400
+			and Progress.keys() == 0 and Progress.maxed(valve), "its second costs 600 coins and no key")
+	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 1000 and Progress.keys() == 0, "undoing the second gives back its 600 coins")
 	t.check(Progress.undo(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 1 and Progress.owned.is_empty(),
 			"and undoing the first gives back the key and no coins")
-	# Level 2's other option, the Black Hole, of three copies: a key, then 480 and 1,200 coins.
+	# Level 2's other option, the Black Hole, of three copies: a key, then 600 and 1,500 coins.
 	var hole := Progress.upgrade(&"black_hole")
-	Progress.coins = 1680
-	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"BlackHole") and Progress.coins == 1680 and Progress.keys() == 0
+	Progress.coins = 2100
+	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"BlackHole") and Progress.coins == 2100 and Progress.keys() == 0
 			and not Progress.can_buy(valve), "the Black Hole's first copy takes the key, so the Valve waits for another")
-	t.check(Progress.buy(hole, &"BlackHole2") and Progress.cost(hole) == 1200 and Progress.buy(hole, &"BlackHole3") and Progress.coins == 0
-			and Progress.maxed(hole), "its second costs 480 coins and its third 1,200")
-	t.check(Progress.undo(hole, &"BlackHole3") and Progress.coins == 1200 and Progress.rank(hole) == 2, "undoing the third gives back 1,200")
+	t.check(Progress.buy(hole, &"BlackHole2") and Progress.cost(hole) == 1500 and Progress.buy(hole, &"BlackHole3") and Progress.coins == 0
+			and Progress.maxed(hole), "its second costs 600 coins and its third 1,500")
+	t.check(Progress.undo(hole, &"BlackHole3") and Progress.coins == 1500 and Progress.rank(hole) == 2, "undoing the third gives back 1,500")
 	Progress.reset()
 
 
