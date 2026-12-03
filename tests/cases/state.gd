@@ -62,6 +62,7 @@ func run(t: Node) -> void:
 	_finish_round(t)
 	_round_trip(t)
 	_bad_saves(t)
+	_play_log(t)
 	_settings(t)
 
 
@@ -291,6 +292,16 @@ func _bad_saves(t: Node) -> void:
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 4840, "a version 3 file refunds nothing again")
 
+	# A web node renamed or removed since the save was written: its name is dropped and its copy refunded at today's
+	# price (the third Paddle Size), and a key node's keys come back (Zap's 2: levels 1 and 2 paid 1 + 2).
+	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3, "ranks": {"paddle_size": 3, "zap": 1},
+			"owned": ["PaddleSize", "PaddleSize2", "PaddleSizeOld", "ZapOld"]}))
+	Progress.use(path)
+	t.check(Progress.owned == ([&"PaddleSize", &"PaddleSize2"] as Array[StringName]) and Progress.ranks == ({&"paddle_size": 2} as Dictionary[StringName, int]),
+			"a node no longer in the web is dropped with its copy (%s, %s)" % [Progress.owned, Progress.ranks])
+	t.check(Progress.coins == 50 + ps.cost(2) and Progress.keys() == 3,
+			"and refunded: %d coins and 3 keys, not %d and %d" % [50 + ps.cost(2), Progress.coins, Progress.keys()])
+
 	_write(path, JSON.stringify({"version": 1, "coins": "lots", "unlocked": 3}))
 	Progress.use(path)
 	t.check(Progress.coins == 0 and Progress.unlocked == 3, "a field of the wrong type is skipped, the rest kept")
@@ -347,6 +358,32 @@ func _settings(t: Node) -> void:
 
 func _bus(bus: StringName, volume: float) -> bool:
 	return is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)), volume)
+
+
+## One line per round: a round left counts and pays nothing, the round number counts per level over the whole file,
+## and `bought` is what the line before did not own, read back from the file in a new session.
+func _play_log(t: Node) -> void:
+	var was := PlayLog.path
+	PlayLog.path = Progress.path.get_base_dir().path_join("test_playlog.jsonl")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayLog.path))
+	var r := Round.new(Levels.read(1).board, null, Progress.snapshot(), 7)
+	r.coins = 30
+	Progress.owned.assign([&"PaddleSpeed"])
+	PlayLog.add(1, r)
+	r.over = true
+	r.reason = Round.End.TIME
+	Progress.owned.append(&"PaddleSize")
+	PlayLog.add(1, r)
+	PlayLog._read_from = ""  # a new session: the counts come from the file
+	r.tally.cleared = true
+	PlayLog.add(1, r, true)
+	PlayLog.add(2, r)
+	var lines: Array = Array(FileAccess.get_file_as_string(PlayLog.path).split("\n", false)).map(JSON.parse_string)
+	var got := lines.map(func(l: Dictionary) -> Array: return [l.level, l.round, l.outcome, l.coins, l.first_clear, l.bought])
+	t.check(got == [[1.0, 1.0, "left", 0.0, false, ["PaddleSpeed"]], [1.0, 2.0, "timeout", 30.0, false, ["PaddleSize"]],
+			[1.0, 3.0, "cleared", 30.0, true, []], [2.0, 1.0, "cleared", 30.0, false, []]], "the play log's lines: %s" % [got])
+	PlayLog.path = was
+	PlayLog._read_from = ""
 
 
 func _saved() -> Dictionary:

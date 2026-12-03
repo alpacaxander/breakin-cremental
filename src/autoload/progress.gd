@@ -12,10 +12,12 @@ extends Node
 ##       "hints": {"setup_target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
-##   ranks     upgrade id -> ranks owned. A missing id is rank 0. An id with no file is ignored, and a rank above
-##             the upgrade's max_rank is lowered to it. Each rank is a copy: one bought web node of that upgrade.
-##   owned     the names of the web nodes bought (nodes of the hub's web.tscn), as buy() was told them. Progress
-##             only records them: whether the web still hangs together is the hub's business.
+##   ranks     upgrade id -> ranks owned. A missing id is rank 0. Each rank is a copy: one bought web node of that
+##             upgrade. An id with no file is dropped (and refunded if it is in GONE), and a rank above the
+##             upgrade's max_rank is lowered to it and the copies above it refunded.
+##   owned     the names of the web nodes bought (nodes of the hub's web.tscn), as buy() was told them. A name that
+##             is no node of the web is dropped and its copy refunded (see _load). Otherwise Progress only records
+##             them: whether the web still hangs together is the hub's business.
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
@@ -23,8 +25,9 @@ extends Node
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked, no layouts. A version 1 file
-## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). A file
-## older than version 3 has the copies of the upgrades removed then (GONE_3) refunded and their nodes dropped. A file that cannot be read, or whose version is newer than VERSION, is renamed to
+## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). Whatever
+## version it is, a web node or upgrade renamed or removed since the file was written is dropped and refunded (the
+## refund rule in _load). A file that cannot be read, or whose version is newer than VERSION, is renamed to
 ## <path>.bad and the game starts fresh.
 ##
 ## It saves after every purchase (buy) and undo (undo), after every round (finish_round) and when a layout changes (set_layout).
@@ -44,11 +47,10 @@ signal rank_changed(upgrade: Upgrade)
 signal level_unlocked(level: int)
 
 const VERSION := 3
-## Version 3 removed these upgrades and their web nodes. Id -> the coin price of each copy then, for the refund.
-## (Overgrowth, a key upgrade, refunds nothing: its key comes back by itself.)
-const GONE_3 := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000]}
-const GONE_3_NODES: Array[StringName] = [&"WallSegment", &"WallSegment2", &"Growth", &"Growth2", &"GrowthReach",
-		&"GrowthReach2", &"GrowthPulses", &"GrowthPulses2", &"Overgrowth"]
+## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
+## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is left out: it
+## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
+const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 
@@ -293,35 +295,48 @@ func _load() -> void:
 		coins = maxi(0, int(data.coins))
 	if _num(data.get("unlocked")):
 		unlocked = maxi(1, int(data.unlocked))
+	# THE REFUND RULE, for a save that outlives a change to the web. Whatever was bought and no longer exists is
+	# dropped, and what it cost goes back into the coins: through _refund, at today's prices, for an upgrade that
+	# still has a file; at GONE's prices for one that does not. A key upgrade's first copy refunds no coins: once it
+	# is dropped its keys come back by themselves (keys()). The version 1 step below refunds the same way.
 	var saved_ranks: Variant = data.get("ranks")
 	if saved_ranks is Dictionary:
 		for id: Variant in saved_ranks:
+			var r: Variant = saved_ranks[id]
 			var u := upgrade(StringName(str(id)))
-			if u and _num(saved_ranks[id]):
-				ranks[u.id] = clampi(int(saved_ranks[id]), 0, u.max_rank)
-	# ponytail: a version 1 file (or one with no version) has ranks but no node names, so it cannot say which web
-	# nodes are owned. Its ranks are dropped and what they cost at today's prices is added to the coins (a key
-	# upgrade refunds nothing: its keys come back by themselves). The next format change adds its step here too.
-	# Version 3 removed the upgrades in GONE_3: their copies are refunded at the prices they had, from any older
-	# file (upgrade() no longer knows them, so the ranks above skipped them), and their nodes are dropped below.
-	var old: bool = not _num(version) or version < 3
-	if old and saved_ranks is Dictionary:
-		for id: StringName in GONE_3:
-			var r: Variant = saved_ranks.get(String(id))
-			if _num(r):
-				for price: int in GONE_3[id].slice(0, maxi(0, int(r))):
+			if u and _num(r):
+				ranks[u.id] = clampi(int(r), 0, u.max_rank)
+				_refund(u, ranks[u.id], int(r))  # copies above a max_rank lowered since
+			elif _num(r):
+				for price: int in GONE.get(StringName(str(id)), []).slice(0, maxi(0, int(r))):
 					coins += price
+	# ponytail: a version 1 file (or one with no version) has ranks but no node names, so it cannot say which web
+	# nodes are owned. Its ranks are dropped and refunded. The next format change adds its step here too.
 	if not _num(version) or version < 2:
 		for id: StringName in ranks:
-			var u := upgrade(id)
-			for r in ranks[id]:
-				coins += u.cost(r)
+			_refund(upgrade(id), 0, ranks[id])
 		ranks = {}
 	var saved_owned: Variant = data.get("owned")
-	if saved_owned is Array:
+	if saved_owned is Array and not saved_owned.is_empty():
+		var web := web_nodes()
+		var dropped := false
 		for n: Variant in saved_owned:
-			if n is String and not (old and StringName(n) in GONE_3_NODES):
+			if n is String and StringName(n) in web:
 				owned.append(StringName(n))
+			else:
+				dropped = true
+		# A node renamed or removed in web.tscn was dropped above. Each upgrade now owning more ranks than nodes is
+		# lowered to its node count, and the copies above it refunded.
+		# ponytail: only when a name was dropped, since tests and the bot set ranks with no nodes; a player's ranks
+		# always match their nodes (buy and undo keep them so). Square them always if a save ever drifts otherwise.
+		if dropped:
+			for u: Upgrade in _all().values():
+				var count := owned.filter(func(n: StringName) -> bool: return web[n] == u.id).size()
+				if rank(u) > count:
+					_refund(u, count, rank(u))
+					ranks[u.id] = count
+					if count == 0:
+						ranks.erase(u.id)
 	var saved_layouts: Variant = data.get("layouts")
 	if saved_layouts is Dictionary:
 		for key: Variant in saved_layouts:
@@ -332,6 +347,25 @@ func _load() -> void:
 		for id: Variant in saved_hints:
 			if _num(saved_hints[id]):
 				hints[StringName(str(id))] = int(saved_hints[id])
+
+
+## Adds to the coins what copies `from` to `to` - 1 of `u` cost at today's prices (Upgrade.cost; a key upgrade's
+## first copy costs none). The one refund path of _load.
+func _refund(u: Upgrade, from: int, to: int) -> void:
+	for r in range(from, to):
+		coins += u.cost(r)
+
+
+## Web node name -> the id of the upgrade it is a copy of, for every node of the hub's web scene (HubWeb.SCENE),
+## read from the packed scene without making it.
+static func web_nodes() -> Dictionary[StringName, StringName]:
+	var s := (load(HubWeb.SCENE) as PackedScene).get_state()
+	var out: Dictionary[StringName, StringName] = {}
+	for i in s.get_node_count():
+		for p in s.get_node_property_count(i):
+			if s.get_node_property_name(i, p) == &"upgrade":
+				out[s.get_node_name(i)] = (s.get_node_property_value(i, p) as Upgrade).id
+	return out
 
 
 static func _num(v: Variant) -> bool:

@@ -219,11 +219,15 @@ func _build_pause() -> void:
 
 
 func _retry() -> void:
+	if phase == Phase.PLAY:
+		PlayLog.add(level, round)  # left: the round is dropped
 	pause(false)
 	_setup()
 
 
 func _quit() -> void:
+	if phase == Phase.PLAY:
+		PlayLog.add(level, round)
 	pause(false)
 	phase = Phase.SETUP  # the round is dropped, not ended: nothing is paid
 	_leave()
@@ -279,6 +283,7 @@ func _on_ended(_reason: Round.End) -> void:
 	ctx.cleared = round.tally.cleared
 	ctx.first_clear = Progress.unlocked > before
 	ctx.reason = round.reason
+	PlayLog.add(level, round, ctx.first_clear)
 	# A combo still running is paid with its cash-out (docs/combo-effects.md, G2), and the Summary's panel waits
 	# for it to land: it shows LevelHud.CASH_END after the end, not LevelSummary.DELAY. The round is paid already,
 	# so leaving meanwhile (Esc) loses nothing. The tween is this screen's: it goes when the screen does.
