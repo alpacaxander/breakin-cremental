@@ -7,7 +7,7 @@
 #   tests/run.sh boot               the main scene, headless, for 5 seconds; exit 1 on any error
 #   tests/run.sh shots [list...]    screenshots into tests/out/shots/ (see tests/shots.gd)
 #   tests/run.sh bot [args...]      the balance bot, tests/balance.tscn, headless
-#   tests/run.sh export [linux|windows|all]   release builds into build/<platform>/, with the licence texts beside them
+#   tests/run.sh export [linux|windows|web|all]   release builds into build/<platform>/, with the licence texts beside them
 #   tests/run.sh <godot args...>    anything else goes to godot as it is
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -45,8 +45,8 @@ case "$cmd" in
 		# Linking the templates into our own user dir keeps $HOME untouched. The editor may have made an empty one.
 		mkdir -p "$XDG_DATA_HOME/godot" && rm -rf "$XDG_DATA_HOME/godot/export_templates"
 		ln -s "$GODOT_EXPORT_TEMPLATES" "$XDG_DATA_HOME/godot/export_templates"
-		for platform in $([[ ${1:-all} == all ]] && echo linux windows || echo "$1"); do
-			case $platform in linux) preset=Linux ;; windows) preset=Windows ;; *) echo "run.sh: no platform $platform" >&2; exit 1 ;; esac
+		for platform in $([[ ${1:-all} == all ]] && echo linux windows web || echo "$1"); do
+			case $platform in linux) preset=Linux ;; windows) preset=Windows ;; web) preset=Web ;; *) echo "run.sh: no platform $platform" >&2; exit 1 ;; esac
 			out="$root/build/$platform"
 			rm -rf "$out" && mkdir -p "$out/licences" && touch "$root/build/.gdignore"
 			clean "${godot[@]}" --headless --quiet --export-release "$preset"
@@ -54,7 +54,7 @@ case "$cmd" in
 			for font in "$root"/assets/fonts/*/; do cp "$font/OFL.txt" "$out/licences/$(basename "$font")-OFL.txt"; done
 			ls -R "$out"
 		done
-		[[ -f $root/build/linux/breakin-cremental.x86_64 ]] || exit 0
+		[[ ${1:-all} =~ ^(linux|all)$ && -f $root/build/linux/breakin-cremental.x86_64 ]] || exit 0  # the web build is checked by hand (docs/architecture.md)
 		# Runs the Linux build for 5 seconds, failing on any error, with tests/export.gd added as an autoload by an
 		# override.cfg beside it: it checks every kind and upgrade loads and that src/debug/ and the Admin panel are out.
 		# ponytail: NixOS runs no generic Linux binary, so this runs a copy pointed at the shell's glibc, headless; on

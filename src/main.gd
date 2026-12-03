@@ -50,8 +50,17 @@ const GLOW_LEVELS: Array[float] = [1.0, 0.35]
 const GLOW := 0.06  ## glow_intensity at rest. Palette's lit boosts were tuned at this value
 const GLOW_MAX := 0.18  ## at set_bloom(1). From about 0.2 the 2 px gaps between bricks fill in
 const GLOW_MAX_CALM := 0.09  ## the same with reduce flashing on
+## The Compatibility renderer (the web build) screen-blends glow in sRGB where Forward+ adds it in linear light,
+## so its halos grow with an area's brightness, not its boost: no one scale matches Forward+. 16 matches the menu's
+## halos at rest but blooms level 3's bricks at rest; 4 keeps them clean and matches the top of a combo, while the
+## menu's halos are about a third and the ball's mostly gone. ponytail: one scale picked by eye on screenshots
+## (docs/architecture.md "Rendering"); a matching look needs the glow done in the Crt pass for that renderer.
+const GLOW_COMPAT := 4.0
 
 static var _it: Main
+
+## glow_intensity is GLOW..GLOW_MAX times this: 1, or GLOW_COMPAT on the Compatibility renderer.
+var _glow_scale := GLOW_COMPAT if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
 
 var _bloom := 0.0
 ## True from a change of screen until a click starts on the new screen (see _input).
@@ -145,7 +154,7 @@ func _show(path: String) -> Node:
 ## Applies the settings Main owns: the CRT flag and the bloom's strength.
 func _apply() -> void:
 	(crt.material as ShaderMaterial).set_shader_parameter("enabled", Settings.crt)
-	env.glow_intensity = lerpf(GLOW, GLOW_MAX_CALM if Settings.reduce_flashing else GLOW_MAX, _bloom)
+	env.glow_intensity = lerpf(GLOW, GLOW_MAX_CALM if Settings.reduce_flashing else GLOW_MAX, _bloom) * _glow_scale
 
 
 ## View renders at the window's real pixels and keeps 1280 x 720 coordinates inside, so text stays sharp.
