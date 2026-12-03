@@ -10,3 +10,4 @@ cue = &"gold_brick"
 order = 2
 hp = 1
 worth = 20
+share = 0.05

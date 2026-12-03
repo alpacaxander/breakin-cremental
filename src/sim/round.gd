@@ -17,7 +17,8 @@ extends RefCounted
 ##
 ## BUILDING, in this order:
 ##   1. The board is copied.
-##   2. Special bricks are rolled. For each BrickKind in Kinds.bricks() order, stats.count(kind.id) times: one
+##   2. Special bricks are rolled. For each BrickKind in Kinds.bricks() order, kind.rolls(stats.count(kind.id), the
+##      number of standard bricks on the grid before any is picked) times (a count, or a share for gold and tough): one
 ##      of the standard bricks left on the grid (kind &"", not placed, has_cell: never one waiting off screen on a
 ##      moving level, nor a copy its pattern makes later) is picked with `rng`, its kind is set and its hp
 ##      becomes kind.hp. Rolling stops when no standard brick is left. The roll depends on the board, the stats
@@ -847,8 +848,9 @@ func _roll_specials() -> void:
 		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed and board.has_cell(cell):  # never off screen
 			pool.append(cell)
 	pool.sort()  # so the pick depends on where the bricks are, not on the order the level listed them in
+	var standard := pool.size()  # a share is of the bricks before any is picked
 	for kind in Kinds.bricks():
-		for i in stats.count(kind.id):
+		for i in kind.rolls(stats.count(kind.id), standard):
 			if pool.is_empty():
 				return
 			var brick := board.brick(pool.pop_at(rng.randi_range(0, pool.size() - 1)))

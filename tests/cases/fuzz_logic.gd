@@ -670,11 +670,12 @@ func _specials() -> void:
 					counts[b.kind] += 1
 					bad = bad or b.hp != SPECIAL_HP[b.kind] or board.brick(c) == null or board.brick(c).kind != &""
 			var left := board.bricks.keys().filter(board.has_cell).size()  # the bricks on screen at the start
+			var standard := left
 			var want := {}
 			for k in SPECIALS.size():
-				want[SPECIALS[k]] = mini(ranks[k], left)
+				want[SPECIALS[k]] = mini((Kinds.of(SPECIALS[k]) as BrickKind).rolls(ranks[k], standard), left)
 				left -= want[SPECIALS[k]]
-			t.check(not bad and counts == want, "ranks %s replace exactly min(rank, standard bricks left on screen) of each kind, in kind order, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
+			t.check(not bad and counts == want, "ranks %s replace exactly min(rank, or rank shares for gold and tough, standard bricks left on screen) of each kind, in kind order, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
 			var picks := []
 			for c: Vector2i in round.board.bricks:
 				if round.board.brick(c).kind != &"" and not round.board.brick(c).placed:
@@ -936,10 +937,11 @@ func _fuzz_round(sd: int) -> void:
 		if not placed[c] and k != &"":
 			rolled[k] = rolled.get(k, 0) + 1
 	var pool := board.bricks.keys().filter(board.has_cell).size()  # never one off screen (Round, BUILDING 2)
+	var standard := pool
 	for k: StringName in SPECIALS:
-		var want := mini(stats.count(k), pool)
+		var want := mini((Kinds.of(k) as BrickKind).rolls(stats.count(k), standard), pool)
 		pool -= want
-		_fail(rolled.get(k, 0) == want, "rank N of a special brick replaces N standard bricks, or as many as are left (upgrades.md)")
+		_fail(rolled.get(k, 0) == want, "rank N of a special brick replaces N standard bricks (N shares of them for gold and tough), or as many as are left (upgrades.md)")
 	var ids: Array = spy.abilities().map(func(k: AbilityKind) -> StringName: return k.id)
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")

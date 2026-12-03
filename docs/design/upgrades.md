@@ -173,8 +173,8 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Growth | Placeables | One Growth area | 2 | ×4.5 | 100, 450 |
 | Growth Reach | Placeables | Growth areas reach one square further | 2 | ×10 | 300, 3,000 |
 | Growth Pulses | Placeables | Growth pulses once more | 2 | ×6 | 1,000, 6,000 |
-| Gold Brick | Bricks | One gold brick | 3 | ×6 | 30, 180, 1,080 |
-| Tough Brick | Bricks | One tough brick | 3 | ×6 | 20, 120, 720 |
+| Gold Brick | Bricks | 5% of the level's standard bricks turn gold, at least 1 | 3 | ×6 | 30, 180, 1,080 |
+| Tough Brick | Bricks | 5% of the level's standard bricks turn tough, at least 1 | 3 | ×6 | 20, 120, 720 |
 | Hourglass Brick | Bricks | One hourglass brick | 3 | ×10 | 25, 250, 2,500 |
 | Hourglass Time | Bricks | An hourglass brick adds 5 s more | 2 | ×5 | 1,200, 6,000 |
 | Hourglass Freeze | Bricks | Breaking an hourglass brick holds the combo's window for 1 s | 2 | ×5 | 800, 4,000 |

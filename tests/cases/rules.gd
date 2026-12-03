@@ -788,7 +788,7 @@ func _determinism() -> void:
 				bricks[Vector2i(column, row)] = 1 + (column + row) % 2
 	var board := _board(bricks)
 	var stats := _stats({&"bumper_count": 2, &"booster_count": 1, &"wall_count": 2, &"splitter_count": 2, &"power_count": 3,
-			&"gold_count": 2, &"hourglass_count": 2, &"combo_rank": 2, &"shockwave": 1, &"paddle_speed": 900.0})
+			&"gold_count": 1, &"hourglass_count": 4, &"combo_rank": 2, &"shockwave": 1, &"paddle_speed": 900.0})
 	var layout := _layout([_item(&"bumper", Vector2(70, 90)), _item(&"bumper", Vector2(800, 420)), _item(&"booster", Vector2(110, 300)),
 			_item(&"wall", Vector2(90, 440), 60.0), _item(&"wall", Vector2(900, 150), 15.0),
 			_item(&"splitter", Vector2i(11, 2)), _item(&"splitter", Vector2i(11, 5))])
@@ -1284,9 +1284,9 @@ func _specials() -> void:
 		return out
 	var round := Round.new(board, null, stats, 5)
 	var got: Dictionary = picks.call(round)
-	t.check(got.values().count(&"power") == 2 and got.values().count(&"gold") == 1 and got.values().count(&"hourglass") == 3 and got.values().count(&"tough") == 1 and got.size() == 7,
-			"rank N of a special brick replaces N standard bricks")
-	t.check(got.keys().all(func(c: Vector2i) -> bool: return round.board.brick(c).hp == (3 if got[c] == &"tough" else 1)) and round.board.bricks.values().filter(func(b: Brick) -> bool: return b.hp == 4).size() == 33,
+	t.check(got.values().count(&"power") == 2 and got.values().count(&"gold") == 2 and got.values().count(&"hourglass") == 3 and got.values().count(&"tough") == 2 and got.size() == 9,
+			"rank N of a power or hourglass brick replaces N standard bricks, and a copy of gold or tough 5% of the 40 (2)")
+	t.check(got.keys().all(func(c: Vector2i) -> bool: return round.board.brick(c).hp == (3 if got[c] == &"tough" else 1)) and round.board.bricks.values().filter(func(b: Brick) -> bool: return b.hp == 4).size() == 31,
 			"a special brick has its kind's HP (1, a tough brick 3) whatever it replaced, and the others keep theirs")
 	t.check(board.bricks.values().all(func(b: Brick) -> bool: return b.kind == &"" and b.hp == 4), "the level's own board is not changed by the roll")
 	t.check(picks.call(Round.new(board, null, stats, 5)) == got, "the same seed picks the same bricks")
@@ -1308,6 +1308,14 @@ func _specials() -> void:
 	round = Round.new(small, null, _stats({&"power_count": 1, &"gold_count": 5, &"hourglass_count": 5}), 1)
 	got = picks.call(round)
 	t.check(got.values().count(&"power") == 1 and got.values().count(&"gold") == 1 and got.size() == 2, "the roll goes in kind order and stops when no standard brick is left")
+	got = picks.call(Round.new(board, null, _stats({&"gold_count": 3, &"tough_count": 3}), 1))
+	t.check(got.values().count(&"gold") == 6 and got.values().count(&"tough") == 6,
+			"three copies of gold and of tough each take 3 x 5% of the 40 standard bricks, the share counted before any is picked")
+	var eight := {}
+	for column in 8:
+		eight[Vector2i(20 + column, 0)] = 1
+	got = picks.call(Round.new(_board(eight), null, _stats({&"gold_count": 2, &"hourglass_count": 1}), 1))
+	t.check(got.values().count(&"gold") == 2 and got.values().count(&"hourglass") == 1, "a share rounds to at least 1 a copy (5% of 8 is 0.4)")
 
 
 # --- the layout ------------------------------------------------------------------------------------------------

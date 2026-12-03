@@ -366,9 +366,12 @@ func _snapshot(t: Node) -> void:
 	var round := Round.new(Levels.read(1).board, null, stats, 1)
 	t.check(round.paddle.length == stats.paddle_size and round.time_left == stats.round_time
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle, timer and ball speed from the snapshot")
+	var level := Levels.read(1).board
+	var standard := level.bricks.keys().filter(func(c: Vector2i) -> bool: return level.brick(c).kind == &"" and level.has_cell(c)).size()
 	for kind in Kinds.bricks():
 		var n := round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == kind.id).size()
-		t.check(n == stats.count(kind.id) and n > 0, "a round rolls as many %s bricks as the snapshot counts (%d, and %d rolled)" % [kind.id, stats.count(kind.id), n])
+		var want := kind.rolls(stats.count(kind.id), standard)
+		t.check(n == want and n > 0, "a round rolls as many %s bricks as the snapshot's count or share asks (%d, and %d rolled)" % [kind.id, want, n])
 	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
 	round.hit_brick(plain[0], Round.Cause.ZAP, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and round.combo.window > Progress.balance.combo_window, "the snapshot turns combos on and widens the window")

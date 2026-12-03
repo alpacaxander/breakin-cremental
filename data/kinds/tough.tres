@@ -7,4 +7,5 @@ script = ExtResource("1")
 title = "Tough Brick"
 order = 4
 hp = 3
+share = 0.05
 worth = 1
