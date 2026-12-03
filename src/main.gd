@@ -122,7 +122,8 @@ func _ready() -> void:
 	_fit()
 	_apply()
 	if OS.is_debug_build():
-		add_child(Admin.new())  # ` opens it; see src/debug/admin.gd
+		# By path, not by class name: a release export leaves src/debug/ out, and naming Admin would not parse.
+		add_child(load("res://src/debug/admin.gd").new())  # ` opens it
 	show_menu()
 
 
