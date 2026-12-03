@@ -75,15 +75,15 @@ func _walk() -> void:
 	var how := "LEVEL CLEARED" if level.round.tally.cleared else "TIME UP" if level.round.reason == Round.End.TIME else "BALL LOST" if level.round.reason == Round.End.BALL_LOST else "BOARD EMPTY"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
-	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (two Boosters and a Guide
-	# on the way), with coins given for the test.
+	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (two Boosters on the way),
+	# with coins given for the test.
 	await _click(summary.find_child("Upgrades", true, false))
 	await t.tree().process_frame
 	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub and the level is gone")
 	t.check(counter.amount == Progress.coins, "the hub shows the coins the round paid")
-	for node_name: String in ["PaddleSpeed", "Booster", "Guide", "Booster2", "Splitter"]:
+	for node_name: String in ["PaddleSpeed", "Booster", "Booster2", "Splitter"]:
 		var node: HubNode = web.get_node(node_name)
-		web.refresh(node)  # Booster2 and the Splitter are above the view: bring each into it, as the arrow keys would
+		web.refresh(node)  # a node may be outside the view: bring each into it, as the arrow keys would
 		await _click(node)
 		t.check(hub.selected == node, "clicking %s selects it" % node_name)
 		var price := Progress.cost(node.upgrade)
@@ -96,7 +96,7 @@ func _walk() -> void:
 		t.check(web.state(node) == HubNode.State.OWNED and Progress.coins == earned and heard.has(Sfx.BUY), "Buy buys %s for its price" % node_name)
 		t.check(node_name in _saved().owned and int(_saved().ranks.get(String(node.upgrade.id), 0)) == Progress.rank(node.upgrade)
 				and _saved().coins == earned, "and the purchase is in the save")
-	t.check(web.state(web.get_node("RearPaddle")) == HubNode.State.AVAILABLE and web.state(web.get_node("BoosterSpeed")) == HubNode.State.PREVIEW,
+	t.check(web.state(web.get_node("BoosterSpeed")) == HubNode.State.AVAILABLE and web.state(web.get_node("BoosterSpeed2")) == HubNode.State.PREVIEW,
 			"buying opens the next ring and previews the one after")
 
 	# The level again: place the Splitter, start with Space, play it out.

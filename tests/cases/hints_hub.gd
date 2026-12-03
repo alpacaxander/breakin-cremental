@@ -76,7 +76,8 @@ func _o3() -> void:
 	t.check(Hints.seen(&"play") == 1 and Hints.showing(&"hub_play") == &"", "Setup retires Play Level's pulse")
 	await _open_hub()
 	t.check(not play.has_meta(&"swell") and _swelling().is_empty() and play.scale == Vector2.ONE, "the next visit pulses nothing")
-	t.check(_bar().text == hub._own_hint and not _bar().has_theme_color_override(&"font_color"), "and the bar's own line is back")
+	# The seed has four neighbours, and what they preview overflows the view that was fitted to the seed alone.
+	t.check(_bar().text == PAN, "and the bar moves on to how to look round (%s)" % _bar().text)
 	hub.select(web.get_node("Combo"))
 	Progress.coins = 999
 	_click(buy)
@@ -90,57 +91,42 @@ func _o3() -> void:
 
 
 func _o9() -> void:
-	# The first point on the web's buying order where a 2-key node (Zap or Blast) is on offer. The Black Hole, one of
-	# level 2's 1-key options, hangs off Combo, so it is on offer by then.
+	# The coin nodes next to all four key nodes owned: Round Time (the Valve), the Booster (the Black Hole) and the
+	# second Power Brick (Zap and Blast).
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"RoundTime", &"PowerBrick", &"PowerBrick2"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
-	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	var dear := probe.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.upgrade.keys == 2)
-	var count := 0
-	for c in probe.nodes().size():
-		HubWeb.own_first(c)
-		if HubNode.State.AVAILABLE in dear.map(probe.state):
-			count = c
-			break
-	probe.free()
-	t.check(count > 0, "the web has a point with a 2-key node on offer")
-	Progress.coins = 0
-	Progress.save()
+	_own(near)
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
 	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	t.check(Progress.keys() == 1 and cheap == [web.get_node("BlackHole")] and _swelling() == cheap,
-			"O9: with level 1's key the Black Hole, at 1 key, pulses, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
+	t.check(Progress.keys() == 1 and cheap == [web.get_node("Valve"), web.get_node("BlackHole")] and _swelling() == cheap,
+			"O9: with level 1's key the Valve and the Black Hole, at 1 key, pulse, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
 	# With level 2's keys too, every key node on offer pulses.
 	Progress.reset()
 	Progress.unlocked = 3
-	HubWeb.own_first(count)
-	Progress.coins = 0
-	Progress.save()
+	_own(near)
 	await _open_hub()
 	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
 	var zap: HubNode = web.get_node("Zap")
-	t.check(Progress.keys() == 3 and zap in on_offer and _swelling() == on_offer, "O9: with 3 keys, the key nodes on offer pulse (%s)" % [on_offer])
+	t.check(Progress.keys() == 3 and on_offer.size() == 4 and _swelling() == on_offer, "O9: with 3 keys, the four key nodes on offer pulse (%s)" % [on_offer])
 	_hub().select(zap)
 	_click(_hub().get_node("Detail/%Buy"))
 	await t.tree().process_frame
-	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole")],
-			"Zap bought, 1 key left: only the Black Hole, at 1 key, still pulses (%s)" % [_swelling()])
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("Valve"), web.get_node("BlackHole")],
+			"Zap bought, 1 key left: only the Valve and the Black Hole, at 1 key, still pulse (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
-	# The Valve, level 2's other 1-key option, hangs off Combo Window: once that is owned, both pulse.
-	Progress.reset()
-	Progress.coins = 0
-	Progress.unlocked = 2
-	probe = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	HubWeb.own_first(probe.nodes().find(probe.get_node("ComboWindow")) + 1)
+
+
+## Owns exactly the nodes named, with no coins, and saves.
+func _own(names: Array) -> void:
+	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	probe.own(names)
 	probe.free()
+	Progress.coins = 0
 	Progress.save()
-	await _open_hub()
-	web = _hub().get_node("Web")
-	t.check(Progress.keys() == 1 and _swelling() == [web.get_node("Valve"), web.get_node("BlackHole")],
-			"O9: with level 1's key the Valve and the Black Hole, at 1 key, pulse (%s)" % [_swelling()])
 
 
 func _o12() -> void:

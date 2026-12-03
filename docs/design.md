@@ -106,7 +106,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`.
 - Setup → play → summary, with Retry and Upgrades on the summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with all four categories: placeables, special bricks, abilities and arena stats, including paddle speed and combos. The 32 upgrades and the 74-node web are in `docs/design/upgrades.md`.
+- The upgrade web, with all four categories: placeables, special bricks, abilities and arena stats, including paddle speed and combos. The 39 upgrades and the 89-node web are in `docs/design/upgrades.md`.
 - The three kinds of placeables, with layouts saved per level.
 - Power Bricks, drops and charges, and the two abilities, Zap and Blast.
 - Coins, and keys for the first clear of each level.

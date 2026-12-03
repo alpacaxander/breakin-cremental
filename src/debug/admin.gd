@@ -14,31 +14,29 @@ extends Node
 ## node with no level cleared shows a negative key count.
 
 const KEY := KEY_QUOTELEFT
-## The web nodes in the order the balance bot's average player bought them: from `tests/run.sh bot campaign
-## skill=average` (key=zap) on 2026-11-24, on the old levels and the old keys (1 a level, 1 a key node), with the
-## nodes of upgrades since removed taken out. For today's keys (1, 2 and 5 a clear; Zap and Blast at 2 each) Zap
-## moved to where Blast was, the 17th, so it is bought on reaching level 3 with level 1's and 2's three keys, and
-## Blast and the nodes behind it moved to the end, after level 3's clear pays the next five. Pierce, which came after
-## the campaign, is last, and Catch and Power Efficiency after it, then the Cannon's nodes. The Valve, level 2's 1-key option,
-## is bought right after Combo Window, so level 2's second phase has it, and its other nodes come next to last. The
-## Black Hole, the other 1-key option of level 2, and its nodes come last, so no phase holds both.
-# ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
-const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
-		&"PowerBrick", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"Valve", &"PaddleSize2",
-		&"Booster2", &"Splitter", &"PowerBrick2", &"PaddleSpeed2", &"Zap", &"ToughBrick2", &"Guide2",
-		&"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
-		&"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
-		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce",
-		&"Catch", &"PowerEfficiency", &"PowerEfficiency2",
-		&"Cannon", &"CannonPierce", &"CannonPierce2", &"BoosterShot",
-		&"Valve2", &"ValveCooldown", &"ValveSize", &"ValveCooldown2", &"ValveSize2",
-		&"BlackHole", &"BlackHole2", &"Wormhole", &"BlackHole3", &"BlackHoleSpeed", &"BlackHoleSpeed2", &"Wormhole2",
-		&"Wormhole3"]
+## The web nodes in a buying order: the cheapest on offer first, from the seed, with the Valve as level 2's key
+## option and Zap as level 3's, and the Black Hole and Blast held back so no phase spends more keys than the levels
+## cleared pay.
+# ponytail: a cheapest-first walk of web.tscn, not the bot's purchases. Measured phases can replace it.
+const ORDER: Array[StringName] = [
+		&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"RoundTime", &"ComboWindow", &"PaddleSize2", &"PowerBrick",
+		&"Guide", &"Booster2", &"Splitter", &"HourglassBrick", &"PaddleSpeed2", &"Splitter2", &"RearPaddle",
+		&"Multiball", &"Valve", &"PaddleSize3", &"PowerBrick2", &"RoundTime2", &"Guide2", &"GuideBounces",
+		&"BoosterSpeed", &"SplitterHealth", &"ComboWindow2", &"Valve2", &"Splitter3", &"HourglassFreeze", &"ValveSize",
+		&"HourglassBrick2", &"HourglassTime", &"PaddleSize4", &"PowerBrick3", &"Zap", &"Multiball2", &"ValveCooldown",
+		&"ToughBrick", &"ZapRange", &"Guide3", &"Pierce", &"SplitterRespawn", &"GoldBrick", &"Splitter4", &"RearPaddle2",
+		&"Catch", &"ZapDamage", &"BlackHole", &"BlackHole2", &"Wormhole", &"BlackHole3", &"BlackHoleSpeed",
+		&"PowerEfficiency", &"BoosterSpeed2", &"Cannon", &"SplitterHealth2", &"ToughBrick2", &"RoundTime3",
+		&"ValveSize2", &"CannonPierce", &"HourglassFreeze2", &"ValveCooldown2", &"BlackHoleSpeed2", &"Blast",
+		&"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce2", &"SplitterRespawn2", &"GoldBrick2", &"PaddleSize5",
+		&"BoosterShot", &"Wormhole2", &"HourglassTime2", &"ZapRange2", &"BlastSize2", &"Guide4", &"Splitter5",
+		&"Multiball3", &"ToughBrick3", &"HourglassBrick3", &"ZapDamage2", &"PowerBrick4", &"BlastDamage2",
+		&"PowerEfficiency2", &"CannonPierce2", &"Pierce3", &"SplitterRespawn3", &"GoldBrick3", &"Wormhole3"]
 ## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
-## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
-## is the bot's purchases on reaching the level (10 and 18 nodes, and the Valve: 19).
-# ponytail: phases 2 and 3 are guesses between those, not measured. The bot's stage probes can replace them.
-const PHASES := [[0, 3, 5], [10, 14, 17], [19, 27, 32]]
+## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of level 2 is
+## level 1's band (6 nodes), and of level 3 level 2's band with the Valve and Zap (34).
+# ponytail: phases 2 and 3 are guesses between those, not measured.
+const PHASES := [[0, 3, 5], [6, 12, 17], [34, 40, 46]]
 ## Preset name -> {unlocked, owned}: the levels unlocked and the nodes owned, in buying order. Applying one replaces
 ## every owned node and leaves the coins alone; the keys come out at 0 or more.
 static var presets := _presets()
