@@ -14,40 +14,19 @@ extends Node
 ## node with no level cleared shows a negative key count.
 
 const KEY := KEY_QUOTELEFT
-## The web nodes in a buying order: the cheapest on offer first, from the seed, with the Valve as level 2's key
-## option and Zap as level 3's, and the Black Hole and Blast held back so no phase spends more keys than the levels
-## cleared pay.
-# ponytail: a cheapest-first walk of web.tscn, not the bot's purchases. Measured phases can replace it.
-const ORDER: Array[StringName] = [
-		&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"RoundTime", &"ComboWindow", &"PaddleSize2", &"PowerBrick",
-		&"Guide", &"Booster2", &"Splitter", &"HourglassBrick", &"PaddleSpeed2", &"Splitter2", &"RearPaddle",
-		&"Multiball", &"Valve", &"PaddleSize3", &"PowerBrick2", &"RoundTime2", &"Guide2", &"GuideBounces",
-		&"BoosterSpeed", &"SplitterHealth", &"ComboWindow2", &"Valve2", &"Splitter3", &"HourglassFreeze", &"ValveSize",
-		&"HourglassBrick2", &"HourglassTime", &"PaddleSize4", &"PowerBrick3", &"Zap", &"Multiball2", &"ValveCooldown",
-		&"ToughBrick", &"ZapRange", &"Guide3", &"Pierce", &"SplitterRespawn", &"GoldBrick", &"Splitter4", &"RearPaddle2",
-		&"Catch", &"ZapDamage", &"BlackHole", &"BlackHole2", &"Wormhole", &"BlackHole3", &"BlackHoleSpeed",
-		&"PowerEfficiency", &"BoosterSpeed2", &"Cannon", &"SplitterHealth2", &"ToughBrick2", &"RoundTime3",
-		&"ValveSize2", &"CannonPierce", &"HourglassFreeze2", &"ValveCooldown2", &"BlackHoleSpeed2", &"Blast",
-		&"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce2", &"SplitterRespawn2", &"GoldBrick2", &"PaddleSize5",
-		&"BoosterShot", &"Wormhole2", &"HourglassTime2", &"ZapRange2", &"BlastSize2", &"Guide4", &"Splitter5",
-		&"Multiball3", &"ToughBrick3", &"HourglassBrick3", &"ZapDamage2", &"PowerBrick4", &"BlastDamage2",
-		&"PowerEfficiency2", &"CannonPierce2", &"Pierce3", &"SplitterRespawn3", &"GoldBrick3", &"Wormhole3"]
-## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
-## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of level 2 is
-## level 1's band (6 nodes), and of level 3 level 2's band with the Valve and Zap (34).
-# ponytail: phases 2 and 3 are guesses between those, not measured.
-const PHASES := [[0, 3, 5], [6, 12, 17], [34, 40, 46]]
-## Preset name -> {unlocked, owned}: the levels unlocked and the nodes owned, in buying order. Applying one replaces
-## every owned node and leaves the coins alone; the keys come out at 0 or more.
+## Preset name -> {unlocked, owned}: "Level N.P", each level's phases as the phase table has them (Phases), and
+## "Cleared", the last level cleared with every phase's nodes. Applying one replaces every owned node and leaves the
+## coins alone; the keys come out at 0 or more.
 static var presets := _presets()
 
 
 static func _presets() -> Dictionary:
 	var out := {}
-	for level in PHASES.size():
+	for level: int in Phases.ADDS:
 		for phase in 3:
-			out["Level %d.%d" % [level + 1, phase + 1]] = {"unlocked": level + 1, "owned": ORDER.slice(0, PHASES[level][phase])}
-	out["Cleared"] = {"unlocked": PHASES.size() + 1, "owned": ORDER.duplicate()}
+			out["Level %d.%d" % [level, phase + 1]] = {"unlocked": level, "owned": Phases.owned(level, phase + 1)}
+	var after: int = Phases.ADDS.size() + 1
+	out["Cleared"] = {"unlocked": after, "owned": Phases.owned(after, 1)}
 	return out
 
 var _win := Window.new()
@@ -126,12 +105,12 @@ func _build() -> void:
 	var phases := GridContainer.new()
 	phases.columns = 4
 	box.add_child(phases)
-	for level in PHASES.size():
+	for level: int in Phases.ADDS:
 		var level_label := Label.new()
-		level_label.text = "Level %d phase" % (level + 1)
+		level_label.text = "Level %d phase" % level
 		phases.add_child(level_label)
 		for phase in 3:
-			var preset_name := "Level %d.%d" % [level + 1, phase + 1]
+			var preset_name := "Level %d.%d" % [level, phase + 1]
 			phases.add_child(_button(str(phase + 1), func() -> void: _apply(presets[preset_name])))
 	var presets_row := HBoxContainer.new()
 	box.add_child(presets_row)

@@ -93,6 +93,23 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 - **Level 3** introduces five mechanics and one key option, and extends the ball again.
 - **Cut:** Wall Segment, Growth (with Growth Reach and Growth Pulses) and Overgrowth.
 
+**Phases.** Each level has three phases, the stages in [design.md](../design.md#progression) (almost unbeatable, beatable with skill, easy), each given as the nodes owned when it starts. A phase owns everything the phases before it own. `src/debug/phases.gd` (`Phases`) lists them; the Admin panel's presets and `bot phases` read it.
+
+| Phase | Adds | Nodes |
+|---|---|---|
+| 1.1 | Nothing: a fresh save | 0 |
+| 1.2 | Paddle Speed, Combo, the Booster | 3 |
+| 1.3 | Paddle Size, Round Time | 5 |
+| 2.1 | The Black Hole (level 1's key) and Combo Window: level 1's band | 7 |
+| 2.2 | The Power Brick, the second Booster, the Splitter, the Hourglass Brick, the Guide, Multiball | 13 |
+| 2.3 | The rest of level 2's band, less Hourglass Time and the Valve's nodes | 29 |
+| 3.1 | Zap (level 2's keys) and Hourglass Time: level 2's band | 31 |
+| 3.2 | Paddle Size, Power Brick, Multiball, Zap Range, Tough Brick, Pierce, Gold Brick, Wormhole, Splitter Respawn, Catch | 41 |
+| 3.3 | Level 3's band up to 6,000 coins, less the Valve's and Blast's nodes and the fourth Power Brick | 64 |
+
+- Stage 1 is arrival: the band before, with the key option its clear paid for. The Black Hole and Zap are the defaults; the Valve and Blast are the alternatives (`bot phases key=valve,blast` swaps them in and drops the default's later nodes).
+- Stage 2 adds some of the level's new mechanics, and stage 3 most of the rest of its band.
+
 **The new upgrades.** Every number is a first value.
 
 | Upgrade | Each copy | Copies |

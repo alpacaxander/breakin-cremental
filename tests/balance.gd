@@ -7,6 +7,8 @@ extends Node
 ##   tests/run.sh bot campaign skill=average rounds=400
 ##   tests/run.sh bot campaign skill=average bases=20    20 campaigns in a row and their spread (_campaigns): about an hour
 ##   tests/run.sh bot merge files=a.json,b.json         one progression table from several such runs (_merge)
+##   tests/run.sh bot phases level=1 skill=average seeds=20   each stage of the level (Phases, the Admin presets):
+##                                          what a round pays, how often it clears, the rounds a clear takes (_phases)
 ##   tests/run.sh bot check                 is the bot itself sane: lost balls and caught drops by skill, same seed same line
 ##
 ## Keys (all optional):
@@ -37,7 +39,8 @@ extends Node
 ##           and fire the caught balls once none is left in play or the round is SPEND seconds from its end; off:
 ##           never catch
 ##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
-##           cover more than one key node on offer
+##           cover more than one key node on offer. With phases, the key options taken instead of the table's
+##           defaults, comma-separated: valve, blast or valve,blast
 ##
 ## tests/layouts/found.json is what the search found, kept: on levels 1 and 2 the Splitters only (wherever
 ## the search puts a Bumper or a Booster there, this player does no better, and often worse: it does
@@ -246,6 +249,8 @@ func _ready() -> void:
 				result = {"campaign": _campaign(skill, int(_args.rounds))}
 		"merge":
 			result = {"campaigns": _merge(_args.files.split(","))}
+		"phases":
+			result = {"phases": _phases(_levels(), _skills(), int(_args.seeds))}
 		"check":
 			result = _check()
 		"trace":
@@ -258,7 +263,7 @@ func _ready() -> void:
 			lines.append_array(_batches(_levels(), "max", _skills(), int(_args.seeds), _args.layout))
 			result = {"batch": lines, "campaign": _campaign(_skills()[1 if _args.skill == "all" else 0], int(_args.rounds))}
 		_:
-			push_error("unknown mode %s: batch, campaign, check or report" % _args.mode)
+			push_error("unknown mode %s: batch, campaign, phases, merge, check, trace or report" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -419,6 +424,35 @@ func _batches(levels: Array, ranks: String, skills: Array, seeds: int, layout_ki
 			print("%-5d %-8s %-4d %-12s %-12s %-11s %-6s %-6s %-6.1f %-8s %-8s %-5d %d" % [level, skill, line.of, _show(line.bricks),
 					_show(line.coins), _show(line.time), _pct(line.clear_rate), _pct(line.lost_rate), line.best_combo.mean,
 					"%d/%d" % [line.hopeless, line.lost], "%d/%d" % [line.caught, line.drops], line.fired, layout.items.size()])
+	return out
+
+
+## Each stage (Phases) of each level asked for, as its nodes owned with `key`'s options swapped in, played `seeds`
+## rounds by each skill on the layout asked for (by default the auto layout for those nodes). Per stage: the nodes
+## owned, what a round pays, how often it clears, and so how many rounds a clear takes on average (1 / clear rate).
+func _phases(levels: Array, skills: Array, seeds: int) -> Array:
+	_web = (load(WEB_SCENE) as PackedScene).instantiate()
+	var picks := Array(_args.key.split(",")).map(func(k: String) -> StringName: return StringName(k.to_pascal_case()))
+	var out := []
+	print("\nphases, layout %s, %d seeds, key options %s" % [_args.layout, seeds, _args.key])
+	print("%-5s %-5s %-8s %-6s %-12s %-6s %s" % ["level", "phase", "skill", "nodes", "coins", "clear", "rounds to clear"])
+	for level: int in levels:
+		for stage in range(1, 4):
+			Progress.unlocked = level
+			var names := Phases.picked(_web, Phases.owned(level, stage), picks)
+			var stats := Progress.snapshot()
+			var layout := _given(level, stats, _args.layout)
+			for skill: String in skills:
+				var rounds := []
+				for i in seeds:
+					rounds.append(_play(level, layout, stats, skill, int(_args.base) + i + 1))
+				var coins := _spread(rounds.map(func(r: Dictionary) -> float: return r.coins))
+				var clear := rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)
+				out.append({"level": level, "phase": stage, "skill": skill, "nodes": names, "layout": layout.to_data(),
+						"coins": coins, "clear_rate": clear, "rounds": rounds})
+				print("%-5d %-5d %-8s %-6d %-12s %-6s %s" % [level, stage, skill, names.size(), _show(coins), _pct(clear),
+						"%.1f" % (1.0 / clear) if clear > 0.0 else "never"])
+	_web.free()
 	return out
 
 
