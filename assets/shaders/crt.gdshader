@@ -23,9 +23,26 @@ vec3 clip(vec3 c) {
 	return c / max(1.0, max(c.r, max(c.g, c.b)));
 }
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// The Compatibility renderer (the web build) hands this pass sRGB, not linear: its glow pass ends in sRGB. It gets
+// there through Godot's approximate srgb_to_linear (a cubic) and a pow linear_to_srgb clamped at 0, which crushes
+// dark neutrals (BASE 0e071b came out 090018), so this undoes that round trip instead of converting.
+// ponytail: tied to drivers/gles3/shaders/tonemap_inc.glsl in Godot 4.7; recheck on an engine upgrade. A channel
+// under about 7/255 comes back as 7, since the clamp at 0 lost what was below it.
+vec3 to_srgb(vec3 c) {
+	vec3 lin = pow((c + 0.055) / 1.055, vec3(2.4));
+	vec3 x = c;
+	for (int i = 0; i < 4; i++) {  // Newton's method on x * (x * (x * a + b) + d) = lin
+		x -= (x * (x * (x * 0.305306011 + 0.682171111) + 0.012522878) - lin)
+				/ (x * (x * 0.915918033 + 1.364342222) + 0.012522878);
+	}
+	return x;
+}
+#else
 vec3 to_srgb(vec3 c) {
 	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
 }
+#endif
 
 // Height of dark rows in [0, y): rows repeat every 3 px and the third one is dark.
 float dark_rows(float y) {
