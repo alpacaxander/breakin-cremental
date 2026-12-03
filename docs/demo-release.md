@@ -19,6 +19,10 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 - [ ] **3. Export presets.** There is no `export_presets.cfg`. Windows and Linux at least. Include the Godot licence text and the fonts' `OFL.txt` files (they are in `assets/fonts/`), which both licences require of a distributed build.
 - [ ] **4. Check the release export.** A release build has no Admin panel (`Main` adds it only when `OS.is_debug_build()`). Confirm it in the exported game, and that it starts with no errors.
+- [ ] **23. Export settings that hide the source.** None of these stops a decompiler (GDRE Tools gets the project back from any `.pck`); they only stop casual reading.
+  - Script export mode "Compressed binary tokens": strips every comment; names stay readable.
+  - "Convert text resources to binary" on: `data/` and the levels are no longer plain text. `Kinds` and `Progress` find files by listing a folder and checking for `.tres` (`src/kinds/kinds.gd`, `src/autoload/progress.gd`); check that every kind and upgrade loads in the export.
+  - Exclude `tests/*`, `docs/*` and `src/debug/*`: the bot and the phase table spell out the formulas. `src/main.gd` names `Admin` directly, so a release build with `src/debug/` left out fails to parse; load the script by path inside the `OS.is_debug_build()` check first.
 - [ ] **5. Icon, window title and a version.** The project has no icon. Show the version on the main menu: the demo will be tweaked after release, and a report without a version can't be placed.
 - [ ] **6. Fullscreen.** Settings has the CRT, reduce flashing and two volumes. Add a fullscreen toggle (and Alt+Enter), and decide which the game starts in.
 - [ ] **7. Reset the save.** A button in Settings, with a confirmation. Today the only way is the Admin panel or deleting the file.
