@@ -319,8 +319,9 @@ tests/
   test.gd  test.tscn      the headless runner
   cases/                  one case file per lane, plus the few that belong to none (see Tests)
   shots.gd  shots.tscn    the screenshot harness
-  shots/                  one shot list per lane with something to show, plus contracts, the two play-test lists, items and upgrade_icon
+  shots/                  one shot list per lane with something to show, plus contracts, the two play-test lists, items, upgrade_icon and store
   balance.gd  balance.tscn   the bot
+  clip.gd  clip.tscn      the store page's clip, recorded with the movie maker (see Tests)
   layouts/                layouts the bot can be told to play (layout=), as JSON
   out/                    what tests write; ignored by git and by Godot
 ```
@@ -347,11 +348,12 @@ A lane adds its own `tests/cases/<lane>.gd` and `tests/shots/<lane>.gd` and neve
 
 `tests/cases/loop.gd` walks the whole game in one go, with the CRT on and through input events alone (only the coins for its two purchases are handed to it): the menu, the hub on a fresh save, a round with nothing placed, the Summary, two purchases, a round with a Splitter placed, Retry, the way back out, and the CRT toggle in Settings. After each step it checks the screen and the save file, and after Retry that the round just played has been freed. It belongs to no lane; it is the check that the lanes still fit together.
 
-Four more cases and four shot lists belong to no lane. They overlap the lane cases on purpose and are kept apart from them:
+Four more cases and five shot lists belong to no lane. They overlap the lane cases on purpose and are kept apart from them:
 
 - `tests/cases/fuzz_logic.gd` and `tests/cases/fuzz_physics.gd` play random rounds against the rules, with the docs as the oracle: the first checks what counts (hits, blasts, Zaps, the tally, coins), the second the ball and the sweep at every step. Both use fixed seeds, so a run always gives the same result. For a longer hunt, `FUZZ_N=500 FUZZ_SEED=7 tests/run.sh test fuzz_logic` and `FUZZ_ROUNDS=<n> FUZZ_FROM=<seed> tests/run.sh test fuzz_physics`.
 - `tests/cases/play_level.gd` and `tests/cases/play_hub_menu.gd` are a first player's pass, with real input events, over the level screen on all three levels and over the hub, the menu, Settings and the joins between the screens. They hold the regressions for what the play tests found (a double click that crosses a change of screen, the panels' sizes, each node's text against [upgrades.md](design/upgrades.md)). `tests/shots/play_level.gd` and `tests/shots/play_hub_menu.gd` are their pictures.
 - `tests/shots/items.gd` shows the later placeables and ball upgrades on levels 1 and 3: Setup with every item placed and each ghost, the Cannon and a charged shot, the Valve bounced, cooling and passed, the Black Hole's pull, hold and Wormhole exits, Catch, a pierce and a played round. `tests/shots/upgrade_icon.gd` shows every upgrade's icon.
+- `tests/shots/store.gd` takes the store page's pictures ([demo-release.md](demo-release.md), item 17) from real play by the bot's good player at the mouse: a cash-out mid-flight, a busy level 3, Setup with items placed, the web at phase 3.3 and level 1 early, mostly as strips to pick a frame from. `tests/clip.tscn` plays level 3 with everything owned to its clear and the Summary (about 14 s) for Godot's movie maker: `nix develop -c xvfb-run -a tests/run.sh --display-driver x11 res://tests/clip.tscn --write-movie "$PWD/tests/out/store/clip.avi" --fixed-fps 60`, then `ffmpeg` (from `nix shell nixpkgs#ffmpeg`, run with `env -u LD_LIBRARY_PATH` inside the dev shell) makes the mp4 and the GIF. The picks and the clip go in `tests/out/store/`.
 
 A case that connects a lambda to a round's own signal must not read that round inside the lambda, or must disconnect it when done: the round then holds itself and is never freed, and Godot reports thousands of leaked objects when the run exits.
 
