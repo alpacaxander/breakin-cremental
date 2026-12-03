@@ -15,6 +15,8 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 
 Nothing in it acts on a round in progress.
 
+The play log (`src/level/play_log.gd`), in every build: one JSON line per round, appended to `user://playlog.jsonl` beside `save.json` (`~/.local/share/breakin-cremental/` on Linux, `%APPDATA%\breakin-cremental\` on Windows, `~/Library/Application Support/breakin-cremental/` on macOS). Each line holds the level, the round's number on that level, how it ended (cleared, timeout, ball lost, or left from the pause panel), the score against the target, the coins paid, the best combo, whether it was the level's first clear, and the web nodes bought since the round before. A tester sends the file, to set real players beside the bot's rounds per level. The header of `play_log.gd` gives a line's fields.
+
 ## Rules for every tool
 
 - Debug builds only. `Main` adds the tools when `OS.is_debug_build()` is true, so an exported release has none.
