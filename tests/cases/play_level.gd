@@ -317,6 +317,10 @@ func _level_3() -> void:
 	t.check(_texts(level.get_node("Summary")).has("Every brick broken"), "clearing the last level says every brick broken")
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
+	# The demo is won: the way out of this Summary is the end screen, once (tests/cases/ending.gd), and Esc leaves it.
+	t.check(main.screen.get_child(0).scene_file_path == Main.END, "leaving the Summary that won the demo opens the end screen")
+	_key(KEY_ESCAPE)
+	await t.tree().process_frame
 	var panel: Control = _play().get_node("Hub/Levels")
 	panel.pick(3)  # this case opened level 3 by Main.show_level, so the kept hub is still on level 2
 	t.check((panel.get_node("%Status") as Label).text == "CLEARED",

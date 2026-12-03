@@ -169,7 +169,7 @@ The web scene (`src/hub/web.tscn`) holds only layout: where each node sits (`cel
 Main                         never unloaded (src/main.tscn)
 ├─ View                      SubViewport, HDR 2D. The whole game draws in here at 1280 × 720
 │   ├─ Backdrop              the base colour
-│   ├─ Screen                holds MainMenu, Settings or Play; carries the theme
+│   ├─ Screen                holds MainMenu, Settings, End or Play; carries the theme
 │   │   └─ Play              src/play.tscn
 │   │       ├─ Hub           src/hub/hub.tscn; kept while a level is open
 │   │       │   ├─ Bar       UiTopBar: back, title, the coin counter
@@ -190,9 +190,9 @@ Main                         never unloaded (src/main.tscn)
 └─ Crt                       shows View through the CRT shader
 ```
 
-- **Navigation.** Screens call `Main.show_menu()`, `Main.show_settings()`, `Main.show_hub()`, `Main.show_level(n)` and `Main.quit()`. `Main` swaps the child of `Screen` and `Play` switches between the hub and a level. Nothing uses `change_scene_to_file`, so bloom, the CRT and the music are set up once. `Main.show_level(n)` returns the level scene's root.
-- **Back.** Every screen but the main menu has a back icon button and handles `ui_cancel` (Esc) itself: Settings and the hub go to the main menu, and a level in Setup or in the Summary goes to the hub. During Play, Esc pauses (and resumes) instead: `Level.pause()` stops the round, disables the Arena (so Fx holds still too) and shows a panel with Resume, Retry and Upgrades; the latter two drop the round unpaid. The window losing focus (`NOTIFICATION_APPLICATION_FOCUS_OUT`) pauses it as well. A handler marks the event handled (`get_viewport().set_input_as_handled()`) before it navigates, or the screen it wakes gets the same Esc.
-- **Entry scenes.** Each screen lane owns one or two scenes at fixed paths: `src/menu/main_menu.tscn`, `src/menu/settings.tscn`, `src/hub/hub.tscn` and `src/level/level.tscn`. Each root is a full-rect `Control`.
+- **Navigation.** Screens call `Main.show_menu()`, `Main.show_settings()`, `Main.show_hub()`, `Main.show_level(n)`, `Main.show_end()` and `Main.quit()`. `Main.show_end()` opens the end of the demo (`src/menu/end.tscn`): `Level._ending()` calls it in place of Retry, Next or the way back from a Summary when `EndScreen.take()` says it is due, which is once per save once `Progress.unlocked` is past the last level, counted in `Progress.hints` as `demo_end`. `Main` swaps the child of `Screen` and `Play` switches between the hub and a level. Nothing uses `change_scene_to_file`, so bloom, the CRT and the music are set up once. `Main.show_level(n)` returns the level scene's root.
+- **Back.** Every screen but the main menu has a back icon button and handles `ui_cancel` (Esc) itself: Settings and the hub go to the main menu, and a level in Setup or in the Summary and the end of the demo go to the hub. During Play, Esc pauses (and resumes) instead: `Level.pause()` stops the round, disables the Arena (so Fx holds still too) and shows a panel with Resume, Retry and Upgrades; the latter two drop the round unpaid. The window losing focus (`NOTIFICATION_APPLICATION_FOCUS_OUT`) pauses it as well. A handler marks the event handled (`get_viewport().set_input_as_handled()`) before it navigates, or the screen it wakes gets the same Esc.
+- **Entry scenes.** Each screen lane owns one or two scenes at fixed paths: `src/menu/main_menu.tscn`, `src/menu/settings.tscn`, `src/menu/end.tscn`, `src/hub/hub.tscn` and `src/level/level.tscn`. Each root is a full-rect `Control`.
 - **The level's root** has four members, written out in `src/play.gd`: `level: int`, which `Play` sets before the scene enters the tree; `round`, the round on screen; `fx`, its `Fx` node; and `start(seed := -1)`, which does what the Start button does, with a fixed seed if one is given. Tests, shots and the effects drive the real level screen through them.
 - `Level` (`level.gd`) holds the phase as an enum (setup, play, summary). There is no state machine library. It owns the clock: it builds the round, steps it on the physics tick, and hands it to `Arena`, `Hud`, `SetupUi` and `Summary`, which only read it. It calls `Progress.finish_round` once, as the round ends.
 - Bricks are not nodes. `Arena`'s layers are plain `Node2D` nodes with no script: `arena.gd` draws each through its `draw` signal, and only when what it shows has changed. Every brick is one draw on `BoardView`, redrawn when a brick is hit or broken.
@@ -299,8 +299,9 @@ src/
   level/      level.tscn  level.gd  arena.gd  hud.gd  setup_ui.gd  summary.gd
               fx/fx.gd
   hub/        hub.tscn  web.tscn  upgrade_node.tscn  detail_panel.tscn  level_panel.tscn, each with its script
-  menu/       main_menu.tscn  settings.tscn, each with its script, and cursor.gd
+  menu/       main_menu.tscn  settings.tscn  end.tscn (the end of the demo), each with its script, and cursor.gd
   ui/         palette.gd  theme.gd  glyph.gd  upgrade_icon.gd  coin.gd  price.gd  pips.gd  bar.gd  back_button.gd  top_bar.gd
+              links.gd    `Links`: the wishlist and feedback URLs, the one place they are set, and `wire()`, which hides a button while its URL is empty
   debug/      admin.gd    the testing panel (` in a debug build): coins and keys, the web nodes owned (a count per upgrade owns its first nodes, joined to the seed or not; `HubWeb.own`), levels unlocked, presets for each level's three phases (`phases.gd`), Max abilities, Show all (`HubWeb.reveal`: locked nodes show as previews)
               phases.gd   `Phases`: the nodes owned at the start of each level's three phases (upgrades.md, "Mechanics by level"), read by the Admin presets and `bot phases`
 data/
@@ -319,7 +320,7 @@ tests/
   test.gd  test.tscn      the headless runner
   cases/                  one case file per lane, plus the few that belong to none (see Tests)
   shots.gd  shots.tscn    the screenshot harness
-  shots/                  one shot list per lane with something to show, plus contracts, the two play-test lists, items and upgrade_icon
+  shots/                  one shot list per lane with something to show, plus contracts, the two play-test lists, items, upgrade_icon and ending (the end of the demo and the link buttons, shown)
   balance.gd  balance.tscn   the bot
   layouts/                layouts the bot can be told to play (layout=), as JSON
   out/                    what tests write; ignored by git and by Godot

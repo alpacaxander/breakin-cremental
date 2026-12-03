@@ -45,3 +45,26 @@ text = "SETTINGS"
 unique_name_in_owner = true
 layout_mode = 2
 text = "EXIT"
+
+[node name="Links" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 600.0
+offset_right = 180.0
+offset_bottom = 656.0
+theme_override_constants/separation = 16
+
+[node name="Wishlist" type="Button" parent="Links"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "WISHLIST"
+
+[node name="Feedback" type="Button" parent="Links"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "FEEDBACK"

@@ -4,7 +4,7 @@ How to build real assets that match the mockups. Colours and what they mean are 
 
 Mockups: [BreakIn cremental look](https://claude.ai/artifact/6Kpd6EhDk1VkAwn1KGsMgk), a canvas with a level (Setup and Play, levels 1–3) and the upgrade screen, [Upgrade map with keys](https://claude.ai/artifact/XetVZauZWvffj7YuEMVCef), the redesigned web (copies, keys, previews, undo) and the upgrade screen at five moments in a save, and [Arena items](https://claude.ai/artifact/Tc24YrZLWS5PihCK51WXMb), the Valve, the Black Hole and Wormhole, the Cannon and its shots, Booster Shot, Pierce, Catch and their ghosts, animated in slices of the arena at base zoom, and [Upgrade web layout](https://claude.ai/artifact/QFYy36HozenJ2MB2NZCSBW), the 89-node web by category region and price band. If this file and the mockups disagree, fix whichever one is wrong so they match again.
 
-The main menu, Settings and the Summary have no mockup. They are described below as they were built.
+The main menu, Settings, the Summary and the end of the demo have no mockup. They are described below as they were built.
 
 **The mockups are behind the docs in these places.** Until they are redrawn, the docs are right:
 
@@ -201,7 +201,7 @@ At most 600 squares are alive at once, and one frame's breaks share 240 new ones
 | Primary button | Cyan fill, base-colour text in 36 px Jersey 10, 56 px tall |
 | Secondary button | A menu button that isn't selected: base fill, a 2 px cyan border, primary text, the same size and font. No mockup |
 | Button states | Hover is a brighter lit fill on a primary button and a dim cyan fill on a secondary or icon button. Pressed is a plain, unlit cyan fill with base-colour text and icon on every button: primary, secondary, icon and option. Keyboard focus is a 2 px `92a1b9` outline 4 px outside the button, except in a selection. Toggles and sliders have no hover look. No mockup |
-| Selection | The menus' (main menu, Settings, Summary) one selection: the arrows or the mouse (hover takes the focus) move it, and it is the focus. No focus outline and no separate hover look. The selected button is drawn primary and the others secondary; on Settings the focus cursor shows it |
+| Selection | The menus' (main menu, Settings, Summary, the end of the demo) one selection: the arrows or the mouse (hover takes the focus) move it, and it is the focus. No focus outline and no separate hover look. The selected button is drawn primary and the others secondary; on Settings the focus cursor shows it |
 | Disabled button | Fill `2a2f4e`, text `92a1b9` |
 | Can't afford | No fill, a 2 px danger outline, primary text. It can still be pressed: it plays the "can't afford" sound and buys nothing |
 | Icon button | 44 × 44 with a base fill and a 2 px border: cyan when it can be used, `424c6e` when it can't |
@@ -274,7 +274,7 @@ No mockup. The menu is an empty arena, drawn flat like the game's and not moving
 - **Paddle and ball:** a 12 × 96 paddle at x 40, level with Play, with the ball resting 48 px from its stripe.
 - **Bricks:** three columns of lit bricks in front of the back wall: 1, 2 and 3 HP from the front, with three of the front bricks already broken.
 - **Title:** "BREAKIN" spelled in lit 18 px square bricks on a 20 px pitch, five rows from y 124, each row in a brick HP colour from 4 HP at the top to 1 HP at the bottom. Under it "CREMENTAL" in 68 px Jersey 10, lit gold.
-- **Buttons:** Play, Settings and Exit in a column 360 px wide from y 384, 16 px apart. They are a selection (see "UI pieces"): the selected one is primary, the others secondary, and there is no cursor. Focus starts on Play. Esc does nothing here.
+- **Buttons:** Play, Settings and Exit in a column 360 px wide from y 384, 16 px apart. Under them at y 600, in the same 360 px, Wishlist and Feedback side by side, 16 px apart, each shown only once its link is set (`src/ui/links.gd`), so a build with no links shows neither. They are a selection (see "UI pieces"): the selected one is primary, the others secondary, and there is no cursor. Focus starts on Play. Esc does nothing here.
 
 ## Settings
 
@@ -284,6 +284,16 @@ No mockup. The top bar with the title SETTINGS, and a panel 640 px wide centred 
 - a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%, and under them a "Mute in background" toggle (on by default) with its hint, which mutes Master while the window is out of focus
 
 The five controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; there is nothing to confirm. The back button and Esc go to the main menu.
+
+## End of the demo
+
+No mockup. Shown once, when the player leaves the Summary that won the demo (see [overview.md](design/overview.md#flow)). The back button where the top bar has it, and on the plain backdrop a panel 640 px wide centred on the screen, rows 12 px apart:
+
+- a DEMO COMPLETE tag over THANK YOU FOR PLAYING in the 56 px title style, lit cyan as a clear is
+- "That was every level in the demo." in body text, then a line in 14 px secondary text saying the save is kept and the web can still be finished
+- the buttons, full width and 12 px apart, as a selection: WISHLIST THE GAME, SEND FEEDBACK and KEEP PLAYING. The two links are hidden while their URLs are empty (`src/ui/links.gd`). The selection starts on the first one shown, so the wishlist is the filled button when there is one
+
+Keep Playing, the back button and Esc go to the upgrade screen.
 
 ## CRT
 
