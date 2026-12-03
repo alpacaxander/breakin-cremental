@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Catch"
+category = 0
+text = "Hold right click or Shift to catch every ball that touches the paddle. Click to fire them."
+first_cost = 2500
+growth = 1.0
+max_rank = 1
+stat = &"catch"
+amount = 1.0

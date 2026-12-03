@@ -43,7 +43,8 @@ extends RefCounted
 ##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
 ##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then, while the
 ##      opening volley has balls to come (launch), its countdown runs and a ball that is due is made at the launch
-##      point and ball_added is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
+##      point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
+##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out, as in 5.
 ##   4. `clock` goes up by delta. Then each broken placed brick whose rebuild() is due comes back, in layout
@@ -53,7 +54,7 @@ extends RefCounted
 ##      exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
 ##      at some rates and not at others. A round whose time is a whole number of steps plays exactly that many;
 ##      any other plays to the end of the step its time runs out in.
-##   6. The round ends if every level brick is broken (CLEARED), else if no ball is left, no drop is falling and no
+##   6. The round ends if every level brick is broken (CLEARED), else if no ball is left, none is caught, no drop is falling and no
 ##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
 ##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way), else if
 ##      time_left is 0 (TIME). However it ended, the level is cleared if the score has reached `target`. The
@@ -102,6 +103,21 @@ extends RefCounted
 ## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
 ## does not count toward being wedged. A charged ball's ability then goes off at that cell, as after a bounce. Any
 ## other brick it bounces off as usual, with one hit, keeping its pierce.
+##
+## CATCH. With Catch (stats.catch >= 1), a ball that touches the paddle while `catching` is true (the player's
+## hold: the level screen sets it each step, as it passes the paddle's target) does not bounce: it leaves `balls`
+## for `caught_balls`, its boost goes back to ball.kept and its pierce fills, as at a bounce, and ball_caught is emitted
+## in place of ball_bounced. There is no cap. Caught balls keep the round alive (6) while the clock and the combo
+## run on. The face of the paddle holds `waiting` if a ball waits, else the first caught ball, which rides and sways
+## as a waiting ball does (face()); the others wait behind it. launch() then fires, from the face along
+## launch_dir():
+##   a charge waiting   the charge with `ability`, then int(stats.power_efficiency) caught balls (as many as there
+##                      are), each carrying the same ability
+##   no ball waiting    every caught ball, the first now
+## The balls after the first leave stats.multiball_gap s apart, from the same point and the same way (the release,
+## as the opening volley); each is announced by `released`, and so is a charge that leads caught balls. A ball
+## caught while the release runs waits for the next launch. While a release runs, launch() does nothing. A caught
+## ball keeps an ability it has not spent; a release with no charge leaves it as it is.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
@@ -207,6 +223,14 @@ signal pierced(ball: Ball, cell: Vector2i)
 ## or brick_broken. ball.dir is the new direction. For an ITEM, the item's on_ball_hit hook has already run.
 signal ball_bounced(ball: Ball, hit: Hit)
 
+## The paddle caught a ball (CATCH) where it touched: ball.pos is there. It is already out of `balls` and last in
+## `caught_balls`. Emitted in place of ball_bounced.
+signal ball_caught(ball: Ball)
+
+## A ball left the paddle in a release (CATCH): a caught ball, or a charge that leads caught balls. It is in `balls`,
+## on the face with its launch dir.
+signal released(ball: Ball)
+
 ## A ball was made during play (a Splitter). It is already in `balls`. The ball a round starts with and the
 ## charges put on the paddle are not announced; read `balls` and `waiting`.
 signal ball_added(ball: Ball)
@@ -266,6 +290,10 @@ var balls: Array[Ball] = []
 var waiting: Ball
 ## Charges in reserve, not yet on the paddle (see CHARGES).
 var charges := 0
+## Balls the paddle caught (CATCH), first caught first. They are not in `balls`.
+var caught_balls: Array[Ball] = []
+## The player is holding the catch (CATCH): the level screen and the bot set it before each step.
+var catching := false
 ## Every drop in flight (see CHARGES), oldest first.
 var drops: Array[Drop] = []
 ## The selected ability's id, which the next charge fired carries; &"" when none is unlocked (see ABILITIES).
@@ -315,6 +343,12 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
+# The release (CATCH): caught balls still to go, seconds to the next, the line, and the ability they carry (&"": their own)
+var _release := 0
+var _release_wait := 0.0
+var _release_from: Vector2
+var _release_dir: Vector2
+var _release_charge: StringName = &""
 # Broken placed bricks that come back (rebuild: Splitter Respawn), and the clock each is due at.
 var _rebuild: Dictionary[Vector2i, float] = {}
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
@@ -398,20 +432,46 @@ func hold() -> void:
 ## Sends the waiting ball (the held one or a charge) off the paddle along launch_dir(). A charge leaves carrying
 ## the selected ability (Ball.charge = `ability`; see ABILITIES). The held ball starts the opening volley:
 ## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s,
-## each from where it left and the same way, announced by ball_added (ONE STEP, 2). Does nothing if no ball waits.
+## each from where it left and the same way, announced by ball_added (ONE STEP, 2). With caught balls it starts a
+## release (CATCH). Does nothing if face() is null.
 func launch() -> void:
-	if waiting == null:
+	var ball := face()
+	if ball == null:
 		return
+	var dir := launch_dir()
 	if held:
 		_volley = int(stats.multiball)
 		_volley_wait = stats.multiball_gap
-		_volley_from = waiting.pos
-		_volley_dir = launch_dir()
-	else:
+		_volley_from = ball.pos
+		_volley_dir = dir
+	elif waiting:
 		waiting.charge = ability
+		_release = mini(caught_balls.size(), int(stats.power_efficiency))
+		_release_charge = ability
+	else:
+		caught_balls.pop_front()
+		balls.append(ball)
+		_release = caught_balls.size()
+		_release_charge = &""
+	_release_wait = stats.multiball_gap
+	_release_from = ball.pos
+	_release_dir = dir
+	var leads := waiting == null or _release > 0  # a caught ball, or a charge in front of some
 	held = false
-	waiting.put(waiting.pos, launch_dir())
 	waiting = null
+	ball.put(ball.pos, dir)
+	if leads:
+		released.emit(ball)
+
+
+## The ball launch() would send now: `waiting`, else the first caught ball (CATCH). Null for none, and while a
+## release runs.
+func face() -> Ball:
+	if _release > 0:
+		return null
+	if waiting:
+		return waiting
+	return caught_balls[0] if caught_balls else null
 
 
 ## The unlocked abilities (stats.count(id) >= 1), in Kinds order.
@@ -459,15 +519,16 @@ func launch_dir() -> Vector2:
 ## The Guide: the waiting ball's way if launched now, as the ball's centre where it starts, at each bounce and
 ## where the line ends. The line is stats.guide units long, bounces included. Without stats.guide_bounces it ends
 ## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
-## on the player. Empty with no Guide or no ball waiting.
+## on the player. Empty with no Guide or no ball on the face (face()).
 ## It is the way with nothing else changing: no blast, Shockwave, Splitter, pierce or brick brought back is foreseen.
 func guide() -> PackedVector2Array:
 	var points := PackedVector2Array()
-	if waiting == null or stats.guide <= 0.0:
+	var ball := face()
+	if ball == null or stats.guide <= 0.0:
 		return points
 	var ghost := Ball.new()
-	ghost.size = waiting.size
-	ghost.put(waiting.pos, launch_dir())
+	ghost.size = ball.size
+	ghost.put(ball.pos, launch_dir())
 	points.append(ghost.pos)
 	var left := stats.guide
 	for i in MAX_CONTACTS:
@@ -484,10 +545,18 @@ func guide() -> PackedVector2Array:
 	return points
 
 
+# Puts the ball on the face (`waiting`, else the first caught one) on the paddle. The next ball of a release waits
+# where the release leaves from.
+# ponytail: so it stays there if the paddle moves in the multiball_gap before it goes, which is the line it goes on.
 func _glue() -> void:
-	if waiting:
-		var half := waiting.size * 0.5  # the paddle's centre can reach a wall; the ball stays clear of it
-		waiting.put(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), Vector2.RIGHT)
+	var ball := waiting if waiting else (caught_balls[0] if caught_balls else null)
+	if ball == null:
+		return
+	if waiting == null and _release > 0:
+		ball.put(_release_from, Vector2.RIGHT)
+		return
+	var half := ball.size * 0.5  # the paddle's centre can reach a wall; the ball stays clear of it
+	ball.put(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), Vector2.RIGHT)
 
 
 ## Advances the round by `delta` seconds. The level screen calls this from _physics_process; to freeze the game
@@ -497,7 +566,7 @@ func step(delta: float, paddle_target: float) -> void:
 	if over:
 		return
 	move_paddle(delta, paddle_target)
-	if waiting:
+	if face():
 		sway += delta
 	if not held:
 		for ball in balls.duplicate():  # a copy: a Splitter adds to `balls` and a lost ball leaves it
@@ -511,6 +580,17 @@ func step(delta: float, paddle_target: float) -> void:
 				_volley_wait += stats.multiball_gap
 				# ponytail: not add_ball, whose _legal would bend a flat Guide launch; the first ball was not bent.
 				ball_added.emit(_spawn(_volley_from, _volley_dir, 1.0))
+		if _release > 0:
+			_release_wait -= delta
+			if _release_wait < TIME_SLOP:
+				_release -= 1
+				_release_wait += stats.multiball_gap
+				var ball: Ball = caught_balls.pop_front()
+				balls.append(ball)
+				ball.put(_release_from, _release_dir)
+				if _release_charge != &"":
+					ball.charge = _release_charge
+				released.emit(ball)
 		if waiting == null and charges > 0:
 			charges -= 1
 			waiting = _spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -531,7 +611,7 @@ func step(delta: float, paddle_target: float) -> void:
 		time_left = 0.0
 	if _left == 0:
 		_end(End.CLEARED)
-	elif balls.is_empty() and drops.is_empty() and _volley == 0:
+	elif balls.is_empty() and caught_balls.is_empty() and drops.is_empty() and _volley == 0:
 		_end(End.BALL_LOST)
 	elif time_left == 0.0:
 		_end(End.TIME)
@@ -902,6 +982,9 @@ func _move(ball: Ball, time: float) -> void:
 		_cross(ball, was)
 		if _pierce(ball, hit):
 			continue
+		if hit.surface == Hit.Surface.PADDLE and catching and stats.catch >= 1.0:
+			_catch(ball)
+			return
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
 		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever), or in a
@@ -969,6 +1052,15 @@ func _pierce(ball: Ball, hit: Hit) -> bool:
 	if charged:
 		_fire(ball, hit.cell, ball.dir)
 	return true
+
+
+## The paddle catches a ball that touched it (CATCH).
+func _catch(ball: Ball) -> void:
+	balls.erase(ball)
+	set_boost(ball, ball.kept)
+	ball.pierce = int(stats.pierce)
+	caught_balls.append(ball)
+	ball_caught.emit(ball)
 
 
 ## Spends a charged ball's charge: its ability goes off at `cell` (ABILITIES).

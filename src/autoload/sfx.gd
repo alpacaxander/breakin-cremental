@@ -48,6 +48,8 @@ const PADDLE_HIT := &"paddle_hit"
 const WALL_BOUNCE := &"wall_bounce"
 const BALL_LOST := &"ball_lost"
 const PIERCE := &"pierce"
+const BALL_CATCH := &"ball_catch"
+const CATCH_RELEASE := &"catch_release"
 # Bricks
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
@@ -262,6 +264,8 @@ static func combo_pitch(count: int) -> float:
 ##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT. ITEM: hit.item.kind.cue
 ##   brick_hit      BRICK_HIT
 ##   pierced        PIERCE, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
+##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
+##   released       CATCH_RELEASE, once per ball leaving the face in a release, a charge leading one too
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
 ##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, HOURGLASS_BRICK, and
 ##                  SPLITTER for a Power Brick (its drop leads to a new ball, as a Splitter's split does)
@@ -283,6 +287,8 @@ func connect_round(p_round: Round) -> void:
 	p_round.brick_hit.connect(func(_cell: Vector2i, _hp_left: int, _cause: Round.Cause) -> void: play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
 	p_round.pierced.connect(func(_ball: Ball, _cell: Vector2i) -> void: play(PIERCE))
+	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
+	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.caught.connect(func(_drop: Drop) -> void: play(CATCH))
 	p_round.zapped.connect(func(_cell: Vector2i, _cells: Array[Vector2i]) -> void: play(ZAP))

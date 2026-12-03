@@ -58,6 +58,7 @@ func run(p_t: Node) -> void:
 	_charges()
 	_multiball()
 	_pierce()
+	_catch()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -1793,3 +1794,92 @@ func _pierce() -> void:
 	ball.put(Vector2(264, 224), Vector2.RIGHT)
 	round.step(0.1, round.paddle.y)
 	t.check(zaps == [Vector2i(20, 3)] and ball.charge == &"" and ball.dir == Vector2.RIGHT and ball.pierce == 0, "a charged ball's ability goes off at a brick it pierces, and the ball carries on (%s)" % [zaps])
+
+
+## Catch (Round, CATCH): while `catching`, the paddle catches balls; launch() fires them down one line, after a
+## charge as many as Power Efficiency gives.
+func _catch() -> void:
+	var board := _board({FAR: SOLID})
+	var stats := _sealed(board, {&"catch": 1.0, &"pierce": 2.0, &"guide": 100.0})
+	var round := Round.new(board, null, stats, 1)
+	round.hold()
+	round.launch()
+	var ball := round.balls[0]
+	var log := _events(round)
+	var caught := []
+	var released := []
+	var steps := [0]
+	round.ball_caught.connect(func(b: Ball) -> void: caught.append(b.id))
+	round.released.connect(func(b: Ball) -> void: released.append([steps[0], b.id, b.pos, b.dir, b.charge]))
+	var at_paddle := Vector2(round.paddle.x + 40.0, round.paddle.y)
+	ball.put(at_paddle, Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(ball.dir.x > 0.0 and caught.is_empty(), "without the hold a ball bounces off the paddle")
+	round.catching = true
+	ball.pierce = 0
+	ball.put(at_paddle, Vector2.LEFT)
+	log.clear()
+	var left := round.time_left
+	_run(round, 0.2)
+	t.check(caught == [ball.id] and round.caught_balls.size() == 1 and round.caught_balls[0] == ball and round.balls.is_empty()
+			and not log.any(func(e: String) -> bool: return e.begins_with("bounce")),
+			"holding the catch, a ball that touches the paddle is caught: out of balls into caught_balls, ball_caught and no bounce (%s)" % [log])
+	t.check(not round.over and round.time_left < left and ball.pierce == 2, "with only a caught ball the round goes on and the clock runs; its pierce fills")
+	t.check(round.face() == ball and ball.pos == Vector2(round.paddle.x + ball.size * 0.5, round.paddle.y) and round.guide().size() >= 2,
+			"the first caught ball rides on the face, and the Guide shows its way")
+	var b1 := round.add_ball(at_paddle + Vector2(0, -20), Vector2.LEFT, 1.0)
+	var b2 := round.add_ball(at_paddle + Vector2(0, 20), Vector2.LEFT, 1.0)
+	b2.charge = &"zap"
+	_run(round, 0.3)
+	t.check(caught == [ball.id, b1.id, b2.id] and round.face() == ball, "there is no cap; they queue in the order caught (%s)" % [caught])
+	round.catching = false
+	var from := ball.pos
+	var dir := round.launch_dir()
+	round.launch()
+	t.check(released == [[0, ball.id, from, dir, &""]] and round.face() == null, "launch() fires the first caught ball at once")
+	round.launch()
+	t.check(released.size() == 1 and round.caught_balls.size() == 2, "a launch while the release runs does nothing")
+	for i in 40:
+		steps[0] += 1
+		round.step(TICK, round.paddle.y)
+	t.check(released == [[0, ball.id, from, dir, &""], [18, b1.id, from, dir, &""], [36, b2.id, from, dir, &"zap"]] and round.balls.size() == 3,
+			"the rest follow multiball_gap apart, in the order caught, from the same point the same way, keeping an ability they hold (%s)" % [released])
+
+	# Power Efficiency: a charge leads that many caught balls, each carrying its ability.
+	stats = _sealed(board, {&"catch": 1.0, &"power_efficiency": 1.0, &"zap_count": 1.0})
+	round = Round.new(board, null, stats, 1)
+	round.hold()
+	round.launch()
+	round.ability = &"zap"
+	released.clear()
+	steps[0] = 0
+	round.released.connect(func(b: Ball) -> void: released.append([steps[0], b.id, b.charge]))
+	round.add_ball(at_paddle + Vector2(0, 20), Vector2.LEFT, 1.0)
+	round.balls[0].put(at_paddle, Vector2.LEFT)
+	round.catching = true
+	_run(round, 0.3)
+	var held := round.caught_balls.duplicate()
+	round.add_charge()
+	round.step(TICK, round.paddle.y)
+	var charge := round.waiting
+	t.check(held.size() == 2 and charge != null and round.face() == charge, "a charge takes the face from the caught balls")
+	round.launch()
+	for i in 20:
+		steps[0] += 1
+		round.step(TICK, round.paddle.y)
+	t.check(released == [[0, charge.id, &"zap"], [18, held[0].id, &"zap"]] and round.caught_balls.size() == 1 and round.caught_balls[0] == held[1],
+			"a charge fires with the ability, then one caught ball per Power Efficiency, carrying it too (%s)" % [released])
+	stats.power_efficiency = 0.0
+	round.add_charge()
+	round.step(TICK, round.paddle.y)
+	round.launch()
+	t.check(released.size() == 2 and round.caught_balls.size() == 1, "a charge with no caught ball to lead is not a release")
+
+	# No catch without Catch.
+	round = Round.new(board, null, _sealed(board), 1)
+	round.hold()
+	round.launch()
+	round.catching = true
+	round.balls[0].put(at_paddle, Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(round.caught_balls.is_empty() and round.balls[0].dir.x > 0.0, "holding the catch without Catch bounces the ball")

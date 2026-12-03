@@ -34,6 +34,7 @@ extends Node
 ##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
 ##   DROPPED   connect_round: a Power Brick made a drop. ctx: drop (the Drop)
 ##   CAUGHT    connect_round: the paddle caught one. ctx: drop
+##   GRABBED   connect_round: the paddle caught a ball (Catch), while the arena shows no hint. ctx: ball
 ## On a moment, first every showing row whose `until` it is retires. Then each place that has a row `on` it is
 ## decided again: what showed there goes, and the first row in the table that is `on` it, meets `when` and has
 ## times to spare shows. A row that is due while another wins its place waits for its moment's next time.
@@ -71,6 +72,7 @@ const PANNED := &"panned"
 const BOUGHT := &"bought"
 const DROPPED := &"dropped"
 const CAUGHT := &"caught"
+const GRABBED := &"grabbed"
 
 var rows: Array[Dictionary] = [
 	# Core
@@ -99,6 +101,9 @@ var rows: Array[Dictionary] = [
 	# on the paddle, so the pierce is told before the round, not at the first pierce, which no one would see.
 	{"id": &"pierce", "on": WAITING, "at": &"hud", "text": "The ball goes through bricks with Pierce. It refills at the paddle.",
 			"when": func(c: Dictionary) -> bool: return c.stats.pierce >= 1.0},
+	# After the pierce line, and told before the round as it is. The release is told in the arena (below).
+	{"id": &"hold", "on": WAITING, "at": &"hud", "text": "Hold right click or Shift to catch balls. Click to fire them.",
+			"when": func(c: Dictionary) -> bool: return c.stats.catch >= 1.0},
 
 	# Hub. Pulses are web node names (web.tscn) and the panels' buttons. hub.gd stills a pulse on a web node that
 	# can't be bought now, and keeps Buy's only while Buy is the seed's.
@@ -118,6 +123,8 @@ var rows: Array[Dictionary] = [
 	# done: each shows again on its next moment, up to three times (as O5), until the player catches or fires one.
 	{"id": &"catch", "on": DROPPED, "at": &"arena", "text": "CATCH IT", "until": CAUGHT, "times": 3},  # O6
 	{"id": &"fire", "on": CAUGHT, "at": &"arena", "text": "CLICK TO FIRE {ability}", "until": LAUNCHED, "times": 3},  # O7: Fx fills {ability}
+	# Caught balls (Catch) wait on the paddle until a click: up to three catches, until the player fires them.
+	{"id": &"release", "on": GRABBED, "at": &"arena", "text": "CLICK TO FIRE", "until": LAUNCHED, "times": 3},
 ]
 
 ## Place -> the row showing there.
@@ -185,6 +192,8 @@ func connect_round(round: Round) -> void:
 	# Lambdas that capture no round: the round holds them, so one would hold the round in turn.
 	round.dropped.connect(func(d: Drop) -> void: moment(DROPPED, {drop = d}))
 	round.caught.connect(func(d: Drop) -> void: moment(CAUGHT, {drop = d}))
+	# Only while the arena shows nothing: a moment takes down what shows there (a drop's CATCH IT) and counts a showing.
+	round.ball_caught.connect(func(b: Ball) -> void: if showing(&"arena") == &"": moment(GRABBED, {ball = b}))
 	round.ended.connect(func(_r: Round.End) -> void: _end(&"arena"))
 
 

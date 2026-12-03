@@ -199,6 +199,11 @@ func _input(t: Node, main: Main) -> void:
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	t.check(wheel.is_action(&"rotate_cw"), "the wheel rotates too")
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	t.check(shift.is_action(&"catch") and right.is_action(&"catch"), "Shift and right click are catch")
 	# Back (see main.gd): Esc reaches a screen's _unhandled_input, and a handled Esc stops at the first screen.
 	var behind := EscListener.new()
 	var front := EscListener.new()

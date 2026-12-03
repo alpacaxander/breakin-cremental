@@ -9,6 +9,7 @@ const KEEP := "You keep the coins. Spend them in Upgrades."
 const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
 const KEY := "Spend keys on a node marked KEY in Upgrades"
 const PIERCE := "The ball goes through bricks with Pierce. It refills at the paddle."
+const HOLD := "Hold right click or Shift to catch balls. Click to fire them."
 
 var t: Node
 var level: Control
@@ -24,6 +25,7 @@ func run(p_t: Node) -> void:
 	await _o4_again()
 	await _o8()
 	await _pierce()
+	await _catch()
 	await _o1_o2_o10()
 	await _o9()
 	main.free()
@@ -112,6 +114,32 @@ func _pierce() -> void:
 	level._retry()
 	_key(KEY_SPACE)
 	t.check(not hud._lead.visible and Hints.seen(&"pierce") == 1, "and shows once")
+
+
+## The catch: the hold is told while the first ball waits, once; the release in the arena at the first catch, until
+## a click or Space fires the caught balls.
+func _catch() -> void:
+	Progress.reset()
+	Progress.ranks[&"catch"] = 1
+	Progress.hints[&"launch"] = 3
+	Progress.save()
+	await _open(1)
+	var hud: LevelHud = level.get_node("Hud")
+	_key(KEY_SPACE)
+	var font := hud._lead.get_theme_font(&"font")
+	var width := font.get_string_size(HOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, hud._lead.get_theme_font_size(&"font_size")).x
+	t.check(hud._lead.visible and hud._lead.text == HOLD and width <= hud._lead.size.x, "the first round after Catch is bought says the hold, on one line (%s, %d of %d px)" % [hud._lead.text, width, hud._lead.size.x])
+	_key(KEY_SPACE)
+	var r: Round = level.round
+	r._catch(r.balls[0])
+	t.check(Hints.showing(&"arena") == &"release", "the first ball caught says how to fire it (%s)" % Hints.showing(&"arena"))
+	_key(KEY_SPACE)
+	t.check(Hints.showing(&"arena") == &"" and r.caught_balls.is_empty(), "Space fires it, and the line goes")
+	r._catch(r.balls[0])
+	t.check(Hints.showing(&"arena") == &"", "and it is not told again once done (%s)" % Hints.showing(&"arena"))
+	level._retry()
+	_key(KEY_SPACE)
+	t.check(not hud._lead.visible and Hints.seen(&"hold") == 1, "the hold shows once")
 
 ## O1, O2 and O10 on short Summaries.
 func _o1_o2_o10() -> void:

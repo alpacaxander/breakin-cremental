@@ -232,6 +232,10 @@ func _burst(t: Node) -> void:
 			for i in 8:
 				r.pierced.emit(Ball.new(), Vector2i(i, 0)))
 		t.check(got == [Sfx.PIERCE], "eight pierces in one frame play PIERCE once, and again after its gap (heard %s)" % [got])
+	got = await _hear(t, func() -> void: r.ball_caught.emit(Ball.new()))
+	t.check(got == [Sfx.BALL_CATCH], "a ball caught plays BALL_CATCH (heard %s)" % [got])
+	got = await _hear(t, func() -> void: r.released.emit(Ball.new()))
+	t.check(got == [Sfx.CATCH_RELEASE], "a ball released plays CATCH_RELEASE (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

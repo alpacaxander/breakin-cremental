@@ -36,6 +36,8 @@ const TABLE := {
 	&"multiball": [A, 3, 300, &"multiball", 1.0, false],
 	&"round_time": [A, 3, 40, &"round_time", 10.0, false],
 	&"pierce": [A, 3, 2000, &"pierce", 1.0, false],
+	&"catch": [A, 1, 2500, &"catch", 1.0, false],
+	&"power_efficiency": [A, 2, 3000, &"power_efficiency", 1.0, false],
 }
 ## The key upgrades and their key prices (upgrades.md: Zap and Blast are level 3's options, 2 keys each).
 const KEYS := {&"zap": 2, &"blast": 2}
@@ -71,7 +73,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost, "%s's first rank costs its first cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 68, "the web holds 68 purchases, not %d" % purchases)
+	t.check(purchases == 71, "the web holds 71 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

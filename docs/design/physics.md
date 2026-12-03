@@ -32,6 +32,14 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [placeables.md](pl
   - **a charge, if one is held,** carrying the selected ability, followed by one caught ball per copy of Power Efficiency, each carrying the same ability;
   - **otherwise every caught ball,** 0.15 s apart (`multiball_gap`) down one line, as Multiball does.
 
+  The rest of the catch:
+  - The paddle's face holds one ball. A ball waiting there (the first ball or a charge) keeps it; otherwise the first ball caught takes it, rides the paddle and sways as a waiting ball does, and the launch goes along its aim. The others wait behind it, first caught first. With no Guide, nothing shows the aim.
+  - The release goes from where the face ball left and the way it left, and the balls after it leave from there however the paddle moves meanwhile.
+  - While a release runs, a click or Space does nothing. A ball caught during a release waits for the next one.
+  - A charge leads at most as many caught balls as are caught. With none to lead it leaves alone, as without Catch.
+  - A caught ball's boost goes back to what it kept, and its pierce fills, as at a bounce. A ball that still carries an unspent ability keeps it; a release with no charge gives none.
+  - The catch works on any part of the paddle a ball touches. A caught ball is not a hit on the paddle: no bounce.
+
 ## Arena edges
 
 - The top wall, bottom wall and back wall bounce the ball.

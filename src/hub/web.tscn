@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/shockwave.tres" id="shockwave"]
 [ext_resource type="Resource" path="res://data/upgrades/multiball.tres" id="multiball"]
 [ext_resource type="Resource" path="res://data/upgrades/pierce.tres" id="pierce"]
+[ext_resource type="Resource" path="res://data/upgrades/catch.tres" id="catch"]
+[ext_resource type="Resource" path="res://data/upgrades/power_efficiency.tres" id="power_efficiency"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_health.tres" id="splitter_health"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_respawn.tres" id="splitter_respawn"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter.tres" id="splitter"]
@@ -377,3 +379,18 @@ links = Array[NodePath]([NodePath("../Pierce")])
 upgrade = ExtResource("pierce")
 cell = Vector2i(1, 4)
 links = Array[NodePath]([NodePath("../Pierce2")])
+
+[node name="Catch" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("catch")
+cell = Vector2i(3, 2)
+links = Array[NodePath]([NodePath("../Multiball")])
+
+[node name="PowerEfficiency" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("power_efficiency")
+cell = Vector2i(3, 3)
+links = Array[NodePath]([NodePath("../Catch")])
+
+[node name="PowerEfficiency2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("power_efficiency")
+cell = Vector2i(4, 3)
+links = Array[NodePath]([NodePath("../PowerEfficiency")])

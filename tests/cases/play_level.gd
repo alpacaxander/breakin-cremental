@@ -2,8 +2,8 @@ extends RefCounted
 ## A first player's pass over the level screen, on all three levels, through the real Main and real input
 ## events: placing every kind of item where it may and may not go, moving, removing and turning them, the count
 ## limit, leaving and coming back; then Play with the keys and the mouse, the HUD against the round, nothing to
-## click or escape; then each of the three ends against the round's tally, Retry, Upgrades and the unlock. The
-## pictures are in tests/shots/play_level.gd.
+## click or escape; then each of the three ends against the round's tally, Retry, Upgrades and the unlock; then Catch's
+## hold and release. The pictures are in tests/shots/play_level.gd.
 ##
 ## The CRT is off, so a position pushed here is the position the screen gets. Keys a held paddle key needs go
 ## through Input.parse_input_event, which is how a real key press reaches both Input and the window.
@@ -32,6 +32,7 @@ func run(p_t: Node) -> void:
 	await _placing()
 	await _clear_1()
 	await _level_3()
+	await _catch()
 	Engine.time_scale = 1.0
 	for key: Key in [KEY_S, KEY_W]:
 		_hold(key, false)
@@ -323,6 +324,59 @@ func _level_3() -> void:
 	panel = _play().get_node("Hub/Levels")
 	t.check(panel.level == 3 and (panel.get_node("%Status") as Label).text == "CLEARED" and not (panel.get_node("%PlayLevel") as Button).disabled,
 			"a new hub on a won save opens on the last level, cleared and playable (level %d)" % panel.level)
+
+
+## Catch (owned with one of each): a held Shift or right button catches every ball that touches the paddle, a
+## click or Space fires them, the first at once and the rest multiball_gap apart.
+func _catch() -> void:
+	await _open(1)
+	_key(KEY_SPACE)
+	var round: Round = level.round
+	_key(KEY_SPACE)
+	for i in 30:  # the opening volley (Multiball) comes out
+		await t.tree().physics_frame
+	for hold: InputEvent in [_shift(), _right()]:
+		var balls := round.balls.filter(func(b: Ball) -> bool: return b != round.waiting)
+		for i in balls.size():
+			balls[i].put(Vector2(round.paddle.x + 30.0, round.paddle.y + (i - 0.5) * 8.0), Vector2.LEFT)
+		hold.pressed = true
+		Input.parse_input_event(hold)
+		Input.flush_buffered_events()
+		for i in 20:
+			await t.tree().physics_frame
+		t.check(round.catching and round.caught_balls.size() == balls.size() and balls.size() >= 2 and not round.over,
+				"holding %s, the paddle catches the %d balls that touch it, and the round goes on (%d caught)" % [hold.as_text(), balls.size(), round.caught_balls.size()])
+		hold.pressed = false
+		Input.parse_input_event(hold)
+		Input.flush_buffered_events()
+		await t.tree().physics_frame
+		t.check(not round.catching and round.caught_balls.size() == balls.size(), "let go, the catch ends and the caught balls stay")
+		var first := round.caught_balls[0]
+		if hold is InputEventKey:
+			_mouse(Vector2(640, 360), MOUSE_BUTTON_LEFT, true)
+			_mouse(Vector2(640, 360), MOUSE_BUTTON_LEFT, false)
+		else:
+			_key(KEY_SPACE)
+		t.check(first in round.balls and first.dir.x > 0.0 and round.caught_balls.size() == balls.size() - 1,
+				"%s fires the first at once" % ("a click" if hold is InputEventKey else "Space"))
+		for i in 20:
+			await t.tree().physics_frame
+		t.check(round.caught_balls.is_empty(), "and the rest after it")
+
+
+func _shift() -> InputEventKey:
+	var key := InputEventKey.new()
+	key.keycode = KEY_SHIFT
+	key.physical_keycode = KEY_SHIFT
+	return key
+
+
+func _right() -> InputEventMouseButton:
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_RIGHT
+	b.position = Vector2(640, 360)
+	b.global_position = b.position
+	return b
 
 
 ## The Summary on screen against the round: the title, the hint, one row per kind with its count and coins, the

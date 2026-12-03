@@ -165,6 +165,8 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Multiball | Arena | One more ball in the opening volley, right behind the first (see below) | 3 | ×5 | 300, 1,500, 7,500 |
 | Round Time | Arena | +10 s on the timer when Play starts (20 s with none) | 3 | ×10 | 40, 400, 4,000 |
 | Pierce | Arena | A ball pierces 1 more HP of bricks (see [physics.md](physics.md#ball)) | 3 | ×2.5 | 2,000, 5,000, 12,500 |
+| Catch | Arena | Holding right click (or Shift) catches every ball that touches the paddle (see [physics.md](physics.md#paddle)) | 1 |  | 2,500 |
+| Power Efficiency | Arena | A fired charge also fires one caught ball, carrying the same ability | 2 | ×4 | 3,000, 12,000 |
 | Booster | Placeables | One Booster | 2 | ×20 | 5, 100 |
 | Booster Speed | Placeables | A Booster adds 20% of base speed more | 2 | ×6 | 500, 3,000 |
 | Splitter | Placeables | One Splitter | 5 | ×3 | 80, 240, 720, 2,160, 6,480 |

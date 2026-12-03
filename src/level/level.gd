@@ -109,6 +109,7 @@ func start(with_seed := -1) -> void:
 func _physics_process(delta: float) -> void:
 	_arena.remember()
 	if phase == Phase.PLAY and not fx.frozen and not paused:
+		round.catching = Input.is_action_pressed(&"catch")
 		round.step(delta, _paddle_target())
 	elif phase == Phase.SETUP:
 		# Keys only: in Setup the mouse places items, and it would drag the paddle to Start's height on a click.
@@ -127,7 +128,7 @@ func _input(event: InputEvent) -> void:
 			_by_mouse = true
 	# Here, not in _unhandled_input: the screen's Controls take clicks before that sees them.
 	var b := event as InputEventMouseButton
-	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.waiting and not paused:
+	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.face() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)
@@ -150,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"ui_accept") and phase == Phase.SETUP:
 		get_viewport().set_input_as_handled()
 		start()
-	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.waiting and not paused:
+	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.face() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)

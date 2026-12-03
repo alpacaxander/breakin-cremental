@@ -168,6 +168,8 @@ const CATCH_RING := 48.0  ## The ring where the paddle caught a drop
 const CATCH_SPARKS := 6.0  ## and its squares, thrown out into the open
 const PADDLE_RING := 34.0
 const PADDLE_SPARKS := 5.0
+const HOLD_RING := Vector2(34.0, 12.0)  ## A ball caught (Catch): a ring closing from this size to this onto it
+const HOLD_TIME := 0.15
 const GROW_TIME := 0.5  ## Bricks brought back (Refresh): outlines and the bricks flashing
 
 # The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
@@ -233,7 +235,8 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"caught", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed", &"ended"]
+		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed",
+		&"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -672,9 +675,7 @@ func _land() -> void:
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 	match hit.surface:
 		Hit.Surface.PADDLE:
-			var at := hit.point - hit.normal * ball.size * 0.5
-			_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, ITEM_TIME)
-			_ask(Rect2(at, Vector2.ZERO), Palette.PLAYER, ball.dir, PADDLE_SPARKS, HIT_THROW * 1.5)
+			_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
 		Hit.Surface.ITEM:
 			# The item's own outline, growing: a diamond off the Bumper, a frame round
 			# the Booster's gate.
@@ -688,6 +689,22 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 			_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
 					BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
+
+
+func _paddle_hit(at: Vector2, dir: Vector2) -> void:
+	_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, ITEM_TIME)
+	_ask(Rect2(at, Vector2.ZERO), Palette.PLAYER, dir, PADDLE_SPARKS, HIT_THROW * 1.5)
+
+
+## The paddle caught a ball (Catch): a ring closing onto it, in place of the paddle hit. Its trail ends there.
+func _on_ball_caught(ball: Ball) -> void:
+	_paths.erase(ball.id)
+	_shape(_shapes, ball.pos, Vector2.ONE * HOLD_RING.x, Vector2.ONE * HOLD_RING.y, Palette.PLAYER, 2.0, HOLD_TIME)
+
+
+## A caught ball, or a charge leading some, left the face: the paddle hit, from the face.
+func _on_released(ball: Ball) -> void:
+	_paddle_hit(ball.pos - Vector2(ball.size * 0.5, 0.0), ball.dir)
 
 
 ## A Splitter made a ball, or the Multiball volley sent one.
@@ -1079,18 +1096,20 @@ func _draw_pops() -> void:
 ## gone once it is caught or past the paddle. "fire" (O7) sits above the charge waiting on the paddle, from its
 ## far side out, and names the selected ability as it is now, or "IT" when none is unlocked (a plain ball). Under
 ## the thing when there is no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
-## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be.
+## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be. "release" (Catch) sits where
+## "fire" does, by the caught ball on the face.
 func hint() -> Array:
 	var text := Hints.text(&"arena")
 	if _round == null or text == "":
 		return []
-	var fire := Hints.showing(&"arena") == &"fire"
+	var fire := Hints.showing(&"arena") != &"catch"  # "fire" and "release" sit by the ball on the face
 	var drop: Drop = Hints.context(&"arena").get("drop")
 	var on: Rect2  # what it is about, in units
-	if fire and _round.waiting and not _round.held:
+	var face := _round.face()
+	if fire and face and not _round.held:
 		var kind := Kinds.of(_round.ability)
 		text = text.format({"ability": kind.title.to_upper() if kind else "IT"})
-		on = Rect2(_round.waiting.pos - Vector2.ONE * _round.waiting.size * 0.5, Vector2.ONE * _round.waiting.size)
+		on = Rect2(face.pos - Vector2.ONE * face.size * 0.5, Vector2.ONE * face.size)
 	elif not fire and drop in _round.drops:
 		on = drop.rect()
 	else:

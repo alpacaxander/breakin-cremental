@@ -33,6 +33,9 @@ extends Node
 ##           round's last SPEND seconds, when what is left is spent; launch: it goes at once
 ##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
 ##           every charge is fired with. One that is not unlocked changes nothing
+##   catch   gather (default): with Catch owned, hold it while two or more balls are in play or some are caught,
+##           and fire the caught balls once none is left in play or the round is SPEND seconds from its end; off:
+##           never catch
 ##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
 ##           cover more than one key node on offer
 ##
@@ -93,7 +96,8 @@ const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
 const WEB_SCENE := HubWeb.SCENE
 
 var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"layout": "auto", "rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap"}
+		"layout": "auto", "rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap",
+		"catch": "gather"}
 var _boards := {}  # level -> Board, read once
 var _targets := {}  # level -> its LevelData.target, read with its board; the test boards are never cleared
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
@@ -354,6 +358,14 @@ func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int,
 		if round.waiting and (_args.charges == "launch" or round.balls.size() == 1 or round.time_left <= SPEND):
 			round.launch()
 			power[2] += 1
+		# Catch (catch=gather): hold it while two or more balls are in play, or some are caught already, and fire
+		# what was caught once no ball is left in play, or SPEND seconds from the end, all down one line.
+		# ponytail: one fixed policy, never timed for a combo or a line; measure it against catch=off.
+		if _args.catch != "off":
+			var moving := round.balls.size() - int(round.waiting != null)
+			round.catching = moving >= 2 or not round.caught_balls.is_empty()
+			if round.waiting == null and round.face() and (moving == 0 or round.time_left <= SPEND):
+				round.launch()
 		var target := player.target(round)
 		if trace and steps[0] % 12 == 0:
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])

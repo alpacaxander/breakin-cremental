@@ -19,14 +19,15 @@ const KEY := KEY_QUOTELEFT
 ## nodes of upgrades since removed taken out. For today's keys (1, 2 and 5 a clear; Zap and Blast at 2 each) Zap
 ## moved to where Blast was, the 17th, so it is bought on reaching level 3 with level 1's and 2's three keys, and
 ## Blast and the nodes behind it moved to the end, after level 3's clear pays the next five. Pierce, which came after
-## the campaign, is last.
+## the campaign, is last, and Catch and Power Efficiency after it.
 # ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
 const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
 		&"PowerBrick", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"PaddleSize2",
 		&"Booster2", &"Splitter", &"PowerBrick2", &"PaddleSpeed2", &"Zap", &"ToughBrick2", &"Guide2",
 		&"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
 		&"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
-		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce"]
+		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave", &"Pierce",
+		&"Catch", &"PowerEfficiency", &"PowerEfficiency2"]
 ## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
 ## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
 ## is the bot's purchases on reaching the level (10 and 18 nodes).

@@ -43,6 +43,9 @@ const FRAME := Rect2(96, 104, 1088, 524)
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
 const MARK_RIM := 2.0  ## The orange rim round a charged ball, in units; the ball inside it stays white
+const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
+const LIP_WIDTH := 2.0  ## and its width, in screen pixels
+const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
 const DASH := 6.0  ## The ghost's border: dashes this long, 2 units thick
 const GHOST_EDGE := 2.0
@@ -84,6 +87,7 @@ var _ghost_fits := false
 var _was: Dictionary[int, Vector2] = {}
 var _was_drops: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
+var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
 var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
@@ -132,6 +136,8 @@ func show_round(p_round: Round, setup: bool) -> void:
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
 	round.restored.connect(_bricks.queue_redraw.unbind(2))
 	round.shifted.connect(_on_shifted)
+	round.ball_caught.connect(_on_ball_caught)
+	_catches.clear()
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
@@ -155,7 +161,7 @@ func show_round(p_round: Round, setup: bool) -> void:
 func remember() -> void:
 	_was_paddle = round.paddle.y
 	_was.clear()
-	for ball in round.balls:
+	for ball in round.balls + round.caught_balls:
 		_was[ball.id] = ball.pos
 	_was_drops.clear()
 	for d in round.drops:
@@ -461,6 +467,10 @@ func _draw_paddle() -> void:
 		var rear := round.board.size().x - p.x
 		_paddle.draw_rect(Rect2(rear, top, p.thickness, span), Palette.PADDLE)
 		_paddle.draw_rect(Rect2(rear, top, STRIPE, span), Palette.lit(Palette.PLAYER))
+	if round.catching and round.stats.catch >= 1.0 and not _setup:  # a cup: a lip out of each end of the face
+		var w := LIP_WIDTH / round.board.zoom()
+		for y: float in [top, top + span - w]:
+			_paddle.draw_rect(Rect2(p.thickness, y, LIP, w), Palette.lit(Palette.PLAYER))
 
 
 func _draw_balls() -> void:
@@ -478,6 +488,21 @@ func _draw_balls() -> void:
 	for i in round.charges:
 		_balls.draw_rect(Rect2(-round.board.lane() + (round.stats.paddle_inset - s) * 0.5, round.board.size().y - (i + 1) * s * CHARGE_PITCH,
 				s, s), Palette.lit(Palette.BALL))
+	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest up
+	# the same strip from the top wall, as charges are. Each slides from where it was caught for CATCH_SLIDE.
+	# ponytail: one column from the top, as the charges' from the bottom; they meet past about 12 of each.
+	var face_free := round.waiting == null
+	for i in round.caught_balls.size():
+		var ball := round.caught_balls[i]
+		var on_face := face_free and i == 0
+		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t) if on_face else \
+				Vector2(-round.board.lane() + round.stats.paddle_inset * 0.5, ((i - int(face_free)) * CHARGE_PITCH + 1.0) * s)
+		var caught: Array = _catches.get(ball.id, [at, -INF])
+		at = caught[0].lerp(at, ease(clampf((_time - caught[1]) / CATCH_SLIDE, 0.0, 1.0), 0.5))
+		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
+		if on_face and ball.charge != &"":
+			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
+		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
@@ -522,3 +547,7 @@ func _shape(on: Node2D, item: Layout.Item, colour: Color) -> void:
 func _dashed(outline: PackedVector2Array, colour: Color) -> void:
 	for i in outline.size():
 		_ghost_view.draw_dashed_line(outline[i], outline[(i + 1) % outline.size()], colour, GHOST_EDGE, DASH)
+
+
+func _on_ball_caught(ball: Ball) -> void:
+	_catches[ball.id] = [ball.pos, _time]
