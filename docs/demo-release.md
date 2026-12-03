@@ -78,7 +78,7 @@ What the build left for a person, gathered when the release branches merged (202
 
 ### Bugs and loose ends
 
-- `tests/run.sh shots play_level` fails in `_hub_after_final` (tests/shots/play_level.gd:148): the Summary's Upgrades button is not found after the final clear. It was broken before the web branch; the end screen (8) is the likely cause.
+- The `l3_cleared_final` shot (`tests/shots/play_level.gd`) shows the Summary's COINS total at 0 while its rows add up to about 1,188: likely the count-up has not started by its 130-frame wait, now that the Summary waits for the cash-out. Lengthen the wait if the frame should show the total.
 - `tests/run.sh test` failed about once in five on two branches: once in the fx case on an SDL joystick error, once uncaptured. It passed on main after every merge; still not tracked down.
 - The exported `global_script_class_cache.cfg` names `Admin` and `Phases` with paths into the left-out `src/debug/`. Harmless now; a release script naming either would fail (23).
 - Nothing checks the web build automatically; headless Chrome is not in the flake (18).
