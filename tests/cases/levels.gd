@@ -9,7 +9,7 @@ const LEVELS := {
 	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "moves": [[1, 3.0, 3.0]], "repeat": 8},
 	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "moves": [[4, 3.0, 5.0], [4, 5.0, 5.0]], "repeat": 4},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200,
-		"moves": [[4, 10.0, 11.0], [4, 9.0, 11.0], [4, 8.0, 11.0], [4, 7.0, 11.0], [4, 6.0, 11.0], [4, 5.0, 11.0], [4, 4.0, 11.0], [4, 3.0, 11.0], [4, 2.0, 11.0], [4, 1.0, 11.0]], "repeat": 0},
+		"moves": [[4, 4.0, 4.0], [4, 3.6, 4.0], [4, 3.2, 4.0], [4, 2.8, 4.0], [4, 2.4, 4.0], [4, 2.0, 4.0], [4, 1.6, 4.0], [4, 1.2, 4.0], [4, 0.8, 4.0], [4, 0.4, 4.0]], "repeat": 0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## bricks start 4 columns back, the last column right of the grid.
