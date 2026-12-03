@@ -15,7 +15,7 @@
 - **Moving levels:** a level scene's `moves` lists groups of its bricks (`LevelMove`: the brick cells it holds, none meaning every brick an earlier group didn't take) and, for each, how many columns it steps toward the paddle (`by`), when first (`first`, in seconds of play) and how often after (`every`). A brick in no group stands still. A moving level may paint bricks right of the grid, off screen, to come into view. `repeat` (in columns) makes its pattern go on for ever: the bricks in the last `repeat` columns are copied every `repeat` columns further right as the level moves, so new bricks keep coming into view. All three levels move; levels 1 and 2 repeat. How a step plays is in `Round`'s MOVING LEVELS.
 - **Look:** a level scene also picks its `tint` (violet, sea or rust, [palette.md](../palette.md#level-tints)) and its backdrop's `motif` (columns, pairs or checker), which steps with its bricks at half their distance ([art.md](../art.md#level-screen), "Backdrop"). Columns is violet with columns, Pairs sea with pairs, Checkerboard rust with checker.
 - **Special bricks are rolled only on the grid:** on every level the special bricks a round picks go on level bricks in the arena at the start, never on one waiting off screen or a copy a repeating pattern makes later.
-- Each level scene sets its `target`, to be set with the balance bot's campaign against the stages (see [design.md](../design.md#progression)) and then by hand. The three layouts are new and their targets untuned: level 1 is 36 (its brick count at the start), level 2 is 120 (its brick count at the start) and level 3 is 600 (three times its 200 bricks). Each level scene also sets `keys`, what its first clear pays: 1, 2 and 5. Every bot measurement in the docs was taken on earlier layouts.
+- Each level scene sets its `target`, set with the balance bot against the stages (see [design.md](../design.md#progression)) and not yet by hand: 40, 1,600 and 3,500 (2026-12-02, `bot phases` and campaigns; see [upgrades.md](upgrades.md#the-demos-web), "What the bot measured"). Each level scene also sets `keys`, what its first clear pays: 1, 2 and 5.
 
 ## Arena size
 
@@ -52,7 +52,7 @@ Legend: `█` = 1 HP brick, `▓` = 2 HP brick, `.` = empty, `|` = paddle.
 
 48 × 12 (zoom 133%), the smallest a level can be. Full-height columns of bricks, each 2 wide, 6 empty columns apart, that go on for ever: painted at columns 34–35, 42–43 and 50–51, so the third starts off screen, past the back wall, and `repeat` 8 copies the last of them every 8 columns further right as the level moves. 36 bricks at the start.
 
-Every brick is 1 HP. Target 36 (the bricks at the start), not yet tuned.
+Every brick is 1 HP. Target 40, a few more than the 36 bricks at the start, so a fresh save with no combo needs the third column too; set with the bot.
 
 The first column walls off the others: the ball reaches them only through a hole it has broken.
 
@@ -81,7 +81,7 @@ The level moves as one group (`moves` in the scene: 1 column, first at 3 s, ever
 - Pairs of 1 HP bricks side by side, 2 columns of empty between pairs, on every other brick row from the top: brick rows 0, 2, 4, 6 and 8 (rows 1 to 5 below), with an empty brick row between each.
 - Brick rows 0, 4 and 8 start at column 24; rows 2 and 6 are shifted 2 columns and start at column 26. Each row runs to the back wall (12 pairs) and on past it for ever: `repeat` 4 copies the last pair every 4 columns further right as the rows move.
 - Columns 0–23 are empty.
-- 120 bricks at the start, all 1 HP. Target 120 (the bricks at the start), not yet tuned.
+- 120 bricks at the start, all 1 HP. Target 1,600, set with the bot: combos pay most of it.
 - The rows move in two groups, each 4 columns (one pair) toward the paddle per step, every 5 s: rows 2 and 4 (brick rows 2 and 6) first at 3 s (3, 8, 13, 18 ...), rows 1, 3 and 5 (brick rows 0, 4 and 8) first at 5 s (5, 10, 15, 20 ...). A new pair comes into view at the back wall with each step.
 
 ```
@@ -112,7 +112,7 @@ The level moves as one group (`moves` in the scene: 1 column, first at 3 s, ever
 - 80 × 20 (zoom 80%), the biggest level: 10 brick rows.
 - A 10 × 10 checkerboard of squares (4 columns × 2 rows, 4 bricks each), alternating filled and empty, the top left one filled. It covers columns 40–79 and the full height, against the back wall, so on screen it is square.
 - In front of it, columns 0–39 are empty. It does not repeat: nothing waits off screen.
-- 50 filled squares × 4 bricks = 200 bricks, all 1 HP: 200 hits to clear. Target 600, not yet tuned.
+- 50 filled squares × 4 bricks = 200 bricks, all 1 HP. Target 3,500, set with the bot: combos pay most of it.
 - It moves a column of squares at a time (ten groups, one per column of squares), each 4 columns (one square) toward the paddle: the back one at 0.4 s, the next at 0.8 s, and so on to the front one at 4 s; then each again every 4 s. A column of squares that has stepped sits over the empty squares of the one in front, so the two never meet, until that one steps too; a column that would land on another's bricks (once the front ones stop at the paddle side) waits until they break. Set with the balance bot's phases: the first timing (every 11 s, the back one at 1 s) kept most of the board out of reach in a 20 s round, and every 4 s about doubles what a round pays on arrival.
 
 ```
