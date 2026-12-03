@@ -38,6 +38,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/valve.tres" id="valve"]
 [ext_resource type="Resource" path="res://data/upgrades/valve_cooldown.tres" id="valve_cooldown"]
 [ext_resource type="Resource" path="res://data/upgrades/valve_size.tres" id="valve_size"]
+[ext_resource type="Resource" path="res://data/upgrades/black_hole.tres" id="black_hole"]
+[ext_resource type="Resource" path="res://data/upgrades/black_hole_speed.tres" id="black_hole_speed"]
+[ext_resource type="Resource" path="res://data/upgrades/wormhole.tres" id="wormhole"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -358,8 +361,8 @@ links = Array[NodePath]([NodePath("../Splitter5")])
 
 [node name="RoundTime2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("round_time")
-cell = Vector2i(0, 3)
-links = Array[NodePath]([NodePath("../GoldBrick")])
+cell = Vector2i(-2, 4)
+links = Array[NodePath]([NodePath("../Splitter2")])
 
 [node name="RoundTime3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("round_time")
@@ -450,3 +453,43 @@ links = Array[NodePath]([NodePath("../Valve2")])
 upgrade = ExtResource("valve_size")
 cell = Vector2i(4, -1)
 links = Array[NodePath]([NodePath("../ValveSize")])
+
+[node name="BlackHole" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("black_hole")
+cell = Vector2i(0, 2)
+links = Array[NodePath]([NodePath("../Combo")])
+
+[node name="BlackHole2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("black_hole")
+cell = Vector2i(0, 3)
+links = Array[NodePath]([NodePath("../BlackHole")])
+
+[node name="Wormhole" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("wormhole")
+cell = Vector2i(0, 4)
+links = Array[NodePath]([NodePath("../BlackHole2")])
+
+[node name="BlackHole3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("black_hole")
+cell = Vector2i(0, 5)
+links = Array[NodePath]([NodePath("../Wormhole")])
+
+[node name="BlackHoleSpeed" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("black_hole_speed")
+cell = Vector2i(1, 5)
+links = Array[NodePath]([NodePath("../Wormhole")])
+
+[node name="BlackHoleSpeed2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("black_hole_speed")
+cell = Vector2i(1, 6)
+links = Array[NodePath]([NodePath("../BlackHoleSpeed")])
+
+[node name="Wormhole2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("wormhole")
+cell = Vector2i(0, 6)
+links = Array[NodePath]([NodePath("../BlackHole3")])
+
+[node name="Wormhole3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("wormhole")
+cell = Vector2i(0, 7)
+links = Array[NodePath]([NodePath("../Wormhole2")])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Black Hole"
+category = 1
+text = "One more Black Hole: it pulls balls in, holds them, and sends them out faster."
+first_cost = 600
+growth = 4.0
+keys = 1
+max_rank = 3
+stat = &"black_hole_count"
+amount = 1.0

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Wormhole"
+category = 1
+text = "A held ball leaves from another Black Hole. Later copies add one more ball each."
+first_cost = 2000
+growth = 3.0
+max_rank = 3
+stat = &"wormhole"
+amount = 1.0

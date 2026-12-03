@@ -27,7 +27,7 @@ func on_hit(round: Round, cell: Vector2i, brick: Brick, _cause: Round.Cause, dir
 		var box := Rect2(pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
 		var blocked := not Rect2(Vector2.ZERO, round.board.size()).encloses(box) or not round.board.bricks_in(box).is_empty()
 		for item in round.layout.items:
-			if not blocked and item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
+			if not blocked and item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate and not item.kind.hole:
 				blocked = Collide.overlap(Collide.box(box), item.outline())
 		if blocked:
 			pos = ball.pos

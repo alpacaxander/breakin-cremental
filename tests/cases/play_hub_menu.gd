@@ -44,6 +44,9 @@ const TABLE := {
 	&"valve": ["Valve", Upgrade.Category.PLACEABLES, 2, "One more Valve", 600, 1.0],
 	&"valve_cooldown": ["Valve Cooldown", Upgrade.Category.PLACEABLES, 2, "After a bounce a Valve lets balls through for 0.5 s less", 1500, 3.0],
 	&"valve_size": ["Valve Size", Upgrade.Category.PLACEABLES, 2, "A Valve is 32 units longer", 1000, 4.0],
+	&"black_hole": ["Black Hole", Upgrade.Category.PLACEABLES, 3, "One more Black Hole", 600, 4.0],
+	&"black_hole_speed": ["Black Hole Speed", Upgrade.Category.PLACEABLES, 2, "A Black Hole sends a ball out 10% of base speed faster", 1500, 3.0],
+	&"wormhole": ["Wormhole", Upgrade.Category.PLACEABLES, 3, "A held ball leaves from another Black Hole", 2000, 3.0],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 25, 4.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "Unlocks Zap: a charged ball hits the rest of its brick's row", 0, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 400, 5.0],
@@ -91,7 +94,7 @@ const DRAWN := {
 	&"PaddleSize5": [Vector2i(-7, 4), &"BlastSize2"], &"HourglassTime2": [Vector2i(2, 6), &"HourglassBrick2"],
 	&"Splitter5": [Vector2i(-4, 5), &"Multiball2"],
 	&"Multiball3": [Vector2i(-7, -3), &"ZapDamage2"], &"SplitterRespawn3": [Vector2i(-5, 5), &"Splitter5"],
-	&"RoundTime2": [Vector2i(0, 3), &"GoldBrick"],
+	&"RoundTime2": [Vector2i(-2, 4), &"Splitter2"],
 	&"RoundTime3": [Vector2i(-1, -5), &"Guide2"], &"HourglassBrick3": [Vector2i(3, 6), &"HourglassTime2"],
 	&"Pierce": [Vector2i(1, 2), &"Multiball"], &"Pierce2": [Vector2i(1, 3), &"Pierce"], &"Pierce3": [Vector2i(1, 4), &"Pierce2"],
 	&"Catch": [Vector2i(3, 2), &"Multiball"], &"PowerEfficiency": [Vector2i(3, 3), &"Catch"],
@@ -100,7 +103,11 @@ const DRAWN := {
 	&"CannonPierce2": [Vector2i(4, -3), &"CannonPierce"], &"BoosterShot": [Vector2i(3, -3), &"Cannon"],
 	&"Valve": [Vector2i(1, -1), &"ComboWindow"], &"Valve2": [Vector2i(2, -1), &"Valve"],
 	&"ValveCooldown": [Vector2i(2, 0), &"Valve2"], &"ValveCooldown2": [Vector2i(3, 0), &"ValveCooldown"],
-	&"ValveSize": [Vector2i(3, -1), &"Valve2"], &"ValveSize2": [Vector2i(4, -1), &"ValveSize"]
+	&"ValveSize": [Vector2i(3, -1), &"Valve2"], &"ValveSize2": [Vector2i(4, -1), &"ValveSize"],
+	&"BlackHole": [Vector2i(0, 2), &"Combo"], &"BlackHole2": [Vector2i(0, 3), &"BlackHole"],
+	&"Wormhole": [Vector2i(0, 4), &"BlackHole2"], &"BlackHole3": [Vector2i(0, 5), &"Wormhole"],
+	&"BlackHoleSpeed": [Vector2i(1, 5), &"Wormhole"], &"BlackHoleSpeed2": [Vector2i(1, 6), &"BlackHoleSpeed"],
+	&"Wormhole2": [Vector2i(0, 6), &"BlackHole3"], &"Wormhole3": [Vector2i(0, 7), &"Wormhole2"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]

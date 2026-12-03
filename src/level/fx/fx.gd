@@ -180,6 +180,9 @@ const SHOT_BLAST_TIME := 0.25  ## The fill's: the square is gone by then
 const SHOT_BLAST_FILL := 0.25  ## The fill's alpha
 const HOLD_RING := Vector2(34.0, 12.0)  ## A ball caught (Catch): a ring closing from this size to this onto it
 const HOLD_TIME := 0.15
+const CAPTURE_RING := Vector2(72.0, 24.0)  ## A Black Hole's capture: a ring closing from this size onto its frame
+const SWALLOW_RING := 24.0  ## and as the ball leaves another hole, the entry's ring closing from this to nothing
+const HOLE_SPARKS := 8.0  ## Squares thrown along the ball's way as a Black Hole sends it out
 const GROW_TIME := 0.5  ## Bricks brought back (Refresh): outlines and the bricks flashing
 
 # The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
@@ -246,7 +249,7 @@ const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed",
-		&"fired", &"shot_ended", &"shot_blasted", &"valve_bounced", &"ended"]
+		&"fired", &"shot_ended", &"shot_blasted", &"valve_bounced", &"hole_captured", &"hole_launched", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -310,6 +313,8 @@ var _pools: Array[Shape] = []
 var _pops: Array[Pop] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
+var _swallow: Shape  ## The last launch's swallow ring, taken back if a copy leaves the same hole
+var _swallow_at: Layout.Item
 
 var _strength := 0.0  ## The shake's, 0 to 1
 var _hold := 0.0  ## Seconds of freeze left
@@ -730,6 +735,30 @@ func _on_released(ball: Ball) -> void:
 ## A Splitter made a ball, or the Multiball volley sent one.
 func _on_ball_added(ball: Ball) -> void:
 	_ring(ball.pos, SPECIAL_RING, 2.0, Palette.PLACEABLE, SPECIAL_TIME)
+
+
+## A Black Hole caught a ball: a ring closing onto its frame. The ball's trail ends there.
+func _on_hole_captured(item: Layout.Item, ball: Ball) -> void:
+	_paths.erase(ball.id)
+	_shape(_shapes, item.pos, Vector2.ONE * CAPTURE_RING.x, Vector2.ONE * CAPTURE_RING.y, Palette.of(item.kind.colour), 2.0, HOLD_TIME)
+
+
+## A Black Hole sent a ball, or a copy of it (Wormhole), out of `exit`: the item's outline grows and squares fly along
+## the ball's way; an entry that is no exit swallows it with a closing ring; a copy also gets the new ball's ring.
+func _on_hole_launched(ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
+	_paths.erase(ball.id)  # its trail starts again at the exit
+	var colour := Palette.of(exit.kind.colour)
+	var size := exit.size()
+	_shape(_shapes, exit.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME)
+	_ask(Rect2(exit.pos, Vector2.ZERO), colour, ball.dir, HOLE_SPARKS, BREAK_THROW)
+	if not copy:
+		_swallow = _shape(_shapes, entry.pos, Vector2.ONE * SWALLOW_RING, Vector2.ZERO, colour, 2.0, HOLD_TIME) if exit != entry else null
+		_swallow_at = entry
+		return
+	if exit == _swallow_at and _swallow:  # the entry is an exit after all
+		_shapes.erase(_swallow)
+		_swallow = null
+	_ring(ball.pos, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
 
 
 func _on_ball_lost(ball: Ball) -> void:

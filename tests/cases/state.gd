@@ -44,10 +44,13 @@ const TABLE := {
 	&"valve": [P, 2, 600, &"valve_count", 1.0, false],
 	&"valve_cooldown": [P, 2, 1500, &"valve_cooldown", -0.5, false],
 	&"valve_size": [P, 2, 1000, &"valve_size", 32.0, false],
+	&"black_hole": [P, 3, 600, &"black_hole_count", 1.0, false],
+	&"black_hole_speed": [P, 2, 1500, &"black_hole_boost", 0.1, false],
+	&"wormhole": [P, 3, 2000, &"wormhole", 1.0, false],
 }
-## The key upgrades and their key prices (upgrades.md: the Valve is a level 2 option at 1 key, Zap and Blast are level
+## The key upgrades and their key prices (upgrades.md: the Valve and the Black Hole are level 2's options at 1 key, Zap and Blast are level
 ## 3's, 2 keys each). A key upgrade's first copy costs the keys and no coins, and its later copies coins.
-const KEYS := {&"valve": 1, &"zap": 2, &"blast": 2}
+const KEYS := {&"valve": 1, &"black_hole": 1, &"zap": 2, &"blast": 2}
 
 
 func run(t: Node) -> void:
@@ -67,7 +70,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 38 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 41 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -80,7 +83,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 81, "the web holds 81 purchases, not %d" % purchases)
+	t.check(purchases == 89, "the web holds 89 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -159,6 +162,14 @@ func _keys(t: Node) -> void:
 	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 1000 and Progress.keys() == 0, "undoing the second gives back its 600 coins")
 	t.check(Progress.undo(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 1 and Progress.owned.is_empty(),
 			"and undoing the first gives back the key and no coins")
+	# Level 2's other option, the Black Hole, of three copies: a key, then 600 and 2,400 coins.
+	var hole := Progress.upgrade(&"black_hole")
+	Progress.coins = 3000
+	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"BlackHole") and Progress.coins == 3000 and Progress.keys() == 0
+			and not Progress.can_buy(valve), "the Black Hole's first copy takes the key, so the Valve waits for another")
+	t.check(Progress.buy(hole, &"BlackHole2") and Progress.cost(hole) == 2400 and Progress.buy(hole, &"BlackHole3") and Progress.coins == 0
+			and Progress.maxed(hole), "its second costs 600 coins and its third 2,400")
+	t.check(Progress.undo(hole, &"BlackHole3") and Progress.coins == 2400 and Progress.rank(hole) == 2, "undoing the third gives back 2,400")
 	Progress.reset()
 
 

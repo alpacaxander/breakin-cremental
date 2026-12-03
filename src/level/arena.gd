@@ -59,6 +59,14 @@ const VALVE_LINE := 2.0
 const VALVE_FLASH := 0.15  ## Passing: the chevrons are drawn twice as wide for this long. Closing: the face swells
 const VALVE_SWELL := 6.0  ## by this, in units, over the same time
 const VALVE_GLOW := 8.0  ## Palette.lit's boost on either flash (Palette.LIT, the item's own, under reduce flashing)
+## A Black Hole (Round, BLACK HOLES): a frame this thick round the base colour, a lit centre square this big, and its pull
+## as HOLE_RINGS square rings under the bricks, each falling from the reach to the frame over HOLE_FALL s. While it
+## holds a ball its frame is twice as wide and glows at VALVE_GLOW, and an exit grows a dashed line to HOLE_LINE.
+const HOLE_FRAME := 3.0
+const HOLE_CORE := 4.0
+const HOLE_RINGS := 3
+const HOLE_FALL := 1.5
+const HOLE_LINE := 64.0
 const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
@@ -248,6 +256,8 @@ func _process(delta: float) -> void:
 		for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
 			if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
 				moving = true
+		if not round.holds.is_empty():  # a holding Black Hole's exit line grows
+			moving = true
 		if moving or _moving:
 			_bricks.queue_redraw()
 			_items.queue_redraw()
@@ -316,8 +326,19 @@ func _draw_backdrop() -> void:
 		for p: Vector2i in c.trail:
 			var at := Vector2(p) * CLUSTER - Vector2.ONE * (CLUSTER * 0.5 - 1.0)  # centred on a 2-unit grid line
 			_backdrop.draw_rect(Rect2(at, Vector2(CLUSTER, CLUSTER)), Color(tint[3], pow(CLUSTER_SHARE * _thin(at.x), Fx.SCREEN_GAMMA)))
-	# The walls keep their place and thickness on screen at every zoom.
 	var px := 1.0 / round.board.zoom()
+	# A Black Hole's pull, under the bricks: rings falling in from its reach, faster as they go (the size drops with
+	# the square of the time), each showing half the pull's strength where it is, so the reach has no hard edge.
+	var reach := round.stats.black_hole_reach
+	for item in round.layout.items:
+		if item.kind.hole:
+			var rim := item.size().x * 0.5
+			for i in HOLE_RINGS:
+				var u := fposmod(_time / HOLE_FALL + float(i) / HOLE_RINGS, 1.0)
+				var half := lerpf(reach, rim, u * u)
+				_backdrop.draw_rect(Rect2(item.pos - Vector2.ONE * half, Vector2.ONE * half * 2.0),
+						Color(Palette.PLACEABLE_DIM, pow(0.5 * (1.0 - half / reach), Fx.SCREEN_GAMMA)), false, px)
+	# The walls keep their place and thickness on screen at every zoom.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
 	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[3])
 	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[3])
@@ -507,6 +528,14 @@ static func cannon(on: CanvasItem, at: Vector2, size: Vector2, angle: float, bod
 	on.draw_set_transform(Vector2.ZERO)
 
 
+## A Black Hole, `size` square, centred on `at`: a `frame` thick `lit` frame round an `inside` square, and a lit
+## HOLE_CORE square at its centre. The tray's icon uses this too.
+static func black_hole(on: CanvasItem, at: Vector2, size: float, frame: float, lit: Color, inside: Color) -> void:
+	on.draw_rect(Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), lit)
+	on.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 - frame), Vector2.ONE * (size - frame * 2.0)), inside)
+	on.draw_rect(Rect2(at - Vector2.ONE * HOLE_CORE * 0.5, Vector2.ONE * HOLE_CORE), lit)
+
+
 func _draw_items() -> void:
 	var slide := _slide()
 	for item in round.layout.items:
@@ -523,6 +552,8 @@ func _draw_items() -> void:
 					Palette.of(item.kind.colour))
 		elif item.kind.one_way:
 			_valve(item, shift)
+		elif item.kind.hole:
+			_hole(item, item.pos + shift)
 		elif item.kind.gate:
 			gate(_items, item.pos, item.kind.size, deg_to_rad(item.kind.turn + item.rot),
 					Palette.lit(Palette.of(item.kind.colour)), Palette.dim(item.kind.colour))
@@ -594,6 +625,11 @@ func _draw_balls() -> void:
 		if on_face and ball.charge != &"":
 			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
+	for hold in round.holds:  # a ball held in a Black Hole sits at its centre, over the frame
+		var square := Rect2(hold.ball.pos - Vector2.ONE * hold.ball.size * 0.5, Vector2.ONE * hold.ball.size)
+		if charged(round, hold.ball):
+			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
+		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
@@ -619,6 +655,12 @@ func _draw_ghost() -> void:
 			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, edge)
 		elif kind.one_way:  # the face and chevrons stay, so the way through shows while it turns
 			valve(_ghost_view, _ghost.pos, _ghost.size(), deg_to_rad(kind.turn + _ghost.rot), edge, fill, edge)
+		elif kind.hole:  # the centre square, and the reach as a thin dashed square
+			_shape(_ghost_view, _ghost, fill)
+			_ghost_view.draw_rect(Rect2(_ghost.pos - Vector2.ONE * HOLE_CORE * 0.5, Vector2.ONE * HOLE_CORE), edge)
+			var reach := Collide.box(Rect2(_ghost.pos - Vector2.ONE * round.stats.black_hole_reach, Vector2.ONE * round.stats.black_hole_reach * 2.0))
+			for i in reach.size():
+				_ghost_view.draw_dashed_line(reach[i], reach[(i + 1) % reach.size()], Color(edge, 0.35), 1.0 / round.board.zoom(), DASH)
 		else:
 			_shape(_ghost_view, _ghost, fill)
 		_dashed(_ghost.outline(), edge)
@@ -657,6 +699,27 @@ func _valve(item: Layout.Item, shift: Vector2) -> void:
 		_items.draw_set_transform(item.pos + shift + Vector2.RIGHT.rotated(angle) * (size.x - VALVE_FACE) * 0.5, angle)
 		_items.draw_rect(Rect2(-swell * 0.5, swell), Fx._lit(colour, (Palette.LIT if Settings.reduce_flashing else VALVE_GLOW) * (1.0 - closed)))
 		_items.draw_set_transform(Vector2.ZERO)
+
+
+## A placed Black Hole at `at`. While a ball is held, the hole holding it and every hole that will send it or a copy
+## out have the frame twice as wide, glowing at VALVE_GLOW (the item's own LIT under reduce flashing), and each exit
+## grows the dashed exit line, in the Guide line's look, from its frame to HOLE_LINE units over the hold.
+func _hole(item: Layout.Item, at: Vector2) -> void:
+	var colour := Palette.of(item.kind.colour)
+	var size := item.size().x
+	var lit := Palette.lit(colour)
+	for hold in round.holds:
+		if hold.entry != item and item not in hold.exits:
+			continue
+		lit = Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW)
+		_items.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 + HOLE_FRAME), Vector2.ONE * (size + HOLE_FRAME * 2.0)), lit)
+		if item in hold.exits:
+			var dir := round._legal(hold.dir)  # the way it will leave
+			var u := 1.0 - clampf((hold.until - round.clock) / maxf(round.stats.black_hole_hold, 0.001), 0.0, 1.0)
+			var start := at + dir * size * 0.5 / maxf(absf(dir.x), absf(dir.y))  # on the frame
+			_items.draw_dashed_line(start, start + dir * HOLE_LINE * u, Color(colour, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
+		break
+	black_hole(_items, at, size, HOLE_FRAME, lit, colour)
 
 
 # A free-form item's shape, filled.

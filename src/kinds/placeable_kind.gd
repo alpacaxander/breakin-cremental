@@ -22,6 +22,8 @@ enum Placement {
 ## FREE only: a one-way wall (the Valve). A ball or shot moving along its +x (before it is turned) passes through it
 ## and one moving against it bounces off, unless it is cooling (Round, VALVES).
 @export var one_way := false
+## FREE only: a Black Hole. Not solid: it pulls balls, holds one that reaches it and sends it out (Round, BLACK HOLES).
+@export var hole := false
 ## FREE only: the stat whose value is added to size.y, its length (the Valve's valve_size); &"" for none. Layout.fits
 ## sets Layout.Item.grow from it.
 @export var grow_stat: StringName

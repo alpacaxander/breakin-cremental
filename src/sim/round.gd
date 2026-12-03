@@ -40,6 +40,8 @@ extends RefCounted
 ##   2. Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
 ##      passed through (a brick a ball pierces is gone through on purpose: see PIERCE). Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step (a Splitter) starts moving on the next one. The `waiting` ball rides the paddle instead.
+##      Then each ball a Black Hole holds whose time has come is sent out, in the order they were caught, and moves
+##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS).
 ##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
 ##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then, while the
 ##      opening volley has balls to come (launch), its countdown runs and a ball that is due is made at the launch
@@ -54,7 +56,7 @@ extends RefCounted
 ##      exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
 ##      at some rates and not at others. A round whose time is a whole number of steps plays exactly that many;
 ##      any other plays to the end of the step its time runs out in.
-##   6. The round ends if every level brick is broken (CLEARED), else if no ball is left, none is caught, no drop is falling and no
+##   6. The round ends if every level brick is broken (CLEARED), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
 ##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
 ##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way), else if
 ##      time_left is 0 (TIME). However it ended, the level is cleared if the score has reached `target`. The
@@ -146,6 +148,40 @@ extends RefCounted
 ## closes is let out (Collide._poly). Its length is kind.size.y + stats.valve_size (Layout.Item.grow). A pushed
 ## Valve keeps its cooldown.
 ##
+## BLACK HOLES. A Black Hole (a FREE item whose kind is a `hole`, listed in `holes`) is not solid: nothing bounces
+## off it. It acts on the balls in `balls` only: never on a shot, a drop, a ball waiting on the paddle or a caught one.
+##   Pull. A ball turns toward every Black Hole whose centre is less than stats.black_hole_reach from its centre, as
+##   it moves: by stats.black_hole_pull x (1 - distance / reach) radians per unit, never past the hole's bearing.
+##   The turn is made at turn points: every PULL_STEP units along the ball's line from where it last turned or
+##   bounced, those of them in some hole's reach. Which they are hangs on the line alone, so they fall in the same
+##   places at any tick rate (TICK RATE); at each the ball turns for every hole in reach, in `holes` order, each from the ball's
+##   way after the one before. A turn changes the direction only, and the minimum angles do not apply to it (the
+##   next bounce applies them). The Black Hole that last sent a ball out (Ball.out_of) does not pull it until it is
+##   out of that hole's reach. The Guide does not foresee the pull.
+##   No orbit. A ball steered toward a point with a turn rate k(r) per unit keeps L - F(r) the same, where L is
+##   its distance from the point measured across its way and F(r) is the integral of r k(r): so with r k(r) < 1
+##   at every r it can never turn round again at the same distance, and in open space it either reaches the hole or
+##   leaves its reach. Here r k(r) is at most black_hole_pull x reach / 4 (0.4 as shipped); keep it under 1.
+##   # ponytail: walls and items are not covered: a pull and bounces can in theory pass a ball round a closed loop
+##   # that touches nothing breakable, until the timer ends the round. Catch repeats, as ONE BOUNCE says, if one shows.
+##   Capture. A ball whose centre goes into the hole's square from outside it (a ball that starts inside is let
+##   out) is caught there: it leaves `balls` for `holds`, is put at the hole's centre and hole_captured is emitted.
+##   Its exits are picked then (`rng`): with stats.wormhole 0 the hole itself; with 1 or more, a random other
+##   Black Hole (the hole itself when it is the only one), and one more random Black Hole, the hole itself
+##   included, for each wormhole above 1, unless the ball is itself a copy (Ball.copy), which gets the first exit
+##   only. Several balls can be held at once, in one hole or several.
+##   # ponytail: copies of copies grew the balls without bound (14,000 in a maxed level 2 round), so a copy is never
+##   # copied and the count grows by at most wormhole - 1 a capture of a ball that is no copy. Cap balls if that is
+##   # still too many.
+##   Hold and launch. stats.black_hole_hold s after it was caught, to the exact time within the step, the ball is
+##   put at its first exit's centre heading the way it came in (the way it had as its centre reached the square),
+##   turned to the minimum angles (_legal), and its boost goes up by stats.black_hole_boost, capped (set_boost);
+##   the paddle takes that part back as it does a Shockwave's. Each other exit sends a new ball (_spawn: full
+##   pierce, no charge, Ball.copy) the same way at the same boost and kept. The ball keeps its pierce and charge.
+##   hole_launched is emitted for each, the ball first (copy false), then the copies in exit order; a copy has no
+##   ball_added. Each then moves for the rest of the step. A held ball keeps the round alive (ONE STEP, 6).
+##   A moving level pushes a Black Hole as any FREE item, and a ball it holds stays at its centre.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
@@ -209,6 +245,16 @@ enum End {
 	CLEARED,  ## Every brick that counts is broken. Whether the level is cleared is tally.cleared, from the score
 }
 
+## A ball a Black Hole holds (BLACK HOLES).
+class Hold:
+	extends RefCounted
+	var ball: Ball
+	var entry: Layout.Item  ## The Black Hole it went into
+	## Where it comes out: the ball from the first, a Wormhole copy from each other. Picked as it is caught.
+	var exits: Array[Layout.Item] = []
+	var dir: Vector2  ## The way it came in, which it leaves along (before the minimum angles)
+	var until: float  ## The clock it leaves at
+
 ## The most contacts one ball resolves in one step, so that no step can run for ever.
 # ponytail: a ball in a slot just too wide to count as wedged (WEDGE_TRAVEL) can need more at a huge step (the
 # bot at 10 steps a second with a 3x boost) and then loses the rest of that step. Raise it, or shorten the step,
@@ -230,6 +276,8 @@ const LAUNCH_ANGLE := 45.0
 const MAX_SHOTS := 64
 ## Units: the side of Booster Shot's blast square (SHOTS).
 const SHOT_BLAST := 32.0
+## Units a ball moves between the turns a Black Hole's pull makes (BLACK HOLES).
+const PULL_STEP := 4.0
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored its point: `coins` includes it.
@@ -321,6 +369,11 @@ signal shot_blasted(pos: Vector2, cells: Array[Vector2i])
 signal valve_bounced(item: Layout.Item, ball: Ball, hit: Hit)
 ## A ball or shot crossed a Valve's long centre line (VALVES).
 signal valve_passed(item: Layout.Item, ball: Ball)
+## A Black Hole caught a ball: it is out of `balls` and in `holds`, at the hole's centre (BLACK HOLES).
+signal hole_captured(item: Layout.Item, ball: Ball)
+## A ball left a Black Hole: `entry` is the one it went into, `exit` the one it leaves from. `copy` is a Wormhole's new
+## ball, already in `balls` (it has no ball_added); else the held ball, back in `balls`.
+signal hole_launched(ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool)
 
 ## The round is over. Emitted once.
 signal ended(reason: End)
@@ -386,6 +439,9 @@ var _gates: Array[Layout.Item] = []
 ## The Valves (VALVES), which are in _solids too, and the clock at which each stops cooling.
 var _valves: Array[Layout.Item] = []
 var _open: Dictionary[Layout.Item, float] = {}
+## The Black Holes, in layout order, and the balls they hold now, in the order they were caught (BLACK HOLES).
+var holes: Array[Layout.Item] = []
+var holds: Array[Hold] = []
 # Level bricks still to break: board.remaining(), kept as a count because walking 512 bricks every step makes a
 # round ten times slower.
 # ponytail: so a brick put on or taken off round.board by hand is not seen. Count again there if that is needed.
@@ -409,6 +465,8 @@ var _rebuild: Dictionary[Vector2i, float] = {}
 var _shift_at: Array[float] = []
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
+# The clock at the end of the step being run: a ball caught in a Black Hole is let go to the exact time from it.
+var _end_clock := 0.0
 
 
 func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> void:
@@ -433,6 +491,8 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 			_:
 				if item.kind.gate:
 					_gates.append(item)
+				elif item.kind.hole:
+					holes.append(item)
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
 					_shot_solids.append(Collide.solid(item, stats.shot_size))
@@ -626,10 +686,14 @@ func step(delta: float, paddle_target: float) -> void:
 	if face():
 		sway += delta
 	if not held:
+		_end_clock = clock + delta
 		var flying := shots.duplicate()  # before the balls: a shot fired this step moves from the next
 		for ball in balls.duplicate():  # a copy: a Splitter adds to `balls` and a lost ball leaves it
 			if ball != waiting:
 				_move(ball, delta)
+		for hold: Hold in holds.duplicate():  # BLACK HOLES: one due is let go and moves for the rest of the step
+			if hold.until <= _end_clock + TIME_SLOP:
+				_let_go(hold)
 		for shot: Shot in flying:
 			shot.age += delta
 			# ponytail: a cap on its life, so a shot bounced between walls and items for ever still goes; it ends
@@ -677,7 +741,7 @@ func step(delta: float, paddle_target: float) -> void:
 		time_left = 0.0
 	if _left == 0:
 		_end(End.CLEARED)
-	elif balls.is_empty() and caught_balls.is_empty() and drops.is_empty() and _volley == 0:
+	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and _volley == 0:
 		_end(End.BALL_LOST)
 	elif time_left == 0.0:
 		_end(End.TIME)
@@ -852,6 +916,7 @@ func _shift(g: int) -> bool:
 		if under and not moved_cells.has(cell + step) and (under.placed or under.group != g):
 			return false  # it would land on a brick that stays
 	var moved_items: Array[Layout.Item] = []
+	var swap: Dictionary[Layout.Item, Layout.Item] = {}  # each pushed item to its copy
 	for i in layout.items.size():
 		var item := layout.items[i]
 		if item not in pushed:
@@ -867,6 +932,7 @@ func _shift(g: int) -> bool:
 		if _open.has(item):
 			_open[copy] = _open[item]
 			_open.erase(item)
+		swap[item] = copy
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -896,11 +962,23 @@ func _shift(g: int) -> bool:
 	_shot_solids.clear()
 	_valves.clear()
 	for item in layout.items:
-		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate:
+		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate and not item.kind.hole:
 			_solids.append(Collide.solid(item, stats.ball_size))
 			_shot_solids.append(Collide.solid(item, stats.shot_size))
 			if item.kind.one_way:
 				_valves.append(item)
+	holes.clear()
+	for item in layout.items:
+		if item.kind.hole:
+			holes.append(item)
+	for hold in holds:  # a pushed Black Hole keeps what it holds at its centre
+		hold.entry = swap.get(hold.entry, hold.entry)
+		for k in hold.exits.size():
+			hold.exits[k] = swap.get(hold.exits[k], hold.exits[k])
+		hold.ball.put(hold.entry.pos, hold.dir)
+	for ball in balls:
+		if ball.out_of:
+			ball.out_of = swap.get(ball.out_of, ball.out_of)
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -936,13 +1014,15 @@ func next_shift(g := -1) -> float:
 
 
 ## True if a level brick can be brought back to `cell`: it held one once the round was built (level_cells), it
-## is empty now, and no ball and no solid item overlaps it (touching does not count). An item can be there only on
+## is empty now, and no ball, no solid item and no Black Hole overlaps it (touching does not count). An item can be there only on
 ## a moving level, pushed onto a broken brick's cell.
 func restorable(cell: Vector2i) -> bool:
 	if board.bricks.has(cell) or not level_cells.has(cell):
 		return false
 	var rect := board.cell_rect(cell)
-	return not _ball_over(rect) and not _solids.any(func(s: Collide.Solid) -> bool: return Collide.overlap(s.item.outline(), Collide.box(rect)))
+	var box := Collide.box(rect)
+	return not _ball_over(rect) and not _solids.any(func(s: Collide.Solid) -> bool: return Collide.overlap(s.item.outline(), box)) \
+			and not holes.any(func(h: Layout.Item) -> bool: return Collide.overlap(h.outline(), box))
 
 
 ## Schedules the placed brick broken at `cell` to come back `delay` s of play later (Splitter Respawn), as it was
@@ -1037,10 +1117,43 @@ func _move(ball: Ball, time: float) -> void:
 		var speed := speed_of(ball)
 		var reach := speed * time
 		var hit := Collide.sweep(self, ball, reach)
+		# BLACK HOLES: the next turn point in a hole's reach, the point the ball leaves the reach of the hole that sent
+		# it out, or the point it is caught at, whichever comes first.
+		var cut := INF
+		var into: Layout.Item = null
+		var leaves := false
+		if not holes.is_empty() and not (ball is Shot):
+			var far := stats.black_hole_reach
+			if ball.out_of and ball.pos.distance_to(ball.out_of.pos) >= far:
+				ball.out_of = null  # out of its reach (a bounce can leave the ball there)
+			for item in holes:
+				var t := (item.pos - ball.from).dot(ball.dir)  # where the line passes closest to the hole
+				var h2 := far * far - (item.pos - ball.from).length_squared() + t * t
+				if h2 <= 0.0:
+					continue
+				var h := sqrt(h2)  # the line is in reach from t - h to t + h
+				if item == ball.out_of:
+					if t + h - ball.gone < cut:
+						cut = maxf(t + h - ball.gone, 0.0)
+						leaves = true
+					continue
+				var at := maxf(floorf(ball.gone / PULL_STEP) + 1.0, ceilf((t - h) / PULL_STEP)) * PULL_STEP
+				if at < t + h and at - ball.gone < cut:
+					cut = at - ball.gone
+					leaves = false
+			for item in holes:
+				if ball.pos.distance_to(item.pos) > reach + item.size().length():
+					continue
+				var half := item.size() * 0.5
+				var e := Collide._slab(item.pos.x - half.x, item.pos.y - half.y, item.pos.x + half.x, item.pos.y + half.y,
+						ball.from, ball.dir, ball.gone) - ball.gone
+				if e <= cut and e != INF:  # caught before a turn point at the same spot
+					cut = e
+					into = item
 		# The open side: the ball is lost once all of it is past the line.
 		if ball.dir.x < 0.0:
 			var out := (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone
-			if out <= reach and (hit == null or out < hit.travel):
+			if out <= reach and (hit == null or out < hit.travel) and out <= cut:
 				ball.gone += maxf(out, 0.0)
 				ball.pos = ball.from + ball.dir * ball.gone
 				if ball is Shot:
@@ -1050,6 +1163,19 @@ func _move(ball: Ball, time: float) -> void:
 				ball_lost.emit(ball)
 				return
 		var was := ball.pos
+		if cut <= reach and (hit == null or cut < hit.travel):
+			ball.gone += cut
+			ball.pos = ball.from + ball.dir * ball.gone
+			time = maxf(time - cut / speed, 0.0)
+			_cross(ball, was)
+			if into:
+				_capture(ball, into, time)
+				return
+			if leaves:
+				ball.out_of = null
+				continue
+			_pull(ball)
+			continue
 		if hit == null:
 			ball.gone += reach
 			ball.pos = ball.from + ball.dir * ball.gone
@@ -1212,6 +1338,63 @@ func _catch(ball: Ball) -> void:
 	ball.pierce = int(stats.pierce)
 	caught_balls.append(ball)
 	ball_caught.emit(ball)
+
+
+# A turn point (BLACK HOLES): the ball turns toward each Black Hole in reach, in `holes` order, and starts its line
+# again here, turned or not, so the next turn point is PULL_STEP on whatever the step size.
+func _pull(ball: Ball) -> void:
+	var dir := ball.dir
+	for item in holes:
+		var to := item.pos - ball.pos
+		var r := to.length()
+		if item == ball.out_of or r >= stats.black_hole_reach or r == 0.0:
+			continue
+		var most := stats.black_hole_pull * (1.0 - r / stats.black_hole_reach) * PULL_STEP
+		dir = dir.rotated(clampf(dir.angle_to(to), -most, most))
+	ball.put(ball.pos, dir.normalized())
+
+
+# A Black Hole caught a ball `time` s before the end of the step (BLACK HOLES).
+func _capture(ball: Ball, item: Layout.Item, time: float) -> void:
+	balls.erase(ball)
+	var hold := Hold.new()
+	hold.ball = ball
+	hold.entry = item
+	hold.dir = ball.dir
+	hold.until = _end_clock - time + stats.black_hole_hold
+	var others := holes.filter(func(h: Layout.Item) -> bool: return h != item)
+	var wormhole := int(stats.wormhole)
+	hold.exits.append(item if wormhole < 1 or others.is_empty() else others[rng.randi_range(0, others.size() - 1)])
+	for k in 0 if ball.copy else wormhole - 1:
+		hold.exits.append(holes[rng.randi_range(0, holes.size() - 1)])
+	ball.put(item.pos, ball.dir)
+	ball.out_of = null
+	holds.append(hold)
+	hole_captured.emit(item, ball)
+
+
+# A held ball's time has come (BLACK HOLES): it and any Wormhole copies leave their exits and move for the rest of
+# the step.
+func _let_go(hold: Hold) -> void:
+	holds.erase(hold)
+	var ball := hold.ball
+	var dir := _legal(hold.dir)
+	set_boost(ball, ball.boost + stats.black_hole_boost)
+	ball.put(hold.exits[0].pos, dir)
+	ball.out_of = hold.exits[0]
+	balls.append(ball)
+	hole_launched.emit(ball, hold.entry, hold.exits[0], false)
+	var gone: Array[Ball] = [ball]
+	for exit in hold.exits.slice(1):
+		var copy := _spawn(exit.pos, dir, ball.boost)
+		copy.kept = ball.kept
+		copy.copy = true
+		copy.out_of = exit
+		hole_launched.emit(copy, hold.entry, exit, true)
+		gone.append(copy)
+	for b in gone:
+		if balls.has(b):  # not already lost or caught again by an earlier one's move
+			_move(b, maxf(_end_clock - hold.until, 0.0))
 
 
 ## Spends a charged ball's charge: its ability goes off at `cell` (ABILITIES).

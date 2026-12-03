@@ -64,6 +64,9 @@ const BOOSTER := &"booster"
 const SPLITTER := &"splitter"
 const VALVE_BOUNCE := &"valve_bounce"
 const VALVE_PASS := &"valve_pass"
+const BLACK_HOLE_CAPTURE := &"black_hole_capture"
+const BLACK_HOLE_LAUNCH := &"black_hole_launch"
+const WORMHOLE := &"wormhole"
 # Abilities
 const CATCH := &"catch"
 const ZAP := &"zap"
@@ -273,6 +276,9 @@ static func combo_pitch(count: int) -> float:
 ##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
 ##   valve_bounced  VALVE_BOUNCE, a ball's or a shot's: the Valve's kind has no cue, so its ball_bounced plays nothing
 ##   valve_passed   VALVE_PASS, at most once per GAP: through a Valve, either way while it cools
+##   hole_captured  BLACK_HOLE_CAPTURE: a Black Hole caught a ball
+##   hole_launched  BLACK_HOLE_LAUNCH for a ball out of the hole it went into; WORMHOLE for one out of another hole and
+##                  for each Wormhole copy, in place of SPLITTER (a copy has no ball_added)
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
 ##   released       CATCH_RELEASE, once per ball leaving the face in a release, a charge leading one too
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
@@ -300,6 +306,9 @@ func connect_round(p_round: Round) -> void:
 	p_round.shot_blasted.connect(func(_pos: Vector2, _cells: Array[Vector2i]) -> void: play(BOOSTER_SHOT_BLAST))
 	p_round.valve_bounced.connect(func(_item: Layout.Item, _ball: Ball, _hit: Hit) -> void: play(VALVE_BOUNCE))
 	p_round.valve_passed.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(VALVE_PASS))
+	p_round.hole_captured.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(BLACK_HOLE_CAPTURE))
+	p_round.hole_launched.connect(func(_ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
+			play(WORMHOLE if copy or exit != entry else BLACK_HOLE_LAUNCH))
 	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
 	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))

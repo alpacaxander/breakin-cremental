@@ -41,6 +41,8 @@ extends Resource
 @export var booster_shot: float  ## 1 or more: a shot that has passed through a Booster blasts every brick it hits (Round, SHOTS)
 @export var valve_cooldown: float  ## Seconds a Valve lets everything through after a bounce (Round, VALVES)
 @export var valve_size: float  ## Units added to a Valve's length (PlaceableKind.grow_stat)
+@export var black_hole_boost: float  ## Added to Ball.boost of a ball a Black Hole sends out (Round, BLACK HOLES)
+@export var wormhole: float  ## 1 or more: a held ball leaves from another Black Hole, and each above 1 sends a copy (Round, BLACK HOLES)
 ## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many
 ## of that kind the player may place (a placeable) or how many are rolled onto the board (a special brick). A name
 ## that is missing is 0, so the shipped file leaves this empty. An entry here is a free item before any upgrade.
@@ -63,6 +65,11 @@ extends Resource
 @export_group("Shots")
 @export var shot_size: float  ## The side of a Cannon shot's square
 @export var shot_life: float  ## Seconds a shot lasts at most (Round, SHOTS)
+
+@export_group("Black Hole")
+@export var black_hole_reach: float  ## How far from its centre a Black Hole pulls a ball
+@export var black_hole_pull: float  ## Radians a ball turns per unit it moves, at the centre, fading to 0 at the reach (Round, BLACK HOLES)
+@export var black_hole_hold: float  ## Seconds a Black Hole holds a ball
 
 @export_group("Paddle")
 @export var paddle_thickness: float

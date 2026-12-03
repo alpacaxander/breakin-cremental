@@ -183,6 +183,9 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Valve | Placeables | One Valve: a turnable one-way wall (see [physics.md](physics.md#ball)) | 2 |  | 1 key, 600 |
 | Valve Cooldown | Placeables | After a bounce a Valve lets balls through for 0.5 s less (2 s with none) | 2 | ×3 | 1,500, 4,500 |
 | Valve Size | Placeables | A Valve is 32 units longer (64 with none) | 2 | ×4 | 1,000, 4,000 |
+| Black Hole | Placeables | One Black Hole: it pulls balls in, holds them and sends them out faster (see [physics.md](physics.md#ball)) | 3 | ×4 | 1 key, 600, 2,400 |
+| Black Hole Speed | Placeables | A Black Hole sends a ball out 10% of base speed faster (20% with none) | 2 | ×3 | 1,500, 4,500 |
+| Wormhole | Placeables | A held ball leaves from a random other Black Hole; each copy after the first also sends one more copy of it, from a random Black Hole | 3 | ×3 | 2,000, 6,000, 18,000 |
 | Gold Brick | Bricks | 5% of the level's standard bricks turn gold, at least 1 | 3 | ×6 | 30, 180, 1,080 |
 | Tough Brick | Bricks | 5% of the level's standard bricks turn tough, at least 1 | 3 | ×6 | 20, 120, 720 |
 | Hourglass Brick | Bricks | One hourglass brick | 3 | ×10 | 25, 250, 2,500 |

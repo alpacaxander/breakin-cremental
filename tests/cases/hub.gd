@@ -32,7 +32,7 @@ func run(t: Node) -> void:
 	# owned for this, so every node is shown; the hub opens again on a fresh save below.
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
-	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"Splitter"], [&"Combo", KEY_DOWN, &"RoundTime2"], [&"RoundTime", KEY_UP, &"GuideBounces"],
+	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"Splitter"], [&"Combo", KEY_DOWN, &"BlackHole"], [&"RoundTime", KEY_UP, &"GuideBounces"],
 			[&"RoundTime", KEY_DOWN, &"GoldBrick3"], [&"Booster", KEY_RIGHT, &"PaddleSpeed"], [&"Blast", KEY_RIGHT, &"ToughBrick"],
 			[&"HourglassFreeze", KEY_RIGHT, &"HourglassTime"], [&"Zap", KEY_UP, &"PowerBrick3"], [&"Shockwave", KEY_LEFT, &"PowerBrick4"]]:
 		(at.call(pair[0]) as Control).grab_focus()

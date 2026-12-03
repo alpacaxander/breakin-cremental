@@ -19,6 +19,7 @@ const NUMBERS := {
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
 	&"shot_pierce": 4.0, &"shot_size": 6.0, &"shot_life": 10.0,
 	&"valve_cooldown": 2.0, &"valve_size": 0.0,
+	&"black_hole_boost": 0.2, &"wormhole": 0.0, &"black_hole_reach": 160.0, &"black_hole_pull": 0.01, &"black_hole_hold": 0.5,
 	&"explosion_damage": 1.0, &"zap_range": 64.0, &"zap_damage": 1.0, &"splitter_respawn": 0.0,
 }
 
@@ -63,6 +64,7 @@ func run(p_t: Node) -> void:
 	_catch()
 	_cannon()
 	_valve()
+	_black_hole()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -349,6 +351,7 @@ func _shipped() -> void:
 		t.check(s.get(stat) != null, "Balance has the number %s" % stat)
 	t.check(s.min_angle_horizontal <= s.paddle_max_angle and s.paddle_max_angle <= 90.0 - s.min_angle_vertical, "the paddle's steepest angle is a legal angle")
 	t.check(s.boost_cap >= 1.0 and s.shockwave_boost >= 1.0, "a boost never slows a ball")
+	t.check(s.black_hole_pull * s.black_hole_reach / 4.0 < 1.0, "a Black Hole's pull is gentle enough that no ball orbits it (Round, BLACK HOLES: r k(r) < 1)")
 	t.check(Board.LANE_PX - s.paddle_inset - s.paddle_thickness >= s.ball_size, "on a 16-row board a ball fits between the paddle's face and the grid, so nothing placed can wedge it there")
 	t.check(s.launch_gap >= 0.0 and s.paddle_inset >= 0.0 and s.paddle_size > 0.0 and s.ball_speed > 0.0 and s.combo_breaks_per_step >= 1 and s.launch_sway > 0.0, "the ball starts in front of the paddle and moves, and its aim sways")
 
@@ -357,7 +360,7 @@ func _shipped() -> void:
 
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
-	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"splitter", &"valve", &"refresh"], "the placeables are the six of the kinds table, in tray order")
+	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"splitter", &"valve", &"black_hole", &"refresh"], "the placeables are the seven of the kinds table, in tray order")
 	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"tough"], "the special bricks are the four of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, gate, cue]
 	var placeables := {
@@ -367,6 +370,7 @@ func _kinds() -> void:
 		&"splitter": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, &""],  # no cue: Sfx plays SPLITTER from ball_added
 		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
 		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, false, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
+		&"black_hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
 	}
 	for id: StringName in placeables:
 		var k := Kinds.of(id) as PlaceableKind
@@ -2147,3 +2151,165 @@ func _valve() -> void:
 	var data := _layout([valve]).to_data()
 	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
 	t.check(data[0].kind == "valve" and read.items[0].kind == Kinds.of(&"valve") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Valve's turn is saved")
+
+
+## Round, BLACK HOLES: the pull, capture, hold and launch, Wormhole, the push and placing.
+func _black_hole() -> void:
+	var board := _board({FAR: SOLID})
+	var hole := Vector2(600, 256)
+	var make := func(stats := {}, at: Array = [hole]) -> Round:
+		var s := _sealed(board, {&"black_hole_count": float(at.size())})
+		for stat: StringName in stats:
+			s.put(stat, stats[stat])
+		return Round.new(board, _layout(at.map(func(p: Vector2) -> Layout.Item: return _item(&"black_hole", p))), s, 1)
+
+	# The pull: a turn toward the hole, by black_hole_pull x (1 - r / reach) a unit, made every PULL_STEP units.
+	var round: Round = make.call()
+	t.check(round.holes.size() == 1 and round._solids.is_empty(), "a Black Hole is listed in holes and is not solid")
+	var ball := round.balls[0]
+	var turned := func(r: float) -> float:
+		ball.put(hole + Vector2(0, -r), Vector2.RIGHT)
+		round._pull(ball)
+		return ball.dir.angle()
+	t.check(is_equal_approx(turned.call(80.0), 0.01 * 0.5 * Round.PULL_STEP) and is_equal_approx(turned.call(150.0), 0.01 * (10.0 / 160.0) * Round.PULL_STEP)
+			and turned.call(170.0) == 0.0, "the pull turns a ball toward the hole, strongly near and fading to nothing at reach")
+	ball.put(Vector2(450, 200), Vector2.RIGHT)
+	_run(round, 0.1)
+	var was := ball.pos
+	round.step(TICK, round.paddle.y)
+	t.check(ball.dir.y > 0.0 and ball.boost == 1.0 and absf(ball.pos.distance_to(was) - 560.0 * TICK) < NEAR,
+			"a ball passing in reach is turned toward it, at the same speed (%s)" % ball.dir)
+	# Tick rate: the turn points hang on the line alone.
+	var paths := []
+	for dt: float in [TICK, TICK * 2.0, TICK * 0.5]:
+		var r: Round = make.call()
+		r.balls[0].put(Vector2(450, 150), Vector2(1, 0.2).normalized())
+		_run(r, 0.6, dt)
+		paths.append(r.balls[0].pos if not r.balls.is_empty() else Vector2.INF)
+	t.check(paths[0].distance_to(paths[1]) < NEAR and paths[0].distance_to(paths[2]) < NEAR, "the pull bends the same path at any tick rate (%s)" % [paths])
+
+	# Capture, hold and launch.
+	round = make.call()
+	ball = round.balls[0]
+	var log := []
+	round.hole_captured.connect(func(item: Layout.Item, b: Ball) -> void: log.append(["in", item, b]))
+	round.hole_launched.connect(func(b: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void: log.append(["out", b, entry, exit, copy]))
+	ball.put(Vector2(500, 256), Vector2.RIGHT)
+	_run(round, 0.25)
+	var item := round.layout.items[0]
+	t.check(log.size() == 1 and log[0] == ["in", item, ball] and round.balls.is_empty() and round.holds.size() == 1
+			and ball.pos == hole and round.holds[0].entry == item and round.holds[0].exits == [item],
+			"a ball whose centre reaches the square is caught: out of balls, held at the centre, hole_captured (%s)" % [log])
+	t.check(not round.over, "a held ball keeps the round alive")
+	_run(round, 0.45)
+	t.check(log.size() == 2 and log[1] == ["out", ball, item, item, false] and round.balls == [ball] and round.holds.is_empty(),
+			"after black_hole_hold s it is sent out of the same hole, hole_launched (%s)" % [log])
+	# Caught 88 units in, let go 0.5 s later at 1.2 times the speed, the way it came in turned to the minimum angles.
+	var gone := 560.0 * 1.2 * (0.7 - 88.0 / 560.0 - 0.5)
+	t.check(ball.dir.x > 0.0 and absf(_angle(ball.dir) - 8.0) < NEAR and is_equal_approx(ball.boost, 1.2) and absf(ball.pos.distance_to(hole) - gone) < NEAR
+			and ball.out_of == item, "it leaves the way it came in at the shallowest legal angle, 20%% of base speed faster, on the exact time (at %s, wants %.3f out)" % [ball.pos, gone])
+	round = make.call({&"black_hole_boost": 0.4})
+	ball = round.balls[0]
+	ball.put(Vector2(500, 256), Vector2.RIGHT)
+	ball.boost = 2.9
+	_run(round, 0.7)
+	t.check(ball.boost == 3.0 and ball.kept == 1.0, "Black Hole Speed adds to it, and boost_cap caps it")
+	round = make.call()
+	ball = round.balls[0]
+	ball.put(Vector2(600, 400), Vector2.UP)
+	_run(round, 0.8)
+	t.check(absf(_angle(ball.dir) - 70.0) < NEAR and ball.dir.y < 0.0, "a ball that came in upright leaves at the steepest legal angle (%.1f)" % _angle(ball.dir))
+	# Several at once.
+	round = make.call()
+	round.balls[0].put(Vector2(500, 256), Vector2.RIGHT)
+	round._spawn(Vector2(700, 256), Vector2.LEFT, 1.0)
+	_run(round, 0.25)
+	t.check(round.holds.size() == 2 and round.balls.is_empty(), "two balls can be held at once")
+
+	# Wormhole: the first copy sends the ball out of another hole, each further one sends a copy, full pierce.
+	var other := Vector2(300, 256)
+	round = make.call({&"wormhole": 1.0}, [hole, other])
+	ball = round.balls[0]
+	ball.put(Vector2(500, 256), Vector2.RIGHT)
+	_run(round, 0.25)
+	t.check(round.holds[0].exits == [round.holes[1]], "with Wormhole the ball goes out of the other hole")
+	_run(round, 0.45)
+	t.check(round.balls == [ball] and ball.out_of == round.holes[1] and ball.pos.x > other.x and ball.pos.x < other.x + 100.0, "and comes out there (%s)" % ball.pos)
+	round = make.call({&"wormhole": 1.0})
+	round.balls[0].put(Vector2(500, 256), Vector2.RIGHT)
+	_run(round, 0.25)
+	t.check(round.holds[0].exits == [round.holes[0]], "a lone Black Hole sends the ball out of itself")
+	round = make.call({&"wormhole": 3.0, &"pierce": 2.0}, [hole, other])
+	ball = round.balls[0]
+	ball.pierce = 0
+	ball.charge = &"zap"
+	log.clear()
+	round.hole_launched.connect(func(b: Ball, _entry: Layout.Item, exit: Layout.Item, copy: bool) -> void: log.append([b, exit, copy]))
+	ball.put(Vector2(500, 256), Vector2.RIGHT)
+	ball.boost = 1.5
+	_run(round, 0.25)
+	t.check(round.holds[0].exits.size() == 3 and round.holds[0].exits[0] == round.holes[1], "Wormhole 3: three exits, the first another hole")
+	_run(round, 0.45)
+	var copies := round.balls.filter(func(b: Ball) -> bool: return b != ball)
+	t.check(log.size() == 3 and log[0][0] == ball and not log[0][2] and log[1][2] and log[2][2] and round.balls.size() == 3
+			and copies.all(func(b: Ball) -> bool: return b.copy and b.pierce == 2 and b.charge == &"" and is_equal_approx(b.boost, 1.7)),
+			"and two copies of the ball, each with full pierce, no charge and the ball's boost (%s)" % [log])
+	t.check(ball.pierce == 0 and ball.charge == &"zap" and not ball.copy, "the ball keeps its pierce and charge")
+	var copy: Ball = copies[0]
+	round.balls.erase(copy)
+	round._capture(copy, round.holes[0], 0.0)
+	t.check(round.holds[-1].exits.size() == 1, "a Black Hole makes no copies of a copy")
+
+	# No orbit: a ball sent round the hole at any distance is caught or leaves the reach.
+	var stuck := []
+	for r: float in [30.0, 60.0, 100.0, 140.0]:
+		for deg in range(0, 360, 30):
+			round = make.call()
+			ball = round.balls[0]
+			var off := Vector2.RIGHT.rotated(deg_to_rad(deg)) * r
+			ball.put(hole + off, off.orthogonal().normalized())
+			var done := false
+			for i in 240:
+				round.step(TICK, round.paddle.y)
+				if not round.holds.is_empty() or ball.pos.distance_to(hole) >= 160.0:
+					done = true
+					break
+			if not done:
+				stuck.append([r, deg])
+	t.check(stuck.is_empty(), "a ball sent round a Black Hole is caught or leaves its reach within 2 s (stuck: %s)" % [stuck])
+
+	# A moving level pushes a Black Hole, and a ball it holds stays at its centre.
+	board = _board({FAR: SOLID, Vector2i(20, 5): 1})
+	board.moves = [_move(1, 1.0, 1.0)]
+	for cell in board.bricks:
+		board.bricks[cell].group = 0
+	var s := _sealed(board, {&"black_hole_count": 1.0})
+	s.ball_speed = 0.0
+	round = Round.new(board, _layout([_item(&"black_hole", Vector2(306, 352))]), s, 1)  # its right face 2 units in front of (20, 5)
+	t.check(round.layout.items.size() == 1, "a Black Hole fits in front of a brick")
+	_run(round, 0.9)
+	ball = round.balls[0]
+	round.balls.erase(ball)
+	round._capture(ball, round.holes[0], 0.0)
+	_run(round, 0.11)
+	var now := round.layout.items[0]
+	t.check(now.pos == Vector2(290, 352) and round.holes == [now] and round.holds[0].entry == now and round.holds[0].exits == [now] and ball.pos == now.pos,
+			"a moving level pushes a Black Hole one column, and the ball it holds goes with it (%s)" % ball.pos)
+	# No brick comes back under one.
+	board = _board({FAR: SOLID, Vector2i(30, 3): 1})
+	round = Round.new(board, _layout([_item(&"black_hole", Vector2(200, 200))]), _sealed(board, {&"black_hole_count": 1.0}), 1)
+	round.hit_brick(Vector2i(30, 3), Round.Cause.BLAST, Vector2.RIGHT)
+	round.holes[0].pos = round.board.cell_rect(Vector2i(30, 3)).get_center()
+	t.check(not round.restorable(Vector2i(30, 3)), "no brick is brought back under a Black Hole")
+	round.holes[0].pos = Vector2(200, 200)
+	t.check(round.restorable(Vector2i(30, 3)), "and one is once it has gone")
+
+	# Placing and the save.
+	board = _board({Vector2i(30, 3): 1})
+	var placed := _item(&"black_hole", Vector2(200, 200))
+	t.check(Layout.new().fits(placed, board, _stats({&"black_hole_count": 1.0}))
+			and not Layout.new().fits(_item(&"black_hole", board.cell_rect(Vector2i(30, 3)).get_center()), board, _stats({&"black_hole_count": 1.0})),
+			"a Black Hole fits on open board, and not over a brick")
+	t.check(not Layout.new().fits(_item(&"black_hole", Vector2(200, 200)), board, _stats()), "with no Black Hole owned none fits")
+	var read := Layout.from_data(JSON.parse_string(JSON.stringify(_layout([placed]).to_data())))
+	t.check(read.items[0].kind == Kinds.of(&"black_hole") and read.items[0].pos == Vector2(200, 200), "a Black Hole's place is saved")

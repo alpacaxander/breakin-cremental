@@ -90,42 +90,46 @@ func _o3() -> void:
 
 
 func _o9() -> void:
+	# The first point on the web's buying order where a 2-key node (Zap or Blast) is on offer. The Black Hole, one of
+	# level 2's 1-key options, hangs off Combo, so it is on offer by then.
 	Progress.reset()
-	Progress.coins = 0
-	# The first point on the web's buying order where a key node is on offer. (Since Overgrowth went, no key node is
-	# previewed while another is on offer: Zap and Blast open together.)
-	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.keyed)
 	Progress.unlocked = 2  # before the first key, every key node is hidden
+	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var dear := probe.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.upgrade.keys == 2)
 	var count := 0
 	for c in probe.nodes().size():
 		HubWeb.own_first(c)
-		var states := keyed.map(probe.state)
-		if HubNode.State.AVAILABLE in states:
+		if HubNode.State.AVAILABLE in dear.map(probe.state):
 			count = c
 			break
 	probe.free()
-	t.check(count > 0, "the web has a point with a key node on offer")
-	Progress.save()
-	await _open_hub()
-	t.check(Progress.keys() == 1 and Hints.seen(&"keys") == 0 and _swelling().is_empty(),
-			"level 1's key is short of Zap and Blast, at 2 each: the key nodes don't pulse")
-	Progress.unlocked += 1
+	t.check(count > 0, "the web has a point with a 2-key node on offer")
+	Progress.coins = 0
 	Progress.save()
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
+	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
+	t.check(Progress.keys() == 1 and cheap == [web.get_node("BlackHole")] and _swelling() == cheap,
+			"O9: with level 1's key the Black Hole, at 1 key, pulses, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
+	# With level 2's keys too, every key node on offer pulses.
+	Progress.reset()
+	Progress.unlocked = 3
+	HubWeb.own_first(count)
+	Progress.coins = 0
+	Progress.save()
+	await _open_hub()
+	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.state(n) == HubNode.State.PREVIEW)
-	t.check(not on_offer.is_empty() and _swelling() == on_offer,
-			"O9: with 3 keys, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
-	var zap: HubNode = on_offer[0]
+	var zap: HubNode = web.get_node("Zap")
+	t.check(Progress.keys() == 3 and zap in on_offer and _swelling() == on_offer, "O9: with 3 keys, the key nodes on offer pulse (%s)" % [on_offer])
 	_hub().select(zap)
 	_click(_hub().get_node("Detail/%Buy"))
 	await t.tree().process_frame
-	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(), "2 keys spent, 1 left: no key node pulses")
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole")],
+			"Zap bought, 1 key left: only the Black Hole, at 1 key, still pulses (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
-	# The Valve, level 2's 1-key option, hangs off Combo Window: once that is owned, level 1's one key buys it.
+	# The Valve, level 2's other 1-key option, hangs off Combo Window: once that is owned, both pulse.
 	Progress.reset()
 	Progress.coins = 0
 	Progress.unlocked = 2
@@ -135,8 +139,8 @@ func _o9() -> void:
 	Progress.save()
 	await _open_hub()
 	web = _hub().get_node("Web")
-	t.check(Progress.keys() == 1 and _swelling() == [web.get_node("Valve")],
-			"O9: with level 1's key the Valve, at 1 key, pulses, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
+	t.check(Progress.keys() == 1 and _swelling() == [web.get_node("Valve"), web.get_node("BlackHole")],
+			"O9: with level 1's key the Valve and the Black Hole, at 1 key, pulse (%s)" % [_swelling()])
 
 
 func _o12() -> void:

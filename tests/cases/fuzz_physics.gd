@@ -219,12 +219,16 @@ func _say(wrong: Dictionary, what: String, detail: String) -> void:
 		wrong[what].append(detail)
 
 
-## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot.
-func _random_stats(rng: RandomNumberGenerator) -> Balance:
+## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot. Black Holes only with `holes`:
+## their pull bends a ball's path between contacts, so the straight-line checks of _attack can't hold (rules.gd
+## checks the pull, and _rates its tick rate).
+func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
 	for u: Upgrade in Progress.upgrades():
 		Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()
 	Progress.ranks.clear()
+	if not holes:
+		s.put(&"black_hole_count", 0)
 	return s
 
 
@@ -811,11 +815,12 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed + 1000
 	var board := _random_board(rng)
-	var stats := _random_stats(rng)
+	var stats := _random_stats(rng, true)
 	stats.put(&"splitter_count", 0)
 	stats.put(&"power_count", 0)  # one ball: no charges
 	stats.put(&"multiball", 0)  # and no volley
 	stats.put(&"cannon_count", 0)  # and no shots
+	stats.put(&"wormhole", minf(stats.wormhole, 1.0))  # and no Wormhole copies: one ball, one hole to the next
 	# A Valve's cooldown and a Booster's speed run on the step's clock (Round._cross), so with either one time
 	# behind a brick's return, the tick rate can change what is hit. The Valves stay in, one way only.
 	stats.put(&"valve_cooldown", 0)

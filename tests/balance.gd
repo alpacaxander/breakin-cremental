@@ -135,6 +135,8 @@ class Player:
 			if ball == round.waiting:  # a charge on the paddle: nothing to chase
 				continue
 			now.append([ball.id, ball.pos, ball.dir, round.speed_of(ball)])
+		# ponytail: a ball is followed along a straight line, so a Black Hole's pull is not foreseen; the plan is made
+		# again from what each step shows. Fit an arc if the bot loses many balls a Black Hole bent.
 		# ponytail: whichever arrives first wins, so a drop never beats a ball that comes back sooner. A better
 		# player would weigh them: take a drop just ahead of a ball it could still reach after, or skip a ball
 		# that is lost anyway for a drop it can catch.
@@ -488,6 +490,7 @@ func _fill(level: int, start: Layout, stats: Balance) -> Layout:
 
 ## Every place one more `kind` could go that the search tries. A free-form item or a placed brick: the centre of
 ## each 64-unit square of the grid (a 4 x 1 block of brick cells), at each of ROTATIONS if it turns (AIMS for a Cannon or a Valve).
+## A Black Hole is tried at each of them too, and play decides: one in front of the bricks bends balls into them.
 # ponytail: a raster, not every spot. A finer one costs time squared; try it if layouts look clumsy.
 func _spots(board: Board, layout: Layout, kind: PlaceableKind, stats: Balance) -> Array[Layout.Item]:
 	var out: Array[Layout.Item] = []

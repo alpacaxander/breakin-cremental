@@ -59,16 +59,16 @@ func _cues() -> Array[StringName]:
 
 
 func _files(t: Node) -> void:
-	# ponytail: the files are checked by their numbers whether or not Sfx has their constant yet, so a cue can land
-	# before its wiring; once every cue is wired, check again that each file is named after a cue constant.
 	var files: Array[StringName] = []
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
 	t.check(files.size() == 32, "there are the thirty-two cue files of audio.md (has %d)" % files.size())
-	for cue in _cues():
+	var cues := _cues()
+	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
 	for cue in files:
+		t.check(cue in cues, "file %s.wav is named after a cue constant in Sfx" % cue)
 		var path := Sfx.DIR.path_join("%s.wav" % cue)
 		var stream := load(path) as AudioStreamWAV
 		t.check(stream != null, "%s loads as a wav" % path)
@@ -152,6 +152,20 @@ func _round(t: Node) -> void:
 	for left: float in [7.5, 6.2, 4.9, 4.5, 3.9, 3.1, 0.5, 0.0]:
 		ticks.append((await _hear(t, func() -> void: r.time_left = left)).size())
 	t.check(ticks == [0, 0, 1, 0, 1, 0, 1, 0], "LOW_TIMER_TICK sounds once per whole second crossed at or under low_time (%s)" % [ticks])
+
+	# Black Holes: a capture, a launch out of the hole it went into, and a Wormhole's (another hole, and a copy).
+	var hole := Layout.Item.new()
+	hole.kind = Kinds.of(&"black_hole")
+	var other := Layout.Item.new()
+	other.kind = hole.kind
+	var got := await _hear(t, func() -> void: r.hole_captured.emit(hole, Ball.new()))
+	t.check(got == [Sfx.BLACK_HOLE_CAPTURE], "a capture plays BLACK_HOLE_CAPTURE (heard %s)" % [got])
+	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, hole, false))
+	t.check(got == [Sfx.BLACK_HOLE_LAUNCH], "a ball out of the hole it went into plays BLACK_HOLE_LAUNCH (heard %s)" % [got])
+	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, other, false))
+	t.check(got == [Sfx.WORMHOLE], "a ball out of another hole plays WORMHOLE (heard %s)" % [got])
+	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, hole, true))
+	t.check(got == [Sfx.WORMHOLE], "a Wormhole copy plays WORMHOLE, not SPLITTER (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 
