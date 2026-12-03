@@ -20,11 +20,13 @@ command -v godot >/dev/null || shell=(nix develop "$root" -c)
 godot=("${shell[@]}" godot --path "$root")
 
 # Runs a command, shows its output, and fails if Godot logged an error (Godot itself still exits 0 on those).
+# The SDL joypad driver's failure to open a device that reconnected mid-frame is the host's, not ours (see
+# ErrorCount in tests/test.gd), so it is let through.
 clean() {
 	local out status=0
 	out=$("$@" 2>&1) || status=$?
 	printf '%s\n' "$out"
-	if grep -qE '^(SCRIPT )?ERROR' <<<"$out"; then
+	if grep -E '^(SCRIPT )?ERROR' <<<"$out" | grep -vE '^ERROR: Error opening (gamepad|joystick) at index' >/dev/null; then
 		echo "run.sh: errors above" >&2
 		return 1
 	fi
