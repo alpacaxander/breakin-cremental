@@ -548,8 +548,7 @@ func _draw_items() -> void:
 			# A Cannon that fired is kicked back along its length, easing home.
 			var u := clampf((_time - _kicks.get(item, -INF)) / CANNON_KICK_TIME, 0.0, 1.0)
 			var kick := -Vector2.RIGHT.rotated(angle) * CANNON_KICK * (1.0 - u) * (1.0 - u)
-			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)),
-					Palette.of(item.kind.colour))
+			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
 		elif item.kind.one_way:
 			_valve(item, shift)
 		elif item.kind.hole:
@@ -601,7 +600,7 @@ func _draw_balls() -> void:
 		var square := Rect2(at - Vector2.ONE * shot.size * 0.5, Vector2.ONE * shot.size)
 		if shot.charged:
 			_balls.draw_rect(square.grow(SHOT_FRAME * 2.0), lit)
-			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.PLACEABLE)
+			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.BASE)
 		_balls.draw_rect(square, lit)
 	# The charges in reserve: ball squares up the strip behind the paddle, from the bottom wall, without the
 	# ball's halo, so they never pass for one in play. The one on the paddle is drawn as a ball.
@@ -652,7 +651,7 @@ func _draw_ghost() -> void:
 	var kind := _ghost.kind
 	if kind.placement == PlaceableKind.Placement.FREE:
 		if kind.id == &"cannon":  # the bore stays, so the way it fires shows while it turns
-			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, edge)
+			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, Palette.BASE)
 		elif kind.one_way:  # the face and chevrons stay, so the way through shows while it turns
 			valve(_ghost_view, _ghost.pos, _ghost.size(), deg_to_rad(kind.turn + _ghost.rot), edge, fill, edge)
 		elif kind.hole:  # the centre square, and the reach as a thin dashed square
@@ -719,7 +718,7 @@ func _hole(item: Layout.Item, at: Vector2) -> void:
 			var start := at + dir * size * 0.5 / maxf(absf(dir.x), absf(dir.y))  # on the frame
 			_items.draw_dashed_line(start, start + dir * HOLE_LINE * u, Color(colour, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
 		break
-	black_hole(_items, at, size, HOLE_FRAME, lit, colour)
+	black_hole(_items, at, size, HOLE_FRAME, lit, Palette.BASE)
 
 
 # A free-form item's shape, filled.

@@ -124,7 +124,7 @@ class Slot:
 					LevelArena.black_hole(self, c, ICON, LevelArena.HOLE_FRAME, colour, fill)
 					return
 				if kind.id == &"cannon":  # 24 × 6, bore and all, firing right
-					LevelArena.cannon(self, c, Vector2(ICON, 6.0), 0.0, colour, Palette.of(kind.colour) if on else fill)
+					LevelArena.cannon(self, c, Vector2(ICON, 6.0), 0.0, colour, fill)
 					return
 				# The item's own rectangle, shrunk until its turned outline fits the icon's box, no side under 5 px.
 				var item := Layout.Item.new()
