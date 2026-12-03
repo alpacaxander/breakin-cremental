@@ -137,15 +137,23 @@ func _clear(main: Main, number: int, unlocked: int) -> Control:
 	return level
 
 
-## Every level open, level 3 cleared, then Upgrades: what the hub says about level 3.
+## Every level open, level 3 cleared, then Upgrades, which opens the end of the demo once (it is won), then Keep
+## Playing: what the hub says about level 3.
 func _hub_after_final(main: Main) -> void:
 	var level := await _clear(main, 3, 3)
-	for i in 60:  # the round ends on its next step, which the freeze of the last explosion holds back a moment
-		if (level.get("round") as Round).over:
+	# The round ends on its next step, which the freeze of the last explosion holds back a moment, and the Summary
+	# opens once the last combo's cash-out has landed (LevelHud.CASH_END).
+	var upgrades: Button
+	for i in 300:
+		upgrades = level.get_node("Summary").find_child("Upgrades", true, false) as Button
+		if upgrades:
 			break
 		await main.get_tree().physics_frame
-	var upgrades := level.get_node("Summary").find_child("Upgrades", true, false) as Button
 	upgrades.pressed.emit()
+	await main.get_tree().process_frame
+	var end := main.screen.get_child(0)
+	assert(end.scene_file_path == Main.END, "leaving the Summary that won the demo opens the end screen")
+	(end.get_node("%Keep") as Button).pressed.emit()
 	await main.get_tree().process_frame
 	var panel := (main.screen.get_child(0) as Play).get_node("Hub/Levels")
 	panel.call("pick", 3)
