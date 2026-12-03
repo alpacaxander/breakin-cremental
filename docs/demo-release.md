@@ -11,25 +11,103 @@ These two change what the rest of the list means.
 - [ ] **1. Where it is released.** itch.io (free, no review, a web build is possible) or a Steam demo (the audience `design.md` names, but it needs a store page, the fee and a review of some days). itch.io first is the cheaper way to get strangers playing.
 - [ ] **2. What the demo asks of the player at the end.** A wishlist, a feedback form, a Discord, or nothing. Items 8 and 10 need the link.
 
+## Waiting on a human
+
+What the build left for a person, gathered when the release branches merged (2026-12-03). Everything above it that is ticked was built and checked by tests and screenshots only. Delete a line when it is done.
+
+### Defaults chosen for you
+
+- The game starts windowed (6); fullscreen is the Settings toggle or Alt+Enter, kept in settings.cfg.
+- `WISHLIST_URL` and `FEEDBACK_URL` in `src/ui/links.gd` are empty, so both buttons are hidden on the menu and the end screen (2, 8, 10).
+- `MADE_BY` in `src/menu/credits.gd` is the placeholder `YOUR NAME` (19).
+- The name is unchanged (CREMENTAL on the menu, BreakIn cremental in the project) until a trademark check (17).
+- The .pck ships beside the binary, not embedded, and the Windows .exe is unsigned, with Godot's default icon (3).
+- Under Reduce flashing, shake is halved, not off.
+- The boot splash shows icon.png on Godot's default background: `tests/cases/layers.gd` keeps colours out of project.godot (5).
+
+### Decide
+
+- Items 1 and 2, which the links above wait on.
+- Whether a renamed or removed node refunding at today's price, and a removed upgrade at its `Progress.GONE` prices, is what a save is owed; a changed price on a node that still exists refunds nothing (16).
+- A name from `docs/store-kit.md` section 5, then a full trademark clearance search, since the doc's was only a knockout check; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
+- One of the three short descriptions in store-kit.md section 1, and the seven tags and their order (17).
+- Which festivals to apply to (Journiarc's itch.io showcase closes Dec 15, 2026, MGN Feb 28, 2027, Monochropoly Mar 2, 2027); most need a public Steam page first. Set a reminder for the 2027 An Event About Incrementals, Short Games Showcase and Tiny Teams.
+- The demo's length (O15): this list says 35 minutes, the store kit 30, the bot ~20 rounds (about 25 minutes). Time a fresh save by hand.
+- .pck beside the binary or embedded (`binary_format/embed_pck`; antivirus tools flag some embedded ones), and whether an unsigned Windows .exe is acceptable (SmartScreen warns) (3).
+- Whether `build/<platform>/licences/` (the engine's notices and three OFL files) covers what the storefront needs, or a README should point to it (3).
+- Whether the credits should list every Godot component and licence (about 77 KB, the safe choice) (19).
+- Whether the menu's Wishlist/Feedback row stays below Exit, or Exit comes last (10).
+- What Exit does on the web build: hide it, or leave it doing nothing (18).
+- Whether the end screen gets its own music or a quieter mix; today it keeps the Summary's (8).
+- Whether halved shake under Reduce flashing is enough, or shake should go to zero.
+- Whether the clip ends on the Summary or 1.5 s before it, and whether its first second of an empty board is trimmed (17).
+
+### Look and listen
+
+- Play level 3 to its first clear: the end screen shows once, after the Summary's count-up, and Keep Playing goes to the hub. Read its wording (8).
+- The main menu with the links set: the Version label (x 64, y 656) beside the Wishlist/Feedback row (y 600 to 656) was never in one screenshot (`tests/run.sh shots menu`) (5, 10).
+- The reset confirmation's wording ("Erase coins, upgrades and levels?", ERASE, KEEP), and that the onboarding hints come back after a reset (7).
+- The credits' text and scrolling with the wheel and the arrow keys (19).
+- The store shots and clip in `tests/out/store/` (not committed: copy them somewhere permanent, and drop the save.json and settings.cfg beside them). Is `5_level1_early.png` too sparse? Does the clip clip (it peaks at 0 dB)? The shots were rendered with llvmpipe, so compare the bloom and CRT on a real GPU (17).
+- The music and cues in the game, at the default volumes, on speakers and headphones (15). The clip's mix peaks at 0 dB, so stacked cues may clip.
+- The web build in a real browser (`tests/run.sh export web`, serve `build/web/`): music after the first click, clean cues with no gaps or crackle, colours (the Compatibility `to_srgb` branch in `assets/shaders/crt.gdshader`), and bloom at `GLOW_COMPAT` 4, whose menu, hub and coin halos are about a third as strong as desktop's and whose ball halo is mostly gone (18).
+- The play log's lines from real play, including a round left from the pause panel and counts across sessions; and a save from an older build loaded after a web change, to see the refunds (16, 20).
+- The newer mechanics, the effects in motion and the hints, as CLAUDE.md lists (9, 14).
+
+### Other machines
+
+- Windows: run `build/windows/breakin-cremental.exe` with its .pck: no error dialog, the backtick opens no Admin panel, the save lands in `%APPDATA%\breakin-cremental`, and playlog.jsonl appears beside it (3, 4, 20).
+- Linux off NixOS: run `build/linux/breakin-cremental.x86_64` in a window: bloom, HDR 2D and CRT as in the editor, sound and music play (3, 12).
+- Fullscreen on real desktops: the toggle and Alt+Enter on Windows and Linux (X11 and Wayland), that Alt+Enter presses no button, and that it is restored on the next launch (6).
+- The icon at 16 and 32 px in the taskbar, title bar and Alt+Tab, and the boot splash (5).
+- The Credits panel in the exported release build, which reads the engine's notices at runtime (19).
+- The web build in Chrome, Firefox and Safari, resized and fullscreen; only SwiftShader was tried, at about 13 fps (18).
+- The web build uploaded to itch.io as HTML5 with SharedArrayBuffer off: it boots in the iframe, takes focus, and keeps its save across reloads (1, 18).
+- Integrated graphics, 1080p, 16:10, a high refresh rate (12).
+
+### Fill in
+
+- `WISHLIST_URL` and `FEEDBACK_URL` in `src/ui/links.gd`, once item 2 is decided; check each opens in the system browser on Windows and Linux (10).
+- `MADE_BY` in `src/menu/credits.gd` (19).
+- The privacy policy in store-kit.md: match what ships (the play log, the feedback link, Steam Cloud), the contact address and date, a public URL, and a read by someone qualified (17).
+- The cover image and the three sentences (17).
+- The full game's price, level count, node count and length in the About text and the launch email (17).
+- Before emailing a channel from store-kit.md: still active, its business address, its fit video watched, and the [first name] and [video title] slots (17). The channel list, counts, dates and links were read once and not checked at their source.
+- A version number in the Windows preset, and the icon in `application/icon` (3, 5).
+- A button in Settings that opens the user folder (`OS.shell_open(ProjectSettings.globalize_path("user://"))`), so a tester can find playlog.jsonl (20).
+
+### Bugs and loose ends
+
+- `tests/run.sh shots play_level` fails in `_hub_after_final` (tests/shots/play_level.gd:148): the Summary's Upgrades button is not found after the final clear. It was broken before the web branch; the end screen (8) is the likely cause.
+- `tests/run.sh test` failed about once in five on two branches: once in the fx case on an SDL joystick error, once uncaptured. It passed on main after every merge; still not tracked down.
+- The exported `global_script_class_cache.cfg` names `Admin` and `Phases` with paths into the left-out `src/debug/`. Harmless now; a release script naming either would fail (23).
+- Nothing checks the web build automatically; headless Chrome is not in the flake (18).
+- Recording the clip with `--write-movie` logs leaked ObjectDB instances and resources in use at exit; a plain run does not (17).
+- A window put into or out of fullscreen by the window manager is not synced back into Settings (6).
+- The end screen also shows for a save won before this build, on the next Summary exit of any level, once (8).
+- A round cut short by closing the window is not logged, the log is never trimmed, and a reset save keeps its round counts (20).
+- Shells opened before the export merge need to re-enter `nix develop` for `GODOT_EXPORT_TEMPLATES`. python3 is not in the dev shell; `nix shell nixpkgs#ffmpeg` needs `env -u LD_LIBRARY_PATH` inside it.
+- `docs/release-and-marketing.md` says a 74-node web (it has 89), and `docs/design.md`'s selling point still names wall segments, which were cut.
+
 ## Must have
 
 Without these a stranger can't get the game, can't work it, or leaves with nothing to do.
 
 ### A build
 
-- [ ] **3. Export presets.** There is no `export_presets.cfg`. Windows and Linux at least. Include the Godot licence text and the fonts' `OFL.txt` files (they are in `assets/fonts/`), which both licences require of a distributed build.
-- [ ] **4. Check the release export.** A release build has no Admin panel (`Main` adds it only when `OS.is_debug_build()`). Confirm it in the exported game, and that it starts with no errors.
-- [ ] **23. Export settings that hide the source.** None of these stops a decompiler (GDRE Tools gets the project back from any `.pck`); they only stop casual reading.
+- [x] **3. Export presets.** Windows and Linux at least. Include the Godot licence text and the fonts' `OFL.txt` files (they are in `assets/fonts/`), which both licences require of a distributed build. Built (`export_presets.cfg`, `tests/run.sh export`, `licences/godot.gd`); nobody has run the Windows build, or the Linux one outside NixOS.
+- [x] **4. Check the release export.** A release build has no Admin panel (`Main` adds it only when `OS.is_debug_build()`). Confirm it in the exported game, and that it starts with no errors. Built (`tests/export.gd`, run by `tests/run.sh export linux`: every kind and upgrade loads, no `src/debug/`, no Admin); headless on Linux only.
+- [x] **23. Export settings that hide the source.** None of these stops a decompiler (GDRE Tools gets the project back from any `.pck`); they only stop casual reading. Built (`export_presets.cfg`; `Main` loads admin.gd by path); the class cache still names `Admin` and `Phases`, harmless unless a release script names them.
   - Script export mode "Compressed binary tokens": strips every comment; names stay readable.
   - "Convert text resources to binary" on: `data/` and the levels are no longer plain text. `Kinds` and `Progress` find files by listing a folder and checking for `.tres` (`src/kinds/kinds.gd`, `src/autoload/progress.gd`); check that every kind and upgrade loads in the export.
   - Exclude `tests/*`, `docs/*` and `src/debug/*`: the bot and the phase table spell out the formulas. `src/main.gd` names `Admin` directly, so a release build with `src/debug/` left out fails to parse; load the script by path inside the `OS.is_debug_build()` check first.
-- [ ] **5. Icon, window title and a version.** The project has no icon. Show the version on the main menu: the demo will be tweaked after release, and a report without a version can't be placed.
-- [ ] **6. Fullscreen.** Settings has the CRT, reduce flashing and two volumes. Add a fullscreen toggle (and Alt+Enter), and decide which the game starts in.
-- [ ] **7. Reset the save.** A button in Settings, with a confirmation. Today the only way is the Admin panel or deleting the file.
+- [x] **5. Icon, window title and a version.** Show the version on the main menu: the demo will be tweaked after release, and a report without a version can't be placed. Built (`icon.svg`, `icon.png` for the boot splash, version 0.1.0 on the main menu); nobody has seen the icon at 16 and 32 px in a real taskbar, and the Windows .exe still has the default icon.
+- [x] **6. Fullscreen.** Settings has the CRT, reduce flashing and two volumes. Add a fullscreen toggle (and Alt+Enter), and decide which the game starts in. Built (`src/autoload/settings.gd`, Alt+Enter in `Main._input`); it starts windowed. Not tried on a real desktop.
+- [x] **7. Reset the save.** A button in Settings, with a confirmation. Today the only way is the Admin panel or deleting the file. Built (`src/menu/settings.gd`, KEEP and ERASE); check on a real play-through that the hints come back.
 
 ### An ending
 
-- [ ] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about a third of the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level).
+- [x] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about a third of the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level). Built (`src/menu/end.tscn`); seen only in screenshots, and its links stay hidden until item 2 fills them in.
 
 ### Teaching the game
 
@@ -37,7 +115,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Hearing back
 
-- [ ] **10. A feedback link.** On the main menu and on the end screen. The demo exists to answer whether placement and combos are fun; this is how the answer arrives.
+- [x] **10. A feedback link.** On the main menu and on the end screen. The demo exists to answer whether placement and combos are fun; this is how the answer arrives. Built (`src/ui/links.gd`); the URLs are empty, so the buttons are hidden until item 2 gives them.
 - [ ] **11. Watch three to five people play.** People who have not seen it, with nobody explaining. Note where each one stops, and what they never find. This decides which of the priority 2 onboarding items are needed; do it before building them.
 
 ### Another machine
@@ -54,16 +132,16 @@ The demo works without these, and is noticeably worse.
 
 - [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built; item 11 decides which stay.
 - [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
-- [ ] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do).
-- [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu ("CREMENTAL") and in the project ("BreakIn cremental") should match what the page calls it.
-- [ ] **18. Web build**, if item 1 is itch.io. Check that bloom, HDR 2D and the CRT look the same in the web renderer, and that the synthesised audio starts (browsers hold audio until the first click).
-- [ ] **19. Credits.** One screen or a few lines in Settings: you, Godot, the three fonts, Endesga 64.
+- [x] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do). Built (the refund rule in `src/autoload/progress.gd`: a dropped node refunds at today's price, a removed upgrade at its `Progress.GONE` prices); tested headless only. Whoever removes an upgrade adds its prices to `GONE`.
+- [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu ("CREMENTAL") and in the project ("BreakIn cremental") should match what the page calls it. Partly built: drafts in `docs/store-kit.md`, five shots and a clip from `tests/run.sh shots store` and `tests/clip.tscn` in `tests/out/store/` (not committed). The cover image, the three sentences and the name are still to do.
+- [x] **18. Web build**, if item 1 is itch.io. Check that bloom, HDR 2D and the CRT look the same in the web renderer, and that the synthesised audio starts (browsers hold audio until the first click). Built (`tests/run.sh export web`, single-threaded); checked only in headless Chrome. Its bloom is weaker than desktop's (`GLOW_COMPAT` in `src/main.gd`) and nobody has heard its audio.
+- [x] **19. Credits.** One screen or a few lines in Settings: you, Godot, the three fonts, Endesga 64. Built (`src/menu/credits.gd`, in Settings); "Made by" is still the placeholder `YOUR NAME`.
 
 ## Later
 
 Worth doing, not for the first release.
 
-- [ ] **20. A play log.** A local file of rounds per level, nodes bought and first clears, that a tester can send, to set real players beside the bot's 3, 11 and 20 rounds.
+- [x] **20. A play log.** A local file of rounds per level, nodes bought and first clears, that a tester can send, to set real players beside the bot's 3, 11 and 20 rounds. Built (`src/level/play_log.gd`, `user://playlog.jsonl`, see devtools.md); tested in state.gd only, never read from real play.
 - [ ] **21. A Mac build.** It needs signing and notarising to open without a warning.
 - [ ] **22. Steam Deck.** 1280 × 800 and a paddle on a stick or the touchpad.
 

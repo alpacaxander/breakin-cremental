@@ -6,10 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 BreakIn cremental: a horizontal breakout incremental game in Godot 4.7 (GDScript). Before each timed round you place items on a hand-made level, then play it to earn coins; coins buy nodes in an upgrade web. The pitch, core loop, demo scope, open questions and risks are in `docs/design.md`.
 
-**Current state: the demo is built and tuned by the bot, not yet by hand.** The repo was purged on 2026-11-12 (commit `1aa951b`); the demo in `docs/design.md` was rebuilt from the docs (`docs/architecture.md`, "Build order") and then extended to the plan in `docs/design/upgrades.md` ("Mechanics by level"). What the docs describe exists: the rules (`src/sim/`, headless, swept collision), 13 kinds (the Bumper and Refresh are in the code but no node unlocks them), 39 upgrades on an 89-node web with keys (first clears pay 1, 2 and 5), three moving levels (Columns, Pairs, Checkerboard; targets 40, 1,600 and 12,000), every screen, the effects and combo effects, the cues and the music, the onboarding hints, the Admin panel and the phase table (`src/debug/phases.gd`). The measured figures are in design.md ("Where it stands") and upgrades.md ("What the bot measured").
+**Current state: the demo is built and tuned by the bot, not yet by hand.** The repo was purged on 2026-11-12 (commit `1aa951b`); the demo in `docs/design.md` was rebuilt from the docs (`docs/architecture.md`, "Build order") and then extended to the plan in `docs/design/upgrades.md` ("Mechanics by level"). What the docs describe exists: the rules (`src/sim/`, headless, swept collision), 13 kinds (the Bumper and Refresh are in the code but no node unlocks them), 39 upgrades on an 89-node web with keys (first clears pay 1, 2 and 5), three moving levels (Columns, Pairs, Checkerboard; targets 40, 1,600 and 12,000), every screen, the effects and combo effects, the cues and the music, the onboarding hints, the Admin panel and the phase table (`src/debug/phases.gd`). The release work in `docs/demo-release.md` is built where code can do it (items 3 to 10, 14, 16, 18 to 20 and 23; 17 in part): Linux, Windows and Web exports (`export_presets.cfg`), the icon and version, fullscreen, reset save, the end screen, the feedback and wishlist links (empty, so hidden), credits, the save refund rule and the play log; what waits on a person is its "Waiting on a human". The measured figures are in design.md ("Where it stands") and upgrades.md ("What the bot measured").
 
 - **Balance:** average bot campaigns first clear level 1 on round ~3, then take ~8 rounds on level 2 and ~9 on level 3, so the demo takes ~20 rounds against its goal of ~30.
-- **Unseen:** nobody has played it by hand or seen the newer mechanics (Pierce, Catch, the Cannon, the Valve, the Black Hole) or the effects in motion; the audio has not been heard in Godot, and the music only in the browser demo.
+- **Unseen:** nobody has played it by hand or seen the newer mechanics (Pierce, Catch, the Cannon, the Valve, the Black Hole) or the effects in motion; the audio has not been heard in Godot, and the music only in the browser demo. No build has run on Windows, on a Linux other than NixOS or in a real browser.
 - **Open issues:** Cannons are left out of the tick-rate fuzz (shots are extra balls); a 300-seed rates hunt (`FUZZ_ONLY=rates FUZZ_ROUNDS=300`) fails on 7 seeds, traced to moving levels (a step that waits for a ball retries on step boundaries); the bot's skills barely differ on levels 2 and 3, since no level marks aim cells, so "beatable with skill" can't be told apart by skill; phase 3.3 pays ~3.4× phase 3.2 by stacking the later Wormhole, Splitter and Gold Brick copies, with no single cause.
 
 ## Commands
@@ -23,6 +23,7 @@ tests/run.sh test rules       # only tests/cases/rules.gd
 tests/run.sh boot             # the main scene, headless, for 5 seconds; fails on any error
 tests/run.sh shots            # screenshots of the real game, bloom and CRT included, to tests/out/shots/
 tests/run.sh shots hub fx     # only those shot lists
+tests/run.sh shots store      # the store page's pictures from real play, mostly strips to pick a frame from
 tests/run.sh bot              # the balance bot's report: every level fresh and maxed, then a campaign (minutes)
 tests/run.sh bot check        # the bot's own self-check, 2 seconds
 tests/run.sh bot batch level=1 ranks=fresh skill=all seeds=20 layout=empty   # one table; keys are in tests/balance.gd
@@ -30,6 +31,7 @@ tests/run.sh bot campaign skill=average rounds=400
 tests/run.sh bot campaign skill=average bases=20   # 20 campaigns (base 0, 100 ...) in a row and the progression table: each level's start and clear, with rounds, coins and nodes (about an hour)
 tests/run.sh bot merge files=a.json,b.json         # one progression table from several such runs, each played in its own checkout with its own base
 tests/run.sh bot phases level=3 skill=all seeds=20 # each phase of the phase table (src/debug/phases.gd): what a round pays and how often it clears; phase=1, 2 or 3 for one
+tests/run.sh export           # release builds (linux, windows, web or all; all by default) into build/<platform>/ with the licences, then the Linux build headless for 5 s with tests/export.gd
 nix develop -c godot          # open the editor
 ```
 
