@@ -38,6 +38,7 @@ extends Node
 ##   catch   gather (default): with Catch owned, hold it while two or more balls are in play or some are caught,
 ##           and fire the caught balls once none is left in play or the round is SPEND seconds from its end; off:
 ##           never catch
+##   phase   with phases: only that stage, 1 to 3 (default: all three)
 ##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
 ##           cover more than one key node on offer. With phases, the key options taken instead of the table's
 ##           defaults, comma-separated: valve, blast or valve,blast
@@ -437,7 +438,7 @@ func _phases(levels: Array, skills: Array, seeds: int) -> Array:
 	print("\nphases, layout %s, %d seeds, key options %s" % [_args.layout, seeds, _args.key])
 	print("%-5s %-5s %-8s %-6s %-12s %-6s %s" % ["level", "phase", "skill", "nodes", "coins", "clear", "rounds to clear"])
 	for level: int in levels:
-		for stage in range(1, 4):
+		for stage in range(1, 4) if not _args.has("phase") else [int(_args.phase)]:
 			Progress.unlocked = level
 			var names := Phases.picked(_web, Phases.owned(level, stage), picks)
 			var stats := Progress.snapshot()
