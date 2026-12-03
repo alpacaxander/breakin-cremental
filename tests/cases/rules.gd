@@ -2048,8 +2048,9 @@ func _valve() -> void:
 		var r := Round.new(board, _layout([_item(&"valve", Vector2(500, 256), rot)]), s, 1)
 		var bounced := []
 		var passed := []
-		r.valve_bounced.connect(func(item: Layout.Item, b: Ball, _hit: Hit) -> void: bounced.append([item, b, r.clock]))
-		r.valve_passed.connect(func(item: Layout.Item, b: Ball) -> void: passed.append([item, b, r.clock]))
+		var w: WeakRef = weakref(r)  # a lambda on r's own signal that held r kept it, and all it holds, alive past exit
+		r.valve_bounced.connect(func(item: Layout.Item, b: Ball, _hit: Hit) -> void: bounced.append([item, b, w.get_ref().clock]))
+		r.valve_passed.connect(func(item: Layout.Item, b: Ball) -> void: passed.append([item, b, w.get_ref().clock]))
 		r.balls[0].put(from, dir)
 		_run(r, 0.3)
 		return [r, bounced, passed]
