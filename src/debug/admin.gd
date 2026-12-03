@@ -15,22 +15,24 @@ extends Node
 
 const KEY := KEY_QUOTELEFT
 ## The web nodes in the order the balance bot's average player bought them: from `tests/run.sh bot campaign
-## skill=average` (key=zap) on 2026-11-24, on the old levels, with Blast moved back three places so level 2's
-## phases need no second key, and the nodes of upgrades since removed taken out.
+## skill=average` (key=zap) on 2026-11-24, on the old levels and the old keys (1 a level, 1 a key node), with the
+## nodes of upgrades since removed taken out. For today's keys (1, 2 and 5 a clear; Zap and Blast at 2 each) Zap
+## moved to where Blast was, the 17th, so it is bought on reaching level 3 with level 1's and 2's three keys, and
+## Blast and the nodes behind it moved to the end, after level 3's clear pays the next five.
 # ponytail: copied by hand from tests/out/bot/campaign.json's purchases. Rerun the campaign and recopy after tuning.
 const ORDER: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"ToughBrick", &"RoundTime",
-		&"PowerBrick", &"Zap", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"PaddleSize2",
-		&"Booster2", &"Splitter", &"PowerBrick2", &"Blast", &"PaddleSpeed2", &"ToughBrick2", &"Guide2",
-		&"BlastSize", &"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
-		&"BlastDamage", &"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
-		&"ComboWindow2", &"Shockwave", &"ToughBrick3"]
+		&"PowerBrick", &"HourglassBrick", &"Guide", &"GoldBrick", &"ComboWindow", &"PaddleSize2",
+		&"Booster2", &"Splitter", &"PowerBrick2", &"PaddleSpeed2", &"Zap", &"ToughBrick2", &"Guide2",
+		&"GoldBrick2", &"Splitter2", &"GuideBounces", &"Multiball", &"RearPaddle",
+		&"PaddleSize3", &"PowerBrick3", &"ZapRange", &"BoosterSpeed", &"Guide4", &"SplitterHealth2",
+		&"ComboWindow2", &"ToughBrick3", &"Blast", &"BlastSize", &"BlastDamage", &"Shockwave"]
 ## Each level's three phases (design.md's stages: almost unbeatable, beatable with skill, easy) as how many of
 ## ORDER are owned at the phase's start, per level; then everything, after the last clear. Phase 1 of levels 2 and 3
 ## is the bot's purchases on reaching the level (10 and 18 nodes).
 # ponytail: phases 2 and 3 are guesses between those, not measured. The bot's stage probes can replace them.
 const PHASES := [[0, 3, 5], [10, 13, 16], [18, 26, 31]]
 ## Preset name -> {unlocked, owned}: the levels unlocked and the nodes owned, in buying order. Applying one replaces
-## every owned node and leaves the coins alone; the keys come out at 0.
+## every owned node and leaves the coins alone; the keys come out at 0 or more.
 static var presets := _presets()
 
 

@@ -21,7 +21,7 @@ extends Node
 ##             added later is then already open.
 ##   layouts  level number, as a string -> that level's Layout.to_data().
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
-## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked` and `ranks`.
+## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked, no layouts. A version 1 file
 ## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). A file
 ## older than version 3 has the copies of the upgrades removed then (GONE_3) refunded and their nodes dropped. A file that cannot be read, or whose version is newer than VERSION, is renamed to
@@ -73,6 +73,8 @@ var layouts: Dictionary[int, Array] = {}
 var hints: Dictionary[StringName, int] = {}
 ## How many levels there are: Levels.count(). A test may set it; use() puts it back.
 var level_count := Levels.count()
+## The keys each level's first clear pays, level 1 first: Levels.keys(). Read with level_count.
+var level_keys: Array[int] = _level_keys()
 
 ## Upgrade id -> upgrade, in id order. Read once, on first use.
 var _upgrades: Dictionary[StringName, Upgrade] = {}
@@ -88,6 +90,7 @@ func _ready() -> void:
 func use(new_path: String) -> void:
 	path = new_path
 	level_count = Levels.count()
+	level_keys = _level_keys()
 	reset()
 	_load()
 
@@ -143,13 +146,15 @@ func cost(u: Upgrade) -> int:
 	return u.cost(rank(u))
 
 
-## Keys in hand: one per level cleared, less one per copy owned of a key upgrade (Upgrade.key).
+## Keys in hand: what the levels cleared paid (level_keys), less the key price (Upgrade.keys) of each copy owned.
+## Below 0 only on a save that owns more key nodes than its clears pay for (Admin, or prices raised since).
 func keys() -> int:
-	var spent := 0
+	var paid := 0
+	for i in mini(unlocked - 1, level_count):
+		paid += level_keys[i]
 	for u: Upgrade in _all().values():
-		if u.key:
-			spent += rank(u)
-	return mini(unlocked - 1, level_count) - spent
+		paid -= u.keys * rank(u)
+	return paid
 
 
 ## True once a level has been cleared, so the first key has been paid. Until then the game says nothing of keys:
@@ -158,20 +163,20 @@ func keys_unlocked() -> bool:
 	return unlocked > 1
 
 
-## True if the next rank exists and a key (for a key upgrade) or the coins cover it. Whether the node is
+## True if the next rank exists and the keys (for a key upgrade) or the coins cover it. Whether the node is
 ## reachable in the web is the hub's business: the web scene holds the connections, and the hub only offers a
 ## node whose neighbour is owned.
 func can_buy(u: Upgrade) -> bool:
-	return not maxed(u) and (keys() > 0 if u.key else coins >= cost(u))
+	return not maxed(u) and (keys() >= u.keys if u.keys else coins >= cost(u))
 
 
-## Buys the next rank if can_buy: takes the coins (a key upgrade takes none: owning it spends the key), raises
+## Buys the next rank if can_buy: takes the coins (a key upgrade takes none: owning it spends its keys), raises
 ## the rank, records `node` in `owned` when given, saves, and emits coins_changed and rank_changed. Returns false
 ## and changes nothing otherwise.
 func buy(u: Upgrade, node := &"") -> bool:
 	if not can_buy(u):
 		return false
-	var price := 0 if u.key else cost(u)
+	var price := 0 if u.keys else cost(u)
 	ranks[u.id] = rank(u) + 1
 	if node:
 		owned.append(node)
@@ -182,7 +187,7 @@ func buy(u: Upgrade, node := &"") -> bool:
 
 
 ## Undoes one copy: lowers the rank by one, gives back what that copy cost (u.cost of the new rank; nothing for a
-## key upgrade, whose key comes back through keys()), forgets `node` when given, saves, and emits coins_changed
+## key upgrade, whose keys come back through keys()), forgets `node` when given, saves, and emits coins_changed
 ## and rank_changed. Needs a copy owned, and `node` in `owned` when given; returns false and changes nothing
 ## otherwise. Whether the web still hangs together without the node is the hub's question, not this one's.
 func undo(u: Upgrade, node := &"") -> bool:
@@ -194,7 +199,7 @@ func undo(u: Upgrade, node := &"") -> bool:
 	else:
 		ranks.erase(u.id)
 	owned.erase(node)
-	coins += 0 if u.key else u.cost(r)
+	coins += 0 if u.keys else u.cost(r)
 	save()
 	rank_changed.emit(u)
 	return true
@@ -254,6 +259,13 @@ func set_layout(level: int, l: Layout) -> void:
 	save()
 
 
+static func _level_keys() -> Array[int]:
+	var out: Array[int] = []
+	for n in Levels.count():
+		out.append(Levels.keys(n + 1))
+	return out
+
+
 func _all() -> Dictionary[StringName, Upgrade]:
 	if _upgrades.is_empty():
 		var files := Array(ResourceLoader.list_directory(UPGRADES))
@@ -288,7 +300,7 @@ func _load() -> void:
 				ranks[u.id] = clampi(int(saved_ranks[id]), 0, u.max_rank)
 	# ponytail: a version 1 file (or one with no version) has ranks but no node names, so it cannot say which web
 	# nodes are owned. Its ranks are dropped and what they cost at today's prices is added to the coins (a key
-	# upgrade refunds nothing: its key comes back by itself). The next format change adds its step here too.
+	# upgrade refunds nothing: its keys come back by themselves). The next format change adds its step here too.
 	# Version 3 removed the upgrades in GONE_3: their copies are refunded at the prices they had, from any older
 	# file (upgrade() no longer knows them, so the ranks above skipped them), and their nodes are dropped below.
 	var old: bool = not _num(version) or version < 3
@@ -302,7 +314,7 @@ func _load() -> void:
 		for id: StringName in ranks:
 			var u := upgrade(id)
 			for r in ranks[id]:
-				coins += 0 if u.key else u.cost(r)
+				coins += 0 if u.keys else u.cost(r)
 		ranks = {}
 	var saved_owned: Variant = data.get("owned")
 	if saved_owned is Array:

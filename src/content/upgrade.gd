@@ -18,8 +18,9 @@ var id: StringName:
 @export_multiline var text: String
 ## The price of rank 1. 0 for a key upgrade.
 @export var first_cost: int
-## A key upgrade costs one key and no coins. A level's first clear pays one key (Progress.keys).
-@export var key := false
+## A key upgrade (a key option) costs this many keys and no coins; 0 for any other. A level's first clear pays
+## its scene's `keys` (Progress.keys). It belongs to the first level the keys paid before it cover (upgrades.md).
+@export var keys := 0
 ## Each rank costs this many times the one before.
 @export var growth := 1.8
 ## The number of ranks it has.

@@ -9,6 +9,8 @@ var number: int
 var title: String
 ## The score a round needs to clear it (Round.target).
 var target: int
+## The keys its first clear pays.
+var keys: int
 ## Its tint (Palette.TINTS) and its backdrop's motif (LevelArena, BACKDROP), as level.gd names them.
 var tint: StringName
 var motif: StringName

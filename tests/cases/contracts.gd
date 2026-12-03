@@ -224,6 +224,7 @@ class EscListener:
 func _across(t: Node) -> void:
 	_names(t)
 	_web(t)
+	_key_rule(t)
 	_snapshot(t)
 	await _levels(t)
 
@@ -327,6 +328,32 @@ func _web(t: Node) -> void:
 	admin.free()
 	Progress.reset()
 	web.free()
+
+
+## The key rule (upgrades.md, "Keys"): the keys levels 1 to k-1 pay cover the cheapest key option of each of
+## levels 2 to k, for every k, so a player who clears the levels can always take an option on each. A key option
+## belongs to the first level the keys paid before it cover; a level with no option costs 0.
+func _key_rule(t: Node) -> void:
+	var n := Levels.count()
+	var cheapest := {}  # level -> its cheapest key option's price
+	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
+		var paid := 0
+		var level := 0
+		for k in range(2, n + 1):
+			paid += Levels.keys(k - 1)
+			if paid >= u.keys:
+				level = k
+				break
+		t.check(level > 0 and u.first_cost == 0, "the key option %s (%d keys, no coins) belongs to a level" % [u.id, u.keys])
+		if level:
+			cheapest[level] = mini(cheapest.get(level, u.keys), u.keys)
+	var paid := 0
+	var cost := 0
+	for k in range(2, n + 1):
+		t.check(Levels.keys(k - 1) >= 1, "level %d's first clear pays a key" % (k - 1))
+		paid += Levels.keys(k - 1)
+		cost += cheapest.get(k, 0)
+		t.check(paid >= cost, "levels 1 to %d pay %d keys, enough for the cheapest key option of levels 2 to %d (%d)" % [k - 1, paid, k, cost])
 
 
 ## With every upgrade owned, Progress.snapshot() hands a round each number it reads, moved off its base.

@@ -4,7 +4,7 @@ extends RefCounted
 ## the orange Abilities branch part bought with Blast, the longest text, in the panel, Shockwave scrolled into
 ## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
-## offer for the one key with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
+## offer at 2 KEYS each, dim with level 1's one key, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
 ## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Hourglass
 ## Brick: IN USE). And the widest price on a tile (12.5K), at zoom 1, and the pointer over a key node (Blast) with a
 ## key in hand.

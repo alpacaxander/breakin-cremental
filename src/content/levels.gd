@@ -35,6 +35,14 @@ static func count() -> int:
 	return n
 
 
+## The keys level `number`'s first clear pays (its scene's `keys`), without reading its bricks. The level must exist.
+static func keys(number: int) -> int:
+	var layer: TileMapLayer = load(path(number)).instantiate()
+	var n: int = layer.keys
+	layer.free()
+	return n
+
+
 ## Level `number` as board data, or null if there is no such level. Each call returns a new LevelData, so the
 ## caller may keep it.
 static func read(number: int) -> LevelData:
@@ -45,6 +53,7 @@ static func read(number: int) -> LevelData:
 	level.number = number
 	level.title = layer.title
 	level.target = layer.target
+	level.keys = layer.keys
 	level.tint = layer.tint
 	level.motif = layer.motif
 	level.board = Board.new(layer.rows)

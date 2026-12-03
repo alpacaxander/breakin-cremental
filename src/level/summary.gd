@@ -84,7 +84,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		key.name = "Key"
 		key.style = &"Number"
 		key.key = true
-		key.text = "+1 KEY"
+		key.text = "+" + UiPrice.keys(data.keys)
 		side.add_child(key)
 		if hint:
 			var line := _text(side, &"Lead", hint)

@@ -23,6 +23,7 @@ tile_set = ExtResource("1_pqqg8")
 script = ExtResource("2_0srwa")
 title = "Pairs"
 target = 120
+keys = 2
 moves = Array[ExtResource("3_0srwa")]([SubResource("Resource_v5uil"), SubResource("Resource_5722l")])
 repeat = 4
 tint = "sea"

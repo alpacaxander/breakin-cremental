@@ -188,10 +188,10 @@ func _details(save: String) -> void:
 		var owned := StringName(n.name) in Progress.owned
 		var open := web.state(n) == HubNode.State.AVAILABLE
 		var undo := owned and web.can_undo(n)  # the rule itself is checked in hub.gd
-		var note := "COSTS 1 KEY, NO COINS" if u.key else "BUY A NODE NEXT TO IT FIRST" if not open \
+		var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if u.keys else "BUY A NODE NEXT TO IT FIRST" if not open \
 				else "YOU OWN %d. EACH ONE RAISES THE REST" % r if r else "NONE OWNED YET"
 		if owned:
-			note = "UNDO WHAT HANGS OFF IT FIRST" if not undo else "UNDO GIVES THE KEY BACK" if u.key else "UNDO REFUNDS THE LAST PRICE PAID"
+			note = "UNDO WHAT HANGS OFF IT FIRST" if not undo else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if u.keys else "UNDO REFUNDS THE LAST PRICE PAID"
 		t.check(u.max_rank == row[2] and _text("Detail/%Note") == note, "%s: the note reads \"%s\" (reads \"%s\")" % [what, note, _text("Detail/%Note")])
 		var note_label := _hub().get_node("Detail/%Note") as Label
 		t.check(note_label.get_minimum_size().x <= note_label.size.x + 0.5, "%s: the note fits the panel" % what)
@@ -202,14 +202,14 @@ func _details(save: String) -> void:
 		if not owned:
 			t.check((_hub().get_node("Detail/%Price") as UiPrice).amount == price and _tip(_web(), n).amount == price,
 					"%s: the next copy costs %d, on the panel and on the node" % [what, price])
-		elif not u.key:
+		elif not u.keys:
 			var back: int = roundi(row[4] * pow(row[5], r - 1))
 			t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == back,
 					"%s: the panel offers a refund of %d, the last price paid" % [what, back])
 		t.check(_tip(_web(), n).visible == not owned, "%s: the node shows a price until it is owned" % what)
 		t.check(buy.text == ("BUY" if open else ("UNDO" if undo else "IN USE") if owned else "LOCKED") and buy.disabled == not (open or undo),
 				"%s: Buy reads %s" % [what, buy.text])
-		var can := open and (Progress.keys() > 0 if u.key else Progress.coins >= price)
+		var can := open and (Progress.keys() >= u.keys if u.keys else Progress.coins >= price)
 		t.check(_tip(_web(), n).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
 		t.check((_hub().get_node("Detail") as Control).get_global_rect() == DETAIL, "%s: the detail panel keeps its size (is %s)" % [what, (_hub().get_node("Detail") as Control).get_global_rect()])
 		t.check((n.get_node("Name") as Label).text == u.title, "%s: the node shows its name" % what)
@@ -230,7 +230,7 @@ func _paths() -> void:
 			path.push_front(DRAWN[path[0]][1])
 		_seed("fresh")
 		Progress.coins = 999999
-		Progress.unlocked = Progress.level_count + 1  # every level cleared: a key for each of Zap and Blast, and one over
+		Progress.unlocked = Progress.level_count + 1  # every level cleared: 8 keys, enough for every key node
 		await _fresh_hub()
 		var buy: Button = _hub().get_node("Detail/%Buy")
 		for step: StringName in path:
@@ -570,7 +570,7 @@ func _seed(save: String) -> void:
 		return
 	var top := save == "maxed"
 	Progress.coins = 99999 if top else 250
-	Progress.unlocked = Levels.count() + 1 if top else 2  # every level cleared, so the 3 keys pay for the 3 key upgrades
+	Progress.unlocked = Levels.count() + 1 if top else 2  # every level cleared, so the 8 keys pay for the key upgrades
 	HubWeb.own_first(DRAWN.size() if top else ceili(DRAWN.size() / 2.0))
 	Progress.save()
 

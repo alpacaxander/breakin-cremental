@@ -80,6 +80,7 @@ tile_set = ExtResource("1_hldmh")
 script = ExtResource("2_gew73")
 title = "Checkerboard"
 target = 600
+keys = 5
 tint = "rust"
 motif = "checker"
 moves = Array[ExtResource("3_gew73")]([SubResource("Resource_bmgug"), SubResource("Resource_20opy"), SubResource("Resource_8l0e1"), SubResource("Resource_lfnxh"), SubResource("Resource_ofchu"), SubResource("Resource_jq78i"), SubResource("Resource_lsnkt"), SubResource("Resource_wj73x"), SubResource("Resource_0unm6"), SubResource("Resource_q42ux")])

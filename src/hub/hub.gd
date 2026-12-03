@@ -63,7 +63,7 @@ func _shown() -> void:
 func _report() -> void:
 	if not is_visible_in_tree():
 		return
-	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.upgrade.key and _web.buyable(n))
+	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.upgrade.keys and _web.buyable(n))
 	Hints.moment(Hints.HUB, {fits = _web.shows_all(), seed = _web.buyable(_web.seed_node()), keys = keys})
 	_still()
 
@@ -78,7 +78,7 @@ func _on_hints(place: StringName) -> void:
 			_hint.remove_theme_color_override(&"font_color")
 
 
-## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or a key cover, and
+## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or the keys cover, and
 ## Buy while it is the seed's and the seed's hint shows. Buy swells again when the seed is selected again. Play
 ## Level's pulse stays only while it can be pressed: browsing to a locked level stills it, and back swells it.
 func _still() -> void:

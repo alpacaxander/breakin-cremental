@@ -1,6 +1,6 @@
 extends PanelContainer
 ## The detail panel (docs/art.md, "Upgrade screen"): the selected node's category and state, name, what a copy
-## does, a note on what buying or undoing it takes, the price (coins, or 1 KEY for a key node) or, on an owned
+## does, a note on what buying or undoing it takes, the price (coins, or 1 KEY, 2 KEYS ... for a key node) or, on an owned
 ## node, the refund, and the button: Buy, or Undo on an owned node.
 ##
 ## Buy stays pressable when the coins or keys don't cover it (Sfx.CANT_AFFORD, the CantAfford look). It is
@@ -38,17 +38,17 @@ func show_node(node: HubNode, state: HubNode.State, undoable := false) -> void:
 	(%Name as Label).text = u.title
 	(%Text as Label).text = u.text
 	var got := Progress.rank(u)
-	var note := "COSTS 1 KEY, NO COINS" if u.key else "BUY A NODE NEXT TO IT FIRST" if not open \
+	var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if u.keys else "BUY A NODE NEXT TO IT FIRST" if not open \
 			else "YOU OWN %d. EACH ONE RAISES THE REST" % got if got else "NONE OWNED YET"
 	if owned:
-		note = "UNDO WHAT HANGS OFF IT FIRST" if not undoable else "UNDO GIVES THE KEY BACK" if u.key else "UNDO REFUNDS THE LAST PRICE PAID"
+		note = "UNDO WHAT HANGS OFF IT FIRST" if not undoable else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if u.keys else "UNDO REFUNDS THE LAST PRICE PAID"
 	(%Note as Label).text = note
 	(%PriceTag as Label).text = "REFUND" if owned else "PRICE"
 	var price: UiPrice = %Price
-	price.key = u.key
+	price.key = u.keys > 0
 	price.amount = u.cost(got - 1) if owned else Progress.cost(u)
-	if u.key:
-		price.text = "1 KEY"
+	if u.keys:
+		price.text = UiPrice.keys(u.keys)
 	price.dim = not (owned or open and Progress.can_buy(u))
 	_buy.disabled = not open and not (owned and undoable)
 	_buy.theme_type_variation = &"SecondaryButton" if owned else &"CantAfford" if open and not Progress.can_buy(u) else &""

@@ -26,7 +26,7 @@ extends Node
 ##   CLICKED   level.gd, it left by a click (after LAUNCHED)
 ##   PLACED    level.gd, an item went from the tray onto the board
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, target, tray, cleared,
-##             first_clear (it raised Progress.unlocked, so it paid a key), reason (Round.End), which a row reads in place of the round: Retry starts a new round
+##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
 ##   HUB       the hub, each time it comes on screen. ctx: fits (the web view shows every shown node whole), seed (the
 ##             seed can be bought now), keys (a key node can be bought now)
@@ -90,7 +90,7 @@ var rows: Array[Dictionary] = [
 			"when": func(c: Dictionary) -> bool: return not c.cleared and c.reason == Round.End.BALL_LOST},
 	{"id": &"keep_coins", "on": SUMMARY, "at": &"summary", "text": "You keep the coins. Spend them in Upgrades.",
 			"when": func(c: Dictionary) -> bool: return not c.cleared and seen(&"lost") == 0},  # O2
-	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend it on a node marked KEY in Upgrades",
+	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend keys on a node marked KEY in Upgrades",
 			"when": func(c: Dictionary) -> bool: return c.first_clear},  # O9
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.
 	{"id": &"combo", "on": WAITING, "at": &"hud", "text": "Keep hitting bricks to hold the combo. It multiplies every point.",

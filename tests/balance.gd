@@ -33,8 +33,8 @@ extends Node
 ##           round's last SPEND seconds, when what is left is spent; launch: it goes at once
 ##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
 ##           every charge is fired with. One that is not unlocked changes nothing
-##   key     zap (default) or blast: the key node the campaign's buyer takes first when a key is in
-##           hand and more than one key node is on offer
+##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
+##           cover more than one key node on offer
 ##
 ## tests/layouts/found.json is what the search found, kept: on levels 1 and 2 the Splitters only (wherever
 ## the search puts a Bumper or a Booster there, this player does no better, and often worse: it does
@@ -522,7 +522,7 @@ func _value(level: int, layout: Layout, item: Layout.Item, stats: Balance, seeds
 ## `limit` rounds, or once the last level is cleared and every level's stages are measured (_stages) or every
 ## rank is bought: until then it goes on playing the last level, as a player farming it would. Buying: while
 ## anything is affordable, the cheapest node the web offers (HubWeb.buyable: the seed, or one linked to a node
-## owned); a tie goes to the first in the scene. A key node costs no coins, so it goes first while a key is in hand,
+## owned); a tie goes to the first in the scene. A key node costs no coins, so it goes first while the keys cover it,
 ## and the one `key` names before any other (_price).
 # ponytail: cheapest first is one sensible player, not the best one. Add a smarter buyer (save up for a node
 # that unlocks a kind, say) if the campaign's pace looks wrong for a reason the buying explains.
@@ -579,7 +579,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 			if pick == null:
 				break
 			var u := pick.upgrade
-			var price := 0 if u.key else Progress.cost(u)
+			var price := 0 if u.keys else Progress.cost(u)
 			Progress.buy(u, pick.name)
 			last_progress = i + 1
 			purchases.append({"round": i + 1, "node": String(pick.name), "id": String(u.id), "rank": Progress.rank(u), "cost": price})
@@ -597,7 +597,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 	var of := _web.nodes().size()
 	_web.free()
 	var done := done_on > 0
-	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).key)
+	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).keys > 0)
 	var first_key: String = keyed[0].node if keyed else "none"
 	print("%s, %d rounds played, %d of %d nodes bought, first key node %s, %d coins left. Last progress on round %d." % [
 			"Finished on round %d" % done_on if done else "STUCK on level %d" % Progress.unlocked, rounds.size(),

@@ -128,7 +128,7 @@ func _reach(from: HubNode, skip: Dictionary) -> Dictionary:
 func _read_behind(start: HubNode) -> void:
 	var shut := {}
 	for n in nodes():
-		if n.upgrade.key:
+		if n.upgrade.keys:
 			shut[n] = true
 	var open := _reach(start, shut)
 	_behind = {}
@@ -155,7 +155,7 @@ func state(n: HubNode) -> HubNode.State:
 		return HubNode.State.AVAILABLE
 	if owns(n):
 		return HubNode.State.OWNED
-	if n.upgrade.key and not Progress.keys_unlocked():
+	if n.upgrade.keys and not Progress.keys_unlocked():
 		return _hidden()
 	if _offered(n):
 		return HubNode.State.AVAILABLE
@@ -172,7 +172,7 @@ func _hidden() -> HubNode.State:
 ## True if the node is the seed or linked to an owned node, and not a key node before the first key: AVAILABLE
 ## unless it is owned itself.
 func _offered(n: HubNode) -> bool:
-	return (n.is_seed or neighbours(n).any(owns)) and (Progress.keys_unlocked() or not n.upgrade.key)
+	return (n.is_seed or neighbours(n).any(owns)) and (Progress.keys_unlocked() or not n.upgrade.keys)
 
 
 ## True if this node was bought.

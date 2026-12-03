@@ -95,7 +95,7 @@ func _o9() -> void:
 	# The first point on the web's buying order where a key node is on offer. (Since Overgrowth went, no key node is
 	# previewed while another is on offer: Zap and Blast open together.)
 	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key)
+	var keyed := probe.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys)
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	var count := 0
 	for c in probe.nodes().size():
@@ -104,26 +104,25 @@ func _o9() -> void:
 		if HubNode.State.AVAILABLE in states:
 			count = c
 			break
-	var spent := keyed.filter(probe.owns).size()
 	probe.free()
 	t.check(count > 0, "the web has a point with a key node on offer")
-	Progress.unlocked = 1 + spent  # every key earned is spent
 	Progress.save()
 	await _open_hub()
-	t.check(Progress.keys() == 0 and Hints.seen(&"keys") == 0 and _swelling().is_empty(), "no key held: the key nodes don't pulse")
+	t.check(Progress.keys() == 1 and Hints.seen(&"keys") == 0 and _swelling().is_empty(),
+			"level 1's key is short of Zap and Blast, at 2 each: the key nodes don't pulse")
 	Progress.unlocked += 1
 	Progress.save()
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
-	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.buyable(n))
-	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and web.state(n) == HubNode.State.PREVIEW)
+	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and web.buyable(n))
+	var previewed := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and web.state(n) == HubNode.State.PREVIEW)
 	t.check(not on_offer.is_empty() and _swelling() == on_offer,
-			"O9: with a key, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
+			"O9: with 3 keys, the key nodes on offer pulse (%s) and the previewed ones (%s) don't" % [on_offer, previewed])
 	var zap: HubNode = on_offer[0]
 	_hub().select(zap)
 	_click(_hub().get_node("Detail/%Buy"))
 	await t.tree().process_frame
-	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(), "the key spent: no key node pulses")
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(), "2 keys spent, 1 left: no key node pulses")
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
 

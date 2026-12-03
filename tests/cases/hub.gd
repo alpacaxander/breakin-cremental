@@ -227,7 +227,7 @@ func run(t: Node) -> void:
 	# behind one) are hidden, even with every coin node around them owned.
 	HubWeb.own_first(11)
 	Progress.rank_changed.emit(seed.upgrade)
-	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.key and n.visible)
+	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade.keys and n.visible)
 	t.check(not hub.get_node("Bar/Keys").visible and not levels.get_node("%KeyLine").visible and key_shown.is_empty()
 			and web.state(at.call(&"ZapRange")) == HubNode.State.LOCKED, "no level cleared: no key counter, key line or key node (%s)" % [key_shown])
 	Progress.owned.clear()
@@ -247,6 +247,13 @@ func run(t: Node) -> void:
 	t.check(hub.visible and (hub.get_node("Bar/Coins") as UiPrice).amount == Progress.coins, "back on the hub, the coins are the new total")
 	t.check(web.zoom == zoom_before, "back from a level the zoom is as the player left it, not fitted again")
 	t.check(levels.level == 2 and not play.disabled, "a newly unlocked level is the one on show, and playable")
+	var key_line: UiPrice = levels.get_node("%KeyLine")
+	t.check(key_line.visible and key_line.text == "FIRST CLEAR PAYS 2 KEYS" and not key_line.dim, "level 2's key line says its first clear pays 2 keys (%s)" % key_line.text)
+	levels.level = 1
+	levels.refresh()
+	t.check(key_line.text == "KEY PAID" and key_line.dim, "level 1's, cleared, says its key is paid (%s)" % key_line.text)
+	levels.level = 2
+	levels.refresh()
 	t.check(focus.call() == hub.selected, "back from a level, the selected node has the focus again")
 
 	# Keys: level 1 is cleared, so one is held. With the first 11 nodes owned (Power Brick among them), Zap and Blast
@@ -265,30 +272,29 @@ func run(t: Node) -> void:
 				"with Power Brick owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
 	var zap: HubNode = at.call(&"Zap")
 	var zap_price: UiPrice = _tip(web, zap)
-	t.check(zap_price.key and zap_price.text == "KEY" and not zap_price.dim and Progress.rank(zap.upgrade) == 0,
-			"a key node shows the key glyph and KEY, gold with a key in hand, and no pips")
+	t.check(zap_price.key and zap_price.text == "2 KEYS" and zap_price.dim and Progress.rank(zap.upgrade) == 0,
+			"a key node shows the key glyph and its price, 2 KEYS, dim while level 1's one key is short of it, and no pips")
 	hub.select(zap)
 	var panel_price: UiPrice = hub.get_node("Detail/%Price")
-	t.check((hub.get_node("Detail/%Note") as Label).text == "COSTS 1 KEY, NO COINS" and panel_price.key and panel_price.text == "1 KEY"
-			and not panel_price.dim and not buy.disabled and buy.theme_type_variation == &"", "with a key, Zap's panel asks 1 KEY and Buy is the primary button, with no coins")
-	Progress.ranks[&"blast"] = 1  # the key is spent (on a Blast rank with no node, so Zap and Blast stay on offer)
-	hub.select(zap)
-	t.check(keys.amount == 0 and keys.dim and zap_price.dim and panel_price.dim and buy.theme_type_variation == &"CantAfford" and not buy.disabled,
-			"with no key the counter reads 0, dim, the price is dim and Buy has the can't-afford look")
+	t.check((hub.get_node("Detail/%Note") as Label).text == "COSTS 2 KEYS, NO COINS" and panel_price.key and panel_price.text == "2 KEYS"
+			and panel_price.dim and buy.theme_type_variation == &"CantAfford" and not buy.disabled,
+			"with 1 key, Zap's panel asks 2 KEYS, the price is dim and Buy has the can't-afford look")
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
 	await _click(t, buy)
 	await t.tree().create_timer(0.15).timeout
-	t.check(not web.owns(zap) and Sfx.CANT_AFFORD in _heard, "Buy with no key buys nothing and plays can't afford (heard %s)" % [_heard])
-	Progress.ranks.erase(&"blast")
+	t.check(not web.owns(zap) and Sfx.CANT_AFFORD in _heard, "Buy a key short buys nothing and plays can't afford (heard %s)" % [_heard])
+	Progress.finish_round(2, 0, true)  # level 2's first clear pays 2 more
 	hub.select(zap)
+	t.check(Progress.keys() == 3 and keys.amount == 3 and not zap_price.dim and not panel_price.dim and buy.theme_type_variation == &"",
+			"with level 2's 2 keys more, 3 in all, Zap's price is gold and Buy is the primary button, with no coins")
 	_heard.clear()
 	await _click(t, buy)
 	await t.tree().create_timer(0.15).timeout
-	t.check(web.owns(zap) and Progress.coins == 0 and Progress.keys() == 0 and keys.amount == 0 and Sfx.BUY in _heard,
-			"Buy with the key owns Zap, spends the key and no coins (heard %s)" % [_heard])
+	t.check(web.owns(zap) and Progress.coins == 0 and Progress.keys() == 1 and keys.amount == 1 and Sfx.BUY in _heard,
+			"Buy owns Zap, spends 2 keys and no coins (heard %s)" % [_heard])
 	hub.select(at.call(&"Blast"))
-	t.check(buy.theme_type_variation == &"CantAfford" and _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can't be afforded")
+	t.check(buy.theme_type_variation == &"CantAfford" and _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can't be afforded with the 1 left")
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
 	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
@@ -313,8 +319,8 @@ func run(t: Node) -> void:
 
 	# A right click undoes a leaf: Paddle Size 2, the second copy, gives back the last price paid; the copies'
 	# prices fall back a step, the node is on offer again and stays selected, and what it alone opened is a preview.
-	HubWeb.own_first(14)  # Zap among them, with level 1's key
-	Progress.unlocked = 2
+	HubWeb.own_first(14)  # Zap among them, with the keys of levels 1 and 2
+	Progress.unlocked = 3
 	Progress.rank_changed.emit(seed.upgrade)
 	var size2: HubNode = at.call(&"PaddleSize2")
 	var size_u := size2.upgrade
@@ -365,18 +371,18 @@ func run(t: Node) -> void:
 	hub.select(ladder)  # in view
 	await _click(t, ladder, true)
 	t.check(web.owns(ladder) and Progress.rank(ladder.upgrade) == 1, "a double click on an owned leaf undoes nothing")
-	# A key comes back: Zap bought with level 1's key, then undone by keyboard, Enter on UNDO.
-	Progress.unlocked = 2
+	# Keys come back: Zap bought with 2 of the 3 keys of levels 1 and 2, then undone by keyboard, Enter on UNDO.
+	Progress.unlocked = 3
 	HubWeb.own_first(13)
 	Progress.rank_changed.emit(seed.upgrade)
 	hub.select(zap)
-	t.check(Progress.keys() == 0 and (hub.get_node("Detail/%Note") as Label).text == "UNDO GIVES THE KEY BACK" and panel_price.key and panel_price.text == "1 KEY"
-			and not buy.disabled and buy.text == "UNDO", "an owned key node: UNDO gives the key back, the refund is 1 KEY")
+	t.check(Progress.keys() == 1 and (hub.get_node("Detail/%Note") as Label).text == "UNDO GIVES THE KEYS BACK" and panel_price.key and panel_price.text == "2 KEYS"
+			and not buy.disabled and buy.text == "UNDO", "an owned key node: UNDO gives the keys back, the refund is 2 KEYS")
 	var coins_before := Progress.coins
 	buy.grab_focus()
 	_key(t, KEY_ENTER)
-	t.check(not web.owns(zap) and Progress.keys() == 1 and keys.amount == 1 and Progress.coins == coins_before and hub.selected == zap
-			and web.state(zap) == HubNode.State.AVAILABLE, "Enter on UNDO undoes Zap: the key is back in the top bar, no coins")
+	t.check(not web.owns(zap) and Progress.keys() == 3 and keys.amount == 3 and Progress.coins == coins_before and hub.selected == zap
+			and web.state(zap) == HubNode.State.AVAILABLE, "Enter on UNDO undoes Zap: its 2 keys are back in the top bar, no coins")
 
 	# Esc goes to the main menu and is handled there.
 	var viewport := hub.get_viewport()

@@ -3,9 +3,9 @@ class_name HubNode
 extends Button
 ## One node of the upgrade web (docs/art.md, "Upgrade screen"): a 96 x 96 tile, its border in its category's
 ## colour, with its upgrade's icon (UpgradeIcon) at the top, its name under it and a strip along the bottom with
-## the next copy's price (short form: 12.5K), KEY on a key node, or OWNED. web.tscn places one per purchase: an
+## the next copy's price (short form: 12.5K), KEY (or 2 KEYS) on a key node, or OWNED. web.tscn places one per purchase: an
 ## upgrade has max_rank nodes, its copies, which share its price ladder (buying any copy raises the others' price).
-## See web.gd for how to add one. A key node (its upgrade's `key`) has a frame 7 px outside the tile, gold while it
+## See web.gd for how to add one. A key node (its upgrade's `keys` above 0) has a frame 7 px outside the tile, gold while it
 ## can be bought.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
@@ -86,13 +86,13 @@ func show_state(s: State, can: bool) -> void:
 	state = s
 	affordable = can
 	var u := upgrade
-	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs one key" if u.key else "%d owned" % Progress.rank(u)]
+	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if u.keys else "%d owned" % Progress.rank(u)]
 	set_process(s == State.AVAILABLE and can)
 	var price: UiPrice = $Price
 	price.visible = s != State.OWNED
-	price.key = u.key
+	price.key = u.keys > 0
 	price.amount = Progress.cost(u)
-	price.text = "KEY" if u.key else UiPrice.short(price.amount)
+	price.text = ("KEY" if u.keys == 1 else UiPrice.keys(u.keys)) if u.keys else UiPrice.short(price.amount)
 	price.dim = not can
 	($Owned as Control).visible = s == State.OWNED
 	var name_label: Label = $Name
@@ -158,7 +158,7 @@ func _draw() -> void:
 	draw_rect(Rect2(2, STRIP, size.x - 4, 1), Color(Palette.BASE, 0.5) if state == State.OWNED else Palette.WALL)
 	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
 	var out := 5.0
-	if not editor and upgrade.key:
+	if not editor and upgrade.keys:
 		var gold := state == State.AVAILABLE and affordable
 		draw_rect(r.grow(KEY_FRAME), Palette.lit(Palette.COINS) if gold else Palette.WALL, false, 2)
 		out = 11.0

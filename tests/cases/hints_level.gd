@@ -7,7 +7,7 @@ extends RefCounted
 const COMBO := "Keep hitting bricks to hold the combo. It multiplies every point."
 const KEEP := "You keep the coins. Spend them in Upgrades."
 const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
-const KEY := "Spend it on a node marked KEY in Upgrades"
+const KEY := "Spend keys on a node marked KEY in Upgrades"
 
 var t: Node
 var level: Control
@@ -125,7 +125,7 @@ func _o1_o2_o10() -> void:
 	t.check(_line(summary) == "" and Hints.seen(&"keep_coins") == 0, "and the keep-the-coins line does not come after it")
 
 
-## O9: a first clear shows +1 KEY, with where to spend it the first time only; a later clear shows neither.
+## O9: a first clear shows the keys it paid (+1 KEY), with where to spend them the first time only; a later clear shows neither.
 func _o9() -> void:
 	Progress.reset()
 	Progress.save()
@@ -140,8 +140,8 @@ func _o9() -> void:
 	Progress.unlocked = Progress.level_count
 	await _open(Progress.level_count)
 	summary = await _end(Round.End.TIME, 0)
-	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == "" and _buttons(summary)[0] == "Retry",
-			"the last level's first clear pays a key too, and the line has shown already")
+	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary)[0] == "Retry",
+			"the last level's first clear (level 3) shows its 5 keys, and the line has shown already")
 
 
 ## Starts the round and ends it at once with `how`, against `target`; returns the Summary once its buttons are focused.

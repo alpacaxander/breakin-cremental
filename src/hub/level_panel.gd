@@ -41,7 +41,8 @@ func refresh() -> void:
 	(%Title as Label).text = data.title if data else ""
 	(%Status as Label).text = "CLEARED" if Progress.is_cleared(level) else "NOT CLEARED YET" if open else "LOCKED"
 	var key_line: UiPrice = %KeyLine
-	key_line.text = "KEY PAID" if Progress.is_cleared(level) else "FIRST CLEAR PAYS 1 KEY"
+	var paid := Progress.level_keys[level - 1]
+	key_line.text = ("KEY PAID" if paid == 1 else "KEYS PAID") if Progress.is_cleared(level) else "FIRST CLEAR PAYS " + UiPrice.keys(paid)
 	key_line.dim = Progress.is_cleared(level)
 	key_line.visible = Progress.keys_unlocked()  # no word of keys before the first one is paid
 	%Prev.disabled = level <= 1
