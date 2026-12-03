@@ -68,7 +68,7 @@ func _seam() -> void:
 	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200, "200 bricks are drawn by one node, not by 200")
 	for part: String in ["Hud", "SetupUi", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
-	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.rolls(round.stats.count(k.id), 200), 0)
+	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.rolls(round.stats.count(k.id), 175), 25)  # 25 painted gold on top of the rolls, on the 175 others
 	t.check(rolled > 4 and _specials(round).size() == rolled, "Setup shows this attempt's special bricks (%d of %d)" % [_specials(round).size(), rolled])
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
 	level.fx.shake = Vector2(3, -2)

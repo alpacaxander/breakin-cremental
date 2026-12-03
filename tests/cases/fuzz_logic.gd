@@ -936,12 +936,16 @@ func _fuzz_round(sd: int) -> void:
 		var k := spy.board.brick(c).kind
 		if not placed[c] and k != &"":
 			rolled[k] = rolled.get(k, 0) + 1
-	var pool := board.bricks.keys().filter(board.has_cell).size()  # never one off screen (Round, BUILDING 2)
+	var painted := {}  # a level's painted special bricks are there on top of the rolled ones (levels.md)
+	for c: Vector2i in board.bricks:
+		if board.brick(c).kind != &"":
+			painted[board.brick(c).kind] = painted.get(board.brick(c).kind, 0) + 1
+	var pool := board.bricks.keys().filter(func(c: Vector2i) -> bool: return board.has_cell(c) and board.brick(c).kind == &"").size()  # never one off screen or painted (Round, BUILDING 2)
 	var standard := pool
 	for k: StringName in SPECIALS:
 		var want := mini((Kinds.of(k) as BrickKind).rolls(stats.count(k), standard), pool)
 		pool -= want
-		_fail(rolled.get(k, 0) == want, "rank N of a special brick replaces N standard bricks (N shares of them for gold and tough), or as many as are left (upgrades.md)")
+		_fail(rolled.get(k, 0) - painted.get(k, 0) == want, "rank N of a special brick replaces N standard bricks (N shares of them for gold and tough), or as many as are left (upgrades.md)")
 	var ids: Array = spy.abilities().map(func(k: AbilityKind) -> StringName: return k.id)
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")

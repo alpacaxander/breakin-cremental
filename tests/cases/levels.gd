@@ -6,9 +6,9 @@ extends RefCounted
 const AIMS := {1: [], 2: [], 3: []}
 ## `moves`: each LevelMove as [by, first, every]; `repeat`: Board.repeat.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "moves": [[1, 3.0, 3.0]], "repeat": 8},
-	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "moves": [[4, 3.0, 5.0], [4, 5.0, 5.0]], "repeat": 4},
-	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200,
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 3.0, 3.0]], "repeat": 8},
+	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "gold": 0, "moves": [[4, 3.0, 5.0], [4, 5.0, 5.0]], "repeat": 4},
+	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "gold": 25,
 		"moves": [[4, 4.0, 4.0], [4, 3.6, 4.0], [4, 3.2, 4.0], [4, 2.8, 4.0], [4, 2.4, 4.0], [4, 2.0, 4.0], [4, 1.6, 4.0], [4, 1.2, 4.0], [4, 0.8, 4.0], [4, 0.4, 4.0]], "repeat": 0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
@@ -52,6 +52,7 @@ func run(t: Node) -> void:
 		t.check(tiles.get_tile_data(Vector2i(hp - 1, 0), 0).get_custom_data(&"hp") == hp, "tile %d of bricks.tres is a %d HP brick" % [hp - 1, hp])
 	t.check(tiles.get_tile_data(Vector2i(4, 0), 0).get_custom_data(&"hp") == 0, "tile 4 of bricks.tres is the bot's aim mark, hp 0")
 	t.check(tiles.get_tile_data(Vector2i(0, 0), 1).get_custom_data(&"kind") == "power", "the 1 HP tile's alternative 1 paints a Power Brick")  # no level paints one now
+	t.check(tiles.get_tile_data(Vector2i(0, 0), 2).get_custom_data(&"kind") == "gold", "the 1 HP tile's alternative 2 paints a Gold Brick")
 	for n: int in LEVELS:
 		var want: Dictionary = LEVELS[n]
 		var level := Levels.read(n)
@@ -65,6 +66,7 @@ func run(t: Node) -> void:
 		var top := 0
 		var at_top := 0
 		var legal := true
+		var gold := 0
 		for cell: Vector2i in board.bricks:
 			var b := board.brick(cell)
 			hits += b.hp
@@ -72,8 +74,10 @@ func run(t: Node) -> void:
 				top = b.hp
 				at_top = 0
 			at_top += 1 if b.hp == top else 0
-			legal = legal and (board.has_cell(cell) or (not board.moves.is_empty() and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and b.kind == &"" and not b.placed
-		t.check(legal, "level %d's bricks are standard, 1 to 4 HP, on cells of its grid" % n)
+			legal = legal and (board.has_cell(cell) or (not board.moves.is_empty() and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and b.kind in [&"", &"gold"] and not b.placed
+			gold += 1 if b.kind == &"gold" else 0
+		t.check(legal, "level %d's bricks are standard or painted gold, 1 to 4 HP, on cells of its grid" % n)
+		t.check(gold == want.gold, "level %d paints %d gold bricks" % [n, want.gold])
 		var moves := board.moves.map(func(m: LevelMove) -> Array: return [m.by, m.first, m.every])
 		t.check(moves == want.moves and board.repeat == want.repeat, "level %d moves as %s (by, first, every) and repeats every %d columns" % [n, want.moves, want.repeat])
 		t.check(board.bricks.size() == want.bricks and board.remaining() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
