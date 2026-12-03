@@ -226,9 +226,11 @@ extends RefCounted
 ##
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
-## same order at 60, 120 and 240 steps a second. Two things are still tied to the step: the paddle is where
-## step() last put it when a ball lands on it, and with several balls each one finishes its whole step before the
-## next starts, so which of two balls reaches a brick first can differ within one step.
+## same order at 60, 120 and 240 steps a second. A gate's speed holds from the point the ball crosses its centre
+## line, and a Valve's cooldown runs from the point of its bounce to the point it ends (now()), both inside the
+## step. Two things are still tied to the step: the paddle is where step() last put it when a ball lands on it, and
+## with several balls (shots too) each one finishes its whole step before the next starts, so which of two balls
+## reaches a brick first can differ within one step.
 ##   # ponytail: one ball at a time. To make several balls exact, move them all to the next contact in time order.
 
 ## What hit a brick.
@@ -467,6 +469,8 @@ var _shift_at: Array[float] = []
 var _seeds: Array[Array] = []
 # The clock at the end of the step being run: a ball caught in a Black Hole is let go to the exact time from it.
 var _end_clock := 0.0
+# How far into the step being run the move under way has got, in seconds (now()); 0 between steps.
+var _into := 0.0
 
 
 func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> void:
@@ -727,6 +731,7 @@ func step(delta: float, paddle_target: float) -> void:
 			_glue()
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
+		_into = 0.0
 		clock += delta
 		for item in layout.items:
 			if board.brick(item.cell) == null and _rebuild.get(item.cell, INF) <= clock + TIME_SLOP and not _ball_over(board.cell_rect(item.cell)):
@@ -1114,6 +1119,7 @@ func _move(ball: Ball, time: float) -> void:
 	var still := 0  # contacts in a row that did not move the ball
 	var last := Vector2.ZERO  # the normal of the contact before
 	for i in MAX_CONTACTS:
+		_into = _end_clock - clock - time
 		var speed := speed_of(ball)
 		var reach := speed * time
 		var hit := Collide.sweep(self, ball, reach)
@@ -1150,6 +1156,30 @@ func _move(ball: Ball, time: float) -> void:
 				if e <= cut and e != INF:  # caught before a turn point at the same spot
 					cut = e
 					into = item
+		# TICK RATE: the point a Valve stops cooling and the point the ball crosses a gate, so neither waits for the
+		# next move. A gate is crossed where the ball's line meets its long centre line, ahead of where it is now.
+		var gate: Layout.Item = null
+		var gate_at := 0.0
+		var closes := false
+		for item: Layout.Item in _open:
+			if _open[item] > now() + TIME_SLOP and (_open[item] - now()) * speed < cut:
+				cut = (_open[item] - now()) * speed
+				closes = true
+				into = null
+				leaves = false
+		for item in _gates:
+			var along := Vector2.DOWN.rotated(deg_to_rad(item.kind.turn + item.rot))
+			var across := ball.dir.dot(along.orthogonal())
+			if across == 0.0:
+				continue
+			var at := (item.pos - ball.from).dot(along.orthogonal()) / across
+			if at > ball.gone and at - ball.gone < cut and absf((ball.from + ball.dir * at - item.pos).dot(along)) <= item.kind.size.y * 0.5:
+				cut = at - ball.gone
+				gate = item
+				gate_at = at
+				closes = false
+				into = null
+				leaves = false
 		# The open side: the ball is lost once all of it is past the line.
 		if ball.dir.x < 0.0:
 			var out := (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone
@@ -1164,13 +1194,18 @@ func _move(ball: Ball, time: float) -> void:
 				return
 		var was := ball.pos
 		if cut <= reach and (hit == null or cut < hit.travel):
-			ball.gone += cut
+			ball.gone = gate_at if gate else ball.gone + cut  # exactly on the line, so it is not crossed again
 			ball.pos = ball.from + ball.dir * ball.gone
 			time = maxf(time - cut / speed, 0.0)
 			_cross(ball, was)
 			if into:
 				_capture(ball, into, time)
 				return
+			if gate:
+				_gate(ball, gate)
+				continue
+			if closes:
+				continue
 			if leaves:
 				ball.out_of = null
 				continue
@@ -1182,6 +1217,7 @@ func _move(ball: Ball, time: float) -> void:
 			_cross(ball, was)
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
+		_into = _end_clock - clock - time
 		ball.pos = hit.point
 		_cross(ball, was)
 		if _pierce(ball, hit):
@@ -1212,27 +1248,25 @@ func _move(ball: Ball, time: float) -> void:
 		last = hit.normal
 
 
-## Runs on_ball_hit (on_shot_hit for a shot) for every gate whose long centre line the ball crossed going from `was`
-## to ball.pos.
-## Then emits valve_passed for every Valve whose long centre line it crossed (VALVES).
-# ponytail: the new speed applies from the next move, not mid-move; fine at 60 Hz steps.
+## Runs on_ball_hit (on_shot_hit for a shot) for the gate `item` the ball is crossing, from the point it crosses
+## its long centre line (_move), so the new speed holds from there.
+func _gate(ball: Ball, item: Layout.Item) -> void:
+	# The ball goes on, so there is no surface: the point is where the ball is (ball_bounced's contract), on the
+	# line, and the normal faces back along its way.
+	var hit := Hit.new()
+	hit.surface = Hit.Surface.ITEM
+	hit.item = item
+	hit.point = ball.pos
+	hit.normal = -ball.dir
+	if ball is Shot:
+		item.kind.on_shot_hit(self, ball, hit)
+		return
+	item.kind.on_ball_hit(self, ball, hit)
+	ball_bounced.emit(ball, hit)
+
+
+## Emits valve_passed for every Valve whose long centre line the ball crossed going from `was` to ball.pos (VALVES).
 func _cross(ball: Ball, was: Vector2) -> void:
-	for item in _gates:
-		var half := Vector2(0.0, item.kind.size.y * 0.5).rotated(deg_to_rad(item.kind.turn + item.rot))
-		if Geometry2D.segment_intersects_segment(was, ball.pos, item.pos - half, item.pos + half) == null:
-			continue
-		# The ball goes on, so there is no surface: the point is where the ball is (ball_bounced's contract), at
-		# most a step past the line, and the normal faces back along its way.
-		var hit := Hit.new()
-		hit.surface = Hit.Surface.ITEM
-		hit.item = item
-		hit.point = ball.pos
-		hit.normal = -ball.dir
-		if ball is Shot:
-			item.kind.on_shot_hit(self, ball, hit)
-			continue
-		item.kind.on_ball_hit(self, ball, hit)
-		ball_bounced.emit(ball, hit)
 	for item in _valves:
 		var half := Vector2(0.0, item.size().y * 0.5).rotated(deg_to_rad(item.kind.turn + item.rot))
 		if Geometry2D.segment_intersects_segment(was, ball.pos, item.pos - half, item.pos + half) != null:
@@ -1303,7 +1337,12 @@ func fire_cannon(item: Layout.Item) -> void:
 ## True if the Valve `item` lets something moving along `dir` through now: it goes the Valve's way, or the Valve is
 ## cooling (VALVES).
 func lets(item: Layout.Item, dir: Vector2) -> bool:
-	return clock < open_until(item) or dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
+	return now() + TIME_SLOP < open_until(item) or dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
+
+
+## The clock to the point of the step being run (TICK RATE): `clock` between steps.
+func now() -> float:
+	return clock + _into
 
 
 ## The clock at which the Valve `item` stops cooling: -INF if it has never been bounced off.
@@ -1313,7 +1352,7 @@ func open_until(item: Layout.Item) -> float:
 
 ## A ball or shot bounced off the Valve `item` (the kind's hooks): its cooldown starts (VALVES).
 func bounce_valve(item: Layout.Item, ball: Ball, hit: Hit) -> void:
-	_open[item] = clock + stats.valve_cooldown
+	_open[item] = now() + stats.valve_cooldown
 	valve_bounced.emit(item, ball, hit)
 
 

@@ -819,12 +819,9 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	stats.put(&"splitter_count", 0)
 	stats.put(&"power_count", 0)  # one ball: no charges
 	stats.put(&"multiball", 0)  # and no volley
-	stats.put(&"cannon_count", 0)  # and no shots
+	# and no shots: they are more balls, which Round's TICK RATE leaves tied to the step (its ponytail)
+	stats.put(&"cannon_count", 0)
 	stats.put(&"wormhole", minf(stats.wormhole, 1.0))  # and no Wormhole copies: one ball, one hole to the next
-	# A Valve's cooldown and a Booster's speed run on the step's clock (Round._cross), so with either one time
-	# behind a brick's return, the tick rate can change what is hit. The Valves stay in, one way only.
-	stats.put(&"valve_cooldown", 0)
-	stats.put(&"booster_count", 0)
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var layout := _random_layout(rng, board, stats)
