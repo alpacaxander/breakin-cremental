@@ -187,8 +187,10 @@ func _multiball() -> void:
 	var stats := _sealed(board, {&"multiball": 2.0, &"guide": 100.0})  # the Guide: a launch may be flat
 	var round := Round.new(board, null, stats, 3)
 	round.hold()
+	round.sway = 0.0  # mid-swing: dead level
 	var from := round.waiting.pos
 	var dir := round.launch_dir()
+	t.check(dir == Vector2.RIGHT, "with the Guide the launch can be dead level")
 	round.launch()
 	var added := []
 	var steps := [0]
@@ -197,7 +199,7 @@ func _multiball() -> void:
 		steps[0] += 1
 		round.step(TICK, round.paddle.y)
 	t.check(added == [[18, from, dir, 1.0, &""], [36, from, dir, 1.0, &""]] and round.balls.size() == 3,
-			"two more balls follow the first, 0.15 s apart, from where it left and the same way (%s)" % [added])
+			"two more balls follow the first, 0.15 s apart, from where it left and the same way, flat too (%s)" % [added])
 	var first := round.balls[0]
 	var third := round.balls[2]
 	t.check(third.pos.is_equal_approx(from + dir * stats.ball_speed * 24 * TICK) and first.dir == dir, "each starts moving on the next step, on the first ball's line")
@@ -727,6 +729,24 @@ func _wedge() -> void:
 	_run(round, 1.0)
 	t.check(round.layout.items.size() == 1 and bounces[0] > 20, "the wedge check's ball goes up into the gap between the paddle and a wall (%d bounces)" % bounces[0])
 	t.check(bounces[0] < 200 and ball.pos.x > 100.0, "a ball wedged where two surfaces close on it is let out, not left bouncing on the spot (%d bounces, now at %s)" % [bounces[0], ball.pos])
+
+	# A slot: the paddle's end stops 0.03 more than a ball's width from the bottom wall, with a ball between them
+	# heading for the board. Zigzagging out at 45 degrees would take some 400 bounces.
+	board = _board({FAR: SOLID})
+	var stats := _stats()
+	round = Round.new(board, null, stats, 1)
+	round.ball_bounced.connect(func(_b: Ball, _h: Hit) -> void: bounces[0] += 1)
+	ball = round.balls[0]
+	var bottom := board.size().y
+	round.paddle.y = bottom - stats.ball_size - 0.03 - stats.paddle_size * 0.5
+	ball.put(Vector2(round.paddle.x - 6.0, bottom - 6.0), Vector2(1, 1).normalized())
+	var most := [0]
+	for i in 24:
+		bounces[0] = 0
+		round.step(TICK, round.paddle.y)
+		most[0] = maxi(most[0], bounces[0])
+	t.check(round.balls.size() == 1 and ball.pos.x > round.paddle.x + 50.0 and most[0] <= Round.WEDGED + 1,
+			"a ball in a slot barely wider than itself, between the paddle's end and a wall, slides out along it (%d bounces in a step, now at %s)" % [most[0], ball.pos])
 
 
 # --- the same round at any tick rate ---------------------------------------------------------------------------

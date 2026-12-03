@@ -125,11 +125,16 @@ extends RefCounted
 ## # paddle a few units does not break it. Catch repeats in general (the same contacts again with no brick between)
 ## # if players meet one.
 ## A bounce never changes the speed.
-## One exception to the angles: a ball wedged where two surfaces close to a gap narrower than itself (WEDGED
-## contacts in a row without moving) leaves along the line between them. If no legal angle fits in that gap it
-## keeps the line's angle until its next bounce. The one way found to get there is a board under 12 rows: on
-## those the paddle's face is less than a ball away from the grid, and the paddle, which does not mirror, can
-## send a ball back into the gap between itself and an item every time.
+## One exception to the angles: a ball wedged (WEDGED contacts in a row, each under WEDGE_TRAVEL from the one
+## before) leaves along the line between the two surfaces it is caught by. If no legal angle fits in that gap it
+## keeps the line's angle until its next bounce. Two ways to get there:
+##   - where two surfaces close to a gap narrower than itself. On a board under 12 rows the paddle's face is less
+##     than a ball away from the grid, and the paddle, which does not mirror, can send a ball back into the gap
+##     between itself and an item every time.
+##   - in a slot between two facing surfaces barely wider than itself, where it zigzags a hair at a time. The
+##     paddle's end makes one with a wall: it can stop anywhere, so a ball can be caught beside it with a
+##     hundredth of a unit to spare. The line between two facing surfaces is the slot's own, the way the ball
+##     was going along it, and no legal angle fits, so it slides out flat.
 ##
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
@@ -153,12 +158,16 @@ enum End {
 }
 
 ## The most contacts one ball resolves in one step, so that no step can run for ever.
-# ponytail: a ball in a slot barely wider than itself can need more at a huge step (the bot at 10 steps a second
-# with a 3x boost) and then loses the rest of that step. Raise it, or shorten the step, if that shows up.
+# ponytail: a ball in a slot just too wide to count as wedged (WEDGE_TRAVEL) can need more at a huge step (the
+# bot at 10 steps a second with a 3x boost) and then loses the rest of that step. Raise it, or shorten the step,
+# if that shows up.
 const MAX_CONTACTS := 256
-## This many contacts in a row that do not move a ball mean it is wedged where two surfaces meet (see _move).
-## A corner between two bricks takes 2.
+## This many contacts in a row that barely move a ball mean it is wedged (see ONE BOUNCE and _move). A corner
+## between two bricks takes 2.
 const WEDGED := 8
+## Units. A contact closer than this to the one before barely moved the ball (WEDGED). A slot wide enough that
+## its bounces are further apart lets a ball out in at most a few dozen contacts a step.
+const WEDGE_TRAVEL := 0.5
 ## Seconds on the timer that count as none (see ONE STEP, 4). Far above what rounding leaves behind (3e-9 after
 ## two minutes at 10000 steps a second, 1e-11 in a real round) and far below any step.
 const TIME_SLOP := 1e-6
@@ -877,11 +886,15 @@ func _move(ball: Ball, time: float) -> void:
 		_cross(ball, was)
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
-		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever). It leaves
-		# along the line between the two, turned to a legal angle if that still leaves both.
-		still = still + 1 if hit.travel < Collide.SKIN else 0
-		if still >= WEDGED and not (hit.normal + last).is_zero_approx():
-			var between := (hit.normal + last).normalized()
+		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever), or in a
+		# slot between two facing surfaces barely wider than itself. It leaves along the line between the two,
+		# turned to a legal angle if that still leaves both.
+		still = still + 1 if hit.travel < WEDGE_TRAVEL else 0
+		var between := hit.normal + last
+		if between.is_zero_approx():  # facing surfaces: along the slot, the way the ball goes
+			between = ball.dir.slide(hit.normal)
+		if still >= WEDGED and not between.is_zero_approx():
+			between = between.normalized()
 			var nudged := _legal(between)
 			ball.put(ball.pos, nudged if nudged.dot(hit.normal) > 0.0 and nudged.dot(last) > 0.0 else between)
 			still = 0
