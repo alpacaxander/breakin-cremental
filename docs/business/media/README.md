@@ -4,6 +4,8 @@ Every asset made for item 27 of `docs/demo-release.md`, how to remake it, and wh
 
 The name is not final, so no asset carries a title. Assets that will need one have an empty title zone, filled by running their script again with `TITLE` set.
 
+To browse everything: `node tests/media/gallery.mjs` writes `index.html` here (git-ignored) from the files present and the tables below; open it in a browser.
+
 Run every command from the main checkout's root. `raw/` and `video/` are git-ignored: they exist only in the main checkout and are remade by the scripts. Committed files stay under about 5 MB each.
 
 ## Assets

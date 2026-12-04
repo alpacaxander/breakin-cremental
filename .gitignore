@@ -10,3 +10,4 @@ docs/business/media/raw/
 docs/business/media/video/
 # written by tests/run.sh clip for its run only
 /override.cfg
+docs/business/media/index.html
