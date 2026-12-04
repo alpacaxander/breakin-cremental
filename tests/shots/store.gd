@@ -3,7 +3,7 @@ extends RefCounted
 ## combo's cash-out mid-flight, a busy late round on level 3, Setup with items placed, the web well filled in, and
 ## level 1 early. The rounds are played by the balance bot's good player (tests/balance.gd, Player) through the
 ## mouse, as a person would. Most are strips; pick the best frame by eye and copy it to docs/business/media/.
-## tests/clip.gd records the clip with the same player.
+## tests/clips/ records clips with the same player (play(), below; see tests/clips.gd).
 
 const Bot := preload("res://tests/balance.gd")
 ## Level 3 (1280 x 640 units, bricks from x 640): three Splitters and every free-form item, clear of the bricks and
