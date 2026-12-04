@@ -5,3 +5,8 @@ tests/out/*
 !tests/out/.gdignore
 # release builds (tests/run.sh export)
 build/
+# recorded clips and edited videos (tests/run.sh clip; docs/demo-release.md item 27), too big to commit
+docs/business/media/raw/
+docs/business/media/video/
+# written by tests/run.sh clip for its run only
+/override.cfg

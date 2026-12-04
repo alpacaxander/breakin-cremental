@@ -7,6 +7,7 @@
 #   tests/run.sh boot               the main scene, headless, for 5 seconds; exit 1 on any error
 #   tests/run.sh shots [list...]    screenshots into tests/out/shots/ (see tests/shots.gd)
 #   tests/run.sh bot [args...]      the balance bot, tests/balance.tscn, headless
+#   tests/run.sh clip <name> [k=v...]  records tests/clips/<name>.gd to $MEDIA/<name>.mp4 (see tests/clips.gd)
 #   tests/run.sh export [linux|windows|web|all]   release builds into build/<platform>/, with the licence texts beside them
 #   tests/run.sh <godot args...>    anything else goes to godot as it is
 set -euo pipefail
@@ -21,12 +22,13 @@ godot=("${shell[@]}" godot --path "$root")
 
 # Runs a command, shows its output, and fails if Godot logged an error (Godot itself still exits 0 on those).
 # The SDL joypad driver's failure to open a device that reconnected mid-frame is the host's, not ours (see
-# ErrorCount in tests/test.gd), so it is let through.
+# ErrorCount in tests/test.gd), so it is let through, as is anything else a command adds to `ignore`.
+ignore='^ERROR: Error opening (gamepad|joystick) at index'
 clean() {
 	local out status=0
 	out=$("$@" 2>&1) || status=$?
 	printf '%s\n' "$out"
-	if grep -E '^(SCRIPT )?ERROR' <<<"$out" | grep -vE '^ERROR: Error opening (gamepad|joystick) at index' >/dev/null; then
+	if grep -E '^(SCRIPT )?ERROR' <<<"$out" | grep -vE "$ignore" >/dev/null; then
 		echo "run.sh: errors above" >&2
 		return 1
 	fi
@@ -41,6 +43,35 @@ case "$cmd" in
 	boot) clean "${godot[@]}" --headless --max-fps 60 --quit-after 300 ;;
 	shots) clean "${shell[@]}" xvfb-run -a godot --path "$root" --display-driver x11 --fixed-fps 60 res://tests/shots.tscn -- "$@" ;;
 	bot) exec "${godot[@]}" --headless res://tests/balance.tscn -- "$@" ;;
+	clip)
+		# Records tests/clips/<name>.gd with the movie maker (tests/clips.gd), then encodes the AVI to $MEDIA/<name>.mp4.
+		# The screen fits a 1920 x 1080 or a 1080 x 1920 window. The game mix peaks at 0 dB, so the audio goes through a
+		# limiter at -3 dB run at 4 times the rate, to land under -1 dB true peak after the AAC encoder's overshoot (the
+		# limiter lets some transients through, and the movie maker's audio differs a little from run to run).
+		# ponytail: tuned on one clip; the true peak is printed at the end, so lower the limit if a clip goes over -1.
+		name=${1:?run.sh: clip <name> [knob=value...]}
+		avi="$root/tests/out/clips/$name.avi" media=${MEDIA:-$root/docs/business/media/raw}
+		mkdir -p "$root/tests/out/clips" "$media"
+		# The movie maker records at the project's window size override, read as Godot starts, so an override.cfg for
+		# this run sets it from the size= knob or the clip's `var size := Vector2i(w, h)` line, and the JPEG quality
+		# of the AVI to the top. The audio streams still playing at exit are the movie maker's leak, let through.
+		size=1920x1080
+		[[ $(<"$root/tests/clips/$name.gd") =~ var\ size\ :=\ Vector2i\(([0-9]+),\ *([0-9]+)\) ]] && size=${BASH_REMATCH[1]}x${BASH_REMATCH[2]}
+		for arg; do [[ $arg == size=* ]] && size=${arg#size=}; done
+		trap 'rm -f "$root/override.cfg" "$avi"' EXIT
+		printf '[display]\n\nwindow/size/window_width_override=%s\nwindow/size/window_height_override=%s\n\n[editor]\n\nmovie_writer/video_quality=1.0\n' \
+			"${size%x*}" "${size#*x}" >"$root/override.cfg"
+		ignore+='|^ERROR: [0-9]+ resources still in use at exit'
+		clean "${shell[@]}" xvfb-run -a -s "-screen 0 1920x1920x24" godot --path "$root" --display-driver x11 \
+			--write-movie "$avi" --fixed-fps 60 res://tests/clips.tscn -- "$@"
+		ffmpeg=(ffmpeg) && command -v ffmpeg >/dev/null || ffmpeg=(nix develop "$root" -c ffmpeg)  # a shell opened before ffmpeg joined it
+		# The AVI is full-range JPEG; the mp4 is the usual limited-range BT.709 that every player reads the same way.
+		"${ffmpeg[@]}" -y -loglevel error -i "$avi" -vf scale=out_range=tv:out_color_matrix=bt709,format=yuv420p \
+			-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 \
+			-af "aresample=192000,alimiter=limit=0.7:level=0:latency=1,aresample=48000" -c:a aac -b:a 192k \
+			-movflags +faststart "$media/$name.mp4"
+		"${ffmpeg[@]}" -hide_banner -nostats -i "$media/$name.mp4" -vn -af ebur128=peak=true -f null - 2>&1 | sed -n "/True peak/{n;s/ *Peak: */true peak /p}"
+		echo "$media/$name.mp4" ;;
 	export)
 		# The templates, patchelf and the shell's glibc come from the dev shell (flake.nix), so run inside it.
 		[[ -n ${GODOT_EXPORT_TEMPLATES:-} ]] || exec nix develop "$root" -c "$0" export "$@"

@@ -24,6 +24,7 @@ tests/run.sh boot             # the main scene, headless, for 5 seconds; fails o
 tests/run.sh shots            # screenshots of the real game, bloom and CRT included, to tests/out/shots/
 tests/run.sh shots hub fx     # only those shot lists
 tests/run.sh shots store      # the store page's pictures from real play, mostly strips to pick a frame from
+tests/run.sh clip cash_out_l3 # a clip (tests/clips/<name>.gd; contract atop tests/clips.gd) to docs/business/media/raw/<name>.mp4, 1920x1080 60 fps; MEDIA=<dir> writes elsewhere, knobs as name=value (seconds=8 size=1080x1920)
 tests/run.sh bot              # the balance bot's report: every level fresh and maxed, then a campaign (minutes)
 tests/run.sh bot check        # the bot's own self-check, 2 seconds
 tests/run.sh bot batch level=1 ranks=fresh skill=all seeds=20 layout=empty   # one table; keys are in tests/balance.gd
