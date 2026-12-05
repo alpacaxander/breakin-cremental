@@ -50,6 +50,14 @@ func shots() -> Array[Dictionary]:
 		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 1, "frames": 11, "every": 6},
 		{"name": "l3_milestone_x250_crt", "save": "maxed", "setup": _milestone.bind(3, 250), "settle": 0, "frames": 8, "every": 6},
 		{"name": "milestone_x150_calm", "save": "maxed", "crt": false, "calm": true, "setup": _milestone.bind(1, 150), "settle": 0, "frames": 4, "every": 6},
+		# The combo's fire under the bricks (fire.gd), 2.5 s after the combo got there with the ball held still: it
+		# lights at BLAZING (x60), and at the top it is the field's height; then three ball breaks' flames going up.
+		{"name": "fire_x60", "save": "maxed", "crt": false, "setup": _fire.bind(1, 60), "settle": 8, "frames": 1},
+		{"name": "fire_x100", "save": "maxed", "crt": false, "setup": _fire.bind(1, 100), "settle": 8, "frames": 1},
+		{"name": "fire_top", "save": "maxed", "crt": false, "setup": _fire.bind(1, Fx.COMBO_TOP), "settle": 8, "frames": 1},
+		{"name": "fire_top_crt", "save": "maxed", "setup": _fire.bind(1, Fx.COMBO_TOP), "settle": 8, "frames": 1},
+		{"name": "l3_fire_top_crt", "save": "maxed", "setup": _fire.bind(3, Fx.COMBO_TOP), "settle": 8, "frames": 1},
+		{"name": "fire_flames_x100", "save": "maxed", "crt": false, "setup": _fire.bind(1, 100), "settle": 0, "frames": 6, "every": 10},
 		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
@@ -366,3 +374,22 @@ func _gate(main: Main) -> void:
 	var round := await _start(main, 1, 0, PLACED)
 	round.launch()
 	round.balls[0].put(Vector2(570, 165), Vector2(1, 0.3).normalized())
+
+
+## The combo at `combo` for 2.5 s with the round held still, so the fire has risen, then three 1 HP bricks broken
+## by a ball: their flames go up from the strip's first frame.
+func _fire(main: Main, number: int, combo: int) -> void:
+	Progress.layouts.erase(number)
+	var level := Main.show_level(number)
+	level.call("start", 7)
+	var round: Round = level.get("round")
+	round.launch()
+	(level.get("fx") as Fx).frozen = true  # the ball stands still; the fire burns on
+	_combo(round, combo)
+	for i in 150:
+		await main.get_tree().process_frame
+	var soft := _plain(round, 1)
+	for i in 3:
+		@warning_ignore("integer_division")
+		round.hit_brick(soft[i * (soft.size() - 1) / 2], Round.Cause.BALL, Vector2.RIGHT)
+	_combo(round, round.combo.count)

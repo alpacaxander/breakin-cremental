@@ -23,8 +23,9 @@ extends Node2D
 ##          var level := Main.show_level(1)
 ##          level.start(7)
 ##          level.round.blast(Vector2i(55, 3), 64.0)
-## Fx's side of it: its children use z_index 1 to 99 and nothing else: 5 for light pools (under the bricks), 12
-## for the chain line (over them), 15 for particles and shockwaves, 18 for pop-ups and 19 for the trail. So no
+## Fx's side of it: its children use z_index 1 to 99 and nothing else: 4 for the combo fire (fire.gd), 5 for
+## light pools (under the bricks), 12 for the chain line (over them), 15 for particles and shockwaves, 18 for
+## pop-ups and 19 for the trail. So no
 ## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
 ## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
@@ -337,6 +338,9 @@ static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscr
 var _landing: Dictionary[Vector2i, bool] = {}  ## A moving level's step on its way in: where its bricks now are, true for one that came into view (_land)
 var _landing_at := INF  ## and the round's clock it lands at
 
+var _fire := ComboFire.new()  ## The combo's fire from BLAZING (fire.gd): its two grids at 4, its sparks with ours
+var _ground := _layer(4, func() -> void: ComboFire.draw(_ground, _fire.ground))
+var _flames := _layer(4, func() -> void: ComboFire.draw(_flames, _fire.flames))
 var _under := _layer(5, _draw_pools)
 var _links := _layer(12, _draw_chain)  # over the bricks, items and paddle (10), under the squares (15)
 var _sparks := _layer(15, _draw_sparks)
@@ -351,6 +355,8 @@ func _init() -> void:
 	_age.resize(PARTICLES)
 	_life.resize(PARTICLES)
 	_col.resize(PARTICLES)
+	_ground.material = _fire.ground_material
+	_flames.material = _fire.flame_material
 
 
 ## Starts decorating `round`: connects to its signals and reads its balls, board and combo from then on.
@@ -360,6 +366,7 @@ func watch(round: Round) -> void:
 	_px = 1.0 / round.board.zoom()
 	_field = round.board.field()
 	_text.scale = Vector2.ONE * _px  # text is not zoomed: the pop-up layer draws in screen pixels
+	_fire.start(_field)
 	for sig in HEARD:
 		round.connect(sig, Callable(self, "_on_" + sig))
 
@@ -384,6 +391,7 @@ func clear() -> void:
 	_paths.clear()
 	_chain.clear()
 	_chain_age.clear()
+	_fire.stop()
 	frozen = false
 	shake = Vector2.ZERO
 	heat = 0.0
@@ -484,6 +492,7 @@ func _process(delta: float) -> void:
 		_milestone = 0
 	if _landing_at <= _round.clock:
 		_land()
+	_fire.process(delta, heat)
 
 	# A Zap breaks a row of bricks in one step and a big blast a hundred, so what the frame asked for is dealt out
 	# here: every break gets the same share of DEBRIS, and a row that broke at once sparkles evenly along its length.
@@ -579,6 +588,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
 	if by_ball:
 		_link(_last)
+		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(from, dir if through else -dir, 1.0)
 	# A brick worth more than one (gold) rings as it pays. The hourglass has a signal of its own (time_changed),
@@ -1034,7 +1044,7 @@ func _clip(layer: Node2D) -> void:
 
 
 func _redraw() -> void:
-	for layer: Node2D in [_under, _links, _sparks, _tails, _text]:
+	for layer: Node2D in [_ground, _flames, _under, _links, _sparks, _tails, _text]:
 		layer.queue_redraw()
 
 
@@ -1096,6 +1106,7 @@ func _draw_sparks() -> void:
 		else:
 			_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 	_sparks.draw_set_transform(Vector2.ZERO)
+	_fire.draw_embers(_sparks)
 	if _live == 0:
 		return
 	for i in PARTICLES:

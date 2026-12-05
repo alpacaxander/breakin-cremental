@@ -33,6 +33,7 @@ func run(p_t: Node) -> void:
 	await _bloom()
 	await _combo_marks()
 	await _chain()
+	await _fire()
 	await _milestones()
 	await _pop_ups()
 	await _calm()
@@ -71,7 +72,7 @@ func _count(of: Fx) -> int:
 
 func _seam_and_clear() -> void:
 	await _play(1)
-	t.check(fx.get_child_count() == 5, "Fx has five layers and no node per effect")
+	t.check(fx.get_child_count() == 7, "Fx has seven layers and no node per effect")
 	for layer: Node2D in fx.get_children():
 		t.check(layer.z_index >= 1 and layer.z_index <= 99, "%s is at z 1 to 99 (it is at %d)" % [layer.name, layer.z_index])
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
@@ -97,7 +98,7 @@ func _seam_and_clear() -> void:
 
 	var heard := round.brick_broken.get_connections().size()
 	fx.clear()
-	t.check(_count(fx) == 0 and fx.get_child_count() == 5, "clear() leaves no effect (%d left)" % _count(fx))
+	t.check(_count(fx) == 0 and fx.get_child_count() == 7, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
 	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
@@ -341,6 +342,69 @@ func _chain() -> void:
 	t.check(fx._chain.size() == 2, "and a new combo starts a new one (%d points)" % fx._chain.size())
 	fx._on_ended(Round.End.TIME)
 	t.check(fx._chain.is_empty(), "the round's end ends it too")
+
+
+## The combo's fire (fire.gd), on level 3: out under BLAZING, its bottom row alone as it lights, past half the field at the
+## top, and what a step of it costs there; a ball's break sends up a flame only while it burns; the round's end and clear()
+## put it out.
+func _fire() -> void:
+	await _play(3)  # the biggest field, for the cost
+	var fire := fx._fire
+	var steps := func(n: int) -> void:
+		for i in n:
+			fire.process(1.0 / ComboFire.STEP, fx.heat)
+
+	_combo(round, ComboFire.FROM - 1)
+	steps.call(40)
+	t.check(not fire.burning and fire.ground.empty and fire.embers.is_empty(), "under BLAZING there is no fire")
+	round.hit_brick(_soft(round), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(fire.flames.empty, "and a ball's break sends up no flame")
+
+	_combo(round, ComboFire.FROM)
+	steps.call(40)
+	t.check(fire.burning and not fire.ground.empty and _burns_above(fire.ground) <= 3, "at BLAZING it lights with its bottom rows alone (%d)" % _burns_above(fire.ground))
+	t.check(ComboFire.height(Fx.heat_of(ComboFire.FROM)) == 0.0 and ComboFire.height(1.0) == 1.0, "and grows to the field's height at the top")
+	round.hit_brick(_soft(round), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(not fire.flames.empty, "a ball's break sends up a flame while it burns")
+
+	_combo(round, Fx.COMBO_TOP)
+	steps.call(fire.ground.rows * 2)
+	@warning_ignore("integer_division")
+	t.check(_burns_above(fire.ground) > fire.ground.rows / 2, "at COMBO_TOP it burns past half the field's height (%d of %d rows)" % [_burns_above(fire.ground), fire.ground.rows])
+	t.check(not fire.embers.is_empty(), "and sparks fly off it")
+	var fastest := 1 << 60
+	for i in 5:
+		var from := Time.get_ticks_usec()
+		steps.call(1)
+		fastest = mini(fastest, Time.get_ticks_usec() - from)
+	print("fx: a step of the combo fire at full height on level 3 (%d x %d cells) costs %.2f ms" % [fire.ground.cols, fire.ground.rows, fastest / 1000.0])
+	t.check(fastest < BUDGET * 3 / 4, "and a step of it leaves a quarter of the frame budget for the worst burst (_cost: under 1 ms)")
+
+	round._end(Round.End.TIME)
+	steps.call(fire.ground.rows * 2 + int(ComboFire.FLAME_STEPS) * 2)
+	t.check(not fire.burning and fire.ground.empty and fire.flames.empty, "the round's end puts it out")
+	_combo(round, Fx.COMBO_TOP)  # Fx still hears the ended round: lit again, to be put out
+	steps.call(40)
+	t.check(not fire.ground.empty, "(lit again)")
+	fx.clear()
+	t.check(fire.ground.empty and fire.flames.empty and fire.embers.is_empty(), "clear() puts it out at once")
+
+
+## How many rows over the bottom one the highest burning cell of `grid` is.
+func _burns_above(grid: ComboFire.Grid) -> int:
+	for y in grid.rows:
+		if grid.hi[y] >= grid.lo[y]:
+			return grid.rows - 1 - y
+	return -1
+
+
+## A 1 HP standard brick still on the board.
+func _soft(of: Round) -> Vector2i:
+	for cell: Vector2i in of.board.bricks:
+		var brick := of.board.brick(cell)
+		if brick.kind == &"" and brick.hp == 1:
+			return cell
+	return Vector2i(-1, -1)
 
 
 ## Item F: at 10, 25, 50, 100, 150 and every 100 after it, the arena marks the combo: a freeze, the bloom kicked
@@ -634,7 +698,7 @@ func _cost() -> void:
 		var squares := watcher.squares()
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 5 and squares > 100, "all five layers drew the burst (%d did, %d squares)" % [spent[1], squares])
+		t.check(spent[1] == 7 and squares > 100, "all seven layers drew the burst (%d did, %d squares)" % [spent[1], squares])
 		drawing = mini(drawing, spent[0])
 
 		spent[0] = 0
@@ -644,7 +708,7 @@ func _cost() -> void:
 		var updating := Time.get_ticks_usec() - from
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 5, "and the frame after it")
+		t.check(spent[1] == 7, "and the frame after it")
 		later = mini(later, updating + spent[0])
 		watcher.free()
 	var frame := maxi(handlers - bare, 0) + dealing + drawing
