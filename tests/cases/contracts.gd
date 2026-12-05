@@ -287,8 +287,28 @@ func _web(t: Node) -> void:
 	t.check(nodes.all(func(n: HubNode) -> bool: return n.upgrade != null), "every web node sells an upgrade")
 	var seeds := nodes.filter(func(n: HubNode) -> bool: return n.is_seed)
 	t.check(seeds.size() == 1 and nodes[0].is_seed and nodes[0].cell == Vector2i.ZERO, "the web has one seed, first in the scene, at cell (0, 0)")
-	var cells := nodes.map(func(n: HubNode) -> Vector2i: return n.cell)
-	t.check(nodes.all(func(n: HubNode) -> bool: return cells.count(n.cell) == 1), "no two web nodes share a cell")
+	# The layout stays readable: tiles 2 steps apart or more, and every link clear of the other tiles and links.
+	var near := []
+	for a in nodes:
+		for b in nodes:
+			var d := (a.cell - b.cell).abs()
+			if a.name < b.name and maxi(d.x, d.y) < 2:
+				near.append([a.name, b.name])
+	t.check(near.is_empty(), "web nodes sit 2 steps apart or more (%s don't)" % [near])
+	var over := []
+	var links := web.links()
+	for l in links:
+		var p: Vector2 = l[0].home().get_center()
+		var q: Vector2 = l[1].home().get_center()
+		for n in nodes:
+			var c := n.home().get_center()
+			if n not in l and Geometry2D.get_closest_point_to_segment(c, p, q).distance_to(c) < HubNode.SIZE.x * 0.75:
+				over.append([l[0].name, l[1].name, n.name])
+		for m in links:
+			if l[0].name < m[0].name and not (m[0] in l or m[1] in l) \
+					and Geometry2D.segment_intersects_segment(p, q, m[0].home().get_center(), m[1].home().get_center()) != null:
+				over.append([l[0].name, l[1].name, m[0].name, m[1].name])
+	t.check(over.is_empty(), "no web link runs over a node or across another link (%s do)" % [over])
 	# The scene's order is a buying order: HubWeb.own_first relies on it, and it makes every node reachable.
 	for i in range(1, nodes.size()):
 		t.check(web.neighbours(nodes[i]).any(func(m: HubNode) -> bool: return nodes.find(m) < i),

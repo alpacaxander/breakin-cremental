@@ -42,7 +42,7 @@ func shots() -> Array[Dictionary]:
 func _zoom(main: Main, z: float) -> void:
 	Main.show_hub()
 	var web: HubWeb = _screen(main).get_node("Web")
-	web.zoom_at(web.size / 4, z / web.zoom)
+	web.zoom_at(web.size / 2, z / web.zoom)  # about the seed, the web's centre, so at ZOOM_MIN it all shows
 
 
 func _hub(_main: Main) -> void:

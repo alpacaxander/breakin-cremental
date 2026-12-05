@@ -14,7 +14,7 @@ extends Button
 
 enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }
 
-const PITCH := Vector2(136, 136)  ## art.md: one grid step, centre to centre
+const PITCH := Vector2(68, 68)  ## art.md: one grid step, centre to centre: half a node and its gap, so groups can sit apart by a step and a half
 const ORIGIN := Vector2(432, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
 const SIZE := Vector2(96, 96)
 const ICON := Vector2(30, 8)  ## The glyph's 32 px square (2 px a unit); its badge reaches 4 px past it, so the pair is centred across

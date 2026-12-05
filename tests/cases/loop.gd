@@ -75,13 +75,13 @@ func _walk() -> void:
 	var how := "LEVEL CLEARED" if level.round.tally.cleared else "TIME UP" if level.round.reason == Round.End.TIME else "BALL LOST" if level.round.reason == Round.End.BALL_LOST else "BOARD EMPTY"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
-	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (two Boosters on the way),
+	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (a Booster on the way),
 	# with coins given for the test.
 	await _click(summary.find_child("Upgrades", true, false))
 	await t.tree().process_frame
 	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub and the level is gone")
 	t.check(counter.amount == Progress.coins, "the hub shows the coins the round paid")
-	for node_name: String in ["PaddleSpeed", "Booster", "Booster2", "Splitter"]:
+	for node_name: String in ["PaddleSpeed", "Booster", "Splitter"]:
 		var node: HubNode = web.get_node(node_name)
 		web.refresh(node)  # a node may be outside the view: bring each into it, as the arrow keys would
 		await _click(node)
@@ -104,7 +104,7 @@ func _walk() -> void:
 	level = play.get_child(-1) as Control
 	setup = level.get_node("SetupUi")
 	var splitters: Array = setup._slots.filter(func(s: Control) -> bool: return s.kind.id == &"splitter")
-	t.check(level.phase == SETUP and setup._slots.size() == 2 and splitters.size() == 1 and splitters[0].left == 1, "the tray now holds the Boosters and one Splitter")
+	t.check(level.phase == SETUP and setup._slots.size() == 2 and splitters.size() == 1 and splitters[0].left == 1, "the tray now holds the Booster and one Splitter")
 	t.check(level.round.stats.paddle_speed > Progress.balance.paddle_speed, "the round has the faster paddle that was bought")
 	heard.clear()
 	var slot := (splitters[0] as Control).get_global_rect().get_center()

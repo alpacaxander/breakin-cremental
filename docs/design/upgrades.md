@@ -6,7 +6,7 @@ See also: [placeables.md](placeables.md), [physics.md](physics.md), [overview.md
 
 From the broadest to the narrowest:
 
-- **Category**: what kind of thing an upgrade is: Arena, Placeables, Bricks or Abilities (see [Categories](#categories)). It sets the node's colour and the region of the web the node sits in.
+- **Category**: what kind of thing an upgrade is: Arena, Placeables, Bricks or Abilities (see [Categories](#categories)). It sets the node's colour.
 - **Mechanic**: one thing in play that upgrades bring in or change: the Splitter, the Valve, Zap, the paddle. Every upgrade belongs to exactly one, and **its icon's primary glyph names it** (`UpgradeIcon.ICON`): Splitter, Splitter Health and Splitter Respawn all draw the splitter glyph, and the badge says what each does to it (one more, faster, more HP, comes back). A new mechanic gets a new glyph; an upgrade that changes an existing mechanic reuses that mechanic's glyph. A mechanic's upgrades share one category.
   - **Base mechanic**: one in play from the first round with nothing owned: the paddle, the ball, the timer and the level's bricks. Its upgrades all extend it.
   - **Unlock**: the upgrade that brings a mechanic into play, such as Splitter, Combo or Zap. A mechanic is **introduced** by its unlock's first copy.
@@ -24,9 +24,9 @@ From the broadest to the narrowest:
   - **The key rule:** the keys paid up to each level's clear cover one option for every level up to the next one (1 ≥ 1, 3 ≥ 1 + 2, 8 ≥ 1 + 2 + 4). After level 3's clear the spare key buys the other level 2 option.
   - Every level can be cleared without its key option. The option makes the level faster to clear, not possible.
   - Undo gives keys back, so a player who spent them the other way can take that back.
-  - A key option with more than one copy costs its keys on its first copy only, the **key node**, the first of its nodes in the web's scene; its other copies cost coins, on a ladder that starts at the first price (the Valve's second copy costs 600), and hang off the key node, so it is always bought first. The Valve's key node hangs off Round Time and the Black Hole's off the Booster, so level 1's key can buy either on reaching level 2; Valve Cooldown and Valve Size hang off the Valve's second copy.
+  - A key option with more than one copy costs its keys on its first copy only, the **key node**, the first of its nodes in the web's scene; its other copies cost coins, on a ladder that starts at the first price (the Valve's second copy costs 600), and hang off the key node, so it is always bought first. Both of level 2's key nodes hang off the first Round Time, the Black Hole's above it and the Valve's below, so level 1's key can buy either on reaching level 2; Valve Size and Valve Cooldown hang off the Valve's second copy.
 - **Undo** gives back the last price paid for the upgrade (its copies fall one step down the ladder) or the key, and leaves the node available again. A node can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so does Undo in the detail panel.
-- **Each category has its own region of the web**, one arm of the seed each: Arena up, Placeables left, Bricks right and Abilities down. Each region starts cheap next to the seed and grows dearer outward, so the player picks up a mix of categories by buying the cheap end of every arm first.
+- **The web is a spine with groups hanging off it**, grouped by the level they open on, not by category. A short spine runs right from the seed along the middle row, through two junctions: Round Time for level 2 and the second Power Brick for level 3. Each junction has one key node straight up and the other straight down, each the door of a big group; the seed hangs level 1's two groups the same way, Paddle Size up and the Booster down. Groups side by side share one bridge, so a key group can also be walked into from its neighbour. Each group mixes categories, so the player picks up a mix by buying the cheap end of each group first.
 - **A node that needs another node branches off it.** Zap and Blast only do something once there are charges to fire, so both connect directly to the second Power Brick, and Blast Size, Blast Damage and Shockwave only once there are blasts, so they hang off Blast. Every copy of a node that improves another sits behind a copy of what it improves (Booster Speed behind a Booster, Hourglass Time behind an Hourglass Brick, Combo Window behind Combo and so on; `tests/cases/contracts.gd` lists the pairs), and undo keeps it so, because what hangs off a node has to be undone first.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its cost and growth
@@ -145,38 +145,51 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 
 ## The demo's web
 
-One node per purchase: an upgrade with three ranks has three nodes, its copies, anywhere in the web. The copies share the upgrade's prices, so whichever copy is bought next costs the next rank's price. Rows run top to bottom, as on screen, and each name is two letters (the legend is below). The [Upgrade web layout](https://claude.ai/artifact/QFYy36HozenJ2MB2NZCSBW) mockup draws it with each node's category and price band.
+One node per purchase: an upgrade with three ranks has three nodes, its copies, anywhere in the web. The copies share the upgrade's prices, so whichever copy is bought next costs the next rank's price. Rows run top to bottom, as on screen, each name is two letters (the legend is below), and each two characters across and each row down is one step of the grid. Related nodes sit in groups, 2 steps apart, with 3 steps or more between groups. The layout is option L, "Spine", of the [Upgrade web layouts](https://claude.ai/artifact/P5LZ8hn6HXkyZaDe4o2w4W) artifact, which draws it with each node's group and the phase it is bought in; the older [Upgrade web layout](https://claude.ai/artifact/QFYy36HozenJ2MB2NZCSBW) mockup draws an earlier layout by category and price band.
 
 ```
-               RP SZ-SZ
-               |  |
-            VC RP SZ GU-GU
-            |  |  |  |
-            VC PS-SZ GU-GB-RT
-            |     |  |
-      VS-VS-VA RT SZ GU CW MB CA-PE-PE
-            |  |  |  |  |  |  |
-CP-CP-CN-BT VA-RT-CO-CW-MB-MB-PI-PI-PI
-      |           |
-      BS-BS-BO-BO-P0-HG-HF-HG-HT-HF-HT
-            |  |  |     |  |  |     |
-SP-SP-SP-SP-SP BH PB-PB TO-TO GO-GO HG
-      |  |     |  |        |     |
-      SR SH BH-BH PB-BL-BZ TO    GO
-      |  |  |  |  |     |
-      SR SH HS WH ZA-ZD BD-BZ
-      |     |  |  |  |  |
-      SR    HS WH ZR ZD SW-BD
-               |  |  |
-               WH ZR PB
+                      GU----------------PB--PI
+                      |                 |   |
+                  SZ--GO  WH--HS        PI--GO
+                  |   |   |   |         |
+    GB--GU        RP--GO  WH--HS        CA--PE--PE
+        |         |   |   |   |         |
+HG--SP--SZ--SZ----GU--BH--BH--BH--WH    PI  ZD--ZD
+|   |   |   |         |                 |   |   |
+RP--PS--GU--SZ        |                 ZA--ZR--ZR
+            |     CW  |   BO            |
+            |     |   |   |             |
+            P0----CO--RT--PB------------PB--SZ--MB
+            |     |   |                 |   |   |
+            |     CW  |                 |   HG--MB
+    BS--BS--BO        |       VS--VC    |
+            |         |       |   |     |
+HF--HF--HG--SP--SH    VA--VA--VS--VC    BL--BZ--BD--SW
+|   |   |   |         |                 |       |   |
+HT--HT  MB--RT--------SP--PB------------TO--TO  BZ--BD
+                      |   |             |   |
+                      SR--SP--RT    BT--CN--TO
+                      |   |   |     |   |
+                      SR--SH--SP    CP--CP
+                          |
+                          SR
+span 27 x 25, seed at col 6 row 11
 ```
 
 P0 Paddle Speed (the seed), PS Paddle Speed, SZ Paddle Size, CO Combo, CW Combo Window, RP Rear Paddle, GU Guide, GB Guide Bounces, MB Multiball, RT Round Time, PI Pierce, CA Catch, PE Power Efficiency, BO Booster, BS Booster Speed, SP Splitter, SR Splitter Respawn, SH Splitter Health, VA Valve, VC Valve Cooldown, VS Valve Size, BH Black Hole, HS Black Hole Speed, WH Wormhole, CN Cannon, CP Cannon Pierce, BT Booster Shot, HG Hourglass Brick, HT Hourglass Time, HF Hourglass Freeze, TO Tough Brick, GO Gold Brick, PB Power Brick, ZA Zap, ZR Zap Range, ZD Zap Damage, BL Blast, BZ Blast Size, BD Blast Damage, SW Shockwave.
 
-- Only the drawn lines are connections. The scene `src/hub/web.tscn` is the source; this drawing follows it. Its 89 nodes sit on 13 × 11 cells, the seed's at (0, 0), in the middle of the view.
-- Four nodes touch the seed, one per category, each starting its region: Combo above it (Arena), the Booster left (Placeables), the Hourglass Brick right (Bricks) and the Power Brick below (Abilities). Arena fans out from Combo: Round Time and the Valve's way to the left, Paddle Size up, Combo Window to the right, which opens the Guide and Multiball, and Multiball leads on to Pierce, Catch and Power Efficiency. The Booster leads left to Booster Speed and the Cannon, and down to the Splitters; the Black Hole hangs below it. The Hourglass Brick leads right along the middle row, with Tough Brick and Gold Brick below it. Zap and Blast both hang off the second Power Brick, side by side, so neither is behind the other. The one loop is Hourglass Freeze, the second Hourglass Brick, the second Tough Brick and the first. The three Round Time copies sit one off Combo, one behind it and one off Guide Bounces.
-- Each level's two key options sit apart from each other, with what they open behind them: the Valve off Round Time and the Black Hole off the Booster (1 key each), and Zap and Blast off the second Power Brick (2 keys each).
-- A node is bought once, and opens the nodes it links to. The view shows about ten of its 11 rows at zoom 1 and opens zoomed to fit what shows: the rest is reached by panning or zooming out, or the view scrolls to a node when it is selected.
+- Only the drawn lines are connections. The scene `src/hub/web.tscn` is the source; this drawing follows it. Its 89 nodes sit on 27 × 25 steps, the seed's at (0, 0), 6 steps from the left and 11 from the top. Every link runs straight across or straight down. tests/cases/contracts.gd checks that no link runs over a node or across another.
+- The spine runs right from the seed along the middle row: Combo, Round Time, the first Power Brick and, 7 steps on, the second Power Brick, then the fourth Paddle Size and the second Multiball. Eight groups hang off it, each named for what it holds, with the level it opens on:
+  - **First moves** (level 1, the spine's first stretch): Combo, both Combo Windows (one up off Combo, one down), the first Round Time, the first Power Brick and the second Booster, above it.
+  - **Paddle craft** (level 1, up from the seed through Paddle Size): Paddle Size's first three copies, Paddle Speed's second, the first Rear Paddle, the first two Guides, Guide Bounces, the second Splitter and the second Hourglass Brick.
+  - **Tinker's bench** (level 1, down from the seed through the Booster): the first Booster, both Booster Speeds, the first Splitter and Splitter Health, the first Hourglass Brick, both Hourglass Freezes and Hourglass Times, the first Multiball and the second Round Time.
+  - **Bent paths** (level 2, up from Round Time through the Black Hole's key node): the three Black Holes, the three Wormholes, both Black Hole Speeds, the first two Gold Bricks, the third and fourth Guides, the second Rear Paddle and the fifth Paddle Size.
+  - **Pressure works** (level 2, down from Round Time through the Valve's key node): both Valves, both Valve Sizes and Valve Cooldowns, the third to fifth Splitters, the three Splitter Respawns, the second Splitter Health, the third Power Brick and the third Round Time.
+  - **Power line** (level 2, the spine's end): the second Power Brick, the fourth Paddle Size, the second and third Multiballs and the third Hourglass Brick.
+  - **Live wire** (level 3, up from the second Power Brick through Zap): Zap, both Zap Ranges and Zap Damages, the three Pierces, Catch, both Power Efficiencies, the fourth Power Brick and the third Gold Brick.
+  - **Demolition** (level 3, down from the second Power Brick through Blast): Blast, both Blast Sizes and Blast Damages, Shockwave, the three Tough Bricks, the Cannon, both Cannon Pierces and Booster Shot.
+- Each level's two key options fork off one spine node, one up and one down: the Black Hole and the Valve off Round Time (1 key each), and Zap and Blast off the second Power Brick (2 keys each). Four bridges join groups side by side, so the coin-priced nodes of a key group can also be reached from beside it: the third Paddle Size to the third Guide (Paddle craft to Bent paths), the second Round Time to the third Splitter (Tinker's bench to Pressure works), the fourth Guide to the fourth Power Brick (Bent paths to Live wire) and the third Power Brick to the first Tough Brick (Pressure works to Demolition).
+- A node is bought once, and opens the nodes it links to. The view shows about a third of it at zoom 1 and opens zoomed to fit what shows: the rest is reached by panning or zooming out, or the view scrolls to a node when it is selected.
 
 A price is the first price times the growth for every copy owned, rounded to a whole coin. The copies and prices are first values.
 

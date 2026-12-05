@@ -6,7 +6,7 @@ extends Control
 ## web.tscn holds only layout: one node per purchase, so an upgrade with max_rank 3 has three nodes, its copies,
 ## anywhere on the web. TO ADD AN UPGRADE: make its .tres in data/upgrades/, then in web.tscn instance
 ## src/hub/upgrade_node.tscn as a child of Web max_rank times, and for each set its Upgrade, its Cell (column, row;
-## the seed is at (0, 0), the centre of the view, and one step is 136 x 136 px) and its Links (the node or nodes it
+## the seed is at (0, 0), the centre of the view, and one step is 68 x 68 px, so nodes in a group sit 2 steps apart and groups at least 3) and its Links (the node or nodes it
 ## hangs off). No code changes. tests/cases/hub.gd checks the copies, the seed and what each node needs first.
 ##
 ## A node is bought once (its name goes into Progress.owned). An unbought node is on offer once a node it links to
@@ -26,7 +26,7 @@ const SCENE := "res://src/hub/web.tscn"
 const DOT := 3.0
 const DOT_STEP := 24
 const LINE := 3.0
-const ZOOM_MIN := 0.41  ## the whole web (1728 x 1456 at zoom 1) just fits the 864 x 608 view
+const ZOOM_MIN := 0.35  ## the whole web (1864 x 1728 at zoom 1) just fits the 864 x 608 view
 const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
 const FIT_MIN := 0.75  ## fit() zooms out no further than this, so the names (9 px here) stay readable
@@ -301,20 +301,23 @@ func _ready() -> void:
 		child_order_changed.connect(queue_redraw)
 
 
-## The arrows go to the nearest shown node in line on the grid. Godot's own search goes by the boxes and can land
-## on a node off the line, past a gap in it. With no node in line, Godot's search stays: Right from the last
-## column still reaches the panels.
+## The arrows go to the nearest shown node that way, within 45 degrees, a step off the line costing two along it.
+## Godot's own search goes by the boxes and can skip past a gap between groups. With no node that way, Godot's
+## search stays: Right from the last column still reaches the panels.
 func _focus_neighbours() -> void:
 	var shown := nodes().filter(func(n: HubNode) -> bool: return n.visible)
 	for n: HubNode in shown:
 		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 			var step: Vector2i = [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN][side]
 			var best: HubNode
+			var cost := INF
 			for m: HubNode in shown:
 				var d := m.cell - n.cell
 				var along := d.x * step.x + d.y * step.y
-				if along > 0 and d == step * along and (best == null or along < (best.cell - n.cell).length()):
+				var off := absi(d.x * step.y - d.y * step.x)
+				if along > 0 and off <= along and along + 2 * off < cost:
 					best = m
+					cost = along + 2 * off
 			n.set_focus_neighbor(side, n.get_path_to(best) if best else NodePath())
 
 
@@ -335,5 +338,5 @@ func _draw() -> void:
 		var outer := b if _depth.get(b, 0) >= _depth.get(a, 0) else a
 		var lit := not Engine.is_editor_hint() and (owns(a) or owns(b))
 		var colour := Palette.lit(Palette.of(outer.upgrade.meaning()), Palette.LIT_TEXT) if lit else Palette.BORDER
-		# ponytail: a straight line between centres; the web's links are all straight across or straight down.
-		draw_line(a.position + a.size / 2, b.position + b.size / 2, colour, LINE * zoom)
+		# ponytail: a straight line between centres; a link between groups may run at a slant (tests/cases/contracts.gd checks none runs over a node).
+		draw_line(a.position + a.size / 2, b.position + b.size / 2, colour, maxf(LINE * zoom, 1.5))  # under 1 px a line on a pixel edge vanishes

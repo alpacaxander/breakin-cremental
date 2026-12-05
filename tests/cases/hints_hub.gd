@@ -91,16 +91,16 @@ func _o3() -> void:
 
 
 func _o9() -> void:
-	# The coin nodes next to all four key nodes owned: Round Time (the Valve), the Booster (the Black Hole) and the
+	# The coin nodes next to all four key nodes owned: Round Time (the Black Hole and the Valve) and the
 	# second Power Brick (Zap and Blast).
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"RoundTime", &"PowerBrick", &"PowerBrick2"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"RoundTime", &"PowerBrick", &"PowerBrick2"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
 	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	t.check(Progress.keys() == 1 and cheap == [web.get_node("Valve"), web.get_node("BlackHole")] and _swelling() == cheap,
+	t.check(Progress.keys() == 1 and cheap == [web.get_node("BlackHole"), web.get_node("Valve")] and _swelling() == cheap,
 			"O9: with level 1's key the Valve and the Black Hole, at 1 key, pulse, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
 	# With level 2's keys too, every key node on offer pulses.
 	Progress.reset()
@@ -114,7 +114,7 @@ func _o9() -> void:
 	_hub().select(zap)
 	_click(_hub().get_node("Detail/%Buy"))
 	await t.tree().process_frame
-	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("Valve"), web.get_node("BlackHole")],
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole"), web.get_node("Valve")],
 			"Zap bought, 1 key left: only the Valve and the Black Hole, at 1 key, still pulse (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
