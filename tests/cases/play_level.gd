@@ -45,6 +45,7 @@ func _own_one_of_each() -> void:
 	for u in Progress.upgrades():
 		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
 	Progress.ranks[&"booster"] = 2  # two Boosters: one to move and take off, one to turn
+	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Summary offers Retry and Next as well as Upgrades
 	Progress.save()
 
 
