@@ -274,6 +274,7 @@ func _on_edited(save: bool) -> void:
 	_build()
 	if placed:
 		Hints.moment(Hints.PLACED)
+		Hints.moment(Hints.placed(_layout.items.back().kind.id))
 
 
 func _on_ended(_reason: Round.End) -> void:
@@ -344,6 +345,8 @@ func _paddle_target() -> float:
 ## The stats, not the round: a place keeps its ctx while its hint shows, after the player has left the level.
 func _hint_ctx() -> Dictionary:
 	var tray := 0
+	var left := {}
 	for k in Kinds.placeables():
-		tray += maxi(0, _stats.count(k.id) - _layout.count(k.id))
-	return {level = level, target = _data.target, stats = _stats, tray = tray}
+		left[k.id] = maxi(0, _stats.count(k.id) - _layout.count(k.id))
+		tray += left[k.id]
+	return {level = level, target = _data.target, stats = _stats, tray = tray, left = left}

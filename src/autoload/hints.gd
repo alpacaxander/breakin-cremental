@@ -19,12 +19,12 @@ extends Node
 ##
 ## MOMENTS. A screen calls moment(m, ctx); connect_round and Progress.rank_changed send the rest by themselves.
 ##   SETUP     level.gd, each new Setup. ctx: level, target (the level's), stats (the round's Balance), tray
-##             (items left to place). The stats and not the round: a place keeps its ctx while its hint shows, and
-##             that outlasts the level screen when the player leaves.
+##             (items left to place), left (kind id -> items of it left to place). The stats and not the round: a
+##             place keeps its ctx while its hint shows, and that outlasts the level screen when the player leaves.
 ##   WAITING   level.gd, Play has begun and the first ball waits on the paddle. ctx as SETUP
 ##   LAUNCHED  level.gd, a ball or charge left the paddle (click or Space)
 ##   CLICKED   level.gd, it left by a click (after LAUNCHED)
-##   PLACED    level.gd, an item went from the tray onto the board
+##   PLACED    level.gd, an item went from the tray onto the board; placed(kind) follows it, naming its kind
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, target, tray, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
@@ -83,9 +83,10 @@ var rows: Array[Dictionary] = [
 	{"id": &"launch", "on": WAITING, "at": &"hud", "text": "{line}", "until": CLICKED, "times": 3},  # O5
 
 	# Level
-	# O4: the tray's slots (setup_ui names them Slot_<kind>) until an item is placed; a second Setup if not.
-	{"id": &"tray", "on": SETUP, "at": &"tray", "pulse": ["Slot_*"], "until": PLACED, "times": 2,
-			"when": func(c: Dictionary) -> bool: return c.tray > 0},
+	# O4, and each item unlocked later: one row per placeable, &"new_<kind>", added by _ready(). The first Setup with
+	# one of the kind to place swells its slot (setup_ui names it Slot_<kind>) until one of it is placed; a second
+	# Setup if not. Each has a place of its own, so items unlocked together swell together. Pulse only: the HUD's
+	# drag line says what to do with a slot.
 	# The Cannon is the one placeable whose turn decides what it does: the first Setup that has one to place says how
 	# to aim it, over the HUD's own line, and swells its slot.
 	{"id": &"cannon", "on": SETUP, "at": &"hud", "text": "Aim the Cannon: turn it with the wheel or Q / E", "pulse": ["Slot_cannon"],
@@ -142,6 +143,10 @@ var _swelled: Dictionary[StringName, Array] = {}
 
 
 func _ready() -> void:
+	for k in Kinds.placeables():
+		var id := k.id
+		rows.append({"id": StringName("new_%s" % id), "on": SETUP, "at": StringName("new_%s" % id), "pulse": ["Slot_%s" % id],
+				"until": placed(id), "times": 2, "when": func(c: Dictionary) -> bool: return c.left.get(id, 0) > 0})
 	Progress.rank_changed.connect(func(u: Upgrade) -> void: moment(BOUGHT, {upgrade = u}))
 
 
@@ -169,6 +174,11 @@ func moment(m: StringName, ctx := {}) -> void:
 					UiTheme.swell(c)
 					_swelled.get_or_add(place, []).append(c)
 		changed.emit(place)
+
+
+## The moment one item of the kind `kind_id` went onto the board (after PLACED).
+static func placed(kind_id: StringName) -> StringName:
+	return StringName("placed_%s" % kind_id)
 
 
 ## The text of the hint showing at `place`, with ctx filled in, or "" for none.

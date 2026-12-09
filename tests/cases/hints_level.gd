@@ -24,6 +24,7 @@ func run(p_t: Node) -> void:
 	await t.tree().process_frame
 	await _o4()
 	await _o4_again()
+	await _new_items()
 	await _o8()
 	await _pierce()
 	await _catch()
@@ -52,9 +53,33 @@ func _o4() -> void:
 	_drag(slot.get_global_rect().get_center(), Vector2(400, 420))
 	await t.tree().process_frame
 	t.check(level.round.layout.items.size() == 1, "a swelling slot still drags an item onto the board")
-	t.check(not slot.has_meta(&"swell") and slot.scale == Vector2.ONE and Hints.seen(&"tray") == 2, "placing it stops the swell for good")
+	t.check(not slot.has_meta(&"swell") and slot.scale == Vector2.ONE and Hints.seen(&"new_booster") == 2, "placing it stops the swell for good")
 	level._retry()
 	t.check(not slot.has_meta(&"swell"), "the next Setup has no pulse")
+
+
+## Each item unlocked later swells its own slot in the next Setup, items unlocked together swell together, and
+## placing one stops only its own.
+func _new_items() -> void:
+	Progress.reset()
+	Progress.ranks[&"booster"] = 1
+	Progress.ranks[&"valve"] = 1
+	Progress.ranks[&"black_hole"] = 1
+	Progress.hints[&"new_booster"] = 2
+	Progress.save()
+	await _open(1)
+	var setup: LevelSetupUi = level.get_node("SetupUi")
+	var booster: Control = setup.find_child("Slot_booster", true, false)
+	var valve: Control = setup.find_child("Slot_valve", true, false)
+	var hole: Control = setup.find_child("Slot_black_hole", true, false)
+	t.check(not booster.has_meta(&"swell") and valve.has_meta(&"swell") and hole.has_meta(&"swell"), "the new items' slots swell, the known one's does not")
+	_drag(valve.get_global_rect().get_center(), Vector2(400, 420))
+	await t.tree().process_frame
+	t.check(level.round.layout.items.size() == 1 and not valve.has_meta(&"swell") and hole.has_meta(&"swell"), "placing one stops only its own swell")
+	level._retry()
+	t.check(not valve.has_meta(&"swell") and hole.has_meta(&"swell") and Hints.seen(&"new_black_hole") == 2, "the next Setup swells the unplaced one once more")
+	level._retry()
+	t.check(not hole.has_meta(&"swell"), "and the one after does not")
 
 
 ## O4 again: Start with the tray full, and the next Setup pulses once more; the one after does not.
@@ -65,9 +90,9 @@ func _o4_again() -> void:
 	await _open(1)
 	var slot: Control = level.get_node("SetupUi")._slots[0]
 	_key(KEY_SPACE)
-	t.check(level.phase == 1 and Hints.seen(&"tray") == 1, "Start with the tray full")
+	t.check(level.phase == 1 and Hints.seen(&"new_booster") == 1, "Start with the tray full")
 	level._retry()
-	t.check(slot.has_meta(&"swell") and Hints.seen(&"tray") == 2, "O4: the next Setup pulses the slot once more")
+	t.check(slot.has_meta(&"swell") and Hints.seen(&"new_booster") == 2, "O4: the next Setup pulses the slot once more")
 	level._retry()
 	t.check(not slot.has_meta(&"swell") and slot.scale == Vector2.ONE, "and the one after does not")
 
@@ -150,7 +175,6 @@ func _aim() -> void:
 	Progress.ranks[&"cannon"] = 1
 	Progress.hints[&"target"] = 1
 	Progress.hints[&"drag"] = 3
-	Progress.hints[&"tray"] = 2
 	Progress.save()
 	await _open(1)
 	var hud: LevelHud = level.get_node("Hud")

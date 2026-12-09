@@ -1,7 +1,7 @@
 ---
 id: 006
 title: A hint on each newly unlocked item in Setup
-status: ready
+status: done
 kind: build
 ---
 
@@ -37,3 +37,7 @@ When the player unlocks a new placeable, the next Setup should draw attention to
 ## Feedback
 
 ## Notes
+- Replaced the `tray` row with one pulse row per placeable, `new_<kind>` (added in `Hints._ready()` from `Kinds.placeables()`, so a new placeable needs no new row), each at its own place and retired by a new per-kind moment `Hints.placed(kind)` that level.gd sends after PLACED. O4 is now the first item's `new_<kind>` hint; keeping `tray` too would have had its PLACED retirement unswell a still-new slot.
+- Pulse only, no text: the HUD line is shared with drag/cannon/target and holds one hint at a time. The Cannon's row is unchanged (its aim line plus its own pulse); both swelling one slot is harmless (`UiTheme.swell` restarts).
+- Several items unlocked at once all swell together; placing one stops only its own. Each shows up to 2 Setups (as O4 did), and only while one of that kind is left in the tray (new ctx `left`), so an old save with everything placed is not nagged.
+- Tests: `tests/cases/hints_level.gd` renamed the `tray` checks and adds `_new_items` (two new items, one placed, the other pulses once more, then stops). Docs: architecture.md and art.md mention the per-item rows.
