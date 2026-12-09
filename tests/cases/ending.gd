@@ -54,6 +54,22 @@ func run(t: Node) -> void:
 	await t.tree().process_frame
 	t.check(main.screen.get_child(0).scene_file_path == Main.PLAY and main.screen.get_child(0).get_node(^"Hub").visible,
 			"the end screen shows once: the next Summary's way out is where it was")
+
+	# The Admin panel's End of demo opens it whenever asked, leaves the save as it is, and Esc still goes to the hub.
+	var admin: Admin = main.get_children().filter(func(c: Node) -> bool: return c is Admin)[0]
+	admin._build()
+	var seen: int = Progress.hints.get(EndScreen.SEEN, 0)
+	var unlocked := Progress.unlocked
+	var jump: Button = admin._win.find_children("*", "Button", true, false).filter(
+			func(b: Button) -> bool: return b.text == "End of demo")[0]
+	jump.pressed.emit()
+	t.check(main.screen.get_child(0).scene_file_path == Main.END and Progress.hints.get(EndScreen.SEEN, 0) == seen
+			and Progress.unlocked == unlocked, "the Admin panel's End of demo opens the end screen and leaves the save as it was")
+	await t.tree().process_frame
+	t.get_viewport().push_input(key, true)
+	await t.tree().process_frame
+	t.check(main.screen.get_child(0).scene_file_path == Main.PLAY and main.screen.get_child(0).get_node(^"Hub").visible,
+			"and Esc goes from it to the upgrade screen")
 	main.free()
 
 

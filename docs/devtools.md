@@ -4,10 +4,11 @@ A list of testing and authoring tools to build, for playing and tuning the game 
 
 ## What exists today
 
-The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug build. It only edits the save:
+The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug build. Besides opening one screen, it only edits the save:
 
 - add coins or zero them;
 - set the highest level unlocked;
+- open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
 - apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all;

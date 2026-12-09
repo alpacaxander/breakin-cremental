@@ -100,6 +100,16 @@ func _build() -> void:
 	levels.add_child(label)
 	levels.add_child(_spin(Progress.unlocked, 1, Progress.level_count + 1, _set_unlocked))
 
+	# Screens that show only under a condition, opened on demand. The save stays as it is.
+	box.add_child(HSeparator.new())
+	var screens := HBoxContainer.new()
+	box.add_child(screens)
+	var screens_label := Label.new()
+	screens_label.text = "Open screen"
+	screens_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screens.add_child(screens_label)
+	screens.add_child(_button("End of demo", _jump.bind(Main.show_end)))
+
 	# Presets
 	box.add_child(HSeparator.new())
 	var phases := GridContainer.new()
@@ -188,6 +198,12 @@ func _apply(preset: Dictionary) -> void:
 	Progress.unlocked = preset.unlocked  # first, so the keys shown on rank_changed count the levels cleared
 	_own(preset.owned)
 	_set_unlocked(preset.unlocked)
+
+
+## Hides the panel, which takes the keys while it shows, so the screen's Esc reaches it, and opens the screen.
+func _jump(open: Callable) -> void:
+	_win.hide()
+	open.call()
 
 
 func _button(text: String, on_press: Callable) -> Button:

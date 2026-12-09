@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Admin panel buttons that open the special screens
-status: ready
+status: done
 kind: build
 ---
 
@@ -36,3 +36,6 @@ The user hadn't seen the demo's end screen (`src/menu/end.gd`) because it only s
 ## Feedback
 
 ## Notes
+- Added an "Open screen" row to the Admin panel (under the level spin box) with one button, End of demo: it hides the panel (which would otherwise take Esc) and calls `Main.show_end()`. It leaves the save as it is: it never calls `EndScreen.take()`, so the once-only count is untouched. Its ways out (Keep Playing, back, Esc) go to the hub as always; `tests/cases/ending.gd` checks the button, the unchanged save and Esc. `docs/devtools.md` lists it.
+- Included only the end screen: it is the one whole screen gated by a condition (the menu, Settings, hub, level and pause panel are all reachable on demand).
+- Left out the first-clear Summary (the key paid, "Level N unlocked"): it is the Summary's look after a round that clears, so it needs a played round; that is devtools items 2 and 8 (end the round now, trigger a clear). Left out the onboarding hints: they are lines and pulses inside screens, shown at their moment, not screens to open.
