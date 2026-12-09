@@ -1,7 +1,7 @@
 ---
 id: 005
 title: A Summary that pays keys offers only Upgrades, and the hub highlights the key nodes
-status: ready
+status: done
 kind: build
 blocked_by: [003]
 ---
@@ -41,3 +41,6 @@ What exists today: the Summary's `key` hint ("Spend keys on a node marked KEY in
 ## Feedback
 
 ## Notes
+- `src/level/summary.gd`: a first clear (`first_clear`, which paid keys) offers only Upgrades, on every level, before 003's rule; the end screen's takeover through `_leave()`/`_ending()` is untouched, so the winning Summary's Upgrades opens the end screen and Keep Playing still goes to Upgrades.
+- Highlight (your call): reused the `keys` hint's pulse, now `times: 999` with `when` `c.keys and seen(&"keys") < Progress.unlocked - 1`, so it shows once per first clear, on the first hub visit after it that can buy a key node. It covers only the key nodes the keys can buy now (hub.gd already stills the rest), as before.
+- Docs: overview.md's Summary row and the hint table comment in hints.gd. Checks: `hints_level.gd` (`_o9`: every first clear, levels 1 to 3, has only Upgrades; a later clear keeps Next), `hints_hub.gd` (`_o9`: the pulse comes again after level 2's and level 3's first clears, once each), and `level.gd`, `play_level.gd`, `ending.gd` updated for the one-button first clear.

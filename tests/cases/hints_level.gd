@@ -210,15 +210,20 @@ func _o9() -> void:
 	var summary := await _end(Round.End.TIME, 0)
 	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == KEY, "O9: the first clear shows the key and where to spend it")
 	t.check(not _text(summary, "SCORE") and summary.find_child("Bar", true, false) == null, "a clear has no score bar")
-	t.check(_buttons(summary) == ["Next", "Upgrades"], "a clear keeps Next first")
+	t.check(_buttons(summary) == ["Upgrades"], "a first clear, which pays keys, offers only Upgrades")
 	level._retry()
+	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Upgrades-only rule of the first purchase is out of it
 	summary = await _end(Round.End.TIME, 0)
-	t.check(_key_text(summary) == "", "a level cleared before pays no key, and shows none")
+	t.check(_key_text(summary) == "" and _buttons(summary)[0] == "Next", "a level cleared before pays no key, shows none, and keeps Next first")
+	Progress.unlocked = 2
+	await _open(2)
+	summary = await _end(Round.End.TIME, 0)
+	t.check(_buttons(summary) == ["Upgrades"], "every first clear offers only Upgrades, not only the save's first")
 	Progress.unlocked = Progress.level_count
 	await _open(Progress.level_count)
 	summary = await _end(Round.End.TIME, 0)
-	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary)[0] == "Retry",
-			"the last level's first clear (level 3) shows its 5 keys, and the line has shown already")
+	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary) == ["Upgrades"],
+			"the last level's first clear (level 3) shows its 5 keys and only Upgrades, and the line has shown already")
 
 
 ## Starts the round and ends it at once with `how`, against `target`; returns the Summary once its buttons are focused.

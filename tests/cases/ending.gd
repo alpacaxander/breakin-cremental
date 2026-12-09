@@ -27,11 +27,11 @@ func run(t: Node) -> void:
 			and (menu.get_node(^"%Feedback") as Control).visible == (Links.FEEDBACK_URL != ""),
 			"the main menu shows a link button only when its URL is set")
 
-	# A round of level 3 that wins the demo, then Retry: the end screen comes in its place.
+	# A round of level 3 that wins the demo, then Upgrades (a first clear's only button): the end screen comes in its place.
 	Progress.unlocked = Progress.level_count
 	var level := await _round(t, Progress.level_count)
 	Progress.finish_round(Progress.level_count, 0, true)  # as if the round just played had cleared it
-	(level.get_node(^"Summary") as LevelSummary).retry_pressed.emit()
+	(level.get_node(^"Summary") as LevelSummary).back_pressed.emit()
 	var end := main.screen.get_child(0)
 	t.check(end.scene_file_path == Main.END, "leaving the Summary that won the demo opens the end screen")
 	await t.tree().process_frame

@@ -102,9 +102,10 @@ func _o9() -> void:
 	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
 	t.check(Progress.keys() == 1 and cheap == [web.get_node("BlackHole"), web.get_node("Valve")] and _swelling() == cheap,
 			"O9: with level 1's key the Valve and the Black Hole, at 1 key, pulse, and Zap and Blast, at 2, don't (%s)" % [_swelling()])
-	# With level 2's keys too, every key node on offer pulses.
+	# With level 2's keys too, every key node on offer pulses: the visit after level 2's first clear pulses again.
 	Progress.reset()
 	Progress.unlocked = 3
+	Progress.hints[&"keys"] = 1  # level 1's first clear had its pulse
 	_own(near)
 	await _open_hub()
 	web = _hub().get_node("Web")
@@ -117,7 +118,15 @@ func _o9() -> void:
 	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole"), web.get_node("Valve")],
 			"Zap bought, 1 key left: only the Valve and the Black Hole, at 1 key, still pulse (%s)" % [_swelling()])
 	await _open_hub()
-	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
+	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
+	# Level 3's first clear: the next visit pulses the key nodes its keys can buy, once more.
+	Progress.unlocked = Progress.level_count + 1
+	await _open_hub()
+	web = _hub().get_node("Web")
+	on_offer = web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
+	t.check(Hints.seen(&"keys") == 3 and not on_offer.is_empty() and _swelling() == on_offer, "O9: each first clear's next visit pulses the key nodes (%s)" % [_swelling()])
+	await _open_hub()
+	t.check(_swelling().is_empty(), "and once only")
 
 
 ## Owns exactly the nodes named, with no coins, and saves.

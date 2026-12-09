@@ -500,8 +500,8 @@ func _ends() -> void:
 	t.check(Progress.unlocked == 2 and _saved().unlocked == 2, "clearing level 1 unlocks level 2")
 	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout  # a combo runs to the end: the Summary waits for its cash-out
 	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED") and _texts(level.get_node("Summary")).has("Level 2 unlocked"), "the Summary says the level was cleared and what it unlocked")
-	var next := level.get_node("Summary").find_child("Next", true, false) as Button
-	t.check(next != null and next.has_focus() and level.get_node("Summary").find_child("Retry", true, false) == null, "a clear offers Next, focused, in Retry's place")
+	var upgrades := level.get_node("Summary").find_child("Upgrades", true, false) as Button
+	t.check(upgrades.has_focus() and upgrades.get_parent().get_child_count() == 1, "a first clear, which pays keys, offers only Upgrades, focused")
 	var was: Control = level
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
@@ -519,7 +519,9 @@ func _ends() -> void:
 	await _until_summary()
 	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout
 	was = level
-	(level.get_node("Summary").find_child("Next", true, false) as Button).pressed.emit()
+	var next := level.get_node("Summary").find_child("Next", true, false) as Button
+	t.check(next != null and next.has_focus() and level.get_node("Summary").find_child("Retry", true, false) == null, "a later clear offers Next, focused, in Retry's place")
+	next.pressed.emit()
 	await t.tree().process_frame
 	level = play._level
 	t.check(level != null and level.level == 2 and level.phase == SETUP and not is_instance_valid(was), "Next opens level 2 in Setup and frees level 1")

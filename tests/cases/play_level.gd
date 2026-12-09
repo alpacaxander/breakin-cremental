@@ -415,8 +415,12 @@ func _check_summary(title: String) -> void:
 	var gain := summary.find_child("Gain", true, false) as UiPrice
 	t.check(gain and gain.amount == round.coins and sum == round.coins, "the rows add up to the gain, which is the round's coins (%d, %d, %d)" % [sum, gain.amount if gain else -1, round.coins])
 	t.check(total.size() == 1 and total[0].amount == Progress.coins, "the main figure is the balance (%d, %d)" % [total[0].amount if total else -1, Progress.coins])
+	var focused := summary.find_child("Upgrades", true, false) as Button
+	if summary.find_child("Key", true, false):  # a first clear: it paid keys
+		t.check(focused.get_parent().get_child_count() == 1 and focused.has_focus(), "a first clear offers only Upgrades, focused")
+		return
 	var first := "Next" if round.tally.cleared and level.level < Progress.level_count else "Upgrades" if LevelSummary._can_buy() else "Retry"
-	var focused := summary.find_child(first, true, false) as Button
+	focused = summary.find_child(first, true, false) as Button
 	var other := focused.get_parent().get_child(1) as Button  # the second button
 	t.check(focused == focused.get_parent().get_child(0) and focused.has_focus() and focused.theme_type_variation == &"" and other.theme_type_variation == &"SecondaryButton",
 			"%s has the focus, and it is the filled one" % first)

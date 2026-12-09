@@ -119,8 +119,10 @@ var rows: Array[Dictionary] = [
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3
 	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": SETUP,
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or Setup
-	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Valve", "BlackHole", "Zap", "Blast"],
-			"when": func(c: Dictionary) -> bool: return c.keys},  # O9: until bought, or the next visit
+	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
+	# Upgrades): the first visit after it that can buy a key node.
+	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Valve", "BlackHole", "Zap", "Blast"], "times": 999,
+			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
 
 	# Arena
 	# Fx draws both (_draw_hint). A drop missed, or a charge whose label a new drop took down, is not the thing
