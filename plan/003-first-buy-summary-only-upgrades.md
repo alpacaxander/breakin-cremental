@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Until the first purchase, a Summary that can afford a node offers only Upgrades
-status: ready
+status: done
 kind: build
 ---
 
@@ -44,3 +44,7 @@ Players who don't know the genre keep pressing Retry or Next and never visit the
 ## Feedback
 
 ## Notes
+- `src/level/summary.gd`: when `_can_buy()` and `Progress.owned` is empty, the buttons are only Upgrades; otherwise as before. Back and Esc, and the end screen's takeover through `_leave()`/`_ending()`, are untouched.
+- "Bought a node" is `Progress.owned` not empty: nothing is owned by default (the seed is only on offer), and a node bought then undone no longer counts, since undo takes it out of `owned`.
+- No new hint text: the existing Summary lines (keep_coins, lost, key) already say to spend the coins in Upgrades.
+- Check in `tests/cases/hints_level.gd` (`_o1_o2_o10`): a fresh save that can afford a node gets only Upgrades (and Back); with a node owned it gets Upgrades then Retry. overview.md's Summary row states the rule.

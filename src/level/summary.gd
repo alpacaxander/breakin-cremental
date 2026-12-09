@@ -10,7 +10,8 @@ extends Control
 ##
 ## A round that falls short shows its score against the target at the head's right, over a bar, and the Summary's
 ## hint (Hints, place &"summary") in primary text under the title. A first clear shows the key it paid there, with
-## the hint under it. While a node can be bought, Upgrades comes before Retry, so Space or Enter goes there.
+## the hint under it. While a node can be bought, Upgrades comes before Retry, so Space or Enter goes there; until
+## the save has bought a node, it is the only button.
 
 signal retry_pressed
 signal next_pressed
@@ -149,8 +150,13 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	# node can be bought, Upgrades comes before Retry, so it is the filled, focused one.
 	var order: Array[Array] = [["Next", next_pressed] if cleared and data.number < Progress.level_count else ["Retry", retry_pressed],
 			["Upgrades", back_pressed]]
-	if order[0][0] == "Retry" and _can_buy():
-		order.reverse()
+	# Until the save owns a bought node (an undone one no longer counts), a Summary that can buy one offers only
+	# Upgrades, so a new player learns the loop. Back and Esc still go there.
+	if _can_buy():
+		if Progress.owned.is_empty():
+			order = [["Upgrades", back_pressed]]
+		elif order[0][0] == "Retry":
+			order.reverse()
 	for b: Array in order:
 		var button := Button.new()
 		button.name = b[0]

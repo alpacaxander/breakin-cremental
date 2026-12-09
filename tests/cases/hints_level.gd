@@ -179,8 +179,14 @@ func _o1_o2_o10() -> void:
 	Progress.coins = 1000
 	summary = await _end(Round.End.BALL_LOST, 10)
 	t.check(_line(summary) == LOST, "O10: the first BALL LOST says everything hit still pays (%s)" % _line(summary))
+	t.check(_buttons(summary) == ["Upgrades"] and (summary.find_child("Upgrades", true, false) as Button).has_focus()
+			and summary.find_child("Back", true, false) != null, "until the first purchase, a Summary that can buy a node offers only Upgrades (and Back)")
+	level._retry()
+	Progress.owned.append(&"PaddleSpeed")
+	summary = await _end(Round.End.TIME, 10)
 	t.check(_buttons(summary) == ["Upgrades", "Retry"] and (summary.find_child("Upgrades", true, false) as Button).has_focus(),
-			"O2: while a node can be bought, Upgrades is first and focused, so Space or Enter goes there")
+			"O2: once a node is bought, while one can be bought Upgrades is first and focused, so Space or Enter goes there")
+	Progress.owned.clear()
 	level._retry()
 	summary = await _end(Round.End.TIME, 10)
 	t.check(_line(summary) == "" and _text(summary, "SCORE"), "each line shows once; the score stays")
