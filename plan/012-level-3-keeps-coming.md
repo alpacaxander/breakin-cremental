@@ -29,7 +29,7 @@ Levels 1 and 2 repeat their pattern, so new bricks keep coming into view at the 
 ## Pointers
 - `levels/level_3.tscn` — the Checkerboard scene and its ten `moves`.
 - `levels/level_1.tscn`, `levels/level_2.tscn` — levels that use `repeat`.
-- `levels/level.gd`, `src/sim/level_move.gd` — `repeat` and `LevelMove`.
+- `levels/level.gd` — `repeat`; `src/sim/level_move.gd` — `LevelMove`.
 - `src/sim/round.gd` — MOVING LEVELS: how steps and repeats play.
 - `docs/design/levels.md` — "Moving levels" and "Level 3".
 - `tests/run.sh bot phases level=3 skill=all seeds=20` — the phase run.
