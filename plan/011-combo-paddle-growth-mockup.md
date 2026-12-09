@@ -1,7 +1,7 @@
 ---
 id: 011
 title: Mockup of an upgrade that grows the paddle with the combo
-status: ready
+status: needs-input
 kind: explore
 ---
 
@@ -35,3 +35,17 @@ The user wants to see a new upgrade: the paddle grows as the combo grows. The mo
 ## Feedback
 
 ## Notes
+Mockup: [Combo Reach](https://claude.ai/artifact/4dAUiArEs6xdhWFLK7jh3v), an HTML page (not built from the game): a playable 16-row arena (steer with the mouse, or the bot plays) with the HUD's combo, the paddle at each combo from 0 to 160 and at the end, and the node in the web.
+
+What I chose (Your call):
+- **Name and place.** Combo Reach, Arena (cyan), in First moves two steps left of the upper Combo Window (col 7, row 9 from the seed's column 6), where the web has room. Nothing else moves.
+- **Size.** +6% of the base 96 per ×N step, up to +30% per copy, 3 copies (ceilings +30/+60/+90%, reached at combo 25, 50, 75). It counts in shares of the base, as Paddle Size does, so the two add and it gives the same units whatever Paddle Size is owned. At the top (5 Paddle Sizes, 3 copies) the paddle is 288 + 86 = 374 units: 73% of a 16-row board, 58% of level 3's.
+- **Price.** 300, 1,500, 7,500 (×5): the first copy in level 2's band, the others in level 3's.
+- **Look.** The grown length is drawn at both ends in the combo's colours (body in its dim `8a4836`, stripe in fire), so it reads as the combo's, not Paddle Size's. Each growth pops over 0.15 s with a small overshoot and a flash.
+- **Variants side by side.** A grows on each ×N step, B jumps at the tier words (WARM, HOT, BLAZING, MELTDOWN), and C grows a little with every hit. For the end, it either burns off (holds 0.3 s, the cash-out's grow, then sheds the fire ends as squares toward the open side over 0.25 s, landing with the smash) or snaps back at once. My picks are A and burn off.
+
+Questions:
+1. Which growth: A, B or C?
+2. When the combo ends: burn off or snap?
+3. Is the size right: +6% a step, +30% a copy, 3 copies?
+4. Is the place and price right: off the upper Combo Window, 300 / 1,500 / 7,500?
