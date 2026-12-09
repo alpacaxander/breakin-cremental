@@ -444,12 +444,16 @@ func _ends() -> void:
 	t.check(summary.visible and _texts(summary).has("BALL LOST"), "the Summary says how the round ended")
 	t.check(_texts(summary).has("Bricks") and _texts(summary).has(str(round.coins)), "it lists the bricks broken and the coins paid")
 	t.check(heard.has(Sfx.TALLY_TICK), "the tally ticks as it counts")
+	var hud: LevelHud = level.get_node("Hud")
+	t.check(hud._coins.amount == Progress.coins and summary._coins.amount == Progress.coins and _texts(summary).has("+%d" % round.coins),
+			"the HUD's counter and the Summary's main figure end on the balance, and the Summary shows the round's gain")
 
 	# Retry: Setup again, a new round, the special bricks rolled again, the layout still there.
 	var before := _specials(round)
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
 	t.check(level.phase == SETUP and level.round != round and not level.round.over and level.round.time_left == round.stats.round_time, "Retry goes back to Setup with a new round")
+	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "Setup's counter shows the balance")
 	t.check(_specials(level.round) != before and _specials(level.round).size() == before.size(), "Retry rolls the special bricks again")
 	t.check(_items().size() == 3 and not summary.visible and level.get_node("SetupUi").visible, "the layout is still on the board after Retry")
 
@@ -480,6 +484,7 @@ func _ends() -> void:
 	await _steps(12)
 	t.check(level.phase == SETUP and not level.paused and level.round != round and paid[0] == 0 and Progress.coins == coins,
 			"the pause panel's Retry goes back to Setup and pays nothing")
+	t.check(hud._coins.amount == Progress.coins, "and the counter falls back to the balance")
 	_key(KEY_SPACE)
 
 	# Every brick broken.
@@ -534,6 +539,7 @@ func _ends() -> void:
 ## The cash-out (docs/combo-effects.md, G2). The round is driven by hand and the HUD's clock too (hud._process),
 ## with no frame awaited until the round's end, so each phase is checked at an exact time.
 func _cash_out() -> void:
+	Progress.coins = 0  # the counter is the balance plus the round: at 0 it is the round's alone, as these checks count
 	await _open(2)
 	level.start(7)
 	level.round.launch()  # the combo shows only once the ball is off the paddle
@@ -732,7 +738,7 @@ func _cash_out() -> void:
 	round.time_left = 0.03
 	await _until_summary()
 	await t.tree().process_frame
-	t.check(summary.visible and hud._cash == null and hud._coins.amount == round.coins and counts.size() == 2,
+	t.check(summary.visible and hud._cash == null and hud._coins.amount == Progress.coins and counts.size() == 2,
 			"a combo under ×%d at the round's end lands at once, and the Summary opens as ever" % LevelHud.CASH_FROM)
 
 	# Esc while the Summary waits: the hub, with the round paid, and the wait goes with the screen.
@@ -765,7 +771,7 @@ func _cash_out() -> void:
 	for i in 8:  # not `hit`: it holds the first level's round
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(0.0)
-	t.check(round.combo.count == 0 and hud._coins.amount == round.coins and round.coins == 8 and not level.fx._pops.is_empty() and hud.held() == 0,
+	t.check(round.combo.count == 0 and hud._coins.amount == hud._base + round.coins and round.coins == 8 and not level.fx._pops.is_empty() and hud.held() == 0,
 			"with no Combo upgrade every brick's coins show at once and pop up (%d)" % hud._coins.amount)
 	Progress.ranks[&"combo"] = 1
 	Progress.ranks[&"combo_window"] = 1

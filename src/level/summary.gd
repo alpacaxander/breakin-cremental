@@ -1,12 +1,12 @@
 class_name LevelSummary
 extends Control
 ## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the score reached the
-## level's target, the tally by brick type, the hits that broke nothing, each combo's bonus, the coins it paid, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
+## level's target, the tally by brick type, the hits that broke nothing, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where Setup and the top bar have it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
 ## ends, or later when the round's last combo is cashing out (LevelHud.CASH_END from the end in all). It then lists its rows one by one and counts
-## the coins up, with a tally tick for each. The buttons work from the moment the panel shows.
+## the balance up by the round's coins, with a tally tick for each. The buttons work from the moment the panel shows.
 ##
 ## A round that falls short shows its score against the target at the head's right, over a bar, and the Summary's
 ## hint (Hints, place &"summary") in primary text under the title. A first clear shows the key it paid there, with
@@ -138,10 +138,20 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		rows.append(_row(right, Palette.COINS, "%d more combos" % (runs.size() - top.size()), "", _price(Coins.pay(rest, round.stats))))
 
 	var total := HBoxContainer.new()
+	total.add_theme_constant_override(&"separation", 16)
 	box.add_child(total)
 	var tag := _text(total, &"Tag", "COINS")
 	tag.size_flags_horizontal = SIZE_EXPAND_FILL
+	# What the round gained, small, then the balance it was paid into, which counts up by it. The round is paid as it
+	# ends, before this opens.
+	var gain := _price(round.coins)
+	gain.name = "Gain"
+	gain.style = &"Number"
+	gain.text = "+%d" % round.coins
+	gain.size_flags_vertical = SIZE_SHRINK_CENTER
+	total.add_child(gain)
 	_coins = UiPrice.new()
+	_coins.amount = Progress.coins - round.coins
 	total.add_child(_coins)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override(&"separation", 12)
@@ -179,7 +189,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		_tween.tween_interval(ROW)
 		_tween.tween_callback(_reveal.bind(rows[i], i))
 	_tween.tween_interval(ROW)
-	_tween.tween_method(_count, 0.0, float(round.coins), COUNT if round.coins else 0.0)
+	_tween.tween_method(_count, float(_coins.amount), float(Progress.coins), COUNT if round.coins else 0.0)
 
 
 ## Takes the Summary off the screen.

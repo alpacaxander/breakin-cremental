@@ -1,7 +1,7 @@
 ---
 id: 004
 title: The level HUD's and the Summary's main coin counters show the balance
-status: ready
+status: done
 kind: build
 ---
 
@@ -41,3 +41,7 @@ In the level screen, the HUD's COINS counter shows only the round's coins (0 in 
 ## Feedback
 
 ## Notes
+- `LevelHud` keeps `_base`, the balance read when a new round is shown, and its counter is `_base + round.coins - held()`: Setup shows the balance, Play adds the round's coins (the cash-out still holds a running combo's), and the end lands on the balance the hub shows, since the pay at the end doesn't move `_base`.
+- Pause panel: a dropped round's coins showed during Play, but its Retry builds a new round, so the counter falls straight back to the balance (no pulse); its Upgrades leaves the screen. Nothing unpaid is ever shown after the round.
+- Summary: COINS tag, then "+<round's coins>" in the 36 px Number style (`Gain`), then the balance in 68 px gold counting up from the pre-round balance by the gain. Label stays COINS on both.
+- Tests: level.gd checks Setup, the end, the Summary and the pause Retry against the balance; play_level.gd checks the rows sum to the gain and the main figure is the balance. Full suite ran before the last play_level fix (only that check failed); level and play_level re-run green. Shots `level` and `hud` re-taken and looked at.

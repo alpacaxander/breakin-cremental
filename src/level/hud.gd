@@ -2,7 +2,7 @@ class_name LevelHud
 extends Control
 ## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): time on the left, with the selected
 ## ability and the charges held at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
-## coins on the right, and under the arena Play's footer: the level's name, a legend of the bricks on this board
+## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
 ## and the score against the level's target. It only reads the round. A number swells for a moment when it goes
 ## up (UiTheme.pulse): the coins, the charges, and the time when an hourglass adds to it. The combo's two numbers
 ## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
@@ -106,6 +106,10 @@ var _time_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT
 var _time := _label(&"HudNumber", Rect2(LEFT, 11, COLUMN, 82), HORIZONTAL_ALIGNMENT_LEFT)
 var _time_bar := UiBar.new()
 var _coins := UiPrice.new()
+## The balance as the round began: the counter shows it plus the round's coins. Read when a new round is shown, so
+## Setup shows the balance, the round's own pay at its end adds nothing twice, and a Retry from the pause panel
+## (which pays nothing) falls back to it.
+var _base := 0
 ## "COMBO · HOT": the tag, and the tier word in the fire, centred together.
 var _combo_tag := HBoxContainer.new()
 var _tier := Label.new()
@@ -211,7 +215,8 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 		_cash = null
 		_bits.clear()
 		_ring_age = INF
-		_coins.amount = round.coins
+		_base = Progress.coins
+		_coins.amount = _base + round.coins
 	_round = round
 	_playing = not setup
 	_time_was = round.time_left
@@ -320,7 +325,7 @@ func _process(delta: float) -> void:
 			UiTheme.pulse(_ability, 1.0)
 	_charges_was = charges
 	_cash_out(delta)
-	var coins := _round.coins - held()
+	var coins := _base + _round.coins - held()
 	if coins > _coins.amount:
 		UiTheme.pulse(_coins, 1.0)
 	_coins.amount = coins
