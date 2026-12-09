@@ -1,7 +1,7 @@
 ---
 id: 008
 title: Mockup of the Power Brick colour options
-status: ready
+status: needs-input
 kind: explore
 ---
 
@@ -49,3 +49,9 @@ The Power Brick is drawn in the abilities orange (`ff5000`), which with bloom dr
 ## Feedback
 
 ## Notes
+- **Mockup:** https://claude.ai/artifact/RG9Hky3SorUU3mv5537LDd. One board each for Current, A (amber), B (lemon), C1 (orange with a drop mark), C2 (orange with a slow pulse) and D (indigo). Every board shows the same slice of level 1 (zoom ×4/3): plain bricks at 1 to 4 HP, gold, hourglass, two Power Bricks, the ball, a charged ball's rim, a drop on its way to the paddle, a red ghost of a placed brick that doesn't fit, the HUD's ability readout, an owned Abilities node, a can't-afford Buy and the red low timer. A Bloom switch shows rest, mid combo and combo top (glow ×1, ×2 and ×3, like `GLOW` to `GLOW_MAX`).
+- **Hand-made, checked against real screenshots (my call).** The boards are drawn on a canvas. Each lit colour is drawn at its hue's full brightness, as the screenshots show (ff5000 stays ff5000, 1 HP shows as ff6afd), with a two-level glow added in linear light and tuned against `play_charged.png`. Crops of that screenshot, the hub's owned Power Brick node and the HUD readout sit at the top so the Current board can be compared with the real game. CRT is off.
+- **Combo flash (A).** On every board, the brick under the first Power Brick breaks every 1.8 s with the combo's mark at heat ⅓ (combo about 20). At that heat the fire is exactly amber `ffa214`: a 67-unit square ring with a 3-unit line, plus thrown squares.
+- **C variants (my call).** C1 puts a socket in the brick: a 10-unit base-colour square with a 6-unit lit square in it, i.e. the drop's square. C2 pulses: every 1.6 s the glow rises from boost 4 to 10 and the brick grows by 2 units. Both are animated, with a Pause button. Under reduced motion the page starts paused on a frame that shows the combo's mark.
+- **Dims (my call, not tuned).** A and B use `bf6f4a` (Endesga's rust-tan) for an owned node's fill. Lemon has no darker shade in Endesga 64 that is still readable under the primary text. D uses `0c0293`.
+- **Question:** Which option do you want: Current, A, B, C1, C2 or D? Or a mix, such as A or D with the C1 mark? If it's A, B or D, check the dim fill on the Abilities node too.
