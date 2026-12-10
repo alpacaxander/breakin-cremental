@@ -269,18 +269,18 @@ The selected node keeps its state's look and adds a 2 px cyan outline 4 px outsi
 
 ## Main menu
 
-No mockup. The menu is an empty arena, drawn flat like the game's and not moving:
+No mockup of the screen; the logo is the owner's [Bust the Brick logo canvas](https://claude.ai/artifact/FeyQRd1Pku2dn2PJSoxwco) (Batches 6 and 8, the brick K with option E, the milestone). The menu is an empty arena with the logo over it, drawn flat like the game's and not moving:
 
 - **Walls:** 6 px `2a2f4e` walls 24 px in from the top and the bottom, and a back wall at x 1250.
 - **Paddle and ball:** a 12 × 96 paddle at x 40, level with Play, with the ball resting 48 px from its stripe.
 - **Bricks:** three columns of lit bricks in front of the back wall: 1, 2 and 3 HP from the front, with three of the front bricks already broken.
-- **Title:** "BREAKIN" spelled in lit 18 px square bricks on a 20 px pitch, five rows from y 124, each row in a brick HP colour from 4 HP at the top to 1 HP at the bottom. Under it "CREMENTAL" in 68 px Jersey 10, lit gold.
+- **Logo:** "BUST THE BRICK" on one line, centred, in Jersey 10 at 150 px (149 through `UiTheme.number_size`, so a font pixel is 8 px), leaning 10° as an italic about the middle of the capitals at y 216. "BUST THE" is lit cyan and "BRIC" lit brick pink (1 HP, `ff6afe` on screen). The K is drawn, in units u of 2 font pixels (16 px): its stem is a 1 × 5 u brick, exactly the font's I, in 1 HP pink lit twice as hard as a brick (the break's flare); its arms are the ball's path, nine squares that came in from the top right, touched the stem's right face at its middle and went down to the ball at the bottom right. The ball is 1.15 u and lit as the ball; the squares behind it shrink from 1.06 to 0.9 u and fade from 95% to 65% white, unlit, like the trail. The effect is option E, the milestone, held still: two square fire shockwaves behind the word, centred on the stem's face and not leaning (9.2 u with a 0.24 u `ed7614` line at 60%, and 6.5 u with a 0.32 u `ffa214` line at 85%), 8 pink squares (0.45–0.62 u) thrown 2.6–5.5 u back up the arm the ball came down, and 14 fire squares (0.4–0.6 u, the four heat stops in turn) thrown 3.6–6 u all round, each square with the game's 1 px base-colour rim. The squares are placed by the canvas's seeded random (Park-Miller, seed 7), so they land where they do in the mockup. The ball's path is drawn last, so nothing covers the ball.
 - **Buttons:** Play, Settings and Exit in a column 360 px wide from y 384, 16 px apart. Under them at y 600, in the same 360 px, Wishlist and Feedback side by side, 16 px apart, each shown only once its link is set (`src/ui/links.gd`), so a build with no links shows neither. They are a selection (see "UI pieces"): the selected one is primary, the others secondary, and there is no cursor. Focus starts on Play. Esc does nothing here.
 - **Version:** the version (`application/config/version`, "v0.1.0") in `Hint` text at the bottom left, x 64, y 656.
 
 ## Icon
 
-`icon.svg` at the project root, the project's and the window's icon, drawn on a 16 × 16 unit grid in flat squares with no anti-aliasing: a base-colour (`0e071b`) field, the paddle in lit cyan at the left, the white ball, and two columns of bricks at the right, the front one (`ca52c9`) with its middle brick broken and the back one (`db3ffd`) whole. It reads at 16 and 32 px. The boot splash shows `icon.png`, a 256 px render of it (the splash takes PNG only), on the default background; render it again when the SVG changes.
+`icon.svg` at the project root, the project's and the window's icon, drawn on a 16 × 16 unit grid in flat squares with no anti-aliasing: the logo's brick K, upright, on a base-colour (`0e071b`) field. The stem is a 3 × 14 brick in lit brick pink (`ff6afe`) at the left; the arms are 2 × 2 squares stepping diagonally off its right face, white mixed into the base from 65% at the top right to 90% next to the ball, and the ball is a 3 × 3 white square at the bottom right. It has no shockwaves or thrown squares, which don't read at 16 and 32 px, and the one design serves every size. The boot splash shows `icon.png`, a 256 px render of it (the splash takes PNG only), on the default background; render it again when the SVG changes.
 
 ## Settings
 

@@ -1,7 +1,7 @@
 ---
 id: 017
 title: The game's branding becomes "Bust the Brick" with the brick K logo, option E
-status: running
+status: done
 kind: build
 role: frontend
 ---
@@ -80,3 +80,7 @@ The owner picked a new name and logo in the logo sessions, and wants the game it
 ## Feedback
 
 ## Notes
+- Built: the menu's "BREAKIN" bricks and "CREMENTAL" label are replaced by the logo, drawn in `main_menu.gd`'s `_draw` (`_draw_logo`): Jersey 10 at 149 px under a 10° skew, the K's stem a 1 × 5 u brick (u = 2 font pixels, the I's size) and its arms the ball's path, ported from `gen7.mjs` with `OPT=E`. `config/name` and the Windows product name and file description read "Bust the Brick"; `custom_user_dir_name` is untouched, so saves still load. `icon.svg` is the brick K, `icon.png` its 256 px render. art.md's "Main menu" and "Icon" and demo-release.md's two name lines follow.
+- Your calls: drawn in `_draw`, no new node. The effect is held still in the mockup's pose (same Park-Miller seed 7), not animated. One line, centred, the capitals' middle at y 216, so the outer shockwave (y ~142–290) clears Play at 384. The shockwaves and thrown squares stay upright squares; the text, stem and path lean. `config/name` changes (it is the window and web title). The icon is the plain K at every size, with no shockwave, since one SVG serves 16 px up to the 256 px splash.
+- Checks: `shots menu` shows the logo with the CRT on and off, and `boot` passes. `test` passes but for one timing check in `fx` (the combo fire's step leaves under 1 ms for the worst burst: 3.08 ms), which runs no menu code and so isn't this ticket's; it may be load from other agents or the fire itself.
+- Not verified: the icon in a real taskbar at 16 and 32 px. The Windows .exe still has Godot's default icon (`application/icon` empty, as before).

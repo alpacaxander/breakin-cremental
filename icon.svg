@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 16 16" shape-rendering="crispEdges">
-<!-- The game's icon on a 16 x 16 grid, one unit a pixel at 16 px: the paddle on the left, the ball, and two
-     columns of bricks at the back with one front brick broken. Colours from docs/palette.md. -->
+<!-- The game's icon on a 16 x 16 grid, one unit a pixel at 16 px: the logo's brick K. The stem is a brick in lit
+     brick pink, the arms the ball's path bouncing off its right face in squares that brighten towards the white
+     ball at the bottom right (white mixed into the base, as the trail shows). Colours from docs/palette.md. -->
 <rect width="16" height="16" fill="#0e071b"/>
-<rect x="1" y="5" width="2" height="6" fill="#0cf1ff"/>
-<rect x="6" y="9" width="2" height="2" fill="#ffffff"/>
-<rect x="10" y="1" width="2" height="4" fill="#ca52c9"/>
-<rect x="10" y="11" width="2" height="4" fill="#ca52c9"/>
-<rect x="13" y="1" width="2" height="4" fill="#db3ffd"/>
-<rect x="13" y="6" width="2" height="4" fill="#db3ffd"/>
-<rect x="13" y="11" width="2" height="4" fill="#db3ffd"/>
+<rect x="2" y="1" width="3" height="14" fill="#ff6afe"/>
+<rect x="11" y="1" width="2" height="2" fill="#aba8af"/>
+<rect x="9" y="3" width="2" height="2" fill="#b7b5bb"/>
+<rect x="7" y="5" width="2" height="2" fill="#c3c1c6"/>
+<rect x="5" y="7" width="2" height="2" fill="#cfcdd1"/>
+<rect x="7" y="9" width="2" height="2" fill="#dbdadd"/>
+<rect x="9" y="11" width="2" height="2" fill="#e7e6e8"/>
+<rect x="11" y="12" width="3" height="3" fill="#ffffff"/>
 </svg>
