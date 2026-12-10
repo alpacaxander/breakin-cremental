@@ -1,7 +1,7 @@
 ---
 id: 011
 title: Mockup of an upgrade that grows the paddle with the combo
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -33,6 +33,9 @@ The user wants to see a new upgrade: the paddle grows as the combo grows. The mo
 - `docs/art.md`, `docs/palette.md` — paddle and combo visuals; the combo heat colours.
 
 ## Feedback
+> Add a ticket to implement this but make it 1% growth per combo per copy, no cap.
+
+Closed: ticket 014 builds it.
 
 ## Notes
 Mockup: [Combo Reach](https://claude.ai/artifact/4dAUiArEs6xdhWFLK7jh3v), an HTML page (not built from the game): a playable 16-row arena (steer with the mouse, or the bot plays) with the HUD's combo, the paddle at each combo from 0 to 160 and at the end, and the node in the web.

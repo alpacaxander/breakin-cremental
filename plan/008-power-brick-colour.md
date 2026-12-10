@@ -1,7 +1,7 @@
 ---
 id: 008
 title: Mockup of the Power Brick colour options
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -47,6 +47,9 @@ The Power Brick is drawn in the abilities orange (`ff5000`), which with bloom dr
 - `tests/run.sh shots` — real screenshots, if the mockup is built from the game.
 
 ## Feedback
+> Add a ticket to implement the B Lemon For the color.
+
+Closed: ticket 015 builds option B.
 
 ## Notes
 - **Mockup:** https://claude.ai/artifact/RG9Hky3SorUU3mv5537LDd. One board each for Current, A (amber), B (lemon), C1 (orange with a drop mark), C2 (orange with a slow pulse) and D (indigo). Every board shows the same slice of level 1 (zoom ×4/3): plain bricks at 1 to 4 HP, gold, hourglass, two Power Bricks, the ball, a charged ball's rim, a drop on its way to the paddle, a red ghost of a placed brick that doesn't fit, the HUD's ability readout, an owned Abilities node, a can't-afford Buy and the red low timer. A Bloom switch shows rest, mid combo and combo top (glow ×1, ×2 and ×3, like `GLOW` to `GLOW_MAX`).
