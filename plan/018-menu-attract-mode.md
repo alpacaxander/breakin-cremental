@@ -1,7 +1,7 @@
 ---
 id: 018
 title: The main menu's background arena plays itself forever
-status: ready
+status: running
 kind: build
 role: frontend
 ---
