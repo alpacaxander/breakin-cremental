@@ -24,6 +24,28 @@ func run(t: Node) -> void:
 	t.check((menu.get_node(^"%Exit") as Button).pressed.is_connected(Main.quit), "Exit quits")
 	t.check(not menu.find_children("*", "UiBackButton", true, false), "the main menu has no back button")
 
+	# The background plays itself: ten minutes at 60 fps. The ball stays in the arena, and each time it comes back
+	# the paddle is there to meet it.
+	var arena := Rect2(52, 30, 1198, menu.size.y - 60)
+	var start: Vector2 = menu.get(&"_ball")
+	var inside := true
+	var met := true
+	var slides := 0
+	for i in 36000:
+		var shift: float = menu.get(&"_shift")
+		var coming: bool = menu.get(&"_vel").x < 0
+		menu.call(&"_process", 1 / 60.0)
+		slides += int(menu.get(&"_shift") > shift)
+		var ball := Rect2(menu.get(&"_ball") - Vector2(6, 6), Vector2(12, 12))
+		inside = inside and arena.encloses(ball)
+		if coming and menu.get(&"_vel").x > 0 and ball.position.x < 60:
+			var top: float = menu.get(&"_paddle")
+			met = met and ball.end.y >= top and ball.position.y <= top + 96
+	t.check(menu.get(&"_ball") != start and inside, "the background's ball moves and never leaves the arena")
+	t.check(met, "the background's paddle meets the ball every time")
+	t.check(slides >= 3 and (menu.get(&"_cols") as Array).size() == 3 and (menu.get(&"_cols")[0] as Array).size() == 10,
+			"the background's columns slide in again and again, %d times, three of ten bricks each" % slides)
+
 	_key(t, KEY_DOWN)
 	_key(t, KEY_DOWN)
 	t.check((menu.get_node(^"%Exit") as Control).has_focus(), "Down twice reaches Exit")

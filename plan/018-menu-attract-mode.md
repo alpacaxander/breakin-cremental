@@ -1,7 +1,7 @@
 ---
 id: 018
 title: The main menu's background arena plays itself forever
-status: running
+status: done
 kind: build
 role: frontend
 ---
@@ -43,3 +43,7 @@ The main menu's background arena (walls, paddle, ball, bricks) is drawn but hold
 ## Feedback
 
 ## Notes
+- `src/menu/main_menu.gd` runs a small bounce loop of its own, not the sim (Round, Ball and collide need a whole round, so this was the smaller diff): the ball moves one axis at a time in 4 px steps at 400 px/s and bounces off the walls, the paddle and the bricks; the paddle chases it at 600 px/s, aiming a random way off its centre (the ball leaves at up to 45°), and the paddle's whole line returns the ball, so it can't miss.
+- When the front column is all broken, the others slide one column toward the paddle over 0.4 s and a new full column comes in from behind the back wall (clipped there), with the HP of the one that left, so the columns cycle 1, 2, 3.
+- No sound or effect on a hit. The ball passes behind the logo and the buttons.
+- `tests/cases/menu.gd` plays ten minutes of the background: the ball stays in the arena, the paddle meets it every time, and the columns slide in again and again. `docs/art.md` ("Main menu") describes the moving background.
