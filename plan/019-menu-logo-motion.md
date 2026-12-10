@@ -1,7 +1,7 @@
 ---
 id: 019
 title: The main menu's logo moves in a slow, perfect loop
-status: ready
+status: running
 kind: build
 role: frontend
 ---
