@@ -1,23 +1,26 @@
 ---
 id: 014
 title: Combo Reach, an upgrade that grows the paddle with the combo
-status: draft
+status: ready
 kind: build
 ---
 
 ## Original ask
 > Add a ticket to implement this but make it 1% growth per combo per copy, no cap.
 
+Asked whether the 1% is of the base paddle:
+> 014: The 1% refers to the size of the paddle including paddle size upgrades.
+
 "This" is the Combo Reach mockup from ticket 011: https://claude.ai/artifact/4dAUiArEs6xdhWFLK7jh3v
 
 ## Intent
 Build Combo Reach, a new upgrade bought in the web: while a combo runs, the paddle grows with it. Each copy owned adds 1% growth for every point of combo, and there is no ceiling, unlike the mockup's +30% per copy.
 
-1% is a share of the base paddle (96 units), counted the way Paddle Size counts, so it adds the same units whatever Paddle Size is owned and does not compound *(assumed)*. So at combo 50 one copy adds +50% of the base and three copies add +150%.
+1% is a share of the paddle's length including Paddle Size, not of the base paddle. The growth is counted on that length and not on itself, so it does not compound *(assumed)*. So at combo 50 one copy adds +50% of that length and three copies add +150%.
 
 ## Done when
 - A new upgrade, Combo Reach, can be bought in the upgrade web.
-- In play, with N copies owned, the paddle is longer by N × combo × 1% of the base paddle while the combo runs, and back to its normal length once the combo ends.
+- In play, with N copies owned, the paddle is longer by N × combo × 1% of the paddle's length with Paddle Size while the combo runs, and back to its normal length once the combo ends.
 - The growth has no ceiling of its own.
 - The grown length is visible as the combo's, not Paddle Size's.
 - The docs that list upgrades, their costs and the web (`docs/design/upgrades.md`, and any other doc that counts the upgrades or nodes) include it.
@@ -27,6 +30,7 @@ Build Combo Reach, a new upgrade bought in the web: while a combo runs, the padd
 - Growth is 1% per point of combo per copy (the user).
 - No cap on the growth (the user).
 - It is an upgrade bought in the web, and the paddle's size follows the combo's (ticket 011).
+- The 1% is of the paddle's length including Paddle Size (the user).
 
 ## Your call
 - What happens when the paddle would be longer than the arena: the arena's height is a physical limit even with no cap on the upgrade. Pick something and say what in Notes.
