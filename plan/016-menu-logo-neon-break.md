@@ -1,7 +1,7 @@
 ---
 id: 016
 title: The main menu's title becomes the "Brick Must Break" logo, round 17 option 1
-status: ready
+status: cancelled
 kind: build
 role: frontend
 ---
