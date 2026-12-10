@@ -63,5 +63,7 @@ When it's built, the owner wants to see it and approve it before the ticket is c
   - `heavy-k.mjs`: the locked K's generator.
 
 ## Feedback
+> Mark that ticket as cancelled.
 
 ## Notes
+Cancelled by the owner on 2026-12-10, before any work started. The mockup copies in `plan/016-mockup/` are kept.
