@@ -176,8 +176,8 @@ extends RefCounted
 ##   # still too many.
 ##   Hold and launch. stats.black_hole_hold s after it was caught, to the exact time within the step, the ball is
 ##   put at its first exit's centre heading the way it came in (the way it had as its centre reached the square),
-##   turned to the minimum angles (_legal), and its boost goes up by stats.black_hole_boost, capped (set_boost);
-##   the paddle takes that part back as it does a Shockwave's. Each other exit sends a new ball (_spawn: full
+##   turned to the minimum angles (_legal), and its boost goes up by stats.black_hole_boost for the rest of the
+##   round, capped (add_kept_boost). Each other exit sends a new ball (_spawn: full
 ##   pierce, no charge, Ball.copy) the same way at the same boost and kept. The ball keeps its pierce and charge.
 ##   hole_launched is emitted for each, the ball first (copy false), then the copies in exit order; a copy has no
 ##   ball_added. Each then moves for the rest of the step. A held ball keeps the round alive (ONE STEP, 6).
@@ -200,7 +200,7 @@ extends RefCounted
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick, item   mirrored in the surface (Hit.normal)
 ##   paddle              RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
-##                       1 at the bottom end. The angle it came in at does not matter. Its boost goes back to ball.kept (what Boosters gave), and its pierce fills again.
+##                       1 at the bottom end. The angle it came in at does not matter. Its boost goes back to ball.kept (all but what the Rear Paddle gave), and its pierce fills again.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -827,7 +827,7 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, ball: Ball = null) ->
 ## may be empty (the brick a charged ball hit may be gone); if it still stands, it is in the blast too.
 ## If stats.shockwave is 1 or more, every ball whose centre is inside the blast is thrown, after the hits: its dir
 ## points straight away from the blast's centre (then the minimum angles apply) and its boost is multiplied by
-## stats.shockwave_boost.
+## stats.shockwave_boost. The whole rise lasts the round (add_kept_boost), even the part on a Rear Paddle's boost.
 func blast(cell: Vector2i, reach: float) -> void:
 	var area := board.cell_rect(cell).grow(reach)
 	var centre := area.get_center()
@@ -842,7 +842,7 @@ func blast(cell: Vector2i, reach: float) -> void:
 			if ball != waiting and area.has_point(ball.pos):
 				if ball.pos != centre:
 					ball.put(ball.pos, _legal((ball.pos - centre).normalized()))
-				set_boost(ball, ball.boost * stats.shockwave_boost)
+				add_kept_boost(ball, ball.boost * (stats.shockwave_boost - 1.0))
 
 
 ## A Zap from the brick cell `cell` (the brick a charged ball hit): every other brick in its brick row within
@@ -1076,10 +1076,18 @@ func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 	return ball
 
 
-## Sets a ball's boost, kept between 1 and stats.boost_cap. A Booster calls
+## Sets a ball's boost, kept between 1 and stats.boost_cap. The Rear Paddle calls
 ## set_boost(ball, ball.boost + its amount); the paddle resets it to ball.kept.
 func set_boost(ball: Ball, boost: float) -> void:
 	ball.boost = clampf(boost, 1.0, maxf(stats.boost_cap, 1.0))
+
+
+## Adds to a ball's boost for the rest of the round: the same amount goes into ball.kept, so the paddle leaves it
+## alone. Every boost but the Rear Paddle's comes through here (Booster, Shockwave, Black Hole). Both are capped,
+## so at the cap it is the Rear Paddle's part that is cut.
+func add_kept_boost(ball: Ball, add: float) -> void:
+	set_boost(ball, ball.boost + add)
+	ball.kept = clampf(ball.kept + add, 1.0, maxf(stats.boost_cap, 1.0))
 
 
 ## Adds seconds to the timer and emits time_changed.
@@ -1422,7 +1430,7 @@ func _let_go(hold: Hold) -> void:
 	holds.erase(hold)
 	var ball := hold.ball
 	var dir := _legal(hold.dir)
-	set_boost(ball, ball.boost + stats.black_hole_boost)
+	add_kept_boost(ball, stats.black_hole_boost)
 	ball.put(hold.exits[0].pos, dir)
 	ball.out_of = hold.exits[0]
 	balls.append(ball)

@@ -11,10 +11,11 @@ var dir: Vector2
 ## The side of its square, in units (Balance.ball_size).
 var size: float
 ## Speed as a multiple of the base speed: 1 is no boost. The ball's speed is always stats.ball_speed * boost
-## (see Round.speed_of). A Booster and a Shockwave raise it through Round.set_boost, which caps it at
-## stats.boost_cap. When the ball next touches the paddle it drops back to `kept`.
+## (see Round.speed_of). Boosts raise it through Round.set_boost, which caps it at stats.boost_cap. When the ball
+## next touches the paddle it drops back to `kept`.
 var boost := 1.0
-## The part of the boost a Booster gave, which the paddle leaves alone (1: none). Capped like boost.
+## The part of the boost the paddle leaves alone (1: none): all of it but the Rear Paddle's (Round.add_kept_boost).
+## Capped like boost.
 var kept := 1.0
 ## The ability this ball carries (an AbilityKind's id), &"" for none. A charge leaves the paddle with
 ## Round.ability; its first hit on a level brick spends it (Round, ONE BOUNCE).

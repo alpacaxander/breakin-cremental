@@ -53,7 +53,7 @@ Placeables and special bricks share one rule: the upgrade that unlocks the item 
 
 ## Speed
 
-The ball and the paddle both start slow, and upgrades speed them up. The ball's speed is constant during play, except for boosts from the Booster and from Shockwave (see [physics.md](physics.md#ball)).
+The ball and the paddle both start slow, and upgrades speed them up. The ball's speed is constant during play, except for boosts from the Booster, Shockwave, the Black Hole and the Rear Paddle; only the Rear Paddle's is lost when the ball next touches the paddle (see [physics.md](physics.md#ball)).
 
 ## Mechanics by level
 
@@ -269,7 +269,7 @@ An ability goes off once, at the cell of the first level brick a charged ball hi
 | **Zap** | Every other brick in that brick row within 8 columns of the cell, on both sides, takes 1 hit. Each copy of Zap Range reaches 2 columns further each way, and each copy of Zap Damage adds 1 hit to every brick |
 | **Blast** | Every brick within the blast takes 1 hit, and 1 more per copy of Blast Damage. The blast reaches 1 square (4 columns, or 1 brick height) out from the cell's edges in every direction, and each copy of Blast Size adds one more square, so it covers 26 brick cells around the cell, then 84, then 174. The brick that was hit is in it too, if it still stands. Nothing chains: a brick a blast breaks sets off no blast of its own |
 
-**Shockwave** changes the blast: every ball inside it is thrown straight away from its centre, with its speed raised by a quarter as a boost (see [physics.md](physics.md#ball)). A ball still waiting on the paddle is not thrown.
+**Shockwave** changes the blast: every ball inside it is thrown straight away from its centre, with its speed raised by a quarter as a boost that lasts the round (see [physics.md](physics.md#ball)). A ball still waiting on the paddle is not thrown.
 
 ## Upgrade screen
 

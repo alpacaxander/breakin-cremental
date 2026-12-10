@@ -1,7 +1,7 @@
 ---
 id: 010
 title: Only the Rear Paddle's boost is lost at the paddle
-status: ready
+status: done
 kind: build
 ---
 
@@ -42,3 +42,7 @@ Today a ball touching the paddle drops back to the speed its Boosters gave it, l
 ## Feedback
 
 ## Notes
+- Changed: new `Round.add_kept_boost` raises `boost` and `kept` together; the Booster, Shockwave and Black Hole go through it, only the Rear Paddle still uses plain `set_boost`, so the paddle and Catch (both reset to `kept`) take back only its part. Shockwave text: "Blasts throw balls away, faster for the rest of the round." CLAUDE.md, physics.md, upgrades.md and design.md say the new rule. `rules.gd` `_kept_boosts` (paddle and Catch) plus kept checks in `_black_hole`; all tests pass, and reverting the Shockwave/Black Hole lines fails 8 checks.
+- Shockwave split (my call): the whole rise (`boost × 0.25`) is kept, even the part riding on the Rear Paddle's boost, so the paddle takes back exactly what the Rear Paddle added. At the cap the Rear Paddle's part is the one cut, as the Booster already did.
+- Bot, before → after, 20 seeds, auto layouts: phase 2.3 (2 Black Holes) pays 1,746–1,802 → 1,869–1,974 (about +8%) and clears 80% → 85–95%; 2.1, 2.2, 3.1, 3.2 and 3.3 move within noise (3.3: 22.1k–24.7k → 21.9k–25.5k, clears 90–100% both). Shockwave is in no phase (it hangs off Blast), so I ran level 3 maxed with `ability=blast`: pay 52k → 43–44k (−15%), time to clear 10.9 → 13.4 s, combo ~218 → ~191, clear 100% both. That drop is against intuition (faster balls) and within ~2 SE; the auto layout search differs between runs, so it may be layout, not speed.
+- No retune needed: no phase's clear rate drops, and the maxed level still clears every round. Worth a second look if the maxed level-3 pay drop holds on a fixed layout (`layout=res://…json`).

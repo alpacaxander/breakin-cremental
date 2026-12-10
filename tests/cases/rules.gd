@@ -45,6 +45,7 @@ func run(p_t: Node) -> void:
 	_zap()
 	_abilities()
 	_shockwave()
+	_kept_boosts()
 	_placeables()
 	_refresh()
 	_moving()
@@ -1071,6 +1072,30 @@ func _shockwave() -> void:
 	ball.put(Vector2(474, 214) - coming * 20.0, coming)
 	_run(round, 0.05)
 	t.check(ball.boost == stats.shockwave_boost and ball.dir.is_equal_approx((Vector2(474, 214) - centre).normalized()), "a ball whose Blast goes off is thrown back from it")
+
+
+## Only the Rear Paddle's boost is lost when the ball touches the paddle or is caught (CATCH). Every other boost
+## lasts the round (Round.add_kept_boost); a Shockwave keeps its whole rise, the part on the Rear Paddle's too.
+func _kept_boosts() -> void:
+	var board := _board({FAR: SOLID})
+	var stats := _sealed(board, {&"shockwave": 1, &"shockwave_boost": 1.25, &"rear_paddle": 0.4, &"catch": 1.0})
+	for catching: bool in [false, true]:
+		var round := Round.new(board, null, stats, 1)
+		var ball := round.balls[0]
+		ball.put(Vector2(500, 200), Vector2(-0.6, 0.8))
+		round.blast(Vector2i(30, 3), 64.0)
+		ball.put(Vector2(1000, 256), Vector2(0.8, 0.6))
+		_run(round, 0.05)
+		t.check(ball.dir.x < 0.0 and is_equal_approx(ball.boost, 1.65) and is_equal_approx(ball.kept, 1.25),
+				"the Rear Paddle adds to a Shockwave's boost, and only the Shockwave's is kept (%f, %f)" % [ball.boost, ball.kept])
+		ball.put(Vector2(500, 200), Vector2(-0.6, 0.8))
+		round.blast(Vector2i(30, 3), 64.0)
+		t.check(is_equal_approx(ball.boost, 2.0625) and is_equal_approx(ball.kept, 1.6625), "a Shockwave on top keeps its whole rise (%f, %f)" % [ball.boost, ball.kept])
+		round.catching = catching
+		ball.put(Vector2(round.paddle.x + 40.0, round.paddle.y), Vector2.LEFT)
+		_run(round, 0.2)
+		t.check(round.caught_balls.has(ball) == catching and is_equal_approx(ball.boost, 1.6625),
+				"%s, the ball loses the Rear Paddle's 0.4 and keeps the rest (%f)" % ["caught" if catching else "off the paddle", ball.boost])
 
 
 # --- what each placeable does ----------------------------------------------------------------------------------
@@ -2215,14 +2240,14 @@ func _black_hole() -> void:
 			"after black_hole_hold s it is sent out of the same hole, hole_launched (%s)" % [log])
 	# Caught 88 units in, let go 0.5 s later at 1.2 times the speed, the way it came in turned to the minimum angles.
 	var gone := 560.0 * 1.2 * (0.7 - 88.0 / 560.0 - 0.5)
-	t.check(ball.dir.x > 0.0 and absf(_angle(ball.dir) - 8.0) < NEAR and is_equal_approx(ball.boost, 1.2) and absf(ball.pos.distance_to(hole) - gone) < NEAR
+	t.check(ball.dir.x > 0.0 and absf(_angle(ball.dir) - 8.0) < NEAR and is_equal_approx(ball.boost, 1.2) and is_equal_approx(ball.kept, 1.2) and absf(ball.pos.distance_to(hole) - gone) < NEAR
 			and ball.out_of == item, "it leaves the way it came in at the shallowest legal angle, 20%% of base speed faster, on the exact time (at %s, wants %.3f out)" % [ball.pos, gone])
 	round = make.call({&"black_hole_boost": 0.4})
 	ball = round.balls[0]
 	ball.put(Vector2(500, 256), Vector2.RIGHT)
 	ball.boost = 2.9
 	_run(round, 0.7)
-	t.check(ball.boost == 3.0 and ball.kept == 1.0, "Black Hole Speed adds to it, and boost_cap caps it")
+	t.check(ball.boost == 3.0 and is_equal_approx(ball.kept, 1.4), "Black Hole Speed adds to it, boost_cap caps it, and the paddle leaves it (%f)" % ball.kept)
 	round = make.call()
 	ball = round.balls[0]
 	ball.put(Vector2(600, 400), Vector2.UP)
