@@ -1,7 +1,7 @@
 ---
 id: 017
 title: The game's branding becomes "Bust the Brick" with the brick K logo, option E
-status: ready
+status: running
 kind: build
 role: frontend
 ---
