@@ -1,7 +1,7 @@
 extends RefCounted
 ## The upgrade screen: fresh, mid (the first half of the web bought) and maxed saves, with and without the CRT, a
 ## node of each shown state selected (and Splitter Health, low on the web, not bought),
-## the orange Abilities branch part bought with Blast, the longest text, in the panel, Shockwave scrolled into
+## the orange Abilities branch part bought with Blast, the longest text, in the panel, the Power Brick's text, Shockwave scrolled into
 ## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
 ## offer at 2 KEYS each, dim with level 1's one key, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
@@ -25,6 +25,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "mid_in_use", "save": "mid", "crt": false, "setup": _pick.bind(&"HourglassBrick")},
 		{"name": "mid_abilities", "save": "mid", "crt": false, "setup": _pick.bind(&"Blast")},
 		{"name": "mid_abilities_crt", "save": "mid", "setup": _pick.bind(&"Blast")},
+		{"name": "mid_power_brick", "save": "mid", "crt": false, "setup": _pick.bind(&"PowerBrick")},
 		{"name": "maxed_shockwave", "save": "maxed", "crt": false, "setup": _pick.bind(&"Shockwave")},
 		{"name": "small", "save": "mid", "size": Vector2i(960, 540), "setup": _hub},
 		{"name": "mid_hover", "save": "mid", "crt": false, "setup": _hover.bind(&"Combo")},

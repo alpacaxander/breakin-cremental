@@ -1,7 +1,7 @@
 ---
 id: 007
 title: The Power Brick's text says what it does on its own
-status: ready
+status: done
 kind: build
 ---
 
@@ -34,3 +34,6 @@ The Power Brick's description doesn't tell the player what it does. Its upgrade 
 ## Feedback
 
 ## Notes
+- `data/upgrades/power_brick.tres` now reads "One more Power Brick each round. Catch its drop for a spare ball to fire." The upgrade's detail panel is the only place the player reads it (the brick kind has a title only, no hint names it). The panel holds two lines (`play_hub_menu` checks it; a longer wording took three and failed), and the new hub shot `mid_power_brick` shows it fits. `tests/run.sh test` otherwise passes.
+- "Charge" is gone from the Power Brick's text, replaced by "spare ball"; the HUD's readout (`×N`) never says it. Zap's and Blast's own texts keep "a charged ball", which now reads as the spare ball fired with the ability; left as is, out of scope.
+- No doc quoted the old text in full: upgrades.md's mockup quotes only "One more Power Brick each round", which still matches, and its table describes the effect in design terms (charge, defined right below it), so no doc changed.
