@@ -9,10 +9,10 @@ const LEVELS := {
 	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 3.0, 3.0]], "repeat": 8},
 	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "gold": 0, "moves": [[4, 3.0, 5.0], [4, 5.0, 5.0]], "repeat": 4},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "gold": 25,
-		"moves": [[4, 4.0, 4.0], [4, 3.6, 4.0], [4, 3.2, 4.0], [4, 2.8, 4.0], [4, 2.4, 4.0], [4, 2.0, 4.0], [4, 1.6, 4.0], [4, 1.2, 4.0], [4, 0.8, 4.0], [4, 0.4, 4.0]], "repeat": 0},
+		"moves": [[4, 4.0, 4.0], [4, 3.6, 4.0], [4, 3.2, 4.0], [4, 2.8, 4.0], [4, 2.4, 4.0], [4, 2.0, 4.0], [4, 1.6, 4.0], [4, 1.2, 4.0], [4, 0.8, 4.0], [4, 0.4, 4.0]], "repeat": 8},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## bricks start 4 columns back, the last column right of the grid.
+## bricks start 4 columns back, the last column right of the grid; level 3's 8 back, two columns of squares right of it.
 const CELLS := {
 	1: {
 		Vector2i(0, 0): 0, Vector2i(47, 0): 0, Vector2i(0, 5): 0, Vector2i(47, 5): 0,
@@ -27,17 +27,17 @@ const CELLS := {
 		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 8): 1, Vector2i(25, 8): 1, Vector2i(26, 8): 0, Vector2i(24, 7): 0,
 	},
 	3: {
-		Vector2i(0, 0): 0, Vector2i(79, 0): 0, Vector2i(0, 9): 0, Vector2i(39, 0): 0, Vector2i(39, 9): 0,
-		Vector2i(40, 0): 1, Vector2i(43, 0): 1, Vector2i(44, 0): 0, Vector2i(47, 0): 0, Vector2i(48, 0): 1,
-		Vector2i(40, 1): 0, Vector2i(44, 1): 1, Vector2i(76, 0): 0, Vector2i(76, 1): 1, Vector2i(79, 1): 1,
-		Vector2i(40, 9): 0, Vector2i(44, 9): 1, Vector2i(79, 9): 1,  # the back square column is against the back wall
+		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(47, 0): 0, Vector2i(47, 9): 0,
+		Vector2i(48, 0): 1, Vector2i(51, 0): 1, Vector2i(52, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1,
+		Vector2i(48, 1): 0, Vector2i(52, 1): 1, Vector2i(76, 0): 0, Vector2i(79, 1): 1, Vector2i(84, 0): 0, Vector2i(84, 1): 1,
+		Vector2i(48, 9): 0, Vector2i(52, 9): 1, Vector2i(87, 9): 1, Vector2i(88, 0): 0,  # 80-87 wait off screen
 	},
 }
 ## The group (Brick.group: its index in Board.moves) of a brick at a cell.
 const GROUPS := {
 	1: {Vector2i(34, 0): 0, Vector2i(51, 5): 0},
 	2: {Vector2i(24, 0): 1, Vector2i(26, 2): 0, Vector2i(71, 6): 0, Vector2i(24, 4): 1, Vector2i(24, 8): 1},
-	3: {Vector2i(40, 0): 0, Vector2i(44, 1): 1, Vector2i(79, 9): 9},
+	3: {Vector2i(48, 0): 0, Vector2i(52, 1): 1, Vector2i(87, 9): 9},
 }
 
 

@@ -90,7 +90,8 @@ extends RefCounted
 ## With Board.repeat, the pattern goes on for ever: the level bricks in the last `repeat` columns of the board as
 ## given (copied before specials are rolled) are copied every `repeat` columns further right, each in its brick's
 ## group, so a group always has bricks waiting at least its widest step off screen (they are made at build and
-## after each of its steps, and counted, so a board that repeats is never wiped). A copy is a level brick like any.
+## after each of its steps, and counted, so a board that repeats is never wiped). A copy is a level brick like any,
+## standard even where a special was painted.
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
 ## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
@@ -485,7 +486,9 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 			last = maxi(last, cell.x)
 		for cell in board.bricks:
 			if cell.x > last - board.repeat and not board.bricks[cell].placed:
-				_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
+				var seed := board.bricks[cell].copy()
+				seed.kind = &""  # a copy is a standard brick, even of a painted special (Checkerboard's gold)
+				_seeds.append([cell + Vector2i(board.repeat, 0), seed])
 		_repeat(-1)  # before the roll and the layout, as if painted: _left and level_cells are counted again below
 	_roll_specials()
 	layout = (p_layout if p_layout else Layout.new()).fitted(board, stats)

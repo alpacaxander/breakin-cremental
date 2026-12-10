@@ -1,7 +1,7 @@
 ---
 id: 012
 title: Level 3 keeps bringing in new bricks
-status: ready
+status: done
 kind: build
 ---
 
@@ -41,3 +41,6 @@ Levels 1 and 2 repeat their pattern, so new bricks keep coming into view at the 
 ## Feedback
 
 ## Notes
+- Level 3 now repeats (`repeat` 8, one checker period) and its checkerboard starts 8 columns back (48–87, two columns of squares waiting off screen); levels.md, the level tests and two new shots (`play_moved_3`, the strip `play_moving_3`) follow. A copied column of squares first comes into view at 8.8 s, then one every 4 s.
+- Copies are plain bricks: `Round` strips a painted kind from repeat seeds, so the gold is not copied (the fuzz check already said a copy is a standard brick, and copied gold would have pushed pay up further). Copies join the group of the column they copy (groups 8 and 9, the back two), so the stagger keeps the pattern intact.
+- `bot phases level=3 skill=all seeds=20`, before → after, against the target of 12,000: phase 1 pays 1.2k/2.7k/3.5k → 2.1k/4.4k/4.4k (clumsy/average/good), still 0% clears; phase 2 pays ~7.2k → ~11.7–12.3k and clears 0% → 25–50% (2–4 rounds); phase 3 is unchanged (~22–23k, 100%). Retuning is left to ticket 013.

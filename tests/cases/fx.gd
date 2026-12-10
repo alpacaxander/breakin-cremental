@@ -500,7 +500,7 @@ func _pop_ups() -> void:
 
 	await _play(3)
 	round.stats.combo_rank = 0.0
-	round.blast(Vector2i(40, 2), 64.0)
+	round.blast(Vector2i(48, 2), 64.0)
 	t.check(not fx._pops.is_empty() and round.board.zoom() < 1.0 and fx._text.get_global_transform().get_scale().is_equal_approx(Vector2.ONE),
 			"on a zoomed level a pop-up is still drawn one font pixel to one screen pixel")
 

@@ -2,7 +2,8 @@ extends RefCounted
 ## The level screen in each state that matters: Setup on a fresh save and with everything unlocked and placed,
 ## a drag that fits and one that does not, an item held over the tray, Play early, mid-combo, with tough bricks
 ## hit, with a drop falling, charges in reserve and a charge on the paddle and then fired, on the zoomed level 3
-## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves). Compare them with docs/art.md ("Level screen") and the level mockup.
+## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
+## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -45,6 +46,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_moved_1", "save": "maxed", "crt": false, "setup": _moved},
 		{"name": "play_moving_1", "save": "maxed", "crt": false, "setup": _moved.bind(8.8), "settle": 0, "frames": 6, "every": 3},
 		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, [], 240, 0)},
+		{"name": "play_moved_3", "save": "maxed", "crt": false, "setup": _moved.bind(17.0, 3)},
+		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(8.6, 3), "settle": 0, "frames": 6, "every": 3},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_low_time", "save": "mid", "crt": false, "setup": _low_time},
 		{"name": "play_guide", "save": "maxed", "setup": _guide},
@@ -249,8 +252,10 @@ func _paddle_top(main: Main) -> void:
 ## Level 1 with PLACED after 12.5 s of play: the level has moved four times (Board.moves), its back column has
 ## come into view, and the Booster and Splitter in front of it have been pushed. With `until` 8.8, a strip
 ## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
-func _moved(main: Main, until := 12.5) -> void:
-	var level := _open(main, 1, PLACED)
+## On level 3 (nothing placed): at 17 s the copies its repeat made have come in behind the checkerboard; with 8.6,
+## a strip of the step at 8.8 s that brings the first copied column of squares into view.
+func _moved(main: Main, until := 12.5, number := 1) -> void:
+	var level := _open(main, number, PLACED if number == 1 else [])
 	level.call("start", 7)
 	var round: Round = level.get("round")
 	round.launch()
