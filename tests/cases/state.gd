@@ -138,18 +138,18 @@ func _keys(t: Node) -> void:
 	var blast := Progress.upgrade(&"blast")
 	Progress.coins = 99999
 	t.check(Progress.keys() == 0 and not Progress.can_buy(zap) and not Progress.buy(zap), "with no level cleared there is no key, and coins can't buy Zap")
-	t.check(Progress.level_keys == ([1, 2, 5] as Array[int]), "the first clears of levels 1, 2 and 3 pay 1, 2 and 5 keys (%s)" % [Progress.level_keys])
+	t.check(Progress.level_keys == ([1, 3, 5] as Array[int]), "the first clears of levels 1, 2 and 3 pay 1, 3 and 5 keys (%s)" % [Progress.level_keys])
 	Progress.finish_round(1, 0, true)
 	t.check(Progress.keys() == 1 and not Progress.can_buy(zap), "level 1's first clear pays one key, short of Zap's 2")
 	Progress.finish_round(1, 0, true)
 	t.check(Progress.keys() == 1, "clearing it again pays no second key")
 	Progress.finish_round(2, 0, true)
-	t.check(Progress.keys() == 3 and Progress.can_buy(zap), "level 2's first clear pays 2 more")
+	t.check(Progress.keys() == 4 and Progress.can_buy(zap), "level 2's first clear pays 3 more")
 	t.check(Progress.buy(zap, &"Zap") and Progress.rank(zap) == 1 and Progress.coins == 99999, "Zap costs 2 keys and no coins")
-	t.check(Progress.keys() == 1 and not Progress.can_buy(blast), "1 key is left, so Blast waits for the next clear")
+	t.check(Progress.keys() == 2 and Progress.can_buy(blast), "2 keys are left, enough for Blast too")
 	t.check(Progress.owned == ([&"Zap"] as Array[StringName]), "buy records the node it was given")
 	Progress.unlocked = 9
-	t.check(Progress.keys() == 6, "keys count only the levels there are: 8 from 3 cleared, less Zap's 2")
+	t.check(Progress.keys() == 7, "keys count only the levels there are: 9 from 3 cleared, less Zap's 2")
 	# A key upgrade of two copies (the Valve): the first costs its key and no coins, the second coins and no key.
 	Progress.reset()
 	Progress.level_count = 3
@@ -194,7 +194,7 @@ func _undo(t: Node) -> void:
 			"undo gives back what the last copy cost (%d), whichever node it names" % u.cost(1))
 	t.check(Progress.owned == ([&"PaddleSize2", &"Zap"] as Array[StringName]) and _saved().get("owned") == ["PaddleSize2", "Zap"], "and forgets the node, and saves")
 	t.check(Progress.undo(u) and not Progress.ranks.has(u.id) and Progress.coins == u.cost(0) + u.cost(1), "the last copy undone leaves no rank and every coin back")
-	t.check(Progress.keys() == 1 and Progress.undo(zap, &"Zap") and Progress.keys() == 3 and Progress.coins == u.cost(0) + u.cost(1),
+	t.check(Progress.keys() == 2 and Progress.undo(zap, &"Zap") and Progress.keys() == 4 and Progress.coins == u.cost(0) + u.cost(1),
 			"undoing Zap gives back its 2 keys and no coins")
 	t.check(Progress.owned == ([&"PaddleSize2"] as Array[StringName]), "an undo with no node leaves owned alone")
 	Progress.rank_changed.disconnect(on_rank)
@@ -271,7 +271,7 @@ func _bad_saves(t: Node) -> void:
 		Progress.use(path)
 		t.check(Progress.ranks.is_empty() and Progress.owned.is_empty() and Progress.coins == 50 + refund,
 				"a version %s save's ranks are dropped and refunded: %d coins, not %d" % [version, 50 + refund, Progress.coins])
-		t.check(Progress.unlocked == 3 and Progress.layouts.keys() == [1] and Progress.keys() == 3, "and it keeps the levels, the layouts and so the keys: 1 + 2 for levels 1 and 2 (%d)" % Progress.keys())
+		t.check(Progress.unlocked == 3 and Progress.layouts.keys() == [1] and Progress.keys() == 4, "and it keeps the levels, the layouts and so the keys: 1 + 3 for levels 1 and 2 (%d)" % Progress.keys())
 
 	# Version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth. A version 2 save's copies of
 	# them are refunded at the prices they had (40 + 400, 100, 300 + 3000, 1000), their nodes are dropped,
@@ -285,7 +285,7 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.coins == 50 + 4840, "a version 2 save's copies of the removed upgrades are refunded: %d coins, not %d" % [50 + 4840, Progress.coins])
 	t.check(Progress.owned == ([&"PaddleSpeed", &"Zap"] as Array[StringName]) and Progress.ranks == ({&"zap": 1} as Dictionary[StringName, int]),
 			"and their nodes and ranks are dropped (%s, %s)" % [Progress.owned, Progress.ranks])
-	t.check(Progress.keys() == 6, "and Overgrowth's key is free again: 3 levels cleared (8), Zap owned (2), 6 keys (%d)" % Progress.keys())
+	t.check(Progress.keys() == 7, "and Overgrowth's key is free again: 3 levels cleared (9), Zap owned (2), 7 keys (%d)" % Progress.keys())
 	t.check(Progress.layout(1).items.map(func(i: Layout.Item) -> StringName: return i.kind.id) == [&"bumper"],
 			"a saved layout's Wall Segment and Growth area are skipped on load, the rest kept")
 	Progress.save()
@@ -293,14 +293,14 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.coins == 50 + 4840, "a version 3 file refunds nothing again")
 
 	# A web node renamed or removed since the save was written: its name is dropped and its copy refunded at today's
-	# price (the third Paddle Size), and a key node's keys come back (Zap's 2: levels 1 and 2 paid 1 + 2).
+	# price (the third Paddle Size), and a key node's keys come back (Zap's 2: levels 1 and 2 paid 1 + 3).
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3, "ranks": {"paddle_size": 3, "zap": 1},
 			"owned": ["PaddleSize", "PaddleSize2", "PaddleSizeOld", "ZapOld"]}))
 	Progress.use(path)
 	t.check(Progress.owned == ([&"PaddleSize", &"PaddleSize2"] as Array[StringName]) and Progress.ranks == ({&"paddle_size": 2} as Dictionary[StringName, int]),
 			"a node no longer in the web is dropped with its copy (%s, %s)" % [Progress.owned, Progress.ranks])
-	t.check(Progress.coins == 50 + ps.cost(2) and Progress.keys() == 3,
-			"and refunded: %d coins and 3 keys, not %d and %d" % [50 + ps.cost(2), Progress.coins, Progress.keys()])
+	t.check(Progress.coins == 50 + ps.cost(2) and Progress.keys() == 4,
+			"and refunded: %d coins and 4 keys, not %d and %d" % [50 + ps.cost(2), Progress.coins, Progress.keys()])
 
 	_write(path, JSON.stringify({"version": 1, "coins": "lots", "unlocked": 3}))
 	Progress.use(path)

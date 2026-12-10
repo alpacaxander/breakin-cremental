@@ -111,12 +111,12 @@ func _o9() -> void:
 	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
 	var zap: HubNode = web.get_node("Zap")
-	t.check(Progress.keys() == 3 and on_offer.size() == 4 and _swelling() == on_offer, "O9: with 3 keys, the four key nodes on offer pulse (%s)" % [on_offer])
+	t.check(Progress.keys() == 4 and on_offer.size() == 4 and _swelling() == on_offer, "O9: with 4 keys, the four key nodes on offer pulse (%s)" % [on_offer])
 	_hub().select(zap)
 	_click(_hub().get_node("Detail/%Buy"))
 	await t.tree().process_frame
-	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole"), web.get_node("Valve")],
-			"Zap bought, 1 key left: only the Valve and the Black Hole, at 1 key, still pulse (%s)" % [_swelling()])
+	t.check(web.owns(zap) and _swelling().filter(func(c: Control) -> bool: return c is HubNode) == [web.get_node("BlackHole"), web.get_node("Valve"), web.get_node("Blast")],
+			"Zap bought, 2 keys left: the Valve, the Black Hole and Blast still pulse (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear: the next visit pulses the key nodes its keys can buy, once more.

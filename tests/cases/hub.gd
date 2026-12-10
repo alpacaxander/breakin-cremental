@@ -253,7 +253,7 @@ func run(t: Node) -> void:
 	t.check(web.zoom == zoom_before, "back from a level the zoom is as the player left it, not fitted again")
 	t.check(levels.level == 2 and not play.disabled, "a newly unlocked level is the one on show, and playable")
 	var key_line: UiPrice = levels.get_node("%KeyLine")
-	t.check(key_line.visible and key_line.text == "FIRST CLEAR PAYS 2 KEYS" and not key_line.dim, "level 2's key line says its first clear pays 2 keys (%s)" % key_line.text)
+	t.check(key_line.visible and key_line.text == "FIRST CLEAR PAYS 3 KEYS" and not key_line.dim, "level 2's key line says its first clear pays 3 keys (%s)" % key_line.text)
 	levels.level = 1
 	levels.refresh()
 	t.check(key_line.text == "KEY PAID" and key_line.dim, "level 1's, cleared, says its key is paid (%s)" % key_line.text)
@@ -290,17 +290,17 @@ func run(t: Node) -> void:
 	await _click(t, buy)
 	await t.tree().create_timer(0.15).timeout
 	t.check(not web.owns(zap) and Sfx.CANT_AFFORD in _heard, "Buy a key short buys nothing and plays can't afford (heard %s)" % [_heard])
-	Progress.finish_round(2, 0, true)  # level 2's first clear pays 2 more
+	Progress.finish_round(2, 0, true)  # level 2's first clear pays 3 more
 	hub.select(zap)
-	t.check(Progress.keys() == 3 and keys.amount == 3 and not zap_price.dim and not panel_price.dim and buy.theme_type_variation == &"",
-			"with level 2's 2 keys more, 3 in all, Zap's price is gold and Buy is the primary button, with no coins")
+	t.check(Progress.keys() == 4 and keys.amount == 4 and not zap_price.dim and not panel_price.dim and buy.theme_type_variation == &"",
+			"with level 2's 3 keys more, 4 in all, Zap's price is gold and Buy is the primary button, with no coins")
 	_heard.clear()
 	await _click(t, buy)
 	await t.tree().create_timer(0.15).timeout
-	t.check(web.owns(zap) and Progress.coins == 0 and Progress.keys() == 1 and keys.amount == 1 and Sfx.BUY in _heard,
+	t.check(web.owns(zap) and Progress.coins == 0 and Progress.keys() == 2 and keys.amount == 2 and Sfx.BUY in _heard,
 			"Buy owns Zap, spends 2 keys and no coins (heard %s)" % [_heard])
 	hub.select(at.call(&"Blast"))
-	t.check(buy.theme_type_variation == &"CantAfford" and _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can't be afforded with the 1 left")
+	t.check(buy.theme_type_variation == &"" and not _tip(web, at.call(&"Blast")).dim, "then Blast, the other key node, can be afforded with the 2 left")
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
 	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
@@ -380,17 +380,17 @@ func run(t: Node) -> void:
 	hub.select(ladder)  # in view
 	await _click(t, ladder, true)
 	t.check(web.owns(ladder) and Progress.rank(ladder.upgrade) == 1, "a double click on an owned leaf undoes nothing")
-	# Keys come back: Zap bought with 2 of the 3 keys of levels 1 and 2, then undone by keyboard, Enter on UNDO.
+	# Keys come back: Zap bought with 2 of the 4 keys of levels 1 and 2, then undone by keyboard, Enter on UNDO.
 	Progress.unlocked = 3
 	web.own(held)
 	Progress.rank_changed.emit(seed.upgrade)
 	hub.select(zap)
-	t.check(Progress.keys() == 1 and (hub.get_node("Detail/%Note") as Label).text == "UNDO GIVES THE KEYS BACK" and panel_price.key and panel_price.text == "2 KEYS"
+	t.check(Progress.keys() == 2 and (hub.get_node("Detail/%Note") as Label).text == "UNDO GIVES THE KEYS BACK" and panel_price.key and panel_price.text == "2 KEYS"
 			and not buy.disabled and buy.text == "UNDO", "an owned key node: UNDO gives the keys back, the refund is 2 KEYS")
 	var coins_before := Progress.coins
 	buy.grab_focus()
 	_key(t, KEY_ENTER)
-	t.check(not web.owns(zap) and Progress.keys() == 3 and keys.amount == 3 and Progress.coins == coins_before and hub.selected == zap
+	t.check(not web.owns(zap) and Progress.keys() == 4 and keys.amount == 4 and Progress.coins == coins_before and hub.selected == zap
 			and web.state(zap) == HubNode.State.AVAILABLE, "Enter on UNDO undoes Zap: its 2 keys are back in the top bar, no coins")
 
 

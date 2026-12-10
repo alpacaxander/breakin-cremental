@@ -1,7 +1,7 @@
 ---
 id: 009
 title: Level 2's first clear pays 3 keys
-status: ready
+status: done
 kind: build
 ---
 
@@ -36,3 +36,7 @@ Level 2's first clear should pay 3 keys instead of 2. Levels 1 and 3 stay at 1 a
 ## Feedback
 
 ## Notes
+- `levels/level_2.tscn` now has `keys = 3`; the level panel reads it, so it says "FIRST CLEAR PAYS 3 KEYS". The demo pays 9 keys.
+- Tests: state.gd, hub.gd and hints_hub.gd now expect 4 keys after level 2 and 7 with all three levels cleared and Zap owned. Since 2 keys are left after Zap, the checks that Blast can't be afforded now check that it can, and that Blast still pulses. `tests/run.sh test` passes.
+- Docs: upgrades.md ("Keys", and the key rule is now 1 ≥ 1, 4 ≥ 1 + 2, 9 ≥ 1 + 2 + 4, with level 2's spare key buying the other level 2 option), design.md, overview.md, levels.md and CLAUDE.md say 1, 3 and 5.
+- Bot (your call): no change. The phase table takes one key option per level, and the only key check (contracts.gd) is keys ≥ 0, so both still hold. The campaign buyer already spends whatever keys it has, so it now gets its second key option earlier. Nothing was re-run; ticket 013's rebalance runs the campaigns for 009, 010 and 012 together.
