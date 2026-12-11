@@ -131,7 +131,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Yours
 
-- [ ] **13. Level 3.** Checkerboard is tuned by the bot only: the target (12,000), its 25 painted Gold Bricks, its 4 s steps, and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
+- [ ] **13. Level 3.** Checkerboard is tuned by the bot only: the target (18,000), its 25 painted Gold Bricks, its 4 s steps, and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
 
 ## Should have
 

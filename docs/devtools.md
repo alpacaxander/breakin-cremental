@@ -71,7 +71,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 24. **Level editor.** Paint bricks, their HP, special kinds and the aim tile, set the row count and the target, and save to `levels/level_N.tscn`.
 25. **Play from the editor.** One key to start a round on the level as painted, and one to come back to where you were painting.
-26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 200 bricks, 25 of them gold, target 12,000).
+26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 200 bricks, 25 of them gold, target 18,000).
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
 28. **Bot run on this level.** Run a batch from the editor and show the first clear and what a round pays for each skill.
 
@@ -80,7 +80,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 29. **Web editor.** Drag nodes on the grid, draw and cut connections, assign an upgrade to a node, and mark key nodes.
 30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
 31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
-32. **Economy table.** Every upgrade in one table with prices by band and the totals (180,667 coins and 6 keys today), editable in place.
+32. **Economy table.** Every upgrade in one table with prices by band and the totals (442,353 coins and 6 keys today), editable in place.
 33. **Kind editor.** Each brick and placeable kind's HP, worth and size, with its colour picked from the palette.
 
 ## Other editors

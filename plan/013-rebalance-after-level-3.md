@@ -1,7 +1,7 @@
 ---
 id: 013
 title: Rebalance upgrade costs and clear targets after tickets 009, 010 and 012
-status: ready
+status: done
 kind: build
 blocked_by: [009, 010, 012]
 ---
@@ -42,3 +42,7 @@ Three tickets change the balance: 012 (level 3 keeps bringing in new bricks, and
 ## Feedback
 
 ## Notes
+- Changed: level 3's target 12,000 → 18,000, and the first price of the 17 upgrades whose first copy is in level 3's band tripled (Pierce, Wormhole, Gold Brick, Splitter Respawn 1,250 → 4,000; Tough Brick, Zap Range, Blast Size, Black Hole Speed, Valve Cooldown 1,000 → 3,000; Catch, Zap/Blast Damage 1,500 → 4,500; Cannon, Power Efficiency → 6,000; Shockwave, Cannon Pierce → 7,500; Booster Shot → 12,000). Levels 1 and 2 left alone: both already sat in their goals, and level 2's target at 1,750 moved it only 7.9 → 8.5 rounds. Tests' price tables and the docs (levels, upgrades, design, demo-release, devtools, CLAUDE.md) follow.
+- Rounds to first clear, 12 average campaigns (bases 0–1,100), mean (range): before (after 009/010/012, old numbers) L1 3.2 (2–6), L2 11.2 (7–17, 8 on level), L3 16.8 (14–22, 5.6 on level: under its 7–16 goal); after L1 3.2, L2 11.2, L3 22.8 (20–29, 11.6 on level, 10–13). Demo ~23 rounds against ~30. Phases at 18,000: 3.2 clears 0–5%, 3.3 70/95/85%.
+- Your call: 12 campaigns for before and after (as design.md measured), 8 each for four trials (target 20,000 alone 9.1 rounds on L3; 16,000 with level-3 first prices ×1.5/×2/×3: 8.8/9.4/11.1). Prices move level 3 less than its target; going past 18,000 would push phase 3.3 (~22,200) below "nearly always clears", so reaching ~30 rounds needs more than these two levers.
+- `tests/run.sh test` passes (the price tables in state.gd and play_hub_menu.gd now hold the new first prices). One earlier run failed the fx frame-budget check while 14 bot processes shared the CPU; it passed once they were done.
