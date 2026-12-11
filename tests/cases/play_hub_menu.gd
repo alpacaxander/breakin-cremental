@@ -117,7 +117,7 @@ const DRAWN := {
 	&"ComboReach": [Vector2i(0, -7), &"PaddleSize3"], &"ComboReach2": [Vector2i(0, -9), &"ComboReach"],
 	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"]
 }
-## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
+## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
 const DETAIL := Rect2(904, 88, 352, 284)  ## art.md, "Upgrade screen"
 const LEVELS := Rect2(904, 388, 352, 308)

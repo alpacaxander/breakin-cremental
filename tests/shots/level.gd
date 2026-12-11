@@ -154,7 +154,7 @@ func _tough(main: Main) -> void:
 
 
 ## Level 1 in Play with everything placed, the first ball out: a drop falling toward the paddle, a charge on the
-## paddle with the orange rim, two in reserve beside it and the readout at ZAP ×3. `fire` picks Blast with E and
+## paddle with the lemon rim, two in reserve beside it and the readout at ZAP ×3. `fire` picks Blast with E and
 ## clicks, so the frames show the charged ball leaving, rim and all, and BLAST ×2.
 func _charged(main: Main, fire: bool) -> void:
 	var level := await _play(main, 1, PLACED, 0, 0)

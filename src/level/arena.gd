@@ -42,7 +42,7 @@ const ORIGIN := Vector2(154, 110)
 const FRAME := Rect2(96, 104, 1088, 524)
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
-const MARK_RIM := 2.0  ## The orange rim round a charged ball, in units; the ball inside it stays white
+const MARK_RIM := 2.0  ## The lemon rim round a charged ball, in units; the ball inside it stays white
 const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
@@ -646,7 +646,7 @@ func _draw_balls() -> void:
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 
 
-## Whether `ball` is drawn with the orange rim: it carries an ability, or it is the charge on the paddle and there
+## Whether `ball` is drawn with the lemon rim: it carries an ability, or it is the charge on the paddle and there
 ## is an ability to fire it with. The first ball, held on the paddle, is no charge.
 static func charged(p_round: Round, ball: Ball) -> bool:
 	return ball.charge != &"" or (ball == p_round.waiting and not p_round.held and p_round.ability != &"")

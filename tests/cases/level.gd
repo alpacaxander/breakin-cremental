@@ -272,7 +272,7 @@ func _paddle() -> void:
 
 
 ## Play's abilities, through real input where input is the point: the wheel, Q and E cycle the selection and
-## turn nothing Setup placed; a drop is drawn and caught, its charge rides the paddle with the orange rim, and a
+## turn nothing Setup placed; a drop is drawn and caught, its charge rides the paddle with the lemon rim, and a
 ## click fires it carrying the selected ability; the HUD's readout follows. _ends checks the selection is kept.
 func _abilities() -> void:
 	var round: Round = level.round
@@ -311,7 +311,7 @@ func _abilities() -> void:
 	hud._process(0.0)
 	t.check(caught.size() == 1 and caught[0] == drop and round.drops.is_empty() and charge != null and not round.held,
 			"the paddle catches it, and its charge goes onto the paddle at once")
-	t.check(LevelArena.charged(round, charge) and charge.charge == &"", "the charge on the paddle has the orange rim before it carries anything")
+	t.check(LevelArena.charged(round, charge) and charge.charge == &"", "the charge on the paddle has the lemon rim before it carries anything")
 	t.check(hud._ability.text == "ZAP ×1", "the readout counts the charge on the paddle (%s)" % hud._ability.text)
 	round.add_charge()
 	hud._process(0.0)

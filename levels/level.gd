@@ -6,7 +6,7 @@ extends TileMapLayer
 ## the game's HP colours (Palette.hp) and the grid's edge is outlined, so what you paint looks like the board.
 ## To add an HP step: add a tile to bricks.tres with its digit and set its `hp`. The tile with `hp` 0, hollow
 ## with a cross, is not a brick but a mark for the balance bot to aim at (see Levels), tinted cyan here.
-## A tile whose custom data `kind` is set is that special brick, tinted orange here whatever the kind.
+## A tile whose custom data `kind` is set is that special brick, tinted lemon here whatever the kind.
 ## The game never shows this scene; Levels.read() turns it into a Board.
 
 ## The name in the hub and on the level screen.

@@ -639,14 +639,14 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	_flash(BLAST_FLASH)
 	_shake(BLAST_SHAKE)
 	_freeze(BLAST_FREEZE)
-	# Two thirds orange, a third in the colours of the bricks it is about to hit.
+	# Two thirds lemon, a third in the colours of the bricks it is about to hit.
 	var board := _round.board
 	for i in int(BLAST_SPARKS * (1.0 + MORE_SPARKS * heat)):
 		var colour := Palette.ABILITY if i % 3 != 0 or cells.is_empty() else Palette.brick(board.brick(cells.pick_random()))
 		_square(Rect2(pos, Vector2.ZERO), colour, Vector2.ZERO, BLAST_THROW * grow, BLAST_SIZE)
 
 
-## A Zap went off: an orange bolt along the stretch of row it reached, from the furthest brick it is about to hit
+## A Zap went off: a lemon bolt along the stretch of row it reached, from the furthest brick it is about to hit
 ## on one side of the hit brick to the furthest on the other, thinning out. With reduce flashing it is unlit: a
 ## lit bar across the board is a flash. The bricks' own squares come from brick_broken, along the row.
 func _on_zapped(cell: Vector2i, cells: Array[Vector2i]) -> void:
@@ -662,7 +662,7 @@ func _on_zapped(cell: Vector2i, cells: Array[Vector2i]) -> void:
 	_freeze(ZAP_FREEZE)
 
 
-## The paddle caught a drop: an orange ring where it landed and a few orange squares thrown out into the open.
+## The paddle caught a drop: a lemon ring where it landed and a few lemon squares thrown out into the open.
 ## No shake and no freeze: it is a reward, not a hit.
 func _on_caught(drop: Drop) -> void:
 	_ring(drop.pos, CATCH_RING, 2.0, Palette.ABILITY, SPECIAL_TIME)
@@ -1186,7 +1186,7 @@ func _draw_pops() -> void:
 
 ## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
 ## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
-## stays lit, in the orange of what it is about. "catch" (O6) rides above its drop while the drop falls, and is
+## stays lit, in the lemon of what it is about. "catch" (O6) rides above its drop while the drop falls, and is
 ## gone once it is caught or past the paddle. "fire" (O7) sits above the charge waiting on the paddle, from its
 ## far side out, and names the selected ability as it is now, or "IT" when none is unlocked (a plain ball). Under
 ## the thing when there is no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at

@@ -548,7 +548,7 @@ func _calm() -> void:
 	t.check(fx.shake == fx.shake.round(), "the shake is in whole pixels, so text stays sharp")
 
 
-## A Zap's bolt covers its stretch of row and no more, and a caught drop is a small orange ring and squares with
+## A Zap's bolt covers its stretch of row and no more, and a caught drop is a small lemon ring and squares with
 ## no freeze and no shake. A drop being made shows nothing: the arena draws the drop.
 func _abilities() -> void:
 	await _play(3)
@@ -566,7 +566,7 @@ func _abilities() -> void:
 	var bolt: Fx.Shape = bolts[0] if bolts.size() == 1 else null
 	var span := round.board.cell_rect(Vector2i(left, cell.y)).merge(round.board.cell_rect(Vector2i(right, cell.y)))
 	t.check(bolt != null and bolt.colour == Palette.ABILITY and bolt.from.y == Fx.BOLT and bolt.boost == Palette.LIT,
-			"a Zap leaves one lit orange bolt")
+			"a Zap leaves one lit lemon bolt")
 	t.check(bolt != null and is_equal_approx(bolt.from.x, span.size.x) and is_equal_approx(bolt.at.x, span.get_center().x) and span.size.x < round.board.size().x,
 			"along its stretch of row (columns %d to %d), not the whole board" % [left, right])
 	t.check(fx.frozen and fx._strength > 0.0, "a Zap freezes and shakes")
@@ -580,9 +580,9 @@ func _abilities() -> void:
 	d.pos = round.paddle.rect(round.board.size().y).get_center()
 	round.step(1.0 / 120.0, round.paddle.y)
 	t.check(round.drops.is_empty(), "the paddle caught the drop")
-	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.width > 0.0 and s.colour == Palette.ABILITY and s.at == d.pos), "a caught drop leaves an orange ring where it was caught")
+	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.width > 0.0 and s.colour == Palette.ABILITY and s.at == d.pos), "a caught drop leaves a lemon ring where it was caught")
 	fx._process(1.0 / 60.0)
-	t.check(fx.squares() > 0 and not fx.frozen and fx._strength <= strength, "and orange squares, with no freeze and no shake")
+	t.check(fx.squares() > 0 and not fx.frozen and fx._strength <= strength, "and lemon squares, with no freeze and no shake")
 
 
 ## The furthest the shake goes at full strength, over 60 frames.

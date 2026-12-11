@@ -51,7 +51,7 @@ What the build left for a person, gathered when the release branches merged (202
 - The credits' text and scrolling with the wheel and the arrow keys (19).
 - The store media (`docs/business/media/README.md`), above all the audio, which nobody has heard: the masters carry the game's music, and the trailers lay the stems over it at 0.45, so the two can clash in tempo and key (a music-off knob on the clip harness and a re-record would fix it). The verticals' sound and their 0.5 s fade (27).
 - The trailers' caption band (Silkscreen on a `0e071b` band over the HUD legend) has a visible edge; and the main trailer's COLUMNS shot is a near-empty board, a step down before PAIRS and CHECKERBOARD (27).
-- `raw/ability_pick.mp4` is busy: the Blast's hit is hard to tell from the other orange hits. `raw/level_columns.mp4` is calm (two or three balls), `raw/black_hole_release.mp4` has few bricks left, and its HUD coins read 284 then 264 in two frames, not looked into (27).
+- `raw/ability_pick.mp4` is busy: the Blast's hit is hard to tell from the other orange hits (recorded while abilities were orange; they are lemon now, so remake it). `raw/level_columns.mp4` is calm (two or three balls), `raw/black_hole_release.mp4` has few bricks left, and its HUD coins read 284 then 264 in two frames, not looked into (27).
 - The GIFs use 64 colours and no dither to stay under 5 MB (the CRT grain changes every pixel); check the banding. `video/loop_6s.mp4` crossfades its seam, so the HUD numbers blend there (27).
 - `vertical_3.mp4`'s CTA (y 1720) sits near TikTok's and Reels' caption area (27).
 - The music and cues in the game, at the default volumes, on speakers and headphones (15). The clip's mix peaks at 0 dB, so stacked cues may clip.

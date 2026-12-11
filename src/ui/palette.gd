@@ -26,8 +26,8 @@ const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, gold bricks, pri
 const COINS_DIM := Color("8a4836")
 const TIME := Color("99e65f")  ## Green: timer, hourglass bricks
 const TIME_DIM := Color("1e6f50")
-const ABILITY := Color("ff5000")  ## Orange: abilities (Zap, Blast) and their effects, Power Bricks, drops, Abilities upgrade nodes
-const ABILITY_DIM := Color("c64524")
+const ABILITY := Color("ffeb57")  ## Lemon: abilities (Zap, Blast) and their effects, Power Bricks, drops, Abilities upgrade nodes
+const ABILITY_DIM := Color("bf6f4a")  ## Rust-tan: Endesga 64 has no darker lemon readable under TEXT
 const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "can't afford". Never for numbers
 const DANGER_DIM := Color("891e2b")
 const BRICKS := Color("ca52c9")  ## Magenta: Bricks upgrade nodes. Same value as a 1 HP brick
@@ -82,7 +82,7 @@ const LIT_FILL := 2.0  ## A lit fill with dark text on it (the primary button). 
 ## StyleBoxFlat colours, a font colour override, modulate).
 ##
 ## Anything not passed through here keeps its palette value and does not glow. On screen a lit colour shows as
-## the full-brightness version of its hue: exact for cyan, gold, orange, red and white, brighter than the hex for
+## the full-brightness version of its hue: exact for cyan, gold, lemon, red and white, brighter than the hex for
 ## the others (HP 1 shows as ff6afe, blue as 00b1ff, green as aaff6a).
 static func lit(c: Color, boost := LIT) -> Color:
 	var l := c.srgb_to_linear() * boost
