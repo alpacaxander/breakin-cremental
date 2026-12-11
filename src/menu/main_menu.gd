@@ -33,19 +33,19 @@ const K_WIDE := 4.1  ## u: the K's box, from the stem to the ball's far side
 const THROWS: Array[Array] = [[8, -0.4 * PI, 1.2, Vector2(2.6, 5.5), Vector2(0.45, 0.62), [Palette.HP[0]]],
 		[14, 0.0, 6.28, Vector2(3.6, 6), Vector2(0.4, 0.6), Palette.HEAT]]
 const SEED := 7  ## the canvas's. Each square's flight is picked by a random seeded by it, its slot and its flight
-const LOOP := 15.0  ## s: the whole motion repeats this often; each period below divides it
-const PULSE_TIME := 7.5  ## s: the whole logo grows and shrinks once, about the middle of its line
+const LOOP := 24.0  ## s: the whole motion repeats this often; each period below divides it
+const PULSE_TIME := 12.0  ## s: the whole logo grows and shrinks once, about the middle of its line
 const PULSE := 0.03  ## the share it grows and shrinks by
 ## The shockwaves: a new one every WAVE_EVERY s at the stem's face, growing over WAVE_LIFE s from WAVE_SIDE.x to .y u
 ## (slowing as it goes), its line thinning from WAVE_LINE.x to .y u and its fire going from the 2nd heat stop to the
 ## 3rd. Each fades, dimming first and then turning see-through (docs/art.md, "Fading").
-const WAVE_EVERY := 2.5
-const WAVE_LIFE := 7.5
+const WAVE_EVERY := 4.0
+const WAVE_LIFE := 12.0
 const WAVE_SIDE := Vector2(2, 11)
 const WAVE_LINE := Vector2(0.36, 0.2)
 ## Each thrown square flies for THROW_LIFE s, from THROW_FROM of its distance out to all of it (slowing as it goes),
 ## fading as a shockwave does, and then its slot throws a new one. The slots of a kind start evenly through a flight.
-const THROW_LIFE := 5.0
+const THROW_LIFE := 8.0
 const THROW_FROM := 0.3
 
 const WALL_TOP := 24  ## the arena's top wall; the bottom one mirrors it
