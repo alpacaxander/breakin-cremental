@@ -30,8 +30,8 @@ const PATH_SHOW := Vector2(0.95, 0.65)  ## the share of white that shows
 const K_WIDE := 4.1  ## u: the K's box, from the stem to the ball's far side
 ## The thrown squares, each from the stem's face: count, angle and spread (radians, 0 right, up negative), distance
 ## and side in u (from, to), and colours. The break's pink back up the arm, then fire all round.
-const THROWS: Array[Array] = [[8, -0.4 * PI, 1.2, Vector2(2.6, 5.5), Vector2(0.45, 0.62), [Palette.HP[0]]],
-		[14, 0.0, 6.28, Vector2(3.6, 6), Vector2(0.4, 0.6), Palette.HEAT]]
+const THROWS: Array[Array] = [[4, -0.4 * PI, 1.2, Vector2(2.6, 5.5), Vector2(0.45, 0.62), [Palette.HP[0]]],
+		[7, 0.0, 6.28, Vector2(3.6, 6), Vector2(0.4, 0.6), Palette.HEAT]]
 const SEED := 7  ## the canvas's. Each square's flight is picked by a random seeded by it, its slot and its flight
 const LOOP := 24.0  ## s: the whole motion repeats this often; each period below divides it
 const PULSE_TIME := 12.0  ## s: the whole logo grows and shrinks once, about the middle of its line
