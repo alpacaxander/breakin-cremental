@@ -78,12 +78,12 @@ func run(t: Node) -> void:
 			"the background's columns step in again and again, %d times, and never pass the middle (column %d at most)" % [slides, front])
 
 	# The logo loops: at any time its motion is the motion one loop later, so the loop's end runs into its start.
-	var loop: float = menu.get_script().get(&"LOOP")
+	var loop := Logo.LOOP
 	var loops := true
 	for i in 50:
 		var at := i * 0.31 - 0.001
-		loops = loops and _near(menu.call(&"motion", at), menu.call(&"motion", at + loop))
-	t.check(loops and not _near(menu.call(&"motion", 0.0), menu.call(&"motion", 1.0)),
+		loops = loops and _near(Logo.motion(at), Logo.motion(at + loop))
+	t.check(loops and not _near(Logo.motion(0.0), Logo.motion(1.0)),
 			"the logo moves, and its motion repeats exactly every %s s" % loop)
 
 	_key(t, KEY_DOWN)

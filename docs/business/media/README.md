@@ -121,6 +121,17 @@ In `brand/`, made by `tests/media/brand.sh` from the committed 4K frames in seco
 | `brand/capsule/itch_cover_630x500.png` | itch.io cover | x 40, y 360, 550 × 120 |
 | `brand/capsule/*_zone.png` | Each capsule with its title zone outlined and labelled: the brief for a capsule artist | The outline is the slot |
 
+### Renders
+
+In `render/<list>/<name>@<scale>x.png`: pieces the game draws, drawn by the real render chain (Main's View with HDR 2D and bloom, then the Crt pass with the CRT off) at 1×, 2× and 4× the 1280 × 720 frame, keyed to a transparent PNG and cropped to what was drawn. For artifacts, store pages and posts. Remake: `tests/run.sh render [list...]`; each list is one file in `tests/renders/` (format atop `tests/render.gd`). Under Hyprland it runs on the GPU on the hidden special workspace `render`; elsewhere under xvfb. Committed.
+
+The key: the backdrop is black and glow only adds light, so alpha is a pixel's brightest channel and its colour is divided by it. Exact over black, close over the game's base `#0e071b`; over a light page the glow reads as a tint and the white ball path vanishes, so put them on dark.
+
+| File | What |
+|---|---|
+| `render/logo/logo@{1,2,4}x.png` | "Bust the Brick", the menu's logo (`src/menu/logo.gd`) held at `TIME` in `tests/renders/logo.gd`. 825 × 164 at 1× |
+| `render/logo/mark@{1,2,4}x.png` | The mark alone: the K, its ball path, the shockwaves and thrown squares. About square, 164 at 1× |
+
 ## Where the placeholder title appears
 
 ### In assets

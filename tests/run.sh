@@ -6,6 +6,7 @@
 #   tests/run.sh test [case...]     the headless self-check: ok or FAIL lines, exit 1 on a failure
 #   tests/run.sh boot               the main scene, headless, for 5 seconds; exit 1 on any error
 #   tests/run.sh shots [list...]    screenshots into tests/out/shots/ (see tests/shots.gd)
+#   tests/run.sh render [list...]   marketing renders, keyed to transparent PNGs (see tests/render.gd)
 #   tests/run.sh bot [args...]      the balance bot, tests/balance.tscn, headless
 #   tests/run.sh clip <name> [k=v...]  records tests/clips/<name>.gd to $MEDIA/<name>.mp4 (see tests/clips.gd)
 #   tests/run.sh export [linux|windows|web|all]   release builds into build/<platform>/, with the licence texts beside them
@@ -42,6 +43,23 @@ case "$cmd" in
 	test) exec "${godot[@]}" --headless res://tests/test.tscn -- "$@" ;;
 	boot) clean "${godot[@]}" --headless --max-fps 60 --quit-after 300 ;;
 	shots) clean "${shell[@]}" xvfb-run -a godot --path "$root" --display-driver x11 --fixed-fps 60 res://tests/shots.tscn -- "$@" ;;
+	render)
+		# Under Hyprland, Godot runs on the real GPU in a window on the hidden special workspace "render", so nothing
+		# opens on the screen in use (toggle it with `hyprctl dispatch togglespecialworkspace render` to watch).
+		# Elsewhere, on a virtual display (llvmpipe). Either way the pictures come from offscreen viewports.
+		if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+			out="$root/tests/out/render" && mkdir -p "$out" && rm -f "$out/log" "$out/status"
+			cat >"$out/run.sh" <<-EOF
+				cd ${root@Q} && export XDG_DATA_HOME=${XDG_DATA_HOME@Q}
+				${shell[*]@Q} $(command -v godot || echo godot) --path . --display-driver x11 --audio-driver Dummy res://tests/render.tscn -- ${*@Q} >${out@Q}/log 2>&1
+				echo \$? >${out@Q}/status
+			EOF
+			hyprctl -q dispatch exec "[workspace special:render silent] bash $out/run.sh"
+			for ((i = 0; i < 600; i++)); do [[ -f $out/status ]] && break; sleep 1; done
+			[[ -f $out/status ]] || { echo "run.sh: no render after 10 minutes; see $out/log" >&2; exit 1; }
+			clean cat "$out/log" && exit "$(<"$out/status")"
+		fi
+		clean "${shell[@]}" xvfb-run -a godot --path "$root" --display-driver x11 --audio-driver Dummy res://tests/render.tscn -- "$@" ;;
 	bot) exec "${godot[@]}" --headless res://tests/balance.tscn -- "$@" ;;
 	clip)
 		# Records tests/clips/<name>.gd with the movie maker (tests/clips.gd), then encodes the AVI to $MEDIA/<name>.mp4.
