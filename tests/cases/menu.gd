@@ -46,6 +46,15 @@ func run(t: Node) -> void:
 	t.check(slides >= 3 and (menu.get(&"_cols") as Array).size() == 3 and (menu.get(&"_cols")[0] as Array).size() == 10,
 			"the background's columns slide in again and again, %d times, three of ten bricks each" % slides)
 
+	# The logo loops: at any time its motion is the motion one loop later, so the loop's end runs into its start.
+	var loop: float = menu.get_script().get(&"LOOP")
+	var loops := true
+	for i in 50:
+		var at := i * 0.31 - 0.001
+		loops = loops and _near(menu.call(&"motion", at), menu.call(&"motion", at + loop))
+	t.check(loops and not _near(menu.call(&"motion", 0.0), menu.call(&"motion", 1.0)),
+			"the logo moves, and its motion repeats exactly every %s s" % loop)
+
 	_key(t, KEY_DOWN)
 	_key(t, KEY_DOWN)
 	t.check((menu.get_node(^"%Exit") as Control).has_focus(), "Down twice reaches Exit")
@@ -190,6 +199,13 @@ func run(t: Node) -> void:
 
 func _screen(main: Main) -> Node:
 	return main.screen.get_child(main.screen.get_child_count() - 1)
+
+
+## Whether two of the logo's motions match: arrays item by item, the rest within float error.
+func _near(a: Variant, b: Variant) -> bool:
+	if a is Array:
+		return a.size() == b.size() and range(a.size()).all(func(i: int) -> bool: return _near(a[i], b[i]))
+	return is_equal_approx(a, b) if a is float else a.is_equal_approx(b)
 
 
 func _bus(bus: StringName) -> float:

@@ -1,7 +1,7 @@
 ---
 id: 019
 title: The main menu's logo moves in a slow, perfect loop
-status: running
+status: done
 kind: build
 role: frontend
 ---
@@ -43,3 +43,7 @@ The "Bust the Brick" logo on the main menu is held still. Give it slow, continuo
 ## Feedback
 
 ## Notes
+- Built in `src/menu/main_menu.gd`: a static `motion(t)` gives the pulse, wave ages and thrown squares from time alone, and `_draw_logo()` draws from it. `tests/cases/menu.gd` checks motion(t) matches motion(t + LOOP) at 50 times (a period that doesn't divide LOOP fails it) and that the logo moves. art.md's Logo bullet is rewritten.
+- The loop is 12 s. The pulse is ±3% about (screen middle, y 216) every 6 s. A wave every 2 s lives 6 s, so three show at once. Each grows 2 → 11 u (ease-out), its line goes 0.36 → 0.2 u and its colour `ffa214` → `ed7614`. The thrown squares keep their counts, sizes and colours and fly 4 s each, from 30% of their distance out to all of it (ease-out). Slots are staggered evenly through a flight.
+- Semi-random: each flight's angle, distance and size come from an RNG seeded by hash(SEED, kind, slot, flight number mod 3), so a slot makes 3 different throws per loop and repeats them exactly. Fades go strength 4 → 0 through the Fading rule (dim, then alpha at the square). Waves and squares pop in at full strength, as asked. The K's path holds still.
+- The squares no longer land where the mockup's Park-Miller put them. Verified on four frames (0, 1, 3 and 4.5 s) of `tests/run.sh shots menu` with temporary shot entries, which were not committed. Test and boot pass.
