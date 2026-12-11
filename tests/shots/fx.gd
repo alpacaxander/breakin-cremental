@@ -58,7 +58,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "fire_top_crt", "save": "maxed", "setup": _fire.bind(1, Fx.COMBO_TOP), "settle": 8, "frames": 1},
 		{"name": "l3_fire_top_crt", "save": "maxed", "setup": _fire.bind(3, Fx.COMBO_TOP), "settle": 8, "frames": 1},
 		{"name": "fire_flames_x100", "save": "maxed", "crt": false, "setup": _fire.bind(1, 100), "settle": 0, "frames": 6, "every": 10},
-		# The fire at the top next to the abilities' orange (a blast) and danger's red (the low timer).
+		# The fire at the top next to the abilities' lemon (a blast) and danger's red (the low timer).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
 		# The same on level 3's full wall, where the combo has to show too.
@@ -273,7 +273,7 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 	_combo(round, round.combo.count)
 
 
-## At the top of the curve: breaks in the fire, a blast in the abilities' orange and the timer in danger's red
+## At the top of the curve: breaks in the fire, a blast in the abilities' lemon and the timer in danger's red
 ## warning. (A lost ball's red bar is in paddle_lost.)
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)

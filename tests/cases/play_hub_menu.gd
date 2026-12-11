@@ -114,7 +114,7 @@ const DRAWN := {
 	&"BlastDamage2": [Vector2i(20, 7), &"BlastSize2", &"Shockwave"],
 	&"PowerEfficiency2": [Vector2i(18, -7), &"PowerEfficiency"]
 }
-## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
+## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
 const DETAIL := Rect2(904, 88, 352, 284)  ## art.md, "Upgrade screen"
 const LEVELS := Rect2(904, 388, 352, 308)
