@@ -6,6 +6,7 @@ extends RefCounted
 
 
 func run(t: Node) -> void:
+	Progress.ranks[&"paddle_size"] = 2  # an upgrade owned, which the background must not use
 	var main: Main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	await t.tree().process_frame
@@ -24,45 +25,57 @@ func run(t: Node) -> void:
 	t.check((menu.get_node(^"%Exit") as Button).pressed.is_connected(Main.quit), "Exit quits")
 	t.check(not menu.find_children("*", "UiBackButton", true, false), "the main menu has no back button")
 
-	# The background plays itself: ten minutes at 60 fps. The ball stays in the arena, and each time it comes back
-	# the paddle is there to meet it.
-	var arena := Rect2(52, 30, 1198, menu.size.y - 60)
-	var start: Vector2 = menu.get(&"_ball")
+	# The background is a real round of the game on the base numbers, with no upgrade: ten minutes at 60 fps. The
+	# ball stays in the arena, the paddle never loses it, and the columns keep stepping in.
+	var round: Round = menu.get(&"round")
+	var base := Progress.balance
+	t.check(round.stats.paddle_size == base.paddle_size and Progress.snapshot().paddle_size != base.paddle_size
+			and round.stats.ball_speed == base.ball_speed and round.stats.paddle_speed == base.paddle_speed,
+			"the background plays the game's rules with no upgrade, though one is owned")
+	Progress.ranks.erase(&"paddle_size")
+	var start := round.balls[0].pos
 	var inside := true
-	var met := true
+	var lost := 0
+	var rounds := 1
 	var slides := 0
+	var front := round.board.cols  # the nearest column to the paddle a brick reached
 	var fx: Fx = menu.get(&"_fx")
 	var shown := [0, 0]  # the brick squares and the paddle's rings that frames asked Fx for
-	var jolt := 0.0  # the most the paddle's speed changed in a frame, px/s
-	var was: float = menu.get(&"_paddle")
-	var speed: float = menu.get(&"_paddle_speed")  # it may be moving already: the menu has had a frame
+	var jolt := 0.0  # the most the paddle's speed changed in a step, units/s
+	var was := round.paddle.y
+	var speed: float = menu.get(&"_target_speed")  # it may be moving already: the menu has had a frame
 	for i in 36000:
 		var shift: float = menu.get(&"_shift")
-		var coming: bool = menu.get(&"_vel").x < 0
+		menu.call(&"_physics_process", 1 / 60.0)
+		if menu.get(&"round") != round:
+			lost += int(round.reason == Round.End.BALL_LOST)
+			rounds += 1
+			round = menu.get(&"round")
+			was = round.paddle.y
+			speed = 0.0
 		menu.call(&"_process", 1 / 60.0)
 		var asked: Array = fx.get(&"_asked")
 		shown[0] += asked.filter(func(a: Array) -> bool: return a[1] != Palette.PLAYER).size()
 		shown[1] += (fx.get(&"_shapes") as Array).size()
 		fx.call(&"_process", 1 / 60.0)
-		var now: float = menu.get(&"_paddle")
-		jolt = maxf(jolt, absf((now - was) * 60 - speed))
-		speed = (now - was) * 60
-		was = now
+		jolt = maxf(jolt, absf((round.paddle.y - was) * 60 - speed))
+		speed = (round.paddle.y - was) * 60
+		was = round.paddle.y
 		slides += int(menu.get(&"_shift") > shift)
-		var ball := Rect2(menu.get(&"_ball") - Vector2(6, 6), Vector2(12, 12))
-		inside = inside and arena.encloses(ball)
-		if coming and menu.get(&"_vel").x > 0 and ball.position.x < 60:
-			var top: float = menu.get(&"_paddle")
-			met = met and ball.end.y >= top and ball.position.y <= top + 96
-	t.check(menu.get(&"_ball") != start and inside, "the background's ball moves and never leaves the arena")
-	t.check(met, "the background's paddle meets the ball every time")
-	var accel: float = menu.get_script().get(&"PADDLE_ACCEL")
-	t.check(jolt <= accel / 60 * 1.5, "the background's paddle speeds up and slows down, no jolt: %d px/s in a frame at most" % jolt)
+		for ball in round.balls:
+			inside = inside and round.board.field().encloses(ball.rect())
+		for cell: Vector2i in round.board.bricks:
+			if round.board.has_cell(cell):
+				front = mini(front, cell.x)
+	t.check(round.balls[0].pos != start and inside, "the background's ball moves and never leaves the arena")
+	t.check(lost == 0, "the background's paddle never loses the ball: %d lost in %d rounds" % [lost, rounds])
+	var accel: float = menu.get_script().get(&"TARGET_ACCEL")
+	t.check(jolt <= accel / 60 * 1.5, "the background's paddle speeds up and slows down, no jolt: %d units/s in a step at most" % jolt)
 	t.check(shown[0] > 30 and shown[1] > 30, "the background's bricks and paddle set off the game's effects: %s" % [shown])
 	t.check(fx.heat == 0.0 and fx.shake == Vector2.ZERO and not fx.frozen and (fx.get(&"_pops") as Array).is_empty()
 			and (fx.get(&"_chain") as PackedVector2Array).is_empty(), "and nothing else: no combo, shake, freeze or coins")
-	t.check(slides >= 3 and (menu.get(&"_cols") as Array).size() == 3 and (menu.get(&"_cols")[0] as Array).size() == 10,
-			"the background's columns slide in again and again, %d times, three of ten bricks each" % slides)
+	t.check(slides >= 3 and front >= round.board.cols / 2,
+			"the background's columns step in again and again, %d times, and never pass the middle (column %d at most)" % [slides, front])
 
 	# The logo loops: at any time its motion is the motion one loop later, so the loop's end runs into its start.
 	var loop: float = menu.get_script().get(&"LOOP")

@@ -372,8 +372,8 @@ func watch(round: Round) -> void:
 		round.connect(sig, Callable(self, "_on_" + sig))
 
 
-## Decorates no round: the main menu's background (src/menu/main_menu.gd), a bounce loop of its own at zoom 1
-## with `field` inside its walls. It sets off the pictures itself, through the same pieces a round's hits call.
+## Decorates a round it does not watch: the main menu's background (src/menu/main_menu.gd), a round at zoom 1
+## with `field` inside its walls. The menu sets off the pictures itself, through the same pieces a round's hits call.
 func alone(field: Rect2) -> void:
 	_alone = true
 	_field = field
