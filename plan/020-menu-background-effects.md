@@ -1,7 +1,7 @@
 ---
 id: 020
 title: The main menu's background game gets the normal particle effects, and its paddle moves smoothly
-status: ready
+status: running
 kind: build
 role: frontend
 ---
