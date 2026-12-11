@@ -1,7 +1,7 @@
 ---
 id: 020
 title: The main menu's background game gets the normal particle effects, and its paddle moves smoothly
-status: running
+status: done
 kind: build
 role: frontend
 ---
@@ -39,3 +39,7 @@ The main menu's self-playing background (ticket 018) draws no effects. It should
 ## Feedback
 
 ## Notes
+- Effects: the menu adds an `Fx` node, calls the new `Fx.alone(field)` (lets Fx run with no Round), and sets off Fx's own pieces from its bounce loop with Fx's constants: `_ask` + `_pulse` for a brick hit (chips off the face, flash) and a break (squares back out with the ball, filled once more), `_paddle_hit` for the return. The same calls and numbers as `_on_brick_hit` / `_on_brick_broken` for a plain brick with no combo, so the look is identical; a wall bounce shows nothing, as in the game.
+- Layers as in the game: the menu sits at z 20 (ball and logo, buttons over them), its walls, bricks and paddle moved to a child at 10, Fx's layers about them. Left out: shake, freezes, bloom kicks, combo marks, coins and the ball trail (not an event's effect; Fx draws it from a round's balls).
+- Jolt: the paddle copied the ball's y, so it turned instantly at every wall bounce and leapt at full speed to each new random aim. Now it heads for where the ball will next reach its line (`_meet`: walls folded, via the back wall when heading out) with limited acceleration (1500 px/s², up to 600 px/s, easing in over the last px). `tests/cases/menu.gd` checks it still meets the ball every time over 10 minutes and its speed never changes by more than 1.5 × that acceleration in a frame, and that the effects come with no combo, shake, freeze or coins.
+- `docs/art.md` ("Main menu") updated. Checked by eye with temporary shots of a break and a paddle return (not committed).

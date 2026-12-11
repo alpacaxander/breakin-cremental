@@ -293,6 +293,7 @@ var shake := Vector2.ZERO
 var heat := 0.0
 
 var _round: Round
+var _alone := false  ## Decorating the main menu's background, which has no round (alone())
 var _px := 1.0  ## Units per screen pixel: 1 / zoom
 var _field: Rect2  ## Inside the walls, in units
 
@@ -369,6 +370,13 @@ func watch(round: Round) -> void:
 	_fire.start(_field)
 	for sig in HEARD:
 		round.connect(sig, Callable(self, "_on_" + sig))
+
+
+## Decorates no round: the main menu's background (src/menu/main_menu.gd), a bounce loop of its own at zoom 1
+## with `field` inside its walls. It sets off the pictures itself, through the same pieces a round's hits call.
+func alone(field: Rect2) -> void:
+	_alone = true
+	_field = field
 
 
 ## Forgets the round and removes every effect on screen. Also puts `frozen`, `shake` and the bloom back to rest.
@@ -465,7 +473,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _round == null:
+	if _round == null and not _alone:
 		return
 	_rest = maxf(_rest - delta, 0.0)
 	_hold = maxf(_hold - delta, 0.0)
@@ -490,7 +498,7 @@ func _process(delta: float) -> void:
 	if _milestone > 0:
 		_mark_milestone(_milestone)
 		_milestone = 0
-	if _landing_at <= _round.clock:
+	if _round and _landing_at <= _round.clock:
 		_land()
 	_fire.process(delta, heat)
 

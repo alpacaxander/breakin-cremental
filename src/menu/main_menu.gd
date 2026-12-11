@@ -4,8 +4,9 @@ extends Control
 ## empty), in front of an arena
 ## drawn like the game's that plays itself forever: walls, a paddle on the left that never misses, the ball and
 ## bricks at the back. When the front column is broken the others slide toward the paddle and a new one comes in
-## from the back wall. Only the ball, the paddle and the bricks: no sim, no sound, no effects. It is the one
-## screen with no way back, so Esc does nothing here. The version (application/config/version) sits small in the
+## from the back wall. Only the ball, the paddle and the bricks, with the game's effects for a brick hit or broken
+## and the paddle's return, set off on Fx's own pieces (no sim, no sound, no combo, shake, freeze or bloom
+## flash). It is the one screen with no way back, so Esc does nothing here. The version (application/config/version) sits small in the
 ## bottom-left corner, so a report can be placed. Focus starts on Play; the arrow keys, the mouse and Enter
 ## work it, and the focused button is the filled one (UiTheme.selection).
 
@@ -61,7 +62,9 @@ const STRIPE := 4
 const BALL := 12
 const BALL_GAP := 48  ## from the paddle's stripe, as in Setup, where the ball starts
 const SPEED := 400.0  ## px/s, the ball's: a little under the game's 500, for a calm background
-const PADDLE_SPEED := 600.0  ## px/s, the game's. Faster than the ball ever moves along y, so it never misses
+const PADDLE_SPEED := 600.0  ## px/s, the game's, at most. It heads for where the ball will meet its line
+const PADDLE_ACCEL := 1500.0  ## px/s², speeding up and slowing down: no jolt, and still there seconds early
+const PADDLE_EASE := 8.0  ## /s: near its stop it goes this many times the distance left a second
 const MAX_ANGLE := 45.0  ## degrees from horizontal off the paddle's very end, as in the game
 const SLIDE := 0.4  ## seconds for the columns to slide one column toward the paddle
 const STEP := 4.0  ## px: the ball moves at most this far between collision checks, well under a brick's 16
@@ -72,7 +75,10 @@ var _shift := 0.0  ## px the columns still have to slide toward the paddle
 var _ball := Vector2(PADDLE.end.x + BALL_GAP + BALL / 2.0, PADDLE.get_center().y)
 var _vel := Vector2.from_angle(deg_to_rad(-30)) * SPEED
 var _paddle := PADDLE.position.y  ## the paddle's top
+var _paddle_speed := 0.0  ## px/s along y, down positive
 var _aim := 0.0  ## px from the paddle's centre it means to meet the ball at, picked anew on each return
+var _fx := Fx.new()
+var _board := Node2D.new()  ## the walls, the bricks and the paddle, under Fx's squares as the game's are
 var _time := 0.0  ## s into the logo's loop
 
 @onready var _play: Button = %Play
@@ -91,6 +97,15 @@ func _ready() -> void:
 		_cols.append(_column(hp))
 	for r in MISSING:
 		_cols[0][r] = 0
+	# The game's layers (fx.gd, "THE SEAM"): the board at 10 and Fx's about it, all over Main's backdrop (0). The
+	# menu itself draws the ball and the logo at 20, as the game's balls, with its buttons over them.
+	z_index = 20
+	_fx.z_index = -20
+	_board.z_index = -10
+	_board.draw.connect(_draw_board)
+	add_child(_fx)
+	add_child(_board)
+	_fx.alone(Rect2(0, WALL_TOP + WALL, BACK_WALL, size.y - 2 * (WALL_TOP + WALL)))
 
 
 func _process(delta: float) -> void:
@@ -101,12 +116,28 @@ func _process(delta: float) -> void:
 		_hp.push_back(_hp.pop_front())
 		_cols.append(_column(_hp[-1]))
 		_shift = BRICK.x
-	var top := clampf(_ball.y - _aim - PADDLE.size.y / 2, WALL_TOP + WALL, size.y - WALL_TOP - WALL - PADDLE.size.y)
-	_paddle = move_toward(_paddle, top, PADDLE_SPEED * delta)
+	# The paddle heads for where the ball will meet its line, speeding up and slowing down to stop there (as fast
+	# as it can still brake, easing in over the last few px). It jolted when it copied the ball's y: turning at once
+	# as the ball bounced off a wall, and leaping at full speed to each new aim.
+	var to := clampf(_meet() - _aim - PADDLE.size.y / 2, WALL_TOP + WALL, size.y - WALL_TOP - WALL - PADDLE.size.y) - _paddle
+	var want: float = signf(to) * min(sqrt(2 * PADDLE_ACCEL * absf(to)), PADDLE_EASE * absf(to), PADDLE_SPEED)
+	_paddle_speed = move_toward(_paddle_speed, want, PADDLE_ACCEL * delta)
+	_paddle += _paddle_speed * delta
 	var steps := ceili(SPEED * delta / STEP)
 	for i in steps:
 		_move(_vel * delta / steps)
 	queue_redraw()
+	_board.queue_redraw()
+
+
+## The y the ball's centre will be at when it next reaches the paddle's line, with only the walls in its way:
+## heading out, it goes to the back wall and back. Recomputed each frame, so a brick that turns it is caught up.
+func _meet() -> float:
+	var half := BALL / 2.0
+	var line := PADDLE.end.x + half
+	var way := _ball.x - line if _vel.x < 0 else 2 * (BACK_WALL - half) - _ball.x - line
+	var low := WALL_TOP + WALL + half
+	return low + pingpong(_ball.y - low + _vel.y * way / absf(_vel.x), size.y - 2 * low)
 
 
 ## Moves the ball one axis at a time and bounces it off what it meets. A brick counts only while the ball heads
@@ -119,6 +150,7 @@ func _move(by: Vector2) -> void:
 		var off := clampf((_ball.y - _paddle - PADDLE.size.y / 2) / (PADDLE.size.y / 2 + half), -1, 1)
 		_vel = Vector2.from_angle(deg_to_rad(off * MAX_ANGLE)) * SPEED
 		_aim = randf_range(-0.8, 0.8) * PADDLE.size.y / 2
+		_fx._paddle_hit(_ball - Vector2(half, 0), _vel.normalized())
 	elif _ball.x + half >= BACK_WALL and _vel.x > 0:
 		_ball.x = BACK_WALL - half
 		_vel.x = -_vel.x
@@ -139,8 +171,20 @@ func _hit(axis: int) -> void:
 		for r in _cols[c].size():
 			var cell := _cell(c, r)
 			if _cols[c][r] > 0 and cell.intersects(ball) and signf(cell.get_center()[axis] - _ball[axis]) == signf(_vel[axis]):
+				var was := _vel.normalized()
 				_cols[c][r] -= 1
 				_vel[axis] = -_vel[axis]
+				# The game's pictures, as Fx._on_brick_hit and _on_brick_broken draw a plain brick a ball hit with
+				# no combo running.
+				var rect := cell.grow(-1)
+				var colour := Palette.hp(_cols[c][r])
+				if _cols[c][r] > 0:  # chips off the face it hit, and the brick's flash
+					var at := _ball.clamp(rect.position, rect.end)
+					_fx._ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(_ball), Fx.HIT_SPARKS, Fx.HIT_THROW)
+					_fx._pulse(rect, colour, Fx.HIT_POP, Fx.HIT_POP_TIME)
+				else:  # squares thrown back out with the ball, and the brick filled once more as it goes
+					_fx._ask(rect, colour, -was, Fx.BREAK_SPARKS, Fx.BREAK_THROW)
+					_fx._pulse(rect, colour, Fx.BREAK_POP, Fx.BREAK_POP_TIME)
 				return
 
 
@@ -160,22 +204,23 @@ func _cell(c: int, r: int) -> Rect2:
 	return Rect2(BACK_WALL - (_cols.size() - c) * BRICK.x + _shift, top + r * BRICK.y, BRICK.x, BRICK.y)
 
 
-func _draw() -> void:
+func _draw_board() -> void:
 	var bottom := size.y - WALL_TOP
-	draw_rect(Rect2(0, WALL_TOP, BACK_WALL + WALL, WALL), Palette.WALL)
-	draw_rect(Rect2(0, bottom - WALL, BACK_WALL + WALL, WALL), Palette.WALL)
-	draw_rect(Rect2(BACK_WALL, WALL_TOP, WALL, bottom - WALL_TOP), Palette.WALL)
+	_board.draw_rect(Rect2(0, WALL_TOP, BACK_WALL + WALL, WALL), Palette.WALL)
+	_board.draw_rect(Rect2(0, bottom - WALL, BACK_WALL + WALL, WALL), Palette.WALL)
+	_board.draw_rect(Rect2(BACK_WALL, WALL_TOP, WALL, bottom - WALL_TOP), Palette.WALL)
 	for c in _cols.size():
 		for r in _cols[c].size():
 			if _cols[c][r] > 0:  # a column coming in shows only in front of the back wall
-				draw_rect(_cell(c, r).grow(-1).intersection(Rect2(0, 0, BACK_WALL, size.y)),
+				_board.draw_rect(_cell(c, r).grow(-1).intersection(Rect2(0, 0, BACK_WALL, size.y)),
 						Palette.lit(Palette.hp(_cols[c][r])))
-
 	var paddle := Rect2(PADDLE.position.x, _paddle, PADDLE.size.x, PADDLE.size.y)
-	draw_rect(paddle, Palette.PADDLE)
-	draw_rect(Rect2(paddle.end.x - STRIPE, paddle.position.y, STRIPE, paddle.size.y), Palette.lit(Palette.PLAYER))
-	draw_rect(Rect2(_ball - Vector2.ONE * BALL / 2.0, Vector2.ONE * BALL), Palette.lit(Palette.BALL, Palette.LIT_BALL))
+	_board.draw_rect(paddle, Palette.PADDLE)
+	_board.draw_rect(Rect2(paddle.end.x - STRIPE, paddle.position.y, STRIPE, paddle.size.y), Palette.lit(Palette.PLAYER))
 
+
+func _draw() -> void:
+	draw_rect(Rect2(_ball - Vector2.ONE * BALL / 2.0, Vector2.ONE * BALL), Palette.lit(Palette.BALL, Palette.LIT_BALL))
 	_draw_logo()
 
 
