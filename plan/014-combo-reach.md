@@ -1,7 +1,7 @@
 ---
 id: 014
 title: Combo Reach, an upgrade that grows the paddle with the combo
-status: ready
+status: running
 kind: build
 ---
 
