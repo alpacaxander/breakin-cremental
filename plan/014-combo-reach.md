@@ -1,7 +1,7 @@
 ---
 id: 014
 title: Combo Reach, an upgrade that grows the paddle with the combo
-status: running
+status: done
 kind: build
 ---
 
@@ -50,3 +50,8 @@ Build Combo Reach, a new upgrade bought in the web: while a combo runs, the padd
 ## Feedback
 
 ## Notes
+- Smooth: `Round._reach` sets the length to paddle_size × (1 + combo_reach × combo), and it snaps back to paddle_size when the combo resets (no burn-off). It runs in step 1 with the paddle's move, not on the hit: growing mid-step put balls inside the paddle (the physics fuzz caught it), and the move already lets such a ball out.
+- The arena's limit: the length stops at twice the board's height, where the paddle covers the lane wherever its centre is; the upgrade itself has no cap.
+- 3 copies at 300 / 1,500 / 7,500 (×5), Arena, at cells (0,-7), (0,-9), (0,-11) above the third Paddle Size: the spot left of the upper Combo Window had no free cell two steps from every node and clear of the links. Web is now 40 upgrades, 92 nodes.
+- Drawn: the added length at both ends of the paddle, body in the combo's dim `8a4836` and stripe in its fire (art.md, palette.md).
+- The bot buys it with no change (it takes the cheapest node on offer); the "What the bot measured" figures predate it, as upgrades.md says.

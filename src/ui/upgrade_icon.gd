@@ -54,6 +54,7 @@ const ICON := {
 	&"guide_bounces": [&"guide", &"bounce"],
 	&"combo": [&"combo"],
 	&"combo_window": [&"combo", &"clock"],
+	&"combo_reach": [&"combo", &"grow"],
 	&"round_time": [&"timer", &"plus"],
 	&"pierce": [&"pierce", &"plus"],
 	&"catch": [&"catch"],

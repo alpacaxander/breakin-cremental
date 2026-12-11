@@ -20,6 +20,7 @@ const TABLE := {
 	&"paddle_size": ["Paddle Size", Upgrade.Category.ARENA, 5, "+40% paddle length", 20, 3.8],
 	&"combo": ["Combo", Upgrade.Category.ARENA, 1, "Turns combos on", 4, 1.0],
 	&"combo_window": ["Combo Window", Upgrade.Category.ARENA, 2, "Combos last longer", 40, 15.0],
+	&"combo_reach": ["Combo Reach", Upgrade.Category.ARENA, 3, "While a combo runs, the paddle grows 1%", 300, 5.0],
 	&"rear_paddle": ["Rear Paddle", Upgrade.Category.ARENA, 2, "+20% speed off the Rear Paddle", 450, 3.4],
 	&"booster": ["Booster", Upgrade.Category.PLACEABLES, 2, "One more Booster", 5, 50.0],
 	&"booster_speed": ["Booster Speed", Upgrade.Category.PLACEABLES, 2, "Balls leave a Booster 20% faster still", 550, 3.3],
@@ -112,7 +113,9 @@ const DRAWN := {
 	&"CannonPierce2": [Vector2i(12, 11), &"BoosterShot", &"CannonPierce"],
 	&"GoldBrick3": [Vector2i(16, -9), &"Pierce2", &"Pierce3"],
 	&"BlastDamage2": [Vector2i(20, 7), &"BlastSize2", &"Shockwave"],
-	&"PowerEfficiency2": [Vector2i(18, -7), &"PowerEfficiency"]
+	&"PowerEfficiency2": [Vector2i(18, -7), &"PowerEfficiency"],
+	&"ComboReach": [Vector2i(0, -7), &"PaddleSize3"], &"ComboReach2": [Vector2i(0, -9), &"ComboReach"],
+	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, orange.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]

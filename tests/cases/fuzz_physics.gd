@@ -725,12 +725,15 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			drop_was[d] = d.pos
 		caught.clear()
 		var target := _target(rng, round, step, style)
-		# Which balls will the paddle be on after it moves: replay its move here.
+		# Which balls will the paddle be on after it moves and takes the combo's length (Combo Reach): replay step 1 here.
 		var py := clampf(move_toward(round.paddle.y, target, stats.paddle_speed * dt), 0.0, board.size().y)
 		var was_y := round.paddle.y
+		var was_length := round.paddle.length
+		round._reach()
 		round.paddle.y = py
 		var pr := round.paddle.rect(board.size().y)
 		round.paddle.y = was_y
+		round.paddle.length = was_length
 		inside_paddle.clear()
 		for ball in balls:
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - SLACK).intersects(pr):

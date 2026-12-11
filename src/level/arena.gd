@@ -566,6 +566,15 @@ func _draw_paddle() -> void:
 	var span := minf(p.length, round.board.size().y - _paddle.position.y) - top
 	_paddle.draw_rect(Rect2(0, top, p.thickness, span), Palette.PADDLE)
 	_paddle.draw_rect(Rect2(p.thickness - STRIPE, top, STRIPE, span), Palette.lit(Palette.PLAYER))
+	var grown := (p.length - round.stats.paddle_size) * 0.5  # Combo Reach's length, at each end in the combo's colours
+	if grown > 0.0:
+		var fire := Palette.lit(Palette.fire(Fx.heat_of(round.combo.count)))
+		for y: float in [0.0, p.length - grown]:
+			var a := maxf(y, top)
+			var b := minf(y + grown, top + span)
+			if b > a:
+				_paddle.draw_rect(Rect2(0, a, p.thickness, b - a), Palette.COINS_DIM)
+				_paddle.draw_rect(Rect2(p.thickness - STRIPE, a, STRIPE, b - a), fire)
 	if round.stats.rear_paddle > 0.0:  # Round.on_rear_paddle: the back wall's stretch facing this paddle
 		var rear := round.board.size().x - p.x
 		_paddle.draw_rect(Rect2(rear, top, p.thickness, span), Palette.PADDLE)

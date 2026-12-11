@@ -9,6 +9,7 @@ paddle_size = 96.0
 ball_speed = 500.0
 round_time = 20.0
 combo_rank = 0.0
+combo_reach = 0.0
 blast_size = 1.0
 shockwave = 0.0
 explosion_damage = 1.0

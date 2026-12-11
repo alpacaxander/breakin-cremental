@@ -36,7 +36,7 @@ extends RefCounted
 ## A round counts its bricks as it is built: after that, change the board only through hit_brick and restore.
 ##
 ## ONE STEP, in this order:
-##   1. The paddle moves toward paddle_target at stats.paddle_speed.
+##   1. The paddle takes the length the combo gives it (_reach) and moves toward paddle_target at stats.paddle_speed.
 ##   2. Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
 ##      passed through (a brick a ball pierces is gone through on purpose: see PIERCE). Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step (a Splitter) starts moving on the next one. The `waiting` ball rides the paddle instead.
@@ -47,7 +47,8 @@ extends RefCounted
 ##      opening volley has balls to come (launch), its countdown runs and a ball that is due is made at the launch
 ##      point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
 ##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
-##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
+##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
+##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out, as in 5.
 ##   4. `clock` goes up by delta. Then each broken placed brick whose rebuild() is due comes back, in layout
 ##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
@@ -188,9 +189,9 @@ extends RefCounted
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
 ##   and so always has hp left.
 ##   If combos are on (stats.combo_rank >= 1) and the hit is on a level brick or breaks the brick, the combo grows
-##   and combo_changed is emitted: a hit that leaves a placed brick or a block standing does not grow it. Every
-##   point in the combo is paid at the multiplier it has now reached, so a hit that raises it pays the rise on
-##   the earlier ones too (Coins.total).
+##   (and the paddle with it, from the next step's 1) and combo_changed is emitted: a hit that leaves a placed brick or a block
+##   standing does not grow it. Every point in the combo is paid at the multiplier it has now reached, so a hit
+##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   If it has hp left: a level brick (not a placed one) scores 1 point (Tally.dent, into the running combo's
 ##   worth too) and `coins` is updated. Then brick_hit is emitted.
 ##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted. Then
@@ -769,12 +770,23 @@ func _move_drops(delta: float) -> void:
 			drops.erase(d)
 
 
-## Step 1 of step() alone: the paddle moves toward `paddle_target` at stats.paddle_speed and nothing else does.
+## Step 1 of step() alone: the paddle takes its length (_reach) and moves toward `paddle_target` at stats.paddle_speed,
+## and nothing else moves.
 ## Setup calls it, so the paddle can be placed before the launch while the ball stays at rest.
 func move_paddle(delta: float, paddle_target: float) -> void:
+	_reach()
 	# Only the centre stays on the board: half the paddle can go past a wall, so the edges are easy to aim at.
 	paddle.y = clampf(move_toward(paddle.y, paddle_target, stats.paddle_speed * delta), 0.0, board.size().y)
 	_glue()
+
+
+## Sets paddle.length from the combo (Combo Reach): stats.paddle_size, Paddle Size included, plus
+## stats.combo_reach of it for every point of the running combo. It counts on paddle_size, so it does not compound.
+## The upgrade has no ceiling, but the arena does: past twice the board's height the paddle covers the lane wherever
+## its centre is, so it stops there. It runs in step 1 with the move, never mid-step, so where the grown ends land on a
+## ball it is the paddle moving onto it (Collide) and the ball is let out.
+func _reach() -> void:
+	paddle.length = minf(stats.paddle_size * (1.0 + stats.combo_reach * combo.count), board.size().y * 2.0)
 
 
 ## True if the Rear Paddle is on (stats.rear_paddle > 0) and `y` is within it. It is not a solid of its own: it is

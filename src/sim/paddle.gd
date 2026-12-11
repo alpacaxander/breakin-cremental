@@ -8,7 +8,7 @@ var y: float
 ## The face: the edge toward the board, where the cyan stripe is. Fixed for the round at
 ## -board.lane() + stats.paddle_inset + stats.paddle_thickness.
 var x: float
-## Its length along y (stats.paddle_size).
+## Its length along y: stats.paddle_size, grown with the combo by Combo Reach (Round._reach).
 var length: float
 ## Its size along x (stats.paddle_thickness). The body runs from x - thickness to x.
 var thickness: float

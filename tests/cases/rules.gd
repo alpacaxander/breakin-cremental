@@ -1487,6 +1487,21 @@ func _combo() -> void:
 	break_next.call(round, 1)
 	t.check(is_equal_approx(round.combo.window, round.stats.combo_window + 2.0 * round.stats.combo_window_per_rank), "each combo rank above 1 widens the window")
 
+	# Combo Reach: 1% of the paddle (Paddle Size included) per point of combo per copy, not compounding, no cap of
+	# its own, at most twice the board's height, and back to its length when the combo ends.
+	stats = _stats({&"combo_rank": 1, &"combo_reach": 0.03, &"paddle_size": 96.0 * 1.4, &"ball_speed": 1.0})
+	round = Round.new(board, null, stats, 1)
+	break_next.call(round, 20)
+	round.move_paddle(0.0, round.paddle.y)  # the paddle takes its length in step 1
+	t.check(is_equal_approx(round.paddle.length, stats.paddle_size * 1.6), "3 copies of Combo Reach at combo 20 make the paddle 160%% of its size (is %s)" % round.paddle.length)
+	_run(round, 2.0)
+	round.move_paddle(0.0, round.paddle.y)
+	t.check(round.combo.count == 0 and round.paddle.length == stats.paddle_size, "when the combo ends the paddle is back to its size")
+	stats.combo_reach = 1.0
+	break_next.call(round, 10)
+	round.move_paddle(0.0, round.paddle.y)
+	t.check(round.paddle.length == board.size().y * 2.0, "past twice the board's height the paddle stops growing: it covers the lane")
+
 
 # --- the tally and coins ---------------------------------------------------------------------------------------
 
@@ -1694,6 +1709,7 @@ func _moving() -> void:
 	t.check(round.layout.items[2] == booster and booster.pos == Vector2(471, 224), "a gate stays put and the bricks pass over it")
 	t.check(splitter.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
 	_run(round, 2.0)
+	round.move_paddle(0.0, round.paddle.y)
 	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every `every` s")
 
 

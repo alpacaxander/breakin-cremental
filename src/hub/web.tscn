@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/booster.tres" id="booster"]
 [ext_resource type="Resource" path="res://data/upgrades/combo.tres" id="combo"]
 [ext_resource type="Resource" path="res://data/upgrades/combo_window.tres" id="combo_window"]
+[ext_resource type="Resource" path="res://data/upgrades/combo_reach.tres" id="combo_reach"]
 [ext_resource type="Resource" path="res://data/upgrades/explosion_damage.tres" id="explosion_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/power_brick.tres" id="power_brick"]
 [ext_resource type="Resource" path="res://data/upgrades/gold_brick.tres" id="gold_brick"]
@@ -493,3 +494,18 @@ links = Array[NodePath]([NodePath("../BlastSize2"), NodePath("../Shockwave")])
 upgrade = ExtResource("power_efficiency")
 cell = Vector2i(18, -7)
 links = Array[NodePath]([NodePath("../PowerEfficiency")])
+
+[node name="ComboReach" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo_reach")
+cell = Vector2i(0, -7)
+links = Array[NodePath]([NodePath("../PaddleSize3")])
+
+[node name="ComboReach2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo_reach")
+cell = Vector2i(0, -9)
+links = Array[NodePath]([NodePath("../ComboReach")])
+
+[node name="ComboReach3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo_reach")
+cell = Vector2i(0, -11)
+links = Array[NodePath]([NodePath("../ComboReach2")])

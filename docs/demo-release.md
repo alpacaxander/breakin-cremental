@@ -92,7 +92,7 @@ What the build left for a person, gathered when the release branches merged (202
 - A round cut short by closing the window is not logged, the log is never trimmed, and a reset save keeps its round counts (20).
 - Shells opened before the export merge need to re-enter `nix develop` for `GODOT_EXPORT_TEMPLATES`. python3 is not in the dev shell; ffmpeg is, so a shell opened before the media merge needs re-entering too (`tests/media/*.sh` fall back to `nix shell nixpkgs#ffmpeg`).
 - `tests/shots/store.gd`'s `PLACED_3` puts a Splitter at row 16, outside level 3's brick rows 0 to 9, so `Layout.fitted` drops it: the maxed level 3 shots and clips place 10 of 11 items (27).
-- `docs/business/release-and-marketing.md` says a 74-node web (it has 89), and `docs/design.md`'s selling point still names wall segments, which were cut.
+- `docs/business/release-and-marketing.md` says a 74-node web (it has 92), and `docs/design.md`'s selling point still names wall segments, which were cut.
 
 ## Must have
 
@@ -214,6 +214,6 @@ Below this, a hint costs more attention than it returns. A round is 20 seconds; 
 - **Placement advice**: ghost outlines, suggested layouts, "try a Booster here". Finding the layout is the game.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost, the boost cap. They are felt in a few rounds.
-- **Animated previews** of each upgrade in the detail panel. Good, and a lot of work for 39 upgrades; a later build.
+- **Animated previews** of each upgrade in the detail panel. Good, and a lot of work for 40 upgrades; a later build.
 - **A codex or help screen** listing every brick, item and ability.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.

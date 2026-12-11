@@ -19,6 +19,7 @@ extends Resource
 @export var ball_speed: float  ## A ball's speed with no boost
 @export var round_time: float  ## Seconds on the timer when Play starts
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
+@export var combo_reach: float  ## The share of paddle_size the paddle grows by for each point of a running combo (Round._reach)
 @export var blast_size: float  ## How far an explosion reaches out from the brick's edges, in squares (1 square = 64 units)
 @export var shockwave: float  ## 0: off. 1 or more: an explosion throws the balls inside it
 @export var explosion_damage: float  ## Hits an explosion gives each brick in it

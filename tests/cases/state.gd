@@ -12,6 +12,7 @@ const TABLE := {
 	&"paddle_size": [A, 5, 20, &"paddle_size", 0.4, true],
 	&"combo": [A, 1, 4, &"combo_rank", 1.0, false],
 	&"combo_window": [A, 2, 40, &"combo_rank", 1.0, false],
+	&"combo_reach": [A, 3, 300, &"combo_reach", 0.01, false],
 	&"rear_paddle": [A, 2, 450, &"rear_paddle", 0.2, false],
 	&"booster": [P, 2, 5, &"booster_count", 1.0, false],
 	&"booster_speed": [P, 2, 550, &"booster_speed", 0.2, false],
@@ -71,7 +72,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 41 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 42 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -84,7 +85,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 89, "the web holds 89 purchases, not %d" % purchases)
+	t.check(purchases == 92, "the web holds 92 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
