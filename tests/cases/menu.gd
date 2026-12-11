@@ -31,10 +31,23 @@ func run(t: Node) -> void:
 	var inside := true
 	var met := true
 	var slides := 0
+	var fx: Fx = menu.get(&"_fx")
+	var shown := [0, 0]  # the brick squares and the paddle's rings that frames asked Fx for
+	var jolt := 0.0  # the most the paddle's speed changed in a frame, px/s
+	var was: float = menu.get(&"_paddle")
+	var speed: float = menu.get(&"_paddle_speed")  # it may be moving already: the menu has had a frame
 	for i in 36000:
 		var shift: float = menu.get(&"_shift")
 		var coming: bool = menu.get(&"_vel").x < 0
 		menu.call(&"_process", 1 / 60.0)
+		var asked: Array = fx.get(&"_asked")
+		shown[0] += asked.filter(func(a: Array) -> bool: return a[1] != Palette.PLAYER).size()
+		shown[1] += (fx.get(&"_shapes") as Array).size()
+		fx.call(&"_process", 1 / 60.0)
+		var now: float = menu.get(&"_paddle")
+		jolt = maxf(jolt, absf((now - was) * 60 - speed))
+		speed = (now - was) * 60
+		was = now
 		slides += int(menu.get(&"_shift") > shift)
 		var ball := Rect2(menu.get(&"_ball") - Vector2(6, 6), Vector2(12, 12))
 		inside = inside and arena.encloses(ball)
@@ -43,6 +56,11 @@ func run(t: Node) -> void:
 			met = met and ball.end.y >= top and ball.position.y <= top + 96
 	t.check(menu.get(&"_ball") != start and inside, "the background's ball moves and never leaves the arena")
 	t.check(met, "the background's paddle meets the ball every time")
+	var accel: float = menu.get_script().get(&"PADDLE_ACCEL")
+	t.check(jolt <= accel / 60 * 1.5, "the background's paddle speeds up and slows down, no jolt: %d px/s in a frame at most" % jolt)
+	t.check(shown[0] > 30 and shown[1] > 30, "the background's bricks and paddle set off the game's effects: %s" % [shown])
+	t.check(fx.heat == 0.0 and fx.shake == Vector2.ZERO and not fx.frozen and (fx.get(&"_pops") as Array).is_empty()
+			and (fx.get(&"_chain") as PackedVector2Array).is_empty(), "and nothing else: no combo, shake, freeze or coins")
 	t.check(slides >= 3 and (menu.get(&"_cols") as Array).size() == 3 and (menu.get(&"_cols")[0] as Array).size() == 10,
 			"the background's columns slide in again and again, %d times, three of ten bricks each" % slides)
 
