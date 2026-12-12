@@ -9,6 +9,7 @@
 #   tests/media/trailers.sh [main|teaser|gameplay ...]     all three by default
 #   TITLE="Some Name" tests/media/trailers.sh              draws the title on the end card in Jersey 10
 #   MEDIA=/abs/path/docs/business/media tests/media/trailers.sh    from a worktree, point it at the main checkout's
+#   CUT=b1 SHOTS=list.txt [OUT=dir] tests/media/trailers.sh shots   any shot list (format below), cut as main to $OUT/trailer_b1.mp4
 #
 # The name is not final, so TITLE is empty by default and the end card leaves its title zone blank (TITLE_ZONE below,
 # 1200 x 320 px above "FREE DEMO"); re-run with TITLE set after the rename. No shot shows the main menu, which carries
@@ -36,7 +37,7 @@ fi
 MEDIA=${MEDIA:-docs/business/media}
 TITLE=${TITLE:-}
 RAW=$MEDIA/raw
-OUT=$MEDIA/video
+OUT=${OUT:-$MEDIA/video}
 MUSIC=assets/audio/music
 JERSEY=assets/fonts/jersey10/Jersey10-Regular.ttf
 SILK=assets/fonts/silkscreen/Silkscreen-Regular.ttf
@@ -223,7 +224,8 @@ for which in "${@:-main teaser gameplay}"; do
 		main) cut main "$MAIN" 3 164 0.45 ;;      # Checkerboard
 		teaser) cut teaser "$TEASER" 2 148 0.45 ;; # Pairs
 		gameplay) cut gameplay "$GAMEPLAY" 1 60 1 ;; # Columns, only under the sped-up web and the card
-		*) echo "trailers.sh: no cut named $w (main, teaser, gameplay)" >&2; exit 2 ;;
+		shots) cut "${CUT:?trailers.sh: shots needs CUT=name}" "$(<"${SHOTS:?trailers.sh: shots needs SHOTS=file}")" 3 164 0.45 ;; # any shot list, as main
+		*) echo "trailers.sh: no cut named $w (main, teaser, gameplay, shots)" >&2; exit 2 ;;
 		esac
 	done
 done
