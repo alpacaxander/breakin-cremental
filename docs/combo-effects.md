@@ -33,7 +33,10 @@ Rings and shapes keep the game's curve, by the owner's decision. Every ring and 
   - **Tier.** The label reads "COMBO · HOT", the tier word lit in fire: WARM from 5, HOT from 25, BLAZING from 60, MELTDOWN from 120. The four words are new copy.
   - **Running out.** The window bar blinks (off for half of every 0.16 s) once less than 30% of the window is left.
 
-## C: chain line
+## C: chain line (off)
+
+Off by the owner's call on 2026-12-11: `Fx.CHAIN_SHOWN` is false, so the line is not drawn. The points are still kept, and setting it to true brings the line back as described below.
+
 
 - [x] A line of fire joins the combo's hits in order, so the path that built it shows. Every hit adds a point at the brick; each link fades out over 1.2 s after its hit. The line is 2 + 4 × heat wide, square-capped with mitred joins, at up to 85% alpha (as built: its full unlit colour, see below), with an 8 unit square on each joint. It is drawn over the bricks and under the squares, and ends with the combo. A Booster or a Valve that feeds the combo shows as a tight knot. *Built:* `Fx._link` keeps the points (the newest 64, `CHAIN_POINTS`) and `_draw_chain` draws them on a layer of its own at z 12, between the bricks (10) and the squares (15). The points are a ball's hits only: a blast's or a Zap's bricks add none (they are a burst round the ball's hit that set them off, which is on the line), and a hit a placed brick holds adds none, as it grows no combo. The line is `draw_line` segments, which have no caps or joins; the 8 unit joint squares, wider than the line at every heat, stand in for the square caps and mitres. A link takes the fade of its newer end, as in the mockup, and is unlit and see-through (a strength under 1, see art.md "Fading"). Where it differs from the numbers above: a new link shows its full unlit colour, not 85%, and on screen it fades in a straight line to nothing at 1.2 s (0.83 at 0.2 s, 0.5 at 0.6 s, 0.17 at 1.0 s), as the mockup's does. The game blends in linear light, so an alpha a shows about √a of the way to the colour; a link is drawn at alpha (1 − age ÷ 1.2)², `Fx.chain_alpha` with `Fx.SCREEN_GAMMA` 2. The first build drew 85% fading straight in alpha, which hung on screen (still 0.41 at 1 s). Everything is in units, so the line and its squares zoom.
 

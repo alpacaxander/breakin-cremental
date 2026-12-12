@@ -130,6 +130,8 @@ const CHAIN_TIME := 1.2  ## A link fades out over this, from the hit at its newe
 const CHAIN_WIDTH := Vector2(2, 6)  ## The line, as the combo starts and at COMBO_TOP, in units
 const CHAIN_JOINT := 8.0  ## A square on each joint, wider than the line: it makes the square caps and joins
 const CHAIN_POINTS := 64  ## The most points kept; the oldest go first
+## Off by the owner's call (2026-12-11): the line is not drawn. The points are still kept, so true brings it back.
+const CHAIN_SHOWN := false
 # The milestone stamp: at a combo of MILESTONES, then every MILESTONE_EVERY after the last, the arena marks it.
 const MILESTONES: Array[int] = [10, 25, 50, 100, 150]
 const MILESTONE_EVERY := 100
@@ -1092,6 +1094,8 @@ func _draw_pools() -> void:
 ## The chain line: a link from each point to the one before it, in the fire at the newer point's strength, and
 ## a square on that joint. draw_line has no caps or joins; the squares, wider than the line, stand in for them.
 func _draw_chain() -> void:
+	if not CHAIN_SHOWN:
+		return
 	var width := lerpf(CHAIN_WIDTH.x, CHAIN_WIDTH.y, heat)
 	var fire := Palette.fire(heat)
 	var joint := Vector2.ONE * CHAIN_JOINT
