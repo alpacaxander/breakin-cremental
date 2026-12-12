@@ -39,12 +39,15 @@ const WAVE_LINE := Vector2(0.36, 0.2)
 const THROW_LIFE := 8.0
 const THROW_FROM := 0.3
 
-## It fills its parent. The main menu plays it; the brand renders (tests/renders/logo.gd) hold it still at a time
-## and may draw the mark alone, the K and its effect without the words, centred.
+const STACK := 7.0  ## u: stacked, how far "BUST THE" sits above "BRIC" (capitals are 5 u, so a 2 u gap)
+
+## It fills its parent. The main menu plays it; the brand renders (tests/renders/logo.gd) hold it still at a time,
+## and may draw the mark alone (the K and its effect without the words) or the words on two lines, for tall formats.
 
 var time := 0.0  ## s into the loop
 var playing := true  ## time runs; off, the logo holds still at `time`
 var words := true  ## off, the K alone
+var stacked := false  ## "BUST THE" over "BRIC" and the K, each line centred
 
 
 func _ready() -> void:
@@ -62,18 +65,22 @@ func _draw() -> void:
 	var font := UiTheme.numbers()
 	var px := UiTheme.number_size(LOGO_SIZE)
 	var u := 2 * px / UiTheme.JERSEY_PIXEL
-	var first := "BUST THE " if words else ""
+	var stack := STACK * u if stacked and words else 0.0
+	var first := ("BUST THE" if stack > 0 else "BUST THE ") if words else ""
 	var first_wide := font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var wide := font.get_string_size(first + "BRIC", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if words else 0.0
+	var wide := font.get_string_size("BRIC" if stack > 0 else first + "BRIC", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+			if words else 0.0
 	var left := roundf((size.x - wide - K_WIDE * u) / 2)
-	# The logo's frame: y 0 is the middle of the capitals, and it leans ITALIC degrees about that line.
+	# The logo's frame: y 0 is the middle of the capitals (of the lower line), and it leans ITALIC degrees about that
+	# line. A line `stack` above it leans that much further right, so it starts that much further left to centre.
 	var lean := Transform2D(Vector2.RIGHT, Vector2(-tan(deg_to_rad(ITALIC)), 1), Vector2(0, LOGO_MID))
+	var first_left := roundf((size.x - first_wide) / 2 - tan(deg_to_rad(ITALIC)) * stack) if stack > 0 else left
 	var k := Vector2(left + wide, -2.5 * u)  ## the K's top left, in the logo's frame
 	var face := lean * (k + Vector2(u, 2.5 * u))  ## the middle of the stem's right face, on screen
 
 	var m := motion(time)
 	var breath: float = m[0]
-	var pulse := Transform2D(0, Vector2.ONE * breath, 0, Vector2(size.x / 2, LOGO_MID) * (1 - breath))
+	var pulse := Transform2D(0, Vector2.ONE * breath, 0, Vector2(size.x / 2, LOGO_MID - stack / 2) * (1 - breath))
 	draw_set_transform_matrix(pulse)
 	for p: float in m[1]:
 		var side := lerpf(WAVE_SIDE.x, WAVE_SIDE.y, 1 - (1 - p) * (1 - p)) * u
@@ -82,9 +89,10 @@ func _draw() -> void:
 				lerpf(WAVE_LINE.x, WAVE_LINE.y, p) * u)
 
 	draw_set_transform_matrix(pulse * lean)
-	draw_string(font, Vector2(left, 2.5 * u), first, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(Palette.PLAYER))
-	draw_string(font, Vector2(left + first_wide, 2.5 * u), "BRIC" if words else "", HORIZONTAL_ALIGNMENT_LEFT, -1,
-			px, Palette.lit(Palette.hp(1)))
+	draw_string(font, Vector2(first_left, 2.5 * u - stack), first, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
+			Palette.lit(Palette.PLAYER))
+	draw_string(font, Vector2(left if stack > 0 else left + first_wide, 2.5 * u), "BRIC" if words else "",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(Palette.hp(1)))
 	draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.hp(1), FLARE))
 
 	draw_set_transform_matrix(pulse)

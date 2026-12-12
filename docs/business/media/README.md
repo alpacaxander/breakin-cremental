@@ -2,7 +2,7 @@
 
 Every asset made for item 27 of `docs/demo-release.md`, how to remake it, and where the placeholder name still lives. All of it is real play (the balance bot's good player, bloom and CRT on, the real Main scene), rendered with llvmpipe under xvfb on a machine with no GPU.
 
-The name is not final, so no asset carries a title. Assets that will need one have an empty title zone, filled by running their script again with `TITLE` set.
+The name is not final. The placeholder name is on no asset; the "Bust the Brick" logo (a candidate) is on the renders and the logo set alone (`render/`, `brand/logo/`). Other assets that will need a title have an empty title zone, filled by running their script again with `TITLE` set.
 
 To browse everything: `node tests/media/gallery.mjs` writes `index.html` here (git-ignored) from the files present and the tables below; open it in a browser.
 
@@ -104,7 +104,7 @@ In `brand/`, made by `tests/media/brand.sh` from the committed 4K frames in seco
 
 | File | What | Slot |
 |---|---|---|
-| `brand/icon/icon_{16,32,64,128,256,512,1024}.png` | `icon.svg` (no letters) point-sampled | None |
+| `brand/icon/icon_{16,32,64,128,256,512,1024}.png` | `icon.svg`, the brick K (the logo's stem and the ball's path), point-sampled | None |
 | `brand/icon/icon_184.png` | Steam community icon | None |
 | `brand/icon/icon.ico` | Windows icon, 16/32/48/256; `application/icon` in `export_presets.cfg` can point at it | None |
 | `brand/emoji/{ball,brick,coin,combo,black_hole}.png` | Discord emoji, 128 × 128 | None |
@@ -120,10 +120,17 @@ In `brand/`, made by `tests/media/brand.sh` from the committed 4K frames in seco
 | `brand/capsule/library_600x900.png` | Steam library capsule | x 40, y 650, 520 × 210 |
 | `brand/capsule/itch_cover_630x500.png` | itch.io cover | x 40, y 360, 550 × 120 |
 | `brand/capsule/*_zone.png` | Each capsule with its title zone outlined and labelled: the brief for a capsule artist | The outline is the slot |
+| `brand/logo/{header_920x430,small_462x174,main_1232x706,itch_cover_630x500}.png` | The capsules with the one-line logo over a soft base-colour shadow, in its own box (wider than the title zone) | The logo is in |
+| `brand/logo/{vertical_748x896,library_600x900}.png` | The tall capsules with the stacked logo | The logo is in |
+| `brand/logo/library_logo_1280x720.png` | Steam library logo: the logo, transparent, 1280 wide, laid over the library hero | Is the logo |
+| `brand/logo/avatar_1000.png` | The mark on the base colour, inside the circle platforms crop avatars to (X, Bluesky, YouTube, Discord, Steam) | None |
+| `brand/logo/bluesky_banner_3000x1000.png`, `x_header_1500x500.png` | Banners: the early frame, the logo in the middle, clear of X's avatar at the bottom left | The logo is in |
+| `brand/logo/youtube_banner_2560x1440.png` | YouTube channel art, the logo inside the 1546 × 423 every device shows | The logo is in |
+| `brand/logo/discord_banner_960x540.png` | Discord server banner | The logo is in |
 
 ### Renders
 
-In `render/<list>/<name>@<scale>x.png`: pieces the game draws, drawn by the real render chain (Main's View with HDR 2D and bloom, then the Crt pass with the CRT off) at 1×, 2× and 4× the 1280 × 720 frame, keyed to a transparent PNG and cropped to what was drawn. For artifacts, store pages and posts. Remake: `tests/run.sh render [list...]`; each list is one file in `tests/renders/` (format atop `tests/render.gd`). Under Hyprland it runs on the GPU on the hidden special workspace `render`; elsewhere under xvfb. Committed.
+In `render/<list>/<name>@<scale>x.png`: pieces the game draws, drawn by the real render chain (Main's View with HDR 2D and bloom, then the Crt pass with the CRT off) at 1×, 2× and 4× the 1280 × 720 frame, keyed to a transparent PNG and cropped to what was drawn; an `opaque` piece keeps the whole frame on the base colour, and a loop (`seconds`) is written as frames and encoded to `<name>@<scale>x.mp4`. For artifacts, store pages and posts. Remake: `tests/run.sh render [list...]`; each list is one file in `tests/renders/` (format atop `tests/render.gd`). Under Hyprland it runs on the GPU on the hidden special workspace `render`; elsewhere under xvfb. Committed.
 
 The key: the backdrop is black and glow only adds light, so alpha is a pixel's brightest channel and its colour is divided by it. Exact over black, close over the game's base `#0e071b`; over a light page the glow reads as a tint and the white ball path vanishes, so put them on dark.
 
@@ -131,6 +138,8 @@ The key: the backdrop is black and glow only adds light, so alpha is a pixel's b
 |---|---|
 | `render/logo/logo@{1,2,4}x.png` | "Bust the Brick", the menu's logo (`src/menu/logo.gd`) held at `TIME` in `tests/renders/logo.gd`. 825 × 164 at 1× |
 | `render/logo/mark@{1,2,4}x.png` | The mark alone: the K, its ball path, the shockwaves and thrown squares. About square, 164 at 1× |
+| `render/logo/stack@{1,2,4}x.png` | The words on two lines, "BUST THE" over "BRIC" and the K, for tall formats. 498 × 255 at 1× |
+| `render/logo/logo_loop@1.5x.mp4` | The logo in motion on the base colour, 1920 × 1080, 30 fps, 24 s (`Logo.LOOP`): the last frame runs into the first, so it loops seamlessly. For posts, a stream overlay or an end card |
 
 ## Where the placeholder title appears
 
@@ -165,8 +174,7 @@ Found with `grep -rnI "cremental\|[Bb]reak[Ii]n\b\|BREAKIN"` (outside `tests/out
 
 ## Still needs the name
 
-- The logo, including Steam's library logo (the transparent title that sits over the library hero).
-- The capsules with the title drawn in (above), or the brief handed to an artist.
+- The logo and the logo set (`brand/logo/`: capsules, library logo, banners, avatar) are made for the candidate "Bust the Brick"; a final name means a new `src/menu/logo.gd`, then `tests/run.sh render logo` and `tests/media/brand.sh`.
 - The Steam and itch.io pages, their URLs and the wishlist link.
 - Social accounts and handles, the press kit, festival submissions, and the UTM links in the creator emails.
 - The menu title, the window title, the build names and the save folder (the list above).

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The brand stills (docs/demo-release.md, item 27) into docs/business/media/brand/: the icon at every size and as a
 # Windows .ico, the Discord emoji, the palette sheet, the Steam library hero and the capsule brief (each Steam capsule
-# and the itch.io cover, as a crop of a real 4K frame, clean and with its title zone outlined).
+# and the itch.io cover, as a crop of a real 4K frame, clean and with its title zone outlined), and the logo set in
+# logo/: each capsule with the logo, the Steam library logo, an avatar and banners, from the logo renders.
 #
 #   tests/media/brand.sh                   remake every still from the committed 4K frames in brand/4k/
 #   tests/media/brand.sh render            render the 4K frames again first (tests/shots/brand.gd; minutes under llvmpipe)
@@ -13,6 +14,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out=$root/docs/business/media/brand
 k4=$out/4k
+render=$root/docs/business/media/render/logo  # tests/run.sh render logo
 TITLE=${TITLE:-}
 TITLE_COLOR=${TITLE_COLOR:-#c7cfdd}  # primary text, as the game's screen titles (Palette.TEXT)
 BASE='#0e071b'
@@ -23,7 +25,7 @@ silk=$fonts/silkscreen/Silkscreen-Regular.ttf
 chakra=$fonts/chakrapetch/ChakraPetch-SemiBold.ttf
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$out/icon" "$out/emoji" "$out/capsule" "$k4"
+mkdir -p "$out/icon" "$out/emoji" "$out/capsule" "$out/logo" "$k4"
 
 # --- 4K frames: the shot list on a virtual display as big as the window, then the frames picked by eye.
 if [[ ${1:-} == render ]]; then
@@ -135,13 +137,28 @@ magick "${rows[@]}" -append +repage -bordercolor "$BASE" -border 0x24 -depth 8 "
 # library logo over it).
 magick "$k4/play_l3_early.png" -crop 3840x1240+0+420 +repage "$out/capsule/library_hero_3840x1240.png"
 
+# --- The logo over art: a render from render/logo/ (tests/renders/logo.gd, at 4x) fitted in a box and centred in it,
+# over a soft shadow in the base colour, as the game rims its pop-ups, so the words read over lit bricks.
+place() {  # background logo box_x box_y box_w box_h out
+	local bx=$3 by=$4 bw=$5 bh=$6 lw lh
+	magick "$render/$2@4x.png" -resize "${bw}x$bh" "$tmp/lg.png"
+	read -r lw lh < <(magick identify -format '%w %h\n' "$tmp/lg.png")
+	local x=$((bx + (bw - lw) / 2)) y=$((by + (bh - lh) / 2)) r=$((lh / 8 + 2))
+	magick "$tmp/lg.png" -alpha extract -threshold 25% -bordercolor black -border $((3 * r)) \
+		-morphology Dilate "Disk:$r" -blur "0x$r" -evaluate multiply 0.85 -background "$BASE" -alpha shape "$tmp/sh.png"
+	magick "$1" "$tmp/sh.png" -geometry "+$((x - 3 * r))+$((y - 3 * r))" -composite \
+		"$tmp/lg.png" -geometry "+$x+$y" -composite "PNG24:$7"
+}
+
 # --- Capsules: a crop of a 4K frame at the capsule's aspect, scaled to its size. The title zone is in the capsule's
 # own pixels. <name>.png is the clean one (with TITLE drawn in the zone when set), <name>_zone.png has the zone
-# outlined and labelled for the capsule artist.
-capsule() {  # name frame crop_x crop_y crop_w width height zone_x zone_y zone_w zone_h
+# outlined and labelled for the capsule artist, and logo/<name>.png has the logo placed in its own box (wider than the
+# zone: the zones were sized for a short word).
+capsule() {  # name frame crop_x crop_y crop_w width height zone_x zone_y zone_w zone_h [logo box_x box_y box_w box_h]
 	local name=$1 frame=$2 x=$3 y=$4 w=$5 tw=$6 th=$7 zx=$8 zy=$9 zw=${10} zh=${11}
 	local file=$out/capsule/${name}_${tw}x$th
 	magick "$k4/$frame.png" -crop "${w}x$((w * th / tw))+$x+$y" +repage -resize "${tw}x$th!" "$tmp/c.png"
+	[[ -z ${12:-} ]] || place "$tmp/c.png" "${12}" "${13}" "${14}" "${15}" "${16}" "$out/logo/${name}_${tw}x$th.png"
 	if [[ -n $TITLE ]]; then
 		magick -background none -font "$jersey" -fill "$TITLE_COLOR" -size "$((zw - 16))x$((zh - 16))" -gravity center \
 			label:"$TITLE" \( +clone -fill "$BASE" -colorize 100 -channel A -morphology Dilate Square:4 +channel \) \
@@ -159,11 +176,29 @@ capsule() {  # name frame crop_x crop_y crop_w width height zone_x zone_y zone_w
 # Steam: header, small, main, vertical and library capsules; then the itch.io cover. The wide ones are the early
 # frame (no text in the arena), the tall ones the busy frame, clear of its "+15s", with the action at the top and
 # the title zone over the quieter bottom of the arena.
-capsule header     play_l3_early  700 560 2400   920  430   40 115 400 200
-capsule small      play_l3_early  700 700 2400   462  174   16  32 430 110
-capsule main       play_l3_early  700 330 2722  1232  706   60 220 560 266
-capsule vertical   play_l3_busy  1370 322 1300   748  896   54 640 640 220
-capsule library    play_l3_busy  1560 322 1040   600  900   40 650 520 210
-capsule itch_cover play_l3_busy   780 340 1900   630  500   40 360 550 120
+# The wide ones take the logo on one line, the tall ones stacked.
+capsule header     play_l3_early  700 560 2400   920  430   40 115 400 200   logo   30 110  860 210
+capsule small      play_l3_early  700 700 2400   462  174   16  32 430 110   logo   10  10  442 154
+capsule main       play_l3_early  700 330 2722  1232  706   60 220 560 266   logo   60 190 1112 320
+capsule vertical   play_l3_busy  1370 322 1300   748  896   54 640 640 220   stack  44 600  660 270
+capsule library    play_l3_busy  1560 322 1040   600  900   40 650 520 210   stack  30 620  540 250
+capsule itch_cover play_l3_busy   780 340 1900   630  500   40 360 550 120   logo   30 330  570 150
+
+# --- The rest of the logo set, in logo/. Steam's library logo: transparent, 1280 x 720 at most, laid over the library
+# hero by Steam. The avatar: the mark on the base colour, inside the circle every platform crops avatars to.
+# The banners: a crop of the early frame (the arena, no HUD) with the logo in each platform's safe area (X puts the avatar over the bottom
+# left; YouTube shows only the middle 1546 x 423 on every device).
+magick "$render/logo@4x.png" -resize 1280x720 -background none -gravity center -extent 1280x720 \
+	"PNG32:$out/logo/library_logo_1280x720.png"
+magick -size 1000x1000 "xc:$BASE" \( "$render/mark@4x.png" -resize 600x600 \) -gravity center -composite \
+	"PNG24:$out/logo/avatar_1000.png"
+banner() {  # name frame crop_x crop_y crop_w width height logo box_x box_y box_w box_h
+	magick "$k4/$2.png" -crop "$5x$(($5 * $7 / $6))+$3+$4" +repage -resize "$6x$7!" "$tmp/c.png"
+	place "$tmp/c.png" "$8" "$9" "${10}" "${11}" "${12}" "$out/logo/$1_$6x$7.png"
+}
+banner bluesky_banner play_l3_early 0 440 3840  3000 1000  logo 500 290 2000 420
+magick "$out/logo/bluesky_banner_3000x1000.png" -resize 1500x500 "PNG24:$out/logo/x_header_1500x500.png"
+banner youtube_banner play_l3_early 700 330 2722 2560 1440  logo 507 508 1546 423
+banner discord_banner play_l3_early 700 330 2722  960  540  logo  80 160  800 220
 
 ls -R "$out"

@@ -47,19 +47,32 @@ case "$cmd" in
 		# Under Hyprland, Godot runs on the real GPU in a window on the hidden special workspace "render", so nothing
 		# opens on the screen in use (toggle it with `hyprctl dispatch togglespecialworkspace render` to watch).
 		# Elsewhere, on a virtual display (llvmpipe). Either way the pictures come from offscreen viewports.
+		out="$root/tests/out/render" && mkdir -p "$out"
 		if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-			out="$root/tests/out/render" && mkdir -p "$out" && rm -f "$out/log" "$out/status"
+			rm -f "$out/log" "$out/status"
 			cat >"$out/run.sh" <<-EOF
 				cd ${root@Q} && export XDG_DATA_HOME=${XDG_DATA_HOME@Q}
 				${shell[*]@Q} $(command -v godot || echo godot) --path . --display-driver x11 --audio-driver Dummy res://tests/render.tscn -- ${*@Q} >${out@Q}/log 2>&1
 				echo \$? >${out@Q}/status
 			EOF
 			hyprctl -q dispatch exec "[workspace special:render silent] bash $out/run.sh"
-			for ((i = 0; i < 600; i++)); do [[ -f $out/status ]] && break; sleep 1; done
-			[[ -f $out/status ]] || { echo "run.sh: no render after 10 minutes; see $out/log" >&2; exit 1; }
-			clean cat "$out/log" && exit "$(<"$out/status")"
+			for ((i = 0; i < 1800; i++)); do [[ -f $out/status ]] && break; sleep 1; done
+			[[ -f $out/status ]] || { echo "run.sh: no render after 30 minutes; see $out/log" >&2; exit 1; }
+			clean cat "$out/log"
+			(($(<"$out/status") == 0)) || exit "$(<"$out/status")"
+		else
+			clean "${shell[@]}" xvfb-run -a godot --path "$root" --display-driver x11 --audio-driver Dummy res://tests/render.tscn -- "$@"
 		fi
-		clean "${shell[@]}" xvfb-run -a godot --path "$root" --display-driver x11 --audio-driver Dummy res://tests/render.tscn -- "$@" ;;
+		# Each loop's frames to an mp4 beside the stills, encoded as the clips are.
+		ffmpeg=(ffmpeg) && command -v ffmpeg >/dev/null || ffmpeg=(nix develop "$root" -c ffmpeg)
+		for frames in "$out"/frames/*/*/; do
+			[[ -f $frames/fps ]] || continue
+			mp4=$root/docs/business/media/render/$(basename "$(dirname "$frames")")/$(basename "$frames").mp4
+			"${ffmpeg[@]}" -y -loglevel error -framerate "$(<"$frames/fps")" -i "$frames/%04d.png" \
+				-vf scale=out_range=tv:out_color_matrix=bt709,format=yuv420p -color_range tv -colorspace bt709 \
+				-color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 -movflags +faststart "$mp4"
+			echo "$mp4"
+		done ;;
 	bot) exec "${godot[@]}" --headless res://tests/balance.tscn -- "$@" ;;
 	clip)
 		# Records tests/clips/<name>.gd with the movie maker (tests/clips.gd), then encodes the AVI to $MEDIA/<name>.mp4.
