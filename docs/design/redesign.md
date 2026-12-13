@@ -1,0 +1,117 @@
+# Redesign: chain reactions
+
+*Decided in a design talk on 2026-12-13. Not built yet. Where this disagrees with the other docs, this wins: it replaces placeables, Setup and the timer, and changes parts of `design.md`, `overview.md`, `levels.md`, `placeables.md` and `upgrades.md`. Every value is provisional, and a value marked "starting value" was picked here, not in the talk.*
+
+## Hook
+
+**Chain reactions.** The fun is the breakout power fantasy of an incremental or roguelite game: upgrades keep getting stronger, until one hit sets off a cascade that clears the screen. The old hook, "set up the board you're about to break", is retired. The new logline is still to be written.
+
+## Loop
+
+1. **Upgrades:** spend coins in the upgrade web, then pick a level.
+2. **Play:** the round starts straight away. There is no Setup phase and nothing is placed.
+3. **Summary:** shows the tally, the coins and whether the boss died. Retry, Next (after a win) or Upgrades, as now.
+
+Saved layouts leave the save, and the tray, drag and rotate controls go.
+
+## The advance
+
+- **There is no timer.** The whole field, the boss included, moves toward the paddle. Each level sets the speed, and no upgrade changes it. Only Knockback bricks move the field back or pause it (see "Special bricks").
+- **The loss line** is 4 brick widths (64 units) right of the paddle. A glowing line shows there when bricks get close to it.
+- Rounds last longer only because the player is scoring more, and end sooner when it's time to go back and upgrade. Bricks may start closer and move faster than in the old levels, to keep a round short until the player has the upgrades for it.
+
+## Ending a round
+
+- **Win:** the boss dies.
+- **Lose:** any brick (the boss included) crosses the loss line, or the last ball is lost. A Spare Ball launches first if one is left. A queued power does not keep the round alive. While a Valve stands, no ball can be lost.
+- Every round pays, won or lost.
+
+## The boss
+
+- A big square with a lot of HP. Starting value: 8 columns × 4 rows (128 × 128 units at base size).
+- It joins the field like any other brick and advances with it. It can be hit as soon as a ball can reach it: nothing has to be cleared first.
+- Every kind of damage hurts it as it hurts a brick: ball hits, pierce, Zap, Blast, cannon shots.
+- For now it only advances. Later levels may give their boss something special to do.
+- Its HP is each level's damage check, and the main number to balance.
+
+## Levels
+
+- Levels are no longer hand-painted, which changes the "Hand-made content" rule in CLAUDE.md. Each level is generated at the start from its patterns:
+  - **Phase 1:** the level's current pattern (Columns, Pairs, Checkerboard), up to an end distance set per level.
+  - **Phase 2:** a pattern that brings in the boss, maybe with other bricks.
+- The whole level, phase 2 included, is generated when the round starts, so every brick is known up front.
+
+## Pay and keys
+
+- Coins: every hit and break pays as now, times the combo, plus a lump sum for killing the boss.
+- Keys: the first boss kill on each level pays 1, 3 and 5, as first clears do now.
+- The coin targets (40, 1,600, 18,000) go away.
+
+## Chains
+
+- **Everything chains.** A special brick goes off however it broke: a ball, a blast, a Zap, a cannon shot or a pierce. This replaces "Nothing chains" and "If a blast or a Zap breaks it, it just breaks" in `upgrades.md` and `placeables.md`. So a Blast that catches a Black Hole brick spawns holes, a Zap through power bricks drops their powers, and a shot through a Cannon brick drops a cannon.
+- **Chained effects go off after a short delay**, so the player can follow the chain step by step. A special broken by a ball goes off at once. One broken by another special's effect goes off after the delay (starting value: 0.15 s), so each step of a chain lands that much after the step that set it off. A brick waiting to go off should show it, with a flash or a pulse.
+
+## Placing special bricks
+
+When the level is generated:
+
+1. Each kind with a **count** places its N bricks at random across the level.
+2. Each remaining plain brick then rolls each kind with a **chance**, to decide whether it becomes one.
+
+Each upgrade's resource file says whether it adds to a count or a chance.
+
+## Special bricks
+
+| Brick | What it does | Upgrades |
+|---|---|---|
+| **Splitter** | Splits the ball when hit, as the placed Splitter does now. It's a level brick, so it pays like one. A charged ball spends its charge on it | Splitter (count), Splitter Health (as now), **Splitter Spread** (replaces Respawn): when a Splitter breaks, about 10% per copy to turn a neighbour into a Splitter. No cap: the chance is low enough that the chain ends |
+| **Booster** | A gate brick. The ball passes through instead of bouncing, gets the Booster's boost, and the brick loses 1 HP | Booster (count), Booster Speed (as now) |
+| **Black Hole** | When hit, spawns N black holes around the field, semi-randomly and not too close together. Each pulls, holds and sends balls out as the placed Black Hole does now, lasts a set number of seconds (starting value: 6 s), stays put and doesn't collide with bricks. The brick should be rare, with a strong effect when it appears | Black Hole (more holes per hit), Black Hole Speed (as now), Wormhole (as now, between the spawned holes) |
+| **Cannon** | When broken, a small cannon falls toward the paddle side until it sits just right of the loss line, then sets itself up there. Nothing has to catch it, and it isn't a power. Each ball hit fires a piercing shot rightward along its row. It has HP (starting value: 5 hits) and is gone when they run out | Cannon (count), Cannon Pierce (as now), Booster Shot (a shot that passes through a Booster brick blasts the bricks it hits) |
+| **Knockback** (was Hourglass) | When broken, pushes the whole field back 2 columns | Knockback Brick (count), **Knockback Distance** (was Hourglass Time): 1 more column per copy, **Knockback Freeze** (was Hourglass Freeze): after the push, the advance pauses for 1 s per copy (starting value) |
+| **Gold** | As now: worth 20 bricks in the tally | Gold Brick (share) |
+| **Tough** | As now: 3 HP | Tough Brick (share) |
+| **Power bricks** | One kind per power (Zap, Blast, Valve, Volley, Multiply). When broken, drops that power (see below) | Each power's unlock adds to its brick's count |
+
+## Powers
+
+- **The Power Brick goes.** Each power has its own brick, which drops the power when it breaks. The drop moves toward the paddle side and has to be caught by the paddle, or it's lost.
+- **The queue:** caught powers line up in the order they were caught, with no limit. A click (or Space) fires the next one; the player can't choose which. The queue does not keep the round alive.
+- **Power Efficiency is removed.**
+
+| Power | What it does | Upgrades |
+|---|---|---|
+| **Zap** | Fires a new ball that carries Zap, which goes off on its first level-brick hit, as now | Zap Range, Zap Damage (as now) |
+| **Blast** | Fires a new ball that carries Blast, as now | Blast Size, Blast Damage, Shockwave (as now) |
+| **Valve** | A wall the full height of the arena, standing on the loss line. Balls pass through it going right and bounce off it going left, so no ball can be lost while it stands. It lasts a set time | Valve Cooldown and Valve Size are removed. **Valve Duration**: it stands longer. **Valve Kick**: a ball that bounces off it gets a speed boost |
+| **Volley** | Fires a multiball shot from the paddle | TBD |
+| **Multiply** | Every ball in the arena becomes N balls | TBD |
+
+The Arena upgrade Multiball (balls following the first launch) stays, under that name.
+
+## Upgrades that change
+
+- **Removed:** Round Time, Hourglass Time and Freeze in their old form, Power Brick, Power Efficiency, Splitter Respawn, Valve Cooldown, Valve Size.
+- **New:** Spare Ball (replaces Round Time: when the last ball is lost, a new one launches from the paddle, once per copy), Splitter Spread, Knockback Distance, Knockback Freeze, Valve Duration, Valve Kick, Volley, Multiply.
+- **Categories:** Placeables merges into Bricks. Abilities becomes Powers.
+
+## Key options (defaults, to iterate)
+
+Swapped from the old order:
+
+- **Level 2 (1 key each):** Zap or Blast.
+- **Level 3 (2 keys each):** the Black Hole brick or the Valve.
+- **Volley:** a coin node in level 2's price band. **Multiply:** a coin node in level 3's.
+
+## Open questions
+
+- **Specials set off with no ball:** a Splitter splits a ball and a Booster boosts one. When a blast, a Zap or a shot breaks one, does the Splitter release a new ball from its cell, and does the Booster boost the nearest ball, or does it do nothing?
+- **What the delay holds back:** does a step's payment and its combo extension also wait for the delay, or only the effect?
+- **Counts or chances:** which upgrades give a count and which a chance, and which kind wins when two land on the same brick.
+- **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
+- **Black Hole numbers:** how many bricks per level, and how many holes per copy.
+- **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
+- **The old kept-clear strip** (128 units in front of the paddle) is wider than the loss line's 64. Where does each level's field start?
+- **The bot:** the layout search goes, and the phase table, targets and prices all need measuring again.
+- **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
