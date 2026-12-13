@@ -32,7 +32,6 @@ func run(p_t: Node) -> void:
 	await _freeze()
 	await _bloom()
 	await _combo_marks()
-	await _chain()
 	await _fire()
 	await _milestones()
 	await _pop_ups()
@@ -67,12 +66,12 @@ func _combo(of: Round, count: int) -> void:
 
 ## How many effects of every kind are on screen.
 func _count(of: Fx) -> int:
-	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size() + of._chain.size()
+	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size()
 
 
 func _seam_and_clear() -> void:
 	await _play(1)
-	t.check(fx.get_child_count() == 7, "Fx has seven layers and no node per effect")
+	t.check(fx.get_child_count() == 6, "Fx has six layers and no node per effect")
 	for layer: Node2D in fx.get_children():
 		t.check(layer.z_index >= 1 and layer.z_index <= 99, "%s is at z 1 to 99 (it is at %d)" % [layer.name, layer.z_index])
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
@@ -98,7 +97,7 @@ func _seam_and_clear() -> void:
 
 	var heard := round.brick_broken.get_connections().size()
 	fx.clear()
-	t.check(_count(fx) == 0 and fx.get_child_count() == 7, "clear() leaves no effect (%d left)" % _count(fx))
+	t.check(_count(fx) == 0 and fx.get_child_count() == 6, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
 	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
@@ -296,52 +295,6 @@ static func shows(colour: Color, alpha: float) -> float:
 	var back := Palette.BASE.srgb_to_linear()
 	var seen := back.lerp(colour.srgb_to_linear(), alpha).linear_to_srgb()
 	return (seen.r - Palette.BASE.r) / (colour.r - Palette.BASE.r)
-
-
-## Item C: the chain line joins the combo's ball hits in order, each link fades over CHAIN_TIME, it keeps
-## CHAIN_POINTS at most, and it ends with the combo and with the round.
-func _chain() -> void:
-	await _play(3)  # 82 plain bricks at least
-	var plain: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == &"":
-			plain.append(cell)
-	plain.sort()
-	var centre := func(i: int) -> Vector2: return round.board.cell_rect(plain[i]).get_center()
-	for i in 4:
-		round.board.brick(plain[i]).hp = 3
-		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
-	t.check(fx._chain == PackedVector2Array([centre.call(0), centre.call(1), centre.call(2), centre.call(3)]),
-			"the combo's first four hits are the chain's points, in order, at their bricks")
-	round.zap(plain[-1])  # far from the bricks hit below
-	round.blast(plain[-1], 64.0)
-	t.check(fx._chain.size() == 4, "a blast's or a Zap's bricks add no point: they are a burst, not the path")
-	fx._process(Fx.CHAIN_TIME * 0.5)
-	round.hit_brick(plain[4], Round.Cause.BALL, Vector2.RIGHT)
-	fx._process(Fx.CHAIN_TIME * 0.6)
-	t.check(fx._chain.size() == 1 and fx._chain[0] == centre.call(4), "a link fades out over %.1f s after its hit" % Fx.CHAIN_TIME)
-	# As the mockup's link: a straight line on screen from its unlit colour (1.0) to nothing at CHAIN_TIME.
-	var fire := Palette.fire(fx.heat)
-	var line: Array[String] = []
-	var straight := true
-	for i in 6:
-		var age := 0.2 * i
-		var seen := shows(fire, Fx.chain_alpha(age))
-		line.append("%.2f" % seen)
-		straight = straight and absf(seen - (1.0 - age / Fx.CHAIN_TIME)) < 0.04
-	t.check(straight, "a link fades on screen in a straight line from 1 to 0 at %.1f s: %s every 0.2 s" % [Fx.CHAIN_TIME, ", ".join(line)])
-	for i in range(5, 5 + Fx.CHAIN_POINTS + 10):
-		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
-	t.check(fx._chain.size() == Fx.CHAIN_POINTS and fx._chain[-1] == centre.call(4 + Fx.CHAIN_POINTS + 10),
-			"a long burst keeps the newest %d points" % Fx.CHAIN_POINTS)
-	round.combo_changed.emit(0, 1)
-	t.check(fx._chain.is_empty(), "the chain ends with the combo")
-	round.hit_brick(plain[80], Round.Cause.BALL, Vector2.RIGHT)
-	_combo(round, 30)
-	round.hit_brick(plain[81], Round.Cause.BALL, Vector2.RIGHT)
-	t.check(fx._chain.size() == 2, "and a new combo starts a new one (%d points)" % fx._chain.size())
-	fx._on_ended(Round.End.TIME)
-	t.check(fx._chain.is_empty(), "the round's end ends it too")
 
 
 ## The combo's fire (fire.gd), on level 3: out under BLAZING, its bottom row alone as it lights, past half the field at the
@@ -698,7 +651,7 @@ func _cost() -> void:
 		var squares := watcher.squares()
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 7 and squares > 100, "all seven layers drew the burst (%d did, %d squares)" % [spent[1], squares])
+		t.check(spent[1] == 6 and squares > 100, "all six layers drew the burst (%d did, %d squares)" % [spent[1], squares])
 		drawing = mini(drawing, spent[0])
 
 		spent[0] = 0
@@ -708,7 +661,7 @@ func _cost() -> void:
 		var updating := Time.get_ticks_usec() - from
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 7, "and the frame after it")
+		t.check(spent[1] == 6, "and the frame after it")
 		later = mini(later, updating + spent[0])
 		watcher.free()
 	var frame := maxi(handlers - bare, 0) + dealing + drawing

@@ -35,7 +35,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "step_x10", "save": "maxed", "crt": false, "setup": _step.bind(2)},
 		{"name": "step_x45", "save": "maxed", "crt": false, "setup": _step.bind(9)},
 		{"name": "step_x45_crt", "save": "maxed", "setup": _step.bind(9)},
-		# The combo's path (the chain line, item C): eight ball hits 4 frames apart, low and hot, and on level 3.
+		# A run of eight ball hits 4 frames apart, low and hot, and on level 3.
 		{"name": "chain_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12)},
 		{"name": "chain_top", "save": "maxed", "crt": false, "setup": _chain.bind(1, Fx.COMBO_TOP)},
 		{"name": "l3_chain_top_crt", "save": "maxed", "setup": _chain.bind(3, Fx.COMBO_TOP)},
@@ -247,8 +247,8 @@ func _step(main: Main, step: int) -> void:
 	_combo(round, round.combo.count)
 
 
-## `hits` ball hits on bricks across the board, 4 frames apart, at a combo of `combo` and up: the chain line from
-## its oldest, fading link to its newest. The bricks hold, so the path runs over standing bricks as in play.
+## `hits` ball hits on bricks across the board, 4 frames apart, at a combo of `combo` and up: their marks, from
+## the oldest, fading, to the newest. The bricks hold, as in play.
 func _chain(main: Main, number: int, combo: int, hits := 8) -> void:
 	var round := await _start(main, number, combo)
 	round.launch()

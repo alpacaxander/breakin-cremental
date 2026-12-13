@@ -72,8 +72,8 @@ func run(t: Node) -> void:
 	var accel: float = menu.get_script().get(&"TARGET_ACCEL")
 	t.check(jolt <= accel / 60 * 1.5, "the background's paddle speeds up and slows down, no jolt: %d units/s in a step at most" % jolt)
 	t.check(shown[0] > 30 and shown[1] > 30, "the background's bricks and paddle set off the game's effects: %s" % [shown])
-	t.check(fx.heat == 0.0 and fx.shake == Vector2.ZERO and not fx.frozen and (fx.get(&"_pops") as Array).is_empty()
-			and (fx.get(&"_chain") as PackedVector2Array).is_empty(), "and nothing else: no combo, shake, freeze or coins")
+	t.check(fx.heat == 0.0 and fx.shake == Vector2.ZERO and not fx.frozen and (fx.get(&"_pops") as Array).is_empty(),
+			"and nothing else: no combo, shake, freeze or coins")
 	t.check(slides >= 3 and front >= round.board.cols / 2,
 			"the background's columns step in again and again, %d times, and never pass the middle (column %d at most)" % [slides, front])
 
