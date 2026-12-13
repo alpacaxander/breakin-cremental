@@ -1,0 +1,84 @@
+# The main trailer: chapters, the cuts in them, and one music thread over both.
+# Cut with: tests/media/trailers.sh main (or, from a worktree: MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh main)
+# It writes video/trailer_main.mp4 and trailer_main.tsv (where every chapter, cut and music change starts).
+#
+# Lengths are in beats of Checkerboard's music, 164 bpm: a beat is 0.366 s, a bar 4 beats (1.46 s).
+#
+#   chapter <id> <title>                        starts a chapter; the cuts below belong to it
+#   <id> master|in|beats|speed|caption          one cut: a master in raw/ (no .mp4), its in-point in seconds, how many
+#                                               beats it holds, 1 for real time, and a word that punches in (or none).
+#                                               The id is the cut's address, by convention <chapter>.<n>.
+#   music <where> <layers>                      the thread: these stems play from <where> until the next music line.
+#                                               <where> is a chapter (3), a cut (3.2), either plus or minus beats
+#                                               (3.2+2, 5-1), or an absolute beat (@64). Lines go in time order.
+#                                               Layers: b h d l = bed, hat, drums, lead; 1 2 3 4 = the Firestorm heat
+#                                               (arp, high arp, fire front, near blaze); - = silence.
+#
+# The music runs as one bed from the first frame: a music line changes which stems are up, never where the song is.
+# The masters' own game sound sits under it. Everything is provisional; edit freely.
+
+chapter 1 10 to 1 million
+1.1 tb_b1b_tens|2.735|3|1|
+1.2 tb_b1d_l1|0.25|3|1|
+1.3 tb_b1d_l2|3.15|3|1|
+1.4 tb_b1d_l3|0.69|6|1|
+
+chapter 2 The loop, once
+2.1 tb_b2b_take|0.3|3|1|
+2.2 tb_b2b_take|1.3976|4|1|PLACE
+2.3 tb_b2b_take|2.861|3|1|LAUNCH
+2.4 tb_b2b_take|3.9585|9|1|BREAK
+2.5 tb_b2b_take|7.2512|9|1|CASH OUT
+
+chapter 3 Upgrade spree
+3.1 tb_b3c_spree|0.283|6|1|
+3.2 tb_b3c_spree|2.483|6|1|
+3.3 tb_b3c_spree|4.666|7|1|
+
+chapter 4 Before and after
+4.1 tb_b4c_wipe|0|16|1|
+
+chapter 5 The combo climbing
+5.1 tb_b5b_climb|2.184|5|1|
+5.2 tb_b5b_climb|4.500|4|1|
+5.3 tb_b5b_climb|7.075|3|1|
+5.4 tb_b5b_climb|8.592|3|1|
+5.5 tb_b5b_climb|9.967|3|1|
+5.6 tb_b5b_climb|11.358|4|1|
+
+chapter 6 Mechanics
+6.1 tb_b6b_volley|1.2|3|1|
+6.2 tb_b6b_volley|3.9|3|1|
+6.3 tb_b6b_volley|5.3|3|1|
+6.4 tb_b6b_hole|1.2|3|1|
+6.5 shockwave|2.0|4|1|
+
+chapter 7 A new level
+7.1 level_columns|0.1|4|1|COLUMNS
+7.2 tb_b7b_pairs|0.8|4|1|PAIRS
+7.3 level_checkerboard|2.5|4|1|CHECKERBOARD
+
+chapter 8 Climax
+8.1 cash_out_l3|5.0|4|1|
+8.2 l3_chaos|4.6|2|1|
+8.3 cash_out_l3|7.05|2|1|
+8.4 l3_chaos|5.6|1|1|
+8.5 l3_chaos|6.3|1|1|
+8.6 l3_chaos|7.163|2|1|
+
+chapter end End card
+end.1 tb_ecc_card|0|16|1|
+
+# The thread: the hook builds to everything, settles to the groove for the loop (drums kept, so it never stops),
+# then only climbs, a layer at a time, to all four heat layers at the climax, and drops to the bed for the card.
+music 1 b
+music 1.2 bh
+music 1.3 bhd
+music 1.4 bhdl123
+music 2 bhd
+music 2.4 bhdl
+music 3.3 bhdl1
+music 4 bhdl12
+music 5.5 bhdl123
+music 8 bhdl1234
+music end b

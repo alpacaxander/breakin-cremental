@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The trailer cuts (docs/demo-release.md, item 27), cut from the recorded masters in $MEDIA/raw/ (tests/run.sh clip)
 # into $MEDIA/video/, all 1920 x 1080 at 60 fps, H.264 CRF 16 with AAC:
-#   trailer_main      ~70 s: a cold open on a cash-out, the web filling in, Setup -> play -> cash-out, the mechanics,
-#                     escalation (fresh against maxed, the three levels, a first clear), the end card
+#   trailer_main      ~57 s, from tests/media/trailer/main.txt: chapters of cuts under one music thread (the hook,
+#                     the loop once, an upgrade spree, before and after, the combo climbing, mechanics, the levels, the
+#                     climax, the end card)
 #   trailer_teaser    ~16 s: the same story in ten bars
 #   trailer_gameplay  ~2:50: mostly uncut play in the order a player meets it, then the end card
 #
@@ -10,6 +11,9 @@
 #   TITLE="Some Name" tests/media/trailers.sh              draws the title on the end card in Jersey 10
 #   MEDIA=/abs/path/docs/business/media tests/media/trailers.sh    from a worktree, point it at the main checkout's
 #   CUT=b1 SHOTS=list.txt [OUT=dir] tests/media/trailers.sh shots   any shot list (format below), cut as main to $OUT/trailer_b1.mp4
+#   tests/media/trailers.sh trailer some/file.txt   any trailer file (format atop tests/media/trailer/main.txt), cut as
+#                     main to $OUT/trailer_file.mp4; every trailer file also writes $OUT/trailer_<name>.tsv, a table
+#                     of where each chapter, cut and music change lands
 #
 # The name is not final, so TITLE is empty by default and the end card leaves its title zone blank (TITLE_ZONE below,
 # 1200 x 320 px above "FREE DEMO"); re-run with TITLE set after the rename. No shot shows the main menu, which carries
@@ -23,7 +27,7 @@
 #   layers   which music stems play under the shot: b h d l = the level's bed, hat, drums and lead,
 #            1 2 3 4 = the Firestorm heat (arp, arp_high, fire_front, near_blaze), - = none.
 #            The card also plays the Jackpot payoff (MELTDOWN). See assets/audio/music/manifest.json.
-#   caption  a label on a band at the bottom centre, over the HUD's legend; empty for none
+#   caption  a word that punches in, big and low in the centre, over the HUD's legend; empty for none
 #
 # The masters carry the game's own sound, its music included, so CLIP sets how far they sit under the bed.
 # The mix goes through a limiter at LIMIT (-2.6 dBFS) and the script fails if the encoded true peak is over -1 dBTP.
@@ -45,31 +49,6 @@ LIMIT=0.74  # -2.6 dBFS; AAC adds a little on top
 TITLE_ZONE=(360 180 1200 320)  # x y w h of the end card's title, in 1080p pixels
 # Palette (docs/palette.md): background, backdrop grid, primary and secondary text, player cyan, coins gold.
 BG=0x0e071b GRID=0x1a1932 TEXT=0xc7cfdd TEXT2=0x92a1b9 CYAN=0x0cf1ff GOLD=0xffc825
-
-MAIN='l3_chaos|2.0|20|1|bhdl123|
-web_fill|0|16|9.5|bh|UPGRADE
-setup_drag|1.3|8|1|bh|PLACE
-launch|1.6|8|1|bhd|LAUNCH
-level_columns|3.6|8|1|bhdl|BREAK
-gold_break|1.4|12|1|bhdl1|CASH OUT
-pierce|1.2|4|1|bhdl1|PIERCE
-catch|2.6|4|1|bhdl1|CATCH
-cannon|0.8|4|1|bhdl1|CANNON
-valve|4.6|4|1|bhdl1|VALVE
-black_hole_release|2.6|4|1|bhdl1|BLACK HOLE
-wormhole|4.4|4|1|bhdl1|WORMHOLE
-splitter|3.8|4|1|bhdl1|SPLITTER
-booster|1.0|4|1|bhdl1|BOOSTER
-shockwave|2.2|4|1|bhdl1|SHOCKWAVE
-rear_paddle|1.3|4|1|bhdl1|REAR PADDLE
-fresh_l2+maxed_l2|2.5|16|1|bhdl12|FRESH / EVERY UPGRADE
-level_columns|0.3|8|1|bhdl123|COLUMNS
-level_pairs|2.5|8|1|bhdl123|PAIRS
-level_checkerboard|3.5|8|1|bhdl123|CHECKERBOARD
-cash_out_l3|2.5|8|1|bhdl1234|
-first_clear|2.0|8|1|bhdl1234|
-first_clear|4.927|8|1|bh|
-card|0|16|1|b|'
 
 TEASER='l3_chaos|2.0|12|1|bhdl123|
 shockwave|2.2|4|1|bhdl12|
@@ -99,15 +78,17 @@ card|0|6|1|b|'
 
 calc() { awk "BEGIN { printf \"%.6f\", $* }"; }
 
-# A caption at the bottom centre: a band over the HUD's legend (the level name and the score at the sides stay
-# visible), then the text. Prints the ,filters for $1 (a text file), or nothing. On the web ($2 = web_...) the band
-# stays narrower, clear of the side panel's PLAY LEVEL button.
+# A caption, punch-in: a big cyan word in Jersey 10 centred low over the HUD's legend (the level name and the score
+# at the sides stay visible), with a thick base-colour rim that hides the legend under it; no band. It lands on the
+# shot's first frame at 115% and eases to 100% over CAP_POP seconds, then holds. Prints the ,filters for $1 (a text
+# file), or nothing. On the web ($2 = web_...) it centres on the web panel, clear of the side panel's PLAY LEVEL button.
+CAP_SIZE=176 CAP_POP=0.1
 caption() {
 	[[ -s $1 ]] || return 0
-	local band="x=400:y=966:w=1120:h=88"
-	[[ $2 == web_* ]] && band="x=580:y=966:w=760:h=88"
-	printf ',drawbox=%s:color=%s:t=fill,drawtext=fontfile=%s:textfile=%s:fontsize=48:fontcolor=%s:x=(w-text_w)/2:y=1010-text_h/2' \
-		"$band" "$BG" "$SILK" "$1" "$CYAN"
+	local cx=w/2
+	[[ $2 == web_* ]] && cx=686
+	printf ",drawtext=fontfile=%s:textfile=%s:fontsize='%s*(1+0.15*pow(max(0,1-t/%s),2))':fontcolor=%s:borderw=18:bordercolor=%s:x=%s-text_w/2:y=1006-text_h/2" \
+		"$JERSEY" "$1" "$CAP_SIZE" "$CAP_POP" "$CYAN" "$BG" "$cx"
 }
 
 # The end card: flat, the backdrop grid, the title zone (empty unless TITLE), FREE DEMO and a Wishlist button.
@@ -131,10 +112,12 @@ card_filter() {
 }
 
 # Cut $1 (main, teaser or gameplay) from its shot list $2, over level $3's music at $4 bpm, the masters' sound at $5.
+# $6, if given, is the music thread: lines of beat|layers, each layer set playing from its beat to the next line's,
+# in place of the shots' own layers (which it then ignores), so the music can change mid-shot or hold across cuts.
 cut() {
-	local name=$1 shots=$2 level=$3 bpm=$4 clip=$5
+	local name=$1 shots=$2 level=$3 bpm=$4 clip=$5 thread=${6:-}
 	local tmp; tmp=$(mktemp -d)
-	trap 'rm -rf "$tmp"' RETURN
+	trap 'rm -rf "$tmp"; trap - RETURN' RETURN  # once: a RETURN trap outlives the function
 	local beats=0 f0=0 i=0 card_at=""
 	declare -A on=()  # layer -> volume expression terms
 	: >"$tmp/list.txt"
@@ -176,10 +159,19 @@ cut() {
 		# 20 ms ramps at each end; a layer held across shots gets one term per shot, which sum to a flat 1.
 		local t1 k; t1=$(calc "$t0 + $d")
 		for k in b h d l 1 2 3 4; do
-			[[ $layers == *$k* ]] && on[$k]+="+clip((t-$t0)/0.02,0,1)*clip(($t1-t)/0.02,0,1)*between(t,$t0,$t1)"
+			[[ -z $thread && $layers == *$k* ]] && on[$k]+="+clip((t-$t0)/0.02,0,1)*clip(($t1-t)/0.02,0,1)*between(t,$t0,$t1)"
 		done
 	done 3<<<"$shots"  # fd 3: ffmpeg reads stdin
 	local total; total=$(calc "$f0 / 60")
+	if [[ -n $thread ]]; then  # the same 20 ms ramps, per thread span instead of per shot
+		local tb tl nb t0 t1 k
+		while IFS="|" read -r tb tl nb; do
+			t0=$(calc "$tb * 60 / $bpm") t1=$(calc "${nb:-$beats} * 60 / $bpm")
+			for k in b h d l 1 2 3 4; do
+				[[ $tl == *$k* ]] && on[$k]+="+clip((t-$t0)/0.02,0,1)*clip(($t1-t)/0.02,0,1)*between(t,$t0,$t1)"
+			done
+		done < <(awk -F'|' '{ b[NR] = $1; l[NR] = $2 } END { for (i = 1; i <= NR; i++) print b[i] "|" l[i] "|" (i < NR ? b[i + 1] : "") }' <<<"$thread")
+	fi
 	ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list.txt" -c copy "$tmp/body.mkv"
 
 	# The music bed: the level's stems and heat layers, each switched by its shots, plus the payoff on the card.
@@ -218,10 +210,56 @@ cut() {
 	return 0
 }
 
+# A trailer file ($1, format atop tests/media/trailer/main.txt) flattened: the shot list into $2, the music thread
+# (beat|layers, in order) into $3, and a table into $4: one row per chapter, cut and music change, with the beat and
+# second each starts at (tab-separated: kind, id, beat, seconds, then the chapter's title, the cut's
+# master|in|beats|speed|caption or the music's layers).
+flatten() {
+	awk -v shots="$2" -v thread="$3" -v table="$4" -v bpm=164 '
+	BEGIN { beat = 0 }
+	function die(m) { print "trailers.sh: " FILENAME ":" FNR ": " m > "/dev/stderr"; bad = 1; exit 1 }
+	function at(where,   n, a, off) {  # a chapter, a cut, either +/- beats, or @beat
+		if (where ~ /^@/) return substr(where, 2) + 0
+		n = match(where, /[+-]/); a = n ? substr(where, 1, n - 1) : where; off = n ? substr(where, n) + 0 : 0
+		if (a in cut) return cut[a] + off
+		if (a in chap) return chap[a] + off
+		die("music at " where ": no chapter or cut " a)
+	}
+	{ sub(/#.*/, ""); sub(/[ \t]+$/, "") }
+	/^[ \t]*$/ { next }
+	$1 == "chapter" { if ($2 in chap) die("chapter " $2 " twice"); chap[$2] = beat; line = $0; sub(/^[ \t]*chapter[ \t]+[^ \t]+[ \t]*/, "", line)
+		row[++rows] = "chapter\t" $2 "\t" beat "\t%s\t" line; rb[rows] = beat; next }
+	$1 == "music" { mw[++nm] = $2; ml[nm] = $3; mline[nm] = FNR; next }
+	{ id = $1; spec = $0; sub(/^[ \t]*[^ \t]+[ \t]+/, "", spec); n = split(spec, f, "|")
+		if (id in cut) die("cut " id " twice")
+		if (n != 5 || f[3] + 0 <= 0) die("a cut is: id master|in|beats|speed|caption")
+		cut[id] = beat; print f[1] "|" f[2] "|" f[3] "|" f[4] "|-|" f[5] > shots
+		row[++rows] = "cut\t" id "\t" beat "\t%s\t" spec; rb[rows] = beat; beat += f[3] }
+	END { if (bad) exit 1
+		for (i = 1; i <= nm; i++) { b = at(mw[i]); if (i > 1 && b < last) { FNR = mline[i]; die("music at " mw[i] " (beat " b ") comes before the line above it") }
+			last = b; print b "|" ml[i] > thread; row[++rows] = "music\t" mw[i] "\t" b "\t%s\t" ml[i]; rb[rows] = b }
+		for (i = 1; i <= rows; i++) printf row[i] "\n", sprintf("%.3f", rb[i] * 60 / bpm) > table
+		printf "%d chapters, %d cuts, %d music changes, %g beats (%.1f s)\n", length(chap), length(cut), nm, beat, beat * 60 / bpm > "/dev/stderr" }' "$1"
+}
+
+# Cut the trailer file $1 over Checkerboard's music (164 bpm) to $OUT/trailer_<its name>.mp4, with its table beside it.
+trailer() {
+	local name d; name=$(basename "$1" .txt) d=$(mktemp -d)
+	flatten "$1" "$d/shots" "$d/thread" "$d/table"
+	mkdir -p "$OUT" && cp "$d/table" "$OUT/trailer_$name.tsv"
+	cut "$name" "$(<"$d/shots")" 3 164 0.45 "$(<"$d/thread")"
+	rm -rf "$d"
+}
+
+if [[ ${1:-} == trailer ]]; then
+	trailer "${2:?trailers.sh: trailer needs a file}"
+	exit
+fi
+
 for which in "${@:-main teaser gameplay}"; do
 	for w in $which; do
 		case $w in
-		main) cut main "$MAIN" 3 164 0.45 ;;      # Checkerboard
+		main) trailer tests/media/trailer/main.txt ;; # Checkerboard
 		teaser) cut teaser "$TEASER" 2 148 0.45 ;; # Pairs
 		gameplay) cut gameplay "$GAMEPLAY" 1 60 1 ;; # Columns, only under the sped-up web and the card
 		shots) cut "${CUT:?trailers.sh: shots needs CUT=name}" "$(<"${SHOTS:?trailers.sh: shots needs SHOTS=file}")" 3 164 0.45 ;; # any shot list, as main

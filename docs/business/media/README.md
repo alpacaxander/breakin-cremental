@@ -50,13 +50,15 @@ Recorded masters in `raw/`: 1920 × 1080, 60 fps, H.264 CRF 16 with AAC, true pe
 | `raw/rear_paddle.mp4` | 7 s. Level 1: the Rear Paddle returns and speeds up balls at the back wall |
 | `raw/combo_peak.mp4` | 8 s. Every upgrade maxed: the combo climbs past x33 with every effect lit (no cash-out; `cash_at=150` gives one) |
 
+The main trailer also uses its own masters, `raw/tb_*.mp4`: each `tests/clips/tb_*.gd` is recorded with `tests/run.sh clip <name>`, then `tests/media/beats/b2b.sh` remaps `tb_b2b_one_take` into `tb_b2b_take`, `b4c.sh` wipes `fresh_l2` into `maxed_l2` as `tb_b4c_wipe`, and `ecc.sh render` renders `tests/renders/tb_ecc.gd` into the end card `tb_ecc_card`. Which part of which master plays where is in `tests/media/trailer/main.txt`.
+
 ### Edited video
 
 In `video/`, cut from `raw/` by two scripts. Ignored, no title.
 
 | File | What | Remake | Slot |
 |---|---|---|---|
-| `video/trailer_main.mp4` | 70 s trailer: cold open on a cash-out, the web, place, launch, break, cash out, ten mechanics, escalation, end card. 69 MB | `tests/media/trailers.sh main` | End card, last 5.9 s: 1200 × 320 at x 360, y 180, above FREE DEMO |
+| `video/trailer_main.mp4` | 57 s trailer in nine chapters under one music thread: the hook, the loop once, an upgrade spree, before and after, the combo climbing, mechanics, the levels, the climax, end card. Cut from `tests/media/trailer/main.txt`, which addresses every chapter, cut and music change; `trailer_main.tsv` beside it gives where each starts. 99 MB | `tests/media/trailers.sh main` | The end card (`tb_ecc_card`, last 5.9 s) has the placeholder logo rendered in, so re-render it with `tests/media/beats/ecc.sh render` after the rename |
 | `video/trailer_teaser.mp4` | 16 s teaser, no captions. 30 MB | `tests/media/trailers.sh teaser` | Same end card, last 3.2 s |
 | `video/trailer_gameplay.mp4` | 2:50 of mostly uncut play in the order a player meets it. 117 MB | `tests/media/trailers.sh gameplay` | Same end card, last 6 s |
 | `video/vertical_1.mp4` | 1080 × 1920, 12 s: the 34,542-coin cash-out, with a hook line | `tests/media/shorts.sh vertical` | Bottom zone y 1264 to 1920: TITLE at y 1440, CTA at y 1580 |
