@@ -1,7 +1,7 @@
 ---
 id: 065
-title: The fx shot list runs clean again
-status: ready
+title: The fx shot list runs clean again, and the fx fire check stops flaking
+status: running
 kind: build
 parent: 027
 ---
@@ -16,6 +16,7 @@ parent: 027
 
 ## Done when
 - `tests/run.sh shots fx` runs with no errors, and the `hot_vs_orange_red` pictures show what their shot names.
+- fx's case check "at HOT it lights with its bottom rows alone" passes or fails for a reason every time: 064 saw it fail once in a full `test` run and pass on reruns (053 had seeded it with `seed(3)`; 051 then moved the fire's start to HOT). Fix it at its cause, with the reason in Notes.
 - `tests/run.sh test`, `boot` and `bot check` pass.
 
 ## Decided
