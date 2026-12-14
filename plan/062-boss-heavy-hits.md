@@ -1,7 +1,7 @@
 ---
 id: 062
 title: Boss hits shove it, and its kill is slow motion and an explosion
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [061]
