@@ -1,7 +1,7 @@
 ---
 id: 051
 title: The combo fire lights at HOT
-status: ready
+status: running
 kind: build
 blocked_by: [053]
 ---
