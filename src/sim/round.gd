@@ -908,13 +908,9 @@ func blast(cell: Vector2i, reach: float) -> void:
 ## one's hits landing before the next brick's. Emits `zapped` first, with those cells.
 func zap(cell: Vector2i) -> void:
 	var reach := int(stats.zap_range)
-	var cells: Array[Vector2i] = []
-	var seen := {board.brick(cell): true}  # the boss once, and never from its own cell
-	for column in range(maxi(cell.x - reach, 0), mini(cell.x + reach + 1, board.cols)):
-		var c := Vector2i(column, cell.y)
-		if column != cell.x and board.brick(c) and not seen.has(board.brick(c)):
-			seen[board.brick(c)] = true
-			cells.append(c)
+	var own := board.brick(cell)  # never itself, and the boss once (Board.bricks_in)
+	var row := board.cell_rect(Vector2i(cell.x - reach, cell.y)).merge(board.cell_rect(Vector2i(cell.x + reach, cell.y)))
+	var cells: Array[Vector2i] = board.bricks_in(row).filter(func(c: Vector2i) -> bool: return board.brick(c) != own)
 	zapped.emit(cell, cells)
 	for c in cells:
 		for i in int(stats.zap_damage):
