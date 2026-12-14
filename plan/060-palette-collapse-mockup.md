@@ -1,7 +1,7 @@
 ---
 id: 060
 title: Mockup of fewer colours, with blue for the player
-status: ready
+status: running
 kind: explore
 parent: 046
 ---
