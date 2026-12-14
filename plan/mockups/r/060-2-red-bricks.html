@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>060 Fewer colours: round 2, red bricks</title>
+<meta name="claude:search" content="A palette mockup for a horizontal breakout game: a late-game play screen and the upgrade web in today's colours beside a collapsed palette where plain bricks are red and blue means a good effect for the player. Switches pick the red, the tough brick, the combo heat and how close the field is to the loss line; a board compares the reds against danger red, a hot combo and the violet boss. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--blue:#00b1ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 4px}
+header p{margin:0 0 12px;color:var(--dim);max-width:80ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;align-items:center}
+.ctl legend{float:left;font:12px/44px "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:6px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+section{margin-bottom:28px}
+h2{font:400 40px/1 "Jersey 10",monospace;margin:40px 0 8px;color:var(--ink)}
+h3{font:400 30px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--ink)}
+h3 b{color:var(--blue);font-weight:400;margin-right:8px}
+section p,.lede{margin:6px 0 0;color:var(--dim);font-size:15px;max-width:110ch}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>i,.s>div,.u>i,.u>div{position:absolute;display:block}
+.in{overflow:hidden;background:var(--bg)}
+.u{left:0;top:0;transform-origin:0 0;height:512px}
+.wall{background:var(--wall)}
+.hud{display:flex!important;align-items:center}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap}
+.bar{height:6px;background:#8a4836;position:relative}
+.bar b{position:absolute;left:0;top:0;bottom:0}
+/* upgrade web, from 049 round 6 */
+.screen{position:absolute;left:0;top:0;width:1280px;height:720px;background:var(--bg);transform-origin:0 0;overflow:hidden}
+.tb{position:absolute;left:24px;top:0;width:1232px;height:84px;display:flex;align-items:center;gap:20px}
+.ib{width:44px;height:44px;border:2px solid var(--p);display:grid;place-items:center;flex:none}
+.title{font:400 56px/1 "Jersey 10",monospace}
+.money{margin-left:auto;display:flex;gap:22px;font:400 40px/1 "Jersey 10",monospace;align-items:center}
+.money span{display:flex;gap:8px;align-items:center}
+.playbtn{height:56px;padding:0 26px;background:var(--p);color:var(--bg);display:flex;align-items:center;font:400 36px/1 "Jersey 10",monospace;box-shadow:0 0 6px var(--p),0 0 15px color-mix(in srgb,var(--p) 50%,transparent)}
+.view{position:absolute;left:24px;top:88px;width:1232px;height:608px;border:2px solid var(--wall);overflow:hidden;background-image:radial-gradient(var(--wall) 1.5px,transparent 1.6px);background-size:24px 24px}
+.lines{position:absolute;left:0;top:0;overflow:visible}
+.tile{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;background:var(--bg);border:2px solid var(--c);display:grid;place-items:center}
+.tile svg{width:48px;height:48px;overflow:visible}
+.tile.owned{background:var(--d);box-shadow:0 0 6px var(--c),0 0 15px color-mix(in srgb,var(--c) 45%,transparent)}
+.tile.can{border-style:dashed;animation:pulse 1.6s ease-in-out infinite}
+.tile.cant{border-style:dashed;border-color:var(--d)}
+.tile.prev{border-color:var(--line)}
+.tile.key::after{content:"";position:absolute;inset:-9px;border:2px solid var(--wall)}
+.tile.key.keyon::after{border-color:var(--k);box-shadow:0 0 6px var(--k)}
+.tile.dbl::before{content:"";position:absolute;inset:4px;border:2px solid var(--c)}
+.tile.prev.dbl::before{border-color:var(--line)}
+.tile.cant.dbl::before{border-color:var(--d)}
+.tile.sel{outline:2px solid var(--p);outline-offset:4px}
+@keyframes pulse{50%{filter:brightness(1.6)}}
+@media(prefers-reduced-motion:reduce){.tile.can{animation:none}}
+.card{position:absolute;width:304px;background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--c);padding:8px 16px 12px}
+.cnr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0}
+.cn{font:400 40px/1 "Jersey 10",monospace}
+.ce{font-size:15px;line-height:1.35}
+.price{font:400 34px/1 "Jersey 10",monospace;display:flex;gap:8px;align-items:center;white-space:nowrap}
+/* symbol chart */
+.syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.sym{margin:0;background:var(--bg);border:2px solid var(--wall);padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.sym .row{display:flex;gap:14px;align-items:center;justify-content:center;min-height:96px}
+.sym .one{position:relative}
+.sym .one>.u{position:absolute;height:auto}
+#reds{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+.sym figcaption{font-size:14px;text-align:center}
+.sym small{display:block;color:var(--dim);font-size:12px}
+/* hue chart */
+table{border-collapse:collapse;width:100%;max-width:1280px;margin-top:10px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--wall)}
+th{font:12px/1.4 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);font-weight:400}
+td:first-child{white-space:nowrap}
+.sw{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.gone td{color:var(--dim)}
+.gone .sw{opacity:.35}
+code{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+<h1>Fewer colours, round 2: red bricks</h1>
+<p>Round 1 with plain bricks red. A keeps the player cyan; B makes the player blue too. Bricks, Coins, Powers in hand and Tough change A and B; Heat and Front change every screen.</p>
+</header>
+<div class="ctl">
+<fieldset><legend>Bricks</legend><button data-k="red" data-v="coral">f5555d</button><button data-k="red" data-v="heat">ea323c</button><button data-k="red" data-v="deep">c42430</button><button data-k="red" data-v="rust">c64524</button></fieldset>
+<fieldset><legend>Coins</legend><button data-k="coin" data-v="amber">Amber</button><button data-k="coin" data-v="lemon">Lemon</button><button data-k="coin" data-v="grey">Grey</button></fieldset>
+<fieldset><legend>Powers in hand</legend><button data-k="hand" data-v="blue">Blue</button><button data-k="hand" data-v="lemon">Lemon</button></fieldset>
+<fieldset><legend>Tough</legend><button data-k="tough" data-v="mag">Magenta</button><button data-k="tough" data-v="vm">Violet-magenta</button><button data-k="tough" data-v="vi">Deep violet</button></fieldset>
+<fieldset><legend>Heat</legend><button data-k="heat" data-v="warm">×7</button><button data-k="heat" data-v="hot">×60</button></fieldset>
+<fieldset><legend>Front</legend><button data-k="front" data-v="far">Far</button><button data-k="front" data-v="near">At the line</button></fieldset>
+</div>
+
+<h2>Play</h2>
+<section><h3>Today</h3><div class="fr" id="pT"><div class="s"></div></div></section>
+<section><h3><b>A</b>Player stays cyan</h3><div class="fr" id="pA"><div class="s"></div></div></section>
+<section><h3><b>B</b>Player turns blue</h3><div class="fr" id="pB"><div class="s"></div></div></section>
+
+<h2>Upgrade web</h2>
+<p class="lede">Arena, Bricks (with its special bricks) and Powers. Bricks nodes take the plain bricks' red. B1 frames the Powers nodes twice; B2 lets the colour follow the field, so the special bricks' nodes go blue and the toughness node takes the tough brick's colour.</p>
+<section><h3>Today</h3><div class="fr" id="wT"><div class="s"></div></div></section>
+<section><h3><b>A</b>Arena cyan, Powers blue</h3><div class="fr" id="wA"><div class="s"></div></div></section>
+<section><h3><b>B1</b>Both blue, Powers framed twice</h3><div class="fr" id="wB1"><div class="s"></div></div></section>
+<section><h3><b>B2</b>Colour follows the field</h3><div class="fr" id="wB2"><div class="s"></div></div></section>
+
+<h2>Red against red</h2>
+<p class="lede">Each red at the play zoom, with the field at the lit loss line, a hot combo (×60, its mark on two bricks), a tough brick in the switch's colour, a holed brick, a blue special and the boss's corner. Over each: the HUD's hot ×N and bar, then danger <code>ff0040</code> and the heat's red <code>ea323c</code>.</p>
+<div class="syms" id="reds"></div>
+
+<h2>Blue things and their symbols</h2>
+<p class="lede">Each symbol is cut out of the brick in the background colour, 12 units square on the 16-unit icon grid (every edge on an even unit, so it is an 8 × 8 picture), centred on the 14 × 62 brick. The same picture is the power's drop (cut out of the 16 × 16 square) and its queue icon (lit). Shown at the play screen's zoom, then at 4×. The Booster is a gate, so it stays dim with its chevrons lit, the way through. Free-form things (spawned black holes, cannons and their shots, the Valve's wall) are told apart by their shapes, as now.</p>
+<div class="syms" id="syms"></div>
+
+<h2>Hues</h2>
+<div id="hues"></div>
+
+<script>
+{
+const BASE = '#0e071b', CY = '#0cf1ff', BL = '#00b1ff', BLD = '#00396d', MAG = '#ff6afe', VM = '#dd40ff', VI = '#7d09ff',
+  LEM = '#ffeb57', GOLD = '#ffc825', GRN = '#aaff6a', AMB = '#ffa214', ORA = '#ed7614', RED = '#ff0040', INK = '#c7cfdd', PAD = '#657392';
+const st = {red: 'coral', coin: 'amber', hand: 'blue', tough: 'mag', heat: 'hot', front: 'near'};
+const REDS = {coral: '#f5555d', heat: '#ea323c', deep: '#c42430', rust: '#c64524'}, RED_DIM = '#571c27';
+// lit on screen: pushed over the bloom threshold the way ca52c9 shows as ff6afe
+const lit = h => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * 1.26)).toString(16).padStart(2, '0')).join('');
+const COIN = {amber: AMB, lemon: LEM, grey: INK};
+// what a screen is drawn in: T today, A player cyan, B player blue
+function look(v) {
+  const t = v === 'T';
+  return {t, player: v === 'B' ? BL : CY, coin: t ? GOLD : COIN[st.coin], coinLit: t || st.coin !== 'grey',
+    hand: t || st.hand === 'lemon' ? LEM : BL, tough: t || st.tough === 'vi' ? VI : st.tough === 'mag' ? MAG : VM, key: t ? GOLD : VI,
+    plain: t ? MAG : lit(REDS[st.red]), plainBase: t ? '#ca52c9' : REDS[st.red], plainDim: t ? '#622461' : RED_DIM,
+    hot: st.heat === 'hot', near: st.front === 'near',
+    // the same heat on today's gold-to-red ramp and on the amber-to-red one: ×7 (30), or ×60 (212) where the numbers stop and the bar is red
+    numFire: st.heat === 'hot' ? (t ? '#f99414' : '#f08016') : (t ? '#ffb31c' : '#fa9514'), barFire: st.heat === 'hot' ? '#ea323c' : (t ? AMB : '#f18314')};
+}
+
+// the symbols: 8 × 8 pictures on the 16-unit grid, 2 units a cell
+const MK = {
+  split:  ['##....##', '##....##', '.##..##.', '..####..', '...##...', '...##...', '...##...', '...##...'],
+  boost:  ['#...#...', '##..##..', '.##..##.', '..##..##', '..##..##', '.##..##.', '##..##..', '#...#...'],
+  hole:   ['########', '#......#', '#......#', '#..##..#', '#..##..#', '#......#', '#......#', '########'],
+  cannon: ['........', '........', '####....', '########', '########', '####....', '........', '........'],
+  knock:  ['....#...', '....##..', '....###.', '########', '########', '....###.', '....##..', '....#...'],
+  zap:    ['.....##.', '....##..', '...##...', '..######', '######..', '...##...', '..##....', '.##.....'],
+  blast:  ['#..##..#', '........', '..####..', '#.####.#', '#.####.#', '..####..', '........', '#..##..#'],
+  valve:  ['##......', '##......', '##......', '##...##.', '##...##.', '##......', '##......', '##......'],
+  volley: ['......##', '......##', '........', '##..##..', '##..##..', '........', '......##', '......##'],
+  mult:   ['###..###', '###..###', '###..###', '........', '........', '###..###', '###..###', '###..###'],
+};
+const NAME = {split: 'Splitter', boost: 'Booster', hole: 'Black Hole', cannon: 'Cannon', knock: 'Knockback', zap: 'Zap', blast: 'Blast', valve: 'Valve', volley: 'Volley', mult: 'Multiply'};
+const SPEC = Object.keys(MK), POWERS = ['zap', 'blast', 'valve', 'volley', 'mult'];
+const rects = k => MK[k].flatMap((row, y) => [...row].map((ch, x) => ch === '#' ? `<rect x="${x * 2}" y="${y * 2}" width="2" height="2"/>` : '')).join('');
+const mark = (k, size, fill, css = '') => `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="${fill}" shape-rendering="crispEdges" style="position:absolute;display:block;${css}">${rects(k)}</svg>`;
+// today's queue glyphs (047 round 4), 6 × 6
+const GL = {zap: ['...##.', '..##..', '.####.', '..##..', '.##...', '.#....'], blast: ['#.##.#', '.####.', '######', '######', '.####.', '#.##.#'],
+  valve: ['##.#..', '##..#.', '##...#', '##...#', '##..#.', '##.#..'], volley: ['....##', '##....', '##..##', '##..##', '##....', '....##'], mult: ['##..##', '##..##', '......', '......', '##..##', '##..##']};
+const oldGlyph = (k, size, c) => `<svg viewBox="0 0 6 6" width="${size}" height="${size}" fill="${c}" shape-rendering="crispEdges" style="display:block;filter:drop-shadow(0 0 2px ${c})">${GL[k].flatMap((r, y) => [...r].map((ch, x) => ch === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+
+const glow = (c, a = 6, b = 15) => `box-shadow:0 0 ${a}px ${c},0 0 ${b}px ${c}88`;
+const box = (x, y, w, h, extra = '') => `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}`;
+const rnd = (c, r) => { let h = (c * 73856093 ^ r * 19349663) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000; };
+
+// a brick at (x, y), arena units: solid, or holed by the HP it lost (plan 048 A), or with its symbol cut out
+function brick(x, y, col, o = {}) {
+  if (o.lost) { const rim = Math.max(1.5, Math.round(14 * (1 - o.lost)) / 2); return `<i style="${box(x + 1, y + 1, 14, 62, `border:${rim}px solid ${col};${glow(col)}`)}"></i>`; }
+  return `<i style="${box(x + 1, y + 1, 14, 62, `background:${col};${glow(col)}`)}">${o.mk ? mark(o.mk, 12, BASE, 'left:1px;top:25px') : ''}</i>`;
+}
+// the Booster is a gate: dim, with the way through lit (today a dashed line, now the chevrons)
+const gate = (x, y, today) => `<i style="${box(x + 1, y + 1, 14, 62, `background:${BLD}`)}">` + (today
+  ? `<i style="position:absolute;left:6px;top:1px;width:2px;height:60px;background:repeating-linear-gradient(${BL} 0 4px,transparent 4px 8px);filter:drop-shadow(0 0 2px ${BL})"></i>`
+  : mark('boost', 12, BL, `left:1px;top:25px;filter:drop-shadow(0 0 2px ${BL})`)) + '</i>';
+
+// the field: level 3's checkerboard, late, with the boss behind it
+const LOSS = 94, PY = 300, Z = 1.1875, COLS = 60, W = 58 + COLS * 16, BOSS_C = 38;
+let FX = LOSS + 110;
+const FIELD = (() => {
+  const kindAt = (c, r) => { const v = rnd(c, r); return v < .1 ? 'gold' : v < .34 ? SPEC[Math.floor((v - .1) / .024)] : v < .44 ? 'tough' : 'plain'; };
+  const out = [];
+  for (let c = 0; c < 36; c++) for (let r = 0; r < 8; r++) {
+    if (((c >> 2) & 1) !== ((r >> 1) & 1)) continue;
+    if ((c < 6 && rnd(c + 50, r) < .4) || rnd(c + 7, r + 3) < .06) continue;
+    out.push({c, r, k: kindAt(c, r), lost: 0});
+  }
+  SPEC.forEach((k, i) => { if (!out.some(b => b.k === k)) out.filter(b => b.k === 'plain')[5 + i * 7].k = k; });
+  for (const b of out) { const v = rnd(b.c + 99, b.r + 5); if ((b.k === 'plain' && v < .2) || (b.k === 'tough' && v < .5)) b.lost = v < .1 ? 1 / 3 : 2 / 3; }
+  return out;
+})();
+const TODAY = {split: BL, hole: BL, cannon: BL, knock: GRN, zap: LEM, blast: LEM, valve: LEM, volley: LEM, mult: LEM, gold: GOLD, tough: VI, plain: MAG};
+
+function brickOf(b, L) {
+  const x = FX + b.c * 16, y = b.r * 64;
+  if (b.k === 'boost') return gate(x, y, L.t);
+  if (L.t) return brick(x, y, TODAY[b.k], {lost: b.lost, mk: b.k === 'hole' || b.k === 'cannon' ? b.k : null});
+  if (b.k === 'plain' || b.k === 'gold') return brick(x, y, L.plain, {lost: b.lost});
+  if (b.k === 'tough') return brick(x, y, L.tough, {lost: b.lost});
+  return brick(x, y, BL, {mk: b.k});
+}
+
+const QUEUE = ['zap', 'blast', 'valve', 'zap', 'mult'];
+// the combo's mark at heat: a square ring and its squares, with one doubling ring (past 40)
+const hotMark = (x, y, c) => `<i style="${box(x - 8, y - 8, 32, 80, `border:2px solid ${c};${glow(c, 4, 10)}`)}"></i><i style="${box(x - 20, y - 20, 56, 104, `border:2px solid ${c};opacity:.5`)}"></i>`
+  + [[-14, 10], [24, 4], [-10, 54], [26, 48]].map(([dx, dy]) => `<i style="${box(x + dx, y + dy, 4, 4, `background:${c};${glow(c, 3, 8)}`)}"></i>`).join('');
+function arena(L) {
+  FX = LOSS + (L.near ? 22 : 110);
+  let h = FIELD.map(b => brickOf(b, L)).join('');
+  if (L.hot) { const front = FIELD.filter(b => b.k === 'plain' && !b.lost && b.c < 9); [front[1], front[4]].forEach(b => h += hotMark(FX + b.c * 16, b.r * 64, '#ea323c')); }
+  const bx = FX + BOSS_C * 16;
+  h += `<i style="${box(bx + 1, 193, 126, 126, `border:28px solid ${VI};${glow(VI, 8, 22)}`)}"></i>`;
+  h += `<i style="${box(LOSS - 1, 0, 2, 512, `background:${RED};opacity:${L.near ? 1 : .14};box-shadow:0 0 5px ${RED}${L.near ? `,0 0 14px ${RED}` : ''}`)}"></i>`;
+  // a spawned black hole and its pull
+  for (const [s, a] of [[200, .25], [120, .4]]) h += `<i style="${box(612 - s / 2, 420 - s / 2, s, s, `border:1px solid ${BLD};opacity:${a}`)}"></i>`;
+  h += `<i style="${box(600, 408, 24, 24, `border:3px solid ${BL};background:${BASE};${glow(BL)}`)}"></i><i style="${box(610, 418, 4, 4, `background:${BL}`)}"></i>`;
+  // a cannon set up by the loss line, and its shot
+  h += `<i style="${box(LOSS + 4, 90, 12, 12, `background:${BL};${glow(BL)}`)}"></i><i style="${box(LOSS + 16, 94, 8, 4, `background:${BL}`)}"></i>`;
+  h += [[150, 3, .1], [158, 4, .25], [166, 5, .4]].map(([x, s, a]) => `<i style="${box(x, 96 - s / 2, s, s, `background:${BL};opacity:${a}`)}"></i>`).join('')
+    + `<i style="${box(176, 93, 6, 6, `background:${BL};${glow(BL, 4, 10)}`)}"></i>`;
+  // the paddle
+  h += `<i style="${box(18, PY - 48, 8, 96, `background:${PAD}`)}"></i><i style="${box(26, PY - 48, 4, 96, `background:${L.player};${glow(L.player, 4, 10)}`)}"></i>`;
+  // a drop on its way to the paddle
+  h += L.t ? `<i style="${box(FX - 70, 440, 16, 16, `background:${LEM};${glow(LEM)}`)}"></i>`
+    : `<i style="${box(FX - 70, 440, 16, 16, `background:${L.hand};${glow(L.hand)}`)}">${mark('blast', 12, BASE, 'left:2px;top:2px')}</i>`;
+  // two balls
+  const ball = (x, y) => [[x - 36, y + 24, 6, .15], [x - 24, y + 16, 8, .3], [x - 12, y + 8, 10, .5]].map(([bx, by, s, a]) => `<i style="${box(bx + (12 - s) / 2, by + (12 - s) / 2, s, s, `background:#fff;opacity:${a}`)}"></i>`).join('')
+    + `<i style="${box(x, y, 12, 12, `background:#fff;${glow('#fff', 8, 20)}`)}"></i>`;
+  h += ball(524, 180) + ball(300, 336);
+  // the queue, top left behind the paddle
+  let y = 4;
+  QUEUE.forEach((k, i) => { const s = i ? 12 : 16;
+    h += `<div style="${box(9 - s / 2, y, s, s)}">${L.t ? oldGlyph(k, s, i ? '#bf6f4a' : LEM) : mark(k, s, i ? (L.hand === BL ? '#0098dc' : '#bf6f4a') : L.hand, `left:0;top:0;${i ? '' : `filter:drop-shadow(0 0 2px ${L.hand})`}`)}</div>`;
+    y += s + 4; });
+  return h;
+}
+
+const sq = (w, h, css) => `<i style="position:static;display:block;flex:none;width:${w}px;height:${h}px;${css}"></i>`;
+const slot = (x, w, inner, just) => `<div class="hud" style="${box(x, 0, w, 84)};justify-content:${just}">${inner}</div>`;
+const coinG = (s, c, lit) => `<i style="display:inline-block;width:${s}px;height:${s}px;background:${c};transform:rotate(45deg);margin-right:${s}px;vertical-align:${s / 2}px;${lit ? `box-shadow:0 0 8px ${c}` : ''}"></i>`;
+const txtGlow = (c, lit = true) => `color:${c};text-shadow:${lit ? `0 0 6px ${c},0 0 15px ${c}80` : 'none'}`;
+function hud(L) {
+  const pause = `<div style="position:static;flex:none;width:44px;height:44px;border:2px solid ${L.player};display:flex;gap:8px;justify-content:center;align-items:center">${sq(6, 20, `background:${L.player}`)}${sq(6, 20, `background:${L.player}`)}</div>`;
+  const cnt = v => `<small style="font-size:24px;margin:0 8px;${v ? '' : 'visibility:hidden'}">${L.hot ? 212 : 30}</small>`;
+  const mult = `<div style="position:static"><div class="n" style="font-size:56px;${txtGlow(L.numFire)}">${cnt(0)}×${L.hot ? 60 : 7}${cnt(1)}</div><div class="bar" style="margin-top:8px"><b style="width:${L.hot ? 84 : 62}%;background:${L.barFire};box-shadow:0 0 8px ${L.barFire}"></b></div></div>`;
+  const coins = `<div class="n" style="position:static;font-size:40px;${txtGlow(L.coin, L.coinLit)}">${coinG(11, L.coin, L.coinLit)}3,412</div>`;
+  return slot(24, 400, pause, 'flex-start') + slot(440, 400, mult, 'center') + slot(856, 400, coins, 'flex-end');
+}
+function play(v) {
+  const L = look(v), w = W * Z, h = 512 * Z, ax = 1256 - (w + 6), ay = 88, top = ay + 6;
+  document.querySelector(`#p${v} .s`).innerHTML = hud(L)
+    + `<div class="wall" style="${box(ax, ay, w + 6, 6)}"></div><div class="wall" style="${box(ax, top + h, w + 6, 6)}"></div><div class="wall" style="${box(ax + w, top, 6, h)}"></div>`
+    + `<div class="in" style="${box(ax, top, w, h)}"><div class="u" style="width:${W}px;transform:scale(${Z})">${arena(L)}</div></div>`;
+}
+
+// the upgrade web: icons from 049 round 6 (the owner's 16-unit glyphs)
+const R = (...a) => a.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="currentColor"/>`).join('');
+const P = {
+  paddle: R([3, 1, 5, 14], [9, 1, 2, 14]), ball: R([4, 4, 8, 8], [0, 7, 2, 2]), guide: R([1, 10, 4, 4], [5, 7, 3, 3], [9, 4, 3, 3], [13, 2, 2, 2]),
+  combo: R([0, 5, 2, 2], [4, 5, 2, 2], [2, 7, 2, 2], [0, 9, 2, 2], [4, 9, 2, 2], [8, 3, 7, 2], [13, 5, 2, 3], [8, 7, 7, 2], [8, 9, 2, 2], [8, 11, 7, 2]),
+  booster: R([7, 0, 2, 5], [7, 11, 2, 5], [1, 7, 12, 2], [11, 5, 2, 2], [11, 9, 2, 2], [13, 7, 2, 2]), splitter: R([7, 2, 2, 12], [2, 5, 4, 4], [10, 5, 4, 4]),
+  tough: R([5, 1, 6, 3], [5, 5, 6, 3], [5, 9, 6, 6]),
+  zap: R([8, 1, 5, 2], [6, 3, 5, 2], [4, 5, 5, 2], [3, 7, 10, 2], [5, 9, 5, 2], [4, 11, 4, 2], [3, 13, 3, 2]),
+  blast: R([4, 4, 8, 2], [4, 10, 8, 2], [4, 6, 2, 4], [10, 6, 2, 4], [7, 7, 2, 2], [0, 0, 2, 2], [14, 0, 2, 2], [0, 14, 2, 2], [14, 14, 2, 2], [7, 0, 2, 2], [7, 14, 2, 2], [0, 7, 2, 2], [14, 7, 2, 2]),
+  knock: R([10, 1, 5, 14], [1, 7, 5, 2], [6, 5, 2, 6], [8, 6, 1, 4]), cannon: R([1, 5, 14, 2], [1, 9, 14, 2], [1, 7, 6, 2]),
+  hole: R([2, 2, 12, 3], [2, 11, 12, 3], [2, 5, 3, 6], [11, 5, 3, 6], [7, 7, 2, 2]),
+  valve: R([2, 1, 3, 14], [7, 2, 2, 2], [9, 4, 2, 2], [7, 6, 2, 2], [7, 9, 2, 2], [9, 11, 2, 2], [7, 13, 2, 2]), volley: R([1, 1, 2, 14], [8, 1, 3, 3], [11, 6.5, 3, 3], [8, 12, 3, 3])};
+const S = {plus: R([2, 0, 1, 5], [0, 2, 5, 1]), fast: R([2, 0, 1, 1], [3, 1, 1, 1], [0, 2, 5, 1], [3, 3, 1, 1], [2, 4, 1, 1]),
+  grow: R([2, 0, 3, 1], [3, 1, 2, 1], [0, 2, 1, 1], [2, 2, 1, 1], [4, 2, 1, 1], [0, 3, 2, 1], [0, 4, 3, 1]),
+  clock: R([0, 0, 5, 1], [0, 4, 5, 1], [0, 1, 1, 3], [4, 1, 1, 3], [2, 1, 1, 2]), loop: R([1, 0, 4, 1], [0, 1, 1, 3], [4, 1, 1, 3], [0, 4, 4, 1])};
+const glyph = (p, sub, col, fill) => `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" style="color:${col}" aria-hidden="true">${P[p]}`
+  + (sub ? `<rect x="11" y="11" width="7" height="7" fill="${fill}"/><g transform="translate(12 12)">${S[sub]}</g>` : '') + '</svg>';
+const KEY = [[0, 0, 8, 2.5], [0, 5.5, 8, 2.5], [0, 2.5, 2.5, 3], [5.5, 2.5, 2.5, 3], [8, 3, 6, 2], [11, 5, 2, 2]];
+const keyG = (c, lit) => `<svg width="42" height="24" viewBox="0 0 14 8" shape-rendering="crispEdges" style="${lit ? `filter:drop-shadow(0 0 3px ${c})` : ''}" aria-hidden="true">${KEY.map(r => `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="${c}"/>`).join('')}</svg>`;
+const diamond = (s, c, lit) => `<svg width="${s}" height="${s}" viewBox="-1 -1 2 2" style="${lit ? `filter:drop-shadow(0 0 3px ${c})` : ''}" aria-hidden="true"><path d="M0-1L1 0L0 1L-1 0Z" fill="${c}"/></svg>`;
+const BACK = c => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.5"><polyline points="7,2.5 1.5,8 7,13.5"/><polyline points="2,8 14.5,8"/></g></svg>`;
+
+// [id, col, row, category, icon, badge, state, parent, keys]; S: special bricks (in Bricks), B: brick toughness
+const NODES = [
+  ['ps', 0, 0, 'A', 'paddle', 'fast', 'owned'], ['co', 1, 0, 'A', 'combo', null, 'owned', 'ps'], ['cw', 2, 0, 'A', 'combo', 'clock', 'can', 'co'],
+  ['pz', -1, 0, 'A', 'paddle', 'grow', 'owned', 'ps'], ['gu', -2, 0, 'A', 'guide', 'grow', 'cant', 'pz'], ['mb', -2, -1, 'A', 'ball', 'plus', 'prev', 'gu'],
+  ['bo', 0, 1, 'S', 'booster', 'plus', 'owned', 'ps'], ['sp', 1, 1, 'S', 'splitter', 'plus', 'can', 'bo'], ['bh', 2, 1, 'S', 'hole', null, 'cant', 'sp', 2],
+  ['ca', 1, 2, 'S', 'cannon', 'plus', 'prev', 'sp'], ['kn', -1, 1, 'S', 'knock', 'plus', 'owned', 'bo'], ['kd', -2, 1, 'S', 'knock', 'grow', 'cant', 'kn'],
+  ['tb', 0, 2, 'B', 'tough', 'plus', 'can', 'bo'],
+  ['zp', 0, -1, 'P', 'zap', null, 'owned', 'ps', 1], ['zr', 0, -2, 'P', 'zap', 'grow', 'can', 'zp'], ['bl', 1, -1, 'P', 'blast', null, 'can', 'zp', 1],
+  ['bz', 2, -1, 'P', 'blast', 'grow', 'prev', 'bl'], ['va', -1, -1, 'P', 'valve', null, 'cant', 'zp', 2], ['vo', 1, -2, 'P', 'volley', null, 'prev', 'bl'],
+].map(([id, c, r, cat, icon, badge, s, p, keys]) => ({id, c, r, cat, icon, badge, s, p, keys}));
+const CYD = '#134c4c', MAGL = '#ca52c9', MAGD = '#622461', LEMD = '#bf6f4a';
+const TOUGHD = {[MAG]: MAGD, [VM]: '#3b1443', [VI]: '#3b1443'};
+const cats = (v, L) => { const R = [L.plainBase, L.plainDim]; return {
+  T: {A: [CY, CYD], S: [MAGL, MAGD], B: [MAGL, MAGD], P: [LEM, LEMD]},
+  A: {A: [CY, CYD], S: R, B: R, P: [BL, BLD]},
+  B1: {A: [BL, BLD], S: R, B: R, P: [BL, BLD]},
+  B2: {A: [BL, BLD], S: [BL, BLD], B: [L.tough, TOUGHD[L.tough]], P: [BL, BLD]},
+}[v]; };
+function web(v) {
+  const L = look(v[0]), C = cats(v, L), by = Object.fromEntries(NODES.map(n => [n.id, n])), KEYS = 1;
+  const at = n => [616 + n.c * 104, 304 + n.r * 104];
+  const lines = NODES.filter(n => n.p).map(n => { const a = by[n.p], [x1, y1] = at(a), [x2, y2] = at(n), lit = n.s === 'owned' || a.s === 'owned';
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lit ? C[n.cat][0] : '#424c6e'}" stroke-width="3"/>`; }).join('');
+  const tiles = NODES.map(n => { const [c, d] = C[n.cat], [x, y] = at(n);
+    let cls = 'tile ' + n.s;
+    if (n.keys) cls += ' key' + (n.s === 'can' && KEYS >= n.keys ? ' keyon' : '');
+    if (v === 'B1' && n.cat === 'P') cls += ' dbl';
+    if (n.id === 'ps') cls += ' sel';
+    return `<div class="${cls}" style="left:${x}px;top:${y}px;--c:${c};--d:${d}">${glyph(n.icon, n.badge, n.s === 'prev' ? '#92a1b9' : INK, n.s === 'owned' ? d : BASE)}</div>`; }).join('');
+  const [sx, sy] = at(by.cw), cc = C.A[0];
+  const card = `<div class="card" style="left:${sx + 48}px;top:${sy - 36}px;--c:${cc}"><div class="cnr"><div class="cn">Combo Window</div><div class="price" style="${txtGlow(L.coin, L.coinLit)}">${diamond(14, L.coin, L.coinLit)}40</div></div><div class="ce">Combos last longer: 1 s more to make the next hit.</div></div>`;
+  const keyTxt = L.t ? txtGlow(GOLD) : `color:${INK}`;
+  document.querySelector(`#w${v} .s`).innerHTML = `<div class="screen" style="--p:${L.player};--k:${L.key}">
+    <div class="tb"><div class="ib">${BACK(L.player)}</div><span class="title">UPGRADES</span>
+      <div class="money"><span style="${keyTxt}">${keyG(L.key, true)}1</span><span style="${txtGlow(L.coin, L.coinLit)}">${diamond(16, L.coin, L.coinLit)}180</span></div>
+      <div class="playbtn">PLAY</div></div>
+    <div class="view"><svg class="lines" width="1" height="1">${lines}</svg>${tiles}${card}</div></div>`;
+}
+
+// red against red: one crop per red, at the play zoom
+function reds() {
+  const L0 = look('A');
+  document.getElementById('reds').innerHTML = Object.values(REDS).map(base => {
+    const c = lit(base); let h = `<i style="${box(13, 0, 2, 256, `background:${RED};box-shadow:0 0 5px ${RED},0 0 14px ${RED}`)}"></i>`;
+    for (let col = 0; col < 12; col++) for (let r = 0; r < 4; r++) {
+      if (((col >> 1) & 1) !== (r & 1) || (col === 8 && r === 2)) continue;
+      const x = 22 + col * 16, y = r * 64;
+      h += col === 4 && r === 2 ? brick(x, y, L0.tough) : col === 9 && r === 0 ? brick(x, y, BL, {mk: 'zap'}) : col === 5 && r === 0 ? brick(x, y, c, {lost: 2 / 3}) : brick(x, y, c);
+    }
+    h += hotMark(22 + 8 * 16, 2 * 64, '#ea323c') + hotMark(22 + 1 * 16, 0, '#ea323c');
+    h += `<i style="${box(240, 97, 126, 126, `border:28px solid ${VI};${glow(VI, 8, 22)}`)}"></i>`;
+    const hudRow = `<div style="display:flex;gap:12px;align-items:center;justify-content:center"><span class="n" style="font-size:40px;${txtGlow('#f08016')}">×60</span><span class="bar" style="width:140px"><b style="width:84%;background:#ea323c;box-shadow:0 0 8px #ea323c"></b></span>`
+      + `<i class="sw" style="background:${RED}"></i><i class="sw" style="background:#ea323c"></i></div>`;
+    return `<figure class="sym">${hudRow}<div class="one" style="width:${320 * Z}px;height:${256 * Z}px;overflow:hidden;background:${BASE}"><div class="u" style="width:320px;height:256px;transform:scale(${Z})">${h}</div></div><figcaption><code>${base.slice(1)}</code> → <code>${c.slice(1)}</code> lit</figcaption></figure>`;
+  }).join('');
+}
+
+// the symbol chart
+function syms() {
+  const u = (w, h, inner, k) => `<div class="one" style="width:${w * k}px;height:${h * k}px"><div class="u" style="width:${w}px;height:${h}px;transform:scale(${k})">${inner}</div></div>`;
+  document.getElementById('syms').innerHTML = SPEC.map(k => {
+    const b = k === 'boost' ? gate(-1, -1, false) : brick(-1, -1, BL, {mk: k});
+    const pow = POWERS.includes(k);
+    const drop = pow ? u(16, 16, `<i style="${box(0, 0, 16, 16, `background:${BL};${glow(BL)}`)}">${mark(k, 12, BASE, 'left:2px;top:2px')}</i>`, Z) : '';
+    const q = pow ? `<div class="one" style="width:16px;height:16px">${mark(k, 16, BL, `left:0;top:0;filter:drop-shadow(0 0 2px ${BL})`)}</div>` : '';
+    const big = `<div class="one" style="width:${16 * 4 * Z}px;height:${16 * 4 * Z}px;background:${k === 'boost' ? BLD : BL};${k === 'boost' ? '' : glow(BL)}">${mark(k, 12 * 4 * Z, k === 'boost' ? BL : BASE, `left:${8 * Z}px;top:${8 * Z}px`)}</div>`;
+    return `<figure class="sym"><div class="row">${u(14, 62, b, Z)}${drop}${q}${big}</div><figcaption>${NAME[k]}<small>${pow ? 'brick · drop · queue · 4×' : 'brick · 4×'}</small></figcaption></figure>`;
+  }).join('');
+}
+
+// the hue chart
+function hues() {
+  const sw = (...c) => c.map(x => `<i class="sw" style="background:${x}"></i>`).join('');
+  const coin = {amber: ['Amber, the heat\'s cool end, as gold was: a fresh combo still reads as money', AMB], lemon: ['Lemon, kept for coins alone', LEM], grey: ['Primary text, unlit: coins stop glowing', INK]}[st.coin];
+  const rows = [
+    [sw('#ffffff'), '<code>ffffff</code>', 'The ball', 'The ball, its trail, the charges in reserve'],
+    [sw(BL, BLD), '<code>0098dc</code> · <code>00396d</code>', 'Good for the player', `The Splitter, Booster, Black Hole, Cannon, Knockback, Zap, Blast, Valve, Volley and Multiply bricks, each with its symbol; spawned black holes and their pull; cannons, their shots and Booster Shot's blast; ${st.hand === 'blue' ? 'drops, the queue, the charged ball\'s rim, the Zap\'s bolt, blasts, the Valve\'s wall, the catch effect; ' : ''}Powers nodes. <b>B adds</b> the paddle stripe, cursor, selection, buttons, the guide line, the level-cleared rings, the arena hints and Arena nodes (B2: the special bricks' nodes too)`],
+    [sw(CY, CYD), '<code>0cf1ff</code> · <code>134c4c</code>', 'The player (A only)', 'The paddle stripe, cursor, selection, buttons, the guide line, the level-cleared rings, the arena hints, Arena nodes. Gone in B'],
+    [sw(lit(REDS[st.red]), RED_DIM), `<code>${REDS[st.red].slice(1)}</code> · <code>571c27</code>`, 'Bricks that pay', 'Plain bricks (the gold brick\'s place goes to a plain one), Bricks nodes. Shares the red family with danger and the heat\'s hot end'],
+    [sw(st.tough === 'mag' ? MAG : st.tough === 'vm' ? VM : VI), st.tough === 'mag' ? '<code>ca52c9</code>' : st.tough === 'vm' ? '<code>db3ffd</code>' : '<code>7a09fa</code>', 'Tough bricks', st.tough === 'mag' ? 'The tough brick, in today\'s plain magenta: one step off red, and deep violet stays the boss\'s alone' : st.tough === 'vm' ? 'The tough brick, in the HP ramp\'s violet-magenta, so deep violet is the boss\'s alone' : 'The tough brick, shared with the boss as now'],
+    [sw(VI, '#3b1443'), '<code>7a09fa</code> · <code>3b1443</code>', 'The boss and keys', 'The boss and its HP, the key glyph, key prices, the frame of a key node you can open, the level panel\'s key line. Its numbers are in primary text: violet is about 3:1 on the background'],
+    [sw(AMB, ORA, '#ea323c', '#8a4836'), '<code>ffa214</code> · <code>ed7614</code> · <code>ea323c</code> · <code>8a4836</code>', 'Combo heat', 'As now, but the ramp starts at amber: the count, the ×N, the window bar, Combo Reach and every combo effect. The ×1 and the empty bar stay in the dim'],
+    [sw(coin[1]), `<code>${coin[1].slice(1)}</code>`, 'Coins', coin[0] + '. The counter, prices, pop-ups, the cash-out\'s landing squares'],
+    [sw(RED, '#891e2b'), '<code>ff0040</code> · <code>891e2b</code>', 'Danger', 'The loss line, the ball-lost flash, "can\'t afford". Never numbers. Now drawn beside a red field'],
+  ];
+  const gone = [
+    [sw(MAG), '<code>ca52c9</code>', st.tough === 'mag' ? 'Kept: magenta' : 'Gone: magenta', st.tough === 'mag' ? 'The tough brick only; plain bricks go red' : 'Plain bricks go red'],
+    [sw(GOLD), '<code>ffc825</code>', 'Gone: gold', 'Gold bricks and their ring go; coins, keys and the heat\'s cool end move as above'],
+    [sw(GRN), '<code>99e65f</code>', 'Gone: green', 'Knockback goes blue; the timer went with the redesign'],
+    [sw(LEM), '<code>ffeb57</code>', st.coin === 'lemon' || st.hand === 'lemon' ? 'Kept: lemon' : 'Gone: lemon', st.coin === 'lemon' && st.hand === 'lemon' ? 'Coins, and the powers in hand: drops, the queue and what they fire' : st.coin === 'lemon' ? 'Coins only' : st.hand === 'lemon' ? 'The powers in hand only: drops, the queue and what they fire' : 'Power bricks, drops, the queue and Powers nodes all go blue'],
+  ];
+  const tr = (r, cls = '') => `<tr class="${cls}"><td>${r[0]}${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`;
+  document.getElementById('hues').innerHTML = `<table><thead><tr><th>Hue</th><th>Meaning</th><th>Drawn in it</th></tr></thead><tbody>${rows.map(r => tr(r)).join('')}${gone.map(r => tr(r, r[2].startsWith('Gone') ? 'gone' : '')).join('')}</tbody></table>`;
+}
+
+function render() {
+  document.querySelectorAll('.ctl button').forEach(b => b.setAttribute('aria-pressed', st[b.dataset.k] === b.dataset.v));
+  ['T', 'A', 'B'].forEach(play);
+  ['T', 'A', 'B1', 'B2'].forEach(web);
+  reds(); hues();
+}
+document.querySelector('.ctl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[b.dataset.k] = b.dataset.v; render(); });
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+syms(); render();
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+}
+</script>
+</body>
+</html>
