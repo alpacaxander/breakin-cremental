@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>059 Earned coins and keys, round 1</title>
+<meta name="claude:search" content="An animated mockup of a horizontal breakout game's play screen at 1280 by 720: a combo builds, the boss dies and drops its violet keys, which fly to a key counter, while the combo's coins and the boss's lump sum fly to the coin counter. Three variants of where the key counter sits and how the keys travel, with play, pause, speed and a time scrubber. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--fire:#ffb31c;--heat:#ffa214;--vio:#7d09ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 4px}
+header p{margin:0 0 12px;color:var(--dim);max-width:80ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--cyan);min-height:44px;min-width:96px;padding:0 16px;cursor:pointer}
+.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.ctl input[type=range]{accent-color:var(--cyan)}
+#time{width:320px}
+.ctl input[type=checkbox]{accent-color:var(--cyan);width:20px;height:20px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 b{color:var(--cyan);font-weight:400;margin-right:8px}
+section p{margin:6px 0 0;color:var(--dim);font-size:15px;max-width:110ch}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s i,.s div{position:absolute;display:block}
+.in{overflow:hidden;background:var(--bg)}
+.u{left:0;top:0;width:1018px;height:512px;transform-origin:0 0;background:repeating-linear-gradient(90deg,rgba(42,47,78,.28) 0 16px,transparent 16px 64px)}
+.wall{background:var(--wall)}
+.hud{display:flex!important;align-items:center;height:84px;top:0}
+.hud>*,.kg>*{position:static!important}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap;color:var(--fire);text-shadow:0 0 6px var(--fire),0 0 15px rgba(255,179,28,.5)}
+.n small{font-size:24px;margin-left:8px}
+.dimn{color:#8a4836;text-shadow:none}
+.g{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5)}
+.c::before{content:"";display:inline-block;width:11px;height:11px;background:var(--gold);transform:rotate(45deg);margin-right:10px;vertical-align:5px;box-shadow:0 0 8px var(--gold)}
+.k{color:var(--vio);text-shadow:0 0 6px var(--vio),0 0 15px rgba(125,9,255,.6)}
+.kg{display:flex!important;align-items:center;gap:10px}
+.kg svg{filter:drop-shadow(0 0 3px var(--vio))}
+.bar{height:6px;background:#8a4836;margin-top:8px;position:relative!important}
+.bar i{left:0;top:0;bottom:0;background:var(--heat);box-shadow:0 0 8px var(--heat)}
+.t{transform:translate(-50%,-50%)}
+.fx,.afx{left:0;top:0;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Earned coins and keys, round 1</h1>
+<p>A combo builds on level 2, the boss dies and the round ends: the combo cashes out, the boss pays its lump sum and drops its 3 keys. Coins from single hits don't travel. Spending shows nothing.</p>
+</header>
+<div class="ctl">
+<button id="play">Pause</button><button id="replay">Replay</button>
+<label for="speed">Speed <input id="speed" type="range" min="0.25" max="1" step="0.25" value="1"> <span id="sp">1×</span></label>
+<label for="time">Time <input id="time" type="range" min="0" step="0.01" value="0"></label>
+<label for="every"><input id="every" type="checkbox"> Every hit throws a square</label>
+</div>
+
+<section><h2><b>A</b>Keys beside the coins</h2><div class="fr" id="fA"><div class="s"></div></div>
+<p>The key counter is always in the bar, left of the coins, as on the upgrade screen. Three keys pop out of the boss, hang a moment, then fly one by one.</p></section>
+<section><h2><b>B</b>Keys only when earned</h2><div class="fr" id="fB"><div class="s"></div></div>
+<p>A's flight, but the bar keeps only pause, combo and coins until keys drop: the counter appears beside the coins as the boss dies and stays for the rest of the round.</p></section>
+<section><h2><b>C</b>Keys by the pause, as one number</h2><div class="fr" id="fC"><div class="s"></div></div>
+<p>The key counter sits right of the pause button. The keys pop out, smash together into one number like the cash-out, and that number flies to the counter.</p></section>
+
+<script>
+{
+const S = 500, Z = 1.1875, AX = 41, TOP = 94, AW = 1018, AH = 512;
+const sx = u => AX + u * Z, sy = v => TOP + v * Z;
+const cl = p => Math.max(0, Math.min(1, p)), eo = p => 1 - (1 - p) ** 2, ei = p => p ** 3, lerp = (a, b, p) => a + (b - a) * p;
+const rnd = n => { let h = Math.imul(n ^ 0x9e3779b9, 2654435761) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return (h % 10000) / 10000; };
+const box = (x, y, w, h, extra = '') => `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}`;
+const glow = (c, a = 6, b = 15) => `box-shadow:0 0 ${a}px ${c},0 0 ${b}px ${c}88`;
+const FIRE = '#ffb31c', GOLD = '#ffc825', VIO = '#7d09ff';
+
+// the level: column pairs, the boss at u 560, the ball's path (u, v, what it hits)
+const COLS = [300, 316, 380, 396, 760, 776, 840, 856, 920, 936], GAPS = ['300:3', '316:3', '380:7', '396:7'];
+const P = [[36,300],[374,222,'380:3'],[338,180,'316:2'],[374,140,'380:2'],[338,100,'316:1'],[374,50,'380:0'],[356,6],[338,24,'316:0'],[374,90,'380:1'],[322,168,'300:2'],[390,236,'396:3'],[338,288,'316:4'],[374,330,'380:5'],[338,372,'316:5'],[374,420,'380:6'],[338,470,'316:7'],[380,506],[554,300,'boss'],[418,262,'396:4'],[554,226,'boss'],[418,180,'396:2'],[554,240,'boss'],[418,340,'396:5'],[554,300,'boss'],[402,268,'380:4'],[554,232,'boss'],[418,110,'396:1'],[554,250,'boss'],[36,240]];
+const T = [0];
+for (let i = 1; i < P.length; i++) T[i] = T[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) / S;
+const HITS = P.map((p, i) => p[2] && {t: T[i], k: p[2], u: p[0], v: p[1]}).filter(Boolean);
+const BOSS_HITS = HITS.filter(h => h.k === 'boss');
+const D = BOSS_HITS[BOSS_HITS.length - 1].t, L = D + 3.6;
+const COUNT = HITS.length, XN = 1 + Math.floor(COUNT / 5), CASH = COUNT * XN, LUMP = 1600, NKEYS = 3, COINS0 = 3412, KEYS0 = 1;
+const BX = sx(624), BY = sy(256);  // the boss's centre on screen
+const MX = 640, MY = 35, CX = 690, CY = 44;  // the ×N and its count in the bar
+
+// timings after the boss dies, in seconds from D
+const CASH_LAND = 1.45, LUMP_IN = 0.3, LUMP_FLY = 1.7, LUMP_LAND = 2.3;
+const KEY_POP = 0.35, KEY_FLY = 0.75, KEY_STAGGER = 0.15, KEY_DUR = 0.55, C_MEET = 0.5, C_SMASH = 0.65, C_FLY = 1.05, C_LAND = 1.65;
+
+function ballAt(t) {
+  let i = 1; while (i < T.length - 1 && T[i] < t) i++;
+  const p = cl((t - T[i - 1]) / (T[i] - T[i - 1]));
+  return [lerp(P[i - 1][0], P[i][0], p), lerp(P[i - 1][1], P[i][1], p)];
+}
+
+const KEY = ['########......', '########......', '##....########', '##....########', '##....##..##..', '##....##..##..', '########......', '########......'];
+const keySvg = (unit, c = VIO) => `<svg viewBox="0 0 14 8" width="${14 * unit}" height="${8 * unit}" fill="${c}" shape-rendering="crispEdges" style="display:block">${KEY.flatMap((r, y) => [...r].map((ch, x) => ch === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+
+// effects: a burst of squares, a square ring, a number; all drawn centred on (x, y)
+function burst(x, y, dt, n, c, dist, dur, seed) {
+  if (dt < 0 || dt >= dur) return '';
+  const p = dt / dur; let h = '';
+  for (let i = 0; i < n; i++) {
+    const a = rnd(seed + i * 7) * 6.283, d = dist * (.45 + .55 * rnd(seed + i * 13)) * eo(p), s = 7 - 4 * p;
+    h += `<i style="${box(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s, `background:${c};opacity:${((1 - p) ** 2).toFixed(2)};${glow(c, 4, 8)}`)}"></i>`;
+  }
+  return h;
+}
+function ring(x, y, dt, from, to, dur, c, line) {
+  if (dt < 0 || dt >= dur) return '';
+  const p = dt / dur, s = lerp(from, to, eo(p));
+  return `<i style="${box(x - s / 2, y - s / 2, s, s, `border:${line}px solid ${c};opacity:${((1 - p) ** 2).toFixed(2)};${glow(c, 6, 14)}`)}"></i>`;
+}
+const num = (x, y, fs, cls, text, extra = '') => `<div class="n t ${cls}" style="left:${x}px;top:${y}px;font-size:${fs}px;${extra}">${text}</div>`;
+const shake = (amt, seed, t) => [(rnd(seed + Math.floor(t * 40)) - .5) * 2 * amt, (rnd(seed + 99 + Math.floor(t * 40)) - .5) * 2 * amt];
+const bez = (a, c, b, p) => [(1 - p) ** 2 * a[0] + 2 * (1 - p) * p * c[0] + p * p * b[0], (1 - p) ** 2 * a[1] + 2 * (1 - p) * p * c[1] + p * p * b[1]];
+const swell = (t, lands) => 1 + .15 * Math.max(0, ...lands.map(l => t >= l && t < l + .25 ? 1 - (t - l) / .25 : 0));
+
+const VARIANTS = {
+  A: {keys: 'right', flight: 'glyphs', hidden: false},
+  B: {keys: 'right', flight: 'glyphs', hidden: true},
+  C: {keys: 'left', flight: 'number', hidden: false},
+};
+const pause = `<div style="flex:none;width:44px;height:44px;border:2px solid #0cf1ff;display:flex;gap:8px;justify-content:center;align-items:center"><i style="position:static;width:6px;height:20px;background:#0cf1ff"></i><i style="position:static;width:6px;height:20px;background:#0cf1ff"></i></div>`;
+const keyGroup = `<div class="kg"><span>${keySvg(2.5)}</span><div class="n k" style="font-size:40px">${KEYS0}</div></div>`;
+const coins = `<div class="n g c" style="font-size:40px">${COINS0.toLocaleString('en')}</div>`;
+
+const keyHomes = [0, 1, 2].map(k => [BX + (k - 1) * 70, BY - [84, 112, 84][k]]);
+const fmt = n => n.toLocaleString('en');
+
+function build(id) {
+  const v = VARIANTS[id], s = document.querySelector(`#f${id} .s`);
+  let bricks = '';
+  for (const u of COLS) for (let r = 0; r < 8; r++) if (!GAPS.includes(`${u}:${r}`)) {
+    const tough = u > 700 && rnd(u * 8 + r) < .12, c = tough ? VIO : '#ff6afe';
+    bricks += `<i data-k="${u}:${r}" style="${box(u + 1, r * 64 + 1, 14, 62, `background:${c};${glow(c)}`)}"></i>`;
+  }
+  const aw = AW * Z, ah = AH * Z;
+  s.innerHTML =
+    `<div class="hud" style="left:24px;width:400px;gap:24px">${pause}${v.keys === 'left' ? keyGroup : ''}</div>`
+    + `<div class="mid" style="${box(440, 0, 400, 84)};display:flex;flex-direction:column;align-items:center;justify-content:center"></div>`
+    + `<div class="hud" style="left:856px;width:400px;justify-content:flex-end;gap:28px">${v.keys === 'right' ? keyGroup : ''}${coins}</div>`
+    + `<div class="wall" style="${box(AX, 88, aw + 6, 6)}"></div><div class="wall" style="${box(AX, TOP + ah, aw + 6, 6)}"></div><div class="wall" style="${box(AX + aw, TOP, 6, ah)}"></div>`
+    + `<div class="in" style="${box(AX, TOP, aw, ah)}"><div class="u" style="transform:scale(${Z})">${bricks}`
+    + `<i class="boss" style="${box(561, 193, 126, 126, `background:${VIO};${glow(VIO, 8, 22)}`)}"><i class="hole" style="background:#0e071b"></i></i>`
+    + `<i class="pad" style="${box(18, 0, 8, 96, 'background:#657392')}"><i style="${box(8, 0, 4, 96, `background:#0cf1ff;${glow('#0cf1ff', 4, 10)}`)}"></i></i>`
+    + [.15, .3, .5].map((a, i) => `<i class="tr" style="${box(0, 0, 6 + 2 * i, 6 + 2 * i, `background:#fff;opacity:${a}`)}"></i>`).join('')
+    + `<i class="ball" style="${box(0, 0, 12, 12, `background:#fff;${glow('#fff', 8, 20)}`)}"></i>`
+    + `</div><div class="afx" style="${box(0, 0, aw, ah)}"></div></div>`
+    + `<div class="fx" style="${box(0, 0, 1280, 720)}"></div>`;
+  const q = sel => s.querySelector(sel);
+  v.el = {s, mid: q('.mid'), afx: q('.afx'), fx: q('.fx'), boss: q('.boss'), hole: q('.hole'), pad: q('.pad'), ball: q('.ball'),
+    trail: [...s.querySelectorAll('.tr')], bricks: [...s.querySelectorAll('[data-k]')],
+    kg: q('.kg'), kn: q('.kg .n'), coin: q('.c')};
+}
+
+function centre(v, el) {
+  const f = v.el.s.getBoundingClientRect(), r = el.getBoundingClientRect(), k = f.width / 1280;
+  return [(r.left + r.width / 2 - f.left) / k, (r.top + r.height / 2 - f.top) / k];
+}
+
+function draw(id, t) {
+  const v = VARIANTS[id], e = v.el, dt = t - D;
+  // arena
+  const hitT = Object.fromEntries(HITS.filter(h => h.k !== 'boss').map(h => [h.k, h.t]));
+  for (const b of e.bricks) b.style.display = hitT[b.dataset.k] !== undefined && t >= hitT[b.dataset.k] ? 'none' : '';
+  const bh = BOSS_HITS.filter(h => t >= h.t).length, hs = 10 + 20 * bh;
+  e.boss.style.display = dt >= 0 ? 'none' : '';
+  Object.assign(e.hole.style, {left: `${63 - hs / 2}px`, top: `${63 - hs / 2}px`, width: `${hs}px`, height: `${hs}px`});
+  const [bu, bv] = ballAt(t);
+  e.ball.style.left = `${bu - 6}px`; e.ball.style.top = `${bv - 6}px`;
+  e.trail.forEach((tr, i) => { const [u, w] = ballAt(Math.max(0, t - .02 * (3 - i))), s = 6 + 2 * i; tr.style.left = `${u - s / 2}px`; tr.style.top = `${w - s / 2}px`; });
+  e.pad.style.top = `${270 + (bv - 270) * .3 - 48}px`;
+
+  let afx = '';
+  for (const h of HITS) {
+    const d = t - h.t, x = (h.u + (h.k === 'boss' ? 6 : 0)) * Z, y = h.v * Z;
+    if (d >= 0 && d < .4) afx += ring(x, y, d, 20, 90, .35, FIRE, 2) + (h.k === 'boss' ? '' : burst(x, y, d, 6, FIRE, 50, .35, Math.round(h.t * 1000)));
+  }
+  const bx = BX - AX, by = BY - TOP;
+  if (dt >= 0) afx += (dt < .25 ? `<i style="${box(bx - 76 - 40 * dt, by - 76 - 40 * dt, 152 + 80 * dt, 152 + 80 * dt, `background:${VIO};opacity:${(1 - dt / .25).toFixed(2)};${glow(VIO, 12, 30)}`)}"></i>` : '')
+    + ring(bx, by, dt, 150, 560, .6, VIO, 4) + burst(bx, by, dt, 24, VIO, 220, .7, 7);
+  e.afx.innerHTML = afx;
+
+  // counters
+  const coinLands = [D + CASH_LAND, D + LUMP_LAND];
+  const keyLands = v.flight === 'number' ? [D + C_LAND] : [0, 1, 2].map(k => D + KEY_FLY + KEY_STAGGER * k + KEY_DUR);
+  const keysNow = KEYS0 + (v.flight === 'number' ? (t >= keyLands[0] ? NKEYS : 0) : keyLands.filter(l => t >= l).length);
+  e.coin.textContent = fmt(COINS0 + (t >= coinLands[0] ? CASH : 0) + (t >= coinLands[1] ? LUMP : 0));
+  e.coin.style.transform = `scale(${swell(t, coinLands)})`;
+  e.kn.textContent = keysNow;
+  e.kn.style.transform = `scale(${swell(t, keyLands)})`;
+  if (v.hidden) { const p = cl((dt - .2) / .25); e.kg.style.opacity = eo(p); e.kg.style.transform = `scale(${.6 + .4 * eo(p)})`; }
+  const coin = centre(v, e.coin), key = centre(v, e.kn);
+
+  // the combo in the bar
+  const done = HITS.filter(h => h.t <= t), c = done.length, xn = 1 + Math.floor(c / 5);
+  const fill = c && dt < 0 ? 100 * cl(1 - (t - done[c - 1].t) / 1.2) : 0;
+  let mid;
+  if (dt < 0 && c) mid = `<div class="n" style="position:static;font-size:56px"><small style="visibility:hidden">${c}</small>×${xn}<small>${c}</small></div>`;
+  else mid = `<div class="n dimn" style="position:static;font-size:56px;visibility:${dt >= 0 && dt < .45 ? 'hidden' : 'visible'}">×1</div>`;
+  e.mid.innerHTML = mid + `<div class="bar" style="width:${dt < 0 && c ? 120 : 64}px"><i style="width:${fill}%"></i></div>`;
+
+  // what travels: drawn over everything, unclipped
+  let fx = '';
+  if (document.getElementById('every').checked) for (const h of HITS) {
+    const d = (t - h.t) / .4;
+    if (d >= 0 && d < 1 && h.t < D) { const p = ei(d), x = lerp(sx(h.u), CX, p), y = lerp(sy(h.v), CY, p); fx += `<i style="${box(x - 4, y - 4, 8, 8, `background:${FIRE};${glow(FIRE, 4, 10)}`)}"></i>`; }
+  }
+  // the combo's cash-out (G2)
+  if (dt >= 0 && dt < CASH_LAND) {
+    const mx = (MX + CX) / 2, my = (MY + CY) / 2;
+    if (dt < .45) {
+      const g = cl(dt / .3), m = ei(cl((dt - .3) / .15)), [jx, jy] = shake(3 * g, 1, t), [kx, ky] = shake(3 * g, 2, t);
+      fx += num(lerp(MX, mx, m) + jx, lerp(MY, my, m) + jy, 56 * (1 + .3 * g), '', `×${XN}`) + num(lerp(CX, mx, m) + kx, lerp(CY, my, m) + ky, 24 * (1 + 1.6 * g), '', COUNT);
+    } else if (dt < .85) {
+      const p = (dt - .45) / .4, [jx, jy] = shake(6 * (1 - p), 3, t);
+      fx += num(mx + jx, my + jy, 68 * (2.2 - .7 * eo(p)), '', CASH);
+    } else {
+      const p = eo((dt - .85) / .6);
+      fx += num(lerp(mx, coin[0], p), lerp(my, coin[1], p) + 36 * Math.sin(Math.PI * p), 68 * (1.5 - .9 * p), p > .5 ? 'g' : '', CASH);
+    }
+    fx += ring(mx, my, dt - .45, 40, 220, .3, FIRE, 4) + burst(mx, my, dt - .45, 20, FIRE, 140, .5, 11);
+  }
+  // the boss's lump sum
+  if (dt >= LUMP_IN && dt < LUMP_LAND) {
+    if (dt < LUMP_FLY) {
+      const p = cl((dt - LUMP_IN) / .4), [jx, jy] = shake(6 * (1 - p), 5, t);
+      fx += num(BX + jx, BY + jy, 56 * (2.2 - .7 * eo(p)), 'g', fmt(LUMP));
+    } else {
+      const p = ei(cl((dt - LUMP_FLY) / (LUMP_LAND - LUMP_FLY)) ** .6), [x, y] = bez([BX, BY], [BX, coin[1]], coin, p);
+      fx += num(x, y, 56 * (1.5 - .8 * p), 'g', fmt(LUMP));
+    }
+  }
+  // the keys
+  if (dt >= 0) {
+    const pop = eo(cl(dt / KEY_POP));
+    if (v.flight === 'glyphs') keyHomes.forEach((h, k) => {
+      const fs = KEY_FLY + KEY_STAGGER * k, p = cl((dt - fs) / KEY_DUR);
+      if (p >= 1) return;
+      const bob = 3 * Math.sin(dt * 8 + k) * (p ? 0 : 1);
+      const [x, y] = p ? bez(h, [h[0], key[1]], key, p * p) : [lerp(BX, h[0], pop), lerp(BY, h[1], pop) + bob];
+      const sc = p ? lerp(1.8, 1, p) : lerp(.4, 1.8, pop);
+      fx += `<div class="t" style="left:${x}px;top:${y}px;filter:drop-shadow(0 0 4px ${VIO}) drop-shadow(0 0 10px ${VIO})">${keySvg(2.5 * sc)}</div>`;
+    });
+    else if (dt < C_LAND) {
+      const meet = [BX, BY - 100];
+      if (dt < C_SMASH) {
+        const m = ei(cl((dt - C_MEET) / (C_SMASH - C_MEET)));
+        keyHomes.forEach(h => { const x = lerp(lerp(BX, h[0], pop), meet[0], m), y = lerp(lerp(BY, h[1], pop), meet[1], m); fx += `<div class="t" style="left:${x}px;top:${y}px;filter:drop-shadow(0 0 4px ${VIO})">${keySvg(2.5 * lerp(.4, 1.8, pop))}</div>`; });
+      } else {
+        const sl = cl((dt - C_SMASH) / .35), fl = eo(cl((dt - C_FLY) / (C_LAND - C_FLY)));
+        const [jx, jy] = shake(6 * (1 - sl), 9, t), [x, y] = fl ? bez(meet, [meet[0], key[1]], key, fl) : [meet[0] + jx, meet[1] + jy];
+        const sc = fl ? lerp(1.5, 1, fl) : 2.2 - .7 * eo(sl);
+        fx += `<div class="t kg" style="left:${x}px;top:${y}px;gap:${10 * sc}px;filter:drop-shadow(0 0 4px ${VIO})"><span>${keySvg(2.5 * sc)}</span><div class="n k" style="position:static;font-size:${40 * sc}px">${NKEYS}</div></div>`;
+      }
+      fx += ring(meet[0], meet[1], dt - C_SMASH, 30, 160, .3, VIO, 3) + burst(meet[0], meet[1], dt - C_SMASH, 12, VIO, 90, .45, 13);
+    }
+  }
+  for (const l of coinLands) fx += burst(coin[0], coin[1], t - l, 14, GOLD, 70, .45, Math.round(l * 100));
+  for (const l of keyLands) fx += burst(key[0], key[1], t - l, v.flight === 'number' ? 12 : 6, VIO, 60, .45, Math.round(l * 100) + 5);
+  e.fx.innerHTML = fx;
+}
+
+const $ = id => document.getElementById(id);
+const st = {t: 0, speed: 1, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches};
+if (!st.playing) st.t = D + 1.2;
+$('time').max = L.toFixed(2);
+function render() { for (const id in VARIANTS) draw(id, st.t); $('time').value = st.t; $('play').textContent = st.playing ? 'Pause' : 'Play'; }
+let last = 0;
+function tick(now) {
+  const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+  if (st.playing) { st.t += dt * st.speed; if (st.t >= L) st.t -= L; render(); }
+  requestAnimationFrame(tick);
+}
+$('play').addEventListener('click', () => { st.playing = !st.playing; render(); });
+$('replay').addEventListener('click', () => { st.t = 0; st.playing = true; render(); });
+$('speed').addEventListener('input', e => { st.speed = +e.target.value; $('sp').textContent = `${st.speed}×`; });
+$('time').addEventListener('input', e => { st.t = +e.target.value; st.playing = false; render(); });
+$('every').addEventListener('change', render);
+
+for (const id in VARIANTS) build(id);
+const fit = new ResizeObserver(es => { for (const en of es) en.target.firstElementChild.style.transform = `scale(${en.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+render();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

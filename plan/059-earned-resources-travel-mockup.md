@@ -1,7 +1,7 @@
 ---
 id: 059
 title: Mockup of earned coins and keys flying to their counters
-status: ready
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -41,3 +41,13 @@ Coins no longer feel tied to the level's goal. Every resource the player earns s
 ## Feedback
 
 ## Notes
+Round 1 (#m059-1, `plan/mockups/r/059-1-earned-travel.html`): one looping ~10 s level-2 round on 047 round 4's bar, with play, speed (down to 0.25×) and a time scrubber. The boss dies, the round ends, and three things travel: the combo's cash-out (G2 as built) to the coins, the boss's lump sum (1,600) slammed in gold at the boss and flown to the coins after the cash-out lands, and its 3 violet keys to the key counter. Each landing swells its counter and bursts squares in its colour.
+- **A** Key counter always in the bar, left of the coins (the upgrade screen's order). Keys pop out of the boss, hang ~0.4 s, fly one by one.
+- **B** A's flight; the key counter is hidden in play and appears beside the coins as the boss dies.
+- **C** Key counter right of the pause button. The keys pop out, smash into one "key 3" number like the cash-out, which flies to it.
+
+To decide:
+1. Where the key counter sits (A, B or C), and whether keys fly one by one (A/B) or as one number (C); these mix.
+2. Coins from single hits: my default is lump sums only, since nearly every hit is in a combo and its coins already arrive with the cash-out (per-hit flights were combo idea D, dropped). The "Every hit throws a square" toggle shows the alternative: each hit throws a square to the combo's count.
+3. The violet key number is about 3:1 against the background; fine as a large number, but a lighter violet would read better if wanted.
+4. Summary: no change proposed beyond its key line turning violet; not drawn. palette.md still lists keys under gold and needs updating once settled.
