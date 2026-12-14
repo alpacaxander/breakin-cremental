@@ -20,7 +20,7 @@ const NUMBERS := {
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
 	&"explosion_damage": 1.0, &"zap_range": 8.0, &"zap_damage": 1.0, &"splitter_spread": 0.0,
 }
-const PLACEABLES: Array[StringName] = [&"bumper", &"booster", &"wall", &"block"]
+const PLACEABLES: Array[StringName] = [&"bumper", &"wall", &"block"]
 ## Kinds.bricks() order, which is the order they are rolled in, and the HP each has (upgrades.md: "A special brick has
 ## 1 HP, a tough brick 3").
 const SPECIALS: Array[StringName] = [&"power", &"gold", &"hourglass", &"tough"]
@@ -455,7 +455,7 @@ func _shockwave() -> void:
 	# ...but keeps what a Booster gave it.
 	round = Round.new(board, null, stats, 1)
 	ball = round.balls[0]
-	(Kinds.of(&"booster") as PlaceableKind).on_ball_hit(round, ball, null)
+	Kinds.of(&"booster").on_ball_hit(round, ball, null)
 	var given := ball.boost
 	round.set_boost(ball, 2.0)
 	_run(round, 0.2)
@@ -704,7 +704,7 @@ func _specials() -> void:
 
 func _fits() -> void:
 	var board := _board({Vector2i(30, 3): 1, Vector2i(31, 3): 2, Vector2i(0, 0): 1, Vector2i(63, 7): 1})
-	var stats := _stats({&"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"block_count": 2})
+	var stats := _stats({&"bumper_count": 3, &"wall_count": 2, &"block_count": 2})
 	var empty := Layout.new()
 	var rest := Round.ball_start(board, stats)
 	var cases := [
@@ -718,15 +718,15 @@ func _fits() -> void:
 		[empty, _item(&"bumper", rest), false, "a Bumper on the ball at rest"],
 		[empty, _item(&"wall", Vector2(5, 300)), false, "a wall between the ball at rest and the paddle"],
 		[empty, _item(&"block", Vector2i(0, 3)), false, "a placed block between the ball at rest and the paddle"],
-		[empty, _item(&"booster", rest + Vector2(13, 0)), false, "a Booster over the ball at rest"],
-		[empty, _item(&"booster", Vector2(1100, 300)), false, "a Booster off the board"],
-		[empty, _item(&"booster", Vector2(500, -10)), false, "a Booster over the top wall"],
-		[empty, _item(&"booster", Vector2(500, 515)), false, "a Booster over the bottom wall"],
+		[empty, _item(&"wall", rest + Vector2(10, 0)), false, "a wall over the ball at rest"],
+		[empty, _item(&"wall", Vector2(1100, 300)), false, "a wall off the board"],
+		[empty, _item(&"wall", Vector2(500, -10)), false, "a wall over the top wall"],
+		[empty, _item(&"wall", Vector2(500, 515)), false, "a wall over the bottom wall"],
 		[empty, _item(&"wall", Vector2(1020, 300)), false, "a wall through the back wall"],
 		[empty, _item(&"wall", Vector2(500, 40)), false, "a wall through the top wall"],
 		[empty, _item(&"wall", Vector2(500, 40), 90.0), true, "a wall turned flat near the top wall"],
 		[_layout([_item(&"bumper", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "two Bumpers on one spot"],
-		[_layout([_item(&"booster", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "a Bumper on a Booster"],
+		[_layout([_item(&"wall", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "a Bumper on a wall"],
 		[_layout([_item(&"wall", Vector2(300, 100))]), _item(&"wall", Vector2(300, 100), 90.0), false, "two walls crossed"],
 		[_layout([_item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"bumper", Vector2(500, 100))]), _item(&"bumper", Vector2(700, 100)), false, "a fourth Bumper over a count of 3"],
 		[empty, _item(&"block", Vector2i(10, 2)), true, "a placed block on an empty cell"],
@@ -904,7 +904,7 @@ func _random_item(rng: RandomNumberGenerator, board: Board, layout: Layout) -> L
 
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	var s := _stats({&"combo_rank": rng.randi_range(0, 3), &"blast_size": [1.0, 2.0, 3.0][rng.randi_range(0, 2)], &"shockwave": rng.randi_range(0, 1),
-			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"hourglass_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3),
+			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"hourglass_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3), &"booster_count": rng.randi_range(0, 3),
 			&"zap_count": rng.randi_range(0, 1), &"blast_count": rng.randi_range(0, 1), &"multiball": rng.randi_range(0, 2), &"multiball_gap": [0.05, 0.15, 0.4][rng.randi_range(0, 2)],
 			&"zap_range": [8.0, 10.0, 12.0][rng.randi_range(0, 2)], &"zap_damage": rng.randi_range(1, 2), &"explosion_damage": rng.randi_range(1, 2)})
 	for k in PLACEABLES:
@@ -1002,10 +1002,22 @@ func _fuzz_round(sd: int) -> void:
 				placed[c] = false
 				m.left += 1)
 
+	# A ball through a Booster brick (Round, GATE BRICKS): its boost has gone up by the Booster's, before the hit lands.
+	var through := func(rec: Dictionary) -> void:
+		var ball: Ball = rec.ball
+		if rec.pre == null or rec.pre.kind != &"booster" or ball == null or ball is Shot:
+			return
+		var was: float = spy.boosts.get(ball.id, 1.0)
+		_fail(is_equal_approx(ball.boost, minf(was + float(Kinds.of(&"booster").get("boost")) + stats.booster_speed, cap)),
+				"a ball through a Booster gains its file's boost plus Booster Speed, up to 3x (redesign.md)", "ball %d: boost %s -> %s" % [ball.id, was, ball.boost])
+		spy.boosts[ball.id] = ball.boost
+		_seen.booster = _seen.get("booster", 0) + 1
+
 	spy.brick_hit.connect(func(c: Vector2i, hp_left: int, cause: Round.Cause) -> void:
 		if m.ended:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
+		through.call(rec)
 		_fail(hp.has(c) and hp[c] - 1 == hp_left and hp_left > 0 and spy.board.brick(c).hp == hp_left, "a hit takes exactly 1 HP and brick_hit says what is left")
 		_fail(rec.cell == c and rec.cause == cause, "brick_hit carries the cell and cause of the hit")
 		_fail(rec.ball == null or rec.ball != spy.waiting, "a ball waiting on the paddle touches nothing (Round CHARGES)")
@@ -1043,6 +1055,7 @@ func _fuzz_round(sd: int) -> void:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
 		var pre: Brick = rec.pre
+		through.call(rec)
 		_fail(hp.get(c, 0) == 1 and brick.hp == 0 and spy.board.brick(c) == null, "a brick breaks on its last HP and is off the board when brick_broken is heard")
 		_fail(pre != null and brick.kind == pre.kind and brick.placed == pre.placed and brick.placed == placed.get(c, false), "brick_broken's brick has the kind and placed flag it had")
 		_fail(rec.cell == c and rec.cause == cause, "brick_broken carries the cell and cause of the hit")
@@ -1073,7 +1086,7 @@ func _fuzz_round(sd: int) -> void:
 				var ball: Ball = rec.ball
 				_fail(ball != null and ball.rect().grow(0.05).intersects(spy.board.cell_rect(c)) and not ball.rect().grow(-0.05).intersects(spy.board.cell_rect(c)),
 						"when a ball breaks a brick the ball is on the brick's face")
-				if ball:
+				if ball and brick.kind != &"booster":  # a ball goes through a Booster, so it has not bounced
 					var b := ball.rect()
 					var r := spy.board.cell_rect(c)
 					var faces := []
@@ -1130,9 +1143,19 @@ func _fuzz_round(sd: int) -> void:
 				"a drop the paddle touches is caught: out of `drops`, and the paddle has one more charge (upgrades.md)")
 		_seen.caught = _seen.get("caught", 0) + 1
 		m.last = "caught")
+	# A charge put on the paddle this step: the next ball, with no ball_added. Seen at the step's end, or at a
+	# ball_added after it (a Splitter's fuse goes off later in the step: Round, ONE STEP 4).
+	var seat := func() -> void:
+		var w := spy.waiting
+		if w and not m.balls.has(w.id):
+			_fail(w.id == m.next and w.charge == &"" and m.charges > 0, "with no ball waiting, a charge held goes onto the paddle as the next ball (Round CHARGES)")
+			m.balls[w.id] = true
+			m.next += 1
+			m.charges -= 1
 	spy.ball_added.connect(func(ball: Ball) -> void:
 		if m.ended:
 			m.after += 1
+		seat.call()
 		if m.volley > 0 and ball.pos == m.from and ball.dir == m.way:
 			# The opening volley (physics.md): the k-th ball multiball_gap * k s after the launch, from the launch point.
 			m.volley -= 1
@@ -1167,13 +1190,8 @@ func _fuzz_round(sd: int) -> void:
 			m.after += 1
 		_fail(hit.surface != Hit.Surface.BRICK and spy.balls.has(ball) and ball != spy.waiting, "ball_bounced is never for a brick, nor for a ball waiting on the paddle")
 		var was: float = spy.boosts.get(ball.id, 1.0)
-		var want := was
-		if hit.surface == Hit.Surface.PADDLE:
-			want = ball.kept
-		elif hit.surface == Hit.Surface.ITEM and hit.item.kind.id == &"booster":
-			want = minf(was + float(Kinds.of(&"booster").get("boost")), cap)
-			_seen.booster = _seen.get("booster", 0) + 1
-		_fail(is_equal_approx(ball.boost, want), "a Booster adds its file's boost, up to 3x; the paddle takes away only the Rear Paddle's; nothing else changes it (physics.md)",
+		var want := ball.kept if hit.surface == Hit.Surface.PADDLE else was
+		_fail(is_equal_approx(ball.boost, want), "the paddle takes away only the Rear Paddle's boost; no bounce changes it (physics.md)",
 				"ball %d off %s: boost %s -> %s" % [ball.id, Hit.Surface.keys()[hit.surface], was, ball.boost])
 		spy.boosts[ball.id] = ball.boost
 		m.last = "bounced")
@@ -1221,13 +1239,7 @@ func _fuzz_round(sd: int) -> void:
 				m.launched = clock
 			elif spy.ability == &"":
 				_seen.plain = _seen.get("plain", 0) + 1
-		# A charge put on the paddle this step: the next ball, with no ball_added.
-		var w := spy.waiting
-		if w and not m.balls.has(w.id):
-			_fail(w.id == m.next and w.charge == &"" and m.charges > 0, "with no ball waiting, a charge held goes onto the paddle as the next ball (Round CHARGES)")
-			m.balls[w.id] = true
-			m.next += 1
-			m.charges -= 1
+		seat.call()
 		_fail(spy.charges == m.charges and (spy.held or spy.waiting or spy.charges == 0), "the charges held are those caught and not yet put on the paddle, and one goes on as soon as no ball waits (Round CHARGES)",
 				"charges %d, want %d, waiting %s" % [spy.charges, m.charges, spy.waiting])
 		var paddle_y := clampf(move_toward(was_y, target, stats.paddle_speed * dt), 0.0, spy.board.size().y)
@@ -1440,8 +1452,6 @@ func _r2_watch(spy: Round) -> void:
 		elif hit.surface == Hit.Surface.PADDLE:
 			_fail(ball.dir.x > 0.0 and _angle(ball.dir) <= spy.stats.paddle_max_angle + 0.01 and ball.boost == ball.kept,
 					"off the paddle a ball goes back toward the board, at most paddle_max_angle off level, back to its Booster boost (Round ONE BOUNCE)", "dir %s boost %s" % [ball.dir, ball.boost])
-		elif hit.surface == Hit.Surface.ITEM and hit.item.kind.gate:
-			_fail(hit.normal.is_equal_approx(-ball.dir), "a gate's normal points back along the ball's way, which it does not change (Hit.normal)", "normal %s, dir %s" % [hit.normal, ball.dir])
 		elif hit.surface == Hit.Surface.ITEM:
 			_fail(ball.dir.dot(hit.normal) > 0.0, "after an item bounce the ball leaves the item (Round.ball_bounced)", "%s normal %s, dir %s" % [hit.item.kind.id, hit.normal, ball.dir])
 	)

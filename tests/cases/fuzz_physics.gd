@@ -353,10 +353,11 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	var last := board.cell_at(square.end)
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
-			if board.bricks.has(Vector2i(column, row)) and not grown.has(Vector2i(column, row)):
+			var brick: Brick = board.bricks.get(Vector2i(column, row))
+			if brick and brick.kind != &"booster" and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "brick %s" % Vector2i(column, row)
 	for item: Layout.Item in round.layout.items:
-		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.gate or item.kind.one_way or point.distance_to(item.pos) > 90.0:
+		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.one_way or point.distance_to(item.pos) > 90.0:
 			continue
 		if not Geometry2D.intersect_polygons(Collide.box(square), item.outline()).is_empty():
 			return String(item.kind.id)
@@ -449,7 +450,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var cap := maxf(stats.boost_cap, 1.0)
 	# Per ball id: the last tested point, the time its path took this step (each piece at the boost it was run at),
 	# the boost and dir last seen, and whether this step's time is not comparable (an explosion, a ball made).
-	# A boost only changes at a contact (a Booster, the paddle) and before that contact's signal, so the piece
+	# A boost only changes at a contact (a Booster brick, the paddle) and before that contact's signal, so the piece
 	# that ends at a contact was run at the boost seen at the contact before. Throws are the exception: skipped.
 	var at := {}
 	var used := {}
@@ -517,7 +518,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void:
 		if ball == round.waiting:
 			me._say(wrong, "a ball waiting on the paddle bounces", "%s: ball %d off surface %d" % [tag, ball.id, hit.surface])
-		var prev: float = boost.get(ball.id, ball.boost)
 		var thrown := skip.has(ball.id)
 		var was: Vector2 = dirs.get(ball.id, ball.dir)
 		var legal: bool = me._legal_dir(was, stats) and still.get(ball.id, 0) < Round.WEDGED - 2 and not thrown
@@ -525,14 +525,11 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		# times where it landed (-1 at the top end, 1 at the bottom), then the minimum angles.
 		if hit.surface == Hit.Surface.WALL and legal and ball.dir != was.bounce(hit.normal):
 			me._say(wrong, "a wall bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, hit.normal, ball.dir])
-		var gate := hit.surface == Hit.Surface.ITEM and hit.item.kind.gate
-		if gate and not thrown and ball.dir != was:
-			me._say(wrong, "a gate turns the ball", "%s: ball %d %s through %s gave %s" % [tag, ball.id, was, hit.item.kind.id, ball.dir])
-		if hit.surface == Hit.Surface.ITEM and not gate and not thrown:
+		if hit.surface == Hit.Surface.ITEM and not thrown:
 			var m := was.bounce(hit.normal).normalized()
 			if legal and me._legal_dir(m, stats) and was.dot(hit.normal) < 0.0 and not ball.dir.is_equal_approx(m):
 				me._say(wrong, "an item bounce is not a mirror", "%s: ball %d %s off %s (normal %s) gave %s, not %s" % [tag, ball.id, was, hit.item.kind.id, hit.normal, ball.dir, m])
-		if hit.surface != Hit.Surface.PADDLE and not gate and not thrown and still.get(ball.id, 0) < Round.WEDGED - 2 and ball.dir.dot(hit.normal) <= 0.0:
+		if hit.surface != Hit.Surface.PADDLE and not thrown and still.get(ball.id, 0) < Round.WEDGED - 2 and ball.dir.dot(hit.normal) <= 0.0:
 			me._say(wrong, "a ball leaves a bounce heading into the surface", "%s: ball %d surface %d normal %s, was %s, now %s" % [tag, ball.id, hit.surface, hit.normal, was, ball.dir])
 		if hit.surface == Hit.Surface.PADDLE:
 			var where := clampf((ball.pos.y - round.paddle.y) / (round.paddle.length * 0.5), -1.0, 1.0)
@@ -543,10 +540,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		follow.call("bounce %d" % hit.surface)
 		if hit.surface == Hit.Surface.PADDLE and ball.boost != ball.kept:
 			me._say(wrong, "the paddle does not reset the boost to the kept part", "%s: %f" % [tag, ball.boost])
-		if hit.surface == Hit.Surface.ITEM and hit.item.kind.id == &"booster":
-			var want := minf(prev + hit.item.kind.get("boost") + stats.booster_speed, cap)
-			if not thrown and not is_equal_approx(ball.boost, want):
-				me._say(wrong, "a Booster does not add its share", "%s: %f, not %f" % [tag, ball.boost, want])
 		pass)
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
 	# brick next to it covers. The face is read from the axis the bounce flipped.
@@ -565,7 +558,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if me._legal_dir(was, stats) and ball.dir != mirror:
 				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, cell, ball.dir])
 			var n := Vector2i(int(signf(ball.dir.x)), 0) if flip_x else Vector2i(0, int(signf(ball.dir.y)))
-			if round.board.bricks.has(cell + n):
+			var cover := round.board.brick(cell + n)
+			if cover and cover.kind != &"booster":  # a ball in a Booster may bounce off the brick behind it
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
 	round.brick_hit.connect(func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
 		if round.board.brick(c).kind == &"splitter" and cause == Round.Cause.BALL:  # a Splitter splits at every hit
@@ -837,6 +831,7 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	var stats := _random_stats(rng)
 	stats.put(&"splitter_count", 0)
 	stats.put(&"power_count", 0)  # no drops, so no charge brings a ball in from outside the ring
+	stats.put(&"booster_count", 0)  # nor a gap in the ring
 	var play := 4.0 if rng.randf() < 0.3 else PLAY
 	var c0 := rng.randi_range(8, board.cols - 12)  # clear of the ball at rest, 8 bricks out
 	var c1 := mini(c0 + rng.randi_range(6, 24), board.cols - 1 if rng.randf() < 0.3 else board.cols - 2)
@@ -862,7 +857,7 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 				board.bricks[cell] = Brick.new([1, 2, 3][rng.randi() % 3])
 	var layout := Layout.new()
 	for i in 300:
-		var kind: PlaceableKind = [Kinds.of(&"wall"), Kinds.of(&"bumper"), Kinds.of(&"booster")][rng.randi() % 3]
+		var kind: PlaceableKind = [Kinds.of(&"wall"), Kinds.of(&"bumper")][rng.randi() % 2]
 		var item := Layout.Item.new()
 		item.kind = kind
 		item.pos = inner.position + Vector2(rng.randf(), rng.randf()) * inner.size

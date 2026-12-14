@@ -1,7 +1,7 @@
 ---
 id: 035
 title: "The Booster becomes a gate brick"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [034]
@@ -32,3 +32,7 @@ The Booster is a special gate brick: the ball passes through it instead of bounc
 ## Feedback
 
 ## Notes
+- The Booster is a BrickKind with `gate`: `Round._pass` lets a ball or shot through (on_ball_hit/on_shot_hit, then one hit), `Ball.through` keeps the sweep off the brick it is inside, and the Guide's line goes through. Drawn dim with a lit dashed centre line. The placed gate (`PlaceableKind.gate`, its crossing code and look) is removed, since the Booster was its only kind; tests that used it now use a wall or a Booster brick.
+- Your call: 3 HP; a count (1 a copy, as before); broken with no ball it does nothing (no fuse). Shots pass through too, taking 1 HP, no speed, charged with Booster Shot. A charged ball spends its charge on it. Recorded under (035) in redesign.md.
+- `test`, `boot` and `bot check` pass. The fuzz_logic model now also seats a charge put on the paddle when a later ball_added in the same step (a Splitter fuse) comes first; the reshuffled random rounds hit that gap.
+- Not done: the HUD legend would show the Booster in the same swatch as the Splitter, and one more coloured entry may overflow its one row (hud.gd's ponytail).

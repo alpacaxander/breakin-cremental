@@ -33,10 +33,10 @@ var id: StringName:
 @export var order: int
 
 
-## A ball touched this placed item (FREE placeables only). The round has already bounced the ball, so ball.dir
-## is its new direction; ball_bounced is emitted after this returns. A gate (the Booster) is not bounced off: this
-## runs as the ball crosses its middle line, hit.normal points back along the ball's way and dir is unchanged. The
-## Booster raises the ball's boost here.
+## A ball touched this placed item (FREE placeables), or went into this gate brick (BrickKind.gate). The round has
+## already bounced the ball off an item, so ball.dir is its new direction, and ball_bounced is emitted after this
+## returns. A gate brick is not bounced off: this runs as the ball goes in, with dir unchanged, before the brick's
+## hit lands and with no ball_bounced (Round, GATE BRICKS). The Booster raises the ball's boost here.
 func on_ball_hit(_round: Round, _ball: Ball, _hit: Hit) -> void:
 	pass
 
@@ -55,8 +55,7 @@ func on_broken(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Caus
 	pass
 
 
-## A Cannon's shot touched this placed item (FREE placeables only; Round, SHOTS). As on_ball_hit, but for a shot:
-## it has already bounced off, or for a gate it is crossing its middle line. No ball_bounced follows. The Cannon
-## fires here, and the Booster charges the shot for Booster Shot.
+## A Cannon's shot touched this placed item or went into this gate brick (Round, SHOTS). As on_ball_hit, but for a
+## shot, and no ball_bounced follows. The Cannon fires here, and the Booster charges the shot for Booster Shot.
 func on_shot_hit(_round: Round, _shot: Shot, _hit: Hit) -> void:
 	pass

@@ -46,6 +46,8 @@ const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out f
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
+const GATE_LINE := 2.0  ## A gate brick (the Booster) is its dim colour with a dashed lit line this thick down its middle,
+const GATE_DASH := 8.0  ## in dashes this long
 const BOSS_BAR := 6.0  ## The boss's HP bar: this tall, this far in from its sides and its foot, in units
 const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
 const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
@@ -74,12 +76,6 @@ const SHOT_FRAME := 1.0  ## A charged shot's frame (Booster Shot): this thick an
 const FUSE_FRAME := 2.0  ## A special brick waiting to go off (Round, CHAINS) is a frame this thick, in units, in its colour,
 const FUSE_GLOW := 8.0  ## glowing from Palette.LIT up to this as its time comes (Palette.LIT throughout under reduce flashing)
 const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
-## A gate's look, as shares of its length. At the 96 units of the
-## Booster: caps 6 long, a centre line 2 thick in dashes 8 long that stops 4 short of each cap.
-const GATE_POST := 1.0 / 16.0
-const GATE_DASH := 1.0 / 12.0
-const GATE_GAP := 1.0 / 24.0
-const GATE_LINE := 2.0  ## The centre line's thickness, in units, at any length
 ## The Guide's line (Round.guide): cyan dashes this thick, half see-through so it stays under the bloom.
 const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
@@ -446,9 +442,15 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
-		var kind := Kinds.of(brick.kind) as PlaceableKind
+		var special := Kinds.of(brick.kind)
+		var kind := special as PlaceableKind
+		var gate := special is BrickKind and (special as BrickKind).gate
 		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
-		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(kind.colour) if cooling else Palette.lit_brick(brick))
+		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(special.colour) if cooling or gate else Palette.lit_brick(brick))
+		if gate:  # a dashed line down its middle, the way through, so it never reads as a wall
+			var x := rect.get_center().x
+			_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.lit_brick(brick),
+					GATE_LINE, GATE_DASH)
 		if kind and kind.unbreakable:
 			panes(_bricks, rect.grow(-1.0 - BLOCK_EDGE), kind.panes, BLOCK_EDGE, Palette.BASE)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
@@ -474,26 +476,6 @@ static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour:
 	var tall := (inside.size.y - gap * (count - 1)) / count
 	for i in count:
 		on.draw_rect(Rect2(inside.position.x, inside.position.y + i * (tall + gap), inside.size.x, tall), colour)
-
-
-## A gate (PlaceableKind.gate), `size` wide by long, centred on `at` and turned `angle` radians: a cap
-## across each end, in `lit`, and between them an unlit span in `dim` with a dashed `lit` line down its middle,
-## the line the ball crosses. Dashes because it can be crossed, so it never reads as a wall.
-static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: Color, dim: Color) -> void:
-	var along := Vector2.DOWN.rotated(angle)
-	var across := Vector2.RIGHT.rotated(angle)
-	var post := size.y * GATE_POST
-	var reach := size.y * 0.5 - post  # from the centre to the inner face of a post
-	var w := across * size.x * 0.5
-	on.draw_colored_polygon(PackedVector2Array([at - along * reach - w, at - along * reach + w,
-			at + along * reach + w, at + along * reach - w]), dim)
-	for end: float in [-1.0, 1.0]:
-		var c := at + along * end * (reach + post * 0.5)
-		var h := along * post * 0.5
-		on.draw_colored_polygon(PackedVector2Array([c - h - w, c - h + w, c + h + w, c + h - w]), lit)
-	var gap := reach - size.y * GATE_GAP
-	on.draw_dashed_line(at - along * gap, at + along * gap, lit, minf(GATE_LINE, size.x * 0.34),
-			size.y * GATE_DASH, false)
 
 
 ## A Valve, `size` wide by long, centred on `at` and turned `angle` radians: a `body` bar with its +x side, the face, in
@@ -551,9 +533,6 @@ func _draw_items() -> void:
 			_valve(item, shift)
 		elif item.kind.hole:
 			_hole(item, item.pos + shift)
-		elif item.kind.gate:
-			gate(_items, item.pos, item.kind.size, deg_to_rad(item.kind.turn + item.rot),
-					Palette.lit(Palette.of(item.kind.colour)), Palette.dim(item.kind.colour))
 		else:
 			_shape(_items, item, Palette.lit(Palette.of(item.kind.colour)))
 

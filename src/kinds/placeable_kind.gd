@@ -6,7 +6,7 @@ extends Kind
 ## their rules.
 
 enum Placement {
-	FREE,  ## Anywhere in the grid area, not snapped. A rectangle the ball bounces off, or passes through (`gate`). Uses size, turn
+	FREE,  ## Anywhere in the grid area, not snapped. A rectangle the ball bounces off. Uses size, turn
 	BRICK,  ## Snaps to an empty brick cell and becomes a brick of this kind there, with `hp`
 }
 
@@ -18,8 +18,6 @@ enum Placement {
 @export var turn: float
 ## FREE only: true if the player may rotate it. Its Layout.Item.rot is then added to `turn`.
 @export var rotatable: bool
-## FREE only: the ball passes through it instead of bouncing, and on_ball_hit runs as it crosses its long centre line.
-@export var gate := false
 ## FREE only: a one-way wall (the Valve). A ball or shot moving along its +x (before it is turned) passes through it
 ## and one moving against it bounces off, unless it is cooling (Round, VALVES).
 @export var one_way := false

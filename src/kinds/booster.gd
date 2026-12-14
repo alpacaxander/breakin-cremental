@@ -1,7 +1,8 @@
-extends PlaceableKind
-## The Booster: a gate the ball passes through and leaves faster.
+extends BrickKind
+## The Booster: a special gate brick (redesign.md, "Special bricks"). A ball passes through it instead of bouncing,
+## leaves faster, and the brick loses 1 HP (Round, GATE BRICKS). Broken with no ball, it does nothing.
 
-## Added to Ball.boost on every hit, before stats.booster_speed: 0.1 is a tenth of the ball's base speed (50 units/s at 500). The
+## Added to Ball.boost on every pass, before stats.booster_speed: 0.1 is a tenth of the ball's base speed (50 units/s at 500). The
 ## round caps the boost. It lasts the round: the paddle does not take it away (Round.add_kept_boost).
 @export var boost := 0.0
 

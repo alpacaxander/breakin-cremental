@@ -8,6 +8,9 @@ const NEAR := 0.01
 ## A brick the ball cannot break, so a round with one on the board never counts as cleared.
 const SOLID := 1000000
 const FAR := Vector2i(63, 0)
+## The middle of a pen (_pen) and the cell of its Booster brick (_pen_board), (336, 192) to (352, 256).
+const PEN := Vector2(351, 230)
+const PEN_BOOSTER := Vector2i(21, 3)
 ## The numbers the checks are written against: data/balance.tres as it was when they were written. A copy, so
 ## that tuning that file moves no check here. _shipped() is the one check that reads the file itself.
 const NUMBERS := {
@@ -55,6 +58,7 @@ func run(p_t: Node) -> void:
 	_balls()
 	_specials()
 	_splitter()
+	_booster()
 	_layouts()
 	_combo()
 	_coins()
@@ -335,13 +339,19 @@ func _speed_error(round: Round, seconds: float, dt: float) -> float:
 	return worst
 
 
-## A closed pen of four walls around `centre`, turned by `turn` degrees, with a Booster in the middle.
-## The inside is 102 x 102 units.
+## A closed pen of four walls around `centre`, turned by `turn` degrees. The inside is 102 x 102 units.
 func _pen(centre: Vector2, turn: float) -> Layout:
-	var items := [_item(&"booster", centre)]
+	var items := []
 	for wall: Array in [[Vector2(5, -56), 90.0], [Vector2(56, 5), 0.0], [Vector2(-5, 56), 90.0], [Vector2(-56, -5), 0.0]]:
 		items.append(_item(&"wall", centre + (wall[0] as Vector2).rotated(deg_to_rad(turn)), wall[1] + turn))
 	return _layout(items)
+
+
+## The board for a pen at PEN: a solid brick at FAR and, in the pen's middle, a Booster brick that never breaks.
+func _pen_board() -> Board:
+	var b := _board({FAR: SOLID, PEN_BOOSTER: SOLID})
+	b.bricks[PEN_BOOSTER].kind = &"booster"
+	return b
 
 
 # --- the shipped numbers ---------------------------------------------------------------------------------------
@@ -362,25 +372,24 @@ func _shipped() -> void:
 
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
-	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"booster", &"cannon", &"valve", &"black_hole", &"refresh"], "the placeables are the six of the kinds table, in tray order")
-	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"splitter", &"tough"], "the special bricks are the five of the kinds table, in roll order")
-	# id: [placement, size, turn, rotatable, gate, cue]
+	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"cannon", &"valve", &"black_hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
+	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"splitter", &"tough", &"booster"], "the special bricks are the six of the kinds table, in roll order")
+	# id: [placement, size, turn, rotatable, cue]
 	var placeables := {
-		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, false, Sfx.BUMPER],
-		&"booster": [PlaceableKind.Placement.FREE, Vector2(16, 96), 0.0, true, true, Sfx.BOOSTER],
-		&"cannon": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, false, &""],  # no cue: Sfx plays CANNON_FIRE from fired
-		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
-		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, false, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
-		&"black_hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
+		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER],
+		&"cannon": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, &""],  # no cue: Sfx plays CANNON_FIRE from fired
+		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
+		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
+		&"black_hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
 	}
 	for id: StringName in placeables:
 		var k := Kinds.of(id) as PlaceableKind
 		var want: Array = placeables[id]
-		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.gate, k.cue] == want and k.colour == &"placeable" and k.hp == 1 and k.title != "",
+		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.cue] == want and k.colour == &"placeable" and k.hp == 1 and k.title != "",
 				"the %s is as the kinds table has it" % id)
 	# id: [colour, cue, worth, hp]. The tough brick has no colour: it is drawn in the HP steps.
 	var bricks := {&"power": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"hourglass": [&"time", Sfx.HOURGLASS_BRICK, 1, 1],
-			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1]}  # no cue: Sfx plays SPLITTER from ball_added
+			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1], &"booster": [&"placeable", Sfx.BOOSTER, 1, 3]}  # no Splitter cue: Sfx plays SPLITTER from ball_added
 	for id: StringName in bricks:
 		var k := Kinds.of(id) as BrickKind
 		t.check(k != null and [k.colour, k.cue, k.worth, k.hp] == bricks[id] and k.title != "", "the %s brick is as the kinds table has it" % id)
@@ -433,9 +442,9 @@ func _speed() -> void:
 		t.check(round.balls[0].boost == 1.0, "nothing but a boost changes a ball's speed")
 
 	# Boosted: a ball penned in with a Booster reaches the cap and holds that speed.
-	stats = _sealed(board, {&"booster_count": 1, &"wall_count": 4})
-	var round := Round.new(board, _pen(Vector2(351, 261), 0.0), stats, 1)
-	round.balls[0].put(Vector2(320, 230), Vector2(0.8, 0.6))
+	stats = _sealed(board, {&"booster_speed": 0.4, &"wall_count": 4})
+	var round := Round.new(_pen_board(), _pen(PEN, 0.0), stats, 1)
+	round.balls[0].put(PEN + Vector2(-31, 0), Vector2(0.8, 0.6))
 	_run(round, 8.0)
 	t.check(round.balls[0].boost == stats.boost_cap, "boosts stack up to the cap and stop there")
 	var worst := _speed_error(round, 5.0, TICK)
@@ -517,8 +526,8 @@ func _angles() -> void:
 		for row in 8:
 			bricks[Vector2i(column, row)] = 1 + (column + row) % 3
 	var board := _board(bricks)
-	var stats := _sealed(board, {&"bumper_count": 2, &"booster_count": 1, &"wall_count": 2, &"block_count": 1, &"splitter_count": 1, &"shockwave": 1})
-	var layout := _layout([_item(&"bumper", Vector2(200, 120)), _item(&"bumper", Vector2(260, 400)), _item(&"booster", Vector2(450, 250)),
+	var stats := _sealed(board, {&"bumper_count": 3, &"booster_count": 1, &"wall_count": 2, &"block_count": 1, &"splitter_count": 1, &"shockwave": 1})
+	var layout := _layout([_item(&"bumper", Vector2(200, 120)), _item(&"bumper", Vector2(260, 400)), _item(&"bumper", Vector2(450, 250)),
 			_item(&"wall", Vector2(120, 300), 15.0), _item(&"wall", Vector2(500, 100), 75.0), _item(&"block", Vector2i(30, 5))])
 	var round := Round.new(board, layout, stats, 3)
 	round.balls[0].charge = &"blast"  # its first brick throws it (shockwave)
@@ -535,7 +544,7 @@ func _angles() -> void:
 	round.brick_hit.connect(func(_c: Vector2i, _hp: int, _cause: Round.Cause) -> void: balls.map(look))
 	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: balls.map(look))
 	_run(round, 60.0)
-	t.check(round.layout.items.size() == 6 and seen[0] > 300 and round.balls.size() == 2, "the angle check's round has its items, its second ball and its bounces (%d)" % seen[0])
+	t.check(round.layout.items.size() == 6 and seen[0] > 300 and round.balls.size() == 2, "the angle check's round has its items, its second ball and its bounces (%d items, %d balls, %d)" % [round.layout.items.size(), round.balls.size(), seen[0]])
 	t.check(bad.is_empty(), "after every bounce and throw a ball is at least %.0f degrees from level and %.0f from upright (saw %s)" % [stats.min_angle_horizontal, stats.min_angle_vertical, bad.slice(0, 5)])
 
 	# A bounce that needs no nudge is an exact mirror.
@@ -579,24 +588,23 @@ func _tunnelling() -> void:
 			past += 1
 	t.check(past == 0, "a fast ball stays in front of the back wall")
 
-	# Placed items: a ball penned in by four walls, boosted to the cap by going through a Booster, never
+	# Placed items: a ball penned in by four walls, boosted to the cap by going through a Booster brick, never
 	# gets out. Square on, and turned.
 	for turn: float in [0.0, 30.0, 45.0]:
 		for dt: float in [1.0 / 240.0, 1.0 / 60.0, 1.0 / 20.0]:
-			var centre := Vector2(351, 261)
-			var stats := _sealed(board, {&"booster_count": 1, &"wall_count": 4})
-			round = Round.new(_board({FAR: SOLID}), _pen(centre, turn), stats, 1)
+			var stats := _sealed(board, {&"booster_speed": 0.4, &"wall_count": 4})
+			round = Round.new(_pen_board(), _pen(PEN, turn), stats, 1)
 			var ball := round.balls[0]
-			ball.put(centre + Vector2(-30, -30).rotated(deg_to_rad(turn)), Vector2(0.8, 0.6))
+			ball.put(PEN + Vector2(-35, 0).rotated(deg_to_rad(turn)), Vector2(0.8, 0.6))
 			var out := 0
 			var top := 1.0
 			for i in 1200:
 				round.step(dt, round.paddle.y)
 				top = maxf(top, ball.boost)
-				var inside := (ball.pos - centre).rotated(deg_to_rad(-turn))
+				var inside := (ball.pos - PEN).rotated(deg_to_rad(-turn))
 				if absf(inside.x) > 51.0 - 6.0 + NEAR or absf(inside.y) > 51.0 - 6.0 + NEAR:
 					out += 1
-			t.check(round.layout.items.size() == 5, "the pen turned %d degrees fits: walls that touch do not overlap" % turn)
+			t.check(round.layout.items.size() == 4, "the pen turned %d degrees fits: walls that touch do not overlap" % turn)
 			t.check(out == 0 and top == stats.boost_cap, "a ball at the boost cap and %d steps a second stays inside a pen turned %d degrees, through its Booster" % [roundi(1.0 / dt), turn])
 
 
@@ -632,7 +640,7 @@ func _fuzz_round(p_seed: int, wrong: Array[String], seen: Dictionary) -> void:
 		seen.open += 1
 	var layout := Layout.new()
 	for i in 60:
-		var kind := Kinds.placeables()[rng.randi() % 5]
+		var kind := Kinds.placeables()[rng.randi() % 4]
 		var item := _item(kind.id, Vector2(rng.randf(), rng.randf()) * board.size(), rng.randi() % 24 * 15.0 if kind.rotatable else 0.0)
 		item.cell = board.cell_at(item.pos)
 		if layout.fits(item, board, stats):
@@ -642,7 +650,7 @@ func _fuzz_round(p_seed: int, wrong: Array[String], seen: Dictionary) -> void:
 	# Not `round` itself in the lambdas: a round that holds a lambda that holds the round is never freed.
 	var live := round.board
 	var balls := round.balls
-	var solids := round.layout.items.filter(func(item: Layout.Item) -> bool: return item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate)
+	var solids := round.layout.items.filter(func(item: Layout.Item) -> bool: return item.kind.placement == PlaceableKind.Placement.FREE)
 	var left := round.paddle.x if sealed else -INF
 	var low := stats.min_angle_horizontal - 0.01
 	var high := 90.0 - stats.min_angle_vertical + 0.01
@@ -719,7 +727,8 @@ func _overlap(point: Vector2, half: float, board: Board, solids: Array, left: fl
 	var last := board.cell_at(square.end)
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
-			if board.bricks.has(Vector2i(column, row)):
+			var brick: Brick = board.bricks.get(Vector2i(column, row))
+			if brick and brick.kind != &"booster":  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "into the brick %s at %s" % [Vector2i(column, row), point]
 	for item: Layout.Item in solids:
 		if point.distance_to(item.pos) > 80.0:
@@ -775,7 +784,7 @@ func _tick_rates() -> void:
 		board.bricks[cell].kind = &"power"
 		board.bricks[cell].hp = 1
 	var stats := _sealed(board, {&"bumper_count": 1, &"booster_count": 1, &"wall_count": 1, &"zap_count": 1, &"combo_rank": 1, &"shockwave": 1})
-	var layout := _layout([_item(&"bumper", Vector2(200, 130)), _item(&"booster", Vector2(700, 300)), _item(&"wall", Vector2(250, 400), 30.0)])
+	var layout := _layout([_item(&"bumper", Vector2(200, 130)), _item(&"wall", Vector2(250, 400), 30.0)])
 	var logs := []
 	for rate: int in [60, 120, 240]:
 		var round := Round.new(board, layout, stats, 9)
@@ -803,7 +812,7 @@ func _determinism() -> void:
 	var board := _board(bricks)
 	var stats := _stats({&"bumper_count": 2, &"booster_count": 1, &"wall_count": 2, &"block_count": 2, &"splitter_count": 6, &"power_count": 3,
 			&"gold_count": 1, &"hourglass_count": 4, &"combo_rank": 2, &"shockwave": 1, &"paddle_speed": 900.0})
-	var layout := _layout([_item(&"bumper", Vector2(70, 90)), _item(&"bumper", Vector2(800, 420)), _item(&"booster", Vector2(110, 300)),
+	var layout := _layout([_item(&"bumper", Vector2(70, 90)), _item(&"bumper", Vector2(800, 420)),
 			_item(&"wall", Vector2(90, 440), 60.0), _item(&"wall", Vector2(900, 150), 15.0),
 			_item(&"block", Vector2i(11, 2)), _item(&"block", Vector2i(11, 5))])
 	var play := func(p_seed: int) -> Array[String]:
@@ -824,7 +833,7 @@ func _determinism() -> void:
 	var seen := {}
 	for line in log:
 		seen[line.get_slice(" ", 0)] = true
-	t.check(log[0] == "items 7" and log.size() > 100 and seen.has_all(["hit", "broke", "bounce", "added", "lost", "exploded", "combo", "ended"]),
+	t.check(log[0] == "items 6" and log.size() > 100 and seen.has_all(["hit", "broke", "bounce", "added", "lost", "exploded", "combo", "ended"]),
 			"the determinism round does a bit of everything (%d events: %s)" % [log.size(), seen.keys()])
 	t.check(play.call(78) == log, "the same board, layout, stats, seed and paddle input give the same events, to the last digit")
 	t.check(play.call(79) != log, "another seed gives another round")
@@ -1110,7 +1119,7 @@ func _kept_boosts() -> void:
 
 func _placeables() -> void:
 	var board := _board({FAR: SOLID})
-	var stats := _sealed(board, {&"bumper_count": 1, &"booster_count": 1, &"wall_count": 1, &"zap_count": 1})
+	var stats := _sealed(board, {&"bumper_count": 1, &"wall_count": 1, &"zap_count": 1})
 	var at := Vector2(400, 256)
 	var shoot := func(item: Layout.Item, from: Vector2, dir: Vector2) -> Array:
 		var round := Round.new(board, _layout([item]), stats, 1)
@@ -1133,17 +1142,6 @@ func _placeables() -> void:
 	shot = shoot.call(bumper, Vector2(340, 256) - coming * 5.0, coming)
 	hit = shot[1][0]
 	t.check(hit.normal == Vector2.LEFT and shot[0].dir == Vector2(-coming.x, coming.y) and absf(hit.point.x - (400.0 - 15.0 * sqrt(2.0) - 6.0)) < NEAR, "the point of the Bumper turns back a ball that meets it flat on")
-
-	# Booster: a gate. The ball goes through its middle line on the same line, faster by the Booster's share of the
-	# base speed; past either end of the line it is left alone, and turned the gate is crossed where it lies.
-	var booster := _item(&"booster", at)
-	shot = shoot.call(booster, Vector2(340, 240), coming)
-	t.check(shot[1].size() == 1 and shot[1][0].item == booster and shot[0].pos.x > at.x + 8.0 and shot[0].dir == coming, "a ball goes through the Booster without turning")
-	t.check(shot[0].boost == 1.0 + booster.kind.get("boost") and shot[1][0].normal.is_equal_approx(-coming), "and comes out faster by the Booster's share of its base speed")
-	shot = shoot.call(booster, Vector2(340, 140), coming)
-	t.check(shot[1].is_empty() and shot[0].boost == 1.0, "a ball that passes beyond the end of the Booster's line is not boosted")
-	shot = shoot.call(_item(&"booster", at, 90.0), Vector2(400, 180), Vector2.DOWN)
-	t.check(shot[1].size() == 1 and shot[0].boost > 1.0 and shot[0].dir == Vector2.DOWN, "a Booster turned a quarter boosts a ball crossing it from above")
 
 	# Wall: straight on, turned a quarter, and at an angle.
 	var wall := _item(&"wall", at)
@@ -1394,33 +1392,69 @@ func _split_board(more: Dictionary) -> Board:
 	return b
 
 
+## The Booster brick: a gate (Round, GATE BRICKS).
+func _booster() -> void:
+	var cell := Vector2i(25, 3)
+	var boost: float = Kinds.of(&"booster").get("boost")
+	var coming := Vector2.from_angle(deg_to_rad(10.0))
+	var send := func(hp: int, more := {}, charge := &"") -> Array:  # sends a ball through a Booster of `hp` at (25, 3): [round, log]
+		var b := _board({FAR: SOLID, cell: hp})
+		b.bricks[cell].kind = &"booster"
+		var r := Round.new(b, null, _sealed(b, more), 1)
+		var log := _events(r)
+		r.balls[0].put(Vector2(394, 220) - coming * 20.0, coming)
+		r.balls[0].charge = charge
+		_run(r, 0.1)
+		return [r, log]
+	var got: Array = send.call(3)
+	var round: Round = got[0]
+	var ball := round.balls[0]
+	t.check(ball.dir == coming and ball.pos.x > 416.0 and round.board.brick(cell).hp == 2 and not got[1].any(func(e: String) -> bool: return e.begins_with("bounce")),
+			"a ball goes through a Booster without turning, and the Booster loses 1 HP")
+	t.check(ball.boost == 1.0 + boost and round.coins == 1, "it comes out faster by the Booster's boost, and the hit scores as a dent")
+	t.check(is_equal_approx(send.call(3, {&"booster_speed": 0.2})[0].balls[0].boost, 1.0 + boost + 0.2), "Booster Speed adds to the boost")
+	round = send.call(1)[0]
+	t.check(round.board.brick(cell) == null and round.tally.broken == {&"booster": 1} and round.balls[0].dir == coming and round.balls[0].boost == 1.0 + boost,
+			"at 0 HP it breaks, pays like a level brick, and the ball still goes through with the boost")
+	got = send.call(3, {}, &"blast")
+	t.check(got[0].balls[0].charge == &"" and got[1].any(func(e: String) -> bool: return e.begins_with("exploded")), "a charged ball spends its charge on a Booster")
+	var built := Round.new(_board({cell: 1}), null, _stats({&"booster_count": 1}), 1).board.brick(cell)
+	t.check(built.kind == &"booster" and built.hp == 3, "the Booster upgrade puts one in the level, with 3 HP")
+	var b := _board({FAR: SOLID, cell: 1})
+	b.bricks[cell].kind = &"booster"
+	round = Round.new(b, null, _sealed(b), 1)
+	round.balls[0].put(Vector2(100, 100), Vector2.DOWN)
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	t.check(round.board.brick(cell) == null and round.fuses.is_empty() and round.balls[0].boost == 1.0, "a Booster broken with no ball does nothing, and does not wait to go off")
+
+
 # --- the layout ------------------------------------------------------------------------------------------------
 
 func _layouts() -> void:
 	var board := _board({Vector2i(30, 3): 1, Vector2i(31, 3): 2})
-	var stats := _stats({&"bumper_count": 2, &"booster_count": 1, &"wall_count": 2, &"block_count": 2})
+	var stats := _stats({&"bumper_count": 2, &"wall_count": 1, &"block_count": 2})
 	var empty := Layout.new()
 
 	# Counts.
 	t.check(empty.fits(_item(&"bumper", Vector2(200, 200)), board, stats), "a Bumper fits on open board")
 	t.check(not empty.fits(_item(&"bumper", Vector2(200, 200)), board, _stats()), "nothing fits while its count is 0")
-	var one := _layout([_item(&"booster", Vector2(600, 100))])
-	t.check(one.count(&"booster") == 1 and one.count(&"bumper") == 0 and not one.fits(_item(&"booster", Vector2(200, 200)), board, stats), "an item does not fit once its count is used up")
+	var one := _layout([_item(&"wall", Vector2(600, 100))])
+	t.check(one.count(&"wall") == 1 and one.count(&"bumper") == 0 and not one.fits(_item(&"wall", Vector2(200, 200)), board, stats), "an item does not fit once its count is used up")
 
 	# Free-form.
 	t.check(not empty.fits(_item(&"bumper", Vector2(-20, 200)), board, stats), "a free-form item does not fit in the paddle lane")
 	t.check(not empty.fits(_item(&"bumper", Vector2(15, 200)), board, stats) and empty.fits(_item(&"bumper", Vector2(22, 200)), board, stats), "a free-form item must be wholly inside the grid")
-	t.check(not empty.fits(_item(&"booster", Vector2(1017, 464)), board, stats) and not empty.fits(_item(&"booster", Vector2(1016, 465)), board, stats) and empty.fits(_item(&"booster", Vector2(1016, 464)), board, stats), "a Booster may touch the walls but not cross them")
+	t.check(not empty.fits(_item(&"wall", Vector2(1020, 456)), board, stats) and not empty.fits(_item(&"wall", Vector2(1019, 457)), board, stats) and empty.fits(_item(&"wall", Vector2(1019, 456)), board, stats), "an item may touch the walls but not cross them")
 	t.check(not empty.fits(_item(&"bumper", Vector2(488, 224)), board, stats), "a free-form item does not fit over a brick")
 	t.check(empty.fits(_item(&"wall", Vector2(475, 224)), board, stats) and not empty.fits(_item(&"wall", Vector2(476, 224)), board, stats), "touching a brick is not overlapping it")
 	t.check(empty.fits(_item(&"wall", Vector2(462, 152)), board, stats) and empty.fits(_item(&"wall", Vector2(462, 152), 45.0), board, stats)
 			and not empty.fits(_item(&"wall", Vector2(462, 152), -45.0), board, stats), "a turned item is tested as it is turned")
-	t.check(not empty.fits(_item(&"bumper", Vector2(40, 256)), board, stats) and not empty.fits(_item(&"booster", Vector2(45, 256)), board, stats) and empty.fits(_item(&"booster", Vector2(46, 256)), board, stats),
+	t.check(not empty.fits(_item(&"bumper", Vector2(40, 256)), board, stats) and not empty.fits(_item(&"wall", Vector2(42, 256)), board, stats) and empty.fits(_item(&"wall", Vector2(43, 256)), board, stats),
 			"a free-form item does not fit over the ball at rest")
 	t.check(not empty.fits(_item(&"bumper", Vector2(22, 256)), board, stats) and not empty.fits(_item(&"wall", Vector2(10, 256)), board, stats) and not empty.fits(_item(&"block", Vector2i(0, 4)), board, stats),
 			"nothing fits between the ball at rest and the paddle")
 	t.check(Round.launch_path(board, stats) == Rect2(-22, 250, 60, 12), "Round.launch_path runs from the paddle's face to the far side of the ball at rest")
-	t.check(not one.fits(_item(&"bumper", Vector2(600, 165)), board, stats) and one.fits(_item(&"bumper", Vector2(600, 170)), board, stats), "a free-form item does not fit over another")
+	t.check(not one.fits(_item(&"bumper", Vector2(600, 177)), board, stats) and one.fits(_item(&"bumper", Vector2(600, 178)), board, stats), "a free-form item does not fit over another")
 	var with_brick := _layout([_item(&"block", Vector2i(10, 2))])
 	t.check(not with_brick.fits(_item(&"bumper", Vector2(168, 160)), board, stats), "a free-form item does not fit over a placed brick")
 
@@ -1435,7 +1469,7 @@ func _layouts() -> void:
 			"a placeable brick does not fit over the ball at rest")
 
 	# Building: what does not fit is dropped.
-	var layout := _layout([_item(&"bumper", Vector2(200, 100)), _item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"block", Vector2i(12, 2)), _item(&"booster", Vector2(488, 224))])
+	var layout := _layout([_item(&"bumper", Vector2(200, 100)), _item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"block", Vector2i(12, 2)), _item(&"wall", Vector2(488, 224))])
 	var fitted := layout.fitted(board, stats)
 	t.check(fitted.items == [layout.items[0], layout.items[1], layout.items[3]], "fitted keeps what fits and drops the rest")
 	t.check(layout.items.size() == 5, "fitted leaves the layout it was asked about alone")
@@ -1670,7 +1704,7 @@ func _timing() -> void:
 	# Mid-game stats, the paddle following the ball, 120 steps a second for the full 20 seconds.
 	var stats := _stats({&"paddle_speed": 720.0, &"ball_speed": 980.0, &"paddle_size": 139.0, &"combo_rank": 3, &"power_count": 3, &"gold_count": 3, &"hourglass_count": 2,
 			&"blast_size": 2.0, &"shockwave": 1, &"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"block_count": 2})
-	var layout := _layout([_item(&"bumper", Vector2(30, 100)), _item(&"bumper", Vector2(32, 480)), _item(&"bumper", Vector2(1120, 288)), _item(&"booster", Vector2(1110, 100)), _item(&"booster", Vector2(1110, 470)),
+	var layout := _layout([_item(&"bumper", Vector2(30, 100)), _item(&"bumper", Vector2(32, 480)), _item(&"bumper", Vector2(1120, 288)),
 			_item(&"wall", Vector2(6, 200)), _item(&"wall", Vector2(6, 376)), _item(&"block", Vector2i(2, 2)), _item(&"block", Vector2i(2, 6))])
 	var report := []
 	for mode: String in ["paddle following", "paddle sealed"]:
@@ -1691,25 +1725,24 @@ func _timing() -> void:
 			steps += 1
 		report.append("%s: %d ms for %.1f s of play (%d steps), %d bricks broken, %d balls at the end" % [mode,
 				(Time.get_ticks_usec() - began) / 1000, steps * TICK, steps, counts[0], round.balls.size()])
-		t.check(round.layout.items.size() == 9, "the timing round has its nine items")
+		t.check(round.layout.items.size() == 7, "the timing round has its seven items")
 	print("   rules: a round on 72 x 18 with 256 bricks. ", ". ".join(report))
 
 
 ## A moving level (Board.moves) of one group: its bricks step one column toward the paddle, those off the grid come into
-## view, and placed items in the way are pushed while gates are passed over.
+## view, and placed items in the way are pushed.
 func _moving() -> void:
 	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(64, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
 	for cell in board.bricks:
 		board.bricks[cell].group = 0
-	var stats := _sealed(board, {&"block_count": 1, &"wall_count": 1, &"booster_count": 1})
+	var stats := _sealed(board, {&"block_count": 1, &"wall_count": 1})
 	stats.ball_speed = 0.0
 	var block := _item(&"block", Vector2i(9, 1))
 	var wall := _item(&"wall", Vector2(313, 352))  # 2 units in front of (20, 5)
-	var booster := _item(&"booster", Vector2(471, 224))  # 1 unit in front of (30, 3)
-	var layout := _layout([block, wall, booster])
+	var layout := _layout([block, wall])
 	var round := Round.new(board, layout, stats, 1)
-	t.check(round.layout.items.size() == 3, "the moving level's test items all fit")
+	t.check(round.layout.items.size() == 2, "the moving level's test items all fit")
 	var heard := [0]
 	var landed: Array = []
 	round.shifted.connect(func(cells: Array[Vector2i], items: Array[Layout.Item], _columns: int) -> void:
@@ -1727,7 +1760,6 @@ func _moving() -> void:
 	t.check(landed.size() == 1 and Vector2i(63, 1) in landed[0][0] and Vector2i(8, 1) in landed[0][0] and landed[0][1] == [round.layout.items[1]] and round.next_shift() > round.clock,
 			"shifted says where every moved brick now is and which free items it pushed, and next_shift is the next move")
 	t.check(round.layout.items[1].pos == Vector2(297, 352) and round._solids[0].item == round.layout.items[1], "a wall in the way is pushed one column, keeping its gap, and the ball meets it there")
-	t.check(round.layout.items[2] == booster and booster.pos == Vector2(471, 224), "a gate stays put and the bricks pass over it")
 	t.check(block.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
 	_run(round, 2.0)
 	round.move_paddle(0.0, round.paddle.y)
@@ -2081,20 +2113,23 @@ func _cannon() -> void:
 			"a placed brick turns a shot and takes nothing from it")
 	t.check(fired.size() == 2 and first.dir.x > 0.0, "a shot that comes back to the Cannon fires it again, and bounces off it (%s %s)" % [fired, first.pos])
 
-	# Booster Shot: through a Booster a shot keeps its speed and, with Booster Shot, is charged; then every brick it
-	# hits sets off a 32-unit square that hits each level brick it covers once.
+	# Booster Shot: through a Booster brick a shot keeps its speed and its pierce, the Booster loses 1 HP, and with
+	# Booster Shot the shot is charged; then every brick it hits sets off a 32-unit square that hits each level brick
+	# it covers once.
 	for charge: float in [0.0, 1.0]:
 		board = _board({FAR: SOLID, Vector2i(30, 3): 2, Vector2i(30, 4): 1, Vector2i(29, 4): 1, Vector2i(31, 3): 3})
+		board.bricks[Vector2i(18, 3)] = Brick.new(3, &"booster")
 		board.brick(Vector2i(29, 4)).placed = true
-		stats = _sealed(board, {&"cannon_count": 1.0, &"booster_count": 1.0, &"booster_shot": charge})
-		round = Round.new(board, _layout([_item(&"cannon", Vector2(200, 250)), _item(&"booster", Vector2(300, 250))]), stats, 1)
+		stats = _sealed(board, {&"cannon_count": 1.0, &"booster_shot": charge})
+		round = Round.new(board, _layout([_item(&"cannon", Vector2(200, 250))]), stats, 1)
 		_park(round)
 		var blasts := []
 		round.shot_blasted.connect(func(_pos: Vector2, cells: Array[Vector2i]) -> void: blasts.append(cells.duplicate()))
 		round.fire_cannon(round.layout.items[0])
 		var shot := round.shots[0]
 		_run(round, 0.2)
-		t.check(shot.charged == (charge >= 1.0) and shot.boost == 1.0, "a Booster gives a shot no speed, and charges it only with Booster Shot")
+		t.check(shot.charged == (charge >= 1.0) and shot.boost == 1.0 and shot.pierce == 4 and round.board.brick(Vector2i(18, 3)).hp == 2,
+				"a shot goes through a Booster brick, which loses 1 HP; it gives the shot no speed, and charges it only with Booster Shot")
 		_run(round, 0.4)
 		if charge < 1.0:
 			t.check(blasts.is_empty() and round.board.brick(Vector2i(30, 4)) != null and round.board.brick(Vector2i(31, 3)).hp == 1, "an uncharged shot sets off nothing")

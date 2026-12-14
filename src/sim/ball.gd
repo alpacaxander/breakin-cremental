@@ -27,6 +27,9 @@ var from: Vector2
 var gone := 0.0
 ## Level-brick HP it can still go through before it next touches the paddle (Round, PIERCE).
 var pierce := 0
+## Rules only: the gate bricks the ball went into since it last turned (Round, GATE BRICKS), so the sweep does not
+## meet one again on the face it went in by. put() clears it.
+var through: Array[Vector2i] = []
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false
@@ -45,6 +48,7 @@ func put(p_pos: Vector2, p_dir: Vector2) -> void:
 	dir = p_dir
 	from = p_pos
 	gone = 0.0
+	through.clear()
 
 
 ## The ball's square, in units.

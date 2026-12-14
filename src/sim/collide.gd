@@ -17,7 +17,7 @@ class_name Collide
 ##     the side face. When the ball lands across two bricks at once, the one more of the ball is on takes the
 ##     hit, so a seam inside a wall of bricks is never an edge.
 ##   - An item (Bumper) bounces the ball off its faces. Where a corner of the item meets a flat
-##     side of the ball, the normal is that side's. A gate (the Booster) is not a solid: Round checks it.
+##     side of the ball, the normal is that side's.
 ##   - The paddle is solid on every side, so its ends save a ball too. If the paddle moves onto a ball that is
 ##     heading out, the ball bounces where it is and is then let out of the paddle.
 ##   - A ball that is already inside something by more than SKIN is let out of it, never pushed.
@@ -106,7 +106,7 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
 			var c := Vector2i(cx, cy)
-			if not bricks.has(c):
+			if not bricks.has(c) or c in ball.through:  # a gate brick it went into (Round, GATE BRICKS)
 				continue
 			e = _slab(cx * bw - h, cy * bh - h, cx * bw + bw + h, cy * bh + bh + h, a, d, gone)
 			if e == INF or e > t:

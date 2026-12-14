@@ -106,7 +106,6 @@ Swapped from the old order:
 
 ## Open questions
 
-- **Boosters set off with no ball:** a Booster boosts a ball. When a blast, a Zap or a shot breaks one, does it boost the nearest ball, or does it do nothing?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
 - **The bot:** the phase table, targets and prices all need measuring again.
@@ -145,3 +144,7 @@ Swapped from the old order:
 - (034) The Splitter is a special brick placed by a count (the Splitter upgrade, 1 a copy, as before), drawn in the placeable colour. Its HP is 1 plus Splitter Health; it pays and counts toward a clear like any level brick, and a charged ball spends its charge on it (then the ability goes off there, and the ball still splits).
 - (034) A Splitter broken with no ball (a blast or a Zap, after the chain delay; a cannon shot, at once) lets one new ball out of its cell's centre, along the hit's direction. A blast, Zap or shot that only dents one splits nothing. A ball that pierces one goes on, and the new ball goes back the bounced way.
 - (034) Splitter Spread takes Respawn's three nodes and price ladder (4,000 coins, x2.5 a copy). When a Splitter breaks, each copy gives 10% (the kind's `spread`) that one plain level brick of the 8 cells around it, picked at random, becomes a Splitter with the full Splitter HP. It never turns a special brick, a placed brick or the boss. No cap: a Splitter it makes spreads in turn when it breaks.
+- (035) The Booster is a special gate brick placed by a count (the Booster upgrade, 1 a copy, as before), with 3 HP and no Booster Health. Each pass is one hit: it scores as a dent, grows the combo, and the third breaks it, paying and counting toward a clear like any level brick. Booster Speed adds to its boost as before. It rolls after the other special bricks (`order` 5).
+- (035) A ball goes through without turning or spending its pierce, and gets the boost as it goes in. A charged ball spends its charge on it, as on any level brick, and goes on through. Broken with no ball (a blast, a Zap) it does nothing, so it never waits to go off.
+- (035) A cannon shot goes through it too, taking 1 HP and getting no speed; with Booster Shot it is charged, as the placed Booster did (ticket 038 builds on that).
+- (035) It is drawn in the placeable colour's dim shade with a lit dashed line down its middle, so it reads as passable and differs from the Splitter. The placed gate (`PlaceableKind.gate`) is gone: the Booster was its only kind.

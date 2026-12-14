@@ -74,11 +74,10 @@ extends RefCounted
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
 ## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
 ## their hp and kind; bricks waiting right of the grid come into view that way. A placed item with collision (a
-## BRICK item, broken or not, or a FREE item that is not a gate) that a moving brick would overlap on its way is
-## pushed the same columns too, and so is anything a pushed item would overlap on its way, so everything keeps
-## the gap it had to the group. Gates stay put and bricks pass over them. Pushed items are copies from
-## then on, so the player's layout never moves. The group's level_cells move with its
-## bricks. Then `shifted` is emitted.
+## BRICK item, broken or not, or a FREE item) that a moving brick would overlap on its way is pushed the same
+## columns too, and so is anything a pushed item would overlap on its way, so everything keeps the gap it had to the
+## group. Pushed items are copies from then on, so the player's layout never moves. The group's level_cells move
+## with its bricks. Then `shifted` is emitted.
 ## While a ball overlaps the way of anything that would move, a brick of the group would land on another group's
 ## level brick, or a placed brick it pushes would land on a brick that does not move with it, the group waits for
 ## the next step, and its step after keeps its time. Once a brick
@@ -120,6 +119,13 @@ extends RefCounted
 ## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
 ## does not count toward being wedged. A charged ball's ability then goes off at that cell, as after a bounce. Any
 ## other brick it bounces off as usual, with one hit, keeping its pierce.
+##
+## GATE BRICKS. A ball or a shot that meets a gate brick (BrickKind.gate: the Booster) goes through it, before PIERCE
+## is looked at: the kind's on_ball_hit (on_shot_hit for a shot) runs with the hit, then the brick takes one hit
+## (ONE BRICK HIT, Cause.BALL, the ball's dir), and the ball carries on along its line as through a pierced brick,
+## keeping its pierce. A charged ball's ability then goes off at that cell, as after a bounce. No ball_bounced is
+## emitted. Ball.through keeps the sweep from meeting the brick again on the face it went in by. Broken with no
+## ball (a blast, a Zap), a gate brick does nothing. The Guide's line goes through it too.
 ##
 ## CATCH. With Catch (stats.catch >= 1), a ball that touches the paddle while `catching` is true (the player's
 ## hold: the level screen sets it each step, as it passes the paddle's target) does not bounce: it leaves `balls`
@@ -248,8 +254,8 @@ extends RefCounted
 ##
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
-## same order at 60, 120 and 240 steps a second. A gate's speed holds from the point the ball crosses its centre
-## line, and a Valve's cooldown runs from the point of its bounce to the point it ends (now()), both inside the
+## same order at 60, 120 and 240 steps a second. A gate brick's boost holds from the point the ball goes into it,
+## and a Valve's cooldown runs from the point of its bounce to the point it ends (now()), both inside the
 ## step. Two things are still tied to the step: the paddle is where step() last put it when a ball lands on it, and
 ## with several balls (shots too) each one finishes its whole step before the next starts, so which of two balls
 ## reaches a brick first can differ within one step.
@@ -468,8 +474,6 @@ var sway := 0.0
 var _solids: Array[Collide.Solid] = []
 # The same, grown for a shot (stats.shot_size).
 var _shot_solids: Array[Collide.Solid] = []
-## FREE items the ball passes through (PlaceableKind.gate).
-var _gates: Array[Layout.Item] = []
 ## The Valves (VALVES), which are in _solids too, and the clock at which each stops cooling.
 var _valves: Array[Layout.Item] = []
 var _open: Dictionary[Layout.Item, float] = {}
@@ -535,9 +539,7 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 			PlaceableKind.Placement.BRICK:
 				board.bricks[item.cell] = _placed(item.kind)
 			_:
-				if item.kind.gate:
-					_gates.append(item)
-				elif item.kind.hole:
+				if item.kind.hole:
 					holes.append(item)
 				else:
 					_solids.append(Collide.solid(item, stats.ball_size))
@@ -696,6 +698,7 @@ func launch_dir() -> Vector2:
 ## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
 ## on the player. Empty with no Guide or no ball on the face (face()).
 ## It is the way with nothing else changing: no blast, Shockwave, Splitter, pierce or brick brought back is foreseen.
+## It goes through a gate brick (GATE BRICKS).
 func guide() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var ball := face()
@@ -708,6 +711,11 @@ func guide() -> PackedVector2Array:
 	var left := stats.guide
 	for i in MAX_CONTACTS:
 		var hit := Collide.sweep(self, ghost, left)
+		if _gate_brick(hit):  # GATE BRICKS: on through it, with no point
+			ghost.gone += hit.travel
+			ghost.through.append(hit.cell)
+			left -= hit.travel
+			continue
 		var go := hit.travel if hit else left
 		if ghost.dir.x < 0.0:  # the open side, as in _move
 			go = minf(go, maxf((-board.lane() - ghost.size * 0.5 - ghost.from.x) / ghost.dir.x - ghost.gone, 0.0))
@@ -985,7 +993,7 @@ func _shift(g: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed or item.kind.gate:
+			if item in pushed:
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -1056,7 +1064,7 @@ func _shift(g: int) -> bool:
 	_shot_solids.clear()
 	_valves.clear()
 	for item in layout.items:
-		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.gate and not item.kind.hole:
+		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.hole:
 			_solids.append(Collide.solid(item, stats.ball_size))
 			_shot_solids.append(Collide.solid(item, stats.shot_size))
 			if item.kind.one_way:
@@ -1273,28 +1281,12 @@ func _move(ball: Ball, time: float) -> void:
 				if e <= cut and e != INF:  # caught before a turn point at the same spot
 					cut = e
 					into = item
-		# TICK RATE: the point a Valve stops cooling and the point the ball crosses a gate, so neither waits for the
-		# next move. A gate is crossed where the ball's line meets its long centre line, ahead of where it is now.
-		var gate: Layout.Item = null
-		var gate_at := 0.0
+		# TICK RATE: the point a Valve stops cooling, so it does not wait for the next move.
 		var closes := false
 		for item: Layout.Item in _open:
 			if _open[item] > now() + TIME_SLOP and (_open[item] - now()) * speed < cut:
 				cut = (_open[item] - now()) * speed
 				closes = true
-				into = null
-				leaves = false
-		for item in _gates:
-			var along := Vector2.DOWN.rotated(deg_to_rad(item.kind.turn + item.rot))
-			var across := ball.dir.dot(along.orthogonal())
-			if across == 0.0:
-				continue
-			var at := (item.pos - ball.from).dot(along.orthogonal()) / across
-			if at > ball.gone and at - ball.gone < cut and absf((ball.from + ball.dir * at - item.pos).dot(along)) <= item.kind.size.y * 0.5:
-				cut = at - ball.gone
-				gate = item
-				gate_at = at
-				closes = false
 				into = null
 				leaves = false
 		# The open side: the ball is lost once all of it is past the line.
@@ -1311,16 +1303,13 @@ func _move(ball: Ball, time: float) -> void:
 				return
 		var was := ball.pos
 		if cut <= reach and (hit == null or cut < hit.travel):
-			ball.gone = gate_at if gate else ball.gone + cut  # exactly on the line, so it is not crossed again
+			ball.gone += cut
 			ball.pos = ball.from + ball.dir * ball.gone
 			time = maxf(time - cut / speed, 0.0)
 			_cross(ball, was)
 			if into:
 				_capture(ball, into, time)
 				return
-			if gate:
-				_gate(ball, gate)
-				continue
 			if closes:
 				continue
 			if leaves:
@@ -1337,6 +1326,8 @@ func _move(ball: Ball, time: float) -> void:
 		_into = _end_clock - clock - time
 		ball.pos = hit.point
 		_cross(ball, was)
+		if _pass(ball, hit):
+			continue
 		if _pierce(ball, hit):
 			if ball is Shot and ball.pierce <= 0:  # spent, on this brick or by it (a brick it could not pierce)
 				_end_shot(ball, false)
@@ -1363,23 +1354,6 @@ func _move(ball: Ball, time: float) -> void:
 			ball.put(ball.pos, nudged if nudged.dot(hit.normal) > 0.0 and nudged.dot(last) > 0.0 else between)
 			still = 0
 		last = hit.normal
-
-
-## Runs on_ball_hit (on_shot_hit for a shot) for the gate `item` the ball is crossing, from the point it crosses
-## its long centre line (_move), so the new speed holds from there.
-func _gate(ball: Ball, item: Layout.Item) -> void:
-	# The ball goes on, so there is no surface: the point is where the ball is (ball_bounced's contract), on the
-	# line, and the normal faces back along its way.
-	var hit := Hit.new()
-	hit.surface = Hit.Surface.ITEM
-	hit.item = item
-	hit.point = ball.pos
-	hit.normal = -ball.dir
-	if ball is Shot:
-		item.kind.on_shot_hit(self, ball, hit)
-		return
-	item.kind.on_ball_hit(self, ball, hit)
-	ball_bounced.emit(ball, hit)
 
 
 ## Emits valve_passed for every Valve whose long centre line the ball crossed going from `was` to ball.pos (VALVES).
@@ -1409,6 +1383,32 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			if hit.surface == Hit.Surface.WALL and hit.normal == Vector2.LEFT and on_rear_paddle(ball.pos.y):
 				set_boost(ball, ball.boost + stats.rear_paddle)
 			ball_bounced.emit(ball, hit)
+
+
+## Goes through the brick `hit` met if it is a gate brick (GATE BRICKS). Returns false, changing nothing, if not.
+func _pass(ball: Ball, hit: Hit) -> bool:
+	var kind := _gate_brick(hit)
+	if kind == null:
+		return false
+	ball.gone += hit.travel
+	ball.pos = ball.from + ball.dir * ball.gone
+	ball.through.append(hit.cell)
+	if ball is Shot:
+		kind.on_shot_hit(self, ball, hit)
+	else:
+		kind.on_ball_hit(self, ball, hit)
+	var charged := ball.charge != &""
+	hit_brick(hit.cell, Cause.BALL, ball.dir, ball)
+	if charged:
+		_fire(ball, hit.cell, ball.dir)
+	return true
+
+
+# The kind of the gate brick `hit` met (GATE BRICKS), or null if it met something else.
+func _gate_brick(hit: Hit) -> BrickKind:
+	var brick := board.brick(hit.cell) if hit and hit.surface == Hit.Surface.BRICK else null
+	var kind := Kinds.of(brick.kind) as BrickKind if brick and brick.kind else null
+	return kind if kind and kind.gate else null
 
 
 ## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.

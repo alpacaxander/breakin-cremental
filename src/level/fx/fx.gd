@@ -690,15 +690,13 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 
 
-## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, a frame round the
-## Booster's gate, the Valve's bar grown by Valve Size), and squares off where it hit.
+## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, the Valve's bar
+## grown by Valve Size), and squares off where it hit.
 func _item_hit(ball: Ball, hit: Hit) -> void:
 	var kind := hit.item.kind
 	var colour := Palette.of(kind.colour)
-	# A gate's only widens, opening round the line the ball went through.
 	var size := hit.item.size()
-	var grow := Vector2(ITEM_RING * 2.0, 0.0) if kind.gate else Vector2.ONE * ITEM_RING
-	_shape(_shapes, hit.item.pos, size, size + grow, colour, 2.0, ITEM_TIME, 0.0,
+	_shape(_shapes, hit.item.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME, 0.0,
 			deg_to_rad(kind.turn + hit.item.rot))
 	_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
 			BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
