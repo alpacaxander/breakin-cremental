@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -77,4 +77,11 @@ Round 2: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-2 (file `plan/mo
 
 Questions:
 1. Is the card right now, or should anything else go (the effect text, say) or come back?
+2. Still open from round 1: X or Y for the level selector, Play at the top right or not, and 72 or 96 px tiles.
+
+Round 3: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-3 (file `plan/mockups/r/049-3-upgrade-web-card.html`). Round 2's card with the price moved up to the right end of the name's row. That takes away the divider line and the price row, so the card is about 50 px shorter. Everything else is as round 2 has it.
+- My calls: the name and the price share a baseline. A long name ("Knockback Distance") wraps onto a second line, and the price stays at the right of its first line. An owned node still shows no price.
+
+Questions:
+1. Is the card right now?
 2. Still open from round 1: X or Y for the level selector, Play at the top right or not, and 72 or 96 px tiles.
