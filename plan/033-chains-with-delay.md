@@ -1,7 +1,7 @@
 ---
 id: 033
 title: "Everything chains, with a short delay"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [032]
@@ -34,3 +34,8 @@ A special brick goes off however it broke: a ball, a blast, a Zap, a cannon shot
 ## Feedback
 
 ## Notes
+- `Round` gains CHAINS: a special brick a blast or a Zap breaks gets a `Fuse` in `round.fuses` and its `on_broken` runs `CHAIN_DELAY` (0.15 s) later in step 4; a ball, pierce or shot break still goes off at once. Fuses move with their group and keep the round alive. Only kinds with their own `on_broken` wait (gold and tough don't).
+- Pay and combo: only the effect waits; the break pays, grows the combo and throws debris at once.
+- Determinism: the fuse's time is `now() + CHAIN_DELAY` on the round clock, checked at each step end with TIME_SLOP, so it is whole fixed steps.
+- Flash: the arena draws a 2-unit frame in the brick's colour at its cell, brightening from LIT to 8 as it burns (steady under reduce flashing); new `fuses` strip in `tests/shots/fx.gd` shows it.
+- Tests that assumed a blast's drop is instant now step past the delay or break by ball; `_no_chains` became `_chains`. test, boot and bot check pass.

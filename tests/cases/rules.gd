@@ -148,11 +148,11 @@ func _charges() -> void:
 	round.dropped.connect(on_drop)
 	round.caught.connect(on_catch)
 	t.check(round.charges == 0 and round.drops.is_empty(), "a round starts with no charge and no drop")
-	round.hit_brick(Vector2i(2, 3), Round.Cause.BLAST, Vector2.RIGHT)
+	round.hit_brick(Vector2i(2, 3), Round.Cause.BALL, Vector2.RIGHT)
 	var d := round.drops[0] if round.drops.size() == 1 else null
 	t.check(d != null and d.id == 0 and d.pos == board.cell_rect(Vector2i(2, 3)).get_center() and d.size == stats.drop_size
 			and d.rect() == Rect2(d.pos - Vector2.ONE * stats.drop_size * 0.5, Vector2.ONE * stats.drop_size) and seen == [["dropped", 0, true]],
-			"a Power Brick that breaks, however, leaves a drop at its centre, already in drops when dropped is emitted")
+			"a Power Brick a ball breaks leaves a drop at its centre, already in drops when dropped is emitted")
 	if d == null:
 		round.dropped.disconnect(on_drop)
 		round.caught.disconnect(on_catch)
@@ -173,7 +173,7 @@ func _charges() -> void:
 	round.launch()
 	round.step(TICK, round.paddle.y)
 	t.check(charge.dir.x > 0.0 and round.waiting != null and round.waiting != charge and round.charges == 0, "launch() fires the charge, and the next one comes at once")
-	round.hit_brick(Vector2i(2, 0), Round.Cause.BLAST, Vector2.RIGHT)
+	round.hit_brick(Vector2i(2, 0), Round.Cause.BALL, Vector2.RIGHT)
 	var miss := round.drops[0]
 	for ball in round.balls.duplicate():
 		if ball != round.waiting:
@@ -1190,7 +1190,7 @@ func _placeables() -> void:
 		respawning.put(&"splitter_respawn", rank)
 		round = Round.new(board, _layout([_item(&"splitter", Vector2i(25, 3))]), respawning, 1)
 		round.balls[0].put(Vector2(100, 100), Vector2.DOWN)
-		round.hit_brick(Vector2i(25, 3), Round.Cause.BLAST, Vector2.RIGHT)
+		round.hit_brick(Vector2i(25, 3), Round.Cause.BALL, Vector2.RIGHT)  # with no ball, so it does not split
 		var wait: float = kind.get("respawn") - kind.get("respawn_per_rank") * (rank - 1.0)
 		_run(round, wait - TICK)
 		var early := round.board.brick(Vector2i(25, 3))
@@ -2060,7 +2060,7 @@ func _cannon() -> void:
 			t.check(blasts.size() == 2 and blasts[0] == [Vector2i(30, 4)] and round.board.brick(Vector2i(30, 4)) == null,
 					"a charged shot's blast hits the level bricks round the brick it pierced, never a placed one (%s)" % [blasts])
 			t.check(round.board.brick(Vector2i(29, 4)).hp == 1 and round.board.brick(Vector2i(31, 3)) == null,
-					"and goes off at the brick that stopped it too, after its hits; nothing chains")
+					"and goes off at the brick that stopped it too, after its hits, and sets off no blast of its own")
 
 	# A moving level pushes a Cannon, keeping its turn, and shots meet it where it is.
 	board = _board({FAR: SOLID, Vector2i(20, 5): 1})

@@ -107,7 +107,6 @@ Swapped from the old order:
 ## Open questions
 
 - **Specials set off with no ball:** a Splitter splits a ball and a Booster boosts one. When a blast, a Zap or a shot breaks one, does the Splitter release a new ball from its cell, and does the Booster boost the nearest ball, or does it do nothing?
-- **What the delay holds back:** does a step's payment and its combo extension also wait for the delay, or only the effect?
 - **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
@@ -141,3 +140,6 @@ Swapped from the old order:
 - (032) Every special brick has both a count (`<kind>_count`) and a chance (`<kind>_chance`); an upgrade's `stat` names which one it adds to. Gold Brick and Tough Brick add a chance (5% a copy, as their old share); every other special brick's upgrade adds to its count.
 - (032) Counts are placed in kind order (Power, Gold, Hourglass, Tough), each at pure random among the bricks no earlier count took, with no spacing rule. Then each brick left rolls the chances in the same order and the first that lands wins, so one brick is never two kinds. The boss is never special, nor is a painted special changed.
 - (032) The pick covers the whole level as the round is built: the bricks on the board, off screen included, and every copy the pattern will make before the end distance, phase 2 around the boss included. A copy not made yet keeps its kind in `Round.ahead` and takes it when it is made. A board whose pattern never ends (only the tests' own) picks among the bricks it was built with.
+- (033) Only the effect waits: a special brick a blast or a Zap breaks pays, grows the combo and throws its debris at once, and goes off 0.15 s later (`Round.CHAIN_DELAY`). One a ball, a pierce or a cannon shot breaks goes off at once; a shot's flight already shows the step.
+- (033) The delay runs on the round's clock and fires at the first step end past it, so it is a whole number of fixed steps and the same every run. A brick waiting to go off keeps the round alive and moves with the field. Kinds whose break does nothing (gold, tough) do not wait.
+- (033) A waiting brick shows as a 2-unit frame in its colour where it stood, brightening from the normal lit glow to twice it as its time comes (steady under reduce flashing).

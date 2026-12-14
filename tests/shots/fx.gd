@@ -69,6 +69,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_charged_top", "save": "maxed", "crt": false, "setup": _charged_blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "catch", "save": "maxed", "crt": false, "setup": _catch},
 		{"name": "catch_crt", "save": "maxed", "setup": _catch},
+		# Power Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
+		{"name": "fuses", "save": "maxed", "crt": false, "setup": _fuses, "every": 2},
 		# The placeables, the paddle, a boosted ball, a ball lost, the last brick.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
@@ -182,6 +184,17 @@ func _specials(main: Main, number: int) -> void:
 	var round := await _start(main, number, 6)
 	round.hit_brick(_of_kind(round, &"gold")[0], Round.Cause.BALL, Vector2.RIGHT)
 	round.hit_brick(_of_kind(round, &"hourglass")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
+
+
+## A blast over Power Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
+func _fuses(main: Main) -> void:
+	var round := await _start(main, 1, 6)
+	var soft := _plain(round, 1)
+	var cell := soft[soft.size() / 2]
+	for c in round.board.bricks_in(round.board.cell_rect(cell).grow(Board.BRICK.y)):
+		round.board.brick(c).kind = &"power"
+	round.launch()  # the round stands still until then
+	round.blast(cell, Board.BRICK.y)
 
 
 ## Two balls side by side, the lower one at three times the speed.

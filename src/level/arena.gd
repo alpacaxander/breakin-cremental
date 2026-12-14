@@ -71,6 +71,8 @@ const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
 const SHOT_FRAME := 1.0  ## A charged shot's frame (Booster Shot): this thick and this far out from the shot, in units
+const FUSE_FRAME := 2.0  ## A special brick waiting to go off (Round, CHAINS) is a frame this thick, in units, in its colour,
+const FUSE_GLOW := 8.0  ## glowing from Palette.LIT up to this as its time comes (Palette.LIT throughout under reduce flashing)
 const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
 ## A gate's look, as shares of its length. At the 96 units of the
 ## Booster: caps 6 long, a centre line 2 thick in dashes 8 long that stops 4 short of each cap.
@@ -244,7 +246,7 @@ func _process(delta: float) -> void:
 	for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
 		if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
 			moving = true
-	if not round.holds.is_empty():  # a holding Black Hole's exit line grows
+	if not round.holds.is_empty() or not round.fuses.is_empty():  # a holding Black Hole's exit line grows; a fuse burns
 		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -453,6 +455,11 @@ func _draw_bricks() -> void:
 		if glow > 0.0 and not brick.placed:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+	for fuse in round.fuses:
+		if board.has_cell(fuse.cell):
+			var burnt := 1.0 - clampf((fuse.at - round.clock) / Round.CHAIN_DELAY, 0.0, 1.0)
+			var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, FUSE_GLOW, burnt)
+			_bricks.draw_rect(board.cell_rect(fuse.cell).grow(-1.0 - FUSE_FRAME * 0.5), Palette.lit(Palette.brick(fuse.brick), boost), false, FUSE_FRAME)
 	if boss.has_area():  # one big square of the top HP step, with its HP left as a bar along its foot
 		_bricks.draw_rect(boss.grow(-1.0), Palette.lit_brick(round.boss))
 		var track := Rect2(boss.position.x + BOSS_BAR, boss.end.y - BOSS_BAR * 2.0, boss.size.x - BOSS_BAR * 2.0, BOSS_BAR)

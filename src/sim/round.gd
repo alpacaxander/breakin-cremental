@@ -51,12 +51,12 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each broken placed brick whose rebuild() is due comes back, in layout
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each broken placed brick whose rebuild() is due comes back, in layout
 ##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
-##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
-##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
+##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling, no
+##      fuse is burning and no ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
 ##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
@@ -149,7 +149,7 @@ extends RefCounted
 ##   - is gone at the back wall and wholly past the open side. The paddle never touches it, and Catch never catches it.
 ##   - passing a Booster gives it no speed; with Booster Shot (stats.booster_shot >= 1) it becomes `charged`, and then
 ##     every brick it hits, pierced or not, sets off a shot blast (_shot_blast): each level brick a 32-unit square
-##     centred where it hit covers takes one hit with Cause.BLAST. `shot_blasted` comes first. Nothing chains.
+##     centred where it hit covers takes one hit with Cause.BLAST. `shot_blasted` comes first.
 ##   - does not keep the round alive (6), and is gone stats.shot_life s after it was fired.
 ## Each shot that is gone emits shot_ended once and leaves `shots`.
 ##
@@ -208,9 +208,16 @@ extends RefCounted
 ##   If it has hp left: a level brick (not a placed one) scores 1 point (Tally.dent, into the running combo's
 ##   worth too) and `coins` is updated. Then brick_hit is emitted.
 ##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted. Then
-##   its kind's on_broken hook runs.
-##   Hits a blast or a Zap gives go through hit_brick too. Nothing a hit sets off hits bricks again, so there
-##   are no chains.
+##   its kind's on_broken hook runs: at once for Cause.BALL, else later (CHAINS).
+##   Hits a blast or a Zap gives go through hit_brick too.
+##
+## CHAINS. A special brick goes off (its kind's on_broken) whatever broke it. One a ball or a shot broke goes off
+## at once. One a blast or a Zap broke is lit instead: a Fuse goes into `fuses` and the brick goes off CHAIN_DELAY s
+## of clock after the hit (now()), in step 4, with no ball, so each step of a chain lands that much after the one
+## that set it off. Only kinds with an on_broken of their own get one (_goes_off). The break itself pays, grows the
+## combo and emits brick_broken at once; only the effect waits. A fuse moves with its brick's group (MOVING LEVELS)
+## and keeps the round alive (ONE STEP, 6). It goes off on the first step end at or past its time, so the delay is
+## a whole number of steps, the same every run.
 ##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick, item   mirrored in the surface (Hit.normal)
@@ -263,6 +270,16 @@ enum End {
 	CLEARED,  ## The boss died, or on a board with no boss, every brick that counts is broken: the level is cleared
 }
 
+## A special brick a blast or a Zap broke, waiting to go off (CHAINS).
+class Fuse:
+	extends RefCounted
+	var cell: Vector2i
+	var brick: Brick  ## As it broke, with hp 0
+	var cause: Cause
+	var dir: Vector2
+	var at: float  ## The clock it goes off at
+
+
 ## A ball a Black Hole holds (BLACK HOLES).
 class Hold:
 	extends RefCounted
@@ -300,6 +317,8 @@ const MAX_SHOTS := 64
 const SHOT_BLAST := 32.0
 ## Units a ball moves between the turns a Black Hole's pull makes (BLACK HOLES).
 const PULL_STEP := 4.0
+## Seconds a special brick a blast or a Zap broke waits to go off (CHAINS).
+const CHAIN_DELAY := 0.15
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored its point: `coins` includes it.
@@ -417,6 +436,8 @@ var catching := false
 var shots: Array[Shot] = []
 ## Every drop in flight (see CHARGES), oldest first.
 var drops: Array[Drop] = []
+## Special bricks waiting to go off (CHAINS), oldest first.
+var fuses: Array[Fuse] = []
 ## The selected ability's id, which the next charge fired carries; &"" when none is unlocked (see ABILITIES).
 var ability: StringName = &""
 var paddle := Paddle.new()
@@ -773,6 +794,10 @@ func step(delta: float, paddle_target: float) -> void:
 			combo_changed.emit(0, 1)
 		_into = 0.0
 		clock += delta
+		for fuse: Fuse in fuses.duplicate():  # one lit as another goes off is due CHAIN_DELAY from now
+			if fuse.at <= clock + TIME_SLOP:
+				fuses.erase(fuse)
+				Kinds.of(fuse.brick.kind).on_broken(self, fuse.cell, fuse.brick, fuse.cause, fuse.dir, null)
 		for item in layout.items:
 			if board.brick(item.cell) == null and _rebuild.get(item.cell, INF) <= clock + TIME_SLOP and not _ball_over(board.cell_rect(item.cell)):
 				_rebuild.erase(item.cell)
@@ -786,7 +811,7 @@ func step(delta: float, paddle_target: float) -> void:
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
-	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and _volley == 0:
+	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and fuses.is_empty() and _volley == 0:
 		if _spared < int(stats.spare_ball):
 			_spared += 1
 			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -875,8 +900,22 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, ball: Ball = null) ->
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
 	var kind := Kinds.of(brick.kind)
-	if kind:
+	if kind and cause != Cause.BALL and _goes_off(kind):
+		var fuse := Fuse.new()
+		fuse.cell = cell
+		fuse.brick = brick
+		fuse.cause = cause
+		fuse.dir = dir
+		fuse.at = now() + CHAIN_DELAY
+		fuses.append(fuse)
+	elif kind:
 		kind.on_broken(self, cell, brick, cause, dir, ball)
+
+
+# True if the kind's script has an on_broken of its own (CHAINS): the method list holds each script's own first,
+# then its bases', so an override shows up twice.
+static func _goes_off(kind: Kind) -> bool:
+	return kind.get_script().get_script_method_list().filter(func(m: Dictionary) -> bool: return m.name == &"on_broken").size() > 1
 
 
 ## An explosion from the brick cell `cell`, reaching `reach` units out from the cell's edges on every side, so
@@ -1017,6 +1056,9 @@ func _shift(g: int) -> bool:
 	for cell in _rebuild:
 		rebuild[cell + step if moved_cells.has(cell) else cell] = _rebuild[cell]
 	_rebuild = rebuild
+	for fuse in fuses:
+		if not fuse.brick.placed and fuse.brick.group == g:
+			fuse.cell += step
 	var cells: Dictionary[Vector2i, int] = {}
 	for cell in level_cells:
 		if level_cells[cell] != g:

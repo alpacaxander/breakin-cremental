@@ -118,7 +118,7 @@ func run(p_t: Node) -> void:
 	t = p_t
 	t.wall()
 	_blast_reach()
-	_no_chains()
+	_chains()
 	_shockwave()
 	_zap()
 	_charged()
@@ -266,12 +266,13 @@ func _blast_reach() -> void:
 			t.check(wrong == 0 and counted > 0, "on %d rows at Blast Size %.0f every blast hits %d columns and %d brick rows to each side (%d cells around its own), clipped at the board's edges, each brick once, its own brick too (%d of %d cells wrong)" % [rows, size, cols_out, rows_out, around, wrong, cells_seen])
 
 
-# --- no chains: what a blast or a Zap breaks sets nothing off ----------------------------------------------------
+# --- chains: what a blast or a Zap breaks goes off later ---------------------------------------------------------
 
-## upgrades.md: "Nothing chains: a brick a blast breaks sets off no blast of its own." A blast and a Zap over every
-## kind of brick, with a charged ball inside the blast: each goes off once and hits each brick it reaches once, a
-## Power Brick it breaks only drops, and the charged ball keeps its charge.
-func _no_chains() -> void:
+## redesign.md, "Chains": a special brick goes off however it broke, and one a blast or a Zap broke goes off
+## CHAIN_DELAY later. A blast and a Zap over every kind of brick, with a charged ball inside the blast: each goes off
+## once and hits each brick it reaches once, the Power and hourglass bricks it breaks are lit and nothing drops yet,
+## then each Power Brick drops once as its fuse goes off, and the charged ball keeps its charge.
+func _chains() -> void:
 	var bricks := {FAR: SOLID}
 	for x in range(26, 35):
 		for y in range(2, 6):
@@ -289,17 +290,19 @@ func _no_chains() -> void:
 		spy.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: told[0] += 1)
 		spy.zapped.connect(func(_c: Vector2i, _cs: Array[Vector2i]) -> void: told[1] += 1)
 		spy.dropped.connect(func(_d: Drop) -> void: told[2] += 1)
-		_repro = "a %s over every kind of brick (_no_chains)" % fire
-		spy.hit_brick(Vector2i(30, 3), Round.Cause.BALL, Vector2.RIGHT)
+		_repro = "a %s over every kind of brick (_chains)" % fire
+		spy.hit_brick(Vector2i(30, 3), Round.Cause.BALL, Vector2.RIGHT)  # a gold brick
 		(Kinds.of(fire) as AbilityKind).fire(spy, Vector2i(30, 3), Vector2.RIGHT, null)
 		_check_tree(spy)
 		var powers: int = spy.tally.broken.get(&"power", 0)
-		t.check(told == [1 if fire == &"blast" else 0, 1 if fire == &"zap" else 0, powers] and powers > 1 and charged.charge == &"blast",
-				"a %s over Power, gold and hourglass bricks goes off once and sets nothing else off: each Power Brick it breaks drops once, and a charged ball in it keeps its charge (%s)" % [fire, told])
+		var lit: bool = spy.fuses.size() == powers + int(spy.tally.broken.get(&"hourglass", 0)) and told[2] == 0
+		_run(spy, Round.CHAIN_DELAY + TICK)
+		t.check(lit and spy.fuses.is_empty() and told == [1 if fire == &"blast" else 0, 1 if fire == &"zap" else 0, powers] and powers > 1 and charged.charge == &"blast",
+				"a %s over Power, gold and hourglass bricks goes off once: the Power and hourglass bricks it breaks are lit, each Power Brick drops once CHAIN_DELAY later, and a charged ball in it keeps its charge (%s)" % [fire, told])
 
 
 ## Checks a Spy's call tree against the docs: what each blast and each Zap hits, and that nothing a hit sets off
-## hits a brick again (upgrades.md: "Nothing chains").
+## hits a brick at once (Round, CHAINS: what a blast or a Zap breaks goes off later).
 func _check_tree(spy: Spy) -> void:
 	var stack := spy.roots.duplicate()
 	while not stack.is_empty():
@@ -311,7 +314,7 @@ func _check_tree(spy: Spy) -> void:
 			"zap":
 				_check_zap(spy, rec)
 			_:
-				_fail(rec.children.is_empty(), "a hit sets off nothing that hits a brick: no blast, no Zap, no chain (upgrades.md: 'Nothing chains')")
+				_fail(rec.children.is_empty(), "a hit sets off nothing that hits a brick at once: what a blast or a Zap breaks goes off later (Round, CHAINS)")
 
 
 func _check_blast(spy: Spy, rec: Dictionary) -> void:
@@ -625,6 +628,10 @@ func _drops() -> void:
 	round.blast(Vector2i(30, 3), 64.0)  # (33, 3) by a blast; (30, 3) down to 1 HP
 	round.zap(Vector2i(34, 6))  # (40, 6) by a Zap
 	round.zap(Vector2i(36, 3))  # (30, 3), plain, then (40, 3)
+	t.check(made.size() == 1 and round.fuses.size() == 3, "a Power Brick a ball breaks drops at once; one a blast or a Zap breaks is lit and waits (Round, CHAINS)")
+	_run(round, Round.CHAIN_DELAY - TICK)
+	t.check(made.size() == 1, "a lit Power Brick waits CHAIN_DELAY before it drops")
+	_run(round, TICK * 2.0)
 	var want := []
 	for i in powers.size():
 		want.append([i, board.cell_rect(powers[i]).get_center()])
@@ -964,7 +971,7 @@ func _fuzz_round(sd: int) -> void:
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")
 	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
-			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "charges": 0,
+			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": 0, "charges": 0,
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
@@ -1082,7 +1089,9 @@ func _fuzz_round(sd: int) -> void:
 		var kind := brick.kind
 		if kind == &"power":
 			_seen["power by " + Round.Cause.keys()[cause]] = 1
-		m.expect = "dropped" if kind == &"power" else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
+		m.expect = "dropped" if kind == &"power" and cause == Round.Cause.BALL else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
+		if kind == &"power" and cause != Round.Cause.BALL:
+			m.fused += 1  # it drops as its fuse goes off (Round, CHAINS)
 		m.cell = c
 		m.last = "broken")
 	spy.exploded.connect(func(_p: Vector2, _r: float, cells: Array[Vector2i]) -> void:
@@ -1098,8 +1107,11 @@ func _fuzz_round(sd: int) -> void:
 	spy.dropped.connect(func(d: Drop) -> void:
 		if m.ended:
 			m.after += 1
-		_fail(m.last == "broken" and m.expect == "dropped", "a drop is made only when a Power Brick breaks, right after it (upgrades.md)")
-		_fail(d.id == m.drops and spy.drops.back() == d and d.pos == spy.board.cell_rect(m.cell).get_center() and d.size == stats.drop_size,
+		var at_once: bool = m.last == "broken" and m.expect == "dropped"
+		_fail(at_once or m.fused > 0, "a drop is made only when a Power Brick breaks: right after it when a ball broke it, else as its fuse goes off (Round, CHAINS)")
+		if not at_once:
+			m.fused -= 1
+		_fail(d.id == m.drops and spy.drops.back() == d and (not at_once or d.pos == spy.board.cell_rect(m.cell).get_center()) and d.size == stats.drop_size,
 				"dropped gives the next drop, already in `drops`, at the Power Brick's centre (Round.drop)")
 		m.drops += 1
 		m.expect = ""
