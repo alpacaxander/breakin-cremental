@@ -22,7 +22,7 @@ extends RefCounted
 ##      will make before Board.length, phase 2 included. First, for each BrickKind in Kinds.bricks() order,
 ##      stats.count(kind.id) of them are picked at random with `rng`; then each one left rolls each kind's
 ##      stats.chance(kind.id) in that order, and the first that lands wins. A picked brick's kind is set and its hp
-##      becomes kind.hp; a copy not made yet keeps its kind in `ahead` and gets it when it is made. The pick
+##      becomes special_hp(kind); a copy not made yet keeps its kind in `ahead` and gets it when it is made. The pick
 ##      depends on the board, the stats and the seed only, never on the layout, so building again with the same
 ##      seed and an edited layout gives the same special bricks.
 ##   3. The layout is fitted (Layout.fitted) and applied: a BRICK item becomes a placed brick (Brick.placed,
@@ -51,8 +51,7 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each broken placed brick whose rebuild() is due comes back, in layout
-##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling, no
@@ -79,7 +78,7 @@ extends RefCounted
 ## pushed the same columns too, and so is anything a pushed item would overlap on its way, so everything keeps
 ## the gap it had to the group. Gates stay put and bricks pass over them. Pushed items are copies from
 ## then on, so the player's layout never moves. The group's level_cells move with its
-## bricks; a Splitter's rebuild moves with its item. Then `shifted` is emitted.
+## bricks. Then `shifted` is emitted.
 ## While a ball overlaps the way of anything that would move, a brick of the group would land on another group's
 ## level brick, or a placed brick it pushes would land on a brick that does not move with it, the group waits for
 ## the next step, and its step after keeps its time. Once a brick
@@ -375,12 +374,9 @@ signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
 ##   cells  every brick the Zap is about to hit, from the paddle side to the back wall
 signal zapped(cell: Vector2i, cells: Array[Vector2i])
 
-## Broken bricks came back (restore: Refresh; rebuild: a placed Splitter). Emitted after they are on
-## the board, and only if one came.
-##   cell   where they were brought back from: the Refresh block's brick cell or the
-##          rebuilt Splitter's own cell
-##   cells  every brick that came back, in the order they were asked for (Refresh: nearest first; a Splitter:
-##          its cell)
+## Broken bricks came back (restore: Refresh). Emitted after they are on the board, and only if one came.
+##   cell   where they were brought back from: the Refresh block's brick cell
+##   cells  every brick that came back, in the order they were asked for, nearest first
 signal restored(cell: Vector2i, cells: Array[Vector2i])
 
 ## A group of a moving level moved `columns` columns toward the paddle, with what it pushed (see MOVING LEVELS).
@@ -498,8 +494,6 @@ var _release_wait := 0.0
 var _release_from: Vector2
 var _release_dir: Vector2
 var _release_charge: StringName = &""
-# Broken placed bricks that come back (rebuild: Splitter Respawn), and the clock each is due at.
-var _rebuild: Dictionary[Vector2i, float] = {}
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
@@ -798,11 +792,6 @@ func step(delta: float, paddle_target: float) -> void:
 			if fuse.at <= clock + TIME_SLOP:
 				fuses.erase(fuse)
 				Kinds.of(fuse.brick.kind).on_broken(self, fuse.cell, fuse.brick, fuse.cause, fuse.dir, null)
-		for item in layout.items:
-			if board.brick(item.cell) == null and _rebuild.get(item.cell, INF) <= clock + TIME_SLOP and not _ball_over(board.cell_rect(item.cell)):
-				_rebuild.erase(item.cell)
-				board.bricks[item.cell] = _placed(item.kind)
-				restored.emit(item.cell, [item.cell] as Array[Vector2i])
 		for g in _shift_at.size():
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
@@ -1052,10 +1041,6 @@ func _shift(g: int) -> bool:
 			landed.append(cell + step)
 			bricks[cell + step] = brick
 	board.bricks = bricks
-	var rebuild: Dictionary[Vector2i, float] = {}
-	for cell in _rebuild:
-		rebuild[cell + step if moved_cells.has(cell) else cell] = _rebuild[cell]
-	_rebuild = rebuild
 	for fuse in fuses:
 		if not fuse.brick.placed and fuse.brick.group == g:
 			fuse.cell += step
@@ -1115,7 +1100,7 @@ func _repeat(g: int) -> void:
 				var kind: StringName = ahead.get(seed[0] + Vector2i(painted, 0), &"")
 				if kind:
 					copy.kind = kind
-					copy.hp = (Kinds.of(kind) as BrickKind).hp
+					copy.hp = special_hp(Kinds.of(kind))
 				board.bricks[seed[0]] = copy
 				level_cells[seed[0]] = brick.group
 				_left += 1
@@ -1142,17 +1127,9 @@ func restorable(cell: Vector2i) -> bool:
 			and not holes.any(func(h: Layout.Item) -> bool: return Collide.overlap(h.outline(), box))
 
 
-## Schedules the placed brick broken at `cell` to come back `delay` s of play later (Splitter Respawn), as it was
-## built: its kind's hp plus its health stat. It waits while a ball is over the cell, and emits restored(cell,
-## [cell]) when it is back.
-func rebuild(cell: Vector2i, delay: float) -> void:
-	_rebuild[cell] = clock + delay
-
-
 # A placed brick of `kind` as the round builds it.
 func _placed(kind: PlaceableKind) -> Brick:
-	# ponytail: only the Splitter has a health stat; `<id>_health` reads 0 for the rest.
-	var brick := Brick.new(kind.hp + int(stats.base(StringName(String(kind.id) + "_health"))), kind.id)
+	var brick := Brick.new(kind.hp, kind.id)
 	brick.placed = true
 	return brick
 
@@ -1226,22 +1203,30 @@ func _roll_specials() -> void:
 	pool.sort()  # so the pick depends on where the bricks are, not on the order the level listed them in
 	for kind in Kinds.bricks():
 		for i in mini(stats.count(kind.id), pool.size()):
-			_make_special(pool.pop_at(rng.randi_range(0, pool.size() - 1)), kind)
+			make_special(pool.pop_at(rng.randi_range(0, pool.size() - 1)), kind)
 	for cell in pool:
 		for kind in Kinds.bricks():
 			var chance := stats.chance(kind.id)
 			if chance > 0.0 and rng.randf() < chance:
-				_make_special(cell, kind)
+				make_special(cell, kind)
 				break
 
 
-func _make_special(cell: Vector2i, kind: BrickKind) -> void:
+## Makes the brick at `cell` a special brick of `kind`, with special_hp(kind). At build (BUILDING 2) a cell with no
+## brick yet is a pattern copy, which takes the kind when it is made (`ahead`). Splitter Spread calls it in play on
+## a standing brick; the break that set it off already redraws the board, so it emits nothing.
+func make_special(cell: Vector2i, kind: BrickKind) -> void:
 	var brick := board.brick(cell)
 	if brick:
 		brick.kind = kind.id
-		brick.hp = kind.hp
+		brick.hp = special_hp(kind)
 	else:
 		ahead[cell] = kind.id
+
+
+## The HP a brick has once it becomes `kind`: kind.hp plus the stat `<id>_health` (Splitter Health; 0 for the rest).
+func special_hp(kind: BrickKind) -> int:
+	return kind.hp + int(stats.base(StringName(String(kind.id) + "_health")))
 
 
 ## Moves one ball for `time` seconds, resolving every contact on the way.

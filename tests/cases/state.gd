@@ -20,7 +20,7 @@ const TABLE := {
 	&"zap_range": [AB, 2, 3000, &"zap_range", 2.0, false],
 	&"zap_damage": [AB, 2, 4500, &"zap_damage", 1.0, false],
 	&"splitter": [P, 5, 250, &"splitter_count", 1.0, false],
-	&"splitter_respawn": [P, 3, 4000, &"splitter_respawn", 1.0, false],
+	&"splitter_spread": [P, 3, 4000, &"splitter_spread", 1.0, false],
 	&"splitter_health": [P, 2, 550, &"splitter_health", 1.0, false],
 	&"power_brick": [AB, 4, 250, &"power_count", 1.0, false],
 	&"blast": [AB, 1, 0, &"blast_count", 1.0, false],

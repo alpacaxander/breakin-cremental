@@ -28,10 +28,10 @@ const ADDS := {
 	3: [
 		[&"Zap", &"HourglassTime"],
 		[&"PaddleSize4", &"PowerBrick3", &"ZapRange", &"Multiball2", &"ToughBrick", &"Pierce", &"GoldBrick", &"Wormhole",
-				&"SplitterRespawn", &"Catch"],
+				&"SplitterSpread", &"Catch"],
 		[&"Guide3", &"Splitter4", &"BlackHole3", &"BlackHoleSpeed", &"RearPaddle2", &"ZapDamage", &"BoosterSpeed2",
 				&"Cannon", &"SplitterHealth2", &"PowerEfficiency", &"ToughBrick2", &"HourglassFreeze2", &"SpareBall3",
-				&"CannonPierce", &"BlackHoleSpeed2", &"Pierce2", &"GoldBrick2", &"SplitterRespawn2", &"PaddleSize5",
+				&"CannonPierce", &"BlackHoleSpeed2", &"Pierce2", &"GoldBrick2", &"SplitterSpread2", &"PaddleSize5",
 				&"Wormhole2", &"ZapRange2", &"BoosterShot", &"HourglassTime2"],
 	],
 }

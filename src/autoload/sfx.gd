@@ -274,8 +274,8 @@ static func combo_pitch(count: int) -> float:
 ##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, HOURGLASS_BRICK, and
 ##                  SPLITTER for a Power Brick (its drop leads to a new ball, as a Splitter's split does)
 ##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
-##                  blast or a Zap breaks adds no ball, so its kind has no cue and the sound follows the signal. The
-##                  first ball and the charges are not added, so their launch is silent
+##                  blast or a Zap breaks lets its ball out as its fuse goes off, so its kind has no cue and the
+##                  sound follows the signal. The first ball and the charges are not added, so their launch is silent
 ##   caught         CATCH: the paddle caught a drop. A drop made or missed, and a charge going onto the paddle, are
 ##                  silent
 ##   zapped         ZAP
@@ -320,7 +320,7 @@ func _on_ended(reason: Round.End) -> void:
 		play(LEVEL_CLEARED)
 
 
-## A placed brick acted (Refresh bringing bricks back, a Splitter rebuilt): its kind's cue, if it has one.
+## A placed brick acted (Refresh bringing bricks back): its kind's cue, if it has one.
 func _on_block(cell: Vector2i, board: Board) -> void:
 	var kind: Kind = Kinds.of(board.brick(cell).kind) if board.brick(cell) else null
 	if kind:

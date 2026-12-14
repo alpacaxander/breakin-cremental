@@ -18,9 +18,9 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
-	&"explosion_damage": 1.0, &"zap_range": 8.0, &"zap_damage": 1.0, &"splitter_respawn": 0.0,
+	&"explosion_damage": 1.0, &"zap_range": 8.0, &"zap_damage": 1.0, &"splitter_spread": 0.0,
 }
-const PLACEABLES: Array[StringName] = [&"bumper", &"booster", &"wall", &"splitter"]
+const PLACEABLES: Array[StringName] = [&"bumper", &"booster", &"wall", &"block"]
 ## Kinds.bricks() order, which is the order they are rolled in, and the HP each has (upgrades.md: "A special brick has
 ## 1 HP, a tough brick 3").
 const SPECIALS: Array[StringName] = [&"power", &"gold", &"hourglass", &"tough"]
@@ -117,6 +117,7 @@ class Spy:
 func run(p_t: Node) -> void:
 	t = p_t
 	t.wall()
+	t.block()
 	_blast_reach()
 	_chains()
 	_shockwave()
@@ -525,7 +526,7 @@ func _quiet(board: Board, layout: Layout, stats := {}) -> Spy:
 
 ## upgrades.md, "Charges and abilities" and "What the abilities do": a charge fires as a ball carrying the selected
 ## ability; its first hit on a level brick lands, then the ability goes off once at that brick's cell; a hit on a
-## placed brick (a Splitter) does not spend it; with no ability unlocked a charge fires a plain ball.
+## placed brick does not spend it, a Splitter does; with no ability unlocked a charge fires a plain ball.
 func _charged() -> void:
 	# A Zap charge on a 2 HP brick: the hit lands, then the Zap; a second hit by the same ball sets off nothing.
 	var bricks := {FAR: SOLID, Vector2i(30, 3): 2, Vector2i(25, 3): 1, Vector2i(38, 3): 1, Vector2i(39, 3): 1}
@@ -548,22 +549,25 @@ func _charged() -> void:
 	_check_tree(spy)
 	_check_fires(spy)
 
-	# A Splitter does not spend a charge; the level brick after it does. The Zap then breaks a Splitter in its row,
-	# which adds no ball (upgrades.md: "A Splitter broken by a blast or a Zap just breaks").
-	bricks = {FAR: SOLID, Vector2i(30, 5): 1, Vector2i(26, 5): 1}
-	var layout := _layout([_item(&"splitter", Vector2i(30, 3)), _item(&"splitter", Vector2i(34, 5))])
-	spy = _quiet(_board(bricks), layout, {&"zap_count": 1, &"splitter_count": 2})
+	# A placed brick does not spend a charge. A Splitter is a level brick, so it does, and still splits the ball; the
+	# Zap then breaks a Splitter in its row, which lets a ball out of its cell after the chain delay (redesign.md).
+	bricks = {FAR: SOLID, Vector2i(30, 5): 1, Vector2i(26, 5): 1, Vector2i(34, 5): 1}
+	var split := _board(bricks)
+	split.bricks[Vector2i(30, 5)].kind = &"splitter"
+	split.bricks[Vector2i(34, 5)].kind = &"splitter"
+	spy = _quiet(split, _layout([_item(&"block", Vector2i(30, 3))]), {&"zap_count": 1, &"block_count": 1})
 	var zaps := [0]
 	spy.zapped.connect(func(_c: Vector2i, _cs: Array[Vector2i]) -> void: zaps[0] += 1)
 	ball = _fire_at(spy, Vector2i(30, 3))
 	_run(spy, 0.05)
-	var split := spy.balls.size()
-	t.check(spy.board.brick(Vector2i(30, 3)) == null and split == 3 and ball.charge == &"zap" and zaps[0] == 0,
-			"a charged ball that breaks a Splitter splits and keeps its charge (upgrades.md)")
+	var before := spy.balls.size()
+	t.check(spy.board.brick(Vector2i(30, 3)) == null and ball.charge == &"zap" and zaps[0] == 0, "a charged ball that breaks a placed brick keeps its charge")
 	_aim(ball, spy.board, Vector2i(30, 5))
 	_run(spy, 0.05)
-	t.check(zaps[0] == 1 and ball.charge == &"" and spy.board.brick(Vector2i(26, 5)) == null and spy.board.brick(Vector2i(34, 5)) == null and spy.balls.size() == split,
-			"its next hit, on a level brick, sets the Zap off, and a Splitter the Zap breaks adds no ball")
+	t.check(zaps[0] == 1 and ball.charge == &"" and spy.board.brick(Vector2i(26, 5)) == null and spy.board.brick(Vector2i(34, 5)) == null and spy.balls.size() == before + 1,
+			"its next hit, on a Splitter, splits the ball and sets the Zap off")
+	_run(spy, Round.CHAIN_DELAY)
+	t.check(spy.balls.size() == before + 2, "and the Splitter the Zap broke lets a ball out after the chain delay")
 	_repro = "a Zap charge past a Splitter (_charged)"
 	_check_tree(spy)
 	_check_fires(spy)
@@ -654,11 +658,11 @@ func _specials() -> void:
 	var board := level.board
 	var counts := {}
 	for ranks: Array in [[1, 0, 0, 0], [3, 3, 2, 1], [0, 2, 1, 3], [10, 10, 10, 10], [20, 0, 1, 0], [0, 21, 0, 9]]:
-		var ranked := {&"splitter_count": 2}
+		var ranked := {&"block_count": 2}
 		for k in SPECIALS.size():
 			ranked[StringName(String(SPECIALS[k]) + "_count")] = ranks[k]
 		var stats := _stats(ranked)
-		var layout := _layout([_item(&"splitter", Vector2i(34, 2)), _item(&"splitter", Vector2i(50, 5))])
+		var layout := _layout([_item(&"block", Vector2i(34, 2)), _item(&"block", Vector2i(50, 5))])
 		var seen := {}
 		for sd in 40:
 			var round := Round.new(board, layout if sd % 2 else null, stats, sd)
@@ -669,7 +673,7 @@ func _specials() -> void:
 			for c: Vector2i in round.board.bricks:
 				var b := round.board.brick(c)
 				if b.placed:
-					bad = bad or b.kind != &"splitter"
+					bad = bad or b.kind != &"block"
 				elif b.kind != &"" and b != round.boss:
 					counts[b.kind] += 1
 					bad = bad or b.hp != SPECIAL_HP[b.kind] or (board.brick(c) != null and board.brick(c).kind != &"")
@@ -700,7 +704,7 @@ func _specials() -> void:
 
 func _fits() -> void:
 	var board := _board({Vector2i(30, 3): 1, Vector2i(31, 3): 2, Vector2i(0, 0): 1, Vector2i(63, 7): 1})
-	var stats := _stats({&"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"splitter_count": 2})
+	var stats := _stats({&"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"block_count": 2})
 	var empty := Layout.new()
 	var rest := Round.ball_start(board, stats)
 	var cases := [
@@ -713,7 +717,7 @@ func _fits() -> void:
 		[empty, _item(&"wall", Vector2(5, 400)), true, "a wall touching the lane's edge"],
 		[empty, _item(&"bumper", rest), false, "a Bumper on the ball at rest"],
 		[empty, _item(&"wall", Vector2(5, 300)), false, "a wall between the ball at rest and the paddle"],
-		[empty, _item(&"splitter", Vector2i(0, 3)), false, "a Splitter between the ball at rest and the paddle"],
+		[empty, _item(&"block", Vector2i(0, 3)), false, "a placed block between the ball at rest and the paddle"],
 		[empty, _item(&"booster", rest + Vector2(13, 0)), false, "a Booster over the ball at rest"],
 		[empty, _item(&"booster", Vector2(1100, 300)), false, "a Booster off the board"],
 		[empty, _item(&"booster", Vector2(500, -10)), false, "a Booster over the top wall"],
@@ -725,16 +729,16 @@ func _fits() -> void:
 		[_layout([_item(&"booster", Vector2(300, 100))]), _item(&"bumper", Vector2(300, 100)), false, "a Bumper on a Booster"],
 		[_layout([_item(&"wall", Vector2(300, 100))]), _item(&"wall", Vector2(300, 100), 90.0), false, "two walls crossed"],
 		[_layout([_item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"bumper", Vector2(500, 100))]), _item(&"bumper", Vector2(700, 100)), false, "a fourth Bumper over a count of 3"],
-		[empty, _item(&"splitter", Vector2i(10, 2)), true, "a Splitter on an empty cell"],
-		[empty, _item(&"splitter", Vector2i(30, 3)), false, "a Splitter on a brick"],
-		[empty, _item(&"splitter", Vector2i(64, 0)), false, "a Splitter off the back of the board"],
-		[empty, _item(&"splitter", Vector2i(10, 8)), false, "a Splitter off the bottom of the board"],
-		[empty, _item(&"splitter", Vector2i(-1, 3)), false, "a Splitter in the paddle lane"],
-		[empty, _item(&"splitter", Vector2i(2, 4)), false, "a Splitter on the ball at rest"],
-		[_layout([_item(&"splitter", Vector2i(10, 2))]), _item(&"splitter", Vector2i(10, 2)), false, "two Splitters on one cell"],
-		[_layout([_item(&"splitter", Vector2i(10, 2))]), _item(&"bumper", Vector2(168, 160)), false, "a Bumper on a Splitter"],
-		[_layout([_item(&"bumper", Vector2(168, 160))]), _item(&"splitter", Vector2i(10, 2)), false, "a Splitter under a Bumper"],
-		[_layout([_item(&"splitter", Vector2i(10, 2)), _item(&"splitter", Vector2i(11, 2))]), _item(&"splitter", Vector2i(12, 2)), false, "a third Splitter over a count of 2"],
+		[empty, _item(&"block", Vector2i(10, 2)), true, "a placed block on an empty cell"],
+		[empty, _item(&"block", Vector2i(30, 3)), false, "a placed block on a brick"],
+		[empty, _item(&"block", Vector2i(64, 0)), false, "a placed block off the back of the board"],
+		[empty, _item(&"block", Vector2i(10, 8)), false, "a placed block off the bottom of the board"],
+		[empty, _item(&"block", Vector2i(-1, 3)), false, "a placed block in the paddle lane"],
+		[empty, _item(&"block", Vector2i(2, 4)), false, "a placed block on the ball at rest"],
+		[_layout([_item(&"block", Vector2i(10, 2))]), _item(&"block", Vector2i(10, 2)), false, "two placed blocks on one cell"],
+		[_layout([_item(&"block", Vector2i(10, 2))]), _item(&"bumper", Vector2(168, 160)), false, "a Bumper on a placed block"],
+		[_layout([_item(&"bumper", Vector2(168, 160))]), _item(&"block", Vector2i(10, 2)), false, "a placed block under a Bumper"],
+		[_layout([_item(&"block", Vector2i(10, 2)), _item(&"block", Vector2i(11, 2))]), _item(&"block", Vector2i(12, 2)), false, "a third placed block over a count of 2"],
 	]
 	var wrong := []
 	for c: Array in cases:
@@ -742,13 +746,13 @@ func _fits() -> void:
 			wrong.append(c[3])
 	t.check(wrong.is_empty(), "Layout.fits refuses every illegal item and takes every legal one (Layout.fits, placeables.md): wrong on %s" % [wrong])
 	# Loading a saved layout (placeables.md: "Any saved item that no longer fits is dropped"; Layout.fitted).
-	var saved := _layout([_item(&"splitter", Vector2i(30, 3)), _item(&"splitter", Vector2i(10, 2)), _item(&"bumper", Vector2(300, 100)),
-			_item(&"bumper", Vector2(400, 100)), _item(&"bumper", Vector2(500, 100)), _item(&"splitter", Vector2i(11, 2))])
-	var kept := saved.fitted(board, _stats({&"bumper_count": 2, &"splitter_count": 1}))
+	var saved := _layout([_item(&"block", Vector2i(30, 3)), _item(&"block", Vector2i(10, 2)), _item(&"bumper", Vector2(300, 100)),
+			_item(&"bumper", Vector2(400, 100)), _item(&"bumper", Vector2(500, 100)), _item(&"block", Vector2i(11, 2))])
+	var kept := saved.fitted(board, _stats({&"bumper_count": 2, &"block_count": 1}))
 	t.check(kept.to_data() == _layout([saved.items[1], saved.items[2], saved.items[3]]).to_data(),
 			"loading keeps, in order, the first items of each kind that fit, up to its count, and drops one on a brick")
 	# A count of 0 takes nothing.
-	t.check(PLACEABLES.all(func(k: StringName) -> bool: return not empty.fits(_item(k, Vector2i(10, 2) if k == &"splitter" else Vector2(300, 100)), board, _stats())),
+	t.check(PLACEABLES.all(func(k: StringName) -> bool: return not empty.fits(_item(k, Vector2i(10, 2) if k == &"block" else Vector2(300, 100)), board, _stats())),
 			"nothing fits at a count of 0")
 
 
@@ -816,7 +820,7 @@ func _ends() -> void:
 	# CLEARED: by a blast, with an hourglass and a placed brick left standing.
 	var b2 := _board({Vector2i(20, 3): 1, Vector2i(21, 3): 1, Vector2i(22, 3): 1})
 	b2.bricks[Vector2i(22, 3)].kind = &"hourglass"
-	ways[Round.End.CLEARED] = Round.new(b2, _layout([_item(&"splitter", Vector2i(50, 3))]), _sealed(b2, {&"splitter_count": 1}), 1)
+	ways[Round.End.CLEARED] = Round.new(b2, _layout([_item(&"block", Vector2i(50, 3))]), _sealed(b2, {&"block_count": 1}), 1)
 	ways[Round.End.CLEARED].hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
 	(Kinds.of(&"blast") as AbilityKind).fire(ways[Round.End.CLEARED], Vector2i(20, 3), Vector2.RIGHT, null)
 	for why: Round.End in ways:
@@ -841,7 +845,7 @@ func _ends() -> void:
 	t.check(spare.over and spare.reason == Round.End.BALL_LOST, "with its one Spare Ball used, losing the last ball ends the round")
 	# Round ONE STEP 5: "A board with no level bricks is cleared on its first step", placed bricks or not.
 	var bare := _board()
-	var round := Round.new(bare, _layout([_item(&"splitter", Vector2i(30, 3))]), _stats({&"splitter_count": 1}), 1)
+	var round := Round.new(bare, _layout([_item(&"block", Vector2i(30, 3))]), _stats({&"block_count": 1}), 1)
 	round.step(1.0 / 60.0, round.paddle.y)
 	t.check(round.over and round.reason == Round.End.CLEARED and round.coins == 0, "a board with no level bricks is cleared on its first step, with a placed brick on it")
 	t.check(ways[Round.End.CLEARED].coins == 3 and ways[Round.End.CLEARED].board.brick(Vector2i(50, 3)) != null, "the last level brick broken by a blast clears the round, with a placed brick still up")
@@ -900,7 +904,7 @@ func _random_item(rng: RandomNumberGenerator, board: Board, layout: Layout) -> L
 
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	var s := _stats({&"combo_rank": rng.randi_range(0, 3), &"blast_size": [1.0, 2.0, 3.0][rng.randi_range(0, 2)], &"shockwave": rng.randi_range(0, 1),
-			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"hourglass_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3),
+			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"hourglass_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3),
 			&"zap_count": rng.randi_range(0, 1), &"blast_count": rng.randi_range(0, 1), &"multiball": rng.randi_range(0, 2), &"multiball_gap": [0.05, 0.15, 0.4][rng.randi_range(0, 2)],
 			&"zap_range": [8.0, 10.0, 12.0][rng.randi_range(0, 2)], &"zap_damage": rng.randi_range(1, 2), &"explosion_damage": rng.randi_range(1, 2)})
 	for k in PLACEABLES:
@@ -971,7 +975,7 @@ func _fuzz_round(sd: int) -> void:
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")
 	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
-			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": 0, "charges": 0,
+			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": 0, "split_fused": 0, "charges": 0,
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
@@ -1015,6 +1019,7 @@ func _fuzz_round(sd: int) -> void:
 		var total := floori(stats.coins_per_brick * (m.base + m.done + m.run * (m.mult - 1)))
 		_fail(spy.coins == total, "a hit that leaves a level brick standing scores 1, paid again by a running combo, a placed brick's nothing; `coins` has it when brick_hit is heard")
 		m.coins = total
+		m.expect = "added" if spy.board.brick(c).kind == &"splitter" and cause == Round.Cause.BALL else ""  # it splits the ball
 		m.last = "hit")
 	spy.combo_changed.connect(func(n: int, mult: int) -> void:
 		if m.ended:
@@ -1092,6 +1097,8 @@ func _fuzz_round(sd: int) -> void:
 		m.expect = "dropped" if kind == &"power" and cause == Round.Cause.BALL else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
 		if kind == &"power" and cause != Round.Cause.BALL:
 			m.fused += 1  # it drops as its fuse goes off (Round, CHAINS)
+		if kind == &"splitter" and cause != Round.Cause.BALL:
+			m.split_fused += 1  # it lets a ball out as its fuse goes off
 		m.cell = c
 		m.last = "broken")
 	spy.exploded.connect(func(_p: Vector2, _r: float, cells: Array[Vector2i]) -> void:
@@ -1137,7 +1144,10 @@ func _fuzz_round(sd: int) -> void:
 					"Multiball: the opening volley's balls leave the launch point the launch's way, multiball_gap s apart (upgrades.md)", "ball %d of the volley at %.4f s" % [m.came, gone])
 			_seen.volley = _seen.get("volley", 0) + 1
 		else:
-			_fail(m.last == "broken" and m.expect == "added", "a ball is added only when a ball breaks a Splitter (placeables.md) or by the opening volley")
+			var at_once: bool = (m.last == "broken" or m.last == "hit") and m.expect == "added"
+			_fail(at_once or m.split_fused > 0, "a ball is added only when a ball hits a Splitter, as a Splitter's fuse goes off (redesign.md) or by the opening volley")
+			if not at_once:
+				m.split_fused -= 1
 			m.splits += 1
 			m.expect = ""
 			_seen.split = _seen.get("split", 0) + 1
@@ -1291,6 +1301,7 @@ func _fuzz_tick_rate(sd: int) -> void:
 	_repro = "tick rate %d" % sd
 	var board := _random_board(rng)
 	var stats := _random_stats(rng)
+	stats.put(&"block_count", 0)
 	stats.put(&"splitter_count", 0)
 	stats.paddle_size = board.size().y
 	var layout := Layout.new()
@@ -1454,7 +1465,7 @@ func _r2_end_order() -> void:
 
 ## A hit that breaks a brick, then a Blast charge at its cell that breaks nine more: every brick in the combo is paid
 ## at the multiplier it has reached (Round ONE BRICK HIT, overview.md "Coins"), so a break that raises it pays the
-## rise on the earlier ones too; gold is worth 20, the placed Splitter nothing, though it still counts in the combo.
+## rise on the earlier ones too; gold is worth 20, the placed block nothing, though it still counts in the combo.
 func _r2_chain_pay() -> void:
 	var bricks := {FAR: SOLID, Vector2i(20, 4): 1, Vector2i(20, 3): 1}
 	for x in range(17, 25):
@@ -1463,7 +1474,7 @@ func _r2_chain_pay() -> void:
 	var board := _board(bricks)
 	board.bricks[Vector2i(20, 3)].kind = &"gold"
 	for rank: int in [1, 0]:
-		var round := Round.new(board, _layout([_item(&"splitter", Vector2i(20, 5))]), _sealed(board, {&"combo_rank": float(rank), &"splitter_count": 1, &"blast_count": 1}), 1)
+		var round := Round.new(board, _layout([_item(&"block", Vector2i(20, 5))]), _sealed(board, {&"combo_rank": float(rank), &"block_count": 1, &"blast_count": 1}), 1)
 		var paid := []
 		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append([c, n]))
 		round.hit_brick(Vector2i(20, 4), Round.Cause.BALL, Vector2.RIGHT)
@@ -1480,7 +1491,7 @@ func _r2_chain_pay() -> void:
 		if rank:
 			t.check(round.combo.count == 10 and round.combo.multiplier == 3 and round.tally.best_combo == 10 and is_equal_approx(round.combo.window, 1.6 * 0.81),
 					"the hit and the blast leave a combo of 10 at x3 with a window of 1.296 s: %d x%d %s" % [round.combo.count, round.combo.multiplier, round.combo.window])
-		t.check(round.balls.size() == 1, "a Splitter a blast breaks adds no ball (placeables.md)")
+		t.check(round.balls.size() == 1, "a placed block a blast breaks adds no ball")
 
 
 ## A Blast charge with Shockwave, fired as play fires it (upgrades.md): the ball's hit lands, then the blast throws
@@ -1546,7 +1557,7 @@ func _r2_fits_rest() -> void:
 	var wrong := []
 	for rows: int in [14, 16, 18, 20]:
 		var board := _board({}, rows)
-		var stats := _stats({&"wall_count": 1, &"splitter_count": 1})
+		var stats := _stats({&"wall_count": 1, &"block_count": 1})
 		var rest := Round.ball_start(board, stats)
 		var empty := Layout.new()
 		var right := rest.x + 6.0 + 5.0  # an upright wall's centre with its left face on the ball's right edge
@@ -1564,8 +1575,8 @@ func _r2_fits_rest() -> void:
 				var cell := Vector2i(x, y)
 				var r := board.cell_rect(cell).intersection(ball)
 				var want := not (r.size.x > 0.0 and r.size.y > 0.0)
-				if empty.fits(_item(&"splitter", cell), board, stats) != want:
-					wrong.append("%d rows: Splitter at %s" % [rows, cell])
+				if empty.fits(_item(&"block", cell), board, stats) != want:
+					wrong.append("%d rows: block at %s" % [rows, cell])
 	t.check(wrong.is_empty(), "on 14, 16, 18 and 20 rows an item may touch the right side of the ball at rest, but not the launch path from above or below, nor overlap it (Layout.fits): wrong on %s" % [wrong])
 
 

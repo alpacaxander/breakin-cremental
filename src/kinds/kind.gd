@@ -47,7 +47,7 @@ func on_hit(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Cause, 
 	pass
 
 
-## A brick of this kind broke: a special brick, or a placed brick such as the Splitter. `brick` is the brick,
+## A brick of this kind broke: a special brick such as the Splitter, or a placed brick. `brick` is the brick,
 ## already off the board. `dir` is the hit's direction from Round.hit_brick: for a ball, the way it was moving
 ## before it bounced. `ball` is the ball that broke it, or null when the cause is not Round.Cause.BALL.
 ## Called after brick_broken is emitted. The Power Brick makes a drop here.

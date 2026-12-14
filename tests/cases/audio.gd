@@ -165,20 +165,16 @@ func _round(t: Node) -> void:
 
 
 ## The Splitter's cue is the sound of a ball splitting, so it follows ball_added and not the break: a real round
-## with the real kind, one Splitter broken by a blast and one by a ball.
+## with the real kind, one Splitter broken by a blast (its ball waits for the chain delay) and one by a ball.
 func _splitter(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	stats.put(&"splitter_count", 2)
-	var layout := Layout.new()
+	var board := Board.new()
 	for cell: Vector2i in [Vector2i(20, 2), Vector2i(30, 2)]:
-		var item := Layout.Item.new()
-		item.kind = Kinds.of(&"splitter")
-		item.cell = cell
-		layout.add(item)
-	var r := Round.new(Board.new(), layout, stats, 1)
+		board.bricks[cell] = Brick.new(1, &"splitter")
+	var r := Round.new(board, null, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
 	var got := await _hear(t, func() -> void: r.hit_brick(Vector2i(20, 2), Round.Cause.BLAST, Vector2.RIGHT))
-	t.check(got == [Sfx.BRICK_BREAK] and r.balls.size() == 1, "a Splitter broken by a blast splits no ball and plays no SPLITTER (heard %s)" % [got])
+	t.check(got == [Sfx.BRICK_BREAK] and r.balls.size() == 1, "a Splitter broken by a blast plays only the break: its ball and SPLITTER wait for the chain delay (heard %s)" % [got])
 	var into := Vector2(1, 1).normalized()  # the way the ball was moving when it hit
 	got = await _hear(t, func() -> void: r.hit_brick(Vector2i(30, 2), Round.Cause.BALL, into, r.balls[0]))
 	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.balls.size() == 2, "a Splitter broken by a ball splits it and plays SPLITTER once (heard %s)" % [got])

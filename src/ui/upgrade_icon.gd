@@ -71,7 +71,7 @@ const ICON := {
 	&"wormhole": [&"black_hole", &"warp"],
 	&"splitter": [&"splitter", &"plus"],
 	&"splitter_health": [&"splitter", &"hp"],
-	&"splitter_respawn": [&"splitter", &"loop"],
+	&"splitter_spread": [&"splitter", &"grow"],
 	&"tough_brick": [&"tough", &"plus"],
 	&"gold_brick": [&"gold", &"plus"],
 	&"hourglass_brick": [&"hourglass", &"plus"],

@@ -425,10 +425,12 @@ func _milestones() -> void:
 func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
+	var broke := [0]  # what the breaks paid: a brick the blast only dents (a Splitter with Splitter Health) pops nothing
+	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: broke[0] += n)
 	round.blast(Vector2i(46, 4), 64.0)
 	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)
-	t.check(coined.size() == 1 and coined[0].coins == round.coins and coined[0].text == "+%d" % round.coins,
-			"one pop-up carries everything a frame paid (%s for %d)" % [coined[0].text if coined else "none", round.coins])
+	t.check(coined.size() == 1 and broke[0] > 0 and coined[0].coins == broke[0] and coined[0].text == "+%d" % broke[0],
+			"one pop-up carries everything a frame's breaks paid (%s for %d)" % [coined[0].text if coined else "none", broke[0]])
 
 	await _play(3)
 	round.stats.combo_rank = 0.0

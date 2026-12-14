@@ -77,6 +77,19 @@ func wall() -> PlaceableKind:
 	return kind
 
 
+## Makes the kind &"block" for this case (Kinds.add) and returns it: a placeable brick with 1 HP that does nothing
+## but get hit and break. The game has no such brick since the Splitter became a special brick; the rules cases
+## still need a plain placed brick. Its count is the stat &"block_count".
+func block() -> PlaceableKind:
+	var kind := PlaceableKind.new()
+	kind.id = &"block"
+	kind.title = "Block"
+	kind.colour = &"placeable"
+	kind.placement = PlaceableKind.Placement.BRICK
+	Kinds.add(kind)
+	return kind
+
+
 func _ready() -> void:
 	OS.add_logger(_errors)
 	var only := OS.get_cmdline_user_args()

@@ -466,6 +466,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	# were caught and how many charges went onto the paddle, the balls seen so far, the Splitter breaks owed a ball,
 	# and the opening volley: [balls still to come, from, way, clock at the launch, balls come].
 	var drop_was := {}
+	var clock_was := [0.0]  # the clock as the step began: a drop made by a fuse comes after the drops move (Round, ONE STEP 4)
 	var caught := {}
 	var tally := {"caught": 0, "put": 0, "split": 0}
 	var known := {round.balls[0].id: true}
@@ -572,7 +573,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seam.call(c, cause)
 		follow.call("brick hit"))
 	round.brick_broken.connect(func(c: Vector2i, b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
-		if b.kind == &"splitter" and cause == Round.Cause.BALL:
+		if b.kind == &"splitter":  # a ball breaking it splits; anything else lets one out (at once or as its fuse goes off)
 			tally.split += 1
 		seam.call(c, cause)
 		follow.call("brick broken"))
@@ -593,7 +594,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			seen.volley = seen.get(&"volley", 0) + 1
 		follow.call("added"))
 	round.dropped.connect(func(d: Drop) -> void:
-		drop_was[d] = d.pos
+		if round.clock == clock_was[0]:  # made before the drops moved, so it moves this step
+			drop_was[d] = d.pos
 		seen.drops = seen.get(&"drops", 0) + 1)
 	round.caught.connect(func(d: Drop) -> void:
 		caught[d] = true
@@ -695,6 +697,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		for ball in balls:
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - SLACK).intersects(pr):
 				inside_paddle[ball.id] = true
+		clock_was[0] = round.clock
 		round.step(dt, target)
 		step += 1
 		lasted += dt

@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## PLAIN FORM. to_data() gives an Array of Dictionaries, one per item, for tests to compare and print:
 ##     {"kind": "booster", "x": 600.0, "y": 256.0, "rot": 90.0}         a FREE item
-##     {"kind": "splitter", "col": 30, "row": 3}                        a BRICK item
+##     {"kind": "refresh", "col": 30, "row": 3}                         a BRICK item
 ## "kind" is the PlaceableKind's id. x, y are the item's centre in round units; rot is in degrees. col, row are
 ## a brick cell (Board).
 ##

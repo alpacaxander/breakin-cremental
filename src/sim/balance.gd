@@ -28,8 +28,8 @@ extends Resource
 @export var zap_range: float  ## Bricks a Zap reaches on each side of its brick
 @export var zap_damage: float  ## Hits a Zap gives each brick it reaches
 @export var booster_speed: float  ## Added to every Booster's boost
-@export var splitter_health: float  ## HP a placed Splitter has on top of its kind's own
-@export var splitter_respawn: float  ## 0: off. 1 or more: a broken Splitter comes back, sooner each rank (see the kind)
+@export var splitter_health: float  ## HP a Splitter has on top of its kind's own (Round.special_hp)
+@export var splitter_spread: float  ## Each copy gives a broken Splitter its kind's `spread` chance to turn a neighbour into one
 @export var rear_paddle: float  ## 0: off. Above 0: a paddle on the back wall adds this to Ball.boost on a hit
 @export var refresh_size: float  ## How many broken level bricks a Refresh block brings back
 @export var guide: float  ## 0: off. Above 0: a line this many units long shows where the held ball would go (Round.guide)

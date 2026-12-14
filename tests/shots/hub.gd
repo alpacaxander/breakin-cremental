@@ -96,10 +96,10 @@ func _key(main: Main, node: StringName) -> void:
 	_pick(main, node)
 
 
-## The widest price: Splitter Respawn's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
+## The widest price: Splitter Spread's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
 ## Splitter's last copy selected.
 func _widest(main: Main) -> void:
-	Progress.undo(load("res://data/upgrades/splitter_respawn.tres"), &"SplitterRespawn3")
+	Progress.undo(load("res://data/upgrades/splitter_spread.tres"), &"SplitterSpread3")
 	_pick(main, &"Splitter5")
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)

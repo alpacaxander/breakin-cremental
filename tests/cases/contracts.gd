@@ -266,7 +266,7 @@ func _names(t: Node) -> void:
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
 const NEEDS := {
-	&"booster_speed": &"booster", &"splitter_respawn": &"splitter", &"splitter_health": &"splitter",
+	&"booster_speed": &"booster", &"splitter_spread": &"splitter", &"splitter_health": &"splitter",
 	&"hourglass_time": &"hourglass_brick", &"hourglass_freeze": &"hourglass_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
 	&"zap": &"power_brick", &"blast": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
 	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",

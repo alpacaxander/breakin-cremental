@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Splitter Respawn"
+title = "Splitter Spread"
 category = 1
-text = "A broken Splitter comes back after 6 s; each rank after the first takes 2 s off."
+text = "A broken Splitter has a 10% chance to turn a brick next to it into a Splitter."
 first_cost = 4000
 growth = 2.5
 max_rank = 3
-stat = &"splitter_respawn"
+stat = &"splitter_spread"
 amount = 1.0

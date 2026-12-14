@@ -106,8 +106,7 @@ Swapped from the old order:
 
 ## Open questions
 
-- **Specials set off with no ball:** a Splitter splits a ball and a Booster boosts one. When a blast, a Zap or a shot breaks one, does the Splitter release a new ball from its cell, and does the Booster boost the nearest ball, or does it do nothing?
-- **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
+- **Boosters set off with no ball:** a Booster boosts a ball. When a blast, a Zap or a shot breaks one, does it boost the nearest ball, or does it do nothing?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
 - **The bot:** the phase table, targets and prices all need measuring again.
@@ -143,3 +142,6 @@ Swapped from the old order:
 - (033) Only the effect waits: a special brick a blast or a Zap breaks pays, grows the combo and throws its debris at once, and goes off 0.15 s later (`Round.CHAIN_DELAY`). One a ball, a pierce or a cannon shot breaks goes off at once; a shot's flight already shows the step.
 - (033) The delay runs on the round's clock and fires at the first step end past it, so it is a whole number of fixed steps and the same every run. A brick waiting to go off keeps the round alive and moves with the field. Kinds whose break does nothing (gold, tough) do not wait.
 - (033) A waiting brick shows as a 2-unit frame in its colour where it stood, brightening from the normal lit glow to twice it as its time comes (steady under reduce flashing).
+- (034) The Splitter is a special brick placed by a count (the Splitter upgrade, 1 a copy, as before), drawn in the placeable colour. Its HP is 1 plus Splitter Health; it pays and counts toward a clear like any level brick, and a charged ball spends its charge on it (then the ability goes off there, and the ball still splits).
+- (034) A Splitter broken with no ball (a blast or a Zap, after the chain delay; a cannon shot, at once) lets one new ball out of its cell's centre, along the hit's direction. A blast, Zap or shot that only dents one splits nothing. A ball that pierces one goes on, and the new ball goes back the bounced way.
+- (034) Splitter Spread takes Respawn's three nodes and price ladder (4,000 coins, x2.5 a copy). When a Splitter breaks, each copy gives 10% (the kind's `spread`) that one plain level brick of the 8 cells around it, picked at random, becomes a Splitter with the full Splitter HP. It never turns a special brick, a placed brick or the boss. No cap: a Splitter it makes spreads in turn when it breaks.

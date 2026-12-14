@@ -37,7 +37,7 @@ func run(t: Node) -> void:
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
 	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"ToughBrick3", KEY_RIGHT, &"BlastSize2"], [&"GoldBrick3", KEY_LEFT, &"Pierce2"],
-			[&"Booster2", KEY_DOWN, &"PowerBrick"], [&"ComboWindow", KEY_UP, &"Guide3"], [&"Booster", KEY_RIGHT, &"ComboWindow2"], [&"CannonPierce2", KEY_DOWN, &"SplitterRespawn3"],
+			[&"Booster2", KEY_DOWN, &"PowerBrick"], [&"ComboWindow", KEY_UP, &"Guide3"], [&"Booster", KEY_RIGHT, &"ComboWindow2"], [&"CannonPierce2", KEY_DOWN, &"SplitterSpread3"],
 			[&"Splitter4", KEY_UP, &"PowerBrick3"], [&"Zap", KEY_UP, &"Pierce"], [&"HourglassBrick", KEY_DOWN, &"Multiball"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
@@ -58,13 +58,13 @@ func run(t: Node) -> void:
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
 	# The web is 25 steps tall and the view shows about 9 at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
-	var bottom: HubNode = at.call(&"SplitterRespawn3")
+	var bottom: HubNode = at.call(&"SplitterSpread3")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
 	var rows := func() -> bool: return bottom.global_position.y >= web.global_position.y and bottom.get_global_rect().end.y <= web.get_global_rect().end.y
-	t.check(not rows.call(), "at first the bottom row (SplitterRespawn3) is below the view")
+	t.check(not rows.call(), "at first the bottom row (SplitterSpread3) is below the view")
 	web.move(Vector2(0, -99999))
-	t.check(rows.call(), "a drag up brings the bottom row (SplitterRespawn3) into the view's rows")
+	t.check(rows.call(), "a drag up brings the bottom row (SplitterSpread3) into the view's rows")
 	_walk(t, web, "every node owned")
 	for count in [5, 20, 40]:
 		HubWeb.own_first(count)
