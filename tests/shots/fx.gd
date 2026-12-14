@@ -76,6 +76,11 @@ func shots() -> Array[Dictionary]:
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
+		# The boss (level 2, pulled into view): a ball's hit shoving it at 60% of its HP, two frames apart; the hit
+		# near death, trembling; and the kill, from the hit through its slow motion and the explosion.
+		{"name": "boss_shove", "save": "maxed", "crt": false, "setup": _boss.bind(0.6), "settle": 0, "every": 2},
+		{"name": "boss_near", "save": "maxed", "crt": false, "setup": _boss.bind(0.08), "settle": 0, "frames": 4, "every": 3},
+		{"name": "boss_kill", "save": "maxed", "setup": _boss.bind(0.0), "settle": 0, "frames": 12, "every": 7},
 		{"name": "line_crossed", "setup": _line_crossed},
 		# Level 3: smaller, and bursts. A charged ball's Zap along a 2 HP row and along a 1 HP row, its Blast, and
 		# the worst burst there is: every brick at 1 HP, and a Zap and three Blasts in one step.
@@ -367,3 +372,26 @@ func _fire(main: Main, number: int, combo: int) -> void:
 		@warning_ignore("integer_division")
 		round.hit_brick(soft[i * (soft.size() - 1) / 2], Round.Cause.BALL, Vector2.RIGHT)
 	_combo(round, round.combo.count)
+
+
+## Level 2 with the boss pulled into view, `left` of its HP left (0: its last 1), and a ball's hit on the middle of
+## its face, the ball leaving it.
+func _boss(main: Main, left: float) -> void:
+	var round := await _start(main, 2)
+	var board := round.board
+	round.launch()
+	while round.boss_rect().end.x > board.size().x - 4 * Board.BRICK.x:
+		for c: Vector2i in board.bricks.keys():
+			if c.x < 16 and board.brick(c) != round.boss:
+				board.bricks.erase(c)
+		if not round.call("_shift", 0, 1):
+			break
+	for i in 45:  # the squares of its moves fade
+		await main.get_tree().process_frame
+	round.boss.hp = maxi(roundi(round.boss.max_hp * left), 1)
+	var face := round.boss_rect()
+	var cell := board.cell_at(Vector2(face.position.x + 1.0, face.get_center().y))
+	var ball: Ball = round.balls[0]
+	ball.pos = Vector2(face.position.x - ball.size, face.get_center().y + 20.0)
+	ball.dir = Vector2(-1, 0.3).normalized()
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)

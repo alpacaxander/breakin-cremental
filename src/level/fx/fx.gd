@@ -65,6 +65,9 @@ extends Node2D
 ## bolt and a hit brick's flash no brighter than a brick. Shockwaves, squares, pop-ups and the trail stay.
 ## A moving level's step lands with a small shake and squares off its bricks' paddle-side faces (_land); the glow
 ## before it and the slide are LevelArena's, timed by the SHIFT_ constants here.
+## A hit on the boss shoves it (LevelArena draws the shove, squash, punch and lit strip from boss_hit, by the BOSS_
+## constants here), with big chips and a shake; its kill slows everything here to KILL_PACE as it swells, then it
+## explodes, in place of the clear's rings.
 ## Left without an effect: a wall bounce (the wall is slate, and white is the ball's), the Shockwave upgrade
 ## (the ball it throws leaves with a longer trail, as any boosted ball does), and a drop made or missed (the
 ## arena draws the drop).
@@ -254,6 +257,40 @@ const SHIFT_SLIDE := 0.12  ## Seconds the picture takes to catch up with the mov
 const SHIFT_SHAKE := 0.5  ## As it lands: the shake raised to at least this (heat does not grow it)
 const SHIFT_SPARKS := 3.0  ## and squares off each moved brick's paddle-side face
 
+## The boss (plan/062: variant A of mockup 058's hits, variant C's kill). LevelArena draws the hit from boss_hit.
+const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
+const BOSS_RISE := 0.03
+const BOSS_BACK := 0.2  ## and it springs home by this many seconds after the hit
+const BOSS_SQUASH := Vector2(-0.08, 0.05)  ## Its width and height change by these shares at the hit, back over
+const BOSS_SQUASH_TIME := 0.12  ## this many seconds
+const BOSS_PUNCH := 3.0  ## Its hole is drawn this many units wider at the hit, closing over
+const BOSS_PUNCH_TIME := 0.1  ## this many seconds
+const BOSS_SWELL := 3.0  ## Its flash: drawn this many units bigger and brighter, both fading over
+const BOSS_FLASH_TIME := 0.15  ## this many seconds
+const BOSS_STRIP_TIME := 0.2  ## The strip the hit took off the hole's edge lights, fading over this,
+const BOSS_STRIP_PALE := 0.6  ## its colour this far toward Palette.TEXT
+const BOSS_CHIPS := 10  ## A ball's hit throws this many squares off the face, every hit, never thinned
+const BOSS_CHIP_SIZE := Vector2(4, 7)
+const BOSS_THROW := Vector2(40, 120)
+const BOSS_SPREAD := 0.8
+const BOSS_SHAKE := 0.3  ## A hit raises the shake to at least this, grown by the heat: a stream holds it, never adds up
+const BOSS_NEAR := 0.1  ## At this share of its HP or less it trembles a screen pixel each way,
+const BOSS_TREMBLE := 30.0  ## this many times a second
+const KILL_SLOW := 0.7  ## The kill: seconds of slow motion, everything here at KILL_PACE, as the boss swells
+const KILL_PACE := 0.2
+const KILL_SWELL := 14.0  ## by this many units each side, its frame thickening to KILL_FRAME units and lighting,
+const KILL_FRAME := 12.0
+const KILL_PALE := 0.7  ## its colour this far toward Palette.TEXT. Then it explodes:
+const KILL_RING := 96.0  ## two shockwaves in its colour from this size
+const KILL_RINGS: Array[float] = [200.0, 360.0]
+const KILL_RING_TIMES: Array[float] = [0.5, 0.7]
+const KILL_SPARKS := 40
+const KILL_THROW := Vector2(60, 220)
+const KILL_SIZE := Vector2(3, 7)
+const KILL_SHAKE := 1.0
+## Seconds from the kill to the end of its explosion. The Summary waits for it. ponytail: 063's key drop adds its own.
+const KILL_END := KILL_SLOW + 0.7
+
 
 class Shape:
 	var at: Vector2  ## The centre, in units
@@ -284,6 +321,10 @@ var frozen := false:
 var shake := Vector2.ZERO
 ## How far the combo is up its curve, 0 to 1.
 var heat := 0.0
+## Seconds since the last hit on the boss, on this script's clock (slowed in the kill); INF before one.
+var boss_hit := INF
+## The share of its HP the boss had lost before that hit: the lit strip's inner edge.
+var boss_was := 0.0
 
 var _round: Round
 var _alone := false  ## Decorating the main menu's background, which has no round (alone())
@@ -329,6 +370,9 @@ var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; 
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
 var _landing: Dictionary[Vector2i, bool] = {}  ## A moving level's step on its way in: where its bricks now are, true for one that came into view (_land)
 var _landing_at := INF  ## and the round's clock it lands at
+var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
+var _kill := INF  ## Seconds since the boss died; INF while it lives
+var _kill_rect: Rect2  ## Where it stood
 
 var _fire := ComboFire.new()  ## The combo's fire from BLAZING (fire.gd): its two grids at 4, its sparks with ours
 var _ground := _layer(4, func() -> void: ComboFire.draw(_ground, _fire.ground))
@@ -404,6 +448,10 @@ func clear() -> void:
 	_stepped = false
 	_landing.clear()
 	_landing_at = INF
+	boss_hit = INF
+	boss_was = 0.0
+	_knock_from = 0.0
+	_kill = INF
 	Main.set_bloom(0.0)
 	_redraw()
 
@@ -441,6 +489,14 @@ func squares() -> int:
 	return _live
 
 
+## How far back the boss is knocked now, in units: up to BOSS_KNOCK, then springing home.
+func boss_knock() -> float:
+	if boss_hit < BOSS_RISE:
+		return lerpf(_knock_from, BOSS_KNOCK, boss_hit / BOSS_RISE)
+	var u := (boss_hit - BOSS_RISE) / (BOSS_BACK - BOSS_RISE)
+	return BOSS_KNOCK * (1.0 - u) * (1.0 - u) if u < 1.0 else 0.0
+
+
 func _physics_process(_delta: float) -> void:
 	if _round == null:
 		return
@@ -457,6 +513,12 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if _round == null and not _alone:
 		return
+	if _kill < KILL_SLOW:  # the kill's slow motion, then its explosion
+		_kill += delta
+		if _kill >= KILL_SLOW:
+			_explode()
+		delta *= KILL_PACE
+	boss_hit += delta
 	_rest = maxf(_rest - delta, 0.0)
 	_hold = maxf(_hold - delta, 0.0)
 	if _strength > 0.0:  # `shake` is only written while a shake of our own runs: a test sets it by hand
@@ -524,21 +586,28 @@ func _process(delta: float) -> void:
 
 # --- What sets off what. ---
 
-func _on_brick_hit(cell: Vector2i, _hp_left: int, cause: Round.Cause) -> void:
+func _on_brick_hit(cell: Vector2i, hp_left: int, cause: Round.Cause) -> void:
 	if _pierced.has(cell):  # one picture for the whole pierce, at the break
 		return
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	_last = rect.get_center()
 	var colour := Palette.brick(_round.board.brick(cell))
 	var ball := _nearest(rect.get_center()) if cause == Round.Cause.BALL else null
+	var boss := _round.board.brick(cell) == _round.boss
+	if boss:  # its shove starts (LevelArena draws it), on every kind of hit
+		boss_was = 1.0 - float(hp_left + 1) / _round.boss.max_hp
+		_knock_from = boss_knock()
+		boss_hit = 0.0
+		_boss_hit(rect, ball)
 	if ball == null:  # a blast or a Zap, which has its own picture: a few chips, every way
 		_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
 		return
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
 	# the brick they would be squares of its own colour), and the brick flashes.
 	var at := ball.pos.clamp(rect.position, rect.end)
-	_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
-	_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
+	if not boss:  # the boss's are _boss_hit's, and its flash LevelArena's
+		_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
+		_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
 	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
 	# the face that was hit. Not on a placed brick: its hits do not grow the combo.
 	if _round.board.brick(cell).placed:
@@ -549,6 +618,11 @@ func _on_brick_hit(cell: Vector2i, _hp_left: int, cause: Round.Cause) -> void:
 
 func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
+	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes
+		_boss_hit(rect, _nearest(rect.get_center()) if cause == Round.Cause.BALL else null)
+		_kill = 0.0
+		_kill_rect = _round.boss_rect()
+		return
 	var colour := Palette.brick(brick)
 	_last = rect.get_center()
 	var kind := Kinds.of(brick.kind)
@@ -808,7 +882,7 @@ func _on_ended(reason: Round.End) -> void:
 				_ring(ball.pos, SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
 				for i in LOST_SPARKS:
 					_square(Rect2(ball.pos, Vector2.ZERO), Palette.DANGER, Vector2.ZERO, BREAK_THROW, BREAK_SIZE)
-		Round.End.CLEARED:
+		Round.End.CLEARED when _kill == INF:  # a boss's kill is the clear's picture, in place of this
 			for i in CLEAR_RINGS.size():
 				_ring(_last, CLEAR_RINGS[i], 3.0, Palette.PLAYER, CLEAR_TIME, i * CLEAR_GAP)
 			for i in CLEAR_SPARKS:
@@ -932,6 +1006,28 @@ func _flare(at: Vector2) -> void:
 	_shape(_shapes, at, Vector2.ONE * FLARE_CORE, Vector2.ZERO, fire, 0.0, FLARE_TIME)
 
 
+## A hit on the boss in `rect`, the cell hit, its killing hit too: the shake raised to BOSS_SHAKE, and a ball's
+## (`ball`, on the face it hit) throws BOSS_CHIPS off that face.
+func _boss_hit(rect: Rect2, ball: Ball) -> void:
+	_strength = maxf(_strength, minf(BOSS_SHAKE * (1.0 + MORE_SHAKE * heat), 1.0))
+	if ball:
+		var at := ball.pos.clamp(rect.position, rect.end)
+		for i in BOSS_CHIPS:
+			_square(Rect2(at, Vector2.ZERO), Palette.brick(_round.boss), at.direction_to(ball.pos), BOSS_THROW, BOSS_CHIP_SIZE, BOSS_SPREAD)
+
+
+## The end of the kill's slow motion: the boss explodes where it stood, in its colour.
+func _explode() -> void:
+	var at := _kill_rect.get_center()
+	var colour := Palette.brick(_round.boss)
+	for i in KILL_RINGS.size():
+		_shape(_shapes, at, Vector2.ONE * KILL_RING, Vector2.ONE * KILL_RINGS[i], colour, 3.0, KILL_RING_TIMES[i])
+	for i in KILL_SPARKS:
+		_square(Rect2(at, Vector2.ZERO), colour, Vector2.ZERO, KILL_THROW, KILL_SIZE)
+	_flash(CLEAR_FLASH)
+	_shake(KILL_SHAKE)
+
+
 ## A square shockwave in `colour` that grows to `size`.
 func _ring(at: Vector2, size: float, width: float, colour: Color, life: float, delay := 0.0) -> Shape:
 	return _shape(_shapes, at, Vector2.ONE * size * RING_START, Vector2.ONE * size, colour, width, life, delay)
@@ -1044,6 +1140,12 @@ func _draw_sparks() -> void:
 		else:
 			_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 	_sparks.draw_set_transform(Vector2.ZERO)
+	if _kill < KILL_SLOW:  # the dead boss swelling, its frame thickening and lighting, before it explodes
+		var u := _kill / KILL_SLOW
+		var width := lerpf(_px, KILL_FRAME, u)
+		var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, RING_BOOST, u)
+		_sparks.draw_rect(_kill_rect.grow(KILL_SWELL * u - 1.0 - width * 0.5),
+				Palette.lit(Palette.brick(_round.boss).lerp(Palette.TEXT, KILL_PALE * u), boost), false, width)
 	_fire.draw_embers(_sparks)
 	if _live == 0:
 		return

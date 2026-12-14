@@ -9,7 +9,8 @@ extends Node2D
 ##                   the loss line as bricks near it
 ##   BoardView   10  every brick, in one draw                  when a brick is hit, broken or brought back,
 ##                                                             and when a Refresh block's cooldown ends, and every
-##                                                             frame a moving level glows or slides
+##                                                             frame a moving level glows or slides, the boss
+##                                                             is shoved or trembles (_boss)
 ##   ItemViews   10  the free-form placed items                with the round, and every frame a moving level slides
 ##
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves in the rules at once; the picture catches up. For Fx.SHIFT_WARN s
@@ -241,7 +242,7 @@ func _process(delta: float) -> void:
 	if cooling != _cooling:
 		_cooling = cooling
 		_bricks.queue_redraw()
-	var moving := _slide() > 0.0 or _glow(-1) > 0.0
+	var moving := _slide() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles()  # the boss's shove
 	for item: Layout.Item in _kicks.keys():  # one more redraw after the kick puts the Cannon home
 		if _time - _kicks[item] > CANNON_KICK_TIME:
 			_kicks.erase(item)
@@ -343,9 +344,10 @@ func _draw_backdrop() -> void:
 	_backdrop.draw_rect(Rect2(back, frame.position.y, WALL * px, frame.size.y), tint[2])
 
 
-## The back wall's x as drawn: Round.back_wall, still sliding in with what moved at the last step (_slide).
+## The back wall's x as drawn: Round.back_wall, still sliding in with what moved at the last step (_slide), and
+## shoved with the boss on its back (Fx.boss_knock).
 func _back() -> float:
-	return round.back_wall() + _slide() * _wall_slid
+	return round.back_wall() + _slide() * _wall_slid + fx.boss_knock()
 
 
 # The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.
@@ -492,25 +494,58 @@ func _draw_bricks() -> void:
 			var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, FUSE_GLOW, burnt)
 			_bricks.draw_rect(board.cell_rect(fuse.cell).grow(-1.0 - FUSE_FRAME * 0.5), Palette.lit(Palette.brick(fuse.brick), boost), false, FUSE_FRAME)
 	if boss.has_area():  # one big square with a square hole, as a brick's
-		# ponytail: at hundreds of HP the hole grows a pixel every few hits; a hit reads by Fx's flash and chips and
-		# the HUD's count. Ease the edge, or flash the lost strip, if the boss reads dead.
-		holed(_bricks, boss.grow(-1.0), 1.0 - float(round.boss.hp) / round.boss.max_hp, px, Palette.lit_brick(round.boss))
+		_boss(boss, px)
+
+
+## The boss, `cells` on screen, with its last hit (Fx, the BOSS_ constants): knocked back and squashed, swelling
+## and brighter as it flashes, its hole punched wider and the strip the hit took off lit. Near death it trembles.
+func _boss(cells: Rect2, px: float) -> void:
+	var boss := round.boss
+	var age := fx.boss_hit
+	var squash := Vector2.ONE + Fx.BOSS_SQUASH * maxf(1.0 - age / Fx.BOSS_SQUASH_TIME, 0.0)
+	var tremble := (px if int(_time * Fx.BOSS_TREMBLE) % 2 else -px) if _trembles() else 0.0
+	var at := cells.get_center() + Vector2(fx.boss_knock() + tremble, 0.0)
+	var flash := maxf(1.0 - age / Fx.BOSS_FLASH_TIME, 0.0)
+	var outer := Rect2(at - cells.size * squash * 0.5, cells.size * squash).grow(Fx.BOSS_SWELL * flash - 1.0)
+	var boost := Palette.LIT if Settings.reduce_flashing else maxf(Palette.LIT, Fx.RING_BOOST * pow(flash, Fx.FADE))
+	var punch := Fx.BOSS_PUNCH * maxf(1.0 - age / Fx.BOSS_PUNCH_TIME, 0.0)  # as a share of HP: units over the half width
+	var lost := 1.0 - float(boss.hp) / boss.max_hp + punch / (minf(outer.size.x, outer.size.y) * 0.5)
+	holed(_bricks, outer, lost, px, Palette.lit(Palette.brick(boss), boost))
+	var strip := 1.0 - age / Fx.BOSS_STRIP_TIME
+	if strip > 0.0:
+		_frame(_bricks, hole_in(outer, lost, px), hole_in(outer, fx.boss_was, px),
+				Color(Palette.lit(Palette.brick(boss).lerp(Palette.TEXT, Fx.BOSS_STRIP_PALE), Palette.LIT), strip))
+
+
+## True while the boss is alive at Fx.BOSS_NEAR of its HP or less.
+func _trembles() -> bool:
+	return round.boss and round.boss.hp > 0 and round.boss.hp <= round.boss.max_hp * Fx.BOSS_NEAR
 
 
 ## A brick or the boss, `outer`, in `colour`, with the HP it lost shown as a hole that shows the backdrop
-## (variant A of plan/048): `lost`, the share gone (0 to 1), insets it the same on every side, from a
-## slit down the middle of a brick to a rim `px` thick, snapped to whole `px`. At 0 or less it is whole.
+## (variant A of plan/048, hole_in). At 0 or less it is whole.
 static func holed(on: CanvasItem, outer: Rect2, lost: float, px: float, colour: Color) -> void:
 	if lost <= 0.0:
 		on.draw_rect(outer, colour)
-		return
+	else:
+		_frame(on, outer, hole_in(outer, lost, px), colour)
+
+
+## The hole in `outer` for `lost`, the share of HP gone (0 to 1): inset the same on every side, from a slit down
+## the middle of a brick to a rim `px` thick, snapped to whole `px`. At 0 or less, a point at the centre.
+static func hole_in(outer: Rect2, lost: float, px: float) -> Rect2:
+	if lost <= 0.0:
+		return Rect2(outer.get_center(), Vector2.ZERO)
 	var half := minf(outer.size.x, outer.size.y) * 0.5
-	var rim := clampf(roundf(half * (1.0 - lost) / px) * px, px, half - px)
-	var hole := outer.grow(-rim)
-	on.draw_rect(Rect2(outer.position, Vector2(outer.size.x, rim)), colour)
-	on.draw_rect(Rect2(outer.position.x, hole.end.y, outer.size.x, rim), colour)
-	on.draw_rect(Rect2(outer.position.x, hole.position.y, rim, hole.size.y), colour)
-	on.draw_rect(Rect2(hole.end.x, hole.position.y, rim, hole.size.y), colour)
+	return outer.grow(-clampf(roundf(half * (1.0 - lost) / px) * px, px, half - px))
+
+
+## `outer` less `hole`, which is inside it, in `colour`.
+static func _frame(on: CanvasItem, outer: Rect2, hole: Rect2, colour: Color) -> void:
+	on.draw_rect(Rect2(outer.position, Vector2(outer.size.x, hole.position.y - outer.position.y)), colour)
+	on.draw_rect(Rect2(outer.position.x, hole.end.y, outer.size.x, outer.end.y - hole.end.y), colour)
+	on.draw_rect(Rect2(outer.position.x, hole.position.y, hole.position.x - outer.position.x, hole.size.y), colour)
+	on.draw_rect(Rect2(hole.end.x, hole.position.y, outer.end.x - hole.end.x, hole.size.y), colour)
 
 
 ## The inside of a block that never breaks: `count` panes of `colour` stacked in `inside`, `gap` apart, so the

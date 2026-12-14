@@ -1,7 +1,7 @@
 extends RefCounted
 ## The effects (src/level/fx/fx.gd), as far as they can be checked without eyes: what clear() leaves, that the
 ## round is let go, the freeze and its cap, the Zap's bolt and the catch, the caps in the worst burst (a Zap and
-## three Blasts in one step) and what that burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, and that a
+## three Blasts in one step) and what that burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, and that a
 ## watched round plays exactly like one nobody watches. How they look is tests/shots/fx.gd.
 ##
 ## Every upgrade is owned, so combos are on and the round has its special bricks. Fx's own clock is driven by
@@ -36,6 +36,7 @@ func run(p_t: Node) -> void:
 	await _pop_ups()
 	await _calm()
 	await _abilities()
+	await _boss()
 	await _bursts()
 	await _same_round()
 	await _cost()
@@ -525,6 +526,30 @@ func _abilities() -> void:
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.width > 0.0 and s.colour == Palette.ABILITY and s.at == d.pos), "a caught drop leaves a lemon ring where it was caught")
 	fx._process(1.0 / 60.0)
 	t.check(fx.squares() > 0 and not fx.frozen and fx._strength <= strength, "and lemon squares, with no freeze and no shake")
+
+
+## A hit on the boss shoves it and springs it home; its kill ends the round with slow motion and no clear rings,
+## then explodes.
+func _boss() -> void:
+	await _play(2)
+	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c) == round.boss)[0]
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	t.check(fx.boss_hit == 0.0 and fx.boss_was == 0.0, "a hit on the boss starts its shove")
+	fx._process(Fx.BOSS_RISE)
+	var peak := fx.boss_knock()
+	fx._process(Fx.BOSS_BACK)
+	t.check(is_equal_approx(peak, Fx.BOSS_KNOCK) and fx.boss_knock() == 0.0, "it is knocked %.0f units back, then home" % Fx.BOSS_KNOCK)
+	var violet := func(s: Fx.Shape) -> bool: return s.colour == Palette.brick(round.boss)
+	round.boss.hp = 1
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	round.step(1.0 / 120.0, round.paddle.y)
+	t.check(round.over and not fx._shapes.any(violet) and not fx._shapes.any(func(s: Fx.Shape) -> bool: return s.colour == Palette.PLAYER),
+			"the kill ends the round with no rings yet, and never the clear's")
+	var before := fx.boss_hit
+	fx._process(0.1)
+	t.check(is_equal_approx(fx.boss_hit - before, 0.1 * Fx.KILL_PACE), "its slow motion runs the effects at %.1f" % Fx.KILL_PACE)
+	fx._process(Fx.KILL_SLOW)
+	t.check(fx._shapes.filter(violet).size() == Fx.KILL_RINGS.size(), "then it explodes")
 
 
 ## The furthest the shake goes at full strength, over 60 frames.

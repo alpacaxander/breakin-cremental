@@ -616,8 +616,14 @@ func line_gap() -> float:
 func back_wall(by := 0.0) -> float:
 	if not boss:
 		return board.size().x
-	var back := (board.length + Board.BOSS.x - (moved[0] if moved else 0)) * Board.BRICK.x + by
-	return minf(board.size().x, back)
+	return minf(board.size().x, boss_rect().end.x + by)
+
+
+## The boss's rectangle in units, off the grid too: where it stands, or stood when it broke (Fx draws its kill there).
+func boss_rect() -> Rect2:
+	var top := (board.rows / 2 - Board.BOSS.y) / 2
+	var corner := Vector2i(board.length - (moved[0] if moved else 0), top)
+	return Rect2(board.cell_rect(corner).position, Vector2(Board.BOSS) * Board.BRICK)
 
 
 ## The centre of the ball at rest, before the first step.

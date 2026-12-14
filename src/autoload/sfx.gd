@@ -91,6 +91,10 @@ const STAGGER := 0.015
 ## bricks is one sound, not a stutter).
 const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05, VALVE_PASS: 0.08}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
+## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
+## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
+const BOSS_PITCH := Vector2(0.55, 1.0)
+const KILL_PITCH := 0.6  ## Its kill: the explosion this much lower, as it explodes (Fx.KILL_SLOW after the kill)
 ## The combo climb in semitones: the major pentatonic scale over two octaves. Combo step n plays CLIMB[n - 1].
 const CLIMB: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 
@@ -258,7 +262,7 @@ static func combo_pitch(count: int) -> float:
 ## Wires a round to its sounds and plays ROUND_START. The level screen calls it once, on the round it is about
 ## to step, when Play starts. Connections end with the round; a new round needs a new call.
 ##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT. ITEM: hit.item.kind.cue
-##   brick_hit      BRICK_HIT
+##   brick_hit      BRICK_HIT; on the boss BOOSTER_SHOT_BLAST, pitched up by BOSS_PITCH as its HP falls
 ##   pierced        PIERCE, SHOT_PIERCE for a shot, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
 ##   fired          CANNON_FIRE, at most once per GAP: a Cannon fired. A ball off the Cannon makes no bounce sound of its own
 ##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
@@ -271,7 +275,8 @@ static func combo_pitch(count: int) -> float:
 ##   released       CATCH_RELEASE, once per ball leaving the face in a release, and for a power's ball
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
 ##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK, and
-##                  SPLITTER for a power brick (its drop leads to a new ball, as a Splitter's split does)
+##                  SPLITTER for a power brick (its drop leads to a new ball, as a Splitter's split does). The boss:
+##                  EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
 ##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
 ##                  blast or a Zap breaks lets its ball out as its fuse goes off, so its kind has no cue and the
 ##                  sound follows the signal. The first ball is not added, so its launch is silent
@@ -284,7 +289,13 @@ static func combo_pitch(count: int) -> float:
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
 func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
-	p_round.brick_hit.connect(func(_cell: Vector2i, _hp_left: int, _cause: Round.Cause) -> void: play(BRICK_HIT))
+	var board := p_round.board
+	var boss := p_round.boss
+	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: int, _cause: Round.Cause) -> void:
+		if boss and board.brick(cell) == boss:
+			play(BOOSTER_SHOT_BLAST, lerpf(BOSS_PITCH.x, BOSS_PITCH.y, clampf(1.0 - float(hp_left) / boss.max_hp, 0.0, 1.0)))
+		else:
+			play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
 	p_round.pierced.connect(func(ball: Ball, _cell: Vector2i) -> void: play(SHOT_PIERCE if ball is Shot else PIERCE))
 	p_round.fired.connect(func(_item: Layout.Item, _shot: Shot) -> void: play(CANNON_FIRE))
@@ -338,6 +349,8 @@ func _on_ball_bounced(_ball: Ball, hit: Hit) -> void:
 func _on_brick_broken(_cell: Vector2i, brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int,
 		combo: Combo) -> void:
 	play(BRICK_BREAK, combo_pitch(combo.count))
+	if brick.kind == &"boss" and _stream(EXPLOSION):  # loaded here: _process starts it without play()
+		_queue.append([_now() + Fx.KILL_SLOW, EXPLOSION, KILL_PITCH])
 	var kind := Kinds.of(brick.kind)
 	if kind:
 		play(kind.cue)
