@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -64,3 +64,13 @@ Questions:
 3. In A and B a single click buys straight away. Is that OK, or do you want a confirm step (C's click-then-Buy)?
 4. Is Play right at the top right? The other spot is a large button floating in the web view's bottom-right corner.
 5. Tiles shrank from 96 to 72 px now that they hold no text. Keep 72, or go back to 96?
+
+Round 2: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-2 (file `plan/mockups/r/049-2-upgrade-web-card.html`). Variant A only, with these cuts:
+- The top bar's "CLICK TO BUY · RIGHT CLICK TO UNDO" hint is gone.
+- The card holds only the name, the effect and the price. The category, the state word, the note line ("YOU OWN 1 ...", "NONE OWNED YET", "COSTS 1 KEY, NO COINS", "BUY A NODE NEXT TO IT FIRST" and the rest) and the action line ("CLICK TO BUY", "RIGHT CLICK TO UNDO", "40 MORE NEEDED", "IN USE", "LOCKED") are all gone.
+- My calls: the "PRICE" / "REFUND" label above the price went too, since the coin or key glyph says it. An owned node shows no price, only its name and effect, since there is nothing left to pay. The price is gold when you can afford it and grey when you can't. The card's coloured top edge still shows the category.
+- Clicks, touch, keyboard and Play are unchanged from round 1. Play still opens X.
+
+Questions:
+1. Is the card right now, or should anything else go (the effect text, say) or come back?
+2. Still open from round 1: X or Y for the level selector, Play at the top right or not, and 72 or 96 px tiles.
