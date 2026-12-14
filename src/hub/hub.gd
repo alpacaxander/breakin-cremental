@@ -38,8 +38,8 @@ func _ready() -> void:
 	_play.focus_previous = _play.get_path_to(_web.seed_node())
 	_play.pressed.connect(_levels.open)
 	_levels.visibility_changed.connect(_on_levels)
-	_web.laid_out.connect(_show_card)
-	_card.resized.connect(_show_card)
+	_web.laid_out.connect(_place_card)
+	_card.resized.connect(_place_card)
 	selected = _web.seed_node()
 	Progress.coins_changed.connect(_refresh.unbind(1))
 	Progress.rank_changed.connect(_refresh.unbind(1))
@@ -144,10 +144,21 @@ func _hover(node: HubNode, on: bool) -> void:
 
 ## The card: for the node under the pointer, or after a key press for the selected one; none while the dialog shows.
 func _show_card() -> void:
-	var n := _hovered if _hovered and _hovered.visible else selected if _keyboard else null
+	var n := _card_node()
 	_card.visible = n != null and not _levels.visible
 	if _card.visible:
-		_card.show_node(n, _web.owns(n), _web.buyable(n))
+		_card.show_node(n)
+		_place_card()
+
+
+func _card_node() -> HubNode:
+	return _hovered if _hovered and _hovered.visible else selected if _keyboard else null
+
+
+## Moves the card with its node, on a pan or zoom, or as its text changes its size; what it shows stays.
+func _place_card() -> void:
+	var n := _card_node()
+	if _card.visible and n:  # n is null for a moment while _refresh hides the node under the pointer
 		_card.place(n, _web.get_global_rect())
 
 
@@ -171,9 +182,6 @@ func _refresh() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
+	if event.is_action_pressed(&"ui_cancel"):  # the level dialog, a child, takes Esc first while it shows
 		get_viewport().set_input_as_handled()
-		if _levels.visible:
-			_levels.hide()
-		else:
-			Main.show_menu()
+		Main.show_menu()

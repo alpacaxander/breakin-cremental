@@ -154,7 +154,7 @@ func keys() -> int:
 
 
 ## True once a level has been cleared, so the first key has been paid. Until then the game says nothing of keys:
-## the hub hides the key counter, the level panel's key line and the key nodes.
+## the hub hides the key counter and the key nodes.
 func keys_unlocked() -> bool:
 	return unlocked > 1
 

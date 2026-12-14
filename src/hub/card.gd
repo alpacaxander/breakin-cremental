@@ -26,18 +26,18 @@ func _ready() -> void:
 	minimum_size_changed.connect(reset_size)  # shrink to a shorter text too; a Control only grows by itself
 
 
-## Shows `node`. `owned` hides the price; `can` (HubWeb.buyable) lights it.
-func show_node(node: HubNode, owned: bool, can: bool) -> void:
+## Shows `node` in the state HubWeb last gave it: no price once owned, a lit one when it can be bought now.
+func show_node(node: HubNode) -> void:
 	var u := node.upgrade
 	(%Name as Label).text = u.title
 	(%Text as Label).text = u.text
 	var price: UiPrice = %Price
-	price.visible = not owned
+	price.visible = node.state != HubNode.State.OWNED
 	price.key = node.keyed
 	price.amount = node.cost()
 	if node.keyed:
 		price.text = UiPrice.keys(u.keys)
-	price.dim = not can
+	price.dim = not node.affordable
 	_top = Palette.lit(Palette.of(u.meaning()))
 	queue_redraw()
 

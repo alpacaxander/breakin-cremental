@@ -181,7 +181,6 @@ func _menu_into_hub() -> void:
 		t.check(c.tooltip_text == "", "%s has no tooltip (main.gd: a tooltip costs a key press)" % c.name)
 	var bar := _hub().get_node("Bar") as Control
 	t.check(_web().get_global_rect() == WEB, "the web view takes the whole width under the top bar, %s (is %s)" % [WEB, _web().get_global_rect()])
-	t.check(not _hub().has_node("Detail"), "there is no detail panel")
 	Progress.coins = 250000  # what the balance bot ends level 3 with
 	await _frames(1)
 	var play := _hub().get_node("Bar/PlayLevel") as Control

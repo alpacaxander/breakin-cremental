@@ -91,9 +91,7 @@ func _preview(main: Main) -> void:
 
 ## Level 1 cleared (one key in hand) and the coin nodes next to the key nodes owned, the pointer over `node`.
 func _key(main: Main, node: StringName) -> void:
-	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	probe.own(NEAR_KEYS)
-	probe.free()
+	HubWeb.own_named(NEAR_KEYS)
 	Progress.unlocked = 2
 	Progress.coins = 40
 	_hover(main, node)

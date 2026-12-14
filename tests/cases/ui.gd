@@ -3,7 +3,7 @@ extends RefCounted
 ## art.md asks for, pixel-font sizes with even stems, and the widgets.
 
 const VARIATIONS := [&"Hint", &"Name", &"Tag", &"SmallTag", &"Title", &"PanelTitle", &"Number",
-		&"HudNumber", &"SmallNumber", &"SecondaryButton", &"CantAfford", &"IconButton", &"TooltipPanel", &"TooltipLabel"]
+		&"HudNumber", &"SmallNumber", &"SecondaryButton", &"IconButton", &"TooltipPanel", &"TooltipLabel"]
 
 
 func run(t: Node) -> void:
@@ -20,7 +20,7 @@ func run(t: Node) -> void:
 	root.theme = theme
 	t.add_child(root)
 	var buttons := {}
-	for v in [&"", &"SecondaryButton", &"CantAfford", &"IconButton"]:
+	for v in [&"", &"SecondaryButton", &"IconButton"]:
 		var b := Button.new()
 		b.theme_type_variation = v
 		if v == &"IconButton":
@@ -43,7 +43,7 @@ func run(t: Node) -> void:
 	controls.append(option.get_popup())
 	_covered(t, controls)
 
-	for v in [&"", &"SecondaryButton", &"CantAfford"]:
+	for v in [&"", &"SecondaryButton"]:
 		t.check(buttons[v].get_combined_minimum_size().y == UiTheme.BUTTON_HEIGHT, "a %s button is 56 tall" % [v if v else &"primary"])
 	for b: Button in [buttons[&"IconButton"], back]:
 		t.check(b.get_combined_minimum_size() == Vector2(44, 44), "an icon button is 44 x 44")

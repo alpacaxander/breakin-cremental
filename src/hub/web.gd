@@ -66,6 +66,13 @@ static func own_first(count: int) -> void:
 	web.free()
 
 
+## For tests and screenshots: owns exactly the nodes named, as own does, without a web of their own.
+static func own_named(names: Array) -> void:
+	var web: HubWeb = (load(SCENE) as PackedScene).instantiate()
+	web.own(names)
+	web.free()
+
+
 ## Owns exactly the nodes named, and nothing else: sets Progress.owned to them (in scene order; a name that is no
 ## node is dropped) and Progress.ranks to match, one copy of its upgrade per node. Joined to the seed or not, so
 ## can_undo may then refuse what the web would never have sold. Takes no coins, no keys, does not save or emit.

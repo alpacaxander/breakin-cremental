@@ -4,7 +4,7 @@ extends Control
 ## screen, a panel with one picture per level, left to right, then BACK and PLAY. A locked level is dimmed under a
 ## padlock and can't be picked; a cleared one has a tick on its corner; a playable one has no mark. The picked level
 ## has the lit border. A click picks a level and a double click plays it; PLAY plays the picked one. BACK, a click on
-## the dim and Esc (hub.gd) close it. While it shows, the arrows and Tab stay on its buttons.
+## the dim and Esc close it. While it shows, the arrows and Tab stay on its buttons.
 ##
 ## It keeps the picked level while closed: the hub plays that level's bed, and a newly unlocked level is picked.
 
@@ -81,10 +81,8 @@ func _ready() -> void:
 		b.focus_neighbor_bottom = b.get_path_to(b)
 		b.focus_next = b.get_path_to(other)
 		b.focus_previous = b.get_path_to(other)
-	_back.focus_neighbor_left = _back.get_path_to(_back)
-	_back.focus_neighbor_right = _back.get_path_to(_go)
-	_go.focus_neighbor_left = _go.get_path_to(_back)
-	_go.focus_neighbor_right = _go.get_path_to(_go)
+		b.focus_neighbor_left = b.get_path_to(_back)
+		b.focus_neighbor_right = b.get_path_to(_go)
 	level = mini(Progress.unlocked, Progress.level_count)  # `unlocked` is one past the last level once that is cleared
 	refresh()
 
@@ -135,6 +133,12 @@ func _gui_input(event: InputEvent) -> void:
 	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and not b.double_click:
 		hide()
 	accept_event()  # nothing behind the dim takes the pointer: no pan, no zoom
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		hide()
 
 
 func _card_input(event: InputEvent, n: int) -> void:

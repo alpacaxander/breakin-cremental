@@ -24,8 +24,6 @@ class_name UiTheme
 ##                         icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 ##   SecondaryButton       the same size with a base fill and a cyan border: a menu button that isn't selected
 ##                         (selection() swaps the two)
-##   CantAfford            no fill, a lit red border, primary text: a buy button you can't afford. Keep it enabled
-##                         (Sfx plays "can't afford" on its press); swap the variation back when you can afford it
 ##   IconButton            44 x 44, base fill, cyan border, the icon in primary text: give it an icon and no text,
 ##                         icon = UiTheme.icon(UiGlyph.Shape.PREV). Disabled turns the border 424c6e
 ##   CheckBox, CheckButton the toggle: a 44 x 44 square, base fill off, lit cyan fill on, its text to the right
@@ -241,12 +239,6 @@ static func _build(t: Theme) -> void:
 		_box(Palette.PLAYER_DIM, Palette.PLAYER, 24, pad_y),
 		_box(Palette.PLAYER, Palette.CLEAR, 24, pad_y),
 		_box(Palette.WALL, Palette.CLEAR, 24, pad_y)], Palette.BASE)
-	t.set_type_variation(&"CantAfford", &"Button")
-	_button(t, &"CantAfford", Palette.TEXT, [
-		_box(Palette.CLEAR, Palette.lit(Palette.DANGER), 24, pad_y),
-		_box(Palette.DANGER_DIM, Palette.lit(Palette.DANGER), 24, pad_y),
-		_box(Palette.DANGER_DIM, Palette.lit(Palette.DANGER), 24, pad_y),
-		_box(Palette.WALL, Palette.CLEAR, 24, pad_y)])
 	t.set_type_variation(&"IconButton", &"Button")
 	var icon_pad := (HIT - 16) / 2.0
 	_button(t, &"IconButton", Palette.TEXT, [

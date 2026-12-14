@@ -33,9 +33,7 @@ func _bought(main: Main) -> void:
 
 
 func _keys(main: Main) -> void:
-	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	probe.own([&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"])  # next to all four key nodes
-	probe.free()
+	HubWeb.own_named([&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"])  # next to all four key nodes
 	Progress.unlocked = 2
 	Progress.coins = 40
 	Main.show_hub()

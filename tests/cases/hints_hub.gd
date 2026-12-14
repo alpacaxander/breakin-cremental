@@ -109,9 +109,7 @@ func _o9() -> void:
 
 ## Owns exactly the nodes named, with no coins, and saves.
 func _own(names: Array) -> void:
-	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	probe.own(names)
-	probe.free()
+	HubWeb.own_named(names)
 	Progress.coins = 0
 	Progress.save()
 

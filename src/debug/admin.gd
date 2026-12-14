@@ -163,7 +163,7 @@ func _add_coins(n: int) -> void:
 func _set_unlocked(n: int) -> void:
 	Progress.unlocked = n
 	Progress.save()
-	# The hub's level panel shows the level it is given; a lowered `unlocked` needs the same redraw.
+	# The hub's level dialog picks the level it is given; a lowered `unlocked` needs the same redraw.
 	Progress.level_unlocked.emit(mini(n, Progress.level_count))
 
 

@@ -11,10 +11,10 @@ enum Category { ARENA, BRICKS, POWERS }
 var id: StringName:
 	get:
 		return id if id else StringName(resource_path.get_file().get_basename())
-## The name on the node: "Paddle Speed".
+## The name on the node's card: "Paddle Speed".
 @export var title: String
 @export var category: Category
-## What one rank does, for the detail panel: "+10% ball speed", "One more Bumper".
+## What one rank does, for the node's card: "+10% ball speed", "One more Bumper".
 @export_multiline var text: String
 ## The price of rank 1; for a key upgrade, of rank 2, its first copy paid for in coins (0 if it has one copy).
 @export var first_cost: int

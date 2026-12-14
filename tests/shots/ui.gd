@@ -56,8 +56,6 @@ func _sheet(main: Main) -> Control:
 	_button(row, "SecondaryButton", "RETRY", "")
 	_button(row, "SecondaryButton", "RETRY", "hover")
 	_button(row, "SecondaryButton", "RETRY", "disabled")
-	_button(row, "CantAfford", "BUY", "")
-	_button(row, "CantAfford", "BUY", "hover")
 	var option := OptionButton.new()
 	for item in ["Windowed", "Fullscreen", "Borderless"]:
 		option.add_item(item)
@@ -65,7 +63,7 @@ func _sheet(main: Main) -> Control:
 
 	row = _row(rows)
 	row.add_child(UiBackButton.new())
-	for shape in [UiGlyph.Shape.PREV, UiGlyph.Shape.NEXT, UiGlyph.Shape.PLUS, UiGlyph.Shape.MINUS]:
+	for shape in [UiGlyph.Shape.PREV, UiGlyph.Shape.NEXT]:
 		_button(row, "IconButton", "", "").icon = UiTheme.icon(shape)
 	_button(row, "IconButton", "", "hover").icon = UiTheme.icon(UiGlyph.Shape.NEXT)
 	_button(row, "IconButton", "", "disabled").icon = UiTheme.icon(UiGlyph.Shape.NEXT)
