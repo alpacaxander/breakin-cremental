@@ -53,6 +53,7 @@ The field shows too many hues. The palette collapses so each hue has one job: vi
 - `tests/out/shots/level/play_boss.png`, `tests/out/shots/level/play_maxed_3.png`: today's late fields.
 
 ## Feedback
+> 60: Leave undecided / needs input / decision.
 
 ## Notes
 Round 1 (`plan/mockups/r/060-1-palette-collapse.html`, #m060-1): a late level 3 field and an upgrade web, today's palette beside the collapsed one. Three switches change A and B: coins, powers in hand, tough bricks.

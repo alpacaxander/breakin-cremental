@@ -1,7 +1,7 @@
 ---
 id: 057
 title: Mockup of the boss in a clear lane with the back wall riding on it
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -39,6 +39,11 @@ Today the boss is buried in its level's pattern, with bricks in front, above and
 - `tests/out/shots/level/play_boss.png`: today's boss, buried in Checkerboard.
 
 ## Feedback
+> 57: A moat but make the moat only 4 columns.
+
+> Create implementation tickets for the first 3 decisions and mark as ready.
+
+Closed: ticket 061 builds A, with a 4-column moat.
 
 ## Notes
 Round 1 (`r/057-1-boss-lane-wall.html`, #m057-1). Buttons pick the level, Play runs the field a column a tick from the boss 2 columns into view to 2 columns off the loss line, and a checkbox swaps the boss size. It's drawn on 047 round 4's arena (columns = rows × 3.75; Columns 12 rows, Pairs 16 as the 052 build has it, Checkerboard 20). The front is mostly broken, as in a late round. Bricks are drawn only in HP steps 1 to 3: step 4's deep violet is the boss's colour (that's for 060).

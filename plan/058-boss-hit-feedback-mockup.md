@@ -1,7 +1,7 @@
 ---
 id: 058
 title: Mockup of heavy hits on the boss
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -36,6 +36,11 @@ A hit on the boss barely reads today. The mockup shows variants of much heavier 
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen to draw on.
 
 ## Feedback
+> 58: Option A but I like the kill animation from C.
+
+> Create implementation tickets for the first 3 decisions and mark as ready.
+
+Closed: ticket 062 builds A's hits with C's kill.
 
 ## Notes
 Round 1 (`plan/mockups/r/058-1-boss-hits.html`, #m058-1): four arenas run side by side on a loop (7 hits from full, cut to 10 HP left, the kill, 2.4 s on the empty spot left for 059's key). Buttons jump to Early, Near kill or Kill, switch to 4 balls (a stream of hits, as with Volley or Multiply) and slow time to ¼. Boss: level 2's, 100 HP, 8 × 4 cells, with the hole from 048 A in every arena.

@@ -1,7 +1,7 @@
 ---
 id: 059
 title: Mockup of earned coins and keys flying to their counters
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -39,6 +39,11 @@ Coins no longer feel tied to the level's goal. Every resource the player earns s
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen to draw on.
 
 ## Feedback
+> 59: Option A
+
+> Create implementation tickets for the first 3 decisions and mark as ready.
+
+Closed: ticket 063 builds A.
 
 ## Notes
 Round 1 (#m059-1, `plan/mockups/r/059-1-earned-travel.html`): one looping ~10 s level-2 round on 047 round 4's bar, with play, speed (down to 0.25×) and a time scrubber. The boss dies, the round ends, and three things travel: the combo's cash-out (G2 as built) to the coins, the boss's lump sum (1,600) slammed in gold at the boss and flown to the coins after the cash-out lands, and its 3 violet keys to the key counter. Each landing swells its counter and bursts squares in its colour.
