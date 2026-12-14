@@ -3,10 +3,10 @@ extends RefCounted
 ## Main with real input events only. The CRT is on, as it is for a new player, so every click lands where the
 ## curved picture shows the control (_at, as in loop.gd).
 ##
-## The hub: every node read on fresh, mid and maxed saves against docs/design/upgrades.md's table and drawn web,
+## The hub: every node's card read on fresh, mid and maxed saves against docs/design/upgrades.md's table and drawn web,
 ## every path out from the seed to a leaf bought and the open set compared with the drawn links, a node owned and
-## its copy's price, then undone by a right click (a right drag only pans) and by Undo, Buy with too few coins,
-## each level picked, a locked one tried, and the hub after a real round on level 1 that clears it.
+## its copy's price, then undone by a right click (a right drag only pans) and by Backspace, a click with too few coins,
+## the level dialog with a locked level tried, and the hub after a real round on level 1 that clears it.
 ## The menu and Settings by mouse and by keyboard, each setting at once and after a restart.
 ## The joins: Esc twice from every screen and state, back buttons, double clicks, and how many times each UI cue
 ## plays.
@@ -119,8 +119,7 @@ const DRAWN := {
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: cyan, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.BRICKS, Palette.ABILITY]
-const DETAIL := Rect2(904, 88, 352, 284)  ## art.md, "Upgrade screen"
-const LEVELS := Rect2(904, 388, 352, 308)
+const WEB := Rect2(24, 88, 1232, 608)  ## the web view: the whole width under the top bar (mockup 049, round 6)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
 const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
@@ -176,28 +175,27 @@ func _menu_into_hub() -> void:
 	await _frames(2)
 	t.check(_hub().is_visible_in_tree(), "Esc, then the pause panel's Upgrades, opens the hub")
 	t.check(_hub().selected == _web().seed_node(), "the hub opens with the seed selected, the one thing a new player can buy")
-	t.check((_hub().get_node("Bar/Hint") as Label).text == "RIGHT CLICK AN OWNED NODE TO UNDO IT", "the top bar's one hint line is how to undo")
+	t.check(_hub().find_children("*", "Label", true, false).all(func(l: Label) -> bool: return not l.is_visible_in_tree() or l.text in ["UPGRADES", "0", "PLAY"]),
+			"the hub shows no words but its title, the coins and PLAY: no hints, names or prices")
 	for c: Control in _screen().find_children("*", "Control", true, false):
 		t.check(c.tooltip_text == "", "%s has no tooltip (main.gd: a tooltip costs a key press)" % c.name)
 	var bar := _hub().get_node("Bar") as Control
-	var detail := _hub().get_node("Detail") as Control
-	var levels := _hub().get_node("Levels") as Control
-	t.check(detail.get_global_rect() == DETAIL, "the detail panel is art.md's 352 x 284 at (904, 88) (is %s)" % detail.get_global_rect())
-	t.check(levels.get_global_rect() == LEVELS,
-			"the level panel is art.md's 352 x 308 at (904, 388), bottom-aligned with the web view at y 696 (is %s)" % levels.get_global_rect())
+	t.check(_web().get_global_rect() == WEB, "the web view takes the whole width under the top bar, %s (is %s)" % [WEB, _web().get_global_rect()])
+	t.check(not _hub().has_node("Detail"), "there is no detail panel")
 	Progress.coins = 250000  # what the balance bot ends level 3 with
 	await _frames(1)
-	var coins := _hub().get_node("Bar/Coins") as Control
-	t.check(bar.get_global_rect().end.x <= 1256.5 and coins.get_global_rect().end.x <= 1256.5,
-			"with 250000 coins the top bar still ends at x 1256 (coins end at %d)" % coins.get_global_rect().end.x)
+	var play := _hub().get_node("Bar/PlayLevel") as Control
+	t.check(bar.get_global_rect().end.x <= 1256.5 and play.get_global_rect().end.x <= 1256.5 and play.get_global_rect().position.x > (_hub().get_node("Bar/Coins") as Control).get_global_rect().end.x,
+			"with 250000 coins the top bar still ends at x 1256, PLAY last (PLAY ends at %d)" % play.get_global_rect().end.x)
 
 
-## Every node clicked on a save, its detail panel and its face read against the docs.
+## Every node pointed at on a save, through the CRT: its card and its face read against the docs.
 func _details(save: String) -> void:
 	_seed(save)
 	await _fresh_hub()
 	var web := _web()
-	var buy: Button = _hub().get_node("Detail/%Buy")
+	var card: HubCard = _hub().get_node("Card")
+	var card_price: UiPrice = card.get_node("%Price")
 	t.check(web.nodes().map(func(n: HubNode) -> StringName: return n.name) == DRAWN.keys(), "the web's nodes are upgrades.md's, in its order")
 	for n in web.nodes():
 		var row: Array = TABLE[n.upgrade.id]
@@ -208,49 +206,31 @@ func _details(save: String) -> void:
 			t.check(not n.visible, "%s is locked, so it is hidden" % what)
 			continue
 		_web().refresh(n)  # the web is taller than the view: bring n into it, as the arrow keys would
-		await _click(n)
-		t.check(_hub().selected == n, "clicking %s selects it" % what)
+		_mouse(n.get_global_rect().get_center())
+		await _frames(1)
+		t.check(card.visible, "pointing at %s shows its card" % what)
 		var u := n.upgrade
 		var r := Progress.rank(u)
-		t.check(_text("Detail/%Name") == row[0] and u.title == row[0], "%s: the name is upgrades.md's %s" % [what, row[0]])
-		t.check(u.category == row[1] and _text("Detail/%Category") == Upgrade.Category.keys()[row[1]], "%s: the category is the table's" % what)
-		# The node, its pips and its lit lines all take Palette.of(meaning()); the panel lights the category in it.
+		t.check((card.get_node("%Name") as Label).text == row[0] and u.title == row[0], "%s: the name is upgrades.md's %s" % [what, row[0]])
+		t.check(u.category == row[1] and u.max_rank == row[2], "%s: the category and the copies are the table's" % what)
+		# The node, its lit lines and the card's top edge all take Palette.of(meaning()).
 		var hue: Color = HUE[row[1]]
-		t.check(Palette.of(u.meaning()) == hue and (_hub().get_node("Detail/%Category") as Label).get_theme_color(&"font_color") == Palette.lit(hue, Palette.LIT_TEXT)
-				and (web.state(n) != HubNode.State.OWNED or n.border() == Palette.lit(hue)),
-				"%s: the node's border and the panel's category are in art.md's %s" % [what, hue.to_html(false)])
-		var text := _hub().get_node("Detail/%Text") as Label
-		t.check(text.get_line_count() <= 2 and text.get_visible_line_count() == text.get_line_count(),
-				"%s: the text fits the panel's two lines (%d lines, %d shown)" % [what, text.get_line_count(), text.get_visible_line_count()])
+		t.check(Palette.of(u.meaning()) == hue and (web.state(n) != HubNode.State.OWNED or n.border() == Palette.lit(hue)),
+				"%s: the node's border is in art.md's %s" % [what, hue.to_html(false)])
+		t.check((card.get_node("%Text") as Label).text.begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], (card.get_node("%Text") as Label).text])
 		var owned := StringName(n.name) in Progress.owned
 		var open := web.state(n) == HubNode.State.AVAILABLE
-		var undo := owned and web.can_undo(n)  # the rule itself is checked in hub.gd
-		var note := "COSTS %s, NO COINS" % UiPrice.keys(u.keys) if n.keyed else "BUY A NODE NEXT TO IT FIRST" if not open \
-				else "YOU OWN %d. EACH ONE RAISES THE REST" % r if r else "NONE OWNED YET"
-		if owned:
-			note = "UNDO WHAT HANGS OFF IT FIRST" if not undo else ("UNDO GIVES THE KEY BACK" if u.keys == 1 else "UNDO GIVES THE KEYS BACK") if n.keyed else "UNDO REFUNDS THE LAST PRICE PAID"
-		t.check(u.max_rank == row[2] and _text("Detail/%Note") == note, "%s: the note reads \"%s\" (reads \"%s\")" % [what, note, _text("Detail/%Note")])
-		var note_label := _hub().get_node("Detail/%Note") as Label
-		t.check(note_label.get_minimum_size().x <= note_label.size.x + 0.5, "%s: the note fits the panel" % what)
-		t.check(_text("Detail/%Text").begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], _text("Detail/%Text")])
-		t.check(_text("Detail/%State") == HubNode.State.keys()[web.state(n)] and (owned or open or web.state(n) == HubNode.State.PREVIEW),
-				"%s: the state on the panel is the node's (%s)" % [what, _text("Detail/%State")])
 		var later := 1 if u.keys else 0  # a key upgrade's coin ladder starts on its second copy
 		var price: int = 0 if n.keyed else roundi(row[4] * pow(row[5], maxi(r - later, 0)))
+		t.check(card_price.visible == not owned, "%s: the card shows a price until it is owned" % what)
 		if not owned:
-			t.check((_hub().get_node("Detail/%Price") as UiPrice).amount == price and _tip(_web(), n).amount == price,
-					"%s: the next copy costs %d, on the panel and on the node" % [what, price])
-		elif not n.keyed:
-			var back: int = roundi(row[4] * pow(row[5], r - 1 - later))
-			t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == back,
-					"%s: the panel offers a refund of %d, the last price paid" % [what, back])
-		t.check(_tip(_web(), n).visible == not owned, "%s: the node shows a price until it is owned" % what)
-		t.check(buy.text == ("BUY" if open else ("UNDO" if undo else "IN USE") if owned else "LOCKED") and buy.disabled == not (open or undo),
-				"%s: Buy reads %s" % [what, buy.text])
+			t.check(card_price.amount == price and (not n.keyed or card_price.text == UiPrice.keys(u.keys)),
+					"%s: the next copy costs %s" % [what, card_price.text])
 		var can := open and Progress.keys() >= u.key_cost(r) and Progress.coins >= price
-		t.check(_tip(_web(), n).dim == not can, "%s: the node's price is gold only when it can be bought now" % what)
-		t.check((_hub().get_node("Detail") as Control).get_global_rect() == DETAIL, "%s: the detail panel keeps its size (is %s)" % [what, (_hub().get_node("Detail") as Control).get_global_rect()])
-		t.check((n.get_node("Name") as Label).text == u.title, "%s: the node shows its name" % what)
+		t.check(card_price.dim == not can, "%s: the price is gold only when it can be bought now" % what)
+		t.check(card.size.x == 304 and WEB.grow(-HubCard.INSET + 0.5).encloses(card.get_global_rect())
+				and not card.get_global_rect().intersects(n.get_global_rect()),
+				"%s: the card is 304 wide, inside the view and beside the node (%s)" % [what, card.get_global_rect()])
 
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
@@ -270,19 +250,17 @@ func _paths() -> void:
 		Progress.coins = 999999
 		Progress.unlocked = Progress.level_count + 1  # every level cleared: 8 keys, enough for every key node
 		await _fresh_hub()
-		var buy: Button = _hub().get_node("Detail/%Buy")
 		for step: StringName in path:
 			var n: HubNode = _web().get_node(String(step))
 			_web().refresh(n)
-			await _click(n)
 			var before := Progress.coins
 			var r := Progress.rank(n.upgrade)
 			var row: Array = TABLE[n.upgrade.id]
 			var keyed := n.upgrade.keys > 0  # a key upgrade's first copy costs its keys, the rest climb from row[4]
 			var price: int = 0 if keyed and r == 0 else roundi(row[4] * pow(row[5], r - 1 if keyed else r))
-			await _click(buy)
+			await _click(n)
 			t.check(Progress.rank(n.upgrade) == r + 1 and StringName(step) in Progress.owned and before - Progress.coins == price,
-					"on the path to %s, Buy on %s buys copy %d for %d" % [leaf, step, r + 1, price])
+					"on the path to %s, a click on %s buys copy %d for %d" % [leaf, step, r + 1, price])
 			var want: Array[String] = []
 			for m in _web().nodes():
 				var id := StringName(m.name)
@@ -297,29 +275,26 @@ func _paths() -> void:
 			t.check(have == want, "after buying %s on the path to %s, open are %s (open: %s)" % [step, leaf, want, have])
 
 
-## The seed bought with clicks, a Buy with too few coins, and the cues of each.
+## The seed bought with clicks, a click with too few coins, undo by right click and by Backspace, and the cues of each.
 func _max_and_poor() -> void:
 	_seed("fresh")
 	await _fresh_hub()
 	var seed := _web().seed_node()
-	var buy: Button = _hub().get_node("Detail/%Buy")
-	await _click(seed)
+	var card: HubCard = _hub().get_node("Card")
 	Progress.coins = 1
 	await _quiet()
-	await _click(buy)
+	await _click(seed)
 	await _heard_settle()
-	t.check(Progress.coins == 1 and Progress.rank(seed.upgrade) == 0, "Buy with 1 coin on a 5-coin node buys nothing")
+	t.check(Progress.coins == 1 and Progress.rank(seed.upgrade) == 0, "a click with 1 coin on a 5-coin node buys nothing")
 	t.check(heard == [Sfx.CANT_AFFORD], "it plays can't afford once and nothing else (heard %s)" % [heard])
-	t.check(buy.theme_type_variation == &"CantAfford" and not buy.disabled and buy.text == "BUY", "it reads BUY in the can't-afford look")
+	t.check(card.visible and (card.get_node("%Price") as UiPrice).dim, "the card under the pointer shows the price in grey")
 	Progress.coins = 200
 	await _quiet()
-	await _click(buy)
+	await _click(seed)
 	await _heard_settle()
 	t.check(heard == [Sfx.BUY] and Progress.coins == 195, "buying the seed costs 5 and plays the buy cue once and nothing else (heard %s)" % [heard])
-	t.check(_web().state(seed) == HubNode.State.OWNED and not buy.disabled and buy.text == "UNDO", "once bought it is owned, and Buy reads UNDO: the seed is the only node owned")
-	t.check(_text("Detail/%PriceTag") == "REFUND" and (_hub().get_node("Detail/%Price") as UiPrice).amount == 5 and not _tip(_web(), seed).visible,
-			"the panel offers the 5 back, and the node's price is gone")
-	t.check(_tip(_web(), _web().get_node("PaddleSpeed2")).amount == 150, "Paddle Speed's other copy now costs 150, its second rank")
+	t.check(_web().state(seed) == HubNode.State.OWNED and not (card.get_node("%Price") as Control).visible, "once bought it is owned, and its card shows no price")
+	t.check(_web().get_node("PaddleSpeed2").cost() == 150, "Paddle Speed's other copy now costs 150, its second rank")
 	# A right click on it undoes it, through the CRT as the player sees it; a right drag that ends there too only pans.
 	var pan := _web().pan
 	await _quiet()
@@ -329,53 +304,50 @@ func _max_and_poor() -> void:
 	await _quiet()
 	await _right_click_at(seed.get_global_rect().get_center())
 	await _heard_settle()
-	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM] and _hub().selected == seed and buy.text == "BUY",
+	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM] and _hub().selected == seed,
 			"a right click on the seed undoes it: the 5 come back, place item plays once and nothing else (heard %s)" % [heard])
-	t.check(_tip(_web(), _web().get_node("PaddleSpeed2")).amount == 5, "and the other copy's price falls back to 5")
-	await _click(buy)
+	t.check(_web().get_node("PaddleSpeed2").cost() == 5, "and the other copy's price falls back to 5")
+	await _click(seed)
 	await _quiet()
-	await _click(buy)
+	_key(KEY_BACKSPACE)
 	await _heard_settle()
-	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM], "bought again, a click on UNDO undoes it too (heard %s)" % [heard])
+	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM], "bought again, Backspace undoes it too (heard %s)" % [heard])
 	await _quiet()
-	await _click(buy)  # the seed again, so its neighbours show
+	await _click(seed)  # the seed again, so its neighbours show
 	await _quiet()
 	await _click(_web().get_node("Combo"))
 	await _heard_settle()
-	t.check(heard == [Sfx.CLICK], "clicking a node clicks once (heard %s)" % [heard])
+	t.check(heard == [Sfx.BUY], "a click on a node on offer plays the buy cue once and no click (heard %s)" % [heard])
 
 
-## The level panel on a fresh save: each level by ◄ ►, the locked ones, and Play on one.
+## The level dialog on a fresh save: PLAY opens it, level 1 alone can be picked, and Esc closes it.
 func _levels() -> void:
 	_seed("fresh")
 	await _fresh_hub()
-	var levels: Control = _hub().get_node("Levels")
-	var play: Button = levels.get_node("%PlayLevel")
-	t.check(levels.level == 1 and _text("Levels/%Status") == "NOT CLEARED YET" and not play.disabled and play.text == "PLAY LEVEL", "a fresh save shows level 1, not cleared, playable")
+	var levels: LevelDialog = _hub().get_node("Levels")
 	await _quiet()
-	await _click(levels.get_node("%Next"))
+	await _click(_hub().get_node("Bar/PlayLevel"))
 	await _heard_settle()
-	t.check(heard == [Sfx.CLICK], "► clicks once (heard %s)" % [heard])
-	t.check(levels.level == 2 and play.disabled and play.text == "CLEAR LEVEL 1 FIRST" and _text("Levels/%Status") == "LOCKED", "level 2 is locked and says what opens it")
-	t.check(is_equal_approx((levels.get_node("%Thumb") as Control).modulate.a, 0.35), "a locked level's thumbnail is at 35%")
-	await _quiet()
-	await _click(play)
-	await _heard_settle()
-	t.check(_hub().is_visible_in_tree() and heard.is_empty(), "the locked Play opens nothing and plays nothing")
-	await _click(levels.get_node("%Next"))
-	t.check(levels.level == 3 and (levels.get_node("%Next") as Button).disabled and play.text == "CLEAR LEVEL 2 FIRST", "level 3 is the last, locked")
-	await _click(levels.get_node("%Prev"))
-	await _click(levels.get_node("%Prev"))
-	t.check(levels.level == 1 and (levels.get_node("%Prev") as Button).disabled, "◄ goes back to level 1, the first")
+	t.check(levels.visible and levels.level == 1 and heard == [Sfx.CLICK], "PLAY opens the dialog with level 1 picked, and clicks once (heard %s)" % [heard])
+	t.check(levels.find_children("*", "Label", true, false).is_empty(), "the dialog has no title, names, key line or hints")
+	for n in [2, 3]:
+		await _quiet()
+		await _click(levels.find_child("Level%d" % n, true, false))
+		await _heard_settle()
+		t.check(levels.visible and levels.level == 1 and heard.is_empty(), "level %d, locked, can't be picked and plays nothing (heard %s)" % [n, heard])
+	_key(KEY_ESCAPE)
+	await _frames(1)
+	t.check(not levels.visible and _hub().is_visible_in_tree(), "Esc closes the dialog and stays on the hub")
 
 
 ## Level 1 played for real from the hub, every brick broken by the rules, the Summary, Upgrades: the hub then shows
-## the round's coins, level 2 on show and open, level 1 cleared, and the seed affordable.
+## the round's coins, level 2 picked, level 1 cleared, and the seed affordable.
 func _round_trip() -> void:
 	_seed("fresh")
 	await _fresh_hub()
 	var hub := _hub()
-	await _click(hub.get_node("Levels/%PlayLevel"))
+	await _click(hub.get_node("Bar/PlayLevel"))
+	await _click(hub.get_node("Levels").find_child("Go", true, false))
 	var level := _play().get_child(-1) as Control
 	t.check(level != hub and level.get("level") == 1 and level.get("phase") == PLAY, "Play Level starts level 1's round")
 	var round: Round = level.round
@@ -392,13 +364,15 @@ func _round_trip() -> void:
 	await _heard_settle()
 	t.check(heard == [Sfx.CLICK], "Upgrades clicks once (heard %s)" % [heard])
 	t.check(hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub")
-	var levels: Control = hub.get_node("Levels")
+	var levels: LevelDialog = hub.get_node("Levels")
 	t.check((hub.get_node("Bar/Coins") as UiPrice).amount == earned and Progress.coins == earned and earned >= 5, "the hub shows the %d coins the round paid" % earned)
-	t.check(levels.level == 2 and not (levels.get_node("%PlayLevel") as Button).disabled and _text("Levels/%Status") == "NOT CLEARED YET", "the new level 2 is on show and playable")
-	var seed := _web().seed_node()
-	t.check(not _tip(_web(), seed).dim and (hub.get_node("Detail/%Buy") as Button).theme_type_variation == &"", "the seed's price is gold now and Buy is the primary button")
-	await _click(levels.get_node("%Prev"))
-	t.check(_text("Levels/%Status") == "CLEARED", "level 1 reads CLEARED")
+	t.check(levels.level == 2 and Progress.is_unlocked(2) and Progress.is_cleared(1), "the new level 2 is picked and playable, and level 1 cleared")
+	t.check(_web().buyable(_web().seed_node()), "the seed can be bought now")
+	await _click(hub.get_node("Bar/PlayLevel"))
+	await _click(levels.find_child("Level1", true, false))
+	t.check(levels.level == 1, "a click on level 1 picks it")
+	_key(KEY_ESCAPE)
+	await _frames(1)
 
 
 ## Esc twice in one frame from every screen and state, and each back button.
@@ -478,13 +452,17 @@ func _esc_and_back() -> void:
 ## A double click on a button that changes the screen must not press what the next screen has under the cursor.
 func _double_clicks() -> void:
 	_seed("fresh")
-	# Play Level, double-clicked: the arena is under it, where a click launches the ball.
+	# PLAY in the top bar, double-clicked: the dialog opens, and the second press, on the dim, leaves it open.
 	await _fresh_hub()
-	var at := (_hub().get_node("Levels/%PlayLevel") as Control).get_global_rect().get_center()
+	var levels: LevelDialog = _hub().get_node("Levels")
+	await _double_click_at((_hub().get_node("Bar/PlayLevel") as Control).get_global_rect().get_center())
+	t.check(levels.visible, "a double click on PLAY opens the level dialog and leaves it open")
+	# The dialog's PLAY, double-clicked: the arena is under it, where a click launches the ball.
+	var at := (levels.find_child("Go", true, false) as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	var level := _play().get_child(-1) as Control
 	t.check(level != _hub() and level.get("phase") == PLAY and level.round.held,
-			"a double click on Play Level opens the level; the second click must not launch the ball")
+			"a double click on the dialog's PLAY opens the level; the second click must not launch the ball")
 	await _click_at(at)
 	t.check(not level.round.held, "a click after that launches it")
 	level.round._end(Round.End.LINE)
@@ -632,9 +610,6 @@ func _web() -> HubWeb:
 	return _hub().get_node("Web")
 
 
-func _text(path: String) -> String:
-	return (_hub().get_node(path) as Label).text
-
 
 func _labels(under: Node) -> Array:
 	return under.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
@@ -732,8 +707,3 @@ func _right_click_at(at: Vector2, drag := Vector2.ZERO) -> void:
 		await t.tree().process_frame
 	_mouse(at + drag, MOUSE_BUTTON_RIGHT, false)
 	await t.tree().process_frame
-
-
-## The price on n's price strip.
-func _tip(_w: HubWeb, n: HubNode) -> UiPrice:
-	return n.get_node("Price")

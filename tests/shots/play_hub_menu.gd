@@ -9,15 +9,15 @@ var _main: Main
 func shots() -> Array[Dictionary]:
 	return [
 		{"name": "hub_fresh_first_look", "setup": _menu_play},
-		{"name": "level_panel_bottom", "crt": false, "setup": _menu_play},
+		{"name": "levels_from_play", "crt": false, "setup": _levels},
 		{"name": "play_level_double_click", "setup": _double_play_level, "settle": 20},
 		{"name": "menu_play_double_click", "setup": _double_menu_play},
 		{"name": "settings_up_from_crt", "setup": _settings_up},
 		{"name": "settings_crt_clicked_off", "setup": _settings_crt_click},
 		{"name": "hub_after_clearing_level_1", "setup": _clear_level_1},
-		{"name": "hub_hover_node_and_buy", "save": "mid", "crt": false, "setup": _hover},
-		{"name": "hub_mid_combo_detail", "save": "mid", "crt": false, "setup": _select.bind(&"Combo")},
-		{"name": "hub_mid_power_brick_detail", "save": "mid", "crt": false, "setup": _select.bind(&"PowerBrick")},
+		{"name": "hub_click_node", "save": "mid", "crt": false, "setup": _select.bind(&"Booster")},
+		{"name": "hub_mid_combo_card", "save": "mid", "crt": false, "setup": _select.bind(&"Combo")},
+		{"name": "hub_mid_power_brick_card", "save": "mid", "crt": false, "setup": _select.bind(&"PowerBrick")},
 		{"name": "hub_maxed_coins", "save": "maxed", "crt": false, "setup": _rich},
 	]
 
@@ -33,10 +33,16 @@ func _menu_play(main: Main) -> void:
 	await main.get_tree().process_frame
 
 
-## Play clicked on the menu, then Play Level double-clicked: the round, its ball not launched by the second click.
-func _double_play_level(main: Main) -> void:
+## The menu's Play, Esc, Upgrades, then the top bar's PLAY: the level dialog.
+func _levels(main: Main) -> void:
 	await _menu_play(main)
-	var at := (_screen().get_node("Hub/Levels/%PlayLevel") as Control).get_global_rect().get_center()
+	await _click(_screen().get_node("Hub/Bar/PlayLevel"))
+
+
+## Play clicked on the menu, then the dialog's PLAY double-clicked: the round, its ball not launched by the second click.
+func _double_play_level(main: Main) -> void:
+	await _levels(main)
+	var at := (_screen().get_node("Hub/Levels").find_child("Go", true, false) as Control).get_global_rect().get_center()
 	await _click_at(at)
 	await _click_at(at, true)
 
@@ -72,7 +78,8 @@ func _settings_crt_click(main: Main) -> void:
 ## Level 1 from the hub, every brick broken through the rules, then Upgrades on the Summary.
 func _clear_level_1(main: Main) -> void:
 	await _menu_play(main)
-	await _click(_screen().get_node("Hub/Levels/%PlayLevel"))
+	await _click(_screen().get_node("Hub/Bar/PlayLevel"))
+	await _click(_screen().get_node("Hub/Levels").find_child("Go", true, false))
 	var level := _screen().get_child(-1) as Control
 	level.start(1)
 	var round: Round = level.round
@@ -86,17 +93,6 @@ func _clear_level_1(main: Main) -> void:
 		upgrades = level.get_node("Summary").find_child("Upgrades", true, false) as Control
 	await _laid_out()
 	await _click(upgrades)
-
-
-## The mouse resting over a node, then over Buy.
-func _hover(main: Main) -> void:
-	_main = main
-	await _laid_out()
-	Main.show_hub()
-	await main.get_tree().process_frame
-	var hub := _screen().get_node("Hub")
-	await _click(hub.get_node("Web/Booster"))
-	_mouse((hub.get_node("Detail/%Buy") as Control).get_global_rect().get_center())
 
 
 func _select(main: Main, node: StringName) -> void:

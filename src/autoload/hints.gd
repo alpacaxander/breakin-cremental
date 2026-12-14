@@ -26,9 +26,8 @@ extends Node
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, stats, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
-##   HUB       the hub, each time it comes on screen. ctx: fits (the web view shows every shown node whole), seed (the
-##             seed can be bought now), keys (a key node can be bought now)
-##   PANNED    the hub's web, each drag, swipe, wheel notch or pinch that pans or zooms it
+##   HUB       the hub, each time it comes on screen. ctx: seed (the seed can be bought now), keys (a key node can
+##             be bought now)
 ##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
 ##   DROPPED   connect_round: a power brick made a drop. ctx: drop (the Drop)
 ##   CAUGHT    connect_round: the paddle caught one. ctx: drop
@@ -41,7 +40,6 @@ extends Node
 ## PLACES, and who presents them:
 ##   &"hud"      the level HUD's hint line (hud.gd): the hint in primary over the screen's own text
 ##   &"summary"  a line on the Summary (summary.gd)
-##   &"hub"      the hub bar's hint (src/hub)
 ##   &"arena"    a label in the arena (src/level/fx): it may travel with context(&"arena").drop
 ##   any other   no text, only a pulse (a row with `pulse` and no presenter)
 ## A presenter reads text(place) when it draws and again on `changed`. That is all hosting a hint takes:
@@ -64,7 +62,6 @@ const LAUNCHED := &"launched"
 const CLICKED := &"clicked"
 const SUMMARY := &"summary"
 const HUB := &"hub"
-const PANNED := &"panned"
 const BOUGHT := &"bought"
 const DROPPED := &"dropped"
 const CAUGHT := &"caught"
@@ -85,7 +82,7 @@ var rows: Array[Dictionary] = [
 			"when": func(c: Dictionary) -> bool: return not c.cleared and c.reason == Round.End.BALL_LOST},
 	{"id": &"keep_coins", "on": SUMMARY, "at": &"summary", "text": "You keep the coins. Spend them in Upgrades.",
 			"when": func(c: Dictionary) -> bool: return not c.cleared and seen(&"lost") == 0},  # O2
-	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend keys on a node marked KEY in Upgrades",
+	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend keys on a framed node in Upgrades",
 			"when": func(c: Dictionary) -> bool: return c.first_clear},  # O9
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.
 	{"id": &"combo", "on": WAITING, "at": &"hud", "text": "Keep hitting bricks to hold the combo. It multiplies every point.",
@@ -98,14 +95,10 @@ var rows: Array[Dictionary] = [
 	{"id": &"hold", "on": WAITING, "at": &"hud", "text": "Hold right click or Shift to catch balls. Click to fire them.",
 			"when": func(c: Dictionary) -> bool: return c.stats.catch >= 1.0},
 
-	# Hub. Pulses are web node names (web.tscn) and the panels' buttons. hub.gd stills a pulse on a web node that
-	# can't be bought now, and keeps Buy's only while Buy is the seed's.
-	{"id": &"pan", "on": HUB, "at": &"hub", "text": "DRAG TO PAN · WHEEL TO ZOOM", "until": PANNED, "times": 999,
-			"when": func(c: Dictionary) -> bool: return not c.fits},  # O12: each visit the web overflows the view, until then
-	{"id": &"seed", "on": HUB, "at": &"hub_seed", "pulse": ["PaddleSpeed", "Buy"], "until": BOUGHT,
+	# Hub. Pulses are web node names (web.tscn) and the top bar's PLAY (PlayLevel). hub.gd stills a pulse on a web node that
+	# can't be bought now. The hub shows no text hints (054: no control hints or explanations in the UI).
+	{"id": &"seed", "on": HUB, "at": &"hub_seed", "pulse": ["PaddleSpeed"], "until": BOUGHT,
 			"when": func(c: Dictionary) -> bool: return c.seed},  # O3: the first visit that can buy it
-	{"id": &"opens", "on": BOUGHT, "at": &"hub", "text": "BUYING A NODE OPENS THE ONES NEXT TO IT",
-			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3
 	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": WAITING,
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only

@@ -7,17 +7,15 @@ class_name UiTheme
 ##   Label (no variation)  Chakra Petch 16 on a 22 line, primary text: descriptions, body text
 ##   Hint                  Chakra Petch 14, secondary text: a hint line, a key reminder
 ##   Lead                  Chakra Petch SemiBold 16, primary text: a hint line while a hint owns it (Hints)
-##   Name                  Chakra Petch SemiBold 18: an upgrade's or a level's name in a panel
-##   NodeName              Chakra Petch SemiBold 12: a name on an upgrade node
+##   Name                  Chakra Petch SemiBold 18: a name in a panel
 ##   Tag                   Silkscreen 12 -> 16, spacing 2, secondary text: a label over a number (COINS, COMBO,
 ##                         RANK 2/3, a category). Write the text in capitals
-##   SmallTag              Silkscreen 11 -> 16 (8 is unreadable), spacing 1, secondary text: a price on a node,
-##                         a small caption
+##   SmallTag              Silkscreen 11 -> 16 (8 is unreadable), spacing 1, secondary text: a small caption
 ##   Title                 Jersey 10 56: a screen title
-##   PanelTitle            Jersey 10 46 -> 37: a panel's title (the level panel, the detail panel)
-##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up, the HUD's coins
+##   PanelTitle            Jersey 10 46 -> 37: a panel's title, a name on a web node's card
+##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up, the top bars' coins
 ##   SmallNumber           Jersey 10 24 -> 19: the HUD's combo count
-##   HudNumber             Jersey 10 68 -> 75: the HUD's coin counter, the hub's balance
+##   HudNumber             Jersey 10 68 -> 75: a big number
 ##   Every Label variation is in primary text (Tag, SmallTag and Hint in secondary). A number that should glow
 ##   (combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
 ##
@@ -210,7 +208,6 @@ static func _build(t: Theme) -> void:
 		[&"Hint", CHAKRA, 14, Palette.TEXT_DIM],
 		[&"Lead", CHAKRA_SEMI, 16, Palette.TEXT],
 		[&"Name", CHAKRA_SEMI, 18, Palette.TEXT],
-		[&"NodeName", CHAKRA_SEMI, 12, Palette.TEXT],
 		[&"Tag", tag, _pixel_size(12, SILKSCREEN_PIXEL), Palette.TEXT_DIM],
 		# art.md says 11, which rounds to 8: too small to read through the CRT. 16 is the next even size.
 		[&"SmallTag", small_tag, _pixel_size(16, SILKSCREEN_PIXEL), Palette.TEXT_DIM],
@@ -225,9 +222,6 @@ static func _build(t: Theme) -> void:
 		t.set_font_size(&"font_size", v[0], v[2])
 		t.set_color(&"font_color", v[0], v[3])
 		t.set_constant(&"line_spacing", v[0], 0)
-	# A node's name sits on its category's dim fill, and lemon's (Powers) is bright: a dark rim keeps it readable.
-	t.set_color(&"font_outline_color", &"NodeName", Palette.BASE)
-	t.set_constant(&"outline_size", &"NodeName", 4)
 
 	# Buttons. Each variation sets its own fills and colours; sizes and fonts come from Button.
 	var px := number_size(36)

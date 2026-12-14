@@ -7,7 +7,7 @@ extends RefCounted
 const COMBO := "Keep hitting bricks to hold the combo. It multiplies every point."
 const KEEP := "You keep the coins. Spend them in Upgrades."
 const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
-const KEY := "Spend keys on a node marked KEY in Upgrades"
+const KEY := "Spend keys on a framed node in Upgrades"
 const PIERCE := "The ball goes through bricks with Pierce. It refills at the paddle."
 const HOLD := "Hold right click or Shift to catch balls. Click to fire them."
 

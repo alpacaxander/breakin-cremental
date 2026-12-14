@@ -1,9 +1,9 @@
 class_name UiPrice
 extends HBoxContainer
-## A coin glyph and an amount: the coin counter in the HUD and the hub's top bar, the price in the detail
-## panel, the price on an upgrade node. `style` is the label's type variation and sets the size; the glyph is
-## sized to it (art.md: about a quarter of the number's height).
-##     HudNumber   the coin counters        Number   the detail panel's price        SmallTag   a node's price
+## A coin glyph and an amount: the coin counter in the HUD and the hub's top bar, the price on a web node's card.
+## `style` is the label's type variation and sets the size; the glyph is sized to it (art.md: about a quarter of
+## the number's height).
+##     HudNumber   a big coin counter        Number   the hub's counters, a card's price
 ## The amount is lit gold, or secondary text and unlit when `dim` (a price you can't afford; never red).
 ## With `key` the glyph is the key instead (the hub's key counter, a key node's price); set `text` after `amount`
 ## to show a word in place of the number ("KEY", "2 KEYS").
@@ -43,15 +43,6 @@ func _init() -> void:
 	_coin.size_flags_vertical = SIZE_SHRINK_CENTER
 	_label.text = "0"
 	_paint()
-
-
-## An amount in at most four characters' worth: as it is under 10,000, then 12.5K, 107K, 1.2M.
-static func short(n: int) -> String:
-	if n < 10000:
-		return str(n)
-	var unit := "K" if n < 1000000 else "M"
-	var v := n / (1000.0 if unit == "K" else 1000000.0)
-	return ("%.1f" % v).trim_suffix(".0") + unit if v < 100 else "%d%s" % [int(v), unit]
 
 
 ## A count of keys in words: "1 KEY", "2 KEYS".

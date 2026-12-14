@@ -1,52 +1,79 @@
 extends Control
-## The upgrade screen (docs/art.md, "Upgrade screen"; docs/design/upgrades.md): the top bar (the keys held and
-## the coins), the web, the detail panel and the level panel.
+## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html; docs/design/upgrades.md): the top bar (the keys
+## held, the coins and PLAY), the web, a node's card and the level dialog PLAY opens.
 ##
 ## Everything on it is drawn from Progress: it redraws on coins_changed, rank_changed and level_unlocked, and
 ## whenever it is shown again. Play hides it with processing off while a level is open, so nothing here runs
-## from _process. Esc and the back button go to the main menu.
+## from _process. Esc and the back button go to the main menu; with the level dialog open, Esc closes it.
 ##
-## Hints (src/autoload/hints.gd): it reports Hints.HUB each time it comes on screen, and the place &"hub" is the
-## bar's hint, which shows a hint in primary text in place of its own line. The hints' pulses go on web nodes, Buy
-## and Play Level; _still() keeps them on what can be bought now.
+## A node's card shows while the pointer is on the node, or, once a key has been pressed on the web, for the selected
+## node, so it follows the arrows. A click on a node buys it and a right click undoes it, each selecting it; Enter or
+## Space and Backspace or Delete do the same for the selected node. A press that moves more than DRAG is a pan.
+##
+## Hints (src/autoload/hints.gd): it reports Hints.HUB each time it comes on screen. The hints' pulses go on web
+## nodes and PLAY; _still() keeps a node's on what can be bought now.
 
-const DRAG := 4.0  ## px a right press may move and still be a right click, not a pan
+const DRAG := 4.0  ## px a press may move and still be a click, not a pan
 
 var selected: HubNode
-var _right_at := Vector2.INF  # where the right button went down on a node; INF once it has moved off as a drag
+var _hovered: HubNode
+var _keyboard := false  # a key was pressed on the web since the pointer last moved on a node: the card follows the selection
+var _press_at := Vector2.INF  # where a button went down on a node; INF once it has moved off as a drag
 
 @onready var _web: HubWeb = $Web
-@onready var _detail: PanelContainer = $Detail
-@onready var _levels: PanelContainer = $Levels
-@onready var _hint: Label = $Bar/Hint
-@onready var _own_hint := _hint.text  # the bar's own line, how to undo
+@onready var _card: HubCard = $Card
+@onready var _levels: LevelDialog = $Levels
+@onready var _play: Button = $Bar/PlayLevel
 
 
 func _ready() -> void:
 	($Bar as UiTopBar).back.pressed.connect(Main.show_menu)
-	Hints.changed.connect(_on_hints)
 	for n in _web.nodes():
-		n.pressed.connect(select.bind(n))
 		n.focus_entered.connect(select.bind(n))
+		n.pressed.connect(buy.bind(n))  # Enter or Space; the mouse never presses a node
 		n.gui_input.connect(_node_input.bind(n))
-		n.focus_next = n.get_path_to(_detail.get_node("%Buy"))  # Tab from a node goes to its Buy, not the next node
+		n.mouse_entered.connect(_hover.bind(n, true))
+		n.mouse_exited.connect(_hover.bind(n, false))
+		n.focus_next = n.get_path_to(_play)  # Tab from a node goes to PLAY, not the next node
+	_play.focus_previous = _play.get_path_to(_web.seed_node())
+	_play.pressed.connect(_levels.open)
+	_levels.visibility_changed.connect(_on_levels)
+	_web.laid_out.connect(_show_card)
+	_card.resized.connect(_show_card)
 	selected = _web.seed_node()
 	Progress.coins_changed.connect(_refresh.unbind(1))
 	Progress.rank_changed.connect(_refresh.unbind(1))
 	Progress.level_unlocked.connect(_levels.pick)
-	for arrow in ["%Prev", "%Next"]:  # after the panel's own pick, connected in its _ready
-		_levels.get_node(arrow).pressed.connect(_still)
 	visibility_changed.connect(_shown)
 	_web.fit()  # the opening view; Play keeps this screen, so after this the pan and zoom are the player's
 	_shown()
 
 
-## Shows `node` in the detail panel, and gives it the focus so the focus ring never sits on another node.
+## Selects `node`, and gives it the focus so the focus ring never sits on another node.
 func select(node: HubNode) -> void:
 	selected = node
 	_refresh()
 	if is_visible_in_tree():
 		node.grab_focus()  # from focus_entered, it has it already and this does nothing
+
+
+## Selects `node` and buys it if it is on offer: BUY, or CANT_AFFORD when the coins or keys are short, as on a
+## preview. An owned node does nothing, so a second click or Enter never undoes what the first bought.
+func buy(node: HubNode) -> void:
+	select(node)
+	match _web.state(node):
+		HubNode.State.AVAILABLE:
+			Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
+		HubNode.State.PREVIEW:
+			Sfx.play(Sfx.CANT_AFFORD)
+
+
+## Selects `node` and undoes it if it is owned: PLACE_ITEM, or CANT_AFFORD when others hang off it
+## (HubWeb.can_undo). A node not owned does nothing.
+func undo(node: HubNode) -> void:
+	select(node)
+	if _web.owns(node):
+		Sfx.play(Sfx.PLACE_ITEM if _web.can_undo(node) and Progress.undo(node.upgrade, node.name) else Sfx.CANT_AFFORD)
 
 
 ## Redraws, and gives the selected node the keyboard focus: a keyboard player arrives here by Esc in the Summary or
@@ -55,6 +82,7 @@ func select(node: HubNode) -> void:
 func _shown() -> void:
 	if _web.state(selected) == HubNode.State.LOCKED:  # hidden: the save was reset under it
 		selected = _web.seed_node()
+	_levels.hide()
 	select(selected)
 	_report.call_deferred()
 
@@ -65,57 +93,69 @@ func _report() -> void:
 	if not is_visible_in_tree():
 		return
 	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.keyed and _web.buyable(n))
-	Hints.moment(Hints.HUB, {fits = _web.shows_all(), seed = _web.buyable(_web.seed_node()), keys = keys})
+	Hints.moment(Hints.HUB, {seed = _web.buyable(_web.seed_node()), keys = keys})
 	_still()
 
 
-func _on_hints(place: StringName) -> void:
-	if place == &"hub":
-		var text := Hints.text(&"hub")
-		_hint.text = text if text else _own_hint
-		if text:
-			_hint.add_theme_color_override(&"font_color", Palette.TEXT)  # primary, where the bar's own line is secondary
-		else:
-			_hint.remove_theme_color_override(&"font_color")
-
-
-## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or the keys cover, and
-## Buy while it is the seed's and the seed's hint shows. Buy swells again when the seed is selected again. Play
-## Level's pulse stays only while it can be pressed: browsing to a locked level stills it, and back swells it.
+## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or the keys cover.
 func _still() -> void:
 	for n in _web.nodes():
 		if n.has_meta(&"swell") and not _web.buyable(n):
 			UiTheme.unswell(n)
-	var buy: Control = _detail.get_node("%Buy")
-	var seed_buy := Hints.showing(&"hub_seed") != &"" and selected.is_seed
-	if seed_buy and not buy.has_meta(&"swell"):
-		UiTheme.swell(buy)
-	elif not seed_buy:
-		UiTheme.unswell(buy)
-	var play: Button = _levels.get_node("%PlayLevel")
-	var play_on := Hints.showing(&"hub_play") != &"" and not play.disabled
-	if play_on and not play.has_meta(&"swell"):
-		UiTheme.swell(play)
-	elif not play_on:
-		UiTheme.unswell(play)
 
 
-## A double click on a node buys it, as Buy would. A right click selects it and undoes it, as Undo would. A drag
-## with any button pans the web, so a right click counts on the release, and only if the pointer has stayed
-## within DRAG of the press all along (the press goes to this node, and so do the moves and the release after it).
+## Clicks on a node: a left click buys it, a right click undoes it. A drag with any button pans the web, so a click
+## counts on the release, and only if the pointer has stayed within DRAG of the press all along (the press goes to
+## this node, and so do the moves and the release after it). A key pressed on a node puts the card on the selection.
 func _node_input(event: InputEvent, node: HubNode) -> void:
 	var b := event as InputEventMouseButton
-	if event is InputEventMouseMotion and event.global_position.distance_to(_right_at) > DRAG:
-		_right_at = Vector2.INF
-	elif b and b.pressed and b.double_click and b.button_index == MOUSE_BUTTON_LEFT:
-		select(node)
-		_detail.buy()
-	elif b and b.button_index == MOUSE_BUTTON_RIGHT:
+	var k := event as InputEventKey
+	if k:
+		_keyboard = true
+		_hovered = null  # until the pointer moves on a node again
+		if k.pressed and not k.echo and k.keycode in [KEY_BACKSPACE, KEY_DELETE]:
+			undo(node)
+			node.accept_event()
+	elif event is InputEventMouseMotion:
+		if _keyboard or _hovered != node:
+			_keyboard = false
+			_hovered = node
+			_show_card()
+		if event.global_position.distance_to(_press_at) > DRAG:
+			_press_at = Vector2.INF
+	elif b and b.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if b.pressed:
-			_right_at = b.global_position
-		elif b.global_position.distance_to(_right_at) <= DRAG:
-			select(node)
-			_detail.undo()
+			_press_at = b.global_position
+		elif b.global_position.distance_to(_press_at) <= DRAG:
+			_press_at = Vector2.INF
+			if b.button_index == MOUSE_BUTTON_LEFT:
+				buy(node)
+			else:
+				undo(node)
+
+
+func _hover(node: HubNode, on: bool) -> void:
+	if on:
+		_hovered = node
+	elif _hovered == node:
+		_hovered = null
+	_show_card()
+
+
+## The card: for the node under the pointer, or after a key press for the selected one; none while the dialog shows.
+func _show_card() -> void:
+	var n := _hovered if _hovered and _hovered.visible else selected if _keyboard else null
+	_card.visible = n != null and not _levels.visible
+	if _card.visible:
+		_card.show_node(n, _web.owns(n), _web.buyable(n))
+		_card.place(n, _web.get_global_rect())
+
+
+## The dialog closed: the focus goes back to the selected node.
+func _on_levels() -> void:
+	_show_card()
+	if not _levels.visible and is_visible_in_tree():
+		selected.grab_focus()
 
 
 func _refresh() -> void:
@@ -125,12 +165,15 @@ func _refresh() -> void:
 	keys.dim = keys.amount <= 0
 	keys.visible = Progress.keys_unlocked()
 	_web.refresh(selected)
-	_detail.show_node(selected, _web.state(selected), _web.can_undo(selected))
 	_levels.refresh()
 	_still()
+	_show_card()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		Main.show_menu()
+		if _levels.visible:
+			_levels.hide()
+		else:
+			Main.show_menu()

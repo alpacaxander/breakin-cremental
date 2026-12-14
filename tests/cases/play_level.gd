@@ -133,8 +133,8 @@ func _clear_1() -> void:
 	_check_summary("LEVEL CLEARED")
 	t.check(_texts(level.get_node("Summary")).has("Level 2 unlocked") and Progress.unlocked == 2, "the Summary says level 2 is unlocked")
 	await _click(level.get_node("Summary").find_child("Upgrades", true, false))
-	var panel: Control = _play().get_node("Hub/Levels")
-	t.check(panel.level == 2 and (panel.get_node("%Status") as Label).text == "NOT CLEARED YET", "Upgrades: the hub offers level 2")
+	var dialog: LevelDialog = _play().get_node("Hub/Levels")
+	t.check(dialog.level == 2, "Upgrades: the hub has level 2 picked")
 
 
 ## Level 3, zoomed: the frame and the HUD where level 1 has them, a LINE end, a clear.
@@ -174,16 +174,14 @@ func _level_3() -> void:
 	t.check(main.screen.get_child(0).scene_file_path == Main.END, "leaving the Summary that won the demo opens the end screen")
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
-	var panel: Control = _play().get_node("Hub/Levels")
-	panel.pick(3)  # this case opened level 3 by Main.show_level, so the kept hub is still on level 2
-	t.check((panel.get_node("%Status") as Label).text == "CLEARED",
-			"after clearing level 3, the last level, the hub says so (it says %s)" % (panel.get_node("%Status") as Label).text)
+	var dialog: LevelDialog = _play().get_node("Hub/Levels")
+	dialog.pick(3)  # this case opened level 3 by Main.show_level, so the kept hub is still on level 2
+	t.check(dialog.level == 3 and Progress.is_cleared(3), "after clearing level 3, the last level, the hub can pick it, cleared")
 	Main.show_menu()
 	Main.show_hub()
 	await t.tree().process_frame
-	panel = _play().get_node("Hub/Levels")
-	t.check(panel.level == 3 and (panel.get_node("%Status") as Label).text == "CLEARED" and not (panel.get_node("%PlayLevel") as Button).disabled,
-			"a new hub on a won save opens on the last level, cleared and playable (level %d)" % panel.level)
+	dialog = _play().get_node("Hub/Levels")
+	t.check(dialog.level == 3, "a new hub on a won save picks the last level (level %d)" % dialog.level)
 
 
 ## Catch (owned with one of each): a held Shift or right button catches every ball that touches the paddle, a

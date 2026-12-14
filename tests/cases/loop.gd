@@ -48,17 +48,17 @@ func _walk() -> void:
 	await t.tree().process_frame
 	var hub: Control = play.get_node("Hub")
 	var web: HubWeb = hub.get_node("Web")
-	var buy: Button = hub.get_node("Detail/%Buy")
-	var levels: Control = hub.get_node("Levels")
+	var levels: LevelDialog = hub.get_node("Levels")
 	var counter: UiPrice = hub.get_node("Bar/Coins")
 	t.check(hub.is_visible_in_tree() and counter.amount == 0 and Progress.unlocked == 1, "a fresh save: the hub, no coins, level 1")
 	var open := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE)
-	t.check(open.size() == 1 and open[0] == web.seed_node() and buy.theme_type_variation == &"CantAfford", "only the seed is open, and it can't be afforded yet")
-	t.check(levels.level == 1 and not (levels.get_node("%PlayLevel") as Button).disabled, "the level panel offers level 1")
+	t.check(open.size() == 1 and open[0] == web.seed_node() and not web.buyable(web.seed_node()), "only the seed is open, and it can't be afforded yet")
+	t.check(levels.level == 1, "the level dialog has level 1 picked")
 
 	# Into level 1, and play the round out.
 	heard.clear()
-	await _click(levels.get_node("%PlayLevel"))
+	await _click(hub.get_node("Bar/PlayLevel"))
+	await _click(levels.find_child("Go", true, false))
 	var level := play.get_child(-1) as Control
 	t.check(level != hub and not hub.visible and level.get("level") == 1 and level.get("phase") == PLAY, "Play Level starts level 1's round at once, and the hub is hidden")
 	if level == hub:
@@ -84,23 +84,23 @@ func _walk() -> void:
 	for node_name: String in ["PaddleSpeed", "Booster", "Splitter"]:
 		var node: HubNode = web.get_node(node_name)
 		web.refresh(node)  # a node may be outside the view: bring each into it, as the arrow keys would
-		await _click(node)
-		t.check(hub.selected == node, "clicking %s selects it" % node_name)
 		var price := Progress.cost(node.upgrade)
 		Progress.coins += price
-		t.check(buy.theme_type_variation == &"" and not buy.disabled, "with the coins for it, Buy is the primary button on %s" % node_name)
+		t.check(web.buyable(node), "with the coins for it, %s can be bought" % node_name)
 		await t.tree().create_timer(0.15).timeout
 		heard.clear()
-		await _click(buy)
+		await _click(node)
 		await t.tree().create_timer(0.15).timeout
-		t.check(web.state(node) == HubNode.State.OWNED and Progress.coins == earned and heard.has(Sfx.BUY), "Buy buys %s for its price" % node_name)
+		t.check(hub.selected == node and web.state(node) == HubNode.State.OWNED and Progress.coins == earned and heard.has(Sfx.BUY),
+				"a click selects %s and buys it for its price" % node_name)
 		t.check(node_name in _saved().owned and int(_saved().ranks.get(String(node.upgrade.id), 0)) == Progress.rank(node.upgrade)
 				and _saved().coins == earned, "and the purchase is in the save")
 	t.check(web.state(web.get_node("BoosterSpeed")) == HubNode.State.AVAILABLE and web.state(web.get_node("BoosterSpeed2")) == HubNode.State.PREVIEW,
 			"buying opens the next ring and previews the one after")
 
 	# The level again, played out.
-	await _click(levels.get_node("%PlayLevel"))
+	await _click(hub.get_node("Bar/PlayLevel"))
+	await _click(levels.find_child("Go", true, false))
 	level = play.get_child(-1) as Control
 	t.check(level.phase == PLAY and level.round.stats.paddle_speed > Progress.balance.paddle_speed, "the round has the faster paddle that was bought")
 	var before := Progress.coins

@@ -1,13 +1,13 @@
 extends RefCounted
-## The upgrade screen: fresh, mid (the first half of the web bought) and maxed saves, with and without the CRT, a
-## node of each shown state selected (and Splitter Health, low on the web, not bought),
-## the lemon Powers branch part bought with Blast, the longest text, in the panel, the Power Brick's text, Shockwave scrolled into
-## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
-## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
-## offer at 1 KEY each, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
-## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Knockback
-## Brick: IN USE). And a wide price on a tile (25K), at zoom 1, and the pointer over a key node (Blast) with a
-## key in hand.
+## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html): fresh, mid (the first half of the web bought) and
+## maxed saves, with and without the CRT, and small. The card at a node the pointer is on: owned (no price), on offer
+## and affordable, one the coins don't cover, a preview, a key node with a key in hand (1 KEY in gold), and at the
+## right edge, where it flips left. The card after an arrow key, on the selection. The web zoomed fully out and in.
+## The level dialog on a fresh save (level 1 alone open), a mid one (1 cleared, 2 picked, 3 locked) and a maxed one
+## (all cleared), with and without the CRT.
+
+## The coin nodes next to Zap and Blast, which then cost the one key level 1 paid.
+const NEAR_KEYS: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"]
 
 
 func shots() -> Array[Dictionary]:
@@ -16,34 +16,24 @@ func shots() -> Array[Dictionary]:
 		{"name": "fresh_flat", "crt": false, "setup": _hub},
 		{"name": "mid", "save": "mid", "setup": _hub},
 		{"name": "mid_flat", "save": "mid", "crt": false, "setup": _hub},
-		{"name": "mid_poor", "save": "mid", "crt": false, "setup": _poor},
-		{"name": "mid_locked_level", "save": "mid", "crt": false, "setup": _level.bind(3)},
 		{"name": "maxed", "save": "maxed", "setup": _hub},
-		{"name": "maxed_flat", "save": "maxed", "crt": false, "setup": _pick.bind(&"Combo")},
-		{"name": "mid_splitter_health", "save": "mid", "crt": false, "setup": _pick.bind(&"SplitterHealth")},
-		{"name": "mid_undo", "save": "mid", "crt": false, "setup": _pick.bind(&"ComboWindow")},
-		{"name": "mid_in_use", "save": "mid", "crt": false, "setup": _pick.bind(&"KnockbackBrick")},
-		{"name": "mid_abilities", "save": "mid", "crt": false, "setup": _pick.bind(&"Blast")},
-		{"name": "mid_abilities_crt", "save": "mid", "setup": _pick.bind(&"Blast")},
-		{"name": "mid_power_brick", "save": "mid", "crt": false, "setup": _pick.bind(&"PowerBrick")},
-		{"name": "maxed_shockwave", "save": "maxed", "crt": false, "setup": _pick.bind(&"Shockwave")},
-		{"name": "small", "save": "mid", "size": Vector2i(960, 540), "setup": _hub},
-		{"name": "mid_hover", "save": "mid", "crt": false, "setup": _hover.bind(&"Combo")},
+		{"name": "small", "save": "mid", "size": Vector2i(960, 540), "setup": _hover.bind(&"Combo")},
+		{"name": "card_owned", "save": "mid", "crt": false, "setup": _hover.bind(&"Combo")},
+		{"name": "card_owned_crt", "save": "mid", "setup": _hover.bind(&"Combo")},
+		{"name": "card_open", "crt": false, "setup": _open},
+		{"name": "card_poor", "save": "mid", "crt": false, "setup": _poor},
+		{"name": "card_preview", "save": "mid", "crt": false, "setup": _preview},
+		{"name": "card_key", "crt": false, "setup": _key.bind(&"Blast")},
+		{"name": "card_key_short", "crt": false, "setup": _key.bind(&"BlackHole")},
+		{"name": "card_edge", "save": "maxed", "crt": false, "setup": _edge},
+		{"name": "card_keyboard", "save": "mid", "crt": false, "setup": _keyboard},
 		{"name": "maxed_zoom_out", "save": "maxed", "crt": false, "setup": _zoom.bind(HubWeb.ZOOM_MIN)},
 		{"name": "maxed_zoom_in", "save": "maxed", "crt": false, "setup": _zoom.bind(HubWeb.ZOOM_MAX)},
-		{"name": "key", "crt": false, "setup": _key.bind(&"Zap")},
-		{"name": "key_crt", "setup": _key.bind(&"Zap")},
-		{"name": "key_preview", "crt": false, "setup": _key.bind(&"ZapRange")},
-		{"name": "key_hover", "crt": false, "setup": _key_hover},
-		{"name": "maxed_widest", "save": "maxed", "crt": false, "setup": _widest},
+		{"name": "levels_fresh", "crt": false, "setup": _levels},
+		{"name": "levels_mid", "save": "mid", "crt": false, "setup": _levels},
+		{"name": "levels_mid_crt", "save": "mid", "setup": _levels},
+		{"name": "levels_maxed", "save": "maxed", "crt": false, "setup": _levels},
 	]
-
-
-## The web zoomed to `z` about the view's top left quarter.
-func _zoom(main: Main, z: float) -> void:
-	Main.show_hub()
-	var web: HubWeb = _screen(main).get_node("Web")
-	web.zoom_at(web.size / 2, z / web.zoom)  # about the seed, the web's centre, so at ZOOM_MIN it all shows
 
 
 func _hub(_main: Main) -> void:
@@ -54,61 +44,81 @@ func _screen(main: Main) -> Control:
 	return main.screen.get_child(0).get_node("Hub")
 
 
-## Selects the web node with this name.
-func _pick(main: Main, node: StringName) -> void:
+## The web zoomed to `z` about the seed, the web's centre, so at ZOOM_MIN it all shows.
+func _zoom(main: Main, z: float) -> void:
 	Main.show_hub()
-	var hub := _screen(main)
-	hub.select(hub.get_node("Web").get_node(String(node)))
+	var web: HubWeb = _screen(main).get_node("Web")
+	web.zoom_at(web.size / 2, z / web.zoom)
 
 
-## An open node the save cannot afford: the first one that is open and costs more than the coins.
-func _poor(main: Main) -> void:
-	Progress.coins = 5
-	Main.show_hub()
-	var hub := _screen(main)
-	var web: HubWeb = hub.get_node("Web")
-	for n in web.nodes():
-		if web.state(n) == HubNode.State.AVAILABLE:
-			hub.select(n)
-			return
-
-
-## The pointer over the web node with this name, which is not the selected one.
+## The pointer over the web node with this name, brought into view first as the arrow keys would.
 func _hover(main: Main, node: StringName) -> void:
 	Main.show_hub()
+	var hub := _screen(main)
+	var n: Control = hub.get_node("Web").get_node(String(node))
+	(hub.get_node("Web") as HubWeb).refresh(n)
 	var event := InputEventMouseMotion.new()
-	event.position = (_screen(main).get_node("Web").get_node(String(node)) as Control).get_global_rect().get_center()
+	event.position = n.get_global_rect().get_center()
 	event.global_position = event.position
 	main.view.push_input(event, true)
 
 
-func _level(main: Main, n: int) -> void:
+## The seed on offer with the coins for it.
+func _open(main: Main) -> void:
+	Progress.coins = 50
+	_hover(main, &"PaddleSpeed")
+
+
+## A node on offer the coins don't cover.
+func _poor(main: Main) -> void:
+	Progress.coins = 5
 	Main.show_hub()
-	_screen(main).get_node("Levels").pick(n)
+	var web: HubWeb = _screen(main).get_node("Web")
+	for n in web.nodes():
+		if web.state(n) == HubNode.State.AVAILABLE:
+			_hover(main, n.name)
+			return
 
 
+func _preview(main: Main) -> void:
+	Main.show_hub()
+	var web: HubWeb = _screen(main).get_node("Web")
+	for n in web.nodes():
+		if web.state(n) == HubNode.State.PREVIEW:
+			_hover(main, n.name)
+			return
 
-## Level 1 cleared (one key in hand), the first 11 nodes owned and a few coins, with this node selected.
+
+## Level 1 cleared (one key in hand) and the coin nodes next to the key nodes owned, the pointer over `node`.
 func _key(main: Main, node: StringName) -> void:
+	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	probe.own(NEAR_KEYS)
+	probe.free()
 	Progress.unlocked = 2
 	Progress.coins = 40
-	HubWeb.own_first(11)
-	_pick(main, node)
+	_hover(main, node)
 
 
-## A wide price: Splitter Spread's last copy (25K), undone from the maxed save, hovered at zoom 1, with
-## Splitter's last copy selected.
-func _widest(main: Main) -> void:
-	Progress.undo(load("res://data/upgrades/splitter_spread.tres"), &"SplitterSpread3")
-	_pick(main, &"Splitter5")
+## The rightmost node at zoom 1, against the view's right edge: the card flips to its left.
+func _edge(main: Main) -> void:
+	Main.show_hub()
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
-	_screen(main).select(web.get_node("SplitterSpread3"))  # scrolls it into view
-	_screen(main).select(web.get_node("Splitter5"))
-	_hover(main, &"SplitterSpread3")
+	_hover(main, &"Shockwave")
 
 
-## The key moment with Zap selected and the pointer over Blast, whose strip says KEY in gold.
-func _key_hover(main: Main) -> void:
-	_key(main, &"Zap")
-	_hover(main, &"Blast")
+## The seed selected, then Right: the card follows the selection.
+func _keyboard(main: Main) -> void:
+	Main.show_hub()
+	await main.get_tree().process_frame
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_RIGHT
+		key.physical_keycode = KEY_RIGHT
+		key.pressed = down
+		main.view.push_input(key, true)
+
+
+func _levels(main: Main) -> void:
+	Main.show_hub()
+	(_screen(main).get_node("Levels") as LevelDialog).open()

@@ -1,8 +1,7 @@
 extends RefCounted
-## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd): O3's seed and Buy swelling on a fresh save
-## with coins (a strip, and again zoomed in), its bar line and Play Level after the first purchase, O9's key nodes
-## with a key held, and O12's pan line over the whole web, which overflows the view. Checked in
-## tests/cases/hints_hub.gd.
+## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd): O3's seed swelling on a fresh save
+## with coins (a strip, and again zoomed in), PLAY swelling after the first purchase and O9's key nodes with a key
+## held. Checked in tests/cases/hints_hub.gd.
 
 
 func shots() -> Array[Dictionary]:
@@ -11,7 +10,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "o3_seed_zoomed", "setup": _zoomed, "frames": 3, "every": 14},
 		{"name": "o3_bought", "setup": _bought, "settle": 30},
 		{"name": "o9_keys", "setup": _keys, "settle": 30},
-		{"name": "o12_pan", "save": "maxed", "setup": _maxed},
 	]
 
 
@@ -30,18 +28,16 @@ func _zoomed(main: Main) -> void:
 func _bought(main: Main) -> void:
 	await _seed(main)
 	await main.get_tree().process_frame
-	(_hub(main).get_node("Detail") as Node).buy()
+	var hub := _hub(main)
+	hub.buy((hub.get_node("Web") as HubWeb).seed_node())
 
 
 func _keys(main: Main) -> void:
-	HubWeb.own_first(11)
+	var probe: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	probe.own([&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"])  # next to all four key nodes
+	probe.free()
 	Progress.unlocked = 2
 	Progress.coins = 40
-	Main.show_hub()
-	await main.get_tree().process_frame
-
-
-func _maxed(main: Main) -> void:
 	Main.show_hub()
 	await main.get_tree().process_frame
 

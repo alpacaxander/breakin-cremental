@@ -130,9 +130,9 @@ func _hub_after_final(main: Main) -> void:
 	assert(end.scene_file_path == Main.END, "leaving the Summary that won the demo opens the end screen")
 	(end.get_node("%Keep") as Button).pressed.emit()
 	await main.get_tree().process_frame
-	var panel := (main.screen.get_child(0) as Play).get_node("Hub/Levels")
-	panel.call("pick", 3)
-	print("play_level: after clearing level 3, unlocked %d, the hub's level 3 status reads %s" % [Progress.unlocked, (panel.get_node("%Status") as Label).text])
+	var dialog: LevelDialog = (main.screen.get_child(0) as Play).get_node("Hub/Levels")
+	dialog.open()  # level 3 picked, with its tick
+	print("play_level: after clearing level 3, unlocked %d, the hub picks level %d, cleared: %s" % [Progress.unlocked, dialog.level, Progress.is_cleared(3)])
 
 
 func _mouse(main: Main, at: Vector2, button := MOUSE_BUTTON_NONE, pressed := false) -> void:

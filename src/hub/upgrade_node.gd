@@ -1,26 +1,27 @@
 @tool
 class_name HubNode
 extends Button
-## One node of the upgrade web (docs/art.md, "Upgrade screen"): a 96 x 96 tile, its border in its category's
-## colour, with its upgrade's icon (UpgradeIcon) at the top, its name under it and a strip along the bottom with
-## the next copy's price (short form: 12.5K), KEY (or 2 KEYS) on a key node, or OWNED. web.tscn places one per purchase: an
-## upgrade has max_rank nodes, its copies, which share its price ladder (buying any copy raises the others' price).
-## See web.gd for how to add one. A key node (keyed: the first copy of a key upgrade) has a frame 7 px outside the tile,
-## gold while it can be bought.
+## One node of the upgrade web (plan/mockups/r/049-6-upgrade-web-back.html): a 72 x 72 tile, its border in its
+## category's colour, with its upgrade's icon (UpgradeIcon) and no text. The hub's card gives the name, price and
+## effect. web.tscn places one per purchase: an upgrade has max_rank nodes, its copies, which share its price ladder
+## (buying any copy raises the others' price). See web.gd for how to add one. A key node (keyed: the first copy of a
+## key upgrade) has a frame 9 px outside the tile, gold while it can be bought.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
 ## In the editor (this is a @tool script so the web can be laid out by eye) it shows the available look in the text
 ## colour and its node name as a tooltip, and never reads Progress.
+##
+## The mouse never presses it (button_mask 0): the hub reads clicks from gui_input, so a drag that ends on the node
+## it began on pans and buys nothing. Enter or Space presses it.
 
 enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }
 
-const PITCH := Vector2(68, 68)  ## art.md: one grid step, centre to centre: half a node and its gap, so groups can sit apart by a step and a half
-const ORIGIN := Vector2(432, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
-const SIZE := Vector2(96, 96)
-const ICON := Vector2(30, 8)  ## The glyph's 32 px square (2 px a unit); its badge reaches 4 px past it, so the pair is centred across
-const STRIP := 76.0  ## y of the price strip's 1 px top line
+const PITCH := Vector2(52, 52)  ## One grid step, centre to centre: half a node's pitch (104), so groups can sit apart by a step and a half
+const ORIGIN := Vector2(616, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
+const SIZE := Vector2(72, 72)
+const ICON := Vector2(12, 12)  ## The glyph's 48 px square (3 px a unit), centred; its badge reaches 6 px past it
 const DASH := 6.0
-const KEY_FRAME := 6.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 7 px out
+const KEY_FRAME := 8.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 9 px out
 const PULSE_TIME := 1.6  ## s: one swell of an affordable node's border
 const PULSE_TOP := 1.6  ## Its brightest, times the lit colour
 
@@ -76,13 +77,15 @@ var affordable := false
 
 func _ready() -> void:
 	flat = true
+	button_mask = 0
+	if not Engine.is_editor_hint():
+		add_to_group(Sfx.QUIET)  # what a press does has its own cue
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	mouse_filter = MOUSE_FILTER_PASS  # the wheel and drags over a node go on to the web, which pans and zooms
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 	set_process(false)
 	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())  # the focused node is the selected one, which draws its own ring
-	($Price as UiPrice).alignment = BoxContainer.ALIGNMENT_CENTER  # here, not in the scene: UiPrice._init sets END after it
 	_place()
 	if not Engine.is_editor_hint():  # this node was just bought: it swells for a moment
 		_rank = Progress.rank(upgrade)
@@ -102,18 +105,6 @@ func show_state(s: State, can: bool) -> void:
 	var u := upgrade
 	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if keyed else "%d owned" % Progress.rank(u)]
 	set_process(s == State.AVAILABLE and can)
-	var price: UiPrice = $Price
-	price.visible = s != State.OWNED
-	price.key = keyed
-	price.amount = cost()
-	price.text = ("KEY" if u.keys == 1 else UiPrice.keys(u.keys)) if keyed else UiPrice.short(price.amount)
-	price.dim = not can
-	($Owned as Control).visible = s == State.OWNED
-	var name_label: Label = $Name
-	if s == State.PREVIEW:
-		name_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM)
-	else:
-		name_label.remove_theme_color_override(&"font_color")
 	queue_redraw()
 
 
@@ -132,11 +123,6 @@ func _place() -> void:
 	position = home().position
 	if Engine.is_editor_hint():
 		tooltip_text = String(name)
-	if is_node_ready():
-		($Name as Label).text = String(name) if upgrade == null else upgrade.title
-		if Engine.is_editor_hint():
-			($Price as Control).hide()
-			($Owned as Control).hide()
 
 
 ## The border's colour now: lit in the category's colour; slate on a preview; on offer, pulsing if it can be
@@ -168,8 +154,7 @@ func _draw() -> void:
 	else:
 		draw_rect(edge, border(), false, 2)
 	var ink := Palette.TEXT_DIM if state == State.PREVIEW else Palette.TEXT
-	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2(ICON, Vector2.ONE * 32), ink, fill)
-	draw_rect(Rect2(2, STRIP, size.x - 4, 1), Color(Palette.BASE, 0.5) if state == State.OWNED else Palette.WALL)
+	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2(ICON, Vector2.ONE * 48), ink, fill)
 	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
 	var out := 5.0
 	if not editor and keyed:

@@ -338,16 +338,17 @@ func _music(t: Node) -> void:
 
 	Progress.unlocked = 2
 	Main.show_hub()
-	await t.tree().process_frame  # the level panel sets the music deferred
-	var levels: Control = main.find_child("Levels", true, false)
-	t.check(Sfx.music_level == 2 and Sfx.music_screen == &"upgrades", "the hub plays the bed of the level on show")
-	(levels.get_node("%Prev") as Button).pressed.emit()
+	await t.tree().process_frame  # the level dialog sets the music deferred
+	var levels: LevelDialog = main.find_child("Levels", true, false)
+	t.check(Sfx.music_level == 2 and Sfx.music_screen == &"upgrades", "the hub plays the bed of the level picked")
+	levels.pick(1)
 	await t.tree().process_frame
 	t.check(Sfx.music_level == 1, "picking another level plays its bed")
-	(levels.get_node("%Next") as Button).pressed.emit()
-	(levels.get_node("%Next") as Button).pressed.emit()
+	levels.pick(3)
 	await t.tree().process_frame
-	t.check(levels.level == 3 and Sfx.music_level == 2, "a locked level on show plays the highest unlocked")
+	t.check(levels.level == 1 and Sfx.music_level == 1, "a locked level can't be picked")
+	levels.pick(2)
+	await t.tree().process_frame
 	stream = _piece().stream
 
 	var level := Main.show_level(1)

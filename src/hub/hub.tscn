@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://src/ui/top_bar.gd" id="2"]
 [ext_resource type="Script" path="res://src/ui/price.gd" id="3"]
 [ext_resource type="PackedScene" path="res://src/hub/web.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://src/hub/detail_panel.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://src/hub/level_panel.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://src/hub/card.tscn" id="5"]
+[ext_resource type="Script" path="res://src/hub/level_dialog.gd" id="6"]
 
 [node name="Hub" type="Control"]
 layout_mode = 3
@@ -19,12 +19,6 @@ layout_mode = 0
 script = ExtResource("2")
 title = "UPGRADES"
 
-[node name="Hint" type="Label" parent="Bar"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"SmallTag"
-text = "RIGHT CLICK AN OWNED NODE TO UNDO IT"
-
 [node name="Spacer" type="Control" parent="Bar"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -34,29 +28,33 @@ mouse_filter = 2
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("3")
+style = &"Number"
 key = true
 
 [node name="Coins" type="HBoxContainer" parent="Bar"]
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("3")
+style = &"Number"
+
+[node name="PlayLevel" type="Button" parent="Bar"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "PLAY"
 
 [node name="Web" parent="." instance=ExtResource("4")]
 offset_left = 24.0
 offset_top = 88.0
-offset_right = 888.0
-offset_bottom = 696.0
-
-[node name="Detail" parent="." instance=ExtResource("5")]
-layout_mode = 0
-offset_left = 904.0
-offset_top = 88.0
-offset_right = 1256.0
-offset_bottom = 372.0
-
-[node name="Levels" parent="." instance=ExtResource("6")]
-layout_mode = 0
-offset_left = 904.0
-offset_top = 388.0
 offset_right = 1256.0
 offset_bottom = 696.0
+
+[node name="Card" parent="." instance=ExtResource("5")]
+layout_mode = 0
+
+[node name="Levels" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6")

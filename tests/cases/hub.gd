@@ -1,7 +1,7 @@
 extends RefCounted
-## The upgrade screen, through the real Main and real clicks: which nodes are open, previewed and hidden, Buy
-## (coins, keys, copies, sounds), undo (the rule, the refund, a key back, right click against right drag, the
-## button's faces), the key counter, the arrows, pan and zoom, the level panel and Esc. The web
+## The upgrade screen, through the real Main and real clicks: which nodes are open, previewed and hidden, the card,
+## buying by click and by Enter (coins, keys, copies, sounds), undo (the rule, the refund, a key back, right click
+## against right drag, Backspace), the key counter, the arrows, pan and zoom, the level dialog and Esc. The web
 ## scene's own shape is checked in contracts.gd.
 
 var _heard: Array[StringName] = []
@@ -42,19 +42,13 @@ func run(t: Node) -> void:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
-	# A node is a 96 px tile on a 68 px pitch (2 steps apart in a group) with its name in at most two lines between the icon and the price strip,
-	# which reads OWNED on an owned node. Its copies are kin of the selected one.
+	# A node is a 72 px tile on a 52 px step (2 steps apart in a group), with no text: no name and no price. Its copies
+	# are kin of the selected one.
 	for n in web.nodes():
-		var label := n.get_node("Name") as Label
-		t.check(n.size == Vector2(96, 96), "%s is a 96 px tile" % n.name)
-		t.check(label.text == n.upgrade.title and label.get_line_count() <= 2 and label.get_minimum_size().y <= label.size.y,
-				"%s's name fits the tile in two lines (%d lines, %.0f px of %.0f)" % [n.name, label.get_line_count(), label.get_minimum_size().y, label.size.y])
-		t.check((n.get_node("Owned") as Control).visible and not _tip(web, n).visible, "an owned node reads OWNED and shows no price")
+		t.check(n.size == Vector2(72, 72) and n.get_child_count() == 0, "%s is a 72 px tile with nothing on it but its drawing" % n.name)
 	web.refresh(at.call(&"PaddleSpeed"))
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.kin == (n.upgrade == at.call(&"PaddleSpeed").upgrade and n.name != &"PaddleSpeed")),
 			"the selected node's other copies, and only they, are its kin")
-	t.check(UiPrice.short(9999) == "9999" and UiPrice.short(12500) == "12.5K" and UiPrice.short(107734) == "107K" and UiPrice.short(40000) == "40K",
-			"short prices: 9999, 12.5K, 107K, 40K")
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
 	# The web is 25 steps tall and the view shows about 9 at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
@@ -133,19 +127,31 @@ func run(t: Node) -> void:
 				"on a fresh save %s is %s (is %s, %s)" % [n.name, HubNode.State.keys()[want], HubNode.State.keys()[web.state(n)], "shown" if n.visible else "hidden"])
 	t.check((hub.get_node("Bar/Keys") as UiPrice).amount == 0 and (hub.get_node("Bar/Keys") as UiPrice).dim, "the top bar shows no keys, dim")
 
-	# Buy the seed's first rank with a click: coins go, the rank comes, BUY plays and no CLICK.
-	var buy: Button = hub.get_node("Detail/%Buy")
+	# The card: nothing shows until the pointer is on a node. On the seed it gives its name and its price, gold when
+	# the coins cover it, and the effect.
+	var card: HubCard = hub.get_node("Card")
+	var card_price: UiPrice = card.get_node("%Price")
 	var seed: HubNode = at.call(&"PaddleSpeed")
-	t.check(hub.selected == seed, "the seed is selected at first")
-	await _click(t, seed)
-	await t.tree().create_timer(0.15).timeout  # Sfx spaces voices in real time: let this click's cue go first
+	t.check(hub.selected == seed and not card.visible, "the seed is selected at first, and no card shows")
 	Progress.coins = 100
+	_point(t, seed)
+	t.check(card.visible and (card.get_node("%Name") as Label).text == seed.upgrade.title and (card.get_node("%Text") as Label).text == seed.upgrade.text
+			and card_price.visible and card_price.amount == Progress.cost(seed.upgrade) and not card_price.dim and not card_price.key,
+			"pointing at the seed shows its card: its name, its price in gold and its effect")
+	var view := web.get_global_rect()
+	t.check(card.get_global_rect().position.x >= seed.get_global_rect().end.x and view.grow(-HubCard.INSET + 0.5).encloses(card.get_global_rect()),
+			"the card sits right of the node, inside the view (%s)" % card.get_global_rect())
+	t.check(not card.get_global_rect().has_point(seed.get_global_rect().get_center()), "and leaves the node itself clear")
+
+	# A click buys it: coins go, the rank comes, BUY plays and no CLICK. The card stays, with no price now.
+	await t.tree().create_timer(0.15).timeout  # Sfx spaces voices in real time: let earlier cues go first
 	var price := Progress.cost(seed.upgrade)
 	_heard.clear()
-	await _click(t, buy)
+	await _click(t, seed)
 	await t.tree().create_timer(0.15).timeout
-	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 100 - price and Progress.owned == [&"PaddleSpeed"], "Buy takes the price, adds a copy and owns the node")
-	t.check(Sfx.BUY in _heard and not Sfx.CLICK in _heard, "Buy plays the buy cue and no click (heard %s)" % [_heard])
+	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 100 - price and Progress.owned == [&"PaddleSpeed"], "a click takes the price, adds a copy and owns the node")
+	t.check(Sfx.BUY in _heard and not Sfx.CLICK in _heard, "it plays the buy cue and no click (heard %s)" % [_heard])
+	t.check(card.visible and not card_price.visible, "an owned node's card shows no price")
 	var opened := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE).map(func(n: HubNode) -> String: return n.name)
 	opened.sort()
 	t.check(opened == ["Booster", "Combo", "PaddleSize"],
@@ -153,117 +159,123 @@ func run(t: Node) -> void:
 	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"ComboWindow")) == HubNode.State.PREVIEW
 			and web.state(at.call(&"ToughBrick")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")
-	# Copies share a price ladder and the pips: the other Paddle Speed node now asks the second rank's price, and
-	# both show the one copy owned.
-	var copy: HubNode = at.call(&"PaddleSpeed2")
-	t.check(_tip(web, copy).amount == seed.upgrade.cost(1) and Progress.rank(copy.upgrade) == 1
-			and Progress.rank(seed.upgrade) == 1 and not _tip(web, seed).visible,
-			"the other copy asks %d, the next copy's price, every copy shows one pip, and the bought one no price" % seed.upgrade.cost(1))
-	# A click leaves no focus on Buy: Space is the launch and Retry in a level, and here it would press Buy again.
+	# Copies share a price ladder: the other Paddle Speed node now asks the second rank's price.
+	t.check(at.call(&"PaddleSpeed2").cost() == seed.upgrade.cost(1), "the other copy asks %d, the next copy's price" % seed.upgrade.cost(1))
+	# The pointer leaves: the card goes.
+	_point_at(t, web.get_global_rect().position + Vector2(4, 4))
+	t.check(not card.visible, "the pointer off the nodes: no card")
+	# A click leaves the focus on the node, and a second click, Enter or Space on an owned node does nothing.
+	_heard.clear()
+	await _click(t, seed)
 	_key(t, KEY_SPACE)
-	t.check(focus.call() == seed and Progress.rank(seed.upgrade) == 1, "after a click on Buy the focus is back on the selected node, and Space buys nothing")
-	# By keyboard: Tab from a node goes to Buy, Enter buys the selected node (Combo, which opens Spare Ball) and
-	# hands the focus back to the node, in view, so a second Enter does not undo it; Tab reaches Buy again, now UNDO,
-	# and Shift+Tab goes back to the node.
+	_key(t, KEY_ENTER)
+	await t.tree().create_timer(0.15).timeout
+	t.check(focus.call() == seed and Progress.rank(seed.upgrade) == 1 and _heard.is_empty(), "the focus is on the clicked node, and a click, Space or Enter on it again does nothing (heard %s)" % [_heard])
+
+	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Combo) and
+	# leaves the focus there, in view; Tab goes on to PLAY.
+	seed.grab_focus()
+	_key(t, KEY_RIGHT)
 	var combo_node: HubNode = at.call(&"Combo")
-	combo_node.grab_focus()
-	_key(t, KEY_TAB)
-	t.check(focus.call() == buy, "Tab from a node goes to Buy")
+	t.check(focus.call() == combo_node and hub.selected == combo_node and card.visible and (card.get_node("%Name") as Label).text == "Combo",
+			"Right from the seed selects Combo, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
 	_key(t, KEY_ENTER)
 	t.check(Progress.rank(combo_node.upgrade) == 1 and focus.call() == combo_node and web.get_global_rect().encloses(combo_node.get_global_rect()),
-			"Enter on Buy buys the selected node and gives the focus back to it, in view")
-	_key(t, KEY_ENTER)
-	t.check(web.owns(combo_node), "a second Enter leaves it bought")
+			"Enter buys the selected node and leaves the focus on it, in view")
 	_key(t, KEY_TAB)
-	t.check(focus.call() == buy and buy.text == "UNDO", "Tab reaches the button again, now UNDO")
-	_key(t, KEY_TAB, true)
-	t.check(focus.call() == combo_node, "Shift+Tab goes back to the node")
-	# A preview can be selected and read, not bought: Buy is disabled and reads LOCKED, and a double click buys nothing.
+	t.check(focus.call() == hub.get_node("Bar/PlayLevel"), "Tab from a node goes to PLAY")
+	combo_node.grab_focus()
+
+	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
 	var power: HubNode = at.call(&"Splitter")  # a preview: the Booster it hangs off is on offer
-	web.refresh(power)  # the web is wider than the view: bring the node into it, as the arrow keys would
-	await _click(t, power)
-	t.check(hub.selected == power and buy.disabled and buy.text == "LOCKED" and (hub.get_node("Detail/%State") as Label).text == "PREVIEW"
-			and (hub.get_node("Detail/%Note") as Label).text == "BUY A NODE NEXT TO IT FIRST", "a preview is selected, and the panel says it can't be bought yet")
-	t.check(_tip(web, power).dim and (hub.get_node("Detail/%Price") as UiPrice).dim, "a preview's price is dim, on the node and the panel")
+	_point(t, power)
+	t.check(card.visible and (card.get_node("%Name") as Label).text == power.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
 	await t.tree().create_timer(0.15).timeout
-	await _click(t, power, true)
-	t.check(Progress.rank(power.upgrade) == 0 and Progress.coins == before_coins and not web.owns(power), "a double click on a preview buys nothing")
-	(hub.get_node("Detail") as Node).call(&"buy")
-	t.check(Progress.rank(power.upgrade) == 0, "nor does the panel's buy()")
-
-	# Too poor: Buy can still be pressed, buys nothing and plays can't afford.
-	var splitter: HubNode = at.call(&"SpareBall")
-	web.refresh(splitter)
-	await _click(t, splitter)
-	t.check(hub.selected == splitter and (hub.get_node("Detail/%Name") as Label).text == "Spare Ball", "clicking a node selects it and shows it in the detail panel")
-	await t.tree().create_timer(0.15).timeout
-	Progress.coins = Progress.cost(splitter.upgrade) - 1
-	t.check(not buy.disabled and buy.theme_type_variation == &"CantAfford", "Buy stays pressable when the coins don't cover it, and looks it")
 	_heard.clear()
-	await _click(t, buy)
+	await _click(t, power)
 	await t.tree().create_timer(0.15).timeout
-	t.check(Progress.rank(splitter.upgrade) == 0 and Progress.coins == Progress.cost(splitter.upgrade) - 1, "a Buy you can't afford buys nothing")
+	t.check(hub.selected == power and Progress.rank(power.upgrade) == 0 and Progress.coins == before_coins and not web.owns(power)
+			and Sfx.CANT_AFFORD in _heard, "a click on a preview selects it, buys nothing and plays can't afford (heard %s)" % [_heard])
+
+	# Too poor: a click buys nothing and plays can't afford; with the coins, a click buys it.
+	var spare: HubNode = at.call(&"SpareBall")
+	Progress.coins = Progress.cost(spare.upgrade) - 1
+	_point(t, spare)
+	t.check(card_price.dim and card_price.amount == Progress.cost(spare.upgrade), "a price the coins don't cover is grey")
+	await t.tree().create_timer(0.15).timeout
+	_heard.clear()
+	await _click(t, spare)
+	await t.tree().create_timer(0.15).timeout
+	t.check(Progress.rank(spare.upgrade) == 0 and Progress.coins == Progress.cost(spare.upgrade) - 1, "a click you can't afford buys nothing")
 	t.check(Sfx.CANT_AFFORD in _heard and not Sfx.BUY in _heard and not Sfx.CLICK in _heard, "it plays can't afford (heard %s)" % [_heard])
-
-	# A double click on a node buys it, as Buy does; a single click only selected it above.
 	Progress.coins = 99999
-	await _click(t, at.call(&"Combo"))
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
-	await _click(t, splitter, true)
+	await _click(t, spare, true)
 	await t.tree().create_timer(0.15).timeout
-	t.check(hub.selected == splitter and Progress.rank(splitter.upgrade) == 1 and Sfx.BUY in _heard, "a double click on a node selects it and buys it (heard %s)" % [_heard])
+	t.check(Progress.rank(spare.upgrade) == 1 and Sfx.BUY in _heard and _heard.count(Sfx.BUY) == 1,
+			"with the coins a click buys it, and the second click of a double click buys nothing more (heard %s)" % [_heard])
+	# A left drag that ends on the node it began on pans, and buys nothing.
+	var guide: HubNode = at.call(&"ComboWindow")
+	await _drag(t, guide, MOUSE_BUTTON_LEFT, Vector2(30, 0), true)
+	t.check(not web.owns(guide), "a left drag that comes back to where it began buys nothing")
 
-	# An owned node can't be bought again, though its upgrade has a copy left elsewhere.
-	await _click(t, seed)
-	t.check(buy.disabled and web.state(seed) == HubNode.State.OWNED and not Progress.maxed(seed.upgrade), "Buy is disabled on an owned node")
-	var coins := Progress.coins
-	await _click(t, seed, true)
-	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == coins, "a double click on an owned node buys nothing")
-
-	# The level panel: a locked level can be looked at but not played; Play opens the level on show.
-	var levels: Control = hub.get_node("Levels")
-	var play: Button = levels.get_node("%PlayLevel")
-	t.check(levels.level == 1, "a fresh save shows level 1")
-	await _click(t, levels.get_node("%Next"))
-	t.check(levels.level == 2 and play.disabled, "the next level is locked and its Play is disabled")
+	# The level dialog: PLAY opens it with the focus on its PLAY, level 1 picked; level 2 is locked and can't be picked;
+	# Esc closes it and goes no further.
+	var levels: LevelDialog = hub.get_node("Levels")
+	var play: Button = hub.get_node("Bar/PlayLevel")
+	var go: Button = levels.find_child("Go", true, false)
+	t.check(play.text == "PLAY" and play.icon == null, "the top bar's PLAY says just PLAY")
 	await _click(t, play)
-	t.check(main.screen.get_child(0).get_node("Hub").visible, "pressing a locked level's Play opens nothing")
+	t.check(levels.visible and levels.level == 1 and focus.call() == go and go.text == "PLAY" and go.icon == null and not card.visible,
+			"PLAY opens the level dialog, level 1 picked, the focus on its PLAY, and no card")
+	var second: Button = levels.find_child("Level2", true, false)
+	t.check(second.disabled and second.focus_mode == Control.FOCUS_NONE, "level 2, locked, can't be pressed or focused")
+	await _click(t, second)
+	t.check(levels.level == 1 and levels.visible, "a click on it picks nothing")
+	for key: Key in [KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_TAB, KEY_TAB]:
+		_key(t, key)
+		t.check(levels.is_ancestor_of(focus.call()), "%s keeps the focus in the dialog (on %s)" % [OS.get_keycode_string(key), focus.call().name])
+	_key(t, KEY_ESCAPE)
+	t.check(not levels.visible and hub.visible and focus.call() == hub.selected, "Esc closes it, stays on the hub, and gives the focus back to the selected node")
+	await _click(t, play)
+	await _click(t, levels.find_child("Back", true, false))
+	t.check(not levels.visible, "BACK closes it")
+	await _click(t, play)
+	await _click(t, play)  # the dim, under PLAY
+	t.check(not levels.visible, "a click on the dim closes it")
 
-	# Before the first clear nothing speaks of keys: the counter, the key line and every key node (and what lies
-	# behind one) are hidden, even with the coin nodes next to all four key nodes owned.
+	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
+	# hidden, even with the coin nodes next to all four key nodes owned.
 	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"SpareBall", &"PowerBrick", &"PowerBrick2"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
-	t.check(not hub.get_node("Bar/Keys").visible and not levels.get_node("%KeyLine").visible and key_shown.is_empty()
-			and web.state(at.call(&"ZapRange")) == HubNode.State.LOCKED, "no level cleared: no key counter, key line or key node (%s)" % [key_shown])
+	t.check(not hub.get_node("Bar/Keys").visible and key_shown.is_empty()
+			and web.state(at.call(&"ZapRange")) == HubNode.State.LOCKED, "no level cleared: no key counter or key node (%s)" % [key_shown])
 	Progress.owned.clear()
 	Progress.ranks.clear()
 	Progress.rank_changed.emit(seed.upgrade)
 
 	# While a level is open the hub is hidden; it shows what changed when it comes back.
-	await _click(t, levels.get_node("%Prev"))
 	web.zoom_at(web.size / 2, 1.2)  # the player's zoom, which the way back keeps
 	var zoom_before := web.zoom
 	await _click(t, play)
+	await _click(t, go)
 	var open_level = main.screen.get_child(0).get_child(-1)
-	t.check(not hub.visible and open_level.get("level") == 1, "Play opens the level on show (level %s)" % [open_level.get("level")])
+	t.check(not hub.visible and not levels.visible and open_level.get("level") == 1, "the dialog's PLAY opens the level picked (level %s)" % [open_level.get("level")])
 	Progress.finish_round(1, 777, true)
 	Main.show_hub()
 	await t.tree().process_frame
 	t.check(hub.visible and (hub.get_node("Bar/Coins") as UiPrice).amount == Progress.coins, "back on the hub, the coins are the new total")
 	t.check(web.zoom == zoom_before, "back from a level the zoom is as the player left it, not fitted again")
-	t.check(levels.level == 2 and not play.disabled, "a newly unlocked level is the one on show, and playable")
-	var key_line: UiPrice = levels.get_node("%KeyLine")
-	t.check(key_line.visible and key_line.text == "FIRST CLEAR PAYS 3 KEYS" and not key_line.dim, "level 2's key line says its first clear pays 3 keys (%s)" % key_line.text)
-	levels.level = 1
-	levels.refresh()
-	t.check(key_line.text == "KEY PAID" and key_line.dim, "level 1's, cleared, says its key is paid (%s)" % key_line.text)
-	levels.level = 2
-	levels.refresh()
+	t.check(levels.level == 2 and not levels.visible, "a newly unlocked level is the one picked, and the dialog is closed")
 	t.check(focus.call() == hub.selected, "back from a level, the selected node has the focus again")
+	await _click(t, play)
+	await _click(t, levels.find_child("Level1", true, false))
+	t.check(levels.level == 1, "a click on an unlocked level picks it")
+	_key(t, KEY_ESCAPE)
 
 	# Keys: level 1 is cleared, so one is held. With the coin nodes next to them owned, all four key nodes are on
 	# offer, and up to 3 links behind each of them is previewed; past that, and past another way in, is not.
@@ -281,30 +293,26 @@ func run(t: Node) -> void:
 		t.check(web.state(n) == pair[1] and n.visible == (pair[1] != HubNode.State.LOCKED),
 				"with the nodes next to the key nodes owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
 	var hole: HubNode = at.call(&"BlackHole")
-	var hole_price: UiPrice = _tip(web, hole)
-	t.check(hole_price.key and hole_price.text == "2 KEYS" and hole_price.dim and Progress.rank(hole.upgrade) == 0,
-			"a key node shows the key glyph and its price, 2 KEYS, dim while level 1's one key is short of it, and no pips")
-	hub.select(hole)
-	var panel_price: UiPrice = hub.get_node("Detail/%Price")
-	t.check((hub.get_node("Detail/%Note") as Label).text == "COSTS 2 KEYS, NO COINS" and panel_price.key and panel_price.text == "2 KEYS"
-			and panel_price.dim and buy.theme_type_variation == &"CantAfford" and not buy.disabled,
-			"with 1 key, the Black Hole's panel asks 2 KEYS, the price is dim and Buy has the can't-afford look")
+	_point(t, hole)
+	t.check(card_price.key and card_price.text == "2 KEYS" and card_price.dim, "the Black Hole's card asks 2 KEYS, grey while level 1's one key is short of it")
+	t.check(card.get_global_rect().position.x - hole.get_global_rect().end.x >= HubCard.GAP + HubNode.KEY_FRAME * web.zoom
+			or card.get_global_rect().end.x <= hole.get_global_rect().position.x - HubCard.GAP - HubNode.KEY_FRAME * web.zoom,
+			"a key node's card keeps clear of its frame")
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
-	await _click(t, buy)
+	await _click(t, hole)
 	await t.tree().create_timer(0.15).timeout
-	t.check(not web.owns(hole) and Sfx.CANT_AFFORD in _heard, "Buy a key short buys nothing and plays can't afford (heard %s)" % [_heard])
+	t.check(not web.owns(hole) and Sfx.CANT_AFFORD in _heard, "a click a key short buys nothing and plays can't afford (heard %s)" % [_heard])
 	Progress.finish_round(2, 0, true)  # level 2's first clear pays 3 more
 	hub.select(hole)
-	t.check(Progress.keys() == 4 and keys.amount == 4 and not hole_price.dim and not panel_price.dim and buy.theme_type_variation == &"",
-			"with level 2's 3 keys more, 4 in all, the Black Hole's price is gold and Buy is the primary button, with no coins")
+	t.check(Progress.keys() == 4 and keys.amount == 4 and not card_price.dim, "with level 2's 3 keys more, 4 in all, the Black Hole's price is gold")
 	_heard.clear()
-	await _click(t, buy)
+	await _click(t, hole)
 	await t.tree().create_timer(0.15).timeout
 	t.check(web.owns(hole) and Progress.coins == 0 and Progress.keys() == 2 and keys.amount == 2 and Sfx.BUY in _heard,
-			"Buy owns the Black Hole, spends 2 keys and no coins (heard %s)" % [_heard])
-	hub.select(at.call(&"Valve"))
-	t.check(buy.theme_type_variation == &"" and not _tip(web, at.call(&"Valve")).dim, "then the Valve, the other 2-key node, can be afforded with the 2 left")
+			"a click owns the Black Hole, spends 2 keys and no coins (heard %s)" % [_heard])
+	_point(t, at.call(&"Valve"))
+	t.check(not card_price.dim and card_price.text == "2 KEYS", "then the Valve, the other 2-key node, can be afforded with the 2 left")
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
 	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
@@ -328,6 +336,7 @@ func run(t: Node) -> void:
 	HubWeb.own_first(0)
 	t.check(not web.can_undo(seed), "and nothing can be undone with nothing owned")
 
+
 	# A right click undoes a leaf: Paddle Size 3, the second copy bought, gives back the last price paid; the copies'
 	# prices fall back a step, the node is on offer again and stays selected, and what it alone opened is a preview.
 	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"SpareBall", &"ComboWindow", &"PaddleSize3",
@@ -339,64 +348,53 @@ func run(t: Node) -> void:
 	var size_u := size2.upgrade
 	hub.select(size2)
 	t.check(Progress.rank(size_u) == 2 and web.state(at.call(&"PaddleSize2")) == HubNode.State.AVAILABLE, "Paddle Size 3 is owned, the second copy, and Paddle Size 2 hangs off it")
-	t.check((hub.get_node("Detail/%Note") as Label).text == "UNDO REFUNDS THE LAST PRICE PAID" and (hub.get_node("Detail/%PriceTag") as Label).text == "REFUND"
-			and panel_price.amount == size_u.cost(1) and not panel_price.dim and not panel_price.key and not buy.disabled and buy.text == "UNDO"
-			and buy.theme_type_variation == &"SecondaryButton", "an owned leaf's panel: the refund of %d, gold, and UNDO in the secondary look" % size_u.cost(1))
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
-	await _right_click(t, size2)
+	await _drag(t, size2, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout
 	t.check(not web.owns(size2) and Progress.rank(size_u) == 1 and Progress.coins == size_u.cost(1) and hub.selected == size2
 			and web.state(size2) == HubNode.State.AVAILABLE, "a right click undoes it: one copy, %d coins back, on offer again and selected" % size_u.cost(1))
 	t.check(Sfx.PLACE_ITEM in _heard and not Sfx.CLICK in _heard, "an undo plays place item and no click (heard %s)" % [_heard])
-	t.check(_tip(web, size2).amount == size_u.cost(1) and _tip(web, at.call(&"PaddleSize2")).amount == size_u.cost(1)
-			and Progress.rank(at.call(&"PaddleSize").upgrade) == 1, "the copies ask %d again, and the one left shows one pip" % size_u.cost(1))
+	t.check(size2.cost() == size_u.cost(1) and at.call(&"PaddleSize2").cost() == size_u.cost(1) and card.visible and card_price.visible
+			and card_price.amount == size_u.cost(1), "the copies ask %d again, and its card shows the price again" % size_u.cost(1))
 	t.check(web.state(at.call(&"PaddleSize2")) == HubNode.State.PREVIEW and web.state(at.call(&"PaddleSpeed2")) == HubNode.State.PREVIEW
 			and web.state(at.call(&"Guide2")) == HubNode.State.LOCKED and not at.call(&"Guide2").visible,
 			"what it alone opened is a preview again, and the ring past that hidden")
-	t.check((hub.get_node("Detail/%Note") as Label).text == "YOU OWN 1. EACH ONE RAISES THE REST" and buy.text == "BUY",
-			"the panel shows it on offer again")
 	# A right press that turns into a drag pans and undoes nothing, wherever it is let go.
 	var in_use: HubNode = at.call(&"Combo")
-	var power2: HubNode = at.call(&"PowerBrick")
 	var ladder := at.call(&"ComboWindow") as HubNode
 	var pan := web.pan
-	await _right_click(t, ladder, Vector2(30, 0), true)
+	await _drag(t, ladder, MOUSE_BUTTON_RIGHT, Vector2(30, 0), true)
 	t.check(web.owns(ladder), "a right drag that comes back to where it began undoes nothing")
-	await _right_click(t, ladder, Vector2(30, 0))
+	await _drag(t, ladder, MOUSE_BUTTON_RIGHT, Vector2(30, 0))
 	t.check(web.owns(ladder) and web.pan != pan, "nor does one let go elsewhere, which pans the web")
-	# A node in use: IN USE, disabled, and a right click only selects it and plays can't afford.
-	hub.select(power2)
-	t.check((hub.get_node("Detail/%Note") as Label).text == "UNDO WHAT HANGS OFF IT FIRST" and buy.disabled and buy.text == "IN USE",
-			"a node others hang off: the panel says undo those first and the button is IN USE, disabled")
+	# A node in use: a right click only selects it and plays can't afford.
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
-	await _right_click(t, in_use)
+	await _drag(t, in_use, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout
-	t.check(web.owns(in_use) and hub.selected == in_use and buy.text == "IN USE" and Sfx.CANT_AFFORD in _heard,
+	t.check(web.owns(in_use) and hub.selected == in_use and Sfx.CANT_AFFORD in _heard,
 			"a right click on a node in use selects it, undoes nothing and plays can't afford (heard %s)" % [_heard])
-	# A node not owned: a right click selects it, silently. And a double click on an owned node undoes nothing.
+	# A node not owned: a right click selects it, silently. And a click on an owned node undoes nothing.
 	_heard.clear()
-	await _right_click(t, size2)
+	await _drag(t, size2, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout
 	t.check(hub.selected == size2 and not web.owns(size2) and Progress.coins == size_u.cost(1) and _heard.is_empty(),
 			"a right click on a node on offer selects it and does nothing else (heard %s)" % [_heard])
 	hub.select(ladder)  # in view
 	await _click(t, ladder, true)
 	t.check(web.owns(ladder) and Progress.rank(ladder.upgrade) == 1, "a double click on an owned leaf undoes nothing")
-	# Keys come back: Zap bought with 1 of the 4 keys of levels 1 and 2, then undone by keyboard, Enter on UNDO.
+	# Keys come back: Zap bought with 1 of the 4 keys of levels 1 and 2, then undone by keyboard, Backspace.
 	Progress.unlocked = 3
 	web.own(held)
 	Progress.rank_changed.emit(seed.upgrade)
 	var zap: HubNode = at.call(&"Zap")
-	hub.select(zap)
-	t.check(Progress.keys() == 3 and (hub.get_node("Detail/%Note") as Label).text == "UNDO GIVES THE KEY BACK" and panel_price.key and panel_price.text == "1 KEY"
-			and not buy.disabled and buy.text == "UNDO", "an owned key node: UNDO gives the key back, the refund is 1 KEY")
 	var coins_before := Progress.coins
-	buy.grab_focus()
-	_key(t, KEY_ENTER)
+	t.check(Progress.keys() == 3, "Zap owned: 3 of the 4 keys left")
+	zap.grab_focus()
+	_key(t, KEY_BACKSPACE)
 	t.check(not web.owns(zap) and Progress.keys() == 4 and keys.amount == 4 and Progress.coins == coins_before and hub.selected == zap
-			and web.state(zap) == HubNode.State.AVAILABLE, "Enter on UNDO undoes Zap: its key is back in the top bar, no coins")
+			and web.state(zap) == HubNode.State.AVAILABLE, "Backspace undoes Zap: its key is back in the top bar, no coins")
 
 
 	# Esc goes to the main menu and is handled there.
@@ -461,9 +459,9 @@ func _click(t: Node, control: Control, double := false) -> void:
 		await t.tree().process_frame
 
 
-## A right click on a web node, as _click. With `drag`, the pointer moves that much with the button held before the
-## release; with `back` too, it moves back to where it began first.
-func _right_click(t: Node, control: Control, drag := Vector2.ZERO, back := false) -> void:
+## A click with `button` on a web node, as _click. With `drag`, the pointer moves that much with the button held
+## before the release; with `back` too, it moves back to where it began first.
+func _drag(t: Node, control: Control, button: MouseButton, drag := Vector2.ZERO, back := false) -> void:
 	(control.get_parent() as HubWeb).refresh(control)  # bring it into the view, as the arrow keys would
 	var at := control.get_global_rect().get_center()
 	var path: Array[Vector2] = [at]
@@ -475,11 +473,11 @@ func _right_click(t: Node, control: Control, drag := Vector2.ZERO, back := false
 		var e: InputEventMouse
 		if i in [0, path.size()]:
 			e = InputEventMouseButton.new()
-			e.button_index = MOUSE_BUTTON_RIGHT
+			e.button_index = button
 			e.pressed = i == 0
 		else:
 			e = InputEventMouseMotion.new()
-			e.button_mask = MOUSE_BUTTON_MASK_RIGHT
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
 			e.relative = path[i] - path[i - 1]
 		e.position = path[mini(i, path.size() - 1)]
 		e.global_position = e.position
@@ -487,6 +485,14 @@ func _right_click(t: Node, control: Control, drag := Vector2.ZERO, back := false
 		await t.tree().process_frame
 
 
-## The price on n's price strip.
-func _tip(_w: HubWeb, n: HubNode) -> UiPrice:
-	return n.get_node("Price")
+## The pointer over a web node, brought into the view first as the arrow keys would.
+func _point(t: Node, node: HubNode) -> void:
+	(node.get_parent() as HubWeb).refresh(node)
+	_point_at(t, node.get_global_rect().get_center())
+
+
+func _point_at(t: Node, at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	t.get_viewport().push_input(e, true)

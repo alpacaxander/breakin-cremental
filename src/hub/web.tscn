@@ -47,7 +47,7 @@
 [node name="Web" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 864.0
+offset_right = 1232.0
 offset_bottom = 608.0
 script = ExtResource("web")
 

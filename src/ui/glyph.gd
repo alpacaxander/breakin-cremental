@@ -9,13 +9,11 @@ extends Texture2D
 enum Shape {
 	NONE,  ## Draws nothing. Where the theme needs a texture and none may show
 	BACK,  ## Left-pointing arrow: the back button
-	PREV,  ## Left chevron: the level panel's ◄
-	NEXT,  ## Right chevron: the level panel's ►
+	PREV,  ## Left chevron: a popup's mirrored submenu arrow
+	NEXT,  ## Right chevron: a popup's submenu arrow
 	DOWN,  ## Down chevron: an OptionButton's arrow
-	PLAY,  ## Filled triangle pointing right: after START and PLAY LEVEL
+	PLAY,  ## Filled triangle pointing right: the menu's focus cursor
 	PAUSE,  ## Two upright bars: the level screen's pause button
-	PLUS,  ## Zoom in
-	MINUS,  ## Zoom out
 	DOT,  ## A small filled square: a selected item in a popup
 	BOX,  ## The toggle: a square with a 2 px border in `colour`, filled with `fill`
 	GRABBER,  ## The slider's grabber: a 16 x 28 rectangle in `colour`, centred in `size`
@@ -85,11 +83,6 @@ func _paint(ci: RID, r: Rect2, modulate: Color) -> void:
 			line.call([Vector2(5, 2), Vector2(11, 8), Vector2(5, 14)])
 		Shape.DOWN:
 			line.call([Vector2(2, 5), Vector2(8, 11), Vector2(14, 5)])
-		Shape.PLUS:
-			line.call([Vector2(8, 2), Vector2(8, 14)])
-			line.call([Vector2(2, 8), Vector2(14, 8)])
-		Shape.MINUS:
-			line.call([Vector2(2, 8), Vector2(14, 8)])
 		Shape.PLAY:
 			var p := PackedVector2Array([o + Vector2(3, 1) * k, o + Vector2(14, 8) * k, o + Vector2(3, 15) * k])
 			RenderingServer.canvas_item_add_polygon(ci, p, PackedColorArray([c]))
