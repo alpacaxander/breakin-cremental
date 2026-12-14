@@ -71,7 +71,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "catch_crt", "save": "maxed", "setup": _catch},
 		# Zap Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
 		{"name": "fuses", "save": "maxed", "crt": false, "setup": _fuses, "every": 2},
-		# The placeables, the paddle, a boosted ball, a ball lost, the last brick.
+		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
@@ -128,15 +128,6 @@ func _plain(round: Round, hp: int) -> Array[Vector2i]:
 	return out
 
 
-func _of_kind(round: Round, kind: StringName) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == kind:
-			out.append(cell)
-	out.sort()
-	return out
-
-
 ## Three 1 HP bricks broken as a ball would, each from another side, and a brick or two hit that held.
 func _breaks(main: Main, number: int, combo: int, launched := false) -> void:
 	var round := await _start(main, number, combo)
@@ -182,8 +173,11 @@ func _catch(main: Main) -> void:
 
 func _specials(main: Main, number: int) -> void:
 	var round := await _start(main, number, 6)
-	round.hit_brick(_of_kind(round, &"gold")[0], Round.Cause.BALL, Vector2.RIGHT)
-	round.hit_brick(_of_kind(round, &"knockback")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
+	var soft := _plain(round, 1)  # the specials are rolled per round, so two plain bricks are made them
+	round.board.brick(soft[0]).kind = &"gold"
+	round.board.brick(soft[-1]).kind = &"knockback"
+	round.hit_brick(soft[0], Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(soft[-1], Round.Cause.BALL, Vector2(1, 1).normalized())
 
 
 ## A blast over Zap Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
@@ -271,8 +265,8 @@ func _hot_beside(main: Main) -> void:
 	round.launch()
 	var soft := _plain(round, 1)
 	for i in 3:
-		round.hit_brick(soft[i * 4], Round.Cause.BALL, Vector2(1, 0.4).normalized())
-	charged(round, soft[soft.size() - 6], &"blast")
+		round.hit_brick(soft[i * 2], Round.Cause.BALL, Vector2(1, 0.4).normalized())
+	charged(round, soft[-1], &"blast")
 	_combo(round, round.combo.count)
 
 

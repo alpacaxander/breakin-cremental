@@ -1,7 +1,7 @@
 ---
 id: 056
 title: Every shot list runs again
-status: running
+status: done
 kind: build
 parent: 027
 ---
@@ -33,3 +33,11 @@ Every shot list in `tests/shots/` loads and runs again after the redesign remove
 ## Feedback
 
 ## Notes
+- `tests/run.sh shots` now runs every list clean (680 pictures). Before, `contracts.gd` failed to parse and stopped the whole run, so the lists after it never ran; once it parsed, `fx` and `hub` failed too.
+- My calls, shot by shot:
+  - `contracts` `bloom`/`bloom_crt`: the chart's timer colour (`Palette.TIME`, gone) is now Knockback green, a lit colour the chart didn't show. The white check's error now points at `Palette.BRICK` instead of `Palette.HP`.
+  - `ui` sheet: the timer's "0:20" HudNumber is now a coin count ("1,234", gold), the counter that type is used for now, and the timer bar is gone, leaving the coins bar.
+  - `fx` `specials`: level 1's specials are now rolled each round and seed 7 rolls no Gold Brick, so the shot turns two plain bricks into a Gold and a Knockback Brick and breaks them. `hot_vs_orange_red`: level 1 now starts with only 7 plain 1 HP bricks, so it hits bricks 0, 2 and 4 and blasts the last.
+  - `hub` `maxed_widest`: Splitter Respawn's node is gone, so it scrolls to and hovers Splitter Spread 3, the undone node (25K now, not 12.5K). The header's key text says 1 KEY each.
+- Nothing left in a list showed the timer, Setup or placing; 031 had already removed those shots. Old PNGs of removed shots (`level/drag_*`, `level/play_low_time`...) stay in `tests/out/shots/` from older runs; that folder is ignored.
+- Gap: `brand` runs only when named, on a 4K display (`tests/media/brand.sh`); not run here.

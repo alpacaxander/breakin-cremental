@@ -5,8 +5,8 @@ extends RefCounted
 ## The white_<n> shots are a check as well as a picture: they measure the ball against the bricks of each level
 ## and log an error, which fails `tests/run.sh shots`, if a brick comes near the ball's white (see _white).
 
-## The most white a brick's pixel may hold, as a share of the ball's. The whitest step now, 3 HP, measures 0.56.
-## The pale colour that once was the top step (fdd2ed) measured 0.83 and outshone the ball in rows.
+## The most white a brick's pixel may hold, as a share of the ball's.
+## The pale colour that was once the top HP step (fdd2ed) measured 0.83 and outshone the ball in rows.
 const WHITE_MOST := 0.7
 
 
@@ -29,7 +29,7 @@ func _chart(main: Main) -> void:
 		child.free()
 	var chart := Control.new()
 	main.screen.add_child(chart)
-	var lit: Array[Color] = [Palette.PLAYER, Palette.PLACEABLE, Palette.COINS, Palette.TIME, Palette.ABILITY, Palette.DANGER]
+	var lit: Array[Color] = [Palette.PLAYER, Palette.PLACEABLE, Palette.COINS, Palette.KNOCKBACK, Palette.ABILITY, Palette.DANGER]
 	lit.append_array([Palette.BRICK, Palette.TOUGH])
 	for i in lit.size():
 		_rect(chart, Vector2(120 + i * 104, 120), Vector2(14, 62), Palette.lit(lit[i]))
@@ -74,7 +74,7 @@ func _white(main: Main, number: int) -> void:
 		print("white: level %d at %s: the ball's whitest pixel is %s and a brick's is %s, which holds %.2f of the ball's white (%.2f at most)"
 				% [number, "the top of the bloom" if bloom else "rest bloom", ball.to_html(false), brick.to_html(false), share, WHITE_MOST])
 		if share > WHITE_MOST:
-			push_error("white: a brick on level %d is nearly as white as the ball (%s against %s). White belongs to the ball: see Palette.HP" % [number, brick.to_html(false), ball.to_html(false)])
+			push_error("white: a brick on level %d is nearly as white as the ball (%s against %s). White belongs to the ball: see Palette.BRICK" % [number, brick.to_html(false), ball.to_html(false)])
 
 
 ## How much white a colour holds: its weakest channel.

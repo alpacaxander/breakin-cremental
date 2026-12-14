@@ -4,9 +4,9 @@ extends RefCounted
 ## the lemon Powers branch part bought with Blast, the longest text, in the panel, the Power Brick's text, Shockwave scrolled into
 ## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
-## offer at 2 KEYS each, dim with level 1's one key, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
+## offer at 1 KEY each, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
 ## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Knockback
-## Brick: IN USE). And the widest price on a tile (12.5K), at zoom 1, and the pointer over a key node (Blast) with a
+## Brick: IN USE). And a wide price on a tile (25K), at zoom 1, and the pointer over a key node (Blast) with a
 ## key in hand.
 
 
@@ -96,16 +96,16 @@ func _key(main: Main, node: StringName) -> void:
 	_pick(main, node)
 
 
-## The widest price: Splitter Spread's last copy (12.5K), undone from the maxed save, hovered at zoom 1, with
+## A wide price: Splitter Spread's last copy (25K), undone from the maxed save, hovered at zoom 1, with
 ## Splitter's last copy selected.
 func _widest(main: Main) -> void:
 	Progress.undo(load("res://data/upgrades/splitter_spread.tres"), &"SplitterSpread3")
 	_pick(main, &"Splitter5")
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
-	_screen(main).select(web.get_node("SplitterRespawn3"))  # scrolls it into view
+	_screen(main).select(web.get_node("SplitterSpread3"))  # scrolls it into view
 	_screen(main).select(web.get_node("Splitter5"))
-	_hover(main, &"SplitterRespawn3")
+	_hover(main, &"SplitterSpread3")
 
 
 ## The key moment with Zap selected and the pointer over Blast, whose strip says KEY in gold.

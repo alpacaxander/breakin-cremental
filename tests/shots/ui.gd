@@ -29,7 +29,7 @@ func _sheet(main: Main) -> Control:
 	_label(row, "Title", "UPGRADES")
 	_label(row, "PanelTitle", "LEVEL 1")
 	UiTheme.light(_label(row, "Number", "+120"), Palette.COINS)
-	UiTheme.light(_label(row, "HudNumber", "0:20"), Palette.TIME)
+	UiTheme.light(_label(row, "HudNumber", "1,234"), Palette.COINS)
 	UiTheme.light(_label(row, "ComboNumber", "x12"), Palette.COINS)
 	var price := UiPrice.new()
 	price.amount = 1234
@@ -108,7 +108,7 @@ func _sheet(main: Main) -> Control:
 		row.add_child(u)
 
 	row = _row(rows)
-	for bar: Array in [[&"time", 0.7, 220], [&"coins", 0.4, 160]]:
+	for bar: Array in [[&"coins", 0.4, 160]]:
 		var b := UiBar.new()
 		b.meaning = bar[0]
 		b.value = bar[1]
