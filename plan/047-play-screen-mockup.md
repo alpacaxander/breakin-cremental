@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: needs-input
+status: running
 kind: explore
 parent: 046
 ---
@@ -41,6 +41,11 @@ With no timer, Setup, score target or placeable tray, the play screen needs much
 - `docs/palette.md` — colours and their meanings.
 - `src/level/hud.gd`, `src/level/arena.gd` — today's HUD and arena drawing.
 - `tests/out/shots/` — screenshots of today's game, if present (`tests/run.sh shots level` makes them).
+
+## Feedback
+> Give me a version of 'C - One-line HUD, taller grid (changes the grid rule)' where the header row matches the proportions / size of the round 3 upgrades mockup.
+
+Round 2: layout C only, its HUD row sized and proportioned like the top bar of `plan/mockups/r/049-3-upgrade-web-card.html`.
 
 ## Notes
 
