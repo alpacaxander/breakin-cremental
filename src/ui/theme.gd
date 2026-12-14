@@ -15,9 +15,9 @@ class_name UiTheme
 ##                         a small caption
 ##   Title                 Jersey 10 56: a screen title
 ##   PanelTitle            Jersey 10 46 -> 37: a panel's title (the level panel, the detail panel)
-##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up
+##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up, the HUD's coins
+##   SmallNumber           Jersey 10 24 -> 19: the HUD's combo count
 ##   HudNumber             Jersey 10 68 -> 75: the HUD's coin counter, the hub's balance
-##   ComboNumber           Jersey 10 84 -> 93: the combo's ×N
 ##   Every Label variation is in primary text (Tag, SmallTag and Hint in secondary). A number that should glow
 ##   (combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
 ##
@@ -217,8 +217,8 @@ static func _build(t: Theme) -> void:
 		[&"Title", JERSEY, number_size(56), Palette.TEXT],
 		[&"PanelTitle", JERSEY, number_size(46), Palette.TEXT],
 		[&"Number", JERSEY, number_size(36), Palette.TEXT],
+		[&"SmallNumber", JERSEY, number_size(24), Palette.TEXT],
 		[&"HudNumber", JERSEY, number_size(68), Palette.TEXT],
-		[&"ComboNumber", JERSEY, number_size(84), Palette.TEXT],
 	]:
 		t.set_type_variation(v[0], &"Label")
 		t.set_font(&"font", v[0], v[1])

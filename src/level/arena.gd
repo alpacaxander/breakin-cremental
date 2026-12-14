@@ -36,9 +36,11 @@ extends Node2D
 ## drops are drawn between where they were one step ago and where they are now (remember()). That is one step, 8 ms,
 ## behind the rules, and it is what keeps them steady on a display that is not 60 or 120 Hz.
 
-## Where the grid's top left corner is on screen, and the arena's frame around it (docs/art.md, "Level screen").
-const ORIGIN := Vector2(154, 110)
-const FRAME := Rect2(96, 104, 1088, 524)
+## Where the grid's top left corner is on screen, and the arena's frame around it: the paddle lane (Board.LANE_PX)
+## on the left, the walls round the rest, under the 84 px top bar (plan/mockups/r/047-4-play-screen-pause.html).
+## The back wall's outer edge is x 1256, the top bar's right edge.
+const ORIGIN := Vector2(110, 94)
+const FRAME := Rect2(110 - Board.LANE_PX, 88, Board.LANE_PX + 1140 + 6, 608 + 12)
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
 const MARK_RIM := 2.0  ## The lemon rim round a charged ball, in units; the ball inside it stays white

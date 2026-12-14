@@ -13,6 +13,7 @@ enum Shape {
 	NEXT,  ## Right chevron: the level panel's ►
 	DOWN,  ## Down chevron: an OptionButton's arrow
 	PLAY,  ## Filled triangle pointing right: after START and PLAY LEVEL
+	PAUSE,  ## Two upright bars: the level screen's pause button
 	PLUS,  ## Zoom in
 	MINUS,  ## Zoom out
 	DOT,  ## A small filled square: a selected item in a popup
@@ -92,6 +93,9 @@ func _paint(ci: RID, r: Rect2, modulate: Color) -> void:
 		Shape.PLAY:
 			var p := PackedVector2Array([o + Vector2(3, 1) * k, o + Vector2(14, 8) * k, o + Vector2(3, 15) * k])
 			RenderingServer.canvas_item_add_polygon(ci, p, PackedColorArray([c]))
+		Shape.PAUSE:
+			for x: float in [1.5, 10.5]:
+				RenderingServer.canvas_item_add_rect(ci, Rect2(o + Vector2(x, 1) * k, Vector2(4, 14) * k), c)
 		Shape.DOT:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(o + Vector2(5, 5) * k, Vector2(6, 6) * k), c)
 		Shape.BOX:

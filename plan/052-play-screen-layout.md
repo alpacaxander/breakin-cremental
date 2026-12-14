@@ -1,7 +1,7 @@
 ---
 id: 052
 title: The play screen gets a bigger arena under one top bar
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [031, 053, 056]
@@ -48,3 +48,11 @@ Build the play screen of mockup 047, round 4. With the timer, Setup, score targe
 ## Feedback
 
 ## Notes
+Built. Calls (also in redesign.md, "Decided by implementers", 052):
+- **Grid:** `Board.cols` = rows × 15 / 4 and `zoom()` = 1.1875 × 16 / rows (`Board.SCALE`); lane still 58 units at 16 rows. Columns (12 rows) and Checkerboard (20) keep their rows; Pairs goes 18 → 16 rows, dropping its last brick row (96 bricks), since 18 × 3.75 is not whole. Painted columns, starts and end distances are unchanged, so the advance and the boss's arrival at the line are as before; bosses come into view later (≈3 s, 14 s, 4 s), which 044's numbers may want to see. Tests that hard-coded 64 columns were moved 4 columns in.
+- **Bar:** ×N in `Title` (56), the count in a new `SmallNumber` (24 → 19, Jersey's pixel grid has nothing nearer 24), coins in `Number` (37 ≈ the mockup's 40). `ComboNumber`, the tier word and `LevelHud.tier()` are gone with the labels and footer.
+- **Pause button:** an IconButton with a new `Shape.PAUSE` glyph at `UiTopBar.BACK`; it toggles like Esc, takes no focus, a click on it never launches, and it hides in the Summary (whose back button is in the same spot).
+- **Hints:** the launch/onboarding hint line moves into the bar's middle, in the combo's place while the ball waits. The cash-out flies to the coin counter at the bar's right and shrinks to the counter's size as it lands.
+- **Panels:** pause and Summary panels stay centred on the new arena frame (`LevelArena.FRAME`).
+- **Main menu:** its self-playing arena stays at zoom 1, recentred (grid at (186, 110)) for the 60-column board.
+- Gaps: docs (art.md, levels.md) still describe the old layout and 4 columns a row; 045 rewrites them.

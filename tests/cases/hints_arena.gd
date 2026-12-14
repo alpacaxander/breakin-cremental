@@ -39,7 +39,7 @@ func _catch() -> void:
 	await _until(func() -> bool: return round.drops.is_empty())
 	t.check(fx.hint().is_empty() and round.queue.is_empty(), "a drop missed takes its label with it")
 	var a := round.drop(Vector2i(20, 2), &"zap")
-	var b := round.drop(Vector2i(44, 12), &"zap")
+	var b := round.drop(Vector2i(40, 12), &"zap")
 	label = fx.hint()
 	t.check(label and absf(label[1].x + _width(label[0]) * 0.5 - _px(b.rect()).get_center().x) < 1.0 and Hints.seen(&"catch") == 3,
 			"the next drop has it again; of two at once the later has it, and each counts a showing")

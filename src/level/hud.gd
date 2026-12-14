@@ -1,11 +1,12 @@
 class_name LevelHud
 extends Control
-## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the combo in the centre,
-## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
-## and the boss's HP left against its full HP. It only reads the round. A number swells for a moment when it goes
-## up (UiTheme.pulse): the coins. The combo's two numbers
+## The level screen's HUD: the top bar over the arena, 84 px tall like the upgrade screen's
+## (plan/mockups/r/047-4-play-screen-pause.html). The combo's ×N is centred on the screen with its count beside it
+## and its window bar under both, and the coins are on the right (the balance, plus the round's coins as they come).
+## The pause button on the left is the level screen's own (level.gd). There are no labels and no footer. It only
+## reads the round. A number swells for a moment when it goes up (UiTheme.pulse): the coins. The combo's two numbers
 ## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
-## kicks on every hit and trembles once the combo is hot, and the label names the tier.
+## kicks on every hit and trembles once the combo is hot.
 ## With the Combo upgrade the coin counter leaves out the running combo's coins and shows them arriving when it ends
 ## (docs/combo-effects.md, G2, the cash-out): its ×N and count grow, smash together into one number, its coins, and
 ## that number flies to the counter, which takes it. The smash's ring and squares and the landing's squares are the
@@ -14,14 +15,16 @@ extends Control
 ## The pixel fonts are taller than their digits (Jersey 10 at 75 is an 82 px line around 40 px digits), so every
 ## piece is placed by hand against the sizes theme.gd gives, not stacked in a container.
 
-const RIGHT := 1184.0
+const BAR := 84.0  ## The top bar's height
+const RIGHT := 1256.0  ## The top bar's right edge (UiTopBar.RECT)
 const COLUMN := 280.0  ## The width of the coin column
 const CENTRE := 640.0
-const BAR_Y := 86.0
-const COMBO_BAR := 160.0
-const FOOTER := Rect2(96, 644, 1088, 56)
-const SWATCH := Vector2(6, 22)  ## A legend swatch
-const COUNT_GAP := 10.0  ## From the big ×N's right edge to the count
+const TIMES_Y := 1.0  ## The ×N's label's top: its digits sit at y 16 to 46
+const COUNT_Y := 30.0  ## The count's label's top, so its digits end on the ×N's line
+const BAR_Y := 63.0  ## The window bar's top
+const COMBO_BAR := 120.0
+const SWATCH := Vector2(6, 22)  ## A swatch (the Summary's rows)
+const COUNT_GAP := 8.0  ## From the big ×N's right edge to the count
 ## The counter punch (docs/combo-effects.md, B), first values
 const KICK := 1.3  ## How far the count swells on every hit
 const KICK_SETTLE := 7.0  ## and how fast it settles: the whole swell in 1/7 s
@@ -32,8 +35,6 @@ const TREMBLE := 8.0  ## px of tremble per unit of heat past TREMBLE_FROM: 4.4 a
 const TREMBLE_CALM := 0.5  ## With reduce flashing on, as Fx's shake
 const BLINK_UNDER := 0.3  ## The window bar blinks once less than this share of the window is left
 const BLINK := 0.16  ## s from one blink to the next; the fill is off for half of each
-## The label's tier word from each combo count, hottest first.
-const TIERS := [[120, "MELTDOWN"], [60, "BLAZING"], [25, "HOT"], [5, "WARM"]]
 ## The cash-out (docs/combo-effects.md, G2), first values. Seconds from the combo's end: its two numbers grow until
 ## CASH_SMASH, rush together until CASH_NUMBER, are one number until CASH_FLY, and it lands on the coins at CASH_LAND.
 const CASH_SMASH := 0.3
@@ -98,22 +99,15 @@ var _coins := UiPrice.new()
 ## the round's own pay at its end adds nothing twice, and a Retry from the pause panel
 ## (which pays nothing) falls back to it.
 var _base := 0
-## "COMBO · HOT": the tag, and the tier word in the fire, centred together.
-var _combo_tag := HBoxContainer.new()
-var _tier := Label.new()
 ## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
-var _times := _label(&"ComboNumber", Rect2(CENTRE - 200, 1, 400, 100), HORIZONTAL_ALIGNMENT_CENTER)
-var _count := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT_LEFT)
+var _times := _label(&"Title", Rect2(CENTRE - 200, TIMES_Y, 400, 64), HORIZONTAL_ALIGNMENT_CENTER)
+var _count := _label(&"SmallNumber", Rect2(CENTRE, COUNT_Y, 120, 24), HORIZONTAL_ALIGNMENT_LEFT)
 var _combo_bar := UiBar.new()
-var _hint := _label(&"Hint", Rect2(CENTRE - 264, 52, 528, 40), HORIZONTAL_ALIGNMENT_CENTER)
+## The hint line, in the combo's place in the bar while the ball waits.
+var _hint := _label(&"Hint", Rect2(CENTRE - 264, 22, 528, 40), HORIZONTAL_ALIGNMENT_CENTER)
 ## The hint that owns the hint line (Hints, place &"hud"), in primary text over one line of _hint. _hint keeps the
 ## screen's own text whole.
-var _lead := _label(&"Lead", Rect2(CENTRE - 264, 50, 528, 22), HORIZONTAL_ALIGNMENT_CENTER)
-var _footer := HBoxContainer.new()
-var _level_tag := Label.new()
-var _level_name := Label.new()
-var _legend := HBoxContainer.new()
-var _left := Label.new()
+var _lead := _label(&"Lead", Rect2(CENTRE - 264, 20, 528, 22), HORIZONTAL_ALIGNMENT_CENTER)
 ## The cash-out's pieces, made last in _ready so they draw over the rest of the HUD: copies of the ×N and the count
 ## that grow and rush together, the one number they make, and a layer for the squares and the ring.
 var _cash_times: Label
@@ -122,7 +116,7 @@ var _cash_number: Label
 var _effects := Control.new()
 
 
-## A lit swatch in a legend: the kit has none, so this is a ColorRect in a Palette colour.
+## A lit swatch (the Summary's rows): the kit has none, so this is a ColorRect in a Palette colour.
 static func swatch(colour: Color, px := SWATCH) -> ColorRect:
 	var s := ColorRect.new()
 	s.color = Palette.lit(colour)
@@ -135,45 +129,16 @@ static func swatch(colour: Color, px := SWATCH) -> ColorRect:
 func _ready() -> void:
 	Hints.changed.connect(_on_hints)
 	_combo_bar.meaning = &"coins"
-	_place(_combo_tag, Rect2(CENTRE - 200, 3, 400, 21))
-	_combo_tag.alignment = BoxContainer.ALIGNMENT_CENTER
-	_combo_tag.add_theme_constant_override(&"separation", 0)
-	var tag := Label.new()
-	tag.theme_type_variation = &"Tag"
-	tag.text = "COMBO"
-	_combo_tag.add_child(tag)
-	_tier.theme_type_variation = &"Tag"
-	_combo_tag.add_child(_tier)
 	_times.pivot_offset = _times.size * 0.5
 	_count.pivot_offset = Vector2(0.0, _count.size.y * 0.5)
 	_place(_combo_bar, Rect2(CENTRE - COMBO_BAR * 0.5, BAR_Y, COMBO_BAR, UiBar.HEIGHT))
-	_place(_coins, Rect2(RIGHT - COLUMN, 11, COLUMN, 82))
-	_label(&"Tag", Rect2(RIGHT - COLUMN, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "COINS")
+	_coins.style = &"Number"
+	_place(_coins, Rect2(RIGHT - COLUMN, 0, COLUMN, 0))
+	_coins.size.y = _coins.get_combined_minimum_size().y
+	_coins.position.y = (BAR - _coins.size.y) * 0.5
 
-	_place(_footer, FOOTER)
-	_footer.mouse_filter = MOUSE_FILTER_IGNORE
-	var level := _column(BoxContainer.ALIGNMENT_BEGIN)
-	_level_tag.theme_type_variation = &"Tag"
-	_level_name.theme_type_variation = &"Name"
-	level.add_child(_level_tag)
-	level.add_child(_level_name)
-	_legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	_legend.size_flags_horizontal = SIZE_EXPAND_FILL
-	_legend.add_theme_constant_override(&"separation", 18)
-	_footer.add_child(_legend)
-	var left := _column(BoxContainer.ALIGNMENT_END)
-	var left_tag := Label.new()
-	left_tag.theme_type_variation = &"Tag"
-	left_tag.text = "BOSS"
-	left_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_left.theme_type_variation = &"Number"
-	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	left.add_theme_constant_override(&"separation", -8)
-	left.add_child(left_tag)
-	left.add_child(_left)
-
-	_cash_times = _label(&"ComboNumber", _times.get_rect(), HORIZONTAL_ALIGNMENT_CENTER)
-	_cash_count = _label(&"Number", Rect2(0, 0, 200, 40), HORIZONTAL_ALIGNMENT_CENTER)
+	_cash_times = _label(_times.theme_type_variation, _times.get_rect(), HORIZONTAL_ALIGNMENT_CENTER)
+	_cash_count = _label(_count.theme_type_variation, Rect2(0, 0, 200, 40), HORIZONTAL_ALIGNMENT_CENTER)
 	_cash_number = _label(&"HudNumber", Rect2(0, 0, 400, 82), HORIZONTAL_ALIGNMENT_CENTER)
 	for c: Control in [_cash_times, _cash_count, _cash_number]:
 		c.pivot_offset = c.size * 0.5
@@ -182,9 +147,9 @@ func _ready() -> void:
 	_effects.draw.connect(_draw_effects)
 
 
-## Shows `round`. The Summary keeps the same HUD, without the footer, and the same
-## round's cash-out plays on into it (G2, the round's end).
-func show_round(round: Round, data: LevelData, footer: bool) -> void:
+## Shows `round`. The Summary keeps the same HUD, and the same round's cash-out plays on into it (G2, the
+## round's end).
+func show_round(round: Round) -> void:
 	if round != _round:
 		_banked = round.tally.combos.size()
 		_cash = null
@@ -198,30 +163,8 @@ func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	_kick = 0.0
 	_slam = 0.0
 	_combos = round.stats.combo_rank >= 1.0
-	_footer.visible = footer
 	_hint.text = LAUNCH_HINT
 	_show_hint()
-	if not footer:
-		return
-	_level_tag.text = "LEVEL %d" % data.number
-	_level_name.text = data.title
-	for old in _legend.get_children():
-		old.free()
-	# The special bricks on this board, each in its kind's colour. A plain brick and the boss have no entry: they
-	# show as themselves, and HP shows as a hole, not a colour.
-	# ponytail: one row. Past the footer's width the entries show as swatches alone, so the footer keeps its rect.
-	# A second row, or shorter names, if those swatches need their names.
-	var kinds := {}
-	for brick: Brick in round.board.bricks.values():
-		if brick.kind and brick != round.boss and not brick.placed:
-			kinds[brick.kind] = true
-	for kind in Kinds.bricks():
-		if kinds.has(kind.id):
-			_entry(Palette.kind(kind), kind.title.trim_suffix(" Brick").to_upper())
-	if _footer.get_combined_minimum_size().x > FOOTER.size.x:
-		for entry in _legend.get_children():
-			entry.get_child(1).visible = false
-	_footer.size = FOOTER.size  # a wider legend grew it; a Container never shrinks back by itself
 
 
 ## The hint line: the screen's own two lines in secondary text, or, while a hint owns it, the hint in primary
@@ -231,7 +174,7 @@ func _show_hint() -> void:
 	_lead.text = Hints.text(&"hud").format({"line": first})
 	_hint.lines_skipped = int(_lead.text == first)
 	_hint.max_lines_visible = 1 if _lead.text else -1
-	_hint.position.y = 72.0 if _lead.text else 52.0
+	_hint.position.y = 42.0 if _lead.text else 22.0
 	_waiting()
 
 
@@ -245,16 +188,8 @@ func _waiting() -> void:
 	var waiting := _round.held and not _round.over
 	_hint.visible = waiting
 	_lead.visible = _hint.visible and _lead.text != ""
-	for c: Control in [_combo_tag, _times, _combo_bar, _count]:
+	for c: Control in [_times, _combo_bar, _count]:
 		c.visible = _combos and not waiting
-
-
-## The label's tier word at a combo of `count`: "" under the first tier.
-static func tier(count: int) -> String:
-	for t: Array in TIERS:
-		if count >= t[0]:
-			return t[1]
-	return ""
 
 
 ## How far, in px, the count trembles at `heat`: 0 up to TREMBLE_FROM. Halved under reduce flashing, as the shake is.
@@ -274,7 +209,7 @@ func _process(delta: float) -> void:
 	_coins.amount = coins
 	if _times.visible:
 		var combo := _round.combo if not _round.over else Combo.new()  # the round's end ends its combo
-		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers and the tier word run behind it and stop short of orange (fire_text).
+		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers run behind it and stop short of orange (fire_text).
 		var heat := Fx.heat_of(combo.count)
 		var fire := Palette.fire_text(heat)
 		_times.text = "×%d" % combo.multiplier
@@ -282,9 +217,6 @@ func _process(delta: float) -> void:
 		_count.text = str(combo.count)
 		_count.visible = combo.count > 0
 		UiTheme.light(_count, fire)
-		var word := tier(combo.count)
-		_tier.text = " · " + word if word else ""
-		UiTheme.light(_tier, fire)
 		_combo_bar.colour = Palette.fire(heat)
 		var left := combo.time_left / combo.window if combo.window > 0.0 else 0.0
 		# Running out: the fill blinks, timed by the window itself, so a paused round holds it still. It is a flash.
@@ -301,7 +233,7 @@ func _process(delta: float) -> void:
 		var width := _times.get_theme_font(&"font").get_string_size(_times.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				_times.get_theme_font_size(&"font_size")).x * _times.scale.x
 		var shake := tremble(heat)
-		_count.position = Vector2(CENTRE + width * 0.5 + COUNT_GAP + randf_range(-shake, shake), 36.0 + randf_range(-shake, shake))
+		_count.position = Vector2(CENTRE + width * 0.5 + COUNT_GAP + randf_range(-shake, shake), COUNT_Y + randf_range(-shake, shake))
 		# A combo that starts while one cashes out is faint until that one's number flies to the coins: showing FAINT
 		# of the way to its unlit colour (an alpha of FAINT to Fx.SCREEN_GAMMA), so it does not glow through the number.
 		var back := _ease(clampf((_cash_age - CASH_FLY) / (CASH_LAND - CASH_FLY), 0.0, 1.0)) if _cash else 1.0
@@ -312,8 +244,6 @@ func _process(delta: float) -> void:
 			c.modulate = faint
 	_show_cash()
 	_effects.queue_redraw()  # ponytail: an empty draw on most frames; keep a flag if it ever shows in a profile
-	if _footer.visible:
-		_left.text = "%d / %d" % [_round.boss.hp, _round.board.boss_hp] if _round.boss else ""
 
 
 ## What the coin counter leaves out of round.coins now (G2): the running combo's coins and those of the one cashing
@@ -443,10 +373,11 @@ func _show_cash() -> void:
 		var shake := NUMBER_TREMBLE * (1.0 - u) * calm
 		scale = lerpf(NUMBER_SLAM, NUMBER_REST, _ease(u))
 		at += Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
-	else:  # it flies to the coins in an arc, shrinking and cooling to gold
+	else:  # it flies to the coins in an arc, shrinking and cooling to gold, landing at the counter's size
 		var t := _ease(minf((age - CASH_FLY) / (CASH_LAND - CASH_FLY), 1.0))
 		at = meet.lerp(landing(), t) + Vector2(0.0, sin(t * PI) * FLY_ARC)
-		scale = lerpf(NUMBER_REST, 1.0, t)
+		var theme := UiTheme.build()
+		scale = lerpf(NUMBER_REST, float(theme.get_font_size(&"font_size", _coins.style)) / theme.get_font_size(&"font_size", &"HudNumber"), t)
 		fire = Palette.fire_text(_cash_heat * (1.0 - t))
 	_cash_number.text = str(_cash_coins)
 	_cash_number.scale = Vector2.ONE * scale
@@ -464,27 +395,6 @@ func _draw_effects() -> void:
 	for bit in _bits:
 		var side := Vector2.ONE * float(bit[2])
 		_effects.draw_rect(Rect2(bit[0] - side * 0.5, side), Fx._lit(bit[5], Palette.LIT * pow(1.0 - bit[4] / bit[3], Fx.FADE)))
-
-
-func _entry(colour: Color, text: String) -> void:
-	var entry := HBoxContainer.new()
-	entry.add_theme_constant_override(&"separation", 8)
-	entry.add_child(swatch(colour))
-	var label := Label.new()
-	label.theme_type_variation = &"SmallTag"
-	label.text = text
-	entry.add_child(label)
-	_legend.add_child(entry)
-
-
-func _column(alignment: BoxContainer.AlignmentMode) -> VBoxContainer:
-	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.custom_minimum_size.x = 190
-	column.add_theme_constant_override(&"separation", 0)
-	column.size_flags_horizontal = SIZE_SHRINK_BEGIN if alignment == BoxContainer.ALIGNMENT_BEGIN else SIZE_SHRINK_END
-	_footer.add_child(column)
-	return column
 
 
 func _label(variation: StringName, rect: Rect2, align: HorizontalAlignment, text := "") -> Label:

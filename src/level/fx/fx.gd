@@ -6,12 +6,12 @@ extends Node2D
 ##
 ## THE SEAM WITH THE LEVEL SCREEN. The level screen owns everything outside src/level/fx/ and does seven things:
 ##   1. It has one Fx node, a Node2D with this script, as the last child of its Arena node. Arena sits at
-##      (154, 110) with scale Board.zoom(), so Fx and its children draw in round units (see Board). Text is
+##      LevelArena.ORIGIN with scale Board.zoom(), so Fx and its children draw in round units (see Board). Text is
 ##      the exception: a pop-up is placed in units but scaled back by 1 / zoom, so it keeps its pixel size.
 ##   2. It calls watch(round) once, when Play starts, with the round it is about to step, and clear() when that
 ##      round is thrown away (Retry, leaving the level).
 ##   3. On a physics tick where `frozen` is true it does not call Round.step.
-##   4. Every frame it sets Arena's position to Vector2(154, 110) + shake.
+##   4. Every frame it sets Arena's position to LevelArena.ORIGIN + shake.
 ##   5. It keeps what it draws inside Arena at these z_index values, so Fx can put its own children between
 ##      them: the backdrop grid at 0, bricks, placed items and the paddle at 10, balls at 20. Arena and the Fx
 ##      node themselves stay at z_index 0.

@@ -3,7 +3,7 @@ extends RefCounted
 ## art.md asks for, pixel-font sizes with even stems, and the widgets.
 
 const VARIATIONS := [&"Hint", &"Name", &"NodeName", &"Tag", &"SmallTag", &"Title", &"PanelTitle", &"Number",
-		&"HudNumber", &"ComboNumber", &"SecondaryButton", &"CantAfford", &"IconButton", &"TooltipPanel", &"TooltipLabel"]
+		&"HudNumber", &"SmallNumber", &"SecondaryButton", &"CantAfford", &"IconButton", &"TooltipPanel", &"TooltipLabel"]
 
 
 func run(t: Node) -> void:

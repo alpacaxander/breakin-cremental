@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Every upgrade is owned, so special bricks are rolled and both abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
 
-const ORIGIN := Vector2(154, 110)
+const ORIGIN := LevelArena.ORIGIN
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
 const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
 
@@ -50,7 +50,7 @@ func _seam() -> void:
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
 	t.check(level.phase == PLAY and not round.over and round.clock == 0.0 and round.held, "a level opens straight into Play, its ball waiting on the paddle")
-	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 20.0), "Arena is at (154, 110), scaled by the level's zoom")
+	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * Board.SCALE * 16.0 / 20.0), "Arena is at %s, scaled by the level's zoom" % ORIGIN)
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
@@ -67,12 +67,6 @@ func _seam() -> void:
 	arena._process(0.0)
 	t.check(arena.position == ORIGIN + Vector2(3, -2), "Arena follows the effects' shake")
 	level.fx.shake = Vector2.ZERO
-	# Colour is the kind, not HP: the legend names the tough brick rolled on level 3 and lists no HP.
-	level.start(7)
-	var legend: Array = _texts(level.get_node("Hud")._legend)
-	var tough: bool = level.round.board.bricks.values().any(func(b: Brick) -> bool: return b.kind == &"tough")
-	t.check(legend.has("TOUGH") == tough and not legend.any(func(s: String) -> bool: return s.ends_with("HP")),
-			"Play's legend names its special bricks, the tough brick too, and no HP steps (%s)" % [legend])
 
 
 ## start(), and the paddle under the keys and the mouse.
@@ -216,21 +210,21 @@ func _heat() -> void:
 
 
 ## The counter punch (docs/combo-effects.md, Big ×N and B): the ×N is the big number and the count the small one
-## beside it, "×1" dim at no combo; the count kicks on a hit and trembles when hot, the ×N slams on a step, the
-## label names the tier and the window's bar blinks when it runs low.
+## beside it, "×1" dim at no combo; the count kicks on a hit and trembles when hot, the ×N slams on a step and
+## the window's bar blinks when it runs low.
 func _punch() -> void:
 	var round: Round = level.round
 	var hud: LevelHud = level.get_node("Hud")
 	var combo := round.combo
-	t.check(hud._times.visible and hud._times.text == "×1" and not hud._count.visible and hud._tier.text == "",
-			"at no combo the big number is ×1, the count is hidden and the label has no tier (%s)" % hud._times.text)
+	t.check(hud._times.visible and hud._times.text == "×1" and not hud._count.visible,
+			"at no combo the big number is ×1 and the count is hidden (%s)" % hud._times.text)
 	combo.count = 7
 	combo.multiplier = 2
 	combo.window = 2.0
 	combo.time_left = 2.0
 	hud._process(0.0)
-	t.check(hud._times.text == "×2" and hud._times.theme_type_variation == &"ComboNumber" and hud._count.visible and hud._count.text == "7"
-			and hud._count.theme_type_variation == &"Number", "in a combo the big number is the ×N and the count is the small one")
+	t.check(hud._times.text == "×2" and hud._times.theme_type_variation == &"Title" and hud._count.visible and hud._count.text == "7"
+			and hud._count.theme_type_variation == &"SmallNumber", "in a combo the big number is the ×N and the count is the small one")
 	t.check(is_equal_approx(hud._count.scale.x, LevelHud.KICK)
 			and is_equal_approx(hud._times.scale.x, LevelHud.SLAM), "the count kicks to %.1f on a hit and the ×N slams to %.1f on a step" % [LevelHud.KICK, LevelHud.SLAM])
 	hud._process(0.1)
@@ -256,13 +250,6 @@ func _punch() -> void:
 	Settings.reduce_flashing = true
 	t.check(is_equal_approx(LevelHud.tremble(1.0), 2.2), "half as far under reduce flashing")
 	Settings.reduce_flashing = false
-	var tiers := {4: "", 5: "WARM", 24: "WARM", 25: "HOT", 59: "HOT", 60: "BLAZING", 119: "BLAZING", 120: "MELTDOWN", 999: "MELTDOWN"}
-	var wrong := tiers.keys().filter(func(n: int) -> bool: return LevelHud.tier(n) != tiers[n])
-	t.check(wrong.is_empty(), "the tiers start at 5, 25, 60 and 120 %s" % [wrong])
-	combo.count = 30
-	hud._process(0.0)
-	t.check(hud._tier.text == " · HOT" and hud._tier.get_theme_color(&"font_color") == Palette.lit(Palette.fire_text(Fx.heat_of(30)), Palette.LIT_TEXT),
-			"the label reads COMBO · HOT, the word in the fire (%s)" % hud._tier.text)
 	# The window's bar: steady at 30% and over, then off for half of every 0.16 s.
 	var shown := []
 	for left: float in [0.62, 0.58, 0.55, 0.5, 0.42]:
@@ -487,9 +474,10 @@ func _cash_out() -> void:
 	var at := hud._cash_number.get_rect().get_center()
 	var flown := LevelHud._ease((hud._cash_age - LevelHud.CASH_FLY) / (LevelHud.CASH_LAND - LevelHud.CASH_FLY))
 	var straight := hud._meet().lerp(hud.landing(), flown)
+	var land := float(UiTheme.build().get_font_size(&"font_size", &"Number")) / UiTheme.build().get_font_size(&"font_size", &"HudNumber")
 	t.check(hud._cash_number.visible and at.distance_to(straight + Vector2(0, sin(flown * PI) * LevelHud.FLY_ARC)) < 0.01
 			and at.y - straight.y > 1.0 and hud._cash_number.scale.x < LevelHud.NUMBER_REST
-			and hud._cash_number.scale.x > 1.0 and hud._times.modulate.a > faint and hud._times.modulate.a < 1.0,
+			and hud._cash_number.scale.x > land and hud._times.modulate.a > faint and hud._times.modulate.a < 1.0,
 			"halfway it is %.0f px under the straight line, at %.2f, and the new combo is at %.2f" % [at.y - straight.y, hud._cash_number.scale.x, hud._times.modulate.a])
 	t.check(hud._cash_number.get_theme_color(&"font_color") != hot, "cooling as it goes")
 	t.check(hud._coins.amount == 0 and ok.call(), "the counter waits for it")
@@ -644,7 +632,7 @@ func _cash_out() -> void:
 func _open(number: int) -> void:
 	level = Main.show_level(number)
 	await t.tree().process_frame
-	await t.tree().process_frame  # the footer is laid out
+	await t.tree().process_frame
 
 
 ## Physics ticks with the ball held out of the way, so nothing ends the round meanwhile.

@@ -7,7 +7,7 @@ const TICK := 1.0 / 120.0
 const NEAR := 0.01
 ## A brick the ball cannot break, so a round with one on the board never counts as cleared.
 const SOLID := 1000000
-const FAR := Vector2i(63, 0)
+const FAR := Vector2i(59, 0)
 ## The middle of a pen (_pen) and the cell of its Booster brick (_pen_board), (336, 192) to (352, 256).
 const PEN := Vector2(351, 230)
 const PEN_BOOSTER := Vector2i(21, 3)
@@ -1444,7 +1444,7 @@ func _layouts() -> void:
 	# Free-form.
 	t.check(not empty.fits(_item(&"bumper", Vector2(-20, 200)), board, stats), "a free-form item does not fit in the paddle lane")
 	t.check(not empty.fits(_item(&"bumper", Vector2(15, 200)), board, stats) and empty.fits(_item(&"bumper", Vector2(22, 200)), board, stats), "a free-form item must be wholly inside the grid")
-	t.check(not empty.fits(_item(&"wall", Vector2(1020, 456)), board, stats) and not empty.fits(_item(&"wall", Vector2(1019, 457)), board, stats) and empty.fits(_item(&"wall", Vector2(1019, 456)), board, stats), "an item may touch the walls but not cross them")
+	t.check(not empty.fits(_item(&"wall", Vector2(956, 456)), board, stats) and not empty.fits(_item(&"wall", Vector2(955, 457)), board, stats) and empty.fits(_item(&"wall", Vector2(955, 456)), board, stats), "an item may touch the walls but not cross them")
 	t.check(not empty.fits(_item(&"bumper", Vector2(488, 224)), board, stats), "a free-form item does not fit over a brick")
 	t.check(empty.fits(_item(&"wall", Vector2(475, 224)), board, stats) and not empty.fits(_item(&"wall", Vector2(476, 224)), board, stats), "touching a brick is not overlapping it")
 	t.check(empty.fits(_item(&"wall", Vector2(462, 152)), board, stats) and empty.fits(_item(&"wall", Vector2(462, 152), 45.0), board, stats)
@@ -1688,7 +1688,7 @@ func _ends() -> void:
 
 # --- how long a round takes ------------------------------------------------------------------------------------
 
-## Level 3 as docs/design/levels.md draws it: 72 x 18, a solid wall with a tunnel, 256 bricks.
+## Level 3 as docs/design/levels.md drew it on 18 rows (67 columns now, ticket 052), a solid wall with a tunnel, 256 bricks.
 func _tunnel_board() -> Board:
 	var board := Board.new(18)
 	for column in range(32, 64):
@@ -1700,11 +1700,11 @@ func _tunnel_board() -> Board:
 
 func _timing() -> void:
 	var board := _tunnel_board()
-	t.check(board.bricks.size() == 256 and board.cols == 72, "the timing board is level 3's: 256 bricks on 72 x 18")
+	t.check(board.bricks.size() == 256 and board.cols == 67, "the timing board is level 3's: 256 bricks on 67 x 18")
 	# Mid-game stats, the paddle following the ball, 120 steps a second for the full 20 seconds.
 	var stats := _stats({&"paddle_speed": 720.0, &"ball_speed": 980.0, &"paddle_size": 139.0, &"combo_rank": 3, &"zap_brick_count": 3, &"gold_count": 3, &"knockback_count": 2,
 			&"blast_size": 2.0, &"shockwave": 1, &"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"block_count": 2})
-	var layout := _layout([_item(&"bumper", Vector2(30, 100)), _item(&"bumper", Vector2(32, 480)), _item(&"bumper", Vector2(1120, 288)),
+	var layout := _layout([_item(&"bumper", Vector2(30, 100)), _item(&"bumper", Vector2(32, 480)), _item(&"bumper", Vector2(1040, 288)),
 			_item(&"wall", Vector2(6, 200)), _item(&"wall", Vector2(6, 376)), _item(&"block", Vector2i(2, 2)), _item(&"block", Vector2i(2, 6))])
 	var report := []
 	for mode: String in ["paddle following", "paddle sealed"]:
@@ -1726,13 +1726,13 @@ func _timing() -> void:
 		report.append("%s: %d ms for %.1f s of play (%d steps), %d bricks broken, %d balls at the end" % [mode,
 				(Time.get_ticks_usec() - began) / 1000, steps * TICK, steps, counts[0], round.balls.size()])
 		t.check(round.layout.items.size() == 7, "the timing round has its seven items")
-	print("   rules: a round on 72 x 18 with 256 bricks. ", ". ".join(report))
+	print("   rules: a round on 67 x 18 with 256 bricks. ", ". ".join(report))
 
 
 ## A moving level (Board.moves) of one group: its bricks step one column toward the paddle, those off the grid come into
 ## view, and placed items in the way are pushed.
 func _moving() -> void:
-	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(64, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
+	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(60, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
 	for cell in board.bricks:
 		board.bricks[cell].group = 0
@@ -1752,18 +1752,18 @@ func _moving() -> void:
 	t.check(heard[0] == 0 and round.board.brick(Vector2i(10, 1)) != null, "a moving level stands still until its time")
 	_run(round, 0.02)
 	var b := round.board
-	t.check(heard[0] == 1 and b.brick(Vector2i(9, 1)) != null and not b.brick(Vector2i(9, 1)).placed and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(62, 0)) != null,
+	t.check(heard[0] == 1 and b.brick(Vector2i(9, 1)) != null and not b.brick(Vector2i(9, 1)).placed and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(58, 0)) != null,
 			"after `first` s every level brick is one column nearer the paddle")
-	t.check(b.brick(Vector2i(63, 1)) != null and b.has_cell(Vector2i(63, 1)), "a brick waiting right of the grid comes into view")
+	t.check(b.brick(Vector2i(59, 1)) != null and b.has_cell(Vector2i(59, 1)), "a brick waiting right of the grid comes into view")
 	t.check(b.brick(Vector2i(8, 1)) != null and b.brick(Vector2i(8, 1)).placed and round.layout.items[0].cell == Vector2i(8, 1),
 			"a placed brick in the way is pushed one column")
-	t.check(landed.size() == 1 and Vector2i(63, 1) in landed[0][0] and Vector2i(8, 1) in landed[0][0] and landed[0][1] == [round.layout.items[1]] and round.next_shift() > round.clock,
+	t.check(landed.size() == 1 and Vector2i(59, 1) in landed[0][0] and Vector2i(8, 1) in landed[0][0] and landed[0][1] == [round.layout.items[1]] and round.next_shift() > round.clock,
 			"shifted says where every moved brick now is and which free items it pushed, and next_shift is the next move")
 	t.check(round.layout.items[1].pos == Vector2(297, 352) and round._solids[0].item == round.layout.items[1], "a wall in the way is pushed one column, keeping its gap, and the ball meets it there")
 	t.check(block.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
 	_run(round, 2.0)
 	round.move_paddle(0.0, round.paddle.y)
-	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every `every` s")
+	t.check(heard[0] == 3 and b.brick(Vector2i(57, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every `every` s")
 
 
 ## A LevelMove: `by` columns at `first` s and every `every` s after.
@@ -1863,7 +1863,7 @@ func _knockback() -> void:
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made off screen
 ## as it moves, and special bricks are rolled only on the bricks on the grid at the start.
 func _repeating() -> void:
-	var board := _board({Vector2i(56, 1): 1, Vector2i(60, 1): 1, Vector2i(64, 1): 1})
+	var board := _board({Vector2i(52, 1): 1, Vector2i(56, 1): 1, Vector2i(60, 1): 1})
 	board.moves = [_move(4, 1.0, 1.0)]
 	board.repeat = 4
 	for cell in board.bricks:
@@ -1872,31 +1872,31 @@ func _repeating() -> void:
 	stats.ball_speed = 0.0
 	var round := Round.new(board, null, stats, 1)
 	var b := round.board
-	t.check(b.bricks.size() == 3 and [56, 60, 64].all(func(x: int) -> bool: return b.brick(Vector2i(x, 1)).kind == &"gold") and round.ahead.is_empty(),
+	t.check(b.bricks.size() == 3 and [52, 56, 60].all(func(x: int) -> bool: return b.brick(Vector2i(x, 1)).kind == &"gold") and round.ahead.is_empty(),
 			"special bricks are picked among the bricks the round is built with, the one waiting off screen too; an endless pattern picks no copy")
 	_run(round, 5.01)
 	var row: Array[int] = []
 	for cell in b.bricks:
 		row.append(cell.x)
 	row.sort()
-	t.check(row == [36, 40, 44, 48, 52, 56, 60, 64] and round._left == 8 and round.level_cells.has(Vector2i(64, 1)),
+	t.check(row == [32, 36, 40, 44, 48, 52, 56, 60] and round._left == 8 and round.level_cells.has(Vector2i(60, 1)),
 			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
-	t.check(b.brick(Vector2i(60, 1)).kind == &"" and b.brick(Vector2i(60, 1)).group == 0 and b.brick(Vector2i(48, 1)).kind == &"",
+	t.check(b.brick(Vector2i(56, 1)).kind == &"" and b.brick(Vector2i(56, 1)).group == 0 and b.brick(Vector2i(44, 1)).kind == &"",
 			"a copy is a standard brick in its group, never a rolled special")
-	board.length = 72
+	board.length = 68
 	round = Round.new(board, null, stats, 1)
 	_run(round, 5.01)
 	row.clear()
 	for cell in round.board.bricks:
 		row.append(cell.x)
 	row.sort()
-	t.check(row == [36, 40, 44, 48] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
-	# The whole level is picked from at the start, phase 2 too: with a boss at 72, copies go on at 68, 72 and 76.
+	t.check(row == [32, 36, 40, 44] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
+	# The whole level is picked from at the start, phase 2 too: with a boss at 68, copies go on at 64, 68 and 72.
 	board.boss_hp = 10
 	var all := stats.copy()
 	all.put(&"gold_count", 10)
 	round = Round.new(board, null, all, 1)
-	t.check(round.ahead == {Vector2i(68, 1): &"gold", Vector2i(72, 1): &"gold", Vector2i(76, 1): &"gold"},
+	t.check(round.ahead == {Vector2i(64, 1): &"gold", Vector2i(68, 1): &"gold", Vector2i(72, 1): &"gold"},
 			"copies not made yet, around the boss included, are picked at the start, by the cell they are painted at (%s)" % [round.ahead])
 	_run(round, 5.01)
 	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
@@ -2097,7 +2097,7 @@ func _cannon() -> void:
 	# The walls: the back wall ends a shot, the top wall turns it, and it goes through the paddle and out the open side.
 	board = _board({FAR: SOLID})
 	stats = _sealed(board, {&"turret_count": 3.0})
-	round = Round.new(board, _layout([_item(&"turret", Vector2(950, 300)), _item(&"turret", Vector2(500, 256), -60.0), _item(&"turret", Vector2(200, 300), 180.0)]), stats, 1)
+	round = Round.new(board, _layout([_item(&"turret", Vector2(886, 300)), _item(&"turret", Vector2(500, 256), -60.0), _item(&"turret", Vector2(200, 300), 180.0)]), stats, 1)
 	_park(round)
 	ended.clear()
 	round.shot_ended.connect(func(shot: Shot, out: bool) -> void: ended.append([shot.id, out]))

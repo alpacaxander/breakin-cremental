@@ -6,13 +6,13 @@ extends Control
 ## It owns the clock and the phase and nothing of the rules: it builds a Round, steps it on the physics tick,
 ## and hands it to the nodes that show it.
 ##   Arena     arena.gd      the board, the paddle, the balls, the placed items; and Fx, last
-##   Hud       hud.gd        combo, coins; Play's footer
+##   Hud       hud.gd        the top bar: combo, coins (and this screen's pause button, left)
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
 ## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
 ## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Later a
 ## click or Space fires the next power in the queue, or the caught balls first if any wait on the paddle (Round,
-## POWERS and CATCH). Esc, or the window losing focus, pauses it
+## POWERS and CATCH). Esc, the pause button at the top bar's left, or the window losing focus, pauses it
 ## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
 ## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
@@ -44,6 +44,7 @@ var _mouse_y := 0.0
 ## The mouse's height when the keys last had the paddle.
 var _mouse_rest := 0.0
 var _pause_panel: Control
+var _pause_button := Button.new()
 
 @onready var _arena: LevelArena = $Arena
 @onready var _hud: LevelHud = $Hud
@@ -81,7 +82,8 @@ func start(with_seed := -1) -> void:
 	round = Round.new(_data.board, Layout.new(), _stats, randi() if with_seed == -1 else with_seed)
 	round.hold()
 	_arena.show_round(round)
-	_hud.show_round(round, _data, true)
+	_hud.show_round(round)
+	_pause_button.show()
 	round.ended.connect(_on_ended)
 	fx.watch(round)
 	Sfx.connect_round(round)
@@ -108,7 +110,8 @@ func _input(event: InputEvent) -> void:
 			_by_mouse = true
 	# Here, not in _unhandled_input: the screen's Controls take clicks before that sees them.
 	var b := event as InputEventMouseButton
-	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.can_launch() and not paused:
+	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.can_launch() and not paused \
+			and get_viewport().gui_get_hovered_control() != _pause_button:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)
@@ -149,9 +152,19 @@ func pause(on: bool) -> void:
 		_mouse_rest = _mouse_y
 
 
-## The pause panel, hidden. Built once: pause() can come from a notification the tree is still handing out,
-## and a node can take no new children then.
+## The pause button, and the pause panel, hidden. Built once: pause() can come from a notification the tree is
+## still handing out, and a node can take no new children then.
 func _build_pause() -> void:
+	# Where the other screens have their back button (UiTopBar.BACK), and like it takes no focus. It toggles, as Esc does.
+	_pause_button.name = "PauseButton"
+	_pause_button.theme_type_variation = &"IconButton"
+	_pause_button.icon = UiTheme.icon(UiGlyph.Shape.PAUSE, 22)
+	_pause_button.accessibility_name = "Pause"
+	_pause_button.focus_mode = FOCUS_NONE
+	_pause_button.position = UiTopBar.BACK
+	_pause_button.z_index = 100
+	_pause_button.pressed.connect(func() -> void: pause(not paused))
+	add_child(_pause_button)
 	_pause_panel = CenterContainer.new()
 	_pause_panel.name = "Pause"
 	_pause_panel.visible = false
@@ -212,7 +225,8 @@ func _on_ended(_reason: Round.End) -> void:
 	phase = Phase.SUMMARY
 	var before := Progress.unlocked
 	Progress.finish_round(level, round.coins, round.tally.cleared)
-	_hud.show_round(round, _data, false)
+	_hud.show_round(round)
+	_pause_button.hide()  # the Summary's back button takes its place
 	# The last level's first clear raises `unlocked` too (it is how the win is saved), but opens no level.
 	var ctx := _hint_ctx()
 	ctx.cleared = round.tally.cleared

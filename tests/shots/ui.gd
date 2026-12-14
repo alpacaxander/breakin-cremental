@@ -30,7 +30,7 @@ func _sheet(main: Main) -> Control:
 	_label(row, "PanelTitle", "LEVEL 1")
 	UiTheme.light(_label(row, "Number", "+120"), Palette.COINS)
 	UiTheme.light(_label(row, "HudNumber", "1,234"), Palette.COINS)
-	UiTheme.light(_label(row, "ComboNumber", "x12"), Palette.COINS)
+	UiTheme.light(_label(row, "SmallNumber", "12"), Palette.COINS)
 	var price := UiPrice.new()
 	price.amount = 1234
 	row.add_child(price)

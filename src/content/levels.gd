@@ -6,7 +6,7 @@ class_name Levels
 ## file. The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and
-## `rows` (even; columns are always rows x 4). Its tile set is levels/bricks.tres, whose tiles are one brick cell
+## `rows` (a multiple of 4; columns are always rows x 3.75). Its tile set is levels/bricks.tres, whose tiles are one brick cell
 ## (16 x 64), so a map cell is a Board brick cell, Vector2i(column, brick row), and one tile is one brick. A
 ## tile's HP is its custom data `hp`; each tile shows its HP as a digit and, in the editor, in the game's HP
 ## colour. A tile's custom data `kind` is "" for a standard brick, which every demo level's bricks are, or the id

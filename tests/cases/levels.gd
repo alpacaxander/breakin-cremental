@@ -8,30 +8,31 @@ const AIMS := {1: [], 2: [], 3: []}
 ## `length`: Board.length, where phase 1's pattern ends and the boss comes in; `boss`: Board.boss_hp; `pay`: Board.boss_pay.
 const LEVELS := {
 	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 72, "boss": 20, "pay": 40},
-	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 100, "pay": 1600},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 100, "pay": 1600},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "gold": 25,
 		"moves": [[1, 0.8, 0.8]], "repeat": 8, "length": 120, "boss": 120, "pay": 18000},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## bricks start 4 columns back, the last column right of the grid; level 3's 8 back, two columns of squares right of it.
+## (Those were drawn on 4 columns a row; on 3.75 (ticket 052) more of each pattern waits off screen.)
 const CELLS := {
 	1: {
-		Vector2i(0, 0): 0, Vector2i(47, 0): 0, Vector2i(0, 5): 0, Vector2i(47, 5): 0,
+		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
 		Vector2i(33, 3): 0, Vector2i(34, 0): 1, Vector2i(35, 5): 1, Vector2i(36, 2): 0,
 		Vector2i(41, 1): 0, Vector2i(42, 0): 1, Vector2i(43, 5): 1, Vector2i(44, 4): 0,
-		Vector2i(49, 0): 0, Vector2i(50, 0): 1, Vector2i(51, 5): 1,  # 50-51 wait off screen
+		Vector2i(49, 0): 0, Vector2i(50, 0): 1, Vector2i(51, 5): 1,  # 45 and up wait off screen
 	},
 	2: {
-		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 8): 0, Vector2i(71, 8): 0, Vector2i(23, 0): 0, Vector2i(24, 1): 0,
+		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(23, 0): 0, Vector2i(24, 1): 0,
 		Vector2i(24, 0): 1, Vector2i(25, 0): 1, Vector2i(26, 0): 0, Vector2i(68, 0): 1, Vector2i(69, 0): 1, Vector2i(70, 0): 0,
 		Vector2i(24, 2): 0, Vector2i(26, 2): 1, Vector2i(27, 2): 1, Vector2i(71, 2): 1, Vector2i(71, 6): 1,
-		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 8): 1, Vector2i(25, 8): 1, Vector2i(26, 8): 0, Vector2i(24, 7): 0,
+		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 7): 0,  # 60 and up wait off screen
 	},
 	3: {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(47, 0): 0, Vector2i(47, 9): 0,
 		Vector2i(48, 0): 1, Vector2i(51, 0): 1, Vector2i(52, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1,
 		Vector2i(48, 1): 0, Vector2i(52, 1): 1, Vector2i(76, 0): 0, Vector2i(79, 1): 1, Vector2i(84, 0): 0, Vector2i(84, 1): 1,
-		Vector2i(48, 9): 0, Vector2i(52, 9): 1, Vector2i(87, 9): 1, Vector2i(88, 0): 0,  # 80-87 wait off screen
+		Vector2i(48, 9): 0, Vector2i(52, 9): 1, Vector2i(87, 9): 1, Vector2i(88, 0): 0,  # 75-87 wait off screen
 	},
 }
 ## The group (Brick.group: its index in Board.moves) of a brick at a cell: the whole field is one.
@@ -62,7 +63,7 @@ func run(t: Node) -> void:
 			continue
 		var board := level.board
 		t.check(level.number == n and level.title == want.title, "level %d is number %d, %s" % [n, n, want.title])
-		t.check(board.rows == want.rows and board.cols == want.rows * 4, "level %d is %d x %d" % [n, want.rows * 4, want.rows])
+		t.check(board.rows == want.rows and board.cols * 4 == want.rows * 15, "level %d is %d x %d" % [n, want.rows * 15 / 4, want.rows])
 		var hits := 0
 		var top := 0
 		var at_top := 0

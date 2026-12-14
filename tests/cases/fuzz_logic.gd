@@ -9,7 +9,7 @@ extends RefCounted
 
 const TICK := 1.0 / 120.0
 const SOLID := 1000000
-const FAR := Vector2i(63, 0)
+const FAR := Vector2i(59, 0)
 ## data/balance.tres as it was when this was written, so tuning moves no check here.
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"spare_ball": 0.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
@@ -231,7 +231,7 @@ func _thrown_ok(away: Vector2, got: Vector2, stats: Balance) -> bool:
 func _blast_reach() -> void:
 	for rows: int in [14, 16, 18]:
 		var bricks := {}
-		for column in rows * 4:
+		for column in rows * 15 / 4:
 			for row in rows / 2:
 				bricks[Vector2i(column, row)] = SOLID
 		var round := Round.new(_board(bricks, rows), null, _stats(), 1)
@@ -246,7 +246,7 @@ func _blast_reach() -> void:
 			var wrong := 0
 			var counted := 0
 			var cells_seen := 0
-			for column in rows * 4:
+			for column in rows * 15 / 4:
 				for row in rows / 2:
 					var hits: Array[Vector2i] = []
 					var on_hit := func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
@@ -258,7 +258,7 @@ func _blast_reach() -> void:
 					var want: Array[Vector2i] = []
 					for x in range(column - cols_out, column + cols_out + 1):
 						for y in range(row - rows_out, row + rows_out + 1):
-							if x >= 0 and x < rows * 4 and y >= 0 and y < rows / 2:
+							if x >= 0 and x < rows * 15 / 4 and y >= 0 and y < rows / 2:
 								want.append(Vector2i(x, y))
 					cells_seen += 1
 					if hits != want:
@@ -484,9 +484,9 @@ func _zap() -> void:
 	for ranks: Array in [[0, 0], [1, 0], [2, 1], [0, 2]]:
 		var reach: int = 8 + 2 * ranks[0]
 		var hits: int = 1 + ranks[1]
-		for at: int in [2, 20, 61]:
+		for at: int in [2, 20, 57]:
 			var bricks := {FAR: SOLID, Vector2i(at, 3): 5, Vector2i(at, 4): 5, Vector2i(at, 5): 5}
-			for x in 64:
+			for x in 60:
 				if x % 3 != 1:
 					bricks[Vector2i(x, 4)] = 5
 			var spy := Spy.new(_board(bricks), null, _stats({&"zap_range": float(reach), &"zap_damage": float(hits)}), 1)

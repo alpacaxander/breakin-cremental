@@ -9,12 +9,12 @@ extends Control
 
 ## The arena behind the logo is a real Round (src/sim/): the ball, the paddle and the bricks follow the game's own
 ## rules, on the base numbers of balance.tres with no upgrade (Progress.balance, never Progress.snapshot()). It sits
-## where the level screen's arena does: the grid at ORIGIN, at zoom 1. Its board is a moving level: columns of
+## centred on the screen, under the logo: the grid at ORIGIN, at zoom 1. Its board is a moving level: columns of
 ## bricks in front of the back wall, COLUMNS HP from the front, that step one column toward the paddle every
 ## STEP_EVERY s while the same columns keep coming in from behind the back wall (Board.repeat). The paddle chases
 ## a target of its own, as the game's chases the mouse, which heads for where the ball will meet its line. When the
 ## round ends (a ball lost) or no brick is left in view, a new one starts.
-const ORIGIN := Vector2(154, 110)  ## the grid's top left on screen, as on the level screen (Board)
+const ORIGIN := Vector2(186, 110)  ## the grid's top left on screen: lane, 60 columns and back wall centred (Board)
 const ROWS := 16  ## zoom 1: a unit is a screen pixel
 const COLUMNS: Array[int] = [1, 2, 3]  ## the HP of the columns in front of the back wall, front first
 const STEP_EVERY := 30.0  ## s between the columns' steps toward the paddle: the ball keeps them in the back quarter or so

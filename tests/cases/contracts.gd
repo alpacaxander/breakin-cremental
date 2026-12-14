@@ -65,15 +65,18 @@ func _numbers(t: Node) -> void:
 
 func _geometry(t: Node) -> void:
 	var base := Board.new()
-	t.check(base.rows == 16 and base.cols == 64 and base.zoom() == 1.0, "the base board is 64 x 16 at zoom 1")
+	t.check(base.rows == 16 and base.cols == 60 and base.zoom() == Board.SCALE, "the base board is 60 x 16 at zoom %s" % Board.SCALE)
+	t.check((Board.CELL * base.zoom()).is_equal_approx(Vector2(19, 38)), "its cells are whole pixels on screen, 19 x 38")
 	t.check(base.cell_rect(Vector2i(53, 7)) == Rect2(848, 448, 16, 64), "a brick cell is 16 x 64 units")
 	t.check(base.cell_at(Vector2(848, 448)) == Vector2i(53, 7) and base.cell_at(Vector2(847.9, 447.9)) == Vector2i(52, 6), "cell_at finds the brick cell under a point")
-	t.check(base.has_cell(Vector2i(63, 7)) and not base.has_cell(Vector2i(64, 7)) and not base.has_cell(Vector2i(0, 8)), "the base board has 64 x 8 brick cells")
-	t.check(base.field() == Rect2(-58, 0, 1082, 512), "the field runs from the open side to the back wall")
-	for rows: int in [12, 16, 18, 24]:
+	t.check(base.has_cell(Vector2i(59, 7)) and not base.has_cell(Vector2i(60, 7)) and not base.has_cell(Vector2i(0, 8)), "the base board has 60 x 8 brick cells")
+	t.check(base.field() == Rect2(-58, 0, 1018, 512), "the field runs from the open side to the back wall")
+	for rows: int in [12, 16, 20, 24]:
 		var b := Board.new(rows)
-		t.check((b.size() * b.zoom()).is_equal_approx(Vector2(1024, 512)), "a %d-row grid is 1024 x 512 on screen" % rows)
-		t.check(is_equal_approx(b.lane() * b.zoom(), Board.LANE_PX), "a %d-row level's paddle lane is 58 pixels on screen" % rows)
+		t.check((b.size() * b.zoom()).is_equal_approx(Vector2(1140, 608)), "a %d-row grid is 1140 x 608 on screen" % rows)
+		t.check(is_equal_approx(b.lane() * b.zoom(), Board.LANE_PX), "a %d-row level's paddle lane is %s pixels on screen" % [rows, Board.LANE_PX])
+	t.check(is_equal_approx(LevelArena.FRAME.end.x, UiTopBar.RECT.end.x) and LevelArena.FRAME.position.y == 88.0,
+			"the arena's back wall ends where the top bar does, and its top wall starts 4 px under the bar")
 
 
 func _round(t: Node) -> void:

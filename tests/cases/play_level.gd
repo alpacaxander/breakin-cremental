@@ -98,14 +98,10 @@ func _fresh() -> void:
 			break
 		level.fx.frozen = true
 		await t.tree().process_frame
-		var shown := "%d|%s" % [round.coins, hud._left.text]
-		var want := "%d|%d / %d" % [round.coins, round.boss.hp, round.board.boss_hp]
-		if str(hud._coins.amount) + "|" + hud._left.text != want:
-			bad.append("%s != %s" % [str(hud._coins.amount) + "|" + hud._left.text, want])
+		if hud._coins.amount != round.coins:
+			bad.append("%d != %d" % [hud._coins.amount, round.coins])
 		level.fx.frozen = false
-		if shown == "":
-			break
-	t.check(bad.is_empty(), "the HUD's coins and score against level 1's target match the round every frame looked at %s" % [bad.slice(0, 3)])
+	t.check(bad.is_empty(), "the HUD's coins match the round every frame looked at %s" % [bad.slice(0, 3)])
 
 	# Let the ball go.
 	_mouse(Vector2(640, 110))
@@ -152,7 +148,7 @@ func _level_3() -> void:
 	for i in mini(rects.size(), now.size()):
 		if rects[i] != now[i]:
 			moved.append("%s -> %s" % [rects[i], now[i]])
-	t.check(rects.size() == now.size() and moved.is_empty(), "level 3's HUD and footer sit exactly where level 1's do %s" % [moved])
+	t.check(rects.size() == now.size() and moved.is_empty(), "level 3's HUD sits exactly where level 1's does %s" % [moved])
 	# Whether a maxed level 3 can be cleared at all is a question for tuning (step 6, data/ only), not a check
 	# here: it cannot yet, and tests/cases/contracts.gd prints how far a maxed round gets on every run. The
 	# bot (tests/run.sh bot) is the tool for it.

@@ -3,7 +3,7 @@ extends RefCounted
 ## The brick grid of one level, and the geometry of the arena around it. A level's bricks as read from its scene
 ## are a Board (see Levels.read); a Round copies that board and plays on the copy.
 ##
-## ROUND UNITS. Everything in the rules is measured in units. One unit is one screen pixel on a 16-row level, so
+## ROUND UNITS. Everything in the rules is measured in units. One unit is SCALE screen pixels on a 16-row level, so
 ## the sizes in docs/art.md's "Level screen" table are the sizes in units at every level size.
 ##
 ##   x grows to the right, toward the back wall. y grows downward.
@@ -19,10 +19,11 @@ extends RefCounted
 ## The walls are lines with no thickness, at y = 0, y = size().y and x = size().x. The open side is the line
 ## x = -lane(); a ball that is wholly past it is lost. field() is the rectangle between those four lines.
 ##
-## TO THE SCREEN. The grid area is fixed on screen at (154, 110), 1024 x 512, for every level. The level screen's
-## Arena node sits at (154, 110) with scale zoom(), and its children draw in units, so
-##     screen = Vector2(154, 110) + units * zoom()
-## The paddle lane is 58 screen pixels wide at every level size, which makes it lane() = 58 / zoom() units.
+## TO THE SCREEN. The grid area is fixed on screen at (110, 94), 1140 x 608, for every level (LevelArena.ORIGIN).
+## The level screen's Arena node sits at (110, 94) with scale zoom(), and its children draw in units, so
+##     screen = Vector2(110, 94) + units * zoom()
+## The paddle lane is LANE_PX screen pixels wide at every level size (58 units on a 16-row level), which makes it
+## lane() = LANE_PX / zoom() units.
 ## Text inside the arena (coin pop-ups) is placed with that formula but not scaled.
 ##
 ## BRICK CELLS. A brick is 1 column by 2 rows and always starts on an even row, so bricks are addressed by brick
@@ -33,16 +34,17 @@ extends RefCounted
 
 const CELL := Vector2(16, 32)  ## One grid cell, in units
 const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is BRICK.y on each side
-const BASE_ROWS := 16  ## The level size at which one unit is one screen pixel
-const LANE_PX := 58.0  ## The paddle lane's width in screen pixels, the same at every level size
+const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixels
+const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
+const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const BOSS := Vector2i(8, 2)  ## The boss's size in brick cells: 8 columns by 2 brick rows (128 x 128 units)
 
 ## Grid rows. Even, set by the level.
 var rows: int
-## Grid columns: always rows * 4.
+## Grid columns: always rows * 3.75 (60 on 16 rows), so rows is a multiple of 4. Other rows are floored.
 var cols: int:
 	get:
-		return rows * 4
+		return rows * 15 / 4
 ## Every brick on the board, by brick cell. A cell with no entry is empty. A broken brick is erased.
 ## On a moving level (moves) a level brick may also be right of the grid, off screen: nothing reaches or draws
 ## it until it has moved onto a cell of the grid (has_cell).
@@ -68,12 +70,12 @@ func _init(p_rows := BASE_ROWS) -> void:
 	rows = p_rows
 
 
-## Screen pixels per unit: 16 / rows.
+## Screen pixels per unit: SCALE * 16 / rows.
 func zoom() -> float:
-	return float(BASE_ROWS) / rows
+	return SCALE * BASE_ROWS / rows
 
 
-## The grid's size in units: cols * 16 by rows * 32. On screen this is always 1024 x 512.
+## The grid's size in units: cols * 16 by rows * 32. On screen this is always 1140 x 608.
 func size() -> Vector2:
 	return Vector2(cols, rows) * CELL
 

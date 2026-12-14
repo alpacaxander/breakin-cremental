@@ -31,8 +31,8 @@ extends TileMapLayer
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).
 @export_enum("none", "columns", "pairs", "checker") var motif := "none"
-## Grid rows: even. Columns are always rows x 4; the outline shows where the grid ends.
-@export_range(2, 64, 2) var rows := 16:
+## Grid rows: a multiple of 4. Columns are always rows x 3.75; the outline shows where the grid ends.
+@export_range(4, 64, 4) var rows := 16:
 	set(value):
 		rows = value
 		queue_redraw()

@@ -74,7 +74,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	side.alignment = BoxContainer.ALIGNMENT_END
 	side.add_theme_constant_override(&"separation", -4)
 	heading.add_child(side)
-	if not cleared and round.boss:  # the boss's HP left, as Play's footer shows it, over a bar
+	if not cleared and round.boss:  # the boss's HP left, over a bar
 		_text(side, &"Tag", "BOSS").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_text(side, &"Number", "%d / %d" % [round.boss.hp, round.board.boss_hp]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		side.add_child(_bar(float(round.boss.hp) / round.board.boss_hp))
