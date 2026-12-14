@@ -1,7 +1,7 @@
 ---
 id: 052
 title: The play screen gets a bigger arena under one top bar
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [031, 053, 056]
