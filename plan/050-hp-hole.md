@@ -1,7 +1,7 @@
 ---
 id: 050
 title: HP shows as a hole that grows in bricks and the boss
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [030, 053]
