@@ -1,7 +1,7 @@
 ---
 id: 034
 title: "The Splitter becomes a special brick, with Spread"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [033]
