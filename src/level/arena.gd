@@ -490,7 +490,7 @@ static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour:
 ## `face` over the middle `share` of its length and `body` beyond, and `chevron` chevrons `line` thick on the rest,
 ## pointing +x, the way through.
 static func valve(on: CanvasItem, at: Vector2, size: Vector2, angle: float, face: Color, body: Color, chevron: Color,
-		share := 1.0, line := VALVE_LINE) -> void:
+		share: float, line: float) -> void:
 	on.draw_set_transform(at, angle)
 	var half := size * 0.5
 	on.draw_rect(Rect2(-half, size), body)

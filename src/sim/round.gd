@@ -1062,7 +1062,7 @@ func _shift(g: int, columns: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed or item.kind.still:  # a Black Hole or a Cannon stays put (BLACK HOLES, SHOTS)
+			if item in pushed or item.kind.still:  # a Black Hole, a Cannon or the Valve stays put (BLACK HOLES, SHOTS, VALVES)
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -1099,7 +1099,6 @@ func _shift(g: int, columns: int) -> bool:
 		copy.cell = item.cell if item.kind.placement == PlaceableKind.Placement.FREE else item.cell + step
 		if item.kind.placement == PlaceableKind.Placement.FREE:
 			moved_items.append(copy)
-		copy.grow = item.grow
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -1543,10 +1542,8 @@ func now() -> float:
 	return clock + _into
 
 
-## A ball or shot bounced off the Valve `item` (the kind's hooks): a ball gets its kick (VALVES).
+## A ball or shot bounced off the Valve `item` (the kind's hooks, which give a ball its kick first) (VALVES).
 func bounce_valve(item: Layout.Item, ball: Ball, hit: Hit) -> void:
-	if not ball is Shot:
-		set_boost(ball, ball.boost + stats.valve_kick)
 	valve_bounced.emit(item, ball, hit)
 
 

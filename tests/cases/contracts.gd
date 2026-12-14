@@ -437,8 +437,7 @@ func _levels(t: Node) -> void:
 		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, null, fresh, n), false)
 
 		_own_everything()
-		var round := Round.new(level.board, null, Progress.snapshot(), n)
-		await _play(t, "level %d with every upgrade" % n, round, true)
+		await _play(t, "level %d with every upgrade" % n, Round.new(level.board, null, Progress.snapshot(), n), true)
 		Progress.reset()
 		Progress.save()
 
