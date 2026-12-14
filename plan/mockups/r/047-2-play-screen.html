@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play screen round 2</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 with a one-line top bar and a bigger arena. Drag the field toward the paddle to see the loss line glow, change the power queue behind the paddle and show its first-time hint. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--fire:#ffb31c;--heat:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 4px}
+header p{margin:0 0 12px;color:var(--dim);max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--cyan);min-height:44px;padding:0 16px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--cyan);color:var(--bg)}
+.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.ctl input[type=range]{accent-color:var(--cyan);width:160px}
+.ctl input[type=checkbox]{accent-color:var(--cyan);width:20px;height:20px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 b{color:var(--cyan);font-weight:400;margin-right:8px}
+section p{margin:6px 0 0;color:var(--dim);font-size:15px;max-width:110ch}
+section p strong{color:var(--ink);font-weight:600}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>i,.s>div,.u>i,.u>div{position:absolute;display:block}
+.in{overflow:hidden;background:var(--bg)}
+.u{left:0;top:0;transform-origin:0 0;height:512px;background:repeating-linear-gradient(90deg,rgba(42,47,78,.28) 0 16px,transparent 16px 64px)}
+.wall{background:var(--wall)}
+.loss{width:2px;height:512px;top:0;background:#ff0040}
+.pulse{animation:pu .5s steps(2) infinite alternate}
+@keyframes pu{to{filter:brightness(.6)}}
+.sw{animation:sw 1.4s infinite}
+@keyframes sw{0%,26%,100%{transform:scale(1)}13%{transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}.sw{animation:none}}
+.today{border:2px dashed rgba(146,161,185,.55);pointer-events:none}
+.today span{position:absolute;right:6px;bottom:4px;font:12px "Silkscreen",monospace;letter-spacing:2px;color:var(--dim)}
+.lab{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);white-space:nowrap}
+.lab b{font-size:16px;font-weight:400;color:var(--fire);text-shadow:0 0 8px var(--fire)}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap;color:var(--fire);text-shadow:0 0 6px var(--fire),0 0 15px rgba(255,179,28,.5)}
+.n small{font-size:37px;margin-left:10px}
+.c{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5)}
+.c::before{content:"";display:inline-block;width:.26em;height:.26em;background:var(--gold);transform:rotate(45deg);margin-right:.28em;vertical-align:.18em;box-shadow:0 0 8px var(--gold)}
+.c40::before{width:11px;height:11px;margin-right:10px;vertical-align:5px}
+.bar{height:6px;background:#8a4836;position:relative}
+.s>.bar{position:absolute}
+.bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--heat);box-shadow:0 0 8px var(--heat)}
+.boss{background:#622461;height:6px;position:relative}
+.boss::after{content:"";position:absolute;left:0;top:0;bottom:0;width:70%;background:#7d09ff;box-shadow:0 0 8px #7d09ff}
+.hud{display:flex!important;align-items:center}
+.lead{font:600 16px/22px "Chakra Petch",sans-serif;color:var(--ink);white-space:nowrap}
+.sub{font:14px/20px "Chakra Petch",sans-serif;color:var(--dim);white-space:nowrap}
+.hint{background:var(--panel);border:2px solid var(--line);padding:8px 12px}
+.hint::before{content:"";position:absolute;left:-12px;top:14px;border:6px solid transparent;border-right-color:var(--cyan)}
+.more{font:12px/1 "Silkscreen",monospace;color:#bf6f4a;letter-spacing:1px}
+</style>
+</head>
+<body>
+<header>
+<h1>Play screen, round 2</h1>
+<p>Round 1's layout C with its top bar sized like the upgrade screen's (ticket 049, round 3): 84 px tall, 24 px in from each side, the combo in the title's place at 56 px and coins in the money's place at 40 px. The arena takes the rest and keeps C's grid (60 columns on 16 rows). Drag Field to bring the bricks toward the loss line. The dashed box is today's arena.</p>
+</header>
+<div class="ctl">
+<button id="far">Far</button><button id="near">Near</button><button id="first">First power</button>
+<label for="off">Field <input id="off" type="range" min="0" max="800" step="2"></label>
+<label for="q">Queue <input id="q" type="range" min="0" max="12"></label>
+<label for="hint"><input id="hint" type="checkbox"> First-time hint</label>
+<label for="today"><input id="today" type="checkbox"> Today's arena</label>
+</div>
+
+<section><h2><b>C</b>One-line HUD, taller grid, the upgrade screen's bar</h2><div class="fr" id="fC"><div class="s"></div></div>
+<p><strong>Bar</strong> y 0–84, x 24–1256, its pieces centred on the line as on the upgrade screen. The combo's ×N is 56 px (the title's size), its count 24 px beside it, the window bar under both; coins are 40 px with a 16 px coin glyph (the money's size), ending at 1256. <strong>Arena</strong> 1215 × 620 at (41, 88), after the upgrade screen's 4 px gap under the bar; zoom 1.1875, cells 19 × 38 (whole pixels): 19% bigger than today each way. Its back wall lines up with the bar's right edge. <strong>Dropped from round 1's C</strong>: the COMBO · HOT and COINS labels, and the hint's second line.</p></section>
+
+<script>
+{
+const LOSS = 94, PY = 300;
+const Z = 1.1875, AW = (58 + 60 * 16) * Z + 6;
+const V = {
+  C: {z: Z, ax: 1256 - AW, ay: 88, cols: 60, hud: 'line', queue: 'top', hint: 'arena'},
+};
+const PRE = {far: {off: 700, q: 3, hint: false}, near: {off: 30, q: 5, hint: false}, first: {off: 380, q: 1, hint: true}};
+const st = {...PRE.near, today: true};
+const POW = ['zap', 'blast', 'valve', 'volley', 'multiply', 'blast', 'zap', 'valve', 'zap', 'multiply', 'volley', 'blast'];
+const GL = {
+  zap:      ['...##.', '..##..', '.####.', '..##..', '.##...', '.#....'],
+  blast:    ['#.##.#', '.####.', '######', '######', '.####.', '#.##.#'],
+  valve:    ['##.#..', '##..#.', '##...#', '##...#', '##..#.', '##.#..'],
+  volley:   ['....##', '##....', '##..##', '##..##', '##....', '....##'],
+  multiply: ['##..##', '##..##', '......', '......', '##..##', '##..##'],
+};
+const COL = {1: '#ff6afe', 2: '#dd40ff', 3: '#fd8fff', 4: '#7d09ff', gold: '#ffc825', power: '#ffeb57', knock: '#99e65f', split: '#0098dc'};
+const PAIRS = [0, 1, 8, 9, 16, 17, 24, 25, 32, 33], BOSS_C = 42;
+const rnd = (c, r) => { let h = (c * 73856093 ^ r * 19349663) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000; };
+const kind = (c, r) => { const v = rnd(c, r); return v < .06 ? 'gold' : v < .12 ? 'power' : v < .16 ? 'knock' : v < .2 ? 'split' : v < .55 ? 1 : v < .8 ? 2 : v < .93 ? 3 : 4; };
+const glow = (c, a = 6, b = 15) => `box-shadow:0 0 ${a}px ${c},0 0 ${b}px ${c}88`;
+const box = (x, y, w, h, extra = '') => `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}`;
+
+function glyph(name, size, lit) {
+  const c = lit ? '#ffeb57' : '#bf6f4a';
+  const r = GL[name].flatMap((row, y) => [...row].map((ch, x) => ch === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('');
+  return `<svg viewBox="0 0 6 6" width="${size}" height="${size}" fill="${c}" shape-rendering="crispEdges" style="display:block${lit ? ';filter:drop-shadow(0 0 2px #ffeb57)' : ''}">${r}</svg>`;
+}
+
+// the power queue, in arena units; returns [html, y of the next icon's centre]
+function queue(v) {
+  const n = st.q; if (!n) return ['', 0];
+  const big = 16, sm = 12, gap = 4, cap = v.queue === 'paddle' ? 5 : 26;
+  const shown = Math.min(n, cap), sizes = Array.from({length: shown}, (_, i) => i ? sm : big);
+  const total = sizes.reduce((a, b) => a + b, 0) + gap * (shown - 1);
+  let y = v.queue === 'bottom' ? 512 - 4 - total : v.queue === 'top' ? 4 : PY - total / 2, html = '', ny = 0;
+  const order = v.queue === 'bottom' ? [...sizes.keys()].reverse() : [...sizes.keys()];
+  const ys = [];
+  for (const i of order) { ys[i] = y; y += sizes[i] + gap; }
+  for (let i = 0; i < shown; i++) {
+    const s = sizes[i], x = 9 - s / 2;
+    if (!i) ny = ys[i] + s / 2;
+    html += `<div class="${!i && st.hint ? 'sw' : ''}" style="${box(x, ys[i], s, s)}">${glyph(POW[i], s, !i)}</div>`;
+  }
+  return [html, ny, n - shown];
+}
+
+function arena(v) {
+  const W = 58 + v.cols * 16, o = st.off;
+  let b = '';
+  for (const c of PAIRS) for (let r = 0; r < 8; r++) {
+    if (c < 2 && rnd(c + 50, r) < .35) continue;
+    const x = LOSS + o + c * 16; if (x > W) continue;
+    const col = COL[kind(c, r)];
+    b += `<i style="${box(x + 1, r * 64 + 1, 14, 62, `background:${col};${glow(col)}`)}"></i>`;
+  }
+  const bx = LOSS + o + BOSS_C * 16;
+  if (bx < W) b += `<i style="${box(bx + 1, 193, 126, 126, `background:#7d09ff;${glow('#7d09ff', 8, 22)}`)}"></i><i style="${box(bx + 25, 217, 78, 78, 'background:#3b1443')}"></i>`;
+  const k = Math.max(0, Math.min(1, 1 - o / 128));
+  const loss = k ? `<i class="loss${k > .75 ? ' pulse' : ''}" style="left:${LOSS - 1}px;opacity:${k.toFixed(2)};box-shadow:0 0 ${4 + 6 * k}px #ff0040,0 0 ${10 + 18 * k}px #ff004099"></i>` : '';
+  const pad = `<i style="${box(18, PY - 48, 8, 96, 'background:#657392')}"></i><i style="${box(26, PY - 48, 4, 96, `background:#0cf1ff;${glow('#0cf1ff', 4, 10)}`)}"></i>`;
+  const ball = [[524, 204, 6, .15], [536, 196, 8, .3], [548, 188, 10, .5]].map(([x, y, s, a]) => `<i style="${box(x + (12 - s) / 2, y + (12 - s) / 2, s, s, `background:#fff;opacity:${a}`)}"></i>`).join('')
+    + `<i style="${box(560, 180, 12, 12, `background:#fff;${glow('#fff', 8, 20)}`)}"></i>`;
+  const drop = o < 300 ? `<i style="${box(LOSS + o + 72, 420, 16, 16, `background:#ffeb57;${glow('#ffeb57')}`)}"></i>` : '';
+  const [q, ny, more] = queue(v);
+  return {W, html: b + loss + pad + drop + ball + q, ny, more};
+}
+
+const hintText = '<div class="lead">Click or Space fires your Zap</div>';
+
+function hud(v) {
+  return `
+    <div class="hud" style="${box(24, 0, 600, 84)}"><div style="position:static"><div class="n" style="font-size:56px">×7<small style="font-size:24px;margin-left:8px">30</small></div><div class="bar" style="margin-top:8px"></div></div></div>
+    <div class="hud" style="${box(656, 0, 600, 84)};justify-content:flex-end"><div class="n c c40" style="position:static;font-size:40px">3,412</div></div>`;
+}
+
+function draw(id) {
+  const v = V[id], a = arena(v), z = v.z, w = a.W * z, h = 512 * z, top = v.ay + 6;
+  let s = hud(v)
+    + `<div class="wall" style="${box(v.ax, v.ay, w + 6, 6)}"></div><div class="wall" style="${box(v.ax, top + h, w + 6, 6)}"></div><div class="wall" style="${box(v.ax + w, top, 6, h)}"></div>`
+    + `<div class="in" style="${box(v.ax, top, w, h)}"><div class="u" style="width:${a.W}px;transform:scale(${z})">${a.html}</div></div>`;
+  if (a.more > 0) {
+    const py = top + (PY + 46) * z;
+    s += `<div class="more" style="left:${v.ax + 2}px;top:${py}px">+${a.more}</div>`;
+  }
+  if (st.today) s += `<div class="today" style="${box(96, 104, 1088, 524)}"><span>TODAY</span></div>`;
+  if (st.hint && v.hint === 'arena' && st.q) {
+    const hy = Math.max(top + 6, top + a.ny * z - 22), hx = v.ax + 44 * z;
+    s += `<div class="hint" style="left:${hx}px;top:${hy}px">${hintText.replace(/class="(lead|sub)"/g, 'class="$1" style="position:static"')}</div>`;
+  }
+  document.querySelector(`#f${id} .s`).innerHTML = s;
+}
+
+const $ = id => document.getElementById(id);
+function render() {
+  $('off').value = st.off; $('q').value = st.q; $('hint').checked = st.hint; $('today').checked = st.today;
+  for (const p in PRE) $(p).setAttribute('aria-pressed', PRE[p].off === st.off && PRE[p].q === st.q && PRE[p].hint === st.hint);
+  for (const id in V) draw(id);
+}
+for (const p in PRE) $(p).addEventListener('click', () => { Object.assign(st, PRE[p]); render(); });
+$('off').addEventListener('input', e => { st.off = +e.target.value; render(); });
+$('q').addEventListener('input', e => { st.q = +e.target.value; render(); });
+$('hint').addEventListener('change', e => { st.hint = e.target.checked; render(); });
+$('today').addEventListener('change', e => { st.today = e.target.checked; render(); });
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+render();
+}
+</script>
+</body>
+</html>

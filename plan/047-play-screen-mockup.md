@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -73,3 +73,17 @@ Questions:
 4. Should the hint sit on the HUD line (A) or in the arena beside the queue (B, C)?
 5. Should the boss's HP be on the HUD (B's bar), or only on the boss itself?
 6. Keep the level's name anywhere during play (A keeps it top left), or only on the Summary?
+
+**Round 2:** https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m047-2 (file `plan/mockups/r/047-2-play-screen.html`). Layout C only, its top bar measured from 049 round 3's: 84 px tall, x 24–1256, pieces centred on the line. The same controls as round 1.
+
+What I chose:
+
+- **Bar:** the combo takes the title's place and size (×N at 56 px Jersey 10, its count at 24 px beside it, the 6 px window bar under both); coins take the money's place and size (40 px with a 16 px coin glyph), right-aligned at 1256. No pause button: Esc pauses and the game has none today.
+- **Arena:** 1215 × 620 at (41, 88), after 049's 4 px gap under the bar, zoom 1.1875, cells 19 × 38: whole pixels, 19% bigger than today each way (round 1's C was 25% with a 68 px bar). Its back wall lines up with the bar's right edge; the paddle side starts at x 41. Filling the height to y 720 would need zoom 1.21 and fractional cells, so I kept whole pixels and a 12 px margin at the bottom.
+- **Text cut** for the new Text rule: the COMBO · HOT and COINS labels (the fire colour and the coin glyph say it), and the hint's second line. The hint is now "Click or Space fires your Zap" alone.
+
+Questions:
+
+1. Is this the bar you meant? If so, I'll call C settled.
+2. Whole pixels (zoom 1.1875, 12 px left under the arena) or fill to the bottom edge (zoom ~1.21, fractional cells)?
+3. Round 1's questions 2 to 6 (the grid change, the queue's place and colours, the hint's place, the boss's HP, the level's name) stand, as far as this round doesn't answer them.
