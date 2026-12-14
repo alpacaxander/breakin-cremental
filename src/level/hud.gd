@@ -207,29 +207,19 @@ func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	_level_name.text = data.title
 	for old in _legend.get_children():
 		old.free()
-	# What is on this board: every HP step up to its toughest plain brick (a brick shows each step on its way
-	# down, so a level that starts at 1 and 4 HP shows 2 and 3 too), then its special bricks. A tough brick is
-	# drawn in the HP steps, so it is one of those and has no entry of its own.
-	# ponytail: one row. Four HP steps and three coloured special bricks come to about 660 px of the 708 between
-	# the two columns; past that the special bricks show as swatches alone, so the footer keeps its rect. A
-	# second row, or shorter names, if those swatches need their names.
-	var top := 0
+	# The special bricks on this board, each in its kind's colour. A plain brick and the boss have no entry: they
+	# show as themselves, and HP shows as a hole, not a colour.
+	# ponytail: one row. Past the footer's width the entries show as swatches alone, so the footer keeps its rect.
+	# A second row, or shorter names, if those swatches need their names.
 	var kinds := {}
 	for brick: Brick in round.board.bricks.values():
-		if brick == round.boss:
-			continue  # it has no entry: it shows as itself
-		var kind := Kinds.of(brick.kind)
-		if kind == null or not kind.colour:
-			top = maxi(top, mini(brick.hp, Palette.HP.size()))
-		elif not brick.placed:
+		if brick.kind and brick != round.boss and not brick.placed:
 			kinds[brick.kind] = true
-	for hp in range(1, top + 1):
-		_entry(Palette.hp(hp), "%d%s HP" % [hp, "+" if hp == Palette.HP.size() else ""])
 	for kind in Kinds.bricks():
 		if kinds.has(kind.id):
-			_entry(Palette.of(kind.colour), kind.title.trim_suffix(" Brick").to_upper())
+			_entry(Palette.kind(kind), kind.title.trim_suffix(" Brick").to_upper())
 	if _footer.get_combined_minimum_size().x > FOOTER.size.x:
-		for entry in _legend.get_children().slice(top):
+		for entry in _legend.get_children():
 			entry.get_child(1).visible = false
 	_footer.size = FOOTER.size  # a wider legend grew it; a Container never shrinks back by itself
 

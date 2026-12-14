@@ -4,6 +4,9 @@ extends RefCounted
 
 ## Hits left. A hit takes 1. At 0 the brick is broken and erased from the board.
 var hp := 1
+## The hits it had whole: as made, or its kind's once it became a special brick. Its hole (LevelArena.holed) is
+## the share lost since.
+var max_hp := 1
 ## &"" for a standard brick. Otherwise the id of its kind: a special brick (a BrickKind, such as &"gold") or
 ## a placed brick (a PlaceableKind whose placement is BRICK, such as &"refresh"). Look it up with Kinds.of().
 var kind: StringName = &""
@@ -18,6 +21,7 @@ var group := -1
 
 func _init(p_hp := 1, p_kind: StringName = &"") -> void:
 	hp = p_hp
+	max_hp = p_hp
 	kind = p_kind
 
 
@@ -28,6 +32,7 @@ func plain() -> bool:
 
 func copy() -> Brick:
 	var b := Brick.new(hp, kind)
+	b.max_hp = max_hp
 	b.placed = placed
 	b.ready_at = ready_at
 	b.group = group

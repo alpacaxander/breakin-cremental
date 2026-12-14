@@ -120,10 +120,10 @@ class Card extends Control:
 			if b < 1:
 				var side := lerpf(1.5, 16, 1 - (1 - b) * (1 - b)) * u
 				draw_rect(Rect2(face - Vector2.ONE * side / 2, Vector2.ONE * side),
-						Logo._faded(Palette.hp(1), 3 * Palette.LIT * (1 - b)), false, lerpf(0.8, 0.2, b) * u)
+						Logo._faded(Palette.BRICK, 3 * Palette.LIT * (1 - b)), false, lerpf(0.8, 0.2, b) * u)
 				var flash := lerpf(3, 1, b) * u
 				draw_rect(Rect2(face - Vector2.ONE * flash / 2, Vector2.ONE * flash),
-						Logo._faded(Palette.hp(1), 4 * Palette.LIT * (1 - b) * (1 - b)))
+						Logo._faded(Palette.BRICK, 4 * Palette.LIT * (1 - b) * (1 - b)))
 
 		# The words, a letter at a time as the wave reaches it, each flashing as it lights.
 		draw_set_transform_matrix(pulse * lean)
@@ -137,12 +137,12 @@ class Card extends Control:
 			var lit_at := _reach(absf((lean * Vector2(x + w, 0)).x - face.x))
 			if tau < lit_at:
 				continue
-			var colour := Palette.PLAYER if i < first.length() else Palette.hp(1)
+			var colour := Palette.PLAYER if i < first.length() else Palette.BRICK
 			var boost := Palette.LIT * (1 + (FLASH - 1) * exp(-(tau - lit_at) / 0.12))
 			draw_string(font, Vector2(x, 2.5 * u), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(colour, boost))
 		# The stem: a 1 HP brick before the hit, the break's flare after, flashing as it's struck.
 		var stem := Palette.LIT if tau < 0 else Logo.FLARE * (1 + 2 * exp(-tau / 0.1))
-		draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.hp(1), stem))
+		draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.BRICK, stem))
 
 		# Thrown squares: the burst, then the logo's own (those whose flight began before the hit fading in).
 		draw_set_transform_matrix(pulse)
@@ -159,7 +159,7 @@ class Card extends Control:
 						continue
 					var angle: float = kind[1] + (rng.randf() - 0.5) * kind[2]
 					var far: float = lerpf(kind[3].x, kind[3].y, rng.randf()) * (1 - pow(1 - p, 3))
-					var colour: Color = Palette.hp(1) if j == 0 else Palette.HEAT[i % Palette.HEAT.size()]
+					var colour: Color = Palette.BRICK if j == 0 else Palette.HEAT[i % Palette.HEAT.size()]
 					squares.append([Vector2.from_angle(angle) * far, lerpf(kind[4].x, kind[4].y, rng.randf()), colour,
 							2 * Palette.LIT * (1 - p)])
 			for square: Array in m[2]:

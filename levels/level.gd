@@ -48,4 +48,4 @@ func _use_tile_data_runtime_update(_coords: Vector2i) -> bool:
 
 func _tile_data_runtime_update(_coords: Vector2i, tile_data: TileData) -> void:
 	var hp: int = tile_data.get_custom_data(&"hp")
-	tile_data.modulate = Palette.ABILITY if tile_data.get_custom_data(&"kind") else Palette.hp(hp) if hp > 0 else Palette.PLAYER  # 0 is the bot's aim mark, see Levels
+	tile_data.modulate = Palette.ABILITY if tile_data.get_custom_data(&"kind") else (Palette.BRICK if hp == 1 else Palette.TOUGH) if hp > 0 else Palette.PLAYER  # in the editor only, so 2 HP and up stand out; 0 is the bot's aim mark, see Levels

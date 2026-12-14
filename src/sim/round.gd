@@ -355,7 +355,7 @@ signal brick_hit(cell: Vector2i, hp_left: int, cause: Cause)
 
 ## A brick broke. It is already off the board.
 ##   brick  the brick that broke, with hp 0. Its kind and placed flag are as they were, so
-##          Palette.brick(brick) is the colour it had (a plain brick always breaks from its 1 HP colour).
+##          Palette.brick(brick) is the colour it had (its kind's).
 ##   dir    a unit vector for the debris: the ball's direction of travel as it hit (BALL), away from the
 ##          blast's centre (BLAST), or along the row away from the zapped brick, LEFT or RIGHT (ZAP).
 ##   coins  what this break added to `coins`. 0 for a placed brick.
@@ -1167,6 +1167,7 @@ func _repeat(g: int) -> void:
 				if kind:
 					copy.kind = kind
 					copy.hp = special_hp(Kinds.of(kind))
+					copy.max_hp = copy.hp
 				board.bricks[seed[0]] = copy
 				level_cells[seed[0]] = brick.group
 				_left += 1
@@ -1310,6 +1311,7 @@ func make_special(cell: Vector2i, kind: BrickKind) -> void:
 	if brick:
 		brick.kind = kind.id
 		brick.hp = special_hp(kind)
+		brick.max_hp = brick.hp
 	else:
 		ahead[cell] = kind.id
 

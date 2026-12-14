@@ -1,7 +1,7 @@
 ---
 id: 050
 title: HP shows as a hole that grows in bricks and the boss
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [030, 053]
@@ -40,3 +40,12 @@ Every brick and the boss show their HP as a hole in the middle that grows outwar
 ## Feedback
 
 ## Notes
+Built in `LevelArena.holed` (bricks, the boss, and the menu's bricks too); `Brick.max_hp` holds the HP a brick had whole, reset when it becomes a special brick. Shot `play_boss` (shots level) pulls level 3's boss into view at 40% HP; `play_tough` shows the tough bricks' holes.
+
+My calls (also in redesign.md, "Decided by implementers"):
+- Boss hits: the hole snaps to whole screen pixels like a brick's, so on 100+ HP it grows a pixel every few hits; each hit reads by the existing hit flash and chips and the footer's HP count. The boss's HP bar is gone: the hole replaces it.
+- HP steps: `Palette.HP` and `Palette.hp()` are gone. `Palette.BRICK` (the old 1 HP magenta) is a plain brick, `Palette.TOUGH` (the old 4+ deep violet) the tough brick and the boss. Play's legend drops its HP entries and names the tough brick like any special. The level editor tints 2+ HP tiles deep violet so the painter still sees HP. docs/palette.md still lists the steps: left for 045.
+- The flash on the lost strip is not built: Fx's hit flash already lights the whole brick.
+- The Summary's Boss row uses `Palette.brick(round.boss)`, as the arena does.
+
+Gaps: `tests/shots/contracts.gd` already failed to parse (it names `Palette.TIME`, which no longer exists); its HP line was updated but the list was not run.

@@ -107,14 +107,13 @@ func _palette(t: Node) -> void:
 		var l := Palette.lit(Palette.of(meaning)).srgb_to_linear()
 		t.check(maxf(l.r, maxf(l.g, l.b)) > 0.75, "lit %s is over the bloom threshold" % meaning)
 	t.check(Palette.lit(Palette.COINS, 1.0).is_equal_approx(Palette.COINS), "a boost of 1 leaves a colour as it is")
-	t.check(Palette.hp(0) == Palette.HP[0] and Palette.hp(4) == Palette.HP[3] and Palette.hp(9) == Palette.HP[3], "HP 4 and up share the top colour step")
-	t.check(Palette.brick(Brick.new(2)) == Palette.HP[1], "a plain brick's colour is its HP step")
-	var tough := Brick.new(3)
-	tough.kind = &"tough"
-	var steps := [Palette.brick(tough), Palette.kind(Kinds.of(&"tough"))]
-	tough.hp = 2
+	t.check(Palette.brick(Brick.new(1)) == Palette.BRICK and Palette.brick(Brick.new(4)) == Palette.BRICK, "a plain brick's colour is its kind's, whatever its HP")
+	var tough := Brick.new(3, &"tough")
+	var steps := [Palette.brick(tough), Palette.kind(Kinds.of(&"tough")), Palette.brick(Brick.new(500, &"boss"))]
+	tough.hp = 1
 	steps.append(Palette.brick(tough))
-	t.check(steps == [Palette.HP[2], Palette.HP[2], Palette.HP[1]], "a tough brick is drawn and listed in the HP steps, 3 HP at first, and changes colour as it is hit")
+	t.check(steps == [Palette.TOUGH, Palette.TOUGH, Palette.TOUGH, Palette.TOUGH], "the tough brick and the boss are deep violet, hit or not")
+	t.check(tough.max_hp == 3 and tough.copy().max_hp == 3, "a brick keeps the HP it had whole, which its hole is measured against")
 
 
 ## The game can be walked from the menu to a level and back through Main's navigation.

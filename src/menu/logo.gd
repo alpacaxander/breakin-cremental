@@ -21,7 +21,7 @@ const PATH_SHOW := Vector2(0.95, 0.65)  ## the share of white that shows
 const K_WIDE := 4.1  ## u: the K's box, from the stem to the ball's far side
 ## The thrown squares, each from the stem's face: count, angle and spread (radians, 0 right, up negative), distance
 ## and side in u (from, to), and colours. The break's pink back up the arm, then fire all round.
-const THROWS: Array[Array] = [[4, -0.4 * PI, 1.2, Vector2(2.6, 5.5), Vector2(0.45, 0.62), [Palette.HP[0]]],
+const THROWS: Array[Array] = [[4, -0.4 * PI, 1.2, Vector2(2.6, 5.5), Vector2(0.45, 0.62), [Palette.BRICK]],
 		[7, 0.0, 6.28, Vector2(3.6, 6), Vector2(0.4, 0.6), Palette.HEAT]]
 const SEED := 7  ## the canvas's. Each square's flight is picked by a random seeded by it, its slot and its flight
 const LOOP := 24.0  ## s: the whole motion repeats this often; each period below divides it
@@ -92,8 +92,8 @@ func _draw() -> void:
 	draw_string(font, Vector2(first_left, 2.5 * u - stack), first, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
 			Palette.lit(Palette.PLAYER))
 	draw_string(font, Vector2(left if stack > 0 else left + first_wide, 2.5 * u), "BRIC" if words else "",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(Palette.hp(1)))
-	draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.hp(1), FLARE))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(Palette.BRICK))
+	draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.BRICK, FLARE))
 
 	draw_set_transform_matrix(pulse)
 	for square: Array in m[2]:

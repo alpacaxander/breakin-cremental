@@ -67,16 +67,12 @@ func _seam() -> void:
 	arena._process(0.0)
 	t.check(arena.position == ORIGIN + Vector2(3, -2), "Arena follows the effects' shake")
 	level.fx.shake = Vector2.ZERO
-	# Level 3 has 1 and 2 HP bricks, and the tough brick rolled on it has 3: it shows as its HP step, not by name.
+	# Colour is the kind, not HP: the legend names the tough brick rolled on level 3 and lists no HP.
 	level.start(7)
-	var legend: Array = _texts(level.get_node("Hud")._legend).filter(func(s: String) -> bool: return s.ends_with("HP"))
-	t.check(legend == ["1 HP", "2 HP", "3 HP"] and not _texts(level.get_node("Hud")._legend).has("TOUGH"),
-			"Play's legend lists every HP step up to the board's toughest brick, a tough brick's too, and no TOUGH entry (%s)" % [legend])
-	# No level has a brick over 2 HP, so the top step is checked on a brick made tougher than the palette goes.
-	(round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == &"")[0] as Brick).hp = 6
-	level.get_node("Hud").show_round(round, Levels.read(3), true)
-	legend = _texts(level.get_node("Hud")._legend).filter(func(s: String) -> bool: return s.ends_with("HP"))
-	t.check(legend == ["1 HP", "2 HP", "3 HP", "4+ HP"], "the legend stops at the palette's top step, 4+ HP (%s)" % [legend])
+	var legend: Array = _texts(level.get_node("Hud")._legend)
+	var tough: bool = level.round.board.bricks.values().any(func(b: Brick) -> bool: return b.kind == &"tough")
+	t.check(legend.has("TOUGH") == tough and not legend.any(func(s: String) -> bool: return s.ends_with("HP")),
+			"Play's legend names its special bricks, the tough brick too, and no HP steps (%s)" % [legend])
 
 
 ## start(), and the paddle under the keys and the mouse.

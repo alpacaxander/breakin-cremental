@@ -152,7 +152,8 @@ func _draw_arena() -> void:
 		rect.position.x += _shift
 		rect = rect.intersection(Rect2(field.position, Vector2(back - field.position.x, field.size.y)))
 		if rect.has_area():
-			_arena.draw_rect(rect, Palette.lit(Palette.brick(round.board.bricks[cell])))
+			var brick: Brick = round.board.bricks[cell]
+			LevelArena.holed(_arena, rect, 1.0 - float(brick.hp) / brick.max_hp, 1.0, Palette.lit_brick(brick))
 	var p := round.paddle
 	var paddle := Rect2(p.x - p.thickness, p.y - p.length / 2, p.thickness, p.length)
 	_arena.draw_rect(paddle, Palette.PADDLE)

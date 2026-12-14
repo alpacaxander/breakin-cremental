@@ -48,7 +48,6 @@ const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face 
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
 const GATE_LINE := 2.0  ## A gate brick (the Booster) is its dim colour with a dashed lit line this thick down its middle,
 const GATE_DASH := 8.0  ## in dashes this long
-const BOSS_BAR := 6.0  ## The boss's HP bar: this tall, this far in from its sides and its foot, in units
 const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
 const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
 const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
@@ -433,6 +432,7 @@ func _draw_bricks() -> void:
 	var board := round.board
 	var slide := _slide()
 	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
+	var px := 1.0 / board.zoom()
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
@@ -450,7 +450,8 @@ func _draw_bricks() -> void:
 		var kind := special as PlaceableKind
 		var gate := Kinds.gate(brick.kind)
 		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
-		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(special.colour) if cooling or gate else Palette.lit_brick(brick))
+		holed(_bricks, rect.grow(-1.0), 1.0 - float(brick.hp) / maxi(brick.max_hp, 1), px,
+				Palette.dim(special.colour) if cooling or gate else Palette.lit_brick(brick))
 		if gate:  # a dashed line down its middle, the way through, so it never reads as a wall
 			var x := rect.get_center().x
 			_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.lit_brick(brick),
@@ -470,12 +471,26 @@ func _draw_bricks() -> void:
 			var burnt := 1.0 - clampf((fuse.at - round.clock) / Round.CHAIN_DELAY, 0.0, 1.0)
 			var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, FUSE_GLOW, burnt)
 			_bricks.draw_rect(board.cell_rect(fuse.cell).grow(-1.0 - FUSE_FRAME * 0.5), Palette.lit(Palette.brick(fuse.brick), boost), false, FUSE_FRAME)
-	if boss.has_area():  # one big square of the top HP step, with its HP left as a bar along its foot
-		_bricks.draw_rect(boss.grow(-1.0), Palette.lit_brick(round.boss))
-		var track := Rect2(boss.position.x + BOSS_BAR, boss.end.y - BOSS_BAR * 2.0, boss.size.x - BOSS_BAR * 2.0, BOSS_BAR)
-		if track.size.x > 0.0:
-			_bricks.draw_rect(track, Palette.BASE)
-			_bricks.draw_rect(Rect2(track.position, Vector2(track.size.x * round.boss.hp / board.boss_hp, BOSS_BAR)), Palette.lit(Palette.hp(1)))
+	if boss.has_area():  # one big square with a square hole, as a brick's
+		# ponytail: at hundreds of HP the hole grows a pixel every few hits; a hit reads by Fx's flash and chips and
+		# the HUD's count. Ease the edge, or flash the lost strip, if the boss reads dead.
+		holed(_bricks, boss.grow(-1.0), 1.0 - float(round.boss.hp) / round.boss.max_hp, px, Palette.lit_brick(round.boss))
+
+
+## A brick or the boss, `outer`, in `colour`, with the HP it lost shown as a hole that shows the backdrop
+## (variant A of plan/048): `lost`, the share gone (0 to 1), insets it the same on every side, from a
+## slit down the middle of a brick to a rim `px` thick, snapped to whole `px`. At 0 or less it is whole.
+static func holed(on: CanvasItem, outer: Rect2, lost: float, px: float, colour: Color) -> void:
+	if lost <= 0.0:
+		on.draw_rect(outer, colour)
+		return
+	var half := minf(outer.size.x, outer.size.y) * 0.5
+	var rim := clampf(roundf(half * (1.0 - lost) / px) * px, px, half - px)
+	var hole := outer.grow(-rim)
+	on.draw_rect(Rect2(outer.position, Vector2(outer.size.x, rim)), colour)
+	on.draw_rect(Rect2(outer.position.x, hole.end.y, outer.size.x, rim), colour)
+	on.draw_rect(Rect2(outer.position.x, hole.position.y, rim, hole.size.y), colour)
+	on.draw_rect(Rect2(hole.end.x, hole.position.y, rim, hole.size.y), colour)
 
 
 ## The inside of a block that never breaks: `count` panes of `colour` stacked in `inside`, `gap` apart, so the

@@ -30,7 +30,7 @@ const ABILITY := Color("ffeb57")  ## Lemon: abilities (Zap, Blast) and their eff
 const ABILITY_DIM := Color("bf6f4a")  ## Rust-tan: Endesga 64 has no darker lemon readable under TEXT
 const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "can't afford". Never for numbers
 const DANGER_DIM := Color("891e2b")
-const BRICKS := Color("ca52c9")  ## Magenta: Bricks upgrade nodes. Same value as a 1 HP brick
+const BRICKS := Color("ca52c9")  ## Magenta: Bricks upgrade nodes. Same value as a plain brick (BRICK)
 const BRICKS_DIM := Color("622461")
 
 ## Combo heat: the combo's fire, which every combo effect, its bar and its numbers take. It runs from gold (shared
@@ -44,11 +44,11 @@ const HEAT: Array[Color] = [COINS, Color("ffa214"), Color("ed7614"), Color("ea32
 const HEAT_TEXT_LAG := 0.2
 const HEAT_TEXT := 0.44
 
-## Plain brick colour by hits left: HP[0] is 1 HP, HP[3] is 4 and up. Use hp() to index it.
-## No step may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
-## almost white, and rows of it outshine the ball (the top step was fdd2ed once). tests/shots/contracts.gd
-## measures it.
-const HP: Array[Color] = [Color("ca52c9"), Color("db3ffd"), Color("f389f5"), Color("7a09fa")]
+## A brick's colour is its kind; its HP shows as a hole (LevelArena.holed). These were the 1 HP and 4+ HP steps.
+## Neither may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
+## almost white, and rows of it outshine the ball. tests/shots/contracts.gd measures it.
+const BRICK := Color("ca52c9")  ## Magenta: a plain brick
+const TOUGH := Color("7a09fa")  ## Deep violet: the tough brick and the boss, the kinds with no meaning of their own
 
 ## The meaning names a kind's `colour` and Upgrade.meaning() use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {
@@ -120,27 +120,21 @@ static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
-## The colour of a plain brick with `hits_left` HP. 0 or less gives the 1 HP colour, 4 and up share the top step.
-static func hp(hits_left: int) -> Color:
-	return HP[clampi(hits_left, 1, HP.size()) - 1]
-
-
-## The palette colour of a brick: its kind's meaning if it has a kind with one (a special brick), else
-## its HP step, as for the tough brick, whose kind has no colour. The board, the thumbnail, the legend and the
-## break particles all use this, so they always agree.
+## The palette colour of a brick, by its kind, never its HP: its kind's meaning if it has one (a special brick),
+## TOUGH for a kind with none (the tough brick, the boss), BRICK for a plain brick. The board, the thumbnail, the
+## Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
 	var kind := Kinds.of(b.kind)
-	return of(kind.colour) if kind and kind.colour else hp(b.hp)
+	return of(kind.colour) if kind and kind.colour else TOUGH if b.kind else BRICK
 
 
-## The palette colour a kind is listed in (a swatch in the Summary's list): its meaning, or for a brick
-## kind with none (the tough brick), the HP step it starts at.
+## The palette colour a kind is listed in (a swatch in the Summary's list): its meaning, or TOUGH for a brick kind
+## with none (the tough brick).
 static func kind(k: Kind) -> Color:
-	return hp((k as BrickKind).hp) if k is BrickKind and not k.colour else of(k.colour)
+	return TOUGH if k is BrickKind and not k.colour else of(k.colour)
 
 
-## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost, so the HP
-## steps differ on screen by hue, not by brightness (1 HP shows as ff6afe, 2 as dd40ff, 3 as fd8fff, 4 as
-## 7d09ff). This is the one place to change if 1 HP bricks should be drawn dimmer or unlit.
+## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as
+## ff6afe, TOUGH as 7d09ff).
 static func lit_brick(b: Brick) -> Color:
 	return lit(brick(b))

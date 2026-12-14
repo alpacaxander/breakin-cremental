@@ -89,4 +89,4 @@ func _draw_thumb() -> void:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
 		var r := board.cell_rect(cell)
-		_thumb.draw_rect(Rect2(at + r.position * k, r.size * k - Vector2.ONE), Palette.hp(board.bricks[cell].hp))
+		_thumb.draw_rect(Rect2(at + r.position * k, r.size * k - Vector2.ONE), Palette.brick(board.bricks[cell]))

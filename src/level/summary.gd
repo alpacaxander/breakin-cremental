@@ -115,14 +115,14 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 			var kind := Kinds.of(id)
 			# ponytail: each row's coins are rounded on their own, so with a coins_per_brick that is not whole the
 			# rows can add up to a little less than the total. Show the points instead if so.
-			rows.append(_row(grid, Palette.kind(kind) if kind else Palette.hp(1), kind.title if kind else "Bricks", str(round.tally.broken[id]),
+			rows.append(_row(grid, Palette.kind(kind) if kind else Palette.BRICK, kind.title if kind else "Bricks", str(round.tally.broken[id]),
 					_price(Coins.pay(round.tally.broken[id] * Coins.worth(id), round.stats))))
-	# The hits that left a level brick standing, 1 point each, in the 2 HP colour: only a brick with HP to spare takes one.
+	# The hits that left a level brick standing, 1 point each, in the plain brick's colour.
 	if round.tally.dents:
-		rows.append(_row(grid, Palette.hp(2), "Hits", str(round.tally.dents), _price(Coins.pay(round.tally.dents, round.stats))))
-	# The boss's lump sum, in its body's colour (the top HP step).
+		rows.append(_row(grid, Palette.BRICK, "Hits", str(round.tally.dents), _price(Coins.pay(round.tally.dents, round.stats))))
+	# The boss's lump sum, in its body's colour, as the arena draws it.
 	if round.tally.boss:
-		rows.append(_row(grid, Palette.hp(Palette.HP.size()), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))
+		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))
 	# Each combo that reached a multiplier, in order, with the bricks in it and the bonus it added. Past
 	# COMBO_ROWS, the ones with the smallest bonus share one last row.
 	var runs := round.tally.combos.filter(func(r: Tally.Run) -> bool: return r.multiplier > 1)
