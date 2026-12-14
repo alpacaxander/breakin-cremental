@@ -1,7 +1,7 @@
 ---
 id: 051
 title: The combo fire lights at HOT
-status: running
+status: done
 kind: build
 blocked_by: [053]
 ---
@@ -32,3 +32,6 @@ The combo fire (the fire that burns up from the arena's floor during a combo) li
 ## Feedback
 
 ## Notes
+- Growth: kept as it was, 0 at lighting (now HOT) to the field's full height at `COMBO_TOP`, linear in heat. So at BLAZING the fire's target height is ~36% of the field (it was 0); the cooling keeps the visible flames lower than that. Retune `TALL` if the lower tiers look too tall in play.
+- `FROM` is 25 in `src/level/fx/fire.gd`; the fx case reads `FROM`, so only its wording changed (BLAZING to HOT). Doc J says it lights at HOT and notes the owner's tuning was done with it at BLAZING.
+- Gap: the `fx` shot `fire_x60` keeps its name and combo; it now shows the fire part-grown, not just lit. Not seen in motion.

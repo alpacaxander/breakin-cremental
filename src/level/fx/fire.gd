@@ -1,6 +1,6 @@
 class_name ComboFire
 extends RefCounted
-## The combo's fire (docs/combo-effects.md, J). From BLAZING (FROM) a fire burns up from the arena's floor, under
+## The combo's fire (docs/combo-effects.md, J). From HOT (FROM) a fire burns up from the arena's floor, under
 ## the bricks, taller as the heat climbs: nothing but its bottom row as it lights, the whole field at COMBO_TOP
 ## (TALL). Every brick a ball breaks while it burns sends up a flame, and sparks fly up off the floor fire.
 ##
@@ -16,7 +16,7 @@ extends RefCounted
 ## break. It draws `ground` and `flames` on two layers of its own at z 4 (under the stamp, the pools and the
 ## bricks), each with the material made here, and the sparks with its squares (draw_embers). Sizes are in units.
 
-const FROM := 60  ## The combo count it lights at: BLAZING (LevelHud.TIERS)
+const FROM := 25  ## The combo count it lights at: HOT (LevelHud.TIERS)
 const TALL := Vector2(0.0, 1.0)  ## Its height as a share of the field's: as it lights, and at COMBO_TOP
 const CELL := 6.0
 const SQUARE := 2.0  ## The square drawn in each cell

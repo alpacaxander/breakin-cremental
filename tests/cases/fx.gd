@@ -294,12 +294,12 @@ static func shows(colour: Color, alpha: float) -> float:
 	return (seen.r - Palette.BASE.r) / (colour.r - Palette.BASE.r)
 
 
-## The combo's fire (fire.gd), on level 3: out under BLAZING, its bottom row alone as it lights, past half the field at the
+## The combo's fire (fire.gd), on level 3: out under HOT, its bottom row alone as it lights, past half the field at the
 ## top, and what a step of it costs there; a ball's break sends up a flame only while it burns; the round's end and clear()
 ## put it out.
 func _fire() -> void:
 	await _play(3)  # the biggest field, for the cost
-	seed(3)  # the fire cools at random: unseeded, a lit cell climbed past row 3 at BLAZING in about 2% of runs
+	seed(3)  # the fire cools at random: unseeded, a lit cell climbed past row 3 at HOT in about 2% of runs
 	var fire := fx._fire
 	var steps := func(n: int) -> void:
 		for i in n:
@@ -307,13 +307,13 @@ func _fire() -> void:
 
 	_combo(round, ComboFire.FROM - 1)
 	steps.call(40)
-	t.check(not fire.burning and fire.ground.empty and fire.embers.is_empty(), "under BLAZING there is no fire")
+	t.check(not fire.burning and fire.ground.empty and fire.embers.is_empty(), "under HOT there is no fire")
 	round.hit_brick(_soft(round), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fire.flames.empty, "and a ball's break sends up no flame")
 
 	_combo(round, ComboFire.FROM)
 	steps.call(40)
-	t.check(fire.burning and not fire.ground.empty and _burns_above(fire.ground) <= 3, "at BLAZING it lights with its bottom rows alone (%d)" % _burns_above(fire.ground))
+	t.check(fire.burning and not fire.ground.empty and _burns_above(fire.ground) <= 3, "at HOT it lights with its bottom rows alone (%d)" % _burns_above(fire.ground))
 	t.check(ComboFire.height(Fx.heat_of(ComboFire.FROM)) == 0.0 and ComboFire.height(1.0) == 1.0, "and grows to the field's height at the top")
 	round.hit_brick(_soft(round), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(not fire.flames.empty, "a ball's break sends up a flame while it burns")
