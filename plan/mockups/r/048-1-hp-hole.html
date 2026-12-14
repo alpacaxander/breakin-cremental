@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>048 HP as a hole, round 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0e071b;color:#c7cfdd;font:15px/1.5 "Chakra Petch",system-ui,sans-serif}
+.frame{width:1280px;margin:0 auto;position:relative}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+h1{font:400 40px/1 "Jersey 10",monospace;color:#0cf1ff;margin:0;text-shadow:0 0 6px #0cf1ff88}
+h1 small{font-size:24px;color:#92a1b9;text-shadow:none}
+.ctl{display:flex;gap:8px}
+.ctl button{font:12px "Silkscreen",monospace;color:#c7cfdd;background:#1a1932;border:2px solid #424c6e;padding:6px 12px;min-height:36px;cursor:pointer}
+.ctl button:hover,.ctl button[aria-pressed=true]{border-color:#0cf1ff;color:#0cf1ff}
+canvas{display:block}
+.labels{display:grid;grid-template-columns:repeat(3,416px);gap:16px;height:120px;padding-top:6px}
+.labels div{font-size:14px;color:#92a1b9}
+.labels b{font:400 34px/1 "Jersey 10",monospace;color:#0cf1ff;margin-right:8px}
+.labels strong{color:#c7cfdd;font-weight:600}
+h2{font:400 32px/1 "Jersey 10",monospace;color:#ffc825;margin:32px 16px 8px}
+.notes{padding:0 16px 48px;max-width:1000px}
+.notes p,.notes li{color:#c7cfdd}
+.notes em{color:#92a1b9;font-style:normal}
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <h1>HP as a hole <small>048 · round 1 · bricks and the boss</small></h1>
+  <div class="ctl">
+    <button id="pause" aria-pressed="false">Pause</button>
+    <button id="fast" aria-pressed="false">Speed ×3</button>
+    <button id="reset">Reset</button>
+  </div>
+</header>
+<canvas id="live" width="1280" height="530"></canvas>
+<div class="labels">
+  <div><b>A</b><strong>Even rim, snaps per hit, see-through.</strong> The hole is inset the same on every side, so on a 14 px brick it opens as a slit down the middle and widens. The backdrop shows through it. Colour is the kind: every plain brick is magenta.</div>
+  <div><b>B</b><strong>Grows by area, eases, dark core.</strong> The hole keeps the brick's shape and its area is the HP lost, easing to each new size over 0.12 s. It is filled with the base colour. Colour is the brick's <em>starting</em> HP step, so toughness still shows.</div>
+  <div><b>C</b><strong>A slot that lengthens, dim core.</strong> 2 px rails stay down both sides; the hole runs from the middle toward both ends, so the two lit caps read like a bar. The hole is the kind's dim colour, so the brick keeps its whole shape. Colour is the kind.</div>
+</div>
+
+<h2>Every step, side by side <span style="font-size:20px;color:#92a1b9">(bricks at 2×, the boss at 1×)</span></h2>
+<canvas id="steps" width="1280" height="560"></canvas>
+
+<h2>What this round shows</h2>
+<div class="notes">
+  <p>The top is a slice of a 16-row arena (base size, cells 16 × 32, bricks drawn at 14 × 62) with the boss at 8 × 4 cells. A ball plays it on autopilot in each variant; broken bricks come back after 3 s and the boss (48 HP here) after 2 s, so it keeps running. Speed ×3 to watch the boss empty.</p>
+  <ul>
+    <li><strong>A hit:</strong> the strip of brick just lost lights toward the primary text colour and fades over 0.2 s, the brick swells by 6 px for 0.15 s as now, and 6 chips fly off the face that was hit. A break is as now: 8 squares (16 for a special) thrown back the way the ball came.</li>
+    <li><strong>1-HP bricks never show a hole:</strong> the first hit breaks them. So the hole only appears on bricks with 2 HP or more and on the boss.</li>
+    <li><strong>What colour means:</strong> in A and C the kind (plain magenta, tough deep violet, gold, Knockback green, power lemon, Splitter blue). In B the starting HP step for plain and tough bricks, and the kind for specials. The boss is deep violet in all three.</li>
+    <li><strong>The boss</strong> follows the same rule as the bricks in each variant: A a square hole, B a square hole by area, C a band across between 2 px rails.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+{
+const BASE = '#0e071b', WALL = '#2a2f4e', BAND = '#17122c', TEXT = '#c7cfdd', CYAN = '#0cf1ff';
+const LIT = {plain:'#ff6afe', tough:'#7d09ff', gold:'#ffc825', knock:'#99e65f', power:'#ffeb57', split:'#0098dc', boss:'#7d09ff'};
+const DIM = {plain:'#622461', tough:'#3b1443', gold:'#8a4836', knock:'#1e6f50', power:'#bf6f4a', split:'#00396d', boss:'#3b1443'};
+const STEP = ['#ff6afe', '#ff6afe', '#dd40ff', '#fd8fff', '#7d09ff'];  // by HP: 1, 2, 3, 4+
+const SPECIAL = {gold:1, knock:1, power:1, split:1};
+
+// Hole shapes. o: the drawn rect {x,y,w,h}; f: share of HP lost, 0..1. Null = no hole.
+const evenRim = (o, f) => {
+  if (f <= 0) return null;
+  const half = Math.min(o.w, o.h) / 2;
+  const t = Math.min(Math.max(1, Math.round(half * (1 - f))), half - 1);
+  return {x:o.x + t, y:o.y + t, w:o.w - 2 * t, h:o.h - 2 * t};
+};
+const byArea = (o, f) => {
+  if (f <= 0.001) return null;
+  const s = Math.sqrt(f), w = Math.min(o.w * s, o.w - 2), h = Math.min(o.h * s, o.h - 2);
+  return {x:o.x + (o.w - w) / 2, y:o.y + (o.h - h) / 2, w, h};
+};
+const slot = (o, f) => {
+  if (f <= 0) return null;
+  const rail = 2, h = Math.min(Math.max(2, Math.round((o.h - 2) * f)), o.h - 2);
+  return {x:o.x + rail, y:o.y + (o.h - h) / 2, w:o.w - 2 * rail, h};
+};
+
+const V = [
+  {hole:evenRim, fill:'backdrop', ease:false, colour:b => LIT[b.kind]},
+  {hole:byArea, fill:BASE, ease:true, colour:b => (b.kind === 'plain' || b.kind === 'tough') ? STEP[Math.min(b.max, 4)] : LIT[b.kind]},
+  {hole:slot, fill:'dim', ease:false, colour:b => LIT[b.kind]},
+];
+
+// The slice: 22 columns x 16 rows, bricks 1 x 2 cells, boss 8 x 4 cells.
+const PW = 416, GAP = 16, AY = 0, WALLW = 6, LANE = 58, CW = 16, RH = 32, COLS = 22;
+const GY = AY + WALLW, GH = 512;
+const LAYOUT = {
+  2:  'P4 P4 P4 P4 P4 P4 P4 P4',
+  4:  'P3 P3 T3 P3 P3 T3 P3 P3',
+  6:  'P2 S2 P2 G1 P2 S2 P2 K1',
+  8:  'P4 Z1 P4 T3 P4 S2 P4 Z1',
+  10: 'P1 P2 P3 P4 P1 P2 P3 P4',
+};
+const KIND = {P:'plain', T:'tough', G:'gold', K:'knock', Z:'power', S:'split'};
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function makeBricks() {
+  seed = 7;
+  const list = [];
+  for (const c in LAYOUT) LAYOUT[c].split(' ').forEach((code, r) => {
+    const max = +code[1];
+    list.push({kind:KIND[code[0]], max, hp:max - Math.floor(rnd() * max), c:+c, r, cw:1, rh:2});
+  });
+  list.push({kind:'boss', max:48, hp:48, c:13, r:3, cw:8, rh:4, boss:true});
+  return list;
+}
+
+const panels = V.map((v, i) => ({v, x0:i * (PW + GAP)}));
+function reset() {
+  for (const p of panels) {
+    p.bricks = makeBricks().map(b => ({...b, fs:1 - b.hp / b.max, hitAt:-9, prev:null, deadAt:-9}));
+    const gx = p.x0 + LANE;
+    for (const b of p.bricks) b.rect = {x:gx + b.c * CW, y:GY + (b.boss ? 6 : b.r * 2) * RH, w:b.cw * CW, h:b.rh * RH};  // the boss on grid rows 6-9
+    p.ball = {x:p.x0 + 40, y:GY + 300, vx:0, vy:0};
+    const a = -0.5 + (p.v === V[1] ? 0.15 : p.v === V[2] ? -0.2 : 0);
+    p.ball.vx = Math.cos(a) * SPEED; p.ball.vy = Math.sin(a) * SPEED;
+    p.paddle = GY + 256; p.parts = []; p.trail = [];
+  }
+}
+const SPEED = 520;
+
+// Drawing
+function frameRects(ctx, o, h) {
+  if (!h) { ctx.fillRect(o.x, o.y, o.w, o.h); return; }
+  ctx.fillRect(o.x, o.y, o.w, h.y - o.y);
+  ctx.fillRect(o.x, h.y + h.h, o.w, o.y + o.h - h.y - h.h);
+  ctx.fillRect(o.x, h.y, h.x - o.x, h.h);
+  ctx.fillRect(h.x + h.w, h.y, o.x + o.w - h.x - h.w, h.h);
+}
+function glowFill(ctx, colour, draw, strength = 1) {
+  ctx.fillStyle = colour; ctx.shadowColor = colour;
+  ctx.globalAlpha = 0.55 * strength; ctx.shadowBlur = 15; draw();
+  ctx.globalAlpha = 0.8 * strength; ctx.shadowBlur = 6; draw();
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0; draw();
+}
+const mix = (a, b, t) => {
+  const p = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+
+function drawBrick(ctx, b, v, now) {
+  const r = b.rect, o = {x:r.x + 1, y:r.y + 1, w:r.w - 2, h:r.h - 2};
+  const col = v.colour(b);
+  if (b.hp <= 0) {  // just broken: filled once more, swelling by 8 px, for 0.08 s
+    const t = now - b.deadAt;
+    if (t < 0.08) glowFill(ctx, col, () => ctx.fillRect(o.x - 4, o.y - 4, o.w + 8, o.h + 8));
+    return;
+  }
+  const hole = v.hole(o, v.ease ? b.fs : 1 - b.hp / b.max);
+  const t = now - b.hitAt, sw = t < 0.15 ? 3 * (1 - t / 0.15) : 0;
+  const out = {x:o.x - sw, y:o.y - sw, w:o.w + 2 * sw, h:o.h + 2 * sw};
+  glowFill(ctx, col, () => frameRects(ctx, out, hole));
+  if (hole && v.fill !== 'backdrop') { ctx.fillStyle = v.fill === 'dim' ? DIM[b.kind] : v.fill; ctx.fillRect(hole.x, hole.y, hole.w, hole.h); }
+  if (hole && t < 0.2) {  // the strip just lost lights up and fades
+    const k = 1 - t / 0.2;
+    glowFill(ctx, mix(col, TEXT, 0.6), () => frameRects(ctx, hole, b.prev), k);
+  }
+}
+
+function drawPanel(ctx, p, now) {
+  const x0 = p.x0, aw = PW;
+  ctx.fillStyle = BASE; ctx.fillRect(x0, AY, aw, GH + 2 * WALLW);
+  ctx.fillStyle = BAND;  // level 1's motif: a band 1 column wide every 4
+  for (let c = 1; c < COLS; c += 4) ctx.fillRect(x0 + LANE + c * CW, GY, CW, GH);
+  ctx.fillStyle = WALL;
+  ctx.fillRect(x0, AY, aw, WALLW); ctx.fillRect(x0, GY + GH, aw, WALLW); ctx.fillRect(x0 + aw - WALLW, AY, WALLW, GH + 2 * WALLW);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, GY, aw - WALLW, GH); ctx.clip();
+  for (const b of p.bricks) drawBrick(ctx, b, p.v, now);
+  for (const q of p.parts) {
+    const k = Math.max(0, 1 - q.age / q.life);
+    ctx.globalAlpha = k; ctx.fillStyle = BASE; ctx.fillRect(q.x - 1, q.y - 1, q.s + 2, q.s + 2);
+    ctx.fillStyle = q.col; ctx.shadowColor = q.col; ctx.shadowBlur = 6; ctx.fillRect(q.x, q.y, q.s, q.s); ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+  // paddle: 12 x 96, 18 in from the left, cyan stripe facing the board
+  const py = p.paddle - 48;
+  ctx.fillStyle = '#657392'; ctx.fillRect(x0 + 18, py, 12, 96);
+  glowFill(ctx, CYAN, () => ctx.fillRect(x0 + 26, py, 4, 96));
+  // ball and trail
+  p.trail.forEach((t, i) => { ctx.globalAlpha = 0.12 + i * 0.1; ctx.fillStyle = '#fff'; const s = 6 + i * 2; ctx.fillRect(t.x + 6 - s / 2, t.y + 6 - s / 2, s, s); });
+  ctx.globalAlpha = 1;
+  glowFill(ctx, '#ffffff', () => ctx.fillRect(p.ball.x, p.ball.y, 12, 12), 1.4);
+  ctx.restore();
+  ctx.font = '400 30px "Jersey 10"'; ctx.fillStyle = CYAN; ctx.fillText('ABC'[panels.indexOf(p)], x0 + 10, GY + 30);
+}
+
+// Play
+function burst(p, x, y, nx, ny, n, col, far) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.atan2(ny, nx) + (rnd() - 0.5) * 1.6, sp = (far ? 80 : 40) + rnd() * (far ? 160 : 140);
+    p.parts.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, s:3 + Math.floor(rnd() * 3), col, age:0, life:0.35 + rnd() * 0.2});
+  }
+}
+function hit(p, b, nx, ny, now) {
+  const o = {x:b.rect.x + 1, y:b.rect.y + 1, w:b.rect.w - 2, h:b.rect.h - 2};
+  b.prev = p.v.hole(o, p.v.ease ? b.fs : 1 - b.hp / b.max);
+  b.hp--; b.hitAt = now;
+  const col = p.v.colour(b), cx = p.ball.x + 6, cy = p.ball.y + 6;
+  if (b.hp <= 0) { b.deadAt = now; burst(p, cx, cy, nx, ny, b.kind in SPECIAL || b.boss ? 16 : 8, col, true); }
+  else burst(p, cx, cy, nx, ny, 6, col, false);
+}
+function step(p, dt, now) {
+  const ball = p.ball;
+  for (const b of p.bricks) {
+    if (b.hp <= 0 && now - b.deadAt > (b.boss ? 2 : 3)) { b.hp = b.max; b.fs = 0; b.prev = null; }
+    if (p.v.ease) b.fs += ((1 - Math.max(b.hp, 0) / b.max) - b.fs) * Math.min(1, dt / 0.04);
+  }
+  const n = Math.ceil(SPEED * dt / 4);
+  for (let s = 0; s < n; s++) {
+    ball.x += ball.vx * dt / n; ball.y += ball.vy * dt / n;
+    if (ball.y < GY) { ball.y = GY; ball.vy = Math.abs(ball.vy); }
+    if (ball.y > GY + GH - 12) { ball.y = GY + GH - 12; ball.vy = -Math.abs(ball.vy); }
+    if (ball.x > p.x0 + PW - WALLW - 12) { ball.x = p.x0 + PW - WALLW - 12; ball.vx = -Math.abs(ball.vx); }
+    if (ball.x < p.x0 + 30 && ball.vx < 0) {  // the paddle always gets there in a mockup
+      const off = Math.max(-1, Math.min(1, (ball.y + 6 - p.paddle) / 54));
+      const a = off * 0.95 + (rnd() - 0.5) * 0.35;
+      ball.x = p.x0 + 30; ball.vx = Math.cos(a) * SPEED; ball.vy = Math.sin(a) * SPEED;
+    }
+    for (const b of p.bricks) {
+      if (b.hp <= 0) continue;
+      const r = b.rect;
+      if (ball.x + 12 <= r.x + 1 || ball.x >= r.x + r.w - 1 || ball.y + 12 <= r.y + 1 || ball.y >= r.y + r.h - 1) continue;
+      const ox = Math.min(ball.x + 12 - r.x, r.x + r.w - ball.x), oy = Math.min(ball.y + 12 - r.y, r.y + r.h - ball.y);
+      if (ox < oy) { const nx = ball.vx > 0 ? -1 : 1; ball.vx = -ball.vx; ball.x += nx * ox; hit(p, b, nx, 0, now); }
+      else { const ny = ball.vy > 0 ? -1 : 1; ball.vy = -ball.vy; ball.y += ny * oy; hit(p, b, 0, ny, now); }
+      break;
+    }
+  }
+  const target = Math.max(GY + 48, Math.min(GY + GH - 48, ball.y + 6));
+  p.paddle += Math.max(-900 * dt, Math.min(900 * dt, target - p.paddle));
+  p.trail.push({x:ball.x, y:ball.y}); if (p.trail.length > 3) p.trail.shift();
+  for (const q of p.parts) { q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.92; q.vy *= 0.92; }
+  p.parts = p.parts.filter(q => q.age < q.life);
+}
+
+const live = document.getElementById('live').getContext('2d');
+live.translate(0, 6);
+let paused = false, speed = 1, clock = 0, last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (!paused) for (let i = 0; i < speed; i++) { clock += dt; for (const p of panels) step(p, dt, clock); }
+  live.clearRect(0, -6, 1280, 540);
+  for (const p of panels) drawPanel(live, p, clock);
+  requestAnimationFrame(frame);
+}
+document.getElementById('pause').onclick = e => { paused = !paused; e.target.setAttribute('aria-pressed', paused); e.target.textContent = paused ? 'Play' : 'Pause'; };
+document.getElementById('fast').onclick = e => { speed = speed === 1 ? 3 : 1; e.target.setAttribute('aria-pressed', speed === 3); };
+document.getElementById('reset').onclick = reset;
+
+// The steps sheet
+function sheet() {
+  const ctx = document.getElementById('steps').getContext('2d');
+  ctx.fillStyle = BASE; ctx.fillRect(0, 0, 1280, 560);
+  const ROW = 180;
+  V.forEach((v, i) => {
+    const y = 16 + i * ROW;
+    ctx.fillStyle = '#1a1932'; ctx.fillRect(0, y - 8, 1280, ROW - 8);
+    ctx.font = '400 44px "Jersey 10"'; ctx.fillStyle = CYAN; ctx.fillText('ABC'[i], 16, y + 40);
+    let x = 56;
+    const label = (s, cx) => { ctx.font = '10px Silkscreen'; ctx.fillStyle = '#92a1b9'; ctx.textAlign = 'center'; ctx.fillText(s, cx, y + 150); ctx.textAlign = 'left'; };
+    const brick = (kind, max, hp, name) => {
+      const b = {kind, max, hp, fs:1 - hp / max, hitAt:-9, rect:{x:0, y:0, w:16, h:64}};
+      ctx.save(); ctx.translate(x, y + 4); ctx.scale(2, 2); drawBrick(ctx, b, v, 0); ctx.restore();
+      label(name, x + 16); x += 42;
+    };
+    const group = (kind, max, tag) => { for (let hp = max; hp >= 1; hp--) brick(kind, max, hp, `${tag}${hp}/${max}`); x += 14; };
+    group('plain', 4, ''); group('tough', 3, 'T'); group('split', 2, 'S');
+    brick('gold', 1, 1, 'G1/1'); brick('power', 1, 1, 'Z1/1'); x += 14;
+    for (const left of [1, 0.75, 0.5, 0.25, 0.05]) {
+      const b = {kind:'boss', max:100, hp:Math.round(left * 100), fs:1 - left, hitAt:-9, rect:{x, y:y + 4, w:128, h:128}};
+      drawBrick(ctx, b, v, 0); label(`BOSS ${Math.round(left * 100)}%`, x + 64); x += 140;
+    }
+  });
+}
+
+reset();
+document.fonts.ready.then(() => { sheet(); requestAnimationFrame(frame); });
+}
+</script>
+</body>
+</html>
