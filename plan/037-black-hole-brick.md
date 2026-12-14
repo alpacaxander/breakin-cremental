@@ -1,7 +1,7 @@
 ---
 id: 037
 title: "The Black Hole becomes a brick that spawns holes"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [036]
@@ -25,6 +25,7 @@ The Black Hole is a rare special brick. When hit it spawns N black holes around 
 - Low spawn rate, high power: copies raise what one brick does.
 
 ## Your call
+- Since 036's simplify pass a knockback pushes placed items back like any field move (a `ponytail:` note in `src/sim/round.gd`; nothing stops them at the back wall). Decide whether this item moves with the field or stays put, and make it so.
 - How copies split between brick count or chance and holes per hit, the hole lifetime (starting value 6 s), and the spacing rule.
 - Whether holes may spawn in the paddle's side of the loss line.
 
