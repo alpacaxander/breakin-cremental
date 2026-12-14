@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -34,3 +34,28 @@ A cleaner upgrade screen: the web's nodes show only their icons, with no name or
 - `docs/design/redesign.md` — the categories and upgrades after the redesign.
 - `src/hub/web.gd`, `src/hub/upgrade_node.gd`, `src/hub/detail_panel.gd`, `src/hub/level_panel.gd` — today's screen.
 - The "Upgrade map with keys" mockup, https://claude.ai/artifact/XetVZauZWvffj7YuEMVCef, linked from art.md.
+
+## Notes
+Round 1: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-1 (file `plan/mockups/r/049-1-upgrade-web-icons.html`). Every screen is live: hover, click, right click, drag, wheel, arrows, Enter, Backspace, Esc and Play all work.
+
+What every variant shares (my calls):
+- **No right-hand panel.** The web view takes the whole width below the top bar, 1232 × 608. Tiles are 72 × 72 on a 104 px pitch, down from 96 on 136, since a tile now holds only the icon (48 px, the owner's `upgrade-web-v2.html` glyphs, with new ones for Cannon, Black Hole, Valve, Knockback, Volley and Multiply). The view opens fitted to what shows, at zoom 0.5 to 1.
+- **States without text** are today's: owned is a dim fill with a lit border that glows; can buy is a dashed lit border that pulses; can't afford is a dashed dim border that stays still; preview is a slate border with a grey icon. Key nodes add the outer frame, gold when enough keys are held. A legend at the bottom of the page shows them all; the game has no legend.
+- **Web content:** today's web shape with the redesign's upgrades in place of removed ones, in three categories: Arena cyan, Bricks magenta, Powers lemon. It is a stand-in for what ticket 043 builds. Zap and Blast cost 1 key, Black Hole and Valve 2.
+- **Buying and undo:** in A and B a click buys and a right click undoes, with no second step. The card or strip says what a click will do, or how many coins or keys are missing. A double click no longer has a job there. In C a click opens the card and a double click buys, as today.
+- **Touch:** in A and B, the first tap on a node shows its detail and a second tap on the same node buys. **Keyboard:** the arrows move the selection, the detail follows it, Enter buys, Backspace undoes and Esc closes.
+- **Play** is the primary button at the right end of the top bar, after the keys and coins, and names its level ("LEVEL 2 · PAIRS"). Key lines read "FIRST KILL PAYS 3 KEYS", since bosses now pay the keys.
+
+Variants:
+- **A, card at the node:** pointing at a node opens a 304 px card beside it (flipping left at the edge) with the category, state, name, effect, note, price and what a click does. It is the fastest for the mouse, but it covers the nodes to its right while it shows.
+- **B, strip under the web:** the same detail in a 96 px strip along the bottom, with Buy and Undo buttons for touch and the keyboard. It never covers the web, but the web loses 104 px of height and your eye has to leave the node.
+- **C, name tip, then a card on click:** hovering shows only the name. A click pins the full card with Buy or Undo and a close button. It is the same with mouse, touch and keyboard, but it is the slowest for the mouse.
+- **X, level dialog:** all three levels as cards over the dimmed screen, with status, thumbnail and key line each. Back and Play are at the bottom.
+- **Y, level drop-down:** today's level panel, with its ◄ ► stepper, dropped down under Play. Nothing is dimmed, and a click outside closes it.
+
+Questions:
+1. Which hover detail: A, B or C?
+2. Which level selector: X or Y?
+3. In A and B a single click buys straight away. Is that OK, or do you want a confirm step (C's click-then-Buy)?
+4. Is Play right at the top right? The other spot is a large button floating in the web view's bottom-right corner.
+5. Tiles shrank from 96 to 72 px now that they hold no text. Keep 72, or go back to 96?
