@@ -5,12 +5,12 @@ extends RefCounted
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
 ## `moves`: each LevelMove as [by, first, every]: one, the whole field one column at a time; `repeat`: Board.repeat;
-## `length`: Board.length, where phase 1's pattern ends and the boss comes in; `boss`: Board.boss_hp; `pay`: Board.boss_pay.
+## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; `pay`: Board.boss_pay.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 72, "boss": 20, "pay": 40},
-	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 100, "pay": 1600},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 72, "boss": 25, "pay": 40},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 125, "pay": 1600},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "gold": 25,
-		"moves": [[1, 0.8, 0.8]], "repeat": 8, "length": 120, "boss": 120, "pay": 18000},
+		"moves": [[1, 0.8, 0.8]], "repeat": 8, "length": 120, "boss": 150, "pay": 18000},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## bricks start 4 columns back, the last column right of the grid; level 3's 8 back, two columns of squares right of it.
@@ -87,6 +87,15 @@ func run(t: Node) -> void:
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])
 		t.check(level.aims == Array(AIMS[n], TYPE_VECTOR2I, "", null), "level %d marks %s for the bot to aim at" % [n, AIMS[n]])
+		# Every brick the level will make, as painted: with a Gold Brick for each, the build picks them all (Round.ahead).
+		var stats := Balance.new()
+		stats.put(&"gold_count", 100000)
+		var round := Round.new(board, null, stats, 1)
+		var cells := round.ahead.keys()
+		cells.append_array(round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.bricks[c] != round.boss))
+		var face := board.length
+		t.check(cells.all(func(c: Vector2i) -> bool: return c.x < face - Board.MOAT) and cells.any(func(c: Vector2i) -> bool: return c.x == face - Board.MOAT - 1),
+				"level %d's pattern ends %d columns in front of the boss across the whole height, with nothing beside or behind it" % [n, Board.MOAT])
 		for cell: Vector2i in CELLS[n]:
 			var b := board.brick(cell)
 			var hp := b.hp if b else 0

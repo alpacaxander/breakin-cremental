@@ -1891,16 +1891,18 @@ func _repeating() -> void:
 		row.append(cell.x)
 	row.sort()
 	t.check(row == [32, 36, 40, 44] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
-	# The whole level is picked from at the start, phase 2 too: with a boss at 68, copies go on at 64, 68 and 72.
+	# The whole level is picked from at the start: with a boss at 76, copies go on at 64 and 68, and stop Board.MOAT
+	# columns short of it (none at 72).
+	board.length = 76
 	board.boss_hp = 10
 	var all := stats.copy()
 	all.put(&"gold_count", 10)
 	round = Round.new(board, null, all, 1)
-	t.check(round.ahead == {Vector2i(64, 1): &"gold", Vector2i(68, 1): &"gold", Vector2i(72, 1): &"gold"},
-			"copies not made yet, around the boss included, are picked at the start, by the cell they are painted at (%s)" % [round.ahead])
+	t.check(round.ahead == {Vector2i(64, 1): &"gold", Vector2i(68, 1): &"gold"},
+			"copies not made yet are picked at the start, by the cell they are painted at, up to the moat before the boss (%s)" % [round.ahead])
 	_run(round, 5.01)
 	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
-	t.check(made.size() == 6 and made.all(func(x: Brick) -> bool: return x.kind == &"gold"), "each copy takes the kind it was picked for when it is made, and never the boss")
+	t.check(made.size() == 5 and made.all(func(x: Brick) -> bool: return x.kind == &"gold"), "each copy takes the kind it was picked for when it is made, and never the boss")
 
 
 ## Pierce (Round, PIERCE): a ball goes through level bricks whose hp its pierce left covers, spending it, and the
@@ -2570,3 +2572,24 @@ func _boss() -> void:
 	round.balls[0].put(Vector2(round.balls[0].pos.x, 16.0), Vector2.LEFT)  # out of the boss's rows, so its steps never wait
 	_run(round, 1.01)
 	t.check(round.over and round.reason == Round.End.LINE and not round.tally.cleared, "the boss crossing the loss line loses the round")
+
+	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall): a ball bounces off
+	# it there, and a step that would move it over a ball waits for the ball.
+	board = _board()
+	board.moves = [_move(1, 0.5, 0.5)]
+	board.length = 52
+	board.boss_hp = 10
+	round = Round.new(board, null, stats, 1)
+	t.check(round.back_wall() == 960.0, "the back wall stays at the grid's edge while the boss's back is past it")
+	_run(round, 1.01)
+	var ball := round.balls[0]
+	ball.put(Vector2(900, 16), Vector2.RIGHT)
+	var hit := Collide.sweep(round, ball, 100.0)
+	t.check(round.back_wall() == 928.0 and hit and hit.normal == Vector2.LEFT and is_equal_approx(hit.point.x, 928.0 - ball.size * 0.5),
+			"two steps on, it stands on the boss's back, and a ball above the boss bounces off it (%s)" % round.back_wall())
+	ball.put(Vector2(920, 16), Vector2.LEFT)
+	_run(round, 0.6)
+	t.check(round.back_wall() == 928.0, "a step that would move the wall over a ball waits")
+	ball.put(Vector2(800, 16), Vector2.LEFT)
+	_run(round, TICK * 2.0)
+	t.check(round.back_wall() == 912.0, "and goes once the ball is out of its way (%s)" % round.back_wall())

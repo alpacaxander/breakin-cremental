@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with tough bricks
-## hit, the boss part-way down, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
+## hit, the boss part-way down and late on with the back wall on its back, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -30,6 +30,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_tough", "save": "maxed", "crt": false, "setup": _tough},
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss},
+		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
 		{"name": "play_charged", "save": "maxed", "crt": false, "setup": _charged.bind(false)},
 		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
 		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
@@ -90,6 +91,20 @@ func _boss(main: Main) -> void:
 		board.bricks[c + shift] = round.boss
 	round.boss.hp = roundi(round.boss.max_hp * 0.4) + 1
 	round.hit_brick(cells[0] + shift, Round.Cause.BLAST, Vector2.RIGHT)
+
+
+## Level 2 late on: the front cleared and the field stepped until the back wall rides 5 columns in on the boss's
+## back (Round.back_wall), the top and bottom walls ending at it, behind the 4-column moat.
+func _boss_wall(main: Main) -> void:
+	var level := await _play(main, 2, 0, 0)
+	var round: Round = level.get("round")
+	var board := round.board
+	while round.back_wall() > (board.cols - 5) * Board.BRICK.x:
+		for c: Vector2i in board.bricks.keys():
+			if c.x < 16 and board.brick(c) != round.boss:
+				board.bricks.erase(c)
+		if not round.call("_shift", 0, 1):
+			break
 
 
 ## Level 1 in Play, the first ball out: a drop falling toward the paddle and three powers queued behind it, the

@@ -364,7 +364,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 			if brick and not Kinds.gate(brick.kind) and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "brick %s" % Vector2i(column, row)
 	for item: Layout.Item in round.layout.items:
-		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.one_way or point.distance_to(item.pos) > 90.0:
+		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.one_way or grown.has(item) or point.distance_to(item.pos) > 90.0:
 			continue
 		if not Geometry2D.intersect_polygons(Collide.box(square), item.outline()).is_empty():
 			return String(item.kind.id)
@@ -468,7 +468,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
-	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact
+	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact; and Cannons falling as it began
 	var charge := {}  # ball id -> the power it carried when last seen
 	# Drops and powers (Round, POWERS): where each drop was before this step, the drops caught this step, how many
 	# were caught and how many powers were fired off the queue, the balls seen so far, the Splitter breaks owed a ball,
@@ -703,8 +703,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		round.paddle.length = was_length
 		inside_paddle.clear()
 		for ball in balls:
-			if Rect2(ball.pos, Vector2.ZERO).grow(h - SLACK).intersects(pr):
+			if Rect2(ball.pos, Vector2.ZERO).grow(h - Collide.SKIN).intersects(pr):  # as deep as the sweep lets a ball out
 				inside_paddle[ball.id] = true
+		for item: Layout.Item in round.falling:  # a Cannon set up this step stands where balls went before it (Round, SHOTS)
+			grown[item] = true
 		clock_was[0] = round.clock
 		round.step(dt, target)
 		step += 1

@@ -69,11 +69,12 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 		normal = Vector2.UP
 		plane = size.y - h
 	if d.x > 0.0:
-		var back := maxf((size.x - h - a.x) / d.x, gone)
+		var wall := round.back_wall()
+		var back := maxf((wall - h - a.x) / d.x, gone)
 		if back < t:
 			t = back
 			normal = Vector2.LEFT
-			plane = size.x - h
+			plane = wall - h
 
 	var far := minf(limit, t)
 	var p := a + d * gone

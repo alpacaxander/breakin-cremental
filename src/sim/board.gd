@@ -17,7 +17,8 @@ extends RefCounted
 ##          :    no items)   |                                       |     y = size().y  bottom wall
 ##
 ## The walls are lines with no thickness, at y = 0, y = size().y and x = size().x. The open side is the line
-## x = -lane(); a ball that is wholly past it is lost. field() is the rectangle between those four lines.
+## x = -lane(); a ball that is wholly past it is lost. field() is the rectangle between those four lines. In a round
+## with a boss, the back wall rides on the boss's back once that is nearer (Round.back_wall).
 ##
 ## TO THE SCREEN. The grid area is fixed on screen at (110, 94), 1140 x 608, for every level (LevelArena.ORIGIN).
 ## The level screen's Arena node sits at (110, 94) with scale zoom(), and its children draw in units, so
@@ -38,6 +39,7 @@ const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixel
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const BOSS := Vector2i(8, 2)  ## The boss's size in brick cells: 8 columns by 2 brick rows (128 x 128 units)
+const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -57,8 +59,8 @@ var moves: Array[LevelMove] = []
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
 var repeat := 0
 ## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
-## 0 never ends it. With a boss it is phase 1's end: the boss starts at this column, and copies go on around it
-## to its far side (Round, THE BOSS).
+## 0 never ends it. With a boss it is the boss's column, and copies stop MOAT columns short of it (pattern_end,
+## Round, THE BOSS).
 var length := 0
 ## The boss's HP; 0 for a board with no boss (Round, THE BOSS).
 var boss_hp := 0
@@ -138,6 +140,11 @@ func remaining() -> int:
 		if not b.placed:
 			n += 1
 	return n
+
+
+## The column, as painted, at and past which a repeating pattern makes no copy: length, less the moat before a boss.
+func pattern_end() -> int:
+	return length - (MOAT if boss_hp > 0 else 0)
 
 
 ## A board that shares nothing with this one.

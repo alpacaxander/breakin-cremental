@@ -110,8 +110,13 @@ extends RefCounted
 ## Board.BOSS cells as it is built, from column Board.length (phase 1's end) and centred in the brick rows; every one
 ## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
 ## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast or a Zap covers (the Zap's
-## own cell excluded). Phase 2 is the pattern going on around it: copies are made up to its far side but never into
-## its cells. When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
+## own cell excluded). The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
+## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
+## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
+## brick, a shot it moves over is gone at the wall, and a Black Hole it moves over closes.
+## # ponytail: a closing Black Hole that holds a ball still lets it out behind the wall, and the walls' sweep
+## # (Collide) brings it back; move the exit in front of the wall if that shows.
+## When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
 ## ABILITIES. A ball fired with a power (fire_charge) carries it in Ball.charge. Its first hit on a level brick (not
@@ -606,6 +611,15 @@ func line_gap() -> float:
 	return x - loss_line(board, stats)
 
 
+## The back wall's x (THE BOSS): the grid's edge, or the boss's back face moved `by` units along x, if that is nearer.
+## A broken boss keeps its place, so the wall stays.
+func back_wall(by := 0.0) -> float:
+	if not boss:
+		return board.size().x
+	var back := (board.length + Board.BOSS.x - (moved[0] if moved else 0)) * Board.BRICK.x + by
+	return minf(board.size().x, back)
+
+
 ## The centre of the ball at rest, before the first step.
 static func ball_start(p_board: Board, p_stats: Balance) -> Vector2:
 	return Vector2(paddle_face(p_board, p_stats) + p_stats.launch_gap + p_stats.ball_size * 0.5, p_board.size().y * 0.5)
@@ -1065,6 +1079,10 @@ func _shift(g: int, columns: int) -> bool:
 			if under and not under.placed and under.group != g:
 				return false  # another group's brick is in the way
 			moving.append(Collide.box(board.cell_rect(cell).merge(board.cell_rect(cell + step))))
+	var wall := back_wall()
+	var wall_to := minf(wall, back_wall(by.x)) if boss and boss.group == g else wall
+	if wall_to < wall:  # the back wall riding on the boss sweeps the whole height
+		moving.append(Collide.box(Rect2(wall_to, 0.0, wall - wall_to, board.size().y)))
 	var pushed: Array[Layout.Item] = []
 	var more := true
 	while more:
@@ -1146,6 +1164,9 @@ func _shift(g: int, columns: int) -> bool:
 					for k in ball.through.size():
 						ball.through[k] += step
 	moved[g] += columns
+	for item: Layout.Item in _hole_until:  # a Black Hole the back wall has moved over closes (THE BOSS)
+		if item.pos.x > wall_to:
+			_hole_until[item] = minf(_hole_until[item], clock)
 	_repeat(g)
 	shifted.emit(landed, moved_items, columns)
 	return true
@@ -1157,7 +1178,7 @@ func _repeat(g: int) -> void:
 	var reach := board.cols
 	for move in board.moves:
 		reach = maxi(reach, board.cols + move.by)
-	var end := board.length + (Board.BOSS.x if board.boss_hp > 0 else 0)  # phase 2 goes on around the boss
+	var end := board.pattern_end()
 	for seed in _seeds:
 		var brick: Brick = seed[1]
 		if g != -1 and brick.group != g:
@@ -1188,7 +1209,7 @@ func next_shift(g := -1) -> float:
 ## Spawns `count` Black Holes of `kind` for `seconds` each, `apart` units from every hole there (BLACK HOLES).
 func spawn_holes(kind: PlaceableKind, count: int, seconds: float, apart: float) -> void:
 	var left := loss_line(board, stats)
-	var area := Rect2(left, 0.0, board.size().x - left, board.size().y).grow(-kind.size.x * 0.5)
+	var area := Rect2(left, 0.0, back_wall() - left, board.size().y).grow(-kind.size.x * 0.5)
 	for i in count:
 		for attempt in SPAWN_TRIES:
 			var at := area.position + Vector2(rng.randf(), rng.randf()) * area.size
@@ -1287,7 +1308,7 @@ func _roll_specials() -> void:
 		if board.bricks[cell].plain():
 			pool.append(cell)
 	if board.length > 0:  # ponytail: an endless pattern (tests' boards only) picks among the bricks it was built with
-		var end := board.length + (Board.BOSS.x if board.boss_hp > 0 else 0)  # as _repeat
+		var end := board.pattern_end()
 		for seed in _seeds:
 			var cell: Vector2i = seed[0]
 			while cell.x < end:

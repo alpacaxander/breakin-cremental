@@ -124,6 +124,8 @@ var _cooling := 0
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
 var _slid_items: Dictionary = {}  # Layout.Item: columns
 var _slid_at := -INF
+var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), and how far it moved then, in units
+var _wall_slid := 0.0
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 ## The level being shown, for its tint and motif; null draws violet with no motif.
 var level: LevelData
@@ -173,6 +175,8 @@ func show_round(p_round: Round) -> void:
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
+	_wall = round.back_wall()
+	_wall_slid = 0.0
 	_moved_was = round.moved.duplicate()
 	if _stepped.size() != _moved_was.size():
 		_stepped.resize(_moved_was.size())
@@ -260,6 +264,10 @@ func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int
 	if round.clock != _slid_at:  # groups that move in the same step slide together
 		_slid_cells.clear()
 		_slid_items.clear()
+		_wall_slid = 0.0
+	if round.back_wall() != _wall:  # as a brick, the wall slides in from its last move only
+		_wall_slid = _wall - round.back_wall()
+	_wall = round.back_wall()
 	for c in cells:
 		_slid_cells[c] = columns
 	for item in items:
@@ -324,11 +332,20 @@ func _draw_backdrop() -> void:
 	if near > 0.0:
 		_backdrop.draw_rect(Rect2(Round.loss_line(round.board, round.stats) - LINE_WIDTH * px * 0.5, 0.0, LINE_WIDTH * px, size.y),
 				Palette.lit(Color(Palette.DANGER, minf(near, 1.0))))
-	# The walls keep their place and thickness on screen at every zoom.
+	# The walls keep their place and thickness on screen at every zoom. The back wall rides on the boss (_back), with
+	# the screen's own tint behind it, so the arena shrinks.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
+	var back := _back()
+	frame.end.x = back + WALL * px
+	_backdrop.draw_rect(Rect2(frame.end.x, frame.position.y, size.x - back, frame.size.y), tint[0])
 	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[2])
 	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[2])
-	_backdrop.draw_rect(Rect2(size.x, frame.position.y, WALL * px, frame.size.y), tint[2])
+	_backdrop.draw_rect(Rect2(back, frame.position.y, WALL * px, frame.size.y), tint[2])
+
+
+## The back wall's x as drawn: Round.back_wall, still sliding in with what moved at the last step (_slide).
+func _back() -> float:
+	return round.back_wall() + _slide() * _wall_slid
 
 
 # The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.
@@ -579,7 +596,7 @@ func _draw_paddle() -> void:
 				_paddle.draw_rect(Rect2(0, a, p.thickness, b - a), Palette.COINS_DIM)
 				_paddle.draw_rect(Rect2(p.thickness - STRIPE, a, STRIPE, b - a), fire)
 	if round.stats.rear_paddle > 0.0:  # Round.on_rear_paddle: the back wall's stretch facing this paddle
-		var rear := round.board.size().x - p.x
+		var rear := _back() - p.x
 		_paddle.draw_rect(Rect2(rear, top, p.thickness, span), Palette.PADDLE)
 		_paddle.draw_rect(Rect2(rear, top, STRIPE, span), Palette.lit(Palette.PLAYER))
 	if round.catching and round.stats.catch >= 1.0:  # a cup: a lip out of each end of the face
