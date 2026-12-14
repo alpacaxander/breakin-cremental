@@ -444,9 +444,7 @@ func _levels(t: Node) -> void:
 		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, null, fresh, n), false)
 
 		_own_everything()
-		# ponytail: seeds that end; on some (level 1 on seeds 1 and 2) hundreds of Splitter balls keep the advance waiting
-		# for ever (Round, MOVING LEVELS). Push balls along, or cap them, if a player ever gets there.
-		await _play(t, "level %d with every upgrade" % n, Round.new(level.board, null, Progress.snapshot(), n + 2), true)
+		await _play(t, "level %d with every upgrade" % n, Round.new(level.board, null, Progress.snapshot(), n), true)
 		Progress.reset()
 		Progress.save()
 

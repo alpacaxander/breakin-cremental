@@ -81,7 +81,8 @@ extends RefCounted
 ## with its bricks. Then `shifted` is emitted.
 ## While a ball overlaps the way of anything that would move, a brick of the group would land on another group's
 ## level brick, or a placed brick it pushes would land on a brick that does not move with it, the group waits for
-## the next step, and its step after keeps its time. Once a brick
+## the next step, and its step after keeps its time. Once it has waited ADVANCE_WAIT s, balls no longer hold it: it
+## goes, carrying the balls and shots in its way its step, as a move back does (KNOCKBACK). Once a brick
 ## of the group or an item it pushes would leave the grid on the paddle side, that group stops. Groups move in
 ## Board.moves order when due in the same step.
 ## # ponytail: a FREE item a group pushes may come to overlap another group's brick; a level's pattern keeps its
@@ -354,6 +355,8 @@ const PULL_STEP := 4.0
 const SPAWN_TRIES := 20
 ## Seconds a special brick a blast or a Zap broke waits to go off (CHAINS).
 const CHAIN_DELAY := 0.15
+## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
+const ADVANCE_WAIT := 2.0
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored its point: `coins` includes it.
@@ -1077,6 +1080,7 @@ func restore(cell: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]:
 func _shift(g: int, columns: int) -> bool:
 	var step := Vector2i(-columns, 0)
 	var by := Vector2(step) * Board.BRICK.x
+	var carry := columns < 0 or clock - _shift_at[g] >= ADVANCE_WAIT  # a move back, or a step that has waited long enough
 	var moving: Array[PackedVector2Array] = []  # everything that moves, over the whole way it goes
 	for cell in board.bricks:
 		var brick := board.bricks[cell]
@@ -1109,7 +1113,7 @@ func _shift(g: int, columns: int) -> bool:
 				_shift_at[g] = INF  # the group has reached the paddle lane
 				return false
 		for ball in balls:
-			if columns > 0 and Collide.overlap(shape, Collide.box(ball.rect())):
+			if not carry and Collide.overlap(shape, Collide.box(ball.rect())):
 				return false
 	var moved_cells: Dictionary[Vector2i, bool] = {}  # the old cells of pushed BRICK items
 	for item in pushed:
@@ -1159,7 +1163,7 @@ func _shift(g: int, columns: int) -> bool:
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
-	if columns < 0:  # a move back carries what is in its way
+	if carry:  # carries what is in its way
 		for list: Array in [balls, shots]:
 			for ball: Ball in list:
 				var box := Collide.box(ball.rect())

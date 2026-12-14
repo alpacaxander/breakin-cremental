@@ -1,7 +1,7 @@
 ---
 id: 064
 title: A round with every upgrade always ends
-status: running
+status: done
 kind: build
 parent: 027
 ---
@@ -34,3 +34,7 @@ With every upgrade owned, some rounds never end: the field's advance waits for b
 ## Feedback
 
 ## Notes
+- Built: `Round._shift` waits for balls in its way at most `Round.ADVANCE_WAIT` (2 s, counted from the step's due time); after that the step goes and carries the balls and shots in its way, reusing the knockback's carry. Other waits (a brick landing on another group's, a pushed brick landing on one that stays) are unchanged. Logged as (064) in redesign.md.
+- Your call: wait-then-carry, not a ball cap or always pushing, so a normal round (a ball clears a step's way in well under 2 s) plays the same; a cap would only make a jam rarer.
+- Checks: rules.gd `_moving_groups` holds a still ball in a step's way and sees the step wait, then go at 2 s carrying it 16 units. contracts.gd's maxed rounds are back on seed `n`, ponytail gone; level 1 maxed also ended on seeds 2 to 7 (run by hand). `test`, `boot` and `bot check` pass.
+- One full `test` run failed fx's "at HOT it lights with its bottom rows alone (4)"; fx alone passed twice and the next full run passed, so it looks like the fire's ~2% flake that its `seed(3)` was meant to pin, not this change.

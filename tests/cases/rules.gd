@@ -1820,6 +1820,20 @@ func _moving_groups() -> void:
 	_run(queued, 1.51)
 	t.check(queued.board.brick(Vector2i(10, 1)).group == 0 and queued.board.brick(Vector2i(14, 1)).group == 1 and queued.next_shift(1) < queued.clock,
 			"a group waits while one of its bricks would land on another group's brick")
+	# A ball that never leaves the way (still, as hundreds of Splitter balls would be in effect) holds a step only
+	# ADVANCE_WAIT s; then the group goes and carries it.
+	var stuck := _board({FAR: SOLID, Vector2i(20, 1): 1})
+	stuck.moves = [_move(1, 1.0, 1.0)]
+	stuck.brick(Vector2i(20, 1)).group = 0
+	var still := _sealed(stuck)
+	still.ball_speed = 0.0
+	var waited := Round.new(stuck, null, still, 1)
+	waited.balls[0].put(Vector2(310, 64), Vector2.RIGHT)  # in front of (20, 1), in its way
+	_run(waited, 1.0 + Round.ADVANCE_WAIT - 0.1)
+	t.check(waited.board.brick(Vector2i(20, 1)) != null, "a step waits for a ball in its way")
+	_run(waited, 0.2)
+	t.check(waited.board.brick(Vector2i(19, 1)) != null and waited.balls[0].pos == Vector2(294, 64),
+			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
 
 
 ## A Knockback Brick going off (Round, KNOCKBACK): at the step's end every moving group goes back its kind's columns
