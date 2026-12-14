@@ -1,7 +1,7 @@
 ---
 id: 056
 title: Every shot list runs again
-status: ready
+status: running
 kind: build
 parent: 027
 ---
