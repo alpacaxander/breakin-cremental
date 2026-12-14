@@ -45,7 +45,7 @@ func _follow(main: Main, level: Control, number: int) -> void:
 			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):
 				ball = other
 		_mouse(main, LevelArena.ORIGIN + ball.pos * round.board.zoom())
-		last = "ball %s dir %s speed %.0f, paddle y %.1f, %.2f s in" % [ball.pos.round(), ball.dir, round.speed_of(ball), round.paddle.y, round.stats.round_time - round.time_left]
+		last = "ball %s dir %s speed %.0f, paddle y %.1f, %.2f s in" % [ball.pos.round(), ball.dir, round.speed_of(ball), round.paddle.y, round.clock]
 		await main.get_tree().physics_frame
 	if is_instance_valid(level) and round.reason == Round.End.BALL_LOST:
 		print("play_level: level %d, the follower lost the last ball: %s" % [number, last])

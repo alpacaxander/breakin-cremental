@@ -1,10 +1,10 @@
 class_name LevelHud
 extends Control
-## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): time on the left, with the selected
-## ability and the charges held at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
+## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the selected ability and the charges
+## held on the left, at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
 ## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
 ## and the score against the level's target. It only reads the round. A number swells for a moment when it goes
-## up (UiTheme.pulse): the coins, the charges, and the time when an hourglass adds to it. The combo's two numbers
+## up (UiTheme.pulse): the coins and the charges. The combo's two numbers
 ## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
 ## kicks on every hit and trembles once the combo is hot, and the label names the tier.
 ## With the Combo upgrade the coin counter leaves out the running combo's coins and shows them arriving when it ends
@@ -17,10 +17,9 @@ extends Control
 
 const LEFT := 96.0
 const RIGHT := 1184.0
-const COLUMN := 280.0  ## The width of the time and coin columns
+const COLUMN := 280.0  ## The width of the ability and coin columns
 const CENTRE := 640.0
 const BAR_Y := 86.0
-const TIME_BAR := 220.0
 const COMBO_BAR := 160.0
 const FOOTER := Rect2(96, 644, 1088, 56)
 const SWATCH := Vector2(6, 22)  ## A legend swatch
@@ -83,8 +82,7 @@ signal cashed(count: int)
 var _round: Round
 var _playing := false
 var _combos := false
-var _time_was := 0.0  ## What the round's clock, combo and multiplier were a frame ago
-var _count_was := 0
+var _count_was := 0  ## What the combo and multiplier were a frame ago
 var _charges_was := 0
 var _abilities := false  ## Whether an ability is unlocked
 var _times_was := 1
@@ -102,9 +100,6 @@ var _ring_at := Vector2.ZERO
 var _ring_age := INF
 var _ring_colour: Color
 
-var _time_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_LEFT, "TIME")
-var _time := _label(&"HudNumber", Rect2(LEFT, 11, COLUMN, 82), HORIZONTAL_ALIGNMENT_LEFT)
-var _time_bar := UiBar.new()
 var _coins := UiPrice.new()
 ## The balance as the round began: the counter shows it plus the round's coins. Read when a new round is shown, so
 ## Setup shows the balance, the round's own pay at its end adds nothing twice, and a Retry from the pause panel
@@ -116,8 +111,7 @@ var _tier := Label.new()
 ## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
 var _times := _label(&"ComboNumber", Rect2(CENTRE - 200, 1, 400, 100), HORIZONTAL_ALIGNMENT_CENTER)
 var _count := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT_LEFT)
-## Right-aligned at the inner end of the time column: the time is four digits at most, so the column's far half
-## is free, and it is clear of the launch hint and the combo in the centre.
+## Right-aligned at the inner end of the left column, clear of the launch hint and the combo in the centre.
 var _ability_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "ABILITY")
 var _ability := _label(&"Number", Rect2(LEFT, 36, COLUMN, 40), HORIZONTAL_ALIGNMENT_RIGHT)
 var _combo_bar := UiBar.new()
@@ -155,10 +149,8 @@ static func held_charges(round: Round) -> int:
 
 
 func _ready() -> void:
-	UiTheme.light(_time, Palette.TIME)
 	UiTheme.light(_setup_title, Palette.PLAYER)
 	Hints.changed.connect(_on_hints)
-	_place(_time_bar, Rect2(LEFT, BAR_Y, TIME_BAR, UiBar.HEIGHT))
 	_combo_bar.meaning = &"coins"
 	_place(_combo_tag, Rect2(CENTRE - 200, 3, 400, 21))
 	_combo_tag.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -219,7 +211,6 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 		_coins.amount = _base + round.coins
 	_round = round
 	_playing = not setup
-	_time_was = round.time_left
 	_count_was = 0
 	_times_was = 1
 	_kick = 0.0
@@ -305,13 +296,6 @@ func _process(delta: float) -> void:
 		return
 	if _hint.visible and _playing:
 		_waiting()
-	_time.text = "%.1f" % _round.time_left
-	_time_bar.value = _round.time_left / _round.stats.round_time
-	# The warning is the bar turning red; the number stays green, because red is never a number (palette.md).
-	_time_bar.meaning = &"danger" if _playing and _round.time_left <= _round.stats.low_time else &"time"
-	if _round.time_left > _time_was:
-		UiTheme.pulse(_time, 0.0)
-	_time_was = _round.time_left
 	# The ability readout: the selected one and the charges held, the one on the paddle included.
 	var charges := held_charges(_round)
 	_ability.visible = _playing and (_abilities or charges > 0)

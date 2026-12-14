@@ -52,7 +52,6 @@ black_hole_hold = 0.5
 paddle_thickness = 12.0
 paddle_inset = 18.0
 paddle_max_angle = 45.0
-low_time = 5.0
 combo_window = 2.4
 combo_window_per_rank = 1.0
 combo_breaks_per_step = 5

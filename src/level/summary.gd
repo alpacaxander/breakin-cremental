@@ -65,7 +65,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	heading.add_child(head)
 	_text(head, &"Tag", "LEVEL %d - %s" % [data.number, data.title.to_upper()])
 	var title := _text(head, &"Title", "LEVEL CLEARED" if cleared else "BOARD EMPTY" if round.reason == Round.End.CLEARED
-			else "TIME UP" if round.reason == Round.End.TIME else "BALL LOST")
+			else "LINE CROSSED" if round.reason == Round.End.LINE else "BALL LOST")
 	if cleared:
 		UiTheme.light(title, Palette.PLAYER)
 		_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Every brick broken" if round.reason == Round.End.CLEARED

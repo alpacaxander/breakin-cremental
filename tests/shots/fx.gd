@@ -58,7 +58,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "fire_top_crt", "save": "maxed", "setup": _fire.bind(1, Fx.COMBO_TOP), "settle": 8, "frames": 1},
 		{"name": "l3_fire_top_crt", "save": "maxed", "setup": _fire.bind(3, Fx.COMBO_TOP), "settle": 8, "frames": 1},
 		{"name": "fire_flames_x100", "save": "maxed", "crt": false, "setup": _fire.bind(1, 100), "settle": 0, "frames": 6, "every": 10},
-		# The fire at the top next to the abilities' lemon (a blast) and danger's red (the low timer).
+		# The fire at the top next to the abilities' lemon (a blast).
 		{"name": "hot_vs_orange_red", "save": "maxed", "crt": false, "setup": _hot_beside},
 		{"name": "hot_vs_orange_red_crt", "save": "maxed", "setup": _hot_beside},
 		# The same on level 3's full wall, where the combo has to show too.
@@ -83,7 +83,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
-		{"name": "time_up", "setup": _time_up},
+		{"name": "line_crossed", "setup": _line_crossed},
 		# Level 3: smaller, and bursts. A charged ball's Zap along a 2 HP row and along a 1 HP row, its Blast, and
 		# the worst burst there is: every brick at 1 HP, and a Zap and three Blasts in one step.
 		{"name": "l3_break_x12", "save": "maxed", "crt": false, "setup": _breaks.bind(3, 12)},
@@ -215,11 +215,11 @@ func _boost(main: Main) -> void:
 		await main.get_tree().physics_frame
 
 
-## The timer runs out with two balls in play.
-func _time_up(main: Main) -> void:
+## The field crosses the loss line with two balls in play.
+func _line_crossed(main: Main) -> void:
 	var round := await _start(main, 1)
 	round.add_ball(Vector2(500, 380), Vector2(1, 0.5).normalized())
-	round.time_left = 0.0
+	round._end(Round.End.LINE)
 	await main.get_tree().physics_frame
 
 
@@ -273,8 +273,8 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 	_combo(round, round.combo.count)
 
 
-## At the top of the curve: breaks in the fire, a blast in the abilities' lemon and the timer in danger's red
-## warning. (A lost ball's red bar is in paddle_lost.)
+## At the top of the curve: breaks in the fire and a blast in the abilities' lemon. (A lost ball's red bar is in
+## paddle_lost.)
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)
 	round.launch()
@@ -282,7 +282,6 @@ func _hot_beside(main: Main) -> void:
 	for i in 3:
 		round.hit_brick(soft[i * 4], Round.Cause.BALL, Vector2(1, 0.4).normalized())
 	charged(round, soft[soft.size() - 6], &"blast")
-	round.time_left = round.stats.low_time - 0.5  # after the blast: it breaks hourglass bricks
 	_combo(round, round.combo.count)
 
 

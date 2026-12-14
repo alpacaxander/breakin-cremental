@@ -94,7 +94,6 @@ const CUES = {
 	explosion: { g: "Abilities", d: "a Blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
 	// --- Round ---
 	round_start: { g: "Round", d: "Start is pressed, the ball launches", gen: () => notes([[392, 0.06], [523, 0.06], [784, 0.16]], { duty: 0.25, k: 14 }) },
-	low_timer_tick: { g: "Round", d: "each whole second at or under the low-time mark", gen: () => layer([click(1500, 0.02)], [tone({ f: 300, dur: 0.04, wave: "sin" }), 0, 0.6]) },
 	level_cleared: { g: "Round", d: "every brick is broken (big)", gen: () => layer([notes([[523, 0.08], [659, 0.08], [784, 0.08], [1047, 0.32]], { k: 9 })], [notes([[131, 0.24], [196, 0.32]], { wave: "tri", k: 6 }), 0, 0.5], [punch(130, 0.3), 0.24, 0.9]) },
 	tally_tick: { g: "Round", d: "the summary counts up", gen: () => click(2000, 0.008), gain: 0.6 },
 	// --- UI ---

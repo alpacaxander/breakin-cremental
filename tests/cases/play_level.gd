@@ -55,8 +55,7 @@ func _fresh() -> void:
 	var hud: LevelHud = level.get_node("Hud")
 	var round: Round = level.round
 	hud._process(0.0)
-	t.check(hud._time.text == "20.0" and hud._time_tag.text == "TIME" and hud._coins.amount == 0 and hud._setup_title.visible,
-			"fresh Setup: TIME 20.0, SETUP, 0 coins")
+	t.check(hud._coins.amount == 0 and hud._setup_title.visible, "fresh Setup: SETUP, 0 coins")
 	t.check(round.balls[0].pos == Vector2(round.paddle.x + round.stats.ball_size * 0.5, round.paddle.y), "the ball sits on the paddle's face")
 
 	_key(KEY_SPACE)
@@ -83,7 +82,7 @@ func _fresh() -> void:
 	_hold(KEY_W, false)
 	await _steps(4)
 	t.check(round.paddle.y == y, "let go, it stops at once")
-	t.check(round.held and round.balls[0].pos.y == minf(round.paddle.y, bottom - round.stats.ball_size * 0.5) and round.time_left == round.stats.round_time and hud._hint.visible,
+	t.check(round.held and round.balls[0].pos.y == minf(round.paddle.y, bottom - round.stats.ball_size * 0.5) and round.clock == 0.0 and hud._hint.visible,
 			"until the launch the ball rides on the paddle (kept off the wall), the clock waits and the hint says how to launch")
 	hud._process(0.0)
 	t.check(not hud._ability.visible and hud._hint.text == LevelHud.LAUNCH_HINT, "with no ability unlocked and no charge held there is no readout, and the hint leaves abilities out")
@@ -119,14 +118,14 @@ func _fresh() -> void:
 			break
 		level.fx.frozen = true
 		await t.tree().process_frame
-		var shown := "%.1f|%d|%s" % [round.time_left, round.coins, hud._left.text]
-		var want := "%.1f|%d|%d / %d" % [round.time_left, round.coins, Coins.points(round.tally, round.stats), round.target]
-		if hud._time.text + "|" + str(hud._coins.amount) + "|" + hud._left.text != want:
-			bad.append("%s != %s" % [hud._time.text + "|" + str(hud._coins.amount) + "|" + hud._left.text, want])
+		var shown := "%d|%s" % [round.coins, hud._left.text]
+		var want := "%d|%d / %d" % [round.coins, Coins.points(round.tally, round.stats), round.target]
+		if str(hud._coins.amount) + "|" + hud._left.text != want:
+			bad.append("%s != %s" % [str(hud._coins.amount) + "|" + hud._left.text, want])
 		level.fx.frozen = false
 		if shown == "":
 			break
-	t.check(bad.is_empty(), "the HUD's time, coins and score against level 1's target match the round every frame looked at %s" % [bad.slice(0, 3)])
+	t.check(bad.is_empty(), "the HUD's coins and score against level 1's target match the round every frame looked at %s" % [bad.slice(0, 3)])
 
 	# Let the ball go.
 	_mouse(Vector2(640, 110))
@@ -277,7 +276,7 @@ func _clear_1() -> void:
 	t.check(panel.level == 2 and (panel.get_node("%Status") as Label).text == "NOT CLEARED YET", "Upgrades: the hub offers level 2")
 
 
-## Level 3, zoomed: the frame and the HUD where level 1 has them, placing in round units, a TIME end, a clear.
+## Level 3, zoomed: the frame and the HUD where level 1 has them, placing in round units, a LINE end, a clear.
 func _level_3() -> void:
 	await _open(1)
 	var rects := _ui_rects()
@@ -299,13 +298,11 @@ func _level_3() -> void:
 	_key(KEY_SPACE)
 	var round: Round = level.round
 	round.launch()
-	# Three frames: the round's seed is random and a ball off level 3's paddle is sometimes lost within half a
-	# second, which ended this round BALL LOST about once in twenty runs. No ball gets past the paddle this fast.
-	round.time_left = 0.05
+	round._end(Round.End.LINE)
 	await _follow(120)
-	t.check(round.reason == Round.End.TIME, "the clock running out ends the round: TIME UP")
+	t.check(round.reason == Round.End.LINE, "the field crossing the loss line ends the round: LINE CROSSED")
 	await _summary_shown()
-	_check_summary("TIME UP")
+	_check_summary("LINE CROSSED")
 	await _click(level.get_node("Summary").find_child("Retry", true, false))
 	_key(KEY_SPACE)
 	round = level.round
@@ -462,7 +459,7 @@ func _follow(n: int) -> void:
 				if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):
 					ball = other
 			_mouse(_screen(Vector2(0, ball.pos.y)))
-			_last = "ball %s dir %s, paddle y %.1f, %.2f s in" % [ball.pos.round(), ball.dir, round.paddle.y, round.stats.round_time - round.time_left]
+			_last = "ball %s dir %s, paddle y %.1f, %.2f s in" % [ball.pos.round(), ball.dir, round.paddle.y, round.clock]
 		await t.tree().physics_frame
 	if level.phase != PLAY and level.round.reason == Round.End.BALL_LOST:
 		print("play_level: a paddle kept level with the ball lost it on level %d: %s" % [level.round.board.rows, _last])

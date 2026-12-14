@@ -74,9 +74,7 @@ func _new_round() -> void:
 			var brick := Brick.new(COLUMNS[c])
 			brick.group = 0
 			board.bricks[Vector2i(board.cols - COLUMNS.size() + c, r)] = brick
-	var stats := Progress.balance.copy()
-	stats.round_time = INF  # ponytail: the timer never ends it; the round ends only as a ball is lost
-	round = Round.new(board, null, stats, randi())
+	round = Round.new(board, null, Progress.balance.copy(), randi())
 	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_on_brick_broken)
 	round.ball_bounced.connect(_on_ball_bounced)

@@ -372,7 +372,7 @@ func _play_log(t: Node) -> void:
 	Progress.owned.assign([&"PaddleSpeed"])
 	PlayLog.add(1, r)
 	r.over = true
-	r.reason = Round.End.TIME
+	r.reason = Round.End.LINE
 	Progress.owned.append(&"PaddleSize")
 	PlayLog.add(1, r)
 	PlayLog._read_from = ""  # a new session: the counts come from the file
@@ -381,7 +381,7 @@ func _play_log(t: Node) -> void:
 	PlayLog.add(2, r)
 	var lines: Array = Array(FileAccess.get_file_as_string(PlayLog.path).split("\n", false)).map(JSON.parse_string)
 	var got := lines.map(func(l: Dictionary) -> Array: return [l.level, l.round, l.outcome, l.coins, l.first_clear, l.bought])
-	t.check(got == [[1.0, 1.0, "left", 0.0, false, ["PaddleSpeed"]], [1.0, 2.0, "timeout", 30.0, false, ["PaddleSize"]],
+	t.check(got == [[1.0, 1.0, "left", 0.0, false, ["PaddleSpeed"]], [1.0, 2.0, "line crossed", 30.0, false, ["PaddleSize"]],
 			[1.0, 3.0, "cleared", 30.0, true, []], [2.0, 1.0, "cleared", 30.0, false, []]], "the play log's lines: %s" % [got])
 	PlayLog.path = was
 	PlayLog._read_from = ""

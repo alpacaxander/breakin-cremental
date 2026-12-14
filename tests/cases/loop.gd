@@ -66,13 +66,16 @@ func _walk() -> void:
 	heard.clear()
 	await _click(setup.find_child("Start", true, false))
 	t.check(level.phase == PLAY and not setup.visible, "Start begins the round")
+	# Missed on purpose: a clear would unlock level 2, and the Splitter below goes on level 1. Rounds run until the
+	# field reaches the line, long enough for a lucky one to score level 1's target.
+	level.round.target = 1 << 30
 	await _play_out(level)
 	t.check(level.phase == SUMMARY and level.round.over, "the round runs to its end and the Summary takes over")
 	t.check(heard.has(Sfx.ROUND_START) and heard.has(Sfx.PADDLE_HIT), "the round was heard: its start and the paddle (heard %s)" % [heard])
 	var earned: int = level.round.coins
 	t.check(Progress.coins == earned and _saved().coins == earned and _saved().unlocked == Progress.unlocked, "the round is paid once and saved (%d coins)" % earned)
 	var summary: Control = level.get_node("Summary")
-	var how := "LEVEL CLEARED" if level.round.tally.cleared else "TIME UP" if level.round.reason == Round.End.TIME else "BALL LOST" if level.round.reason == Round.End.BALL_LOST else "BOARD EMPTY"
+	var how := "LEVEL CLEARED" if level.round.tally.cleared else "LINE CROSSED" if level.round.reason == Round.End.LINE else "BALL LOST" if level.round.reason == Round.End.BALL_LOST else "BOARD EMPTY"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
 	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (a Booster on the way),

@@ -151,7 +151,7 @@ const MILESTONE_RING_TIME := 0.75
 const SHAPES := 48  ## The most shapes at once, and the most marks
 const RING_START := 0.35  ## A shockwave starts at this share of its peak size
 const RING_BOOST := 8.0  ## Palette.lit's boost for outlines: a thin line shows no halo at the 4 of a filled shape
-const SPECIAL_RING := 72.0  ## The ring from a gold or hourglass brick, a new ball, a lost ball, time running out
+const SPECIAL_RING := 72.0  ## The ring from a gold brick, a new ball, a lost ball, the line crossed
 const SPECIAL_TIME := 0.3
 const ITEM_RING := 18.0  ## A placed item's outline grows by this when a ball bounces off it
 const ITEM_TIME := 0.25
@@ -243,7 +243,7 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed", &"time_changed",
+		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed",
 		&"fired", &"shot_ended", &"shot_blasted", &"valve_bounced", &"hole_captured", &"hole_launched", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
@@ -575,8 +575,8 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(from, dir if through else -dir, 1.0)
-	# A brick worth more than one (gold) rings as it pays. The hourglass has a signal of its own (time_changed),
-	# and the Power Brick's drop is the arena's to draw.
+	# A brick worth more than one (gold) rings as it pays. The Power Brick's drop is the
+	# arena's to draw.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
 		_ring(_last, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
 	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
@@ -803,26 +803,15 @@ func _on_combo_changed(count: int, multiplier: int) -> void:
 	_multiplier = multiplier
 
 
-## An hourglass brick added time. It comes right after that brick's brick_broken, so _last is the brick.
-func _on_time_changed(_seconds_left: float, added: float) -> void:
-	var amount := "%d" % added if added == floorf(added) else "%.1f" % added
-	_ring(_last, SPECIAL_RING, 2.0, Palette.TIME, SPECIAL_TIME)
-	# Under the brick, as its coins are over it, and rising into the hole it left. A top-row brick's coins have no
-	# room above it and _pop pushes them down to here, so the time keeps a text height under this frame's coins.
-	var at := _last + Vector2(0.0, Board.BRICK.y * 0.5 + (POP_ABOVE + POP_TALL) * _px)
-	if _paid:
-		at.y = maxf(at.y, _paid.at.y + (POP_TALL + POP_RIM) * _px)
-	_pop(at, Palette.TIME).text = "+%ss" % amount
-
 
 func _on_ended(reason: Round.End) -> void:
 	heat = 0.0  # the combo is over with the round, and the bloom comes down before the Summary shows
 	match reason:
-		Round.End.TIME:  # every ball stops in a ring of the timer's green
+		Round.End.LINE:  # the field reached the line: every ball stops in a ring of danger red
 			for ball in _round.balls:
-				_ring(ball.pos, SPECIAL_RING, 2.0, Palette.TIME, SPECIAL_TIME)
+				_ring(ball.pos, SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
 				for i in LOST_SPARKS:
-					_square(Rect2(ball.pos, Vector2.ZERO), Palette.TIME, Vector2.ZERO, BREAK_THROW, BREAK_SIZE)
+					_square(Rect2(ball.pos, Vector2.ZERO), Palette.DANGER, Vector2.ZERO, BREAK_THROW, BREAK_SIZE)
 		Round.End.CLEARED:
 			for i in CLEAR_RINGS.size():
 				_ring(_last, CLEAR_RINGS[i], 3.0, Palette.PLAYER, CLEAR_TIME, i * CLEAR_GAP)

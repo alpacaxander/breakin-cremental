@@ -49,7 +49,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_moved_3", "save": "maxed", "crt": false, "setup": _moved.bind(17.0, 3)},
 		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(8.6, 3), "settle": 0, "frames": 6, "every": 3},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
-		{"name": "play_low_time", "save": "mid", "crt": false, "setup": _low_time},
+		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_guide", "save": "maxed", "setup": _guide},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_tough", "save": "maxed", "crt": false, "setup": _tough},
@@ -59,12 +59,12 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, [], 60, 0), "settle": 0, "frames": 4, "every": 2},
 		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
 		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
-		{"name": "summary_time", "save": "mid", "crt": false, "setup": _end.bind(Round.End.TIME), "settle": 110 + CASH_WAIT},
+		{"name": "summary_line", "save": "mid", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 110 + CASH_WAIT},
 		{"name": "summary_ball_lost", "crt": false, "setup": _end.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "summary_combos", "save": "maxed", "crt": false, "setup": _combos, "settle": 140},
 		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + CASH_WAIT, "frames": 4, "every": 8},
 		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens (G2).
-		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.TIME), "settle": 0, "frames": 4, "every": 15},
+		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 0, "frames": 4, "every": 15},
 	]
 
 
@@ -176,11 +176,6 @@ func _charged(main: Main, fire: bool) -> void:
 		_mouse(main, LevelArena.ORIGIN + Vector2(0.0, round.paddle.y) * round.board.zoom(), true)
 
 
-func _low_time(main: Main) -> void:
-	var level := await _play(main, 2, [], 60, 5)
-	(level.get("round") as Round).time_left = 3.4
-
-
 ## Level 2 in Play, paused: the pause panel over the arena, Resume selected.
 func _paused(main: Main) -> void:
 	var level := await _play(main, 2, [], 150, 9)
@@ -196,17 +191,17 @@ func _end(main: Main, how: Round.End) -> void:
 			for cell: Vector2i in round.board.bricks.keys():
 				for i in round.board.brick(cell).hp if round.board.brick(cell) else 0:
 					round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
-		Round.End.TIME:
+		Round.End.LINE:
 			var cells := round.board.bricks.keys()
 			for i in 7:
 				for j in 3:
 					round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
-			round.time_left = 0.0
+			round._end(Round.End.LINE)
 		Round.End.BALL_LOST:
 			round.balls[0].put(Vector2(-20, 40), Vector2.LEFT)
 
 
-## Level 2 run out of time after seven combos, so the Summary lists the biggest as combo rows and folds the rest
+## Level 2 ended at the line after seven combos, so the Summary lists the biggest as combo rows and folds the rest
 ## into "more combos".
 func _combos(main: Main) -> void:
 	var level := await _play(main, 2, [], 30, 0)
@@ -219,7 +214,7 @@ func _combos(main: Main) -> void:
 				round.hit_brick(cells[next], Round.Cause.BLAST, Vector2.RIGHT)
 			next += 1
 		round.combo.tick(100.0)  # the window runs out
-	round.time_left = 0.0
+	round._end(Round.End.LINE)
 
 
 func _mouse(main: Main, at: Vector2, press := false) -> void:
@@ -253,13 +248,14 @@ func _paddle_top(main: Main) -> void:
 ## come into view, and the Booster and Splitter in front of it have been pushed. With `until` 8.8, a strip
 ## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
 ## On level 3 (nothing placed): at 17 s the copies its repeat made have come in behind the checkerboard; with 8.6,
-## a strip of the step at 8.8 s that brings the first copied column of squares into view.
-func _moved(main: Main, until := 12.5, number := 1) -> void:
+## a strip of the step at 8.8 s that brings the first copied column of squares into view. With `gap`, it stops once
+## the field is that near the loss line (Round.line_gap), so the line glows.
+func _moved(main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 	var level := _open(main, number, PLACED if number == 1 else [])
 	level.call("start", 7)
 	var round: Round = level.get("round")
 	round.launch()
-	while round.clock < until and not round.over:
+	while round.clock < until and round.line_gap() > gap and not round.over:
 		var ball := round.balls[0]  # the paddle chases the ball nearest the open side that is heading there
 		for other in round.balls:
 			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):

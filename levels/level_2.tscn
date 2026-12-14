@@ -4,17 +4,10 @@
 [ext_resource type="Script" path="res://levels/level.gd" id="2_0srwa"]
 [ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_0srwa"]
 
-[sub_resource type="Resource" id="Resource_v5uil"]
+[sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_0srwa")
-cells = Array[Rect2i]([Rect2i(0, 2, 72, 1), Rect2i(0, 6, 72, 1)])
-by = 4
-every = 5.0
-
-[sub_resource type="Resource" id="Resource_5722l"]
-script = ExtResource("3_0srwa")
-by = 4
-first = 5.0
-every = 5.0
+first = 1.2
+every = 1.2
 
 [node name="Level2" type="TileMapLayer" unique_id=1897788374]
 texture_filter = 1
@@ -24,8 +17,9 @@ script = ExtResource("2_0srwa")
 title = "Pairs"
 target = 1600
 keys = 3
-moves = Array[ExtResource("3_0srwa")]([SubResource("Resource_v5uil"), SubResource("Resource_5722l")])
+moves = Array[ExtResource("3_0srwa")]([SubResource("Resource_advance")])
 repeat = 4
+length = 80
 tint = "sea"
 motif = "pairs"
 rows = 18

@@ -1,7 +1,7 @@
 ---
 id: 028
 title: "The timer goes; the field advances to a loss line"
-status: ready
+status: done
 kind: build
 parent: 027
 ---
@@ -43,3 +43,8 @@ The round no longer has a timer. Instead the whole field of bricks moves toward 
 ## Feedback
 
 ## Notes
+- The timer is gone (Round.time_left, End.TIME, time_changed, the HUD's TIME, the low-timer tick and its cue); `End.LINE` ends a round when a moving level brick's face passes the loss line (`Round.LOSS_LINE` = 64 units right of the paddle's face, `loss_line()`, `line_gap()`). Every end pays as before; the Summary says LINE CROSSED.
+- Advance: kept LevelMove; each level now has one group (the whole field) stepping 1 column every 1.0 / 1.2 / 0.6 s from where it was painted (~27 s for an untouched front). Steps still wait while a ball is in the way, so the march pauses at times (fresh Columns took 47 s in contracts); pushing the ball instead is a follow-up if it reads badly.
+- Glow: danger-red 2 px line on the backdrop, fading in as the nearest level brick comes within 64 units; seen in `shots level` (play_line_near). Placed bricks never cross the line.
+- Bricks running out: new `length` per level (96 / 80 / 160, as painted) stops the repeat, so a full clear ends CLEARED. Round Time and Hourglass Time are inert; Hourglass Freeze still works.
+- Verified: `test`, `boot` and `bot check` pass. The bot caps its static self-check boards at 20 s. Decisions logged in redesign.md.

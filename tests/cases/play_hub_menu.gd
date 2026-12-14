@@ -438,7 +438,7 @@ func _esc_and_back() -> void:
 	await _frames(2)
 	t.check(is_instance_valid(level) and level.is_visible_in_tree() and level.get("phase") == 1, "Esc during Play does nothing")
 	# The Summary, before and after its panel shows.
-	level.round.time_left = 0.0
+	level.round._end(Round.End.LINE)
 	await _frames(3)
 	t.check(level.get("phase") == 2, "the round ends on the timer")
 	_key(KEY_ESCAPE)
@@ -447,7 +447,7 @@ func _esc_and_back() -> void:
 	level = Main.show_level(1)
 	await _frames(2)
 	level.start(1)
-	level.round.time_left = 0.0
+	level.round._end(Round.End.LINE)
 	await _summary_ready(level)
 	_key(KEY_ESCAPE)
 	_key(KEY_ESCAPE)
@@ -478,7 +478,7 @@ func _esc_and_back() -> void:
 				level = Main.show_level(1)
 				await _frames(2)
 				level.start(1)
-				level.round.time_left = 0.0
+				level.round._end(Round.End.LINE)
 				await _summary_ready(level)
 				back = level.get_node("Summary/Back")
 				to = Main.PLAY
@@ -505,7 +505,7 @@ func _double_clicks() -> void:
 			"a double click on Play Level opens Setup and stays there; the second click must not press Start (phase %s)" % level.get("phase"))
 	await _click_at(at)
 	t.check(level.get("phase") == 1, "a click after that, on Start, starts the round")
-	level.round.time_left = 0.0
+	level.round._end(Round.End.LINE)
 	await _summary_ready(level)
 	# Upgrades on the Summary, double-clicked: the web is under it.
 	var seed := _web().seed_node()

@@ -53,6 +53,9 @@ var moves: Array[LevelMove] = []
 ## built (up to its rightmost brick) are copied every `repeat` columns further right, without end, as the level
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
 var repeat := 0
+## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
+## 0 never ends it.
+var length := 0
 
 
 func _init(p_rows := BASE_ROWS) -> void:
@@ -132,6 +135,7 @@ func copy() -> Board:
 	var b := Board.new(rows)
 	b.moves = moves
 	b.repeat = repeat
+	b.length = length
 	for cell: Vector2i in bricks:
 		b.bricks[cell] = bricks[cell].copy()
 	return b

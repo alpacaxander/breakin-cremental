@@ -5,7 +5,8 @@ extends Node2D
 ##
 ## Each child is one z layer (the numbers are fx.gd's seam). A layer has no script: it is drawn from here through
 ## its `draw` signal, and only when what it shows has changed.
-##   Backdrop     0  the backdrop (BACKDROP) and the walls     every frame
+##   Backdrop     0  the backdrop (BACKDROP), the walls, and    every frame
+##                   the loss line as bricks near it
 ##   BoardView   10  every brick, in one draw                  when a brick is hit, broken or brought back,
 ##                                                             and when a Refresh block's cooldown ends, and every
 ##                                                             frame a moving level glows or slides
@@ -101,6 +102,10 @@ const CLUSTER_RATE := 4.0  ## Steps a second
 const CLUSTER_TURN := 0.3  ## The chance at each crossing that a cluster turns up or down for one square
 const CLUSTER_SHARE := 0.52
 const THIN := 128.0
+## The loss line (Round, THE LOSS LINE): danger red, this many screen pixels wide, lit in as the nearest level brick
+## comes within LINE_NEAR units of it (4 brick widths) and gone while none is that close.
+const LINE_WIDTH := 2.0
+const LINE_NEAR := 64.0
 
 var round: Round
 
@@ -338,6 +343,10 @@ func _draw_backdrop() -> void:
 				var half := lerpf(reach, rim, u * u)
 				_backdrop.draw_rect(Rect2(item.pos - Vector2.ONE * half, Vector2.ONE * half * 2.0),
 						Color(Palette.PLACEABLE_DIM, pow(0.5 * (1.0 - half / reach), Fx.SCREEN_GAMMA)), false, px)
+	var near := 1.0 - round.line_gap() / LINE_NEAR  # the loss line
+	if near > 0.0:
+		_backdrop.draw_rect(Rect2(Round.loss_line(round.board, round.stats) - LINE_WIDTH * px * 0.5, 0.0, LINE_WIDTH * px, size.y),
+				Palette.lit(Color(Palette.DANGER, minf(near, 1.0))))
 	# The walls keep their place and thickness on screen at every zoom.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
 	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[3])

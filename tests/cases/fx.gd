@@ -78,15 +78,14 @@ func _seam_and_clear() -> void:
 
 	_combo(round, 20)
 	round.blast(Vector2i(46, 4), 64.0)
-	round.add_time(2.0)
 	t.check(fx.frozen and fx._strength > 0.0 and fx.heat > 0.0, "a blast freezes and shakes, and the combo heats up")
 	for i in 3:
 		await t.tree().physics_frame
 	await t.tree().process_frame
 	t.check(fx.squares() > 0 and not fx._shapes.is_empty() and not fx._pools.is_empty() and not fx._paths.is_empty(),
 			"a blast leaves squares, shockwaves and a light pool, and the ball has a trail")
-	t.check(fx._pops.all(func(p: Fx.Pop) -> bool: return p.coins == 0) and fx._pops.any(func(p: Fx.Pop) -> bool: return p.text == "+2s"),  # the blast may break an hourglass too
-			"in a combo the time pops up and the coins do not: they come in the HUD's cash-out (%d pop-ups)" % fx._pops.size())
+	t.check(fx._pops.all(func(p: Fx.Pop) -> bool: return p.coins == 0),
+			"in a combo the coins do not pop up: they come in the HUD's cash-out (%d pop-ups)" % fx._pops.size())
 	t.check(main._bloom > 0.0, "and the bloom is up")
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.BLAST_OUTER) and fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.RING_BOOST),
 			"the inner shockwave is lit and the outer one is an unlit echo of it")
@@ -122,9 +121,9 @@ func _freeze() -> void:
 	await _play(1)
 	round.blast(Vector2i(38, 3), 64.0)
 	t.check(fx.frozen, "an explosion freezes the game")
-	var left := round.time_left
+	var left := round.clock
 	await t.tree().create_timer(0.3).timeout
-	t.check(not fx.frozen and round.time_left < left, "the freeze ends by itself, well inside the second the level case waits")
+	t.check(not fx.frozen and round.clock > left, "the freeze ends by itself, well inside the second the level case waits")
 
 	await _play(1)
 	round.blast(Vector2i(38, 3), 64.0)
@@ -195,11 +194,11 @@ func _bloom() -> void:
 	# The round ends in the middle of a combo.
 	_combo(round, 30)
 	fx._process(1.0)
-	round.time_left = 0.0
+	round._end(Round.End.LINE)
 	for i in 3:
 		await t.tree().physics_frame
 	t.check(round.over and fx.heat == 0.0, "the heat is gone when the round ends, so the Summary opens over a calm picture")
-	t.check(round.reason == Round.End.TIME and fx._shapes.size() >= round.balls.size() and fx.squares() > 0, "time running out leaves a ring and squares at every ball")
+	t.check(round.reason == Round.End.LINE and fx._shapes.size() >= round.balls.size() and fx.squares() > 0, "crossing the loss line leaves a ring and squares at every ball")
 
 
 ## The combo's fire and its mark: the heat ramp, the mark on hits that hold, the doublings and what a full list
@@ -333,7 +332,7 @@ func _fire() -> void:
 	print("fx: a step of the combo fire at full height on level 3 (%d x %d cells) costs %.2f ms" % [fire.ground.cols, fire.ground.rows, fastest / 1000.0])
 	t.check(fastest < BUDGET * 3 / 4, "and a step of it leaves a quarter of the frame budget for the worst burst (_cost: under 1 ms)")
 
-	round._end(Round.End.TIME)
+	round._end(Round.End.LINE)
 	steps.call(fire.ground.rows * 2 + int(ComboFire.FLAME_STEPS) * 2)
 	t.check(not fire.burning and fire.ground.empty and fire.flames.empty, "the round's end puts it out")
 	_combo(round, Fx.COMBO_TOP)  # Fx still hears the ended round: lit again, to be put out
@@ -428,7 +427,7 @@ func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
 	round.blast(Vector2i(46, 4), 64.0)
-	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)  # an hourglass in the blast pops its time apart
+	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)
 	t.check(coined.size() == 1 and coined[0].coins == round.coins and coined[0].text == "+%d" % round.coins,
 			"one pop-up carries everything a frame paid (%s for %d)" % [coined[0].text if coined else "none", round.coins])
 
@@ -456,17 +455,6 @@ func _pop_ups() -> void:
 	round.blast(Vector2i(48, 2), 64.0)
 	t.check(not fx._pops.is_empty() and round.board.zoom() < 1.0 and fx._text.get_global_transform().get_scale().is_equal_approx(Vector2.ONE),
 			"on a zoomed level a pop-up is still drawn one font pixel to one screen pixel")
-
-	# A top-row brick's coins have no room above it and are pushed down, to where an hourglass's time goes.
-	for number: int in [1, 3]:
-		await _play(number)
-		round.stats.combo_rank = 0.0
-		var top: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return c.y == 0)[0]
-		round.board.brick(top).kind = &"hourglass"
-		round.board.brick(top).hp = 1
-		round.hit_brick(top, Round.Cause.BALL, Vector2.RIGHT)
-		t.check(fx._pops.size() == 2 and fx._pops[1].at.y - fx._pops[0].at.y >= (Fx.POP_TALL + Fx.POP_RIM) * fx._px,
-				"level %d: a top-row hourglass's time is a text height under its coins, not on them" % number)
 
 
 func _calm() -> void:
@@ -597,7 +585,7 @@ func _same_round() -> void:
 		if i % 2 == 0:
 			watcher._physics_process(1.0 / 120.0)
 			watcher._process(1.0 / 60.0)
-	var same := watched.coins == bare.coins and watched.time_left == bare.time_left and watched.board.bricks.size() == bare.board.bricks.size() and watched.balls.size() == bare.balls.size() and watched.over == bare.over
+	var same := watched.coins == bare.coins and watched.clock == bare.clock and watched.board.bricks.size() == bare.board.bricks.size() and watched.balls.size() == bare.balls.size() and watched.over == bare.over
 	for i in mini(watched.balls.size(), bare.balls.size()):
 		same = same and watched.balls[i].pos == bare.balls[i].pos
 	t.check(same and watched.tally.best_combo > 3, "a watched round plays exactly like one nobody watches (%d coins against %d)" % [watched.coins, bare.coins])

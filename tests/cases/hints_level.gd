@@ -190,7 +190,7 @@ func _o1_o2_o10() -> void:
 	Progress.reset()
 	Progress.save()
 	await _open(1)
-	var summary := await _end(Round.End.TIME, 10)
+	var summary := await _end(Round.End.LINE, 10)
 	t.check(_text(summary, "SCORE") and _text(summary, "0 / 10") and summary.find_child("Bar", true, false) != null,
 			"O1: a short Summary shows the score against the target, with a bar")
 	t.check(_line(summary) == KEEP, "O2: the first short Summary says the coins are kept (%s)" % _line(summary))
@@ -207,12 +207,12 @@ func _o1_o2_o10() -> void:
 			and summary.find_child("Back", true, false) != null, "until the first purchase, a Summary that can buy a node offers only Upgrades (and Back)")
 	level._retry()
 	Progress.owned.append(&"PaddleSpeed")
-	summary = await _end(Round.End.TIME, 10)
+	summary = await _end(Round.End.LINE, 10)
 	t.check(_buttons(summary) == ["Upgrades", "Retry"] and (summary.find_child("Upgrades", true, false) as Button).has_focus(),
 			"O2: once a node is bought, while one can be bought Upgrades is first and focused, so Space or Enter goes there")
 	Progress.owned.clear()
 	level._retry()
-	summary = await _end(Round.End.TIME, 10)
+	summary = await _end(Round.End.LINE, 10)
 	t.check(_line(summary) == "" and _text(summary, "SCORE"), "each line shows once; the score stays")
 
 	# Both due on one Summary: the first short one lost the ball. One line says both, and O2 has no more to say.
@@ -222,7 +222,7 @@ func _o1_o2_o10() -> void:
 	summary = await _end(Round.End.BALL_LOST, 10)
 	t.check(_line(summary) == LOST, "O10 and O2 on one Summary share the line")
 	level._retry()
-	summary = await _end(Round.End.TIME, 10)
+	summary = await _end(Round.End.LINE, 10)
 	t.check(_line(summary) == "" and Hints.seen(&"keep_coins") == 0, "and the keep-the-coins line does not come after it")
 
 
@@ -231,21 +231,21 @@ func _o9() -> void:
 	Progress.reset()
 	Progress.save()
 	await _open(1)
-	var summary := await _end(Round.End.TIME, 0)
+	var summary := await _end(Round.End.LINE, 0)
 	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == KEY, "O9: the first clear shows the key and where to spend it")
 	t.check(not _text(summary, "SCORE") and summary.find_child("Bar", true, false) == null, "a clear has no score bar")
 	t.check(_buttons(summary) == ["Upgrades"], "a first clear, which pays keys, offers only Upgrades")
 	level._retry()
 	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Upgrades-only rule of the first purchase is out of it
-	summary = await _end(Round.End.TIME, 0)
+	summary = await _end(Round.End.LINE, 0)
 	t.check(_key_text(summary) == "" and _buttons(summary)[0] == "Next", "a level cleared before pays no key, shows none, and keeps Next first")
 	Progress.unlocked = 2
 	await _open(2)
-	summary = await _end(Round.End.TIME, 0)
+	summary = await _end(Round.End.LINE, 0)
 	t.check(_buttons(summary) == ["Upgrades"], "every first clear offers only Upgrades, not only the save's first")
 	Progress.unlocked = Progress.level_count
 	await _open(Progress.level_count)
-	summary = await _end(Round.End.TIME, 0)
+	summary = await _end(Round.End.LINE, 0)
 	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary) == ["Upgrades"],
 			"the last level's first clear (level 3) shows its 5 keys and only Upgrades, and the line has shown already")
 

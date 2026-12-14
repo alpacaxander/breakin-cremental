@@ -6,6 +6,7 @@ extends RefCounted
 
 const SLACK := 0.02  ## Units a ball may be inside something: rounding, not a hit
 const LOW_SLACK := 0.01  ## Degrees of rounding allowed on a minimum angle
+const PLAY := 20.0  ## Seconds of play a random round gets at most: the round has no timer to end it
 
 var t: Node
 var _stats_base: Balance
@@ -20,54 +21,12 @@ func run(p_t: Node) -> void:
 	if n > 0:
 		_hunt(from, n)
 		return
-	_timer_steps()
-	_timer_rates()
 	_launch()
 	_shuttle()
 	_hunt(1, 18)
 
 
 # --- findings, cut to the smallest board -----------------------------------------------------------------------
-
-## A round of `seconds` at `rate` steps a second, with one ball heading right at a brick and a paddle that stays
-## put and as tall as the arena, so the ball is never lost. Returns [steps played, bricks broken, end reason].
-func _timed(seconds: float, rate: int, ball_x: float, hp: int) -> Array:
-	var stats := _stats_base.copy()
-	stats.round_time = seconds
-	stats.paddle_size = 512.0
-	var board := Board.new(16)
-	board.bricks[Vector2i(40, 0)] = Brick.new(hp)
-	var round := Round.new(board, null, stats, 1)
-	round.balls[0].put(Vector2(ball_x, 32.0), Vector2.RIGHT)
-	var got := [0, 0, -1]  # steps, broken, end
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: got[1] += 1)
-	round.ended.connect(func(reason: Round.End) -> void: got[2] = reason)
-	while not round.over and got[0] < rate * (seconds + 1.0):
-		round.step(1.0 / rate, round.paddle.y)
-		got[0] += 1
-	_drop(round)
-	return got
-
-
-## Round step 4: "time_left counts down. It stops at 0." and overview.md "The timer runs: 20 s base". time_left
-## was lowered by `delta` each step and compared with 0.0, so float residue left a hair above 0 after the last
-## whole step and the round played one step more than its time: 1 s was 121 steps at 120/s, 20 s was 2401.
-## Round.TIME_SLOP fixed it. The lengths are the Round Time ranks (20, 23, 26, 29) and two short ones.
-func _timer_steps() -> void:
-	for c in [[1.0, 120], [20.0, 120], [20.0, 240], [2.0, 60], [23.0, 60], [26.0, 60], [29.0, 60], [20.0, 144]]:
-		var got: Array = _timed(c[0], c[1], 0.0, 1000000)
-		t.check(got[0] == roundi(c[0] * c[1]), "timer: a %s s round at %d steps a second plays %d steps, not %d" % [c[0], c[1], got[0], roundi(c[0] * c[1])])
-
-
-## Round TICK RATE: "a round with one ball and a paddle that stays put breaks the same bricks in the same order at
-## 60, 120 and 240 steps a second". The ball reaches the brick 1.004 s in; a 1 s round played exactly 1 s at 60/s
-## but one extra step (1.0083 s) at 120/s, so the brick broke, and the level cleared, only at 120.
-func _timer_rates() -> void:
-	var x := 40 * 16.0 - _stats_base.ball_size * 0.5 - _stats_base.ball_speed * 1.004
-	var at60 := _timed(1.0, 60, x, 1)
-	var at120 := _timed(1.0, 120, x, 1)
-	t.check(at60[1] == at120[1] and at60[2] == at120[2], "tick rate: one ball, still paddle, 1 s round: %d broken (end %d) at 60/s but %d broken (end %d) at 120/s" % [at60[1], at60[2], at120[1], at120[2]])
-
 
 ## The first surface the launch bounces off, on `board` with `item` placed. -1 if it bounces off nothing.
 func _first_bounce(board: Board, stats: Balance, item: Layout.Item) -> int:
@@ -688,12 +647,11 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var start_pos := round.balls[0].pos
 	var start_dir := round.balls[0].dir
 	var lasted := 0.0
-	var limit := stats.round_time + 15.0 * stats.count(&"hourglass") * 2.0 + 5.0
+	var limit: float = cfg.get("seconds", PLAY)
 	var history := {}  # ball id -> positions over the last second
 	var step := 0
 	while not round.over:
-		if lasted > limit + 1.0:
-			_say(wrong, "a round does not end", tag)
+		if lasted >= limit:
 			break
 		if rng.randf() < 0.01 and not cfg.has("style"):
 			style = rng.randi() % 4
@@ -767,8 +725,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 					"%s: caught %d, held %d, put on %d, waiting %s" % [tag, tally.caught, round.charges, tally.put, w])
 		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 1.0 or w.charge != &""):
 			_say(wrong, "a ball waiting on the paddle is not at rest on it", "%s: ball %d at %s along %s x%f, paddle at %f" % [tag, w.id, w.pos, w.dir, w.boost, round.paddle.y])
-		if _bad_number(round.paddle.y) or _bad_number(round.time_left):
-			_say(wrong, "the paddle or the timer is NaN", tag)
+		if _bad_number(round.paddle.y):
+			_say(wrong, "the paddle is NaN", tag)
 		for ball in balls:
 			if ball == round.waiting:
 				continue
@@ -803,7 +761,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			rng2.seed = p_seed * 7
 			var log := _events(r2)
 			var i := 0
-			while not r2.over and i < 20000:
+			while not r2.over and i < roundi(limit / dt):
 				r2.step(dt, _target(rng2, r2, i, p_seed % 4))
 				i += 1
 			logs.append(log)
@@ -850,7 +808,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 			round.balls[0].put(start, dir)
 		var log := _events(round)
 		var i := 0
-		while not round.over and i < rate * 60:
+		while not round.over and i < rate * PLAY:
 			round.step(1.0 / rate, round.paddle.y)
 			i += 1
 		_drop(round)
@@ -876,8 +834,7 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	var stats := _random_stats(rng)
 	stats.put(&"splitter_count", 0)
 	stats.put(&"power_count", 0)  # no drops, so no charge brings a ball in from outside the ring
-	if rng.randf() < 0.3:
-		stats.round_time = 4.0
+	var play := 4.0 if rng.randf() < 0.3 else PLAY
 	var c0 := rng.randi_range(8, board.cols - 12)  # clear of the ball at rest, 8 bricks out
 	var c1 := mini(c0 + rng.randi_range(6, 24), board.cols - 1 if rng.randf() < 0.3 else board.cols - 2)
 	var r0 := rng.randi_range(0, board.rows / 2 - 3)
@@ -926,14 +883,14 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	if not _legal_dir(dir, stats):
 		dir = Vector2(0.8, 0.6) * Vector2(signf(dir.x) if dir.x else 1.0, signf(dir.y) if dir.y else 1.0)
 	_attack(p_seed, wrong, seen, {"board": board, "stats": stats, "layout": layout, "pos": start, "dir": dir, "style": 0, "name": "fence",
-			"dt": [1.0 / 240.0, 1.0 / 60.0, 1.0 / 30.0, 0.1][rng.randi() % 4]})
+			"dt": [1.0 / 240.0, 1.0 / 60.0, 1.0 / 30.0, 0.1][rng.randi() % 4], "seconds": play})
 	var logs := []
 	for rate: int in [60, 120, 240]:
 		var round := Round.new(board, layout, stats, p_seed)
 		round.balls[0].put(start, dir)
 		var log := _events(round)
 		var i := 0
-		while not round.over and i < rate * 60:
+		while not round.over and i < rate * play:
 			round.step(1.0 / rate, round.paddle.y)
 			i += 1
 		_drop(round)

@@ -17,13 +17,13 @@ extends Resource
 @export var paddle_speed: float  ## How fast the paddle moves toward its target
 @export var paddle_size: float  ## The paddle's length
 @export var ball_speed: float  ## A ball's speed with no boost
-@export var round_time: float  ## Seconds on the timer when Play starts
+@export var round_time: float  ## Read by nothing: the timer is gone (Round Time is inert until ticket 029)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var combo_reach: float  ## The share of paddle_size the paddle grows by for each point of a running combo (Round._reach)
 @export var blast_size: float  ## How far an explosion reaches out from the brick's edges, in squares (1 square = 64 units)
 @export var shockwave: float  ## 0: off. 1 or more: an explosion throws the balls inside it
 @export var explosion_damage: float  ## Hits an explosion gives each brick in it
-@export var hourglass_time: float  ## Seconds an hourglass brick adds on top of its kind's own
+@export var hourglass_time: float  ## Read by nothing: the timer is gone (inert until ticket 036)
 @export var hourglass_freeze: float  ## Seconds breaking an hourglass brick holds a running combo's window
 @export var zap_range: float  ## Bricks a Zap reaches on each side of its brick
 @export var zap_damage: float  ## Hits a Zap gives each brick it reaches
@@ -76,9 +76,6 @@ extends Resource
 @export var paddle_thickness: float
 @export var paddle_inset: float  ## From the open side to the paddle's back edge
 @export var paddle_max_angle: float  ## The angle from horizontal a ball leaves at when it hits the very end of the paddle
-
-@export_group("Round")
-@export var low_time: float  ## With this many seconds left or fewer, the timer warns (danger colour, the tick cue)
 
 @export_group("Combo")
 # multiplier = 1 + count / combo_breaks_per_step, in whole numbers: it steps at combo_breaks_per_step, twice it, ...

@@ -14,7 +14,7 @@ const FAR := Vector2i(63, 0)
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"round_time": 20.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
 	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0, &"shockwave_boost": 2.0,
-	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0, &"low_time": 5.0,
+	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"rotate_step": 15.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
@@ -128,7 +128,6 @@ func run(p_t: Node) -> void:
 	_combo()
 	_ends()
 	# Round 2.
-	_r2_timer()
 	_r2_end_order()
 	_r2_chain_pay()
 	_r2_shockwave_charge()
@@ -147,10 +146,10 @@ func run(p_t: Node) -> void:
 		_fuzz_tick_rate(base * 3001 + i)
 	for rule: String in _broken:
 		t.check(false, "%s  [first seen: %s]" % [rule, _broken[rule]])
-	var want := ["blast", "zap", "split", "hourglass", "booster", "shockwave", "CLEARED", "BALL_LOST", "TIME", "tick", "dropped", "caught", "charge", "plain",
+	var want := ["blast", "zap", "split", "booster", "shockwave", "CLEARED", "BALL_LOST", "tick", "dropped", "caught", "charge", "plain",
 			"kept", "volley", "power by BALL", "power by BLAST", "power by ZAP", "kept alive"]
 	var reached := want.filter(func(k: String) -> bool: return _seen.get(k, 0) > 0)
-	t.check(reached.size() == want.size(), "the random rounds reach blasts, Zaps, splits, hourglasses, Boosters, Shockwaves, drops, charges, volleys, a lost ball that a charge, a drop or the volley keeps going, and all three ends: missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
+	t.check(reached.size() == want.size(), "the random rounds reach blasts, Zaps, splits, Boosters, Shockwaves, drops, charges, volleys, a lost ball that a charge, a drop or the volley keeps going, and the ends but the line (_ends has it): missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------
@@ -167,7 +166,6 @@ func _stats(stats := {}) -> Balance:
 func _sealed(board: Board, stats := {}) -> Balance:
 	var s := _stats(stats)
 	s.paddle_size = board.size().y
-	s.round_time = 100000.0
 	return s
 
 
@@ -797,11 +795,15 @@ func _combo() -> void:
 func _ends() -> void:
 	# Each way, emitted once, and nothing after it.
 	var ways := {}
-	# TIME
+	# LINE: a moving brick one step short of the loss line (x 42 here: the paddle's face is at -22).
 	var board := _board({FAR: SOLID})
-	var stats := _sealed(board)
-	stats.round_time = 0.3
-	ways[Round.End.TIME] = Round.new(board, null, stats, 1)
+	var near := _board({FAR: SOLID, Vector2i(3, 7): 1})
+	near.brick(Vector2i(3, 7)).group = 0
+	var move := LevelMove.new()
+	move.first = 0.1
+	near.moves = [move]
+	var stats := _sealed(near)
+	ways[Round.End.LINE] = Round.new(near, null, stats, 1)
 	# BALL_LOST
 	stats = _stats()
 	ways[Round.End.BALL_LOST] = Round.new(board, null, stats, 1)
@@ -816,7 +818,7 @@ func _ends() -> void:
 		var round: Round = ways[why]
 		var log := []
 		for sig: Signal in [round.brick_hit, round.brick_broken, round.ball_bounced, round.ball_added, round.ball_lost, round.exploded, round.zapped, round.dropped,
-				round.caught, round.combo_changed, round.time_changed, round.ended]:
+				round.caught, round.combo_changed, round.ended]:
 			sig.connect(func(a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null) -> void: log.append([sig.get_name(), a]))
 		for i in 200:
 			round.step(1.0 / 60.0, round.paddle.y)
@@ -949,7 +951,7 @@ func _fuzz_round(sd: int) -> void:
 	var ids: Array = spy.abilities().map(func(k: AbilityKind) -> StringName: return k.id)
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")
-	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "", "added": 0.0,
+	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
 			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "charges": 0,
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
@@ -1066,7 +1068,7 @@ func _fuzz_round(sd: int) -> void:
 		var kind := brick.kind
 		if kind == &"power":
 			_seen["power by " + Round.Cause.keys()[cause]] = 1
-		m.expect = "dropped" if kind == &"power" else "time" if kind == &"hourglass" else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
+		m.expect = "dropped" if kind == &"power" else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
 		m.cell = c
 		m.last = "broken")
 	spy.exploded.connect(func(_p: Vector2, _r: float, cells: Array[Vector2i]) -> void:
@@ -1097,13 +1099,6 @@ func _fuzz_round(sd: int) -> void:
 				"a drop the paddle touches is caught: out of `drops`, and the paddle has one more charge (upgrades.md)")
 		_seen.caught = _seen.get("caught", 0) + 1
 		m.last = "caught")
-	spy.time_changed.connect(func(left_now: float, added: float) -> void:
-		if m.ended:
-			m.after += 1
-		_fail(m.last == "broken" and m.expect == "time" and added == 5.0 and left_now == spy.time_left, "an hourglass brick adds 5 s when it breaks, and only then (upgrades.md)")
-		m.added += added
-		_seen.hourglass = _seen.get("hourglass", 0) + 1
-		m.last = "time")
 	spy.ball_added.connect(func(ball: Ball) -> void:
 		if m.ended:
 			m.after += 1
@@ -1157,9 +1152,8 @@ func _fuzz_round(sd: int) -> void:
 	var log := []
 	spy.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log.append([c, cause]))
 	var acts := []
-	var time := spy.time_left
 	var steps := 0
-	while not spy.over and steps < 120.0 / dt:  # long: hourglasses add time, and a good paddle loses no ball
+	while not spy.over and steps < 40.0 / dt:  # long enough for a level's field to reach the line
 		var target := spy.paddle.y if rng.randf() < 0.9 else rng.randf_range(-100, 700)
 		var best := INF
 		for ball in spy.balls:
@@ -1170,7 +1164,6 @@ func _fuzz_round(sd: int) -> void:
 			target = spy.drops[0].pos.y
 		var act := [target, rng.randf() < 0.002, [0, 0, 0, 0, 1, -1][rng.randi_range(0, 5)] if rng.randf() < 0.01 else 0, spy.waiting != null and rng.randf() < (0.1 if spy.held else 0.03)]
 		acts.append(act)
-		m.added = 0.0
 		m.new = []
 		var was_y := spy.paddle.y
 		var was_held := spy.held
@@ -1208,25 +1201,23 @@ func _fuzz_round(sd: int) -> void:
 		_fail(is_equal_approx(spy.paddle.y, paddle_y), "the paddle moves toward its target at paddle speed (Round.step 1)")
 		for pair: Array in m.new:
 			_fail(pair[0].pos == pair[1], "a ball made during a step starts moving on the next one (Round.step 2)")
-		if not spy.held:
-			time = maxf(time + m.added - dt, 0.0)
-		_fail(absf(spy.time_left - time) < 1e-6, "the timer counts down, not while the first ball is held, and hourglass bricks add to it")
 		for ball in spy.balls:
 			_fail(ball.boost >= 1.0 and ball.boost <= cap and absf(ball.dir.length() - 1.0) < 1e-4, "every ball's boost is between 1 and the cap and its dir is a unit vector")
 		_fail(spy.balls.size() == m.balls.size(), "`balls` holds every ball added and not lost")
 		var playing: bool = not spy.balls.is_empty() or not spy.drops.is_empty() or m.volley > 0
+		var crossed := not spy.board.moves.is_empty() and spy.line_gap() < 0.0  # a level that stands still never crosses
 		if spy.over:
-			var why := Round.End.CLEARED if m.left == 0 else Round.End.TIME if playing else Round.End.BALL_LOST
-			_fail(m.ended == 1 and m.last == "ended" and spy.reason == why and (why != Round.End.TIME or spy.time_left == 0.0),
-					"the round ends once, cleared before ball lost before time, and `ended` is the last signal; a ball waiting, a drop falling or a volley ball to come is not a lost ball (upgrades.md)")
+			var why := Round.End.CLEARED if m.left == 0 else Round.End.LINE if crossed else Round.End.BALL_LOST
+			_fail(m.ended == 1 and m.last == "ended" and spy.reason == why,
+					"the round ends once, cleared before the line before ball lost, and `ended` is the last signal; a ball waiting, a drop falling or a volley ball to come is not a lost ball (upgrades.md)")
 		else:
-			_fail(m.left > 0 and playing and spy.time_left > 0.0, "the round goes on while level bricks, time and a ball in play, on the paddle, falling as a drop or still to come are left")
+			_fail(m.left > 0 and playing and not crossed, "the round goes on while level bricks, none past the loss line, and a ball in play, on the paddle, falling as a drop or still to come are left")
 		_fail(spy.board.remaining() == m.left, "the level bricks left are the ones not yet broken")
 	_check_tree(spy)
 	_check_fires(spy)
-	# Nothing after the end.
+	# Nothing after the end (a round still going at the cap has none).
 	var at := spy.balls.map(func(b: Ball) -> Vector2: return b.pos)
-	for i in 20:
+	for i in 20 if spy.over else 0:
 		spy.step(dt, spy.paddle.y + 100)
 	_fail(m.after == 0 and m.ended <= 1 and spy.balls.map(func(b: Ball) -> Vector2: return b.pos) == at, "after the end nothing moves and nothing is emitted")
 	# The tally against our count.
@@ -1241,13 +1232,14 @@ func _fuzz_round(sd: int) -> void:
 	again.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log2.append([c, cause]))
 	for act: Array in acts:
 		_act(again, act, dt)
-	_fail(log2 == log and again.coins == spy.coins and again.reason == spy.reason and again.over == spy.over and again.time_left == spy.time_left and again.charges == spy.charges,
+	_fail(log2 == log and again.coins == spy.coins and again.reason == spy.reason and again.over == spy.over and again.clock == spy.clock and again.charges == spy.charges,
 			"the same board, layout, stats, seed and inputs give the same round (Round INPUTS)")
 	# Round 2: the inputs are not changed by playing, and the order the board lists its bricks in is not an input.
 	_fail(_r2_inputs(board, layout, stats) == inputs, "a round changes neither the board, the layout nor the stats it was built from (Round INPUTS: 'The round copies it; the caller's board is not changed')")
 	var listed := Board.new(board.rows)
 	listed.moves = board.moves
 	listed.repeat = board.repeat
+	listed.length = board.length
 	var keys := board.bricks.keys()
 	keys.reverse()
 	for c: Vector2i in keys:
@@ -1275,7 +1267,6 @@ func _fuzz_tick_rate(sd: int) -> void:
 	var stats := _random_stats(rng)
 	stats.put(&"splitter_count", 0)
 	stats.paddle_size = board.size().y
-	stats.round_time = 100000.0
 	var layout := Layout.new()
 	for i in 30:
 		var item := _random_item(rng, board, layout)
@@ -1422,75 +1413,17 @@ func _r2_watch(spy: Round) -> void:
 	)
 
 
-func _r2_count_steps(round: Round, dt: float, at := {}) -> int:
-	var n := 0
-	while not round.over and n < 200000:
-		if at.has(n):
-			round.hit_brick(at[n], Round.Cause.BALL, Vector2.RIGHT)
-		round.step(dt, round.paddle.y)
-		n += 1
-	return n
-
-
-## Round ONE STEP 4, after the fix in d943e98: "A round whose time is a whole number of steps plays exactly that
-## many; any other plays to the end of the step its time runs out in."
-func _r2_timer() -> void:
-	var board := _board({FAR: SOLID, Vector2i(40, 2): 1, Vector2i(44, 6): 1})
-	board.bricks[Vector2i(40, 2)].kind = &"hourglass"
-	board.bricks[Vector2i(44, 6)].kind = &"hourglass"
-	var wrong := []
-	var runs := [[20.0, [24, 30, 48, 50, 60, 75, 90, 100, 120, 144, 165, 200, 240, 300]], [23.0, [60, 120, 144, 240]], [26.0, [60, 144]], [29.0, [60, 120, 144, 240]],
-			[0.3, [10, 20, 30, 60, 120, 1000]], [0.7, [10, 30, 70, 90, 110, 130, 170]], [20.005, [60, 120]], [0.31, [60, 100]], [1.1, [3, 7, 9, 30]]]
-	for run: Array in runs:
-		var time: float = run[0]
-		for rate: int in run[1]:
-			var stats := _sealed(board, {&"ball_speed": 1.0})
-			stats.round_time = time
-			var round := Round.new(board, null, stats, 1)
-			var n := _r2_count_steps(round, 1.0 / rate)
-			var exact := time * rate
-			var want := roundi(exact) if absf(exact - roundf(exact)) < 1e-6 else ceili(exact)
-			if n != want or round.reason != Round.End.TIME or round.time_left != 0.0:
-				wrong.append("%s s at %d/s: %d steps, want %d" % [time, rate, n, want])
-	# Hourglass bricks add whole seconds, so the round is still a whole number of steps.
-	for rate: int in [60, 120, 144, 240]:
-		var stats := _sealed(board, {&"ball_speed": 1.0})
-		stats.round_time = 20.0
-		var round := Round.new(board, null, stats, 1)
-		var n := _r2_count_steps(round, 1.0 / rate, {rate * 3: Vector2i(40, 2), rate * 21 + 7: Vector2i(44, 6)})
-		if n != rate * 30 or round.reason != Round.End.TIME:
-			wrong.append("20 s + two hourglasses at %d/s: %d steps, want %d" % [rate, n, rate * 30])
-	t.check(wrong.is_empty(), "a round whose time is a whole number of steps plays exactly that many, any other to the end of the step its time runs out in (Round ONE STEP 4): %s" % [wrong])
-
-
-## Round ONE STEP 5: "The round ends if every level brick is broken (CLEARED), else if no ball is left
-## (BALL_LOST), else if time_left is 0 (TIME)", when two of them come in the same step.
+## Round ONE STEP 6: "The round ends if every level brick is broken (CLEARED), else if the line was crossed in 5
+## (LINE), else if no ball is left (BALL_LOST)", when two of them come in the same step (the line and a lost ball: rules.gd).
 func _r2_end_order() -> void:
 	# A ball breaks the last brick on its top face and goes on out of the open side, in one step.
-	for time: float in [100.0, 0.5]:
-		var round := Round.new(_board({Vector2i(1, 2): 1}), null, _stats({&"round_time": time}), 1)
-		round.balls[0].put(Vector2(30, 110), Vector2(-0.6, 0.8))
-		var log := []
-		round.ended.connect(func(why: Round.End) -> void: log.append(why))
-		round.step(0.5, round.paddle.y)
-		t.check(round.board.bricks.is_empty() and round.balls.is_empty(), "the end-order round breaks the last brick and loses its ball in one step (%s s)" % time)
-		t.check(log == [Round.End.CLEARED] and round.reason == Round.End.CLEARED, "the last brick broken and the last ball lost%s in one step: the round is CLEARED (Round ONE STEP 5): %s" % [" as time runs out" if time == 0.5 else "", log])
-	# The last ball lost as time runs out.
-	var round := Round.new(_board({FAR: SOLID}), null, _stats({&"round_time": 0.5}), 1)
-	round.balls[0].put(Vector2(-62, 100), Vector2(-0.8, 0.6))
+	var round := Round.new(_board({Vector2i(1, 2): 1}), null, _stats(), 1)
+	round.balls[0].put(Vector2(30, 110), Vector2(-0.6, 0.8))
 	var log := []
 	round.ended.connect(func(why: Round.End) -> void: log.append(why))
 	round.step(0.5, round.paddle.y)
-	t.check(log == [Round.End.BALL_LOST], "the last ball lost as time runs out: the round ends BALL_LOST (Round ONE STEP 5): %s" % [log])
-	# An hourglass broken in the step the time runs out in saves the round.
-	var board := _board({FAR: SOLID, Vector2i(30, 3): 1})
-	board.bricks[Vector2i(30, 3)].kind = &"hourglass"
-	var stats := _sealed(board)
-	stats.round_time = 1.0 / 60.0
-	round = Round.new(board, null, stats, 1)
-	round.balls[0].put(Vector2(470, 224), Vector2(0.8, 0.6))
-	round.step(1.0 / 60.0, round.paddle.y)
-	t.check(not round.over and round.board.bricks.size() == 1 and absf(round.time_left - 5.0) < 1e-9, "an hourglass broken in the last step adds its 5 s before the timer is read (Round ONE STEP 4): time %s, over %s" % [round.time_left, round.over])
+	t.check(round.board.bricks.is_empty() and round.balls.is_empty(), "the end-order round breaks the last brick and loses its ball in one step")
+	t.check(log == [Round.End.CLEARED] and round.reason == Round.End.CLEARED, "the last brick broken and the last ball lost in one step: the round is CLEARED (Round ONE STEP 6): %s" % [log])
 
 
 ## A hit that breaks a brick, then a Blast charge at its cell that breaks nine more: every brick in the combo is paid

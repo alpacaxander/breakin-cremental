@@ -32,11 +32,11 @@ extends Node
 ##           minutes with the layout search, and they run one after another
 ##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
 ##   charges hold (default): a charge waits on the paddle until no other ball is in play, as insurance, or until the
-##           round's last SPEND seconds, when what is left is spent; launch: it goes at once
+##           field is within SPEND units of the loss line, when what is left is spent; launch: it goes at once
 ##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
 ##           every charge is fired with. One that is not unlocked changes nothing
 ##   catch   gather (default): with Catch owned, hold it while two or more balls are in play or some are caught,
-##           and fire the caught balls once none is left in play or the round is SPEND seconds from its end; off:
+##           and fire the caught balls once none is left in play or the field is SPEND units from the loss line; off:
 ##           never catch
 ##   phase   with phases: only that stage, 1 to 3 (default: all three)
 ##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
@@ -76,9 +76,12 @@ extends Node
 ## # are any.
 
 const STEP := 1.0 / 120.0
-## With charges=hold, the seconds left on the timer at which the bot fires the charges it still holds: insurance
-## that was not needed is spent before the round ends, as a person would, with time for a ball to cross the board.
-const SPEND := 3.0
+## With charges=hold, how near the loss line (Round.line_gap, units) the field is when the bot fires the charges it
+## still holds: insurance that was not needed is spent before the round ends, as a person would. Two columns.
+const SPEND := 32.0
+## The self-check's boards stand still, so the field never reaches the line: their rounds stop after this many
+## seconds, the old timer's length, so the lost rates' bounds still hold.
+const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
 const SKILLS := {
 	"clumsy": {"reaction": 0.30, "aim": 44.0, "steer": 0.0, "focus": 0.0},
@@ -361,22 +364,23 @@ func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int,
 	var power := [0, 0, 0]  # drops made, drops caught, charges fired
 	round.dropped.connect(func(_d: Drop) -> void: power[0] += 1)
 	round.caught.connect(func(_d: Drop) -> void: power[1] += 1)
-	while not round.over:
+	var stop := CHECK_TIME if level <= 0 else INF
+	while not round.over and steps[0] * STEP < stop:
 		for ball in round.balls:
 			if turned.get(ball.id, [null])[0] != ball.from:
 				turned[ball.id] = [ball.from, steps[0], round.paddle.y]
 		# A charge on the paddle goes at once with `charges=launch`, else when no other ball is left to play or the
-		# round is SPEND seconds from its end.
-		if round.waiting and (_args.charges == "launch" or round.balls.size() == 1 or round.time_left <= SPEND):
+		# field is SPEND units from the loss line.
+		if round.waiting and (_args.charges == "launch" or round.balls.size() == 1 or round.line_gap() <= SPEND):
 			round.launch()
 			power[2] += 1
 		# Catch (catch=gather): hold it while two or more balls are in play, or some are caught already, and fire
-		# what was caught once no ball is left in play, or SPEND seconds from the end, all down one line.
+		# what was caught once no ball is left in play, or the field SPEND units from the loss line, all down one line.
 		# ponytail: one fixed policy, never timed for a combo or a line; measure it against catch=off.
 		if _args.catch != "off":
 			var moving := round.balls.size() - int(round.waiting != null)
 			round.catching = moving >= 2 or not round.caught_balls.is_empty()
-			if round.waiting == null and round.face() and (moving == 0 or round.time_left <= SPEND):
+			if round.waiting == null and round.face() and (moving == 0 or round.line_gap() <= SPEND):
 				round.launch()
 		var target := player.target(round)
 		if trace and steps[0] % 12 == 0:
@@ -387,7 +391,7 @@ func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int,
 	for n: int in round.tally.broken.values():
 		bricks += n
 	return {"seed": seed, "bricks": bricks, "coins": round.coins, "time": steps[0] * STEP,
-			"end": String(Round.End.find_key(round.reason)).to_lower(), "best_combo": round.tally.best_combo,
+			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,
 			"cleared": round.tally.cleared, "lost": lost[0], "hopeless": lost[1], "drops": power[0], "caught": power[1],
 			"fired": power[2]}
 

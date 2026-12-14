@@ -112,6 +112,14 @@ Swapped from the old order:
 - **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
-- **The old kept-clear strip** (128 units in front of the paddle) is wider than the loss line's 64. Where does each level's field start?
 - **The bot:** the layout search goes, and the phase table, targets and prices all need measuring again.
 - **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
+
+## Decided by implementers
+
+- (028) The advance reuses the moving-level steps: each level has one group, the whole field, that steps one column (16 units) at a time on a fixed beat: Columns every 1.0 s, Pairs every 1.2 s, Checkerboard every 0.6 s. The step still waits while a ball is in its way, as before, and catches up after.
+- (028) Each level's field starts where it was painted (Columns at column 30, Pairs at 24, Checkerboard at 48), so an untouched front reaches the line in about 27 s on every level.
+- (028) The loss line counts level bricks only, and only a brick that moves there crosses it; placed bricks never do.
+- (028) The line is danger red, 2 px wide, and fades in as the nearest level brick comes within 4 brick widths (64 units) of it.
+- (028) Until the boss (030), the repeating pattern stops at a column set per level (Columns 96, Pairs 80, Checkerboard 160, counted as painted), so breaking every brick still clears the round.
+- (028) Round Time and Hourglass Time do nothing until 029 and 036; Hourglass Freeze still holds the combo; the low-timer tick cue is gone.

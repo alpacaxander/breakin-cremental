@@ -1,6 +1,6 @@
 class_name Round
 extends RefCounted
-## One attempt at a level: the board, the balls, the paddle, the placed items, the combo, the timer and the tally.
+## One attempt at a level: the board, the balls, the paddle, the placed items, the combo, the advance and the tally.
 ## It has no nodes, draws nothing and plays nothing. Screens read its state every frame and connect to its
 ## signals; effects and sound are built from those two things alone.
 ##
@@ -29,7 +29,7 @@ extends RefCounted
 ##      afterwards.
 ##   4. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
-##      time_left is stats.round_time. `charges` is 0: charges come only from caught drops. `ability` is the
+##      `charges` is 0: charges come only from caught drops. `ability` is the
 ##      first of abilities(), or &"" when none is unlocked.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle. Nothing
 ## placed is in its way: Layout.fits keeps every item out of launch_path().
@@ -49,18 +49,14 @@ extends RefCounted
 ##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
-##      Less than TIME_SLOP left has run out, as in 5.
+##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta. Then each broken placed brick whose rebuild() is due comes back, in layout
 ##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
-##   5. time_left counts down. It stops at 0, and less than TIME_SLOP left is 0: a step such as 1/120 s is not an
-##      exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
-##      at some rates and not at others. A round whose time is a whole number of steps plays exactly that many;
-##      any other plays to the end of the step its time runs out in.
-##   6. The round ends if every level brick is broken (CLEARED), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
+##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
+##   6. The round ends if every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
 ##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
-##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way), else if
-##      time_left is 0 (TIME). However it ended, the level is cleared if the score has reached `target`. The
+##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). However it ended, the level is cleared if the score has reached `target`. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## CHARGES. Balls in reserve. A Power Brick that breaks makes a drop (drop()): a square that moves straight LEFT at
@@ -88,12 +84,18 @@ extends RefCounted
 ## Board.moves order when due in the same step.
 ## # ponytail: a FREE item a group pushes may come to overlap another group's brick; a level's pattern keeps its
 ## # groups apart (levels.md). Push items along with any group they would meet if one ever does.
-## With Board.repeat, the pattern goes on for ever: the level bricks in the last `repeat` columns of the board as
+## With Board.repeat, the pattern goes on: the level bricks in the last `repeat` columns of the board as
 ## given (copied before specials are rolled) are copied every `repeat` columns further right, each in its brick's
 ## group, so a group always has bricks waiting at least its widest step off screen (they are made at build and
-## after each of its steps, and counted, so a board that repeats is never wiped). A copy is a level brick like any,
+## after each of its steps, and counted). With Board.length, no copy is made at or past that column as painted (its
+## cell plus the columns its group has moved), so the pattern ends and the board can be wiped; with 0 it goes on for
+## ever. A copy is a level brick like any,
 ## standard even where a special was painted.
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
+##
+## THE LOSS LINE. A vertical line LOSS_LINE units right of the paddle's face (loss_line()). A level brick whose
+## paddle-side face is left of it has crossed it, and a level only gets there by moving (ONE STEP, 5). line_gap()
+## says how far the nearest level brick is from it. Placed bricks never cross it.
 ##
 ## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
 ## unlocked ones in Kinds order. `ability` is the selected one, and cycle() moves the selection. launch() fires a
@@ -166,7 +168,7 @@ extends RefCounted
 ##   at every r it can never turn round again at the same distance, and in open space it either reaches the hole or
 ##   leaves its reach. Here r k(r) is at most black_hole_pull x reach / 4 (0.4 as shipped); keep it under 1.
 ##   # ponytail: walls and items are not covered: a pull and bounces can in theory pass a ball round a closed loop
-##   # that touches nothing breakable, until the timer ends the round. Catch repeats, as ONE BOUNCE says, if one shows.
+##   # that touches nothing breakable, until the field reaches the loss line. Catch repeats, as ONE BOUNCE says, if one shows.
 ##   Capture. A ball whose centre goes into the hole's square from outside it (a ball that starts inside is let
 ##   out) is caught there: it leaves `balls` for `holds`, is put at the hole's centre and hole_captured is emitted.
 ##   Its exits are picked then (`rng`): with stats.wormhole 0 the hole itself; with 1 or more, a random other
@@ -245,7 +247,7 @@ enum Cause {
 
 ## Why the round ended.
 enum End {
-	TIME,  ## The timer ran out
+	LINE,  ## A level brick crossed the loss line (THE LOSS LINE)
 	BALL_LOST,  ## The last ball left through the open side
 	CLEARED,  ## Every brick that counts is broken. Whether the level is cleared is tally.cleared, from the score
 }
@@ -271,9 +273,13 @@ const WEDGED := 8
 ## Units. A contact closer than this to the one before barely moved the ball (WEDGED). A slot wide enough that
 ## its bounces are further apart lets a ball out in at most a few dozen contacts a step.
 const WEDGE_TRAVEL := 0.5
-## Seconds on the timer that count as none (see ONE STEP, 4). Far above what rounding leaves behind (3e-9 after
+## Seconds left on a countdown (the combo window, the volley, a hold) that count as none: a step such as 1/120 s
+## is not an exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
+## at some rates and not at others. Far above what rounding leaves behind (3e-9 after
 ## two minutes at 10000 steps a second, 1e-11 in a real round) and far below any step.
 const TIME_SLOP := 1e-6
+## Units from the paddle's face to the loss line (THE LOSS LINE): 4 brick widths, the same on every level.
+const LOSS_LINE := 64.0
 ## Without the Guide the launch sways at most this many degrees above or below level: a 90 degree spread. With
 ## it, the sway goes as steep as the minimum angles allow (see launch_dir).
 const LAUNCH_ANGLE := 45.0
@@ -356,9 +362,6 @@ signal shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int)
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
 
-## Time was added to the timer (an hourglass brick). `added` is the seconds added.
-signal time_changed(seconds_left: float, added: float)
-
 ## A Cannon (`item`) fired `shot` (SHOTS). It is already in `shots`, inside the bar's firing end.
 signal fired(item: Layout.Item, shot: Shot)
 
@@ -408,10 +411,7 @@ var ability: StringName = &""
 var paddle := Paddle.new()
 var combo := Combo.new()
 var tally := Tally.new()
-## Seconds left on the timer.
-var time_left: float
-## Seconds of play: it goes up as time_left goes down, but an hourglass brick does not move it. 0 until the first
-## step of play.
+## Seconds of play. 0 until the first step of play.
 var clock := 0.0
 ## What the tally pays so far: Coins.total(tally, stats). The HUD shows this during Play, and it is what the
 ## round pays when it ends, however it ends.
@@ -480,7 +480,9 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 	board = p_board.copy()
 	stats = p_stats
 	rng.seed = p_seed
-	time_left = stats.round_time
+	for move in board.moves:
+		_shift_at.append(move.first)
+		moved.append(0)
 	if board.repeat > 0:
 		var last := -1  # the rightmost level brick's column
 		for cell in board.bricks:
@@ -507,9 +509,6 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 					_shot_solids.append(Collide.solid(item, stats.shot_size))
 					if item.kind.one_way:
 						_valves.append(item)
-	for move in board.moves:
-		_shift_at.append(move.first)
-		moved.append(0)
 	_left = board.remaining()
 	for cell in board.bricks:
 		if not board.bricks[cell].placed:
@@ -528,6 +527,21 @@ static func paddle_face(p_board: Board, p_stats: Balance) -> float:
 	return -p_board.lane() + p_stats.paddle_inset + p_stats.paddle_thickness
 
 
+## The x of the loss line on a board (THE LOSS LINE).
+static func loss_line(p_board: Board, p_stats: Balance) -> float:
+	return paddle_face(p_board, p_stats) + LOSS_LINE
+
+
+## Units from the loss line to the paddle-side face of the nearest level brick, below 0 once one has crossed it;
+## INF with none. The arena glows the line from it.
+func line_gap() -> float:
+	var x := INF
+	for cell in board.bricks:
+		if not board.bricks[cell].placed:
+			x = minf(x, board.cell_rect(cell).position.x)
+	return x - loss_line(board, stats)
+
+
 ## The centre of the ball at rest, before the first step.
 static func ball_start(p_board: Board, p_stats: Balance) -> Vector2:
 	return Vector2(paddle_face(p_board, p_stats) + p_stats.launch_gap + p_stats.ball_size * 0.5, p_board.size().y * 0.5)
@@ -541,7 +555,7 @@ static func launch_path(p_board: Board, p_stats: Balance) -> Rect2:
 
 
 ## Puts the first ball on the paddle's face, where it rides with the paddle until launch(). While it is held,
-## step() moves the paddle and nothing else: no timer, no combo. The level screen holds every round it builds;
+## step() moves the paddle and nothing else: no clock, no combo. The level screen holds every round it builds;
 ## the bot holds and launches at once.
 # ponytail: opt-in, so the rules tests' ball at rest (launch_gap, launch_path) still works. Once nothing
 # builds an unheld round, make it the constructor's default and drop launch_gap and launch_path.
@@ -694,6 +708,7 @@ func step(delta: float, paddle_target: float) -> void:
 	move_paddle(delta, paddle_target)
 	if face():
 		sway += delta
+	var crossed := false
 	if not held:
 		_end_clock = clock + delta
 		var flying := shots.duplicate()  # before the balls: a shot fired this step moves from the next
@@ -746,15 +761,13 @@ func step(delta: float, paddle_target: float) -> void:
 		for g in _shift_at.size():
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
-		time_left -= delta
-	if time_left < TIME_SLOP:
-		time_left = 0.0
+				crossed = crossed or line_gap() < 0.0
 	if _left == 0:
 		_end(End.CLEARED)
+	elif crossed:
+		_end(End.LINE)
 	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and _volley == 0:
 		_end(End.BALL_LOST)
-	elif time_left == 0.0:
-		_end(End.TIME)
 
 
 # The drops' part of a step (see CHARGES).
@@ -1006,8 +1019,8 @@ func _shift(g: int) -> bool:
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
-	_repeat(g)
 	moved[g] += columns
+	_repeat(g)
 	shifted.emit(landed, moved_items, columns)
 	return true
 
@@ -1022,7 +1035,8 @@ func _repeat(g: int) -> void:
 		var brick: Brick = seed[1]
 		if g != -1 and brick.group != g:
 			continue
-		while seed[0].x < reach:
+		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
+		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < board.length):
 			board.bricks[seed[0]] = brick.copy()
 			level_cells[seed[0]] = brick.group
 			_left += 1
@@ -1104,11 +1118,6 @@ func add_kept_boost(ball: Ball, add: float) -> void:
 	set_boost(ball, ball.boost + add)
 	ball.kept = clampf(ball.kept + add, 1.0, maxf(stats.boost_cap, 1.0))
 
-
-## Adds seconds to the timer and emits time_changed.
-func add_time(seconds: float) -> void:
-	time_left += seconds
-	time_changed.emit(time_left, seconds)
 
 
 func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:

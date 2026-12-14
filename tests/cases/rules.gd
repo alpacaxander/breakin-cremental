@@ -13,7 +13,7 @@ const FAR := Vector2i(63, 0)
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"round_time": 20.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
 	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0, &"shockwave_boost": 2.0,
-	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0, &"low_time": 5.0,
+	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"rotate_step": 15.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
@@ -78,7 +78,7 @@ func _launch() -> void:
 		round.step(0.05, INF)
 	var ball := round.balls[0]
 	t.check(round.held and ball.pos == Vector2(round.paddle.x + stats.ball_size * 0.5, round.paddle.y) and round.paddle.y > 256.0
-			and round.time_left == stats.round_time, "a held ball rides on the paddle's face as it moves, and the clock waits")
+			and round.clock == 0.0, "a held ball rides on the paddle's face as it moves, and the clock waits")
 	var angles := []
 	for seed in 200:
 		var r := Round.new(_board(), null, stats, seed)
@@ -248,11 +248,10 @@ func _stats(stats := {}) -> Balance:
 
 
 ## The same, for a round that ends only when the check wants: the paddle covers the whole open side, so no ball
-## is lost and the paddle never moves, and the timer is long.
+## is lost and the paddle never moves.
 func _sealed(board: Board, stats := {}) -> Balance:
 	var s := _stats(stats)
 	s.paddle_size = board.size().y
-	s.round_time = 100000.0
 	return s
 
 
@@ -303,7 +302,6 @@ func _events(round: Round) -> Array[String]:
 	round.ball_lost.connect(func(ball: Ball) -> void: log.append("lost %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.exploded.connect(func(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void: log.append("exploded %s %s %d" % [pos, reach, cells.size()]))
 	round.combo_changed.connect(func(count: int, multiplier: int) -> void: log.append("combo %d %d" % [count, multiplier]))
-	round.time_changed.connect(func(left: float, added: float) -> void: log.append("time %s %s" % [left, added]))
 	round.ended.connect(func(reason: Round.End) -> void: log.append("ended %d" % reason))
 	return log
 
@@ -386,8 +384,8 @@ func _kinds() -> void:
 		t.check(k != null and [k.colour, k.cue, k.worth, k.hp] == bricks[id] and k.title != "", "the %s brick is as the kinds table has it" % id)
 	for k in Kinds.all():
 		t.check(Palette.MEANINGS.has(k.colour) or (k is BrickKind and k.colour == &""), "%s's colour is a Palette meaning" % k.id)
-	# The three amounts are pinned here and nowhere else: the other checks read them from the kinds.
-	t.check(Kinds.of(&"booster").get("boost") == 0.1 and Kinds.of(&"hourglass").get("seconds") == 5.0, "the Booster adds 0.1 and the hourglass 5 s, from their files")
+	# The amount is pinned here and nowhere else: the other checks read it from the kind.
+	t.check(Kinds.of(&"booster").get("boost") == 0.1, "the Booster adds 0.1, from its file")
 
 
 # --- building and the first step -------------------------------------------------------------------------------
@@ -402,7 +400,7 @@ func _build() -> void:
 	t.check(round.balls.size() == 1 and ball.id == 0 and ball.pos == Vector2(32, 256) and ball.dir == Vector2.LEFT and ball.boost == 1.0 and ball.size == 12.0,
 			"one ball rests launch_gap to the right of the paddle's face, level with it, facing it")
 	t.check(ball.pos == Round.ball_start(board, stats), "Round.ball_start is where the ball rests")
-	t.check(round.time_left == 20.0 and round.coins == 0 and not round.over, "a new round has its full time, no coins and is not over")
+	t.check(round.clock == 0.0 and round.coins == 0 and not round.over, "a new round has no time played, no coins and is not over")
 
 	var hits: Array[Hit] = []
 	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: hits.append(hit))
@@ -823,7 +821,7 @@ func _determinism() -> void:
 	var seen := {}
 	for line in log:
 		seen[line.get_slice(" ", 0)] = true
-	t.check(log[0] == "items 7" and log.size() > 100 and seen.has_all(["hit", "broke", "bounce", "added", "lost", "exploded", "combo", "time", "ended"]),
+	t.check(log[0] == "items 7" and log.size() > 100 and seen.has_all(["hit", "broke", "bounce", "added", "lost", "exploded", "combo", "ended"]),
 			"the determinism round does a bit of everything (%d events: %s)" % [log.size(), seen.keys()])
 	t.check(play.call(78) == log, "the same board, layout, stats, seed and paddle input give the same events, to the last digit")
 	t.check(play.call(79) != log, "another seed gives another round")
@@ -1512,11 +1510,9 @@ func _coins() -> void:
 	board.bricks[Vector2i(50, 6)].kind = &"power"
 	var stats := _stats({&"splitter_count": 1})
 	var worth: int = (Kinds.of(&"gold") as BrickKind).worth  # 20
-	var seconds: float = Kinds.of(&"hourglass").get("seconds")  # 5
 	var round := Round.new(board, _layout([_item(&"splitter", Vector2i(40, 3))]), stats, 1)
 	var paid: Array[int] = []
 	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
-	var log := _events(round)
 	var after: Array[int] = []
 	for cell: Vector2i in [Vector2i(10, 0), Vector2i(11, 0), Vector2i(11, 0), Vector2i(12, 0), Vector2i(20, 0), Vector2i(40, 3), Vector2i(30, 0), Vector2i(50, 6)]:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
@@ -1525,7 +1521,6 @@ func _coins() -> void:
 			"the tally counts bricks broken by kind, placed bricks apart, and the hit that left the 2 HP brick standing")
 	t.check(paid == [1, 1, 1, worth, 0, 1, 1] and after.slice(0, 3) == [1, 2, 3] and round.coins == 6 + worth and Coins.total(round.tally, stats) == 6 + worth,
 			"a hit that breaks nothing scores 1 at once, a break 1 (a gold brick its worth), and a placed brick nothing: a 2 HP brick scores 2 (%s)" % [after])
-	t.check(round.time_left == stats.round_time + seconds and log.has("time %s %s" % [stats.round_time + seconds, seconds]), "an hourglass brick adds its seconds and says so")
 
 	var tally := Tally.new()
 	tally.broken = {&"": 3, &"gold": 2, &"gone_kind": 1}
@@ -1588,15 +1583,24 @@ func _coins() -> void:
 # --- how a round ends ------------------------------------------------------------------------------------------
 
 func _ends() -> void:
-	var board := _board({FAR: SOLID})
+	# The loss line is 64 units right of the paddle's face (-22): x 42. A brick in column 3 (x 48) is short of it,
+	# one in column 2 (x 32) past it. The far brick is in no group and stands still.
+	var board := _board({FAR: SOLID, Vector2i(4, 7): 1})
+	board.moves = [_move(1, 0.5, 0.5)]
+	board.brick(Vector2i(4, 7)).group = 0
 	var stats := _sealed(board)
-	stats.round_time = 0.5
+	stats.ball_speed = 0.0
 	var round := Round.new(board, null, stats, 1)
+	t.check(Round.loss_line(board, stats) == 42.0 and round.line_gap() == 22.0, "the loss line is 64 units right of the paddle's face, and line_gap measures to the nearest level brick")
 	var log := _events(round)
-	_run(round, 0.49)
-	t.check(not round.over and round.time_left > 0.0, "the timer counts down while the round runs")
-	_run(round, 0.02)
-	t.check(round.over and round.reason == Round.End.TIME and round.time_left == 0.0 and log.count("ended %d" % Round.End.TIME) == 1, "the round ends when the timer reaches 0")
+	_run(round, 0.51)
+	t.check(not round.over and round.line_gap() == 6.0, "a brick that steps up to the line but not past it ends nothing")
+	_run(round, 0.5)
+	t.check(round.over and round.reason == Round.End.LINE and round.line_gap() < 0.0 and log.count("ended %d" % Round.End.LINE) == 1,
+			"the round ends on the step a level brick crosses the loss line")
+	var still := Round.new(_board({FAR: SOLID, Vector2i(0, 3): 1}), null, stats, 1)
+	_run(still, 1.0)
+	t.check(not still.over, "a brick that starts past the line on a level that stands still ends nothing: only moving there does")
 	var at := round.balls[0].pos
 	log.clear()
 	_run(round, 1.0)
@@ -1617,18 +1621,20 @@ func _ends() -> void:
 			"breaking the last level brick clears the round on that step; a placed brick does not count")
 	t.check(round.coins == 1, "a round pays for what it broke when it ends")
 
-	# Cleared wins over the last ball lost and over time, and a lost ball over time.
+	# Cleared wins over the last ball lost, and the line over a lost ball.
 	stats = _stats()
-	stats.round_time = 0.05
 	round = Round.new(board, null, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
 	round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
 	round.step(0.1, round.paddle.y)
-	t.check(round.reason == Round.End.CLEARED and round.balls.is_empty() and round.time_left == 0.0, "a round that is cleared as its last ball goes and its time runs out is cleared")
-	round = Round.new(_board({FAR: SOLID}), null, stats, 1)
+	t.check(round.reason == Round.End.CLEARED and round.balls.is_empty(), "a round that is cleared as its last ball goes is cleared")
+	board = _board({FAR: SOLID, Vector2i(3, 7): 1})
+	board.moves = [_move(1, 0.05, 1.0)]
+	board.brick(Vector2i(3, 7)).group = 0
+	round = Round.new(board, null, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
 	round.step(0.1, round.paddle.y)
-	t.check(round.reason == Round.End.BALL_LOST, "a round whose last ball goes as its time runs out ends on the ball")
+	t.check(round.reason == Round.End.LINE and round.balls.is_empty(), "a round whose last ball goes as a brick crosses the line ends on the line")
 
 
 # --- how long a round takes ------------------------------------------------------------------------------------
@@ -1769,7 +1775,7 @@ func _moving_groups() -> void:
 			"a group waits while one of its bricks would land on another group's brick")
 
 
-## A pattern that repeats (Board.repeat) goes on for ever: copies of its last `repeat` columns are made off screen
+## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made off screen
 ## as it moves, and special bricks are rolled only on the bricks on the grid at the start.
 func _repeating() -> void:
 	var board := _board({Vector2i(56, 1): 1, Vector2i(60, 1): 1, Vector2i(64, 1): 1})
@@ -1792,6 +1798,14 @@ func _repeating() -> void:
 			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
 	t.check(b.brick(Vector2i(60, 1)).kind == &"" and b.brick(Vector2i(60, 1)).group == 0 and b.brick(Vector2i(48, 1)).kind == &"",
 			"a copy is a standard brick in its group, never a rolled special")
+	board.length = 72
+	round = Round.new(board, null, stats, 1)
+	_run(round, 5.01)
+	row.clear()
+	for cell in round.board.bricks:
+		row.append(cell.x)
+	row.sort()
+	t.check(row == [36, 40, 44, 48] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
 
 
 ## Pierce (Round, PIERCE): a ball goes through level bricks whose hp its pierce left covers, spending it, and the
@@ -1878,12 +1892,12 @@ func _catch() -> void:
 	ball.pierce = 0
 	ball.put(at_paddle, Vector2.LEFT)
 	log.clear()
-	var left := round.time_left
+	var left := round.clock
 	_run(round, 0.2)
 	t.check(caught == [ball.id] and round.caught_balls.size() == 1 and round.caught_balls[0] == ball and round.balls.is_empty()
 			and not log.any(func(e: String) -> bool: return e.begins_with("bounce")),
 			"holding the catch, a ball that touches the paddle is caught: out of balls into caught_balls, ball_caught and no bounce (%s)" % [log])
-	t.check(not round.over and round.time_left < left and ball.pierce == 2, "with only a caught ball the round goes on and the clock runs; its pierce fills")
+	t.check(not round.over and round.clock > left and ball.pierce == 2, "with only a caught ball the round goes on and the clock runs; its pierce fills")
 	t.check(round.face() == ball and ball.pos == Vector2(round.paddle.x + ball.size * 0.5, round.paddle.y) and round.guide().size() >= 2,
 			"the first caught ball rides on the face, and the Guide shows its way")
 	var b1 := round.add_ball(at_paddle + Vector2(0, -20), Vector2.LEFT, 1.0)

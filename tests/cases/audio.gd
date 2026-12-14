@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"bumper", &"booster", &"splitter",
-		&"zap", &"low_timer_tick", &"tally_tick", &"click", &"place_item", &"valve_bounce", &"valve_pass", &"cannon_fire",
+		&"zap", &"tally_tick", &"click", &"place_item", &"valve_bounce", &"valve_pass", &"cannon_fire",
 		&"shot_pierce", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
@@ -63,7 +63,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 32, "there are the thirty-two cue files of audio.md (has %d)" % files.size())
+	t.check(files.size() == 31, "there are the thirty-one cue files of audio.md (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -144,14 +144,8 @@ func _round(t: Node) -> void:
 	t.check(await _hear(t, func() -> void: r.caught.emit(Drop.new())) == [Sfx.CATCH], "caught plays CATCH")
 	t.check(await _hear(t, func() -> void: r.dropped.emit(Drop.new())) == [], "a drop being made plays nothing")
 	t.check(await _hear(t, func() -> void: r.ball_lost.emit(Ball.new())) == [Sfx.BALL_LOST], "ball_lost plays BALL_LOST")
-	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.TIME)) == [], "running out of time plays nothing")
+	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.LINE)) == [], "crossing the loss line plays nothing")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.CLEARED)) == [Sfx.LEVEL_CLEARED], "a clear plays LEVEL_CLEARED")
-
-	# The low timer: stats.low_time is 5, so crossing 5, 4, ... ticks and crossing 7 does not.
-	var ticks := []
-	for left: float in [7.5, 6.2, 4.9, 4.5, 3.9, 3.1, 0.5, 0.0]:
-		ticks.append((await _hear(t, func() -> void: r.time_left = left)).size())
-	t.check(ticks == [0, 0, 1, 0, 1, 0, 1, 0], "LOW_TIMER_TICK sounds once per whole second crossed at or under low_time (%s)" % [ticks])
 
 	# Black Holes: a capture, a launch out of the hole it went into, and a Wormhole's (another hole, and a copy).
 	var hole := Layout.Item.new()

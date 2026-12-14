@@ -9,9 +9,9 @@ func shots() -> Array[Dictionary]:
 	return [
 		{"name": "o4_tray", "setup": _tray, "settle": 0, "frames": 6, "every": 5},
 		{"name": "o8_combo", "setup": _combo},
-		{"name": "o2_short", "setup": _summary.bind(Round.End.TIME, 40), "settle": 110},
+		{"name": "o2_short", "setup": _summary.bind(Round.End.LINE, 40), "settle": 110},
 		{"name": "o10_lost", "setup": _summary.bind(Round.End.BALL_LOST, 40), "settle": 110},
-		{"name": "o9_clear", "setup": _summary.bind(Round.End.TIME, 5), "settle": 110},
+		{"name": "o9_clear", "setup": _summary.bind(Round.End.LINE, 5), "settle": 110},
 	]
 
 

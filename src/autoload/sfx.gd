@@ -23,7 +23,7 @@ extends Node
 ## lane's. The one volume it does set is each stem's inside the music's AudioStreamSynchronized.
 ##
 ## Everything a round makes is wired by connect_round, so no scene holds audio glue for the rules. The audio case
-## drives a round by hand (it emits the round's signals itself and sets round.combo.count and round.time_left);
+## drives a round by hand (it emits the round's signals itself and sets round.combo.count);
 ## tests/cases/contracts.gd wires a real round on every level.
 ##
 ## UI CUES, and who plays each:
@@ -73,7 +73,6 @@ const ZAP := &"zap"
 const EXPLOSION := &"explosion"
 # Round
 const ROUND_START := &"round_start"
-const LOW_TIMER_TICK := &"low_timer_tick"
 const LEVEL_CLEARED := &"level_cleared"
 const TALLY_TICK := &"tally_tick"
 # UI
@@ -108,9 +107,6 @@ var _voices: Dictionary[StringName, Array] = {}
 var _next: Dictionary[StringName, float] = {}
 ## Voices waiting for their stagger: [at, cue, pitch].
 var _queue: Array[Array] = []
-## The round connect_round is watching for the low-timer tick, until it is over.
-var _round: Round
-var _second := 0
 
 ## The level whose piece is playing, 0 before any.
 var music_level := 0
@@ -148,13 +144,6 @@ func _process(delta: float) -> void:
 	_queue = _queue.filter(func(q: Array) -> bool: return q[0] > now)
 	for q: Array in due:
 		_start(q[1], q[2])
-	if _round:
-		var second := ceili(_round.time_left)
-		if second < _second and second >= 1 and second <= _round.stats.low_time:
-			play(LOW_TIMER_TICK)
-		_second = second
-		if _round.over:
-			_round = null
 	if _piece:
 		gains = music_step(gains, music_targets(music_screen, combo), delta)
 		_set_gains()
@@ -294,8 +283,6 @@ static func combo_pitch(count: int) -> float:
 ##   ball_lost      BALL_LOST
 ##   restored       the cue of the block that brought bricks back (Refresh: PLACE_ITEM, the thunk of a brick put down).
 ##   ended         CLEARED: LEVEL_CLEARED
-## It also plays LOW_TIMER_TICK each time round.time_left crosses a whole second at or under
-## round.stats.low_time, by watching the round from _process.
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
 func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
@@ -325,8 +312,6 @@ func connect_round(p_round: Round) -> void:
 	p_round.ended.connect(_on_ended)
 	p_round.combo_changed.connect(func(count: int, _multiplier: int) -> void: combo = count)
 	combo = p_round.combo.count
-	_round = p_round
-	_second = ceili(p_round.time_left)
 	play(ROUND_START)
 
 

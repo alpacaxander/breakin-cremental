@@ -57,7 +57,7 @@ func _seam() -> void:
 	var round: Round = level.round
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
-	t.check(level.phase == SETUP and not round.over and round.time_left == round.stats.round_time, "a level opens in Setup, on a round that has not begun")
+	t.check(level.phase == SETUP and not round.over and round.clock == 0.0, "a level opens in Setup, on a round that has not begun")
 	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 20.0), "Arena is at (154, 110), scaled by the level's zoom")
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
@@ -251,9 +251,9 @@ func _paddle() -> void:
 	t.check(is_instance_valid(level) and level.phase == PLAY and level.paused and level.get_node("Pause").visible
 			and not (main.screen.get_child(0) as Play)._hub.visible, "Esc during Play pauses it, and goes no further")
 	round.launch()
-	var held := round.time_left
+	var held := round.clock
 	level._physics_process(1.0 / 120.0)
-	t.check(round.time_left == held and level.get_node("Arena").process_mode == Node.PROCESS_MODE_DISABLED, "a paused round does not step, and the arena holds still")
+	t.check(round.clock == held and level.get_node("Arena").process_mode == Node.PROCESS_MODE_DISABLED, "a paused round does not step, and the arena holds still")
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
 	t.check(not level.paused and not level.get_node("Pause").visible, "Esc again resumes")
@@ -262,13 +262,13 @@ func _paddle() -> void:
 	(level.find_child("Resume", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
 	t.check(not level.paused and level.phase == PLAY, "Resume resumes")
-	var left := round.time_left
+	var left := round.clock
 	level.fx.frozen = true
 	level._physics_process(1.0 / 120.0)
-	t.check(round.time_left == left, "the round does not step while the effects hold a freeze")
+	t.check(round.clock == left, "the round does not step while the effects hold a freeze")
 	level.fx.frozen = false
 	level._physics_process(1.0 / 120.0)
-	t.check(round.time_left < left, "and steps again after it")
+	t.check(round.clock > left, "and steps again after it")
 
 
 ## Play's abilities, through real input where input is the point: the wheel, Q and E cycle the selection and
@@ -452,7 +452,7 @@ func _ends() -> void:
 	var before := _specials(round)
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
-	t.check(level.phase == SETUP and level.round != round and not level.round.over and level.round.time_left == round.stats.round_time, "Retry goes back to Setup with a new round")
+	t.check(level.phase == SETUP and level.round != round and not level.round.over and level.round.clock == 0.0, "Retry goes back to Setup with a new round")
 	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "Setup's counter shows the balance")
 	t.check(_specials(level.round) != before and _specials(level.round).size() == before.size(), "Retry rolls the special bricks again")
 	t.check(_items().size() == 3 and not summary.visible and level.get_node("SetupUi").visible, "the layout is still on the board after Retry")
@@ -465,10 +465,10 @@ func _ends() -> void:
 	t.check(level.phase == PLAY, "the Start button starts the round")
 	coins = Progress.coins
 	paid[0] = 0
-	round.time_left = 0.03
+	round._end(Round.End.LINE)
 	await _until_summary()
 	await _steps(12)
-	t.check(round.reason == Round.End.TIME and paid[0] == 1 and Progress.coins == coins + round.coins, "the timer running out ends the round in the Summary, paid once")
+	t.check(round.reason == Round.End.LINE and paid[0] == 1 and Progress.coins == coins + round.coins, "the field crossing the loss line ends the round in the Summary, paid once")
 	_key(KEY_SPACE)
 	t.check(level.phase == SUMMARY, "Space starts nothing outside Setup")
 	(level.get_node("Summary").find_child("Retry", true, false) as Button).pressed.emit()
@@ -706,7 +706,7 @@ func _cash_out() -> void:
 			"a cash-out and a combo at ×2 are running as the round ends, and cashed said the first's count once (%s)" % [counts])
 	var summary: Control = level.get_node("Summary")
 	paid[0] = 0
-	round.time_left = 0.03
+	round._end(Round.End.LINE)
 	await _until_summary()
 	var ended := Time.get_ticks_msec()
 	await t.tree().process_frame
@@ -737,7 +737,8 @@ func _cash_out() -> void:
 	round = level.round
 	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)  # not `hit`: it holds the last round
-	round.time_left = 0.03
+	await t.tree().process_frame  # the HUD sees the combo running before the round ends
+	round._end(Round.End.LINE)
 	await _until_summary()
 	await t.tree().process_frame
 	t.check(summary.visible and hud._cash == null and hud._coins.amount == Progress.coins and counts.size() == 2,
@@ -752,7 +753,7 @@ func _cash_out() -> void:
 	while round.combo.multiplier < 2:
 		round.hit_brick(plain.pop_back(), Round.Cause.BALL, Vector2.RIGHT)
 	paid[0] = 0
-	round.time_left = 0.03
+	round._end(Round.End.LINE)
 	await _until_summary()
 	await t.tree().process_frame
 	var was: Control = level

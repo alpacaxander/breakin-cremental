@@ -36,7 +36,7 @@ func _numbers(t: Node) -> void:
 	var base: Balance = load(Progress.BALANCE)
 	t.check(base != null, "data/balance.tres is a Balance")
 	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"round_time", &"blast_size", &"ball_size",
-			&"boost_cap", &"shockwave_boost", &"paddle_thickness", &"paddle_max_angle", &"low_time", &"combo_window",
+			&"boost_cap", &"shockwave_boost", &"paddle_thickness", &"paddle_max_angle", &"combo_window",
 			&"combo_window_shrink", &"combo_window_min", &"coins_per_brick", &"rotate_step"]:
 		t.check(base.base(stat) > 0.0, "balance.tres gives %s a value" % stat)
 	t.check(base.combo_breaks_per_step > 0, "balance.tres gives combo_breaks_per_step a value")
@@ -405,8 +405,8 @@ func _snapshot(t: Node) -> void:
 		t.check(signf(stats.base(u.stat) - Progress.balance.base(u.stat)) == signf(u.amount) and is_equal_approx(stats.base(u.stat), Progress.stat(u.stat)),
 				"owning %s moves %s in the snapshot the way its amount says" % [u.id, u.stat])
 	var round := Round.new(Levels.read(1).board, null, stats, 1)
-	t.check(round.paddle.length == stats.paddle_size and round.time_left == stats.round_time
-			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle, timer and ball speed from the snapshot")
+	t.check(round.paddle.length == stats.paddle_size
+			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle and ball speed from the snapshot")
 	var level := Levels.read(1).board
 	var standard := level.bricks.keys().filter(func(c: Vector2i) -> bool: return level.brick(c).kind == &"" and level.has_cell(c)).size()
 	for kind in Kinds.bricks():
@@ -474,7 +474,7 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 	round.brick_hit.connect(func(_cell: Vector2i, _hp: int, _cause: Round.Cause) -> void: touched[0] += 1)
 	round.brick_broken.connect(func(_cell: Vector2i, _brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: touched[0] += 1)
 	var steps := 0
-	while not round.over and steps < 120 * 120:  # two minutes: hourglass bricks add time, but not that much
+	while not round.over and steps < 120 * 180:  # three minutes: the field reaches the line, or its pattern ends, well before
 		var target := round.paddle.y
 		var nearest := INF
 		for ball in round.balls:

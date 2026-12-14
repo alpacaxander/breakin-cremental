@@ -73,13 +73,13 @@ func run(t: Node) -> void:
 	main.free()
 
 
-## Opens `number`, plays a round that times out at once and returns the level screen in its Summary.
+## Opens `number`, plays a round that ends at once and returns the level screen in its Summary.
 func _round(t: Node, number: int) -> Control:
 	var level := Main.show_level(number)
 	await t.tree().process_frame
 	level.start()
 	level.round.launch()
-	level.round.time_left = 0.01
+	level.round._end(Round.End.LINE)
 	for i in 60:
 		if level.phase == level.Phase.SUMMARY:
 			break

@@ -21,6 +21,9 @@ extends TileMapLayer
 ## On a moving level, the pattern's width in columns: the bricks painted in the last `repeat` columns are copied
 ## every `repeat` columns further right, for ever (Board.repeat). 0 repeats nothing.
 @export var repeat := 0
+## On a repeating level, the column (as painted) where the pattern ends: no copy is made at or past it, so the
+## level can be cleared (Board.length). 0 repeats for ever.
+@export var length := 0
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).
