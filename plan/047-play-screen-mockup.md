@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -113,3 +113,17 @@ Questions:
 2. Coins in the bar: the balance (as today and on the upgrade screen) or only this round's coins?
 3. Boss: HP (B), distance (D), both, or neither, now that the loss line glows as the field nears it?
 4. Is a pause button worth having on screen (E), or is Esc enough?
+
+**Round 4:** https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m047-4 (file `plan/mockups/r/047-4-play-screen-pause.html`). One bar, from round 3's E, on round 3's arena, grid and 84 px bar: the pause button on the left (44 px, as before), the combo's ×N centred on the screen at x 640, coins on the right.
+
+What I chose:
+
+- **The count stays** beside the ×N (24 px), but it doesn't push the ×N off centre: the ×N itself sits on the centre line and the count hangs to its right. The window bar sits under both, centred.
+- **Coins stay** on the right at 40 px with the coin glyph, as the balance (round 3's question 2 is still open).
+- Nothing else is in the bar: no tier word, boss readout or level name.
+
+Questions:
+
+1. Is this the bar? If so, I'll call the top bar settled.
+2. Keep the count beside the ×N, or drop it and show only the multiplier?
+3. Round 3's question 2 (coins as the balance or only this round's take) and question 3 (the boss's HP or distance) stand.
