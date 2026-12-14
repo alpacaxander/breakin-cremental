@@ -1,7 +1,7 @@
 ---
 id: 032
 title: "Special bricks are placed by counts, then chances"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [031]
