@@ -4,7 +4,7 @@ title: HP shows as a hole that grows in bricks and the boss
 status: ready
 kind: build
 parent: 027
-blocked_by: [030]
+blocked_by: [030, 053]
 ---
 
 ## Original ask

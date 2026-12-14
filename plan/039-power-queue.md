@@ -4,7 +4,7 @@ title: "Power bricks drop powers into a queue"
 status: ready
 kind: build
 parent: 027
-blocked_by: [038]
+blocked_by: [038, 053]
 ---
 
 ## Original ask
