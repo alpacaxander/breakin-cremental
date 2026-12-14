@@ -468,7 +468,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
-	var under_cannon := {}  # balls a Cannon was set up over (Round, SHOTS): it stays put, so they are let out of it
 	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact
 	var charge := {}  # ball id -> the power it carried when last seen
 	# Drops and powers (Round, POWERS): where each drop was before this step, the drops caught this step, how many
@@ -502,7 +501,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			for i in cuts + 1:
 				var p := a.lerp(ball.pos, float(i) / maxi(cuts, 1))
 				var what: String = me._inside(p, h, round, not inside_paddle.has(ball.id), grown)
-				if what and not (what.begins_with("turret") and under_cannon.has(ball.id)):
+				if what:
 					me._say(wrong, "a ball's path goes into a " + what.get_slice(" ", 0), "%s: ball %d at %s (%s)" % [tag, ball.id, p, what])
 					break
 			if still[ball.id] >= Round.WEDGED - 1 and ball.dir != dirs[ball.id]:
@@ -707,12 +706,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - SLACK).intersects(pr):
 				inside_paddle[ball.id] = true
 		clock_was[0] = round.clock
-		var items_was := round.layout.items.size()
 		round.step(dt, target)
-		if round.layout.items.size() > items_was:  # a Cannon set up this step, maybe over a ball
-			for ball in balls:
-				if _inside(ball.pos, h, round, false).begins_with("turret"):
-					under_cannon[ball.id] = true
 		step += 1
 		lasted += dt
 		follow.call("step")

@@ -150,7 +150,8 @@ extends RefCounted
 ## the drops. Once its centre is CANNON_GAP plus half its length right of the loss line it stops and is set up there,
 ## unturned, firing RIGHT: it joins `layout` and is solid from then on, with kind.hp hits in `cannon_hp`. One that
 ## would be set up on a standing Cannon's line (centres less than kind.size.y apart along y) adds its hits to that
-## one's instead. A falling Cannon does not keep the round alive. A Cannon stays put (PlaceableKind.still): the
+## one's instead. One that would be set up over a ball waits there, still falling, until no ball overlaps it, so it
+## never sets up on a ball. A falling Cannon does not keep the round alive. A Cannon stays put (PlaceableKind.still): the
 ## advance and a knockback pass under it.
 ## A Cannon fires a shot (fire_cannon) every time a ball touches it: a Shot of
 ## side stats.shot_size, made just inside the bar's firing end and heading along the bar (kind.turn + rot), at the
@@ -863,7 +864,8 @@ func _move_drops(delta: float) -> void:
 			drops.erase(d)
 
 
-# The falling Cannons' part of a step: each one there is set up, or adds its hits to the one on its line (SHOTS).
+# The falling Cannons' part of a step: each one there is set up, or adds its hits to the one on its line, or waits
+# while a ball is where it would stand (SHOTS).
 func _move_cannons(delta: float) -> void:
 	if falling.is_empty():
 		return
@@ -873,11 +875,12 @@ func _move_cannons(delta: float) -> void:
 		item.pos.x = maxf(item.pos.x - stats.drop_speed * delta, at)
 		if item.pos.x > at:
 			continue
-		falling.erase(item)
 		var standing: Array = cannon_hp.keys().filter(func(c: Layout.Item) -> bool: return absf(c.pos.y - item.pos.y) < item.kind.size.y)
 		if standing:
+			falling.erase(item)
 			cannon_hp[standing[0]] += item.kind.hp
-		else:
+		elif not balls.any(func(b: Ball) -> bool: return Collide.overlap(item.outline(), Collide.box(b.rect().grow(Collide.SKIN)))):
+			falling.erase(item)
 			layout.add(item)
 			cannon_hp[item] = item.kind.hp
 			_collect()

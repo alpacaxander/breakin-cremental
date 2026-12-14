@@ -2237,6 +2237,18 @@ func _cannon() -> void:
 	round.fire_cannon(falling)
 	t.check(round.layout.items.is_empty() and round.cannon_hp.is_empty() and round._solids.is_empty() and fired.size() == 10,
 			"and is gone as it fires its last")
+	board = _board({FAR: SOLID, Vector2i(40, 3): 1})
+	stats = _sealed(board, {&"cannon_count": 1.0})
+	stats.ball_speed = 0.0
+	round = Round.new(board, null, stats, 1)
+	round.balls[0].put(Vector2(at, 224), Vector2.UP)
+	round.board.brick(Vector2i(40, 3)).kind = &"cannon"
+	round.hit_brick(Vector2i(40, 3), Round.Cause.BALL, Vector2.RIGHT)
+	_run(round, (round.falling[0].pos.x - at) / round.stats.drop_speed + 0.05)
+	t.check(round.falling.size() == 1 and round.falling[0].pos.x == at and round.layout.items.is_empty(), "a Cannon where a ball is waits, still falling")
+	round.balls[0].pos.y = 100.0
+	_run(round, 0.02)
+	t.check(round.falling.is_empty() and round.layout.items.size() == 1, "and is set up once the ball is clear")
 
 	# Placing: it turns.
 	board = _board({Vector2i(30, 3): 1})

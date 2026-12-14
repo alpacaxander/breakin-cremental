@@ -1,7 +1,7 @@
 ---
 id: 055
 title: A Cannon never sets up on top of a ball
-status: running
+status: done
 kind: build
 parent: 027
 ---
@@ -33,3 +33,7 @@ A Cannon that lands where a ball is should not trap, overlap or lose the ball, a
 ## Feedback
 
 ## Notes
+- Call: the Cannon waits. In `Round._move_cannons` a Cannon at its set-up spot that overlaps a ball (its rect grown by `Collide.SKIN`) stays in `falling`, not solid, and is checked again each step; it sets up once no ball overlaps it. Adding hits to a standing Cannon on its line doesn't wait (nothing new turns solid). Recorded in redesign.md as (055).
+- The fuzz_physics `under_cannon` exemption from 039 is gone; the check is strict again. A rules case covers the wait (`_cannon`, after "gone as it fires its last").
+- Gap: shots in flight aren't checked; a shot could still start inside a new Cannon and be let out. The fuzz doesn't check shots for this, and a shot is short-lived.
+- The full `test` run printed GDScript backtraces under play_level: they're the "test_save.json cannot be read" warnings from state.gd `_bad_saves` (called from play_level.gd:33), expected bad-save warnings; the run still ends ok.
