@@ -57,8 +57,11 @@ func _seam() -> void:
 	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + Board.BOSS.x * Board.BOSS.y, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
-	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.rolls(round.stats.count(k.id), 140), 25)  # 25 painted gold on top of the rolls, on the 140 others on screen
-	t.check(rolled > 4 and _specials(round).size() == rolled, "the round has this attempt's special bricks (%d of %d)" % [_specials(round).size(), rolled])
+	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + round.stats.count(k.id), 25)  # 25 painted gold on top of the counts
+	var specials := _specials(round).size()
+	var chances := Kinds.bricks().any(func(k: BrickKind) -> bool: return round.stats.chance(k.id) > 0.0)
+	t.check(rolled > 4 and (specials == rolled or (chances and specials > rolled)),
+			"the round has this attempt's special bricks: the painted ones, the counts, and more by chance (%d of %d)" % [specials, rolled])
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
 	level.fx.shake = Vector2(3, -2)
 	arena._process(0.0)
@@ -339,12 +342,11 @@ func _ends() -> void:
 	t.check(arena._stepped[0] > stepped, "in the Summary the backdrop's motif steps on its own, though the bricks stand still")
 
 	# Retry: a new round at once, the special bricks rolled again.
-	var before := _specials(round)
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
 	t.check(level.phase == PLAY and level.round != round and not level.round.over and level.round.held, "Retry starts a new round at once, its ball on the paddle")
 	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "the new round's counter starts at the balance")
-	t.check(_specials(level.round) != before and _specials(level.round).size() == before.size(), "Retry rolls the special bricks again")
+	t.check(level.round.rng.seed != round.rng.seed, "Retry rolls the special bricks again, on a new seed")
 	t.check(not summary.visible, "the Summary goes")
 
 	# The field crossing the loss line.
@@ -688,9 +690,9 @@ func _screen(units: Vector2) -> Vector2:
 	return ORIGIN + units * level.round.board.zoom()
 
 
-## The special bricks of a round: brick cell -> kind id.
+## The special bricks of a round as built: brick cell -> kind id, with the copies not made yet (Round.ahead).
 func _specials(round: Round) -> Dictionary:
-	var out := {}
+	var out := round.ahead.duplicate()
 	for cell: Vector2i in round.board.bricks:
 		var brick := round.board.bricks[cell]
 		if brick.kind and not brick.placed and brick != round.boss:

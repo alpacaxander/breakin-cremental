@@ -1,7 +1,7 @@
 ---
 id: 032
 title: "Special bricks are placed by counts, then chances"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [031]
@@ -38,3 +38,6 @@ When a level is generated, special bricks are chosen for the whole level at once
 ## Feedback
 
 ## Notes
+- `Round._roll_specials` now picks across the whole level at build (bricks on and off screen, plus every pattern copy up to the end, phase 2 around the boss included): counts first at pure random, then a chance roll per remaining brick. Copies not made yet keep their kind in `Round.ahead` and take it when `_repeat` makes them. `BrickKind.share`/`rolls()` are gone; `Balance.chance()` reads `<kind>_chance`.
+- Your call: Gold Brick and Tough Brick are chances (stat `gold_chance`/`tough_chance`, 0.05 a copy); Power and Hourglass stay counts. Kind order (Power, Gold, Hourglass, Tough) settles overlaps: counts take bricks in turn, and for chances the first kind that lands wins. The boss is never special. Spread is pure random. Recorded in redesign.md under (032).
+- Tests rewritten for the new rule (rules, fuzz_logic, contracts, level, state, audio). fuzz_physics needed `volley[4] = 0` on a new volley: a Spare Ball's relaunch (029) tripped it once the seeds' picks changed. `test` (fx's fire check is flaky and passed on rerun), `boot` and `bot check` pass.

@@ -17,13 +17,14 @@ extends RefCounted
 ##
 ## BUILDING, in this order:
 ##   1. The board is copied, and phase 2 brings in the boss (THE BOSS).
-##   2. Special bricks are rolled. For each BrickKind in Kinds.bricks() order, kind.rolls(stats.count(kind.id), the
-##      number of standard bricks on the grid before any is picked) times (a count, or a share for gold and tough): one
-##      of the standard bricks left on the grid (kind &"", not placed, has_cell: never one waiting off screen on a
-##      moving level, nor a copy its pattern makes later) is picked with `rng`, its kind is set and its hp
-##      becomes kind.hp. Rolling stops when no standard brick is left. The roll depends on the board, the stats
-##      and the seed only, never on the layout, so building again with the same seed and an edited layout gives
-##      the same special bricks.
+##   2. Special bricks are picked across the whole level (redesign.md, "Placing special bricks"), among every
+##      standard level brick (kind &"", not placed, on screen or off, never the boss) and every copy its pattern
+##      will make before Board.length, phase 2 included. First, for each BrickKind in Kinds.bricks() order,
+##      stats.count(kind.id) of them are picked at random with `rng`; then each one left rolls each kind's
+##      stats.chance(kind.id) in that order, and the first that lands wins. A picked brick's kind is set and its hp
+##      becomes kind.hp; a copy not made yet keeps its kind in `ahead` and gets it when it is made. The pick
+##      depends on the board, the stats and the seed only, never on the layout, so building again with the same
+##      seed and an edited layout gives the same special bricks.
 ##   3. The layout is fitted (Layout.fitted) and applied: a BRICK item becomes a placed brick (Brick.placed,
 ##      kind = the item's kind id, hp = kind.hp) and a FREE item is an obstacle. `layout` holds the fitted layout
 ##      afterwards.
@@ -92,7 +93,7 @@ extends RefCounted
 ## after each of its steps, and counted). With Board.length, no copy is made at or past that column as painted (its
 ## cell plus the columns its group has moved), so the pattern ends and the board can be wiped; with 0 it goes on for
 ## ever. A copy is a level brick like any,
-## standard even where a special was painted.
+## standard even where a special was painted, unless the build picked it to be special (`ahead`).
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
 ## THE LOSS LINE. A vertical line LOSS_LINE units right of the paddle's face (loss_line()). A level brick whose
@@ -440,6 +441,8 @@ var boss: Brick
 var level_cells: Dictionary[Vector2i, int] = {}
 ## A moving level: how many columns each group (Board.moves) has stepped so far. The backdrop's motif follows it.
 var moved: Array[int] = []
+## The special kinds picked for pattern copies not made yet, by the cell each is painted at (BUILDING 2).
+var ahead: Dictionary[Vector2i, StringName] = {}
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
 var sway := 0.0
 
@@ -1066,7 +1069,12 @@ func _repeat(g: int) -> void:
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
 			if not board.bricks.has(seed[0]):  # never into the boss
-				board.bricks[seed[0]] = brick.copy()
+				var copy := brick.copy()
+				var kind: StringName = ahead.get(seed[0] + Vector2i(painted, 0), &"")
+				if kind:
+					copy.kind = kind
+					copy.hp = (Kinds.of(kind) as BrickKind).hp
+				board.bricks[seed[0]] = copy
 				level_cells[seed[0]] = brick.group
 				_left += 1
 			seed[0] += Vector2i(board.repeat, 0)
@@ -1161,19 +1169,37 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 
 
 func _roll_specials() -> void:
-	var pool: Array[Vector2i] = []
+	var pool: Array[Vector2i] = []  # bricks by their cell, copies by the cell they are painted at: the same at build
 	for cell: Vector2i in board.bricks:
-		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed and board.has_cell(cell):  # never off screen
+		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed:
 			pool.append(cell)
+	if board.length > 0:  # ponytail: an endless pattern (tests' boards only) picks among the bricks it was built with
+		var end := board.length + (Board.BOSS.x if board.boss_hp > 0 else 0)  # as _repeat
+		for seed in _seeds:
+			var cell: Vector2i = seed[0]
+			while cell.x < end:
+				if not board.bricks.has(cell):
+					pool.append(cell)
+				cell.x += board.repeat
 	pool.sort()  # so the pick depends on where the bricks are, not on the order the level listed them in
-	var standard := pool.size()  # a share is of the bricks before any is picked
 	for kind in Kinds.bricks():
-		for i in kind.rolls(stats.count(kind.id), standard):
-			if pool.is_empty():
-				return
-			var brick := board.brick(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
-			brick.kind = kind.id
-			brick.hp = kind.hp
+		for i in mini(stats.count(kind.id), pool.size()):
+			_make_special(pool.pop_at(rng.randi_range(0, pool.size() - 1)), kind)
+	for cell in pool:
+		for kind in Kinds.bricks():
+			var chance := stats.chance(kind.id)
+			if chance > 0.0 and rng.randf() < chance:
+				_make_special(cell, kind)
+				break
+
+
+func _make_special(cell: Vector2i, kind: BrickKind) -> void:
+	var brick := board.brick(cell)
+	if brick:
+		brick.kind = kind.id
+		brick.hp = kind.hp
+	else:
+		ahead[cell] = kind.id
 
 
 ## Moves one ball for `time` seconds, resolving every contact on the way.

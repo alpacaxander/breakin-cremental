@@ -45,7 +45,8 @@ extends Resource
 @export var black_hole_boost: float  ## Added to Ball.boost of a ball a Black Hole sends out (Round, BLACK HOLES)
 @export var wormhole: float  ## 1 or more: a held ball leaves from another Black Hole, and each above 1 sends a copy (Round, BLACK HOLES)
 ## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many
-## of that kind the player may place (a placeable) or how many are rolled onto the board (a special brick). A name
+## of that kind the player may place (a placeable) or how many are put on the board (a special brick), and a special
+## brick's `<kind id>_chance` is how likely each standard brick left after the counts is to become one. A name
 ## that is missing is 0, so the shipped file leaves this empty. An entry here is a free item before any upgrade.
 @export var extra: Dictionary[StringName, float] = {}
 
@@ -108,6 +109,11 @@ func put(stat: StringName, value: float) -> void:
 ## How many of a kind this snapshot allows: the stat `<kind id>_count`, as a whole number.
 func count(kind_id: StringName) -> int:
 	return int(base(count_stat(kind_id)))
+
+
+## How likely each standard brick left after the counts is to become this special brick: the stat `<kind id>_chance`.
+func chance(kind_id: StringName) -> float:
+	return base(StringName(String(kind_id) + "_chance"))
 
 
 ## The name of the stat that counts a kind: &"bumper" gives &"bumper_count".

@@ -254,9 +254,9 @@ func _names(t: Node) -> void:
 		t.check(Palette.MEANINGS.has(u.meaning()), "the %s upgrade's category has a Palette meaning" % u.id)
 		if Progress.balance.get(u.stat) is float:
 			continue
-		var kind_id := StringName(String(u.stat).trim_suffix("_count"))
-		t.check(String(u.stat).ends_with("_count") and Kinds.of(kind_id) != null,
-				"the %s upgrade's stat, \"%s\", is a Balance property or the count of a kind that exists" % [u.id, u.stat])
+		var kind_id := StringName(String(u.stat).trim_suffix("_count").trim_suffix("_chance"))
+		t.check((String(u.stat).ends_with("_count") and Kinds.of(kind_id) != null) or (String(u.stat).ends_with("_chance") and Kinds.of(kind_id) is BrickKind),
+				"the %s upgrade's stat, \"%s\", is a Balance property, the count of a kind or the chance of a special brick that exists" % [u.id, u.stat])
 		counted.append(kind_id)
 	for kind in Kinds.all():
 		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
@@ -406,12 +406,11 @@ func _snapshot(t: Node) -> void:
 	var round := Round.new(Levels.read(1).board, null, stats, 1)
 	t.check(round.paddle.length == stats.paddle_size
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle and ball speed from the snapshot")
-	var level := Levels.read(1).board
-	var standard := level.bricks.keys().filter(func(c: Vector2i) -> bool: return level.brick(c).kind == &"" and level.has_cell(c)).size()
 	for kind in Kinds.bricks():
-		var n := round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == kind.id).size()
-		var want := kind.rolls(stats.count(kind.id), standard)
-		t.check(n == want and n > 0, "a round rolls as many %s bricks as the snapshot's count or share asks (%d, and %d rolled)" % [kind.id, want, n])
+		var n := round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == kind.id).size() + round.ahead.values().count(kind.id)
+		var want := stats.count(kind.id)
+		t.check(n > 0 and n >= want and (n == want or stats.chance(kind.id) > 0.0),
+				"a round picks as many %s bricks as the snapshot's count asks, more only by its chance (%d, and %d picked)" % [kind.id, want, n])
 	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
 	round.hit_brick(plain[0], Round.Cause.ZAP, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and round.combo.window > Progress.balance.combo_window, "the snapshot turns combos on and widens the window")

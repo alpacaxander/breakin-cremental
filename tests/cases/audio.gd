@@ -192,12 +192,12 @@ func _splitter(t: Node) -> void:
 ## that the voice cap holds to VOICES.
 func _abilities(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	stats.put(&"power_count", 1)
 	stats.put(&"zap_count", 1)
 	stats.zap_range = 64.0
 	var r := Round.new(Levels.read(1).board, null, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
-	var power: Vector2i = r.board.bricks.keys().filter(func(c: Vector2i) -> bool: return r.board.brick(c).kind == &"power")[0]
+	var power: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
+	r.board.brick(power).kind = &"power"
 	var got := await _hear(t, func() -> void: r.hit_brick(power, Round.Cause.BALL, Vector2.RIGHT))
 	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.drops.size() == 1, "a Power Brick breaking plays its kind's cue, SPLITTER, and drops (heard %s)" % [got])
 	r.drops[0].pos = r.paddle.rect(r.board.size().y).get_center()

@@ -108,7 +108,6 @@ Swapped from the old order:
 
 - **Specials set off with no ball:** a Splitter splits a ball and a Booster boosts one. When a blast, a Zap or a shot breaks one, does the Splitter release a new ball from its cell, and does the Booster boost the nearest ball, or does it do nothing?
 - **What the delay holds back:** does a step's payment and its combo extension also wait for the delay, or only the effect?
-- **Counts or chances:** which upgrades give a count and which a chance, and which kind wins when two land on the same brick.
 - **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
@@ -139,3 +138,6 @@ Swapped from the old order:
 - (031) Hints: O1 ("Defeat the boss") shows as level 1's first round waits on its launch, ahead of the launch line, which then shows from the next round. The drag line, the tray-slot pulses and the Cannon's aim line go; the hub's Play pulse lasts until the next round starts.
 - (031) The Admin presets and the phase table held no layouts, so they are unchanged. The bot plays every round with nothing placed; its `layout` key, its search and `tests/layouts/` are gone.
 - (031) Pausing still plays the music's calm `setup` mix, and a level's piece that starts on Play starts at that mix, so its drums come in rather than jump in.
+- (032) Every special brick has both a count (`<kind>_count`) and a chance (`<kind>_chance`); an upgrade's `stat` names which one it adds to. Gold Brick and Tough Brick add a chance (5% a copy, as their old share); every other special brick's upgrade adds to its count.
+- (032) Counts are placed in kind order (Power, Gold, Hourglass, Tough), each at pure random among the bricks no earlier count took, with no spacing rule. Then each brick left rolls the chances in the same order and the first that lands wins, so one brick is never two kinds. The boss is never special, nor is a painted special changed.
+- (032) The pick covers the whole level as the round is built: the bricks on the board, off screen included, and every copy the pattern will make before the end distance, phase 2 around the boss included. A copy not made yet keeps its kind in `Round.ahead` and takes it when it is made. A board whose pattern never ends (only the tests' own) picks among the bricks it was built with.

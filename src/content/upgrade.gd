@@ -27,7 +27,8 @@ var id: StringName:
 @export var growth := 1.8
 ## The number of ranks it has.
 @export var max_rank := 1
-## The stat it changes: a Balance property (&"paddle_speed") or a count (&"bumper_count").
+## The stat it changes: a Balance property (&"paddle_speed"), a count (&"bumper_count") or a special brick's chance
+## (&"gold_chance"): a count puts that many on the board, a chance gives each brick left that chance (Round, BUILDING 2).
 @export var stat: StringName
 ## What each rank adds to the stat.
 @export var amount: float

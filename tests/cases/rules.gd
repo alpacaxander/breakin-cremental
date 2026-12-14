@@ -1311,7 +1311,7 @@ func _specials() -> void:
 		for row in 4:
 			bricks[Vector2i(column, row)] = 4
 	var board := _board(bricks)
-	var stats := _stats({&"power_count": 2, &"gold_count": 1, &"hourglass_count": 3, &"tough_count": 1, &"bumper_count": 1, &"splitter_count": 1})
+	var stats := _stats({&"power_count": 2, &"gold_count": 2, &"hourglass_count": 3, &"tough_count": 2, &"bumper_count": 1, &"splitter_count": 1})
 	var picks := func(round: Round) -> Dictionary:
 		var out := {}
 		for cell: Vector2i in round.board.bricks:
@@ -1321,7 +1321,7 @@ func _specials() -> void:
 	var round := Round.new(board, null, stats, 5)
 	var got: Dictionary = picks.call(round)
 	t.check(got.values().count(&"power") == 2 and got.values().count(&"gold") == 2 and got.values().count(&"hourglass") == 3 and got.values().count(&"tough") == 2 and got.size() == 9,
-			"rank N of a power or hourglass brick replaces N standard bricks, and a copy of gold or tough 5% of the 40 (2)")
+			"a count of N replaces N standard bricks")
 	t.check(got.keys().all(func(c: Vector2i) -> bool: return round.board.brick(c).hp == (3 if got[c] == &"tough" else 1)) and round.board.bricks.values().filter(func(b: Brick) -> bool: return b.hp == 4).size() == 31,
 			"a special brick has its kind's HP (1, a tough brick 3) whatever it replaced, and the others keep theirs")
 	t.check(board.bricks.values().all(func(b: Brick) -> bool: return b.kind == &"" and b.hp == 4), "the level's own board is not changed by the roll")
@@ -1343,15 +1343,13 @@ func _specials() -> void:
 	var small := _board({Vector2i(20, 0): 3, Vector2i(21, 0): 3})
 	round = Round.new(small, null, _stats({&"power_count": 1, &"gold_count": 5, &"hourglass_count": 5}), 1)
 	got = picks.call(round)
-	t.check(got.values().count(&"power") == 1 and got.values().count(&"gold") == 1 and got.size() == 2, "the roll goes in kind order and stops when no standard brick is left")
-	got = picks.call(Round.new(board, null, _stats({&"gold_count": 3, &"tough_count": 3}), 1))
-	t.check(got.values().count(&"gold") == 6 and got.values().count(&"tough") == 6,
-			"three copies of gold and of tough each take 3 x 5% of the 40 standard bricks, the share counted before any is picked")
-	var eight := {}
-	for column in 8:
-		eight[Vector2i(20 + column, 0)] = 1
-	got = picks.call(Round.new(_board(eight), null, _stats({&"gold_count": 2, &"hourglass_count": 1}), 1))
-	t.check(got.values().count(&"gold") == 2 and got.values().count(&"hourglass") == 1, "a share rounds to at least 1 a copy (5% of 8 is 0.4)")
+	t.check(got.values().count(&"power") == 1 and got.values().count(&"gold") == 1 and got.size() == 2, "the counts go in kind order and stop when no standard brick is left")
+	got = picks.call(Round.new(board, null, _stats({&"hourglass_count": 3, &"gold_chance": 1.0, &"tough_chance": 1.0}), 1))
+	t.check(got.values().count(&"hourglass") == 3 and got.values().count(&"gold") == 37,
+			"the counts are placed first, then every brick left rolls each chance in kind order, and the first that lands wins")
+	got = picks.call(Round.new(board, null, _stats({&"tough_chance": 0.5}), 1))
+	t.check(got.values().count(&"tough") > 5 and got.values().count(&"tough") < 35 and got.size() == got.values().count(&"tough"),
+			"a chance of 0.5 turns about half of the 40 bricks tough (%d)" % got.size())
 
 
 # --- the layout ------------------------------------------------------------------------------------------------
@@ -1762,8 +1760,8 @@ func _repeating() -> void:
 	stats.ball_speed = 0.0
 	var round := Round.new(board, null, stats, 1)
 	var b := round.board
-	t.check(b.bricks.size() == 3 and b.brick(Vector2i(56, 1)).kind == &"gold" and b.brick(Vector2i(60, 1)).kind == &"gold" and b.brick(Vector2i(64, 1)).kind == &"",
-			"special bricks are rolled only on bricks on the grid at the start, never on one waiting off screen")
+	t.check(b.bricks.size() == 3 and [56, 60, 64].all(func(x: int) -> bool: return b.brick(Vector2i(x, 1)).kind == &"gold") and round.ahead.is_empty(),
+			"special bricks are picked among the bricks the round is built with, the one waiting off screen too; an endless pattern picks no copy")
 	_run(round, 5.01)
 	var row: Array[int] = []
 	for cell in b.bricks:
@@ -1781,6 +1779,16 @@ func _repeating() -> void:
 		row.append(cell.x)
 	row.sort()
 	t.check(row == [36, 40, 44, 48] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
+	# The whole level is picked from at the start, phase 2 too: with a boss at 72, copies go on at 68, 72 and 76.
+	board.boss_hp = 10
+	var all := stats.copy()
+	all.put(&"gold_count", 10)
+	round = Round.new(board, null, all, 1)
+	t.check(round.ahead == {Vector2i(68, 1): &"gold", Vector2i(72, 1): &"gold", Vector2i(76, 1): &"gold"},
+			"copies not made yet, around the boss included, are picked at the start, by the cell they are painted at (%s)" % [round.ahead])
+	_run(round, 5.01)
+	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
+	t.check(made.size() == 6 and made.all(func(x: Brick) -> bool: return x.kind == &"gold"), "each copy takes the kind it was picked for when it is made, and never the boss")
 
 
 ## Pierce (Round, PIERCE): a ball goes through level bricks whose hp its pierce left covers, spending it, and the

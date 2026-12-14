@@ -665,27 +665,26 @@ func _specials() -> void:
 					bad = bad or b.kind != &"splitter"
 				elif b.kind != &"" and b != round.boss:
 					counts[b.kind] += 1
-					bad = bad or b.hp != SPECIAL_HP[b.kind] or board.brick(c) == null or board.brick(c).kind != &""
-			var left := board.bricks.keys().filter(board.has_cell).size()  # the bricks on screen at the start
-			var standard := left
-			var want := {}
+					bad = bad or b.hp != SPECIAL_HP[b.kind] or (board.brick(c) != null and board.brick(c).kind != &"")
+			for k: StringName in round.ahead.values():
+				counts[k] += 1
+			var want := {}  # level 1 holds more standard bricks, phase 2 included, than any of these ranks add up to
 			for k in SPECIALS.size():
-				want[SPECIALS[k]] = mini((Kinds.of(SPECIALS[k]) as BrickKind).rolls(ranks[k], standard), left)
-				left -= want[SPECIALS[k]]
-			t.check(not bad and counts == want, "ranks %s replace exactly min(rank, or rank shares for gold and tough, standard bricks left on screen) of each kind, in kind order, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
+				want[SPECIALS[k]] = ranks[k]
+			t.check(not bad and counts == want, "counts %s replace exactly that many standard bricks of each kind across the whole level, each with its kind's HP, never a placed brick (seed %d): got %s" % [ranks, sd, counts])
 			var picks := []
 			for c: Vector2i in round.board.bricks:
 				if round.board.brick(c).kind != &"" and not round.board.brick(c).placed:
 					picks.append([c, round.board.brick(c).kind])
 			picks.sort()
-			seen[str(picks)] = true
+			seen[str(picks) + str(round.ahead)] = true
 			var again := Round.new(board, null if sd % 2 else layout, stats, sd)
 			var picks2 := []
 			for c: Vector2i in again.board.bricks:
 				if again.board.brick(c).kind != &"" and not again.board.brick(c).placed:
 					picks2.append([c, again.board.brick(c).kind])
 			picks2.sort()
-			t.check(picks == picks2, "the same seed gives the same special bricks, with or without a layout (Round, Building 2)")
+			t.check(picks == picks2 and round.ahead == again.ahead, "the same seed gives the same special bricks, with or without a layout (Round, Building 2)")
 		if ranks.max() > 0 and ranks.reduce(func(a: int, b: int) -> int: return a + b) < board.bricks.size():
 			t.check(seen.size() > 15,"different seeds give different special bricks (ranks %s: %d different rolls in 40 seeds)" % [ranks, seen.size()])
 
@@ -955,12 +954,12 @@ func _fuzz_round(sd: int) -> void:
 	for c: Vector2i in board.bricks:
 		if board.brick(c).kind != &"":
 			painted[board.brick(c).kind] = painted.get(board.brick(c).kind, 0) + 1
-	var pool := board.bricks.keys().filter(func(c: Vector2i) -> bool: return board.has_cell(c) and board.brick(c).kind == &"").size()  # never one off screen or painted (Round, BUILDING 2)
-	var standard := pool
+	for k: StringName in spy.ahead.values():
+		rolled[k] = rolled.get(k, 0) + 1
+	var plain_left := spy.board.bricks.values().any(func(b: Brick) -> bool: return b.kind == &"" and not b.placed)
 	for k: StringName in SPECIALS:
-		var want := mini((Kinds.of(k) as BrickKind).rolls(stats.count(k), standard), pool)
-		pool -= want
-		_fail(rolled.get(k, 0) - painted.get(k, 0) == want, "rank N of a special brick replaces N standard bricks (N shares of them for gold and tough), or as many as are left (upgrades.md)")
+		var got: int = rolled.get(k, 0) - painted.get(k, 0)
+		_fail(got == stats.count(k) or (got < stats.count(k) and not plain_left), "a count of N replaces N standard bricks across the whole level, or as many as are left (Round, BUILDING 2)")
 	var ids: Array = spy.abilities().map(func(k: AbilityKind) -> StringName: return k.id)
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")
@@ -985,7 +984,9 @@ func _fuzz_round(sd: int) -> void:
 			placed[c] = old_placed.get(c + back, spy.board.brick(c).placed)
 		for c: Vector2i in spy.board.bricks:
 			if not hp.has(c):
-				_fail(not spy.board.brick(c).placed and spy.board.brick(c).kind == &"" and not spy.board.has_cell(c), "a moving level's new copy is a standard level brick off screen")
+				var copy := spy.board.brick(c)
+				var picked: StringName = spy.ahead.get(c + Vector2i(spy.moved[copy.group], 0), &"")
+				_fail(not copy.placed and copy.kind == picked and not spy.board.has_cell(c), "a moving level's new copy is a level brick off screen, standard unless the build picked it (Round, BUILDING 2)")
 				hp[c] = spy.board.brick(c).hp
 				placed[c] = false
 				m.left += 1)
