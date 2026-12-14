@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -89,3 +89,12 @@ Round 3: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-3 (file `plan/mo
 Questions:
 1. Is the card right now?
 2. Still open from round 1: X or Y for the level selector, Play at the top right or not, and 72 or 96 px tiles.
+
+Round 4: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-4 (file `plan/mockups/r/049-4-upgrade-web-levels.html`). Round 3 with dialog X stripped: no "CHOOSE A LEVEL" title, no "ESC TO CLOSE", no level number or name, no cleared line and no key line. Each card is just its level's picture. The page now shows X open as well, under the web. Everything else is round 3's.
+- **Telling levels apart:** by the layout picture (Columns, Pairs and Checkerboard look nothing alike) and by order, left to right. The Play button in the dialog still says "PLAY LEVEL 2".
+- **State:** locked is a dimmed picture with a slate padlock over it, and the card can't be picked. Cleared has a cyan tick badge on the card's top-right corner. Playable but not yet cleared has no mark. The level that's picked gets the cyan glow border, as before.
+- My calls: the picture grew from 240 × 98 to 240 × 120 (2:1, the arena's shape), since it now does all the work. The dialog is centred top to bottom, now that it's shorter. Since locked cards can't be picked, the old "CLEAR LEVEL 2 FIRST" button never shows. The level names are still in the top bar's Play button ("LEVEL 2 · PAIRS"), which this round leaves alone.
+
+Questions:
+1. Is X right now? Should the tick or the padlock go, or should the top bar's Play label lose the level name too?
+2. Still open from round 1: X or Y, Play at the top right or not, and 72 or 96 px tiles.
