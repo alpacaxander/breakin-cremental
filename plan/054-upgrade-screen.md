@@ -35,6 +35,7 @@ Build the upgrade screen of mockup 049, round 6. The web's nodes show only their
 
 ## Decided
 - Round 6 of mockup 049 as drawn, with the sizes in its Notes (72 px tiles on a 104 px pitch, the card's 304 px width, the padlock and tick on the upgrade icons' 16-unit grid).
+- 72 px tiles and PLAY at the top right (the user: "72 is fine. Top right is fine.").
 - On-screen text is kept to the essentials (the user: "Claude has a habit of over explaining in ui").
 - The padlock and tick join the game's drawn symbols *(assumed, from Claude's symbol review the user acted on)*.
 
