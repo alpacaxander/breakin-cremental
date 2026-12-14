@@ -1,7 +1,7 @@
 ---
 id: 063
 title: The dead boss drops its keys, which fly to a key counter in the top bar
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [062]
@@ -45,3 +45,6 @@ Build mockup 059 round 1's variant A. During play the top bar shows a key counte
 ## Feedback
 
 ## Notes
+- Built in `src/level/hud.gd`: a key counter right-aligned with the coins (one box, 28 px apart, dim at 0); on the boss's kill the keys its first kill pays pop out as it explodes, hang 0.4 s and fly one by one to it, each landing counting up with violet squares; the lump sum slams in gold at the boss and flies to the coins at 1.7 s, after a cash-out lands. The Summary waits for the last landing (`LevelHud.boss_end`). New shots `hud/drop_*`; `tests/cases/level.gd` checks both counters hold back then land, and its two clear waits use `boss_end` now that the Summary opens later.
+- Your call: only lump sums travel (no per-hit squares). Key number in primary text with a lit violet glyph (`Palette.KEYS` = the boss's violet), everywhere `UiPrice` shows keys (hub bar, key prices, Summary key line); the hub's key-node frames are unchanged. The Summary is otherwise unchanged. palette.md still lists keys under gold (other docs wait for 027's last ticket); redesign.md has the (063) entries.
+- The counter shows the keys in hand at all times, so a save that bought key nodes without clears (the `mid` shot save) shows a negative count; real saves can't reach that.

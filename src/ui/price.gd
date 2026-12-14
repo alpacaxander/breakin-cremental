@@ -5,8 +5,9 @@ extends HBoxContainer
 ## the number's height).
 ##     HudNumber   a big coin counter        Number   the hub's counters, a card's price
 ## The amount is lit gold, or secondary text and unlit when `dim` (a price you can't afford; never red).
-## With `key` the glyph is the key instead (the hub's key counter, a key node's price); set `text` after `amount`
-## to show a word in place of the number ("KEY", "2 KEYS").
+## With `key` the glyph is the key instead, lit violet, and the amount primary text, since violet reads at about 3:1
+## (the key counters, a key node's price); set `text` after `amount` to show a word in place of the number ("KEY",
+## "2 KEYS").
 
 @export var amount := 0:
 	set(v):
@@ -24,6 +25,7 @@ extends HBoxContainer
 	set(v):
 		key = v
 		_coin.key = v
+		_paint()
 ## What the label shows: `amount`, unless set to something else after it.
 var text: String:
 	get:
@@ -56,7 +58,7 @@ func _paint() -> void:
 	_coin.side = maxf(6.0, roundf(px / 4.0))
 	_coin.dim = dim
 	add_theme_constant_override(&"separation", int(maxf(6.0, _coin.side * 0.8)))
-	if dim:
-		_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM)
+	if dim or key:
+		_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM if dim else Palette.TEXT)
 	else:
 		UiTheme.light(_label, Palette.COINS)

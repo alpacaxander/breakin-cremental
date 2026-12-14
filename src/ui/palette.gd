@@ -49,6 +49,7 @@ const HEAT_TEXT := 0.44
 ## almost white, and rows of it outshine the ball. tests/shots/contracts.gd measures it.
 const BRICK := Color("ca52c9")  ## Magenta: a plain brick
 const TOUGH := Color("7a09fa")  ## Deep violet: the tough brick and the boss, the kinds with no meaning of their own
+const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
 ## The meaning names a kind's `colour` and Upgrade.meaning() use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {

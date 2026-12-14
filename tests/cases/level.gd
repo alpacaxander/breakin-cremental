@@ -348,7 +348,11 @@ func _ends() -> void:
 	await _steps(12)
 	t.check(round.reason == Round.End.CLEARED and paid[0] == 1 and Progress.coins == coins + round.coins, "clearing the level ends the round in the Summary, paid once")
 	t.check(Progress.unlocked == 2 and _saved().unlocked == 2, "clearing level 1 unlocks level 2")
-	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout  # a combo runs to the end: the Summary waits for its cash-out
+	var lump := Coins.pay(round.tally.boss, round.stats)
+	t.check(lump > 0 and hud._dropped() == 1 and hud._keys.amount == hud._key_base and hud._keys.visible and hud._coins.amount <= hud._base + round.coins - lump,
+			"the boss's key and lump sum are still to land: the counters hold them back")
+	await t.tree().create_timer(hud.boss_end() + 0.2).timeout  # the Summary waits for the kill and its drop
+	t.check(hud._keys.amount == hud._key_base + 1 and hud._coins.amount == hud._base + round.coins, "the key lands on the key counter, and the lump sum on the coins")
 	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED") and _texts(level.get_node("Summary")).has("Level 2 unlocked"), "the Summary says the level was cleared and what it unlocked")
 	var upgrades := level.get_node("Summary").find_child("Upgrades", true, false) as Button
 	t.check(upgrades.has_focus() and upgrades.get_parent().get_child_count() == 1, "a first clear, which pays keys, offers only Upgrades, focused")
@@ -366,7 +370,7 @@ func _ends() -> void:
 		while round.board.brick(cell):
 			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary()
-	await t.tree().create_timer(LevelHud.CASH_END + 0.2).timeout
+	await t.tree().create_timer((level.get_node("Hud") as LevelHud).boss_end() + 0.2).timeout
 	was = level
 	var next := level.get_node("Summary").find_child("Next", true, false) as Button
 	t.check(next != null and next.has_focus() and level.get_node("Summary").find_child("Retry", true, false) == null, "a later clear offers Next, focused, in Retry's place")

@@ -280,7 +280,7 @@ func run(t: Node) -> void:
 	# Keys: level 1 is cleared, so one is held. With the coin nodes next to them owned, all four key nodes are on
 	# offer, and up to 3 links behind each of them is previewed; past that, and past another way in, is not.
 	var keys: UiPrice = hub.get_node("Bar/Keys")
-	t.check(Progress.keys() == 1 and keys.amount == 1 and not keys.dim and keys.key, "the top bar shows the key level 1 paid, in gold")
+	t.check(Progress.keys() == 1 and keys.amount == 1 and not keys.dim and keys.key, "the top bar shows the key level 1 paid")
 	web.own(near)
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)

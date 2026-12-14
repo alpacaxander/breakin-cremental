@@ -288,7 +288,7 @@ const KILL_SPARKS := 40
 const KILL_THROW := Vector2(60, 220)
 const KILL_SIZE := Vector2(3, 7)
 const KILL_SHAKE := 1.0
-## Seconds from the kill to the end of its explosion. The Summary waits for it. ponytail: 063's key drop adds its own.
+## Seconds from the kill to the end of its explosion. The Summary waits for it, and for the drop (LevelHud.boss_end).
 const KILL_END := KILL_SLOW + 0.7
 
 

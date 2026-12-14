@@ -9,6 +9,8 @@ extends RefCounted
 
 ## Frames the Summary waits, past its own delay, for a combo running at the round's end to cash out (level.gd).
 const CASH_WAIT := roundi((LevelHud.CASH_END - LevelSummary.DELAY) * 60.0)
+## And for a boss's kill to drop its lump sum (LevelHud.boss_end; a maxed save gets no keys).
+const KILL_WAIT := roundi((LevelHud.LUMP_LAND + LevelHud.DROP_BEAT - LevelSummary.DELAY) * 60.0)
 
 
 func shots() -> Array[Dictionary]:
@@ -36,12 +38,12 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
 		{"name": "play_valve", "save": "maxed", "setup": _valve},
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, 60, 0), "settle": 0, "frames": 4, "every": 2},
-		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
-		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
+		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
+		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
 		{"name": "summary_line", "save": "mid", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 110 + CASH_WAIT},
 		{"name": "summary_ball_lost", "crt": false, "setup": _end.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "summary_combos", "save": "maxed", "crt": false, "setup": _combos, "settle": 140},
-		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + CASH_WAIT, "frames": 4, "every": 8},
+		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + KILL_WAIT, "frames": 4, "every": 8},
 		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens (G2).
 		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 0, "frames": 4, "every": 15},
 	]

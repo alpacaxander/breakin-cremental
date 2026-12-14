@@ -236,10 +236,10 @@ func _on_ended(_reason: Round.End) -> void:
 	# A combo still running is paid with its cash-out (docs/combo-effects.md, G2), and the Summary's panel waits
 	# for it to land: it shows LevelHud.CASH_END after the end, not LevelSummary.DELAY. The round is paid already,
 	# so leaving meanwhile (Esc) loses nothing. The tween is this screen's: it goes when the screen does.
-	# A boss's kill plays out first (Fx.KILL_END).
+	# A boss's kill plays out first: its explosion and its drop (LevelHud.boss_end).
 	var wait := LevelHud.CASH_END if _hud.cashes_at_end() else 0.0
 	if round.boss and round.boss.hp <= 0:
-		wait = maxf(wait, Fx.KILL_END)
+		wait = maxf(wait, _hud.boss_end())
 	if wait > LevelSummary.DELAY:
 		create_tween().tween_callback(_open_summary.bind(ctx)).set_delay(wait - LevelSummary.DELAY)
 	else:

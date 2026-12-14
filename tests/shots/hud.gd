@@ -1,7 +1,8 @@
 extends RefCounted
 ## The level HUD's combo column (docs/art.md, "HUD numbers"; docs/combo-effects.md, Big ×N, B and G2): no combo, a low
 ## one, each tier, the widest numbers, a step's slam, the window's bar blinking off, and the cash-out. Level 1 with every upgrade,
-## the ball launched and the round held still (Level.paused, without the pause panel), so the numbers rest.
+## the ball launched and the round held still (Level.paused, without the pause panel), so the numbers rest. Then the
+## boss's drop of keys and its lump sum, on level 2.
 
 
 func shots() -> Array[Dictionary]:
@@ -30,6 +31,12 @@ func shots() -> Array[Dictionary]:
 		{"name": "cash_top_4_fly", "save": "maxed", "crt": false, "setup": _cash.bind(160, 0.95, true), "settle": 0},
 		{"name": "cash_top_5_land", "save": "maxed", "crt": false, "setup": _cash.bind(160, 1.6, true), "settle": 0},
 		{"name": "cash_top_3_number_crt", "save": "maxed", "setup": _cash.bind(160, 0.7, true), "settle": 0},
+		# The boss's drop: the keys hanging over it and its lump sum slammed in, the first key in flight, one landed
+		# and the lump sum in flight, all landed.
+		{"name": "drop_1_hang", "crt": false, "setup": _drop.bind(1.2), "settle": 0},
+		{"name": "drop_2_fly", "crt": false, "setup": _drop.bind(1.75), "settle": 0},
+		{"name": "drop_3_land", "crt": false, "setup": _drop.bind(2.1), "settle": 0},
+		{"name": "drop_4_landed", "setup": _drop.bind(2.5), "settle": 0},
 	]
 
 
@@ -76,6 +83,37 @@ func _cash(main: Main, count: int, at: float, again := false) -> void:
 		if again and age >= 0.5 and round.combo.count == 0:
 			for i in 12:
 				round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		hud._process(dt)
+		fx._process(dt)
+		age += dt
+
+
+## The boss's drop (plan/063) on level 2's first clear, which pays 3 keys to the 1 level 1 paid, `at` seconds
+## after the kill: the boss is pulled well into view and killed, then the HUD and Fx are run by hand to that moment.
+func _drop(main: Main, at: float) -> void:
+	Progress.unlocked = 2
+	var level := Main.show_level(2)
+	level.call("start", 7)
+	var round: Round = level.get("round")
+	var board := round.board
+	round.launch()
+	while round.boss_rect().end.x > board.size().x - 16 * Board.BRICK.x:
+		for c: Vector2i in board.bricks.keys():
+			if c.x < 16 and board.brick(c) != round.boss:
+				board.bricks.erase(c)
+		if not round.call("_shift", 0, 1):
+			break
+	level.set("paused", true)
+	await main.get_tree().process_frame
+	var hud: LevelHud = level.get_node("Hud")
+	var fx: Fx = level.get("fx")
+	var face := round.boss_rect()
+	round.boss.hp = 1
+	round.hit_brick(board.cell_at(Vector2(face.position.x + 1.0, face.get_center().y)), Round.Cause.BLAST, Vector2.RIGHT)
+	round.step(1.0 / 120.0, round.paddle.y)
+	var dt := 1.0 / 60.0
+	var age := 0.0
+	while age < at - dt * 1.5:  # the shot's own frame adds the last
 		hud._process(dt)
 		fx._process(dt)
 		age += dt
