@@ -14,6 +14,12 @@ static func of(id: StringName) -> Kind:
 	return _all.get(id)
 
 
+## True if the kind with this id is a gate brick (BrickKind.gate: the Booster).
+static func gate(id: StringName) -> bool:
+	var kind := of(id) as BrickKind
+	return kind != null and kind.gate
+
+
 ## Every kind, by `order` and then by id.
 static func all() -> Array[Kind]:
 	_load()

@@ -728,7 +728,7 @@ func _overlap(point: Vector2, half: float, board: Board, solids: Array, left: fl
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
 			var brick: Brick = board.bricks.get(Vector2i(column, row))
-			if brick and brick.kind != &"booster":  # a ball goes through a Booster (Round, GATE BRICKS)
+			if brick and not Kinds.gate(brick.kind):  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "into the brick %s at %s" % [Vector2i(column, row), point]
 	for item: Layout.Item in solids:
 		if point.distance_to(item.pos) > 80.0:

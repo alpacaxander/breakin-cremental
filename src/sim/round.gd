@@ -712,8 +712,7 @@ func guide() -> PackedVector2Array:
 	for i in MAX_CONTACTS:
 		var hit := Collide.sweep(self, ghost, left)
 		if _gate_brick(hit):  # GATE BRICKS: on through it, with no point
-			ghost.gone += hit.travel
-			ghost.through.append(hit.cell)
+			_go_in(ghost, hit)
 			left -= hit.travel
 			continue
 		var go := hit.travel if hit else left
@@ -1372,10 +1371,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		return
 	match hit.surface:
 		Hit.Surface.BRICK:
-			var charged := ball.charge != &"" and not board.brick(hit.cell).placed  # a level brick (ABILITIES)
-			hit_brick(hit.cell, Cause.BALL, was, ball)
-			if charged:
-				_fire(ball, hit.cell, was)
+			_strike(ball, hit.cell, was)
 		Hit.Surface.ITEM:
 			hit.item.kind.on_ball_hit(self, ball, hit)
 			ball_bounced.emit(ball, hit)
@@ -1390,25 +1386,36 @@ func _pass(ball: Ball, hit: Hit) -> bool:
 	var kind := _gate_brick(hit)
 	if kind == null:
 		return false
-	ball.gone += hit.travel
-	ball.pos = ball.from + ball.dir * ball.gone
-	ball.through.append(hit.cell)
+	_go_in(ball, hit)
 	if ball is Shot:
 		kind.on_shot_hit(self, ball, hit)
 	else:
 		kind.on_ball_hit(self, ball, hit)
-	var charged := ball.charge != &""
-	hit_brick(hit.cell, Cause.BALL, ball.dir, ball)
-	if charged:
-		_fire(ball, hit.cell, ball.dir)
+	_strike(ball, hit.cell, ball.dir)
 	return true
+
+
+# Takes the ball (or the Guide's ghost) into the gate brick `hit` met, on along its line (GATE BRICKS).
+func _go_in(ball: Ball, hit: Hit) -> void:
+	ball.gone += hit.travel
+	ball.pos = ball.from + ball.dir * ball.gone
+	ball.through.append(hit.cell)
 
 
 # The kind of the gate brick `hit` met (GATE BRICKS), or null if it met something else.
 func _gate_brick(hit: Hit) -> BrickKind:
 	var brick := board.brick(hit.cell) if hit and hit.surface == Hit.Surface.BRICK else null
-	var kind := Kinds.of(brick.kind) as BrickKind if brick and brick.kind else null
-	return kind if kind and kind.gate else null
+	return Kinds.of(brick.kind) as BrickKind if brick and Kinds.gate(brick.kind) else null
+
+
+# `hits` hits of the ball's on the brick at `cell`, coming along `dir`; a charged ball's ability then goes off
+# there if it is a level brick (ABILITIES). The charge is read before the hits land.
+func _strike(ball: Ball, cell: Vector2i, dir: Vector2, hits := 1) -> void:
+	var charged := ball.charge != &"" and not board.brick(cell).placed
+	for i in hits:
+		hit_brick(cell, Cause.BALL, dir, ball)
+	if charged:
+		_fire(ball, cell, dir)
 
 
 ## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.
@@ -1424,11 +1431,7 @@ func _pierce(ball: Ball, hit: Hit) -> bool:
 		ball.gone += hit.travel  # on along the same line, so the step size still does not matter (TICK RATE)
 		ball.pos = ball.from + ball.dir * ball.gone
 		pierced.emit(ball, hit.cell)
-	var charged := ball.charge != &""
-	for i in hits:  # made once, before the hits land
-		hit_brick(hit.cell, Cause.BALL, ball.dir, ball)
-	if charged:
-		_fire(ball, hit.cell, ball.dir)
+	_strike(ball, hit.cell, ball.dir, hits)
 	if ball is Shot and ball.charged:
 		_shot_blast(hit.point, ball.dir)
 	return true

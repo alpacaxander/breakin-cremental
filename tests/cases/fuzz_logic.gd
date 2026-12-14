@@ -1086,7 +1086,7 @@ func _fuzz_round(sd: int) -> void:
 				var ball: Ball = rec.ball
 				_fail(ball != null and ball.rect().grow(0.05).intersects(spy.board.cell_rect(c)) and not ball.rect().grow(-0.05).intersects(spy.board.cell_rect(c)),
 						"when a ball breaks a brick the ball is on the brick's face")
-				if ball and brick.kind != &"booster":  # a ball goes through a Booster, so it has not bounced
+				if ball and not Kinds.gate(brick.kind):  # a ball goes through a Booster, so it has not bounced
 					var b := ball.rect()
 					var r := spy.board.cell_rect(c)
 					var faces := []

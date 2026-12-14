@@ -354,7 +354,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
 			var brick: Brick = board.bricks.get(Vector2i(column, row))
-			if brick and brick.kind != &"booster" and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
+			if brick and not Kinds.gate(brick.kind) and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "brick %s" % Vector2i(column, row)
 	for item: Layout.Item in round.layout.items:
 		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.one_way or point.distance_to(item.pos) > 90.0:
@@ -559,7 +559,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, cell, ball.dir])
 			var n := Vector2i(int(signf(ball.dir.x)), 0) if flip_x else Vector2i(0, int(signf(ball.dir.y)))
 			var cover := round.board.brick(cell + n)
-			if cover and cover.kind != &"booster":  # a ball in a Booster may bounce off the brick behind it
+			if cover and not Kinds.gate(cover.kind):  # a ball in a Booster may bounce off the brick behind it
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
 	round.brick_hit.connect(func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
 		if round.board.brick(c).kind == &"splitter" and cause == Round.Cause.BALL:  # a Splitter splits at every hit

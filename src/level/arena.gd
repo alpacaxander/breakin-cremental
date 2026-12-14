@@ -444,7 +444,7 @@ func _draw_bricks() -> void:
 			continue
 		var special := Kinds.of(brick.kind)
 		var kind := special as PlaceableKind
-		var gate := special is BrickKind and (special as BrickKind).gate
+		var gate := Kinds.gate(brick.kind)
 		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
 		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(special.colour) if cooling or gate else Palette.lit_brick(brick))
 		if gate:  # a dashed line down its middle, the way through, so it never reads as a wall
