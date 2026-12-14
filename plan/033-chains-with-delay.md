@@ -1,7 +1,7 @@
 ---
 id: 033
 title: "Everything chains, with a short delay"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [032]

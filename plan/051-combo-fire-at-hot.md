@@ -21,6 +21,7 @@ The combo fire (the fire that burns up from the arena's floor during a combo) li
 
 ## Your call
 - Whether its growth still runs from 0 at lighting to the field's full height at `COMBO_TOP`, or the curve changes so the lower tiers don't look too tall.
+- The fx case's fire check failed once and passed on reruns during ticket 032 (unrelated to that change): since this ticket touches the fire, find out whether it is flaky and make it reliable.
 
 ## Pointers
 - `src/level/fx/fire.gd` — `FROM` (60 now) and `TALL`, the fire's start and growth.
