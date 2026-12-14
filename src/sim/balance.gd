@@ -116,6 +116,12 @@ func chance(kind_id: StringName) -> float:
 	return base(StringName(String(kind_id) + "_chance"))
 
 
+## HP a special brick of this kind has on top of its kind's own: the stat `<kind id>_health`, as a whole number.
+## ponytail: only the Splitter has one (splitter_health); it reads 0 for the rest.
+func health(kind_id: StringName) -> int:
+	return int(base(StringName(String(kind_id) + "_health")))
+
+
 ## The name of the stat that counts a kind: &"bumper" gives &"bumper_count".
 static func count_stat(kind_id: StringName) -> StringName:
 	return StringName(String(kind_id) + "_count")

@@ -7,7 +7,7 @@ extends BrickKind
 ## brick round it (the 8 cells about it) becomes a Splitter. No cap: the chance keeps the chain short.
 
 ## The chance each Splitter Spread copy gives that a broken Splitter turns a neighbour into a Splitter.
-@export var spread := 0.1
+@export var spread := 0.0
 
 
 ## The ball that hit it has already bounced off it. If the Splitter broke, the new ball starts where the ball is
@@ -44,11 +44,8 @@ func on_broken(round: Round, cell: Vector2i, brick: Brick, cause: Round.Cause, d
 	var chance := spread * round.stats.splitter_spread
 	if chance <= 0.0 or round.rng.randf() >= chance:
 		return
-	var plain: Array[Vector2i] = []
-	for x in range(-1, 2):
-		for y in range(-1, 2):
-			var b := round.board.brick(cell + Vector2i(x, y))
-			if b and b.kind == &"" and not b.placed:  # never a special, a placed brick or the boss (kind &"boss")
-				plain.append(cell + Vector2i(x, y))
+	# the 8 cells about it (the broken Splitter is already off the board); never a special, a placed brick or the boss
+	var plain := round.board.bricks_in(round.board.cell_rect(cell).grow(1.0)).filter(
+			func(c: Vector2i) -> bool: return round.board.bricks[c].plain())
 	if not plain.is_empty():
 		round.make_special(plain[round.rng.randi_range(0, plain.size() - 1)], self)

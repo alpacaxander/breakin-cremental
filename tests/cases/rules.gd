@@ -1010,8 +1010,7 @@ func _abilities() -> void:
 	t.check(charge != null and charge.charge == &"", "with no ability unlocked a charge is a plain ball")
 
 	# The charged hit. A ball along brick row 3 hits (30, 3) first.
-	var shoot := func(id: StringName, bricks: Dictionary, layout: Layout) -> Array:
-		var b := _board(bricks)
+	var shoot := func(id: StringName, b: Board, layout: Layout) -> Array:
 		var r := Round.new(b, layout, _sealed(b, {&"zap_count": 1, &"blast_count": 1, &"block_count": 1}), 1)
 		var events := _events(r)
 		r.zapped.connect(func(cell: Vector2i, cells: Array[Vector2i]) -> void: events.append("zapped %s %d" % [cell, cells.size()]))
@@ -1021,28 +1020,25 @@ func _abilities() -> void:
 		_run(r, 0.3)
 		return [r, ball, events]
 	var row := {FAR: SOLID, Vector2i(30, 3): 2, Vector2i(35, 3): 1, Vector2i(40, 3): 2}
-	var shot: Array = shoot.call(&"zap", row, null)
+	var shot: Array = shoot.call(&"zap", _board(row), null)
 	var events: Array = shot[2]
 	t.check(events.slice(0, 4) == ["hit (30, 3) 1 0", "zapped (30, 3) 2", "broke (35, 3) '' 2 %s 1" % var_to_str(Vector2.RIGHT), "hit (40, 3) 1 2"] and shot[1].charge == &"",
 			"a charged ball's hit on a level brick lands first, then the charge is spent and its ability fires there (%s)" % [events])
 	t.check(events.count("zapped (30, 3) 2") == 1, "a spent charge fires once")
-	shot = shoot.call(&"blast", {FAR: SOLID, Vector2i(30, 3): 3, Vector2i(31, 3): 1}, null)
+	shot = shoot.call(&"blast", _board({FAR: SOLID, Vector2i(30, 3): 3, Vector2i(31, 3): 1}), null)
 	t.check(shot[2].has("exploded (488.0, 224.0) 64.0 2") and shot[0].board.brick(Vector2i(30, 3)).hp == 1 and shot[0].board.brick(Vector2i(31, 3)) == null,
 			"a Blast goes off at the brick the charge hit, which is in the blast too while it stands (%s)" % [shot[2]])
-	shot = shoot.call(&"blast", {FAR: SOLID, Vector2i(30, 3): 1, Vector2i(31, 3): 1}, null)
+	shot = shoot.call(&"blast", _board({FAR: SOLID, Vector2i(30, 3): 1, Vector2i(31, 3): 1}), null)
 	t.check(shot[2].has("exploded (488.0, 224.0) 64.0 1") and shot[0].board.brick(Vector2i(31, 3)) == null, "a Blast still goes off where the brick the charge broke was")
-	shot = shoot.call(&"zap", row, _layout([_item(&"block", Vector2i(25, 3))]))
+	shot = shoot.call(&"zap", _board(row), _layout([_item(&"block", Vector2i(25, 3))]))
 	t.check(shot[2][0].begins_with("broke (25, 3) 'block'") and shot[1].charge == &"zap" and not shot[2].any(func(e: String) -> bool: return e.begins_with("zapped")),
 			"a placed brick does not spend a charge: the ball bounces back still charged (%s)" % [shot[2]])
 	# A Splitter is a level brick (redesign.md, "Special bricks"): the charge is spent on it, and it still splits.
 	var split := _board(row.merged({Vector2i(25, 3): 1}))
 	split.bricks[Vector2i(25, 3)].kind = &"splitter"
-	var r := Round.new(split, null, _sealed(split, {&"zap_count": 1}), 1)
-	var events_split := _events(r)
-	r.zapped.connect(func(cell: Vector2i, cells: Array[Vector2i]) -> void: events_split.append("zapped %s %d" % [cell, cells.size()]))
-	r.balls[0].put(Vector2(340, 224), Vector2.RIGHT)
-	r.balls[0].charge = &"zap"
-	_run(r, 0.1)
+	shot = shoot.call(&"zap", split, null)
+	var r: Round = shot[0]
+	var events_split: Array = shot[2]
 	t.check(events_split[0].begins_with("broke (25, 3) 'splitter'") and events_split.has("zapped (25, 3) 3") and r.balls.all(func(b: Ball) -> bool: return b.charge == &"")
 			and events_split.any(func(e: String) -> bool: return e.begins_with("added")), "a charged ball spends its charge on a Splitter, which still splits it (%s)" % [events_split])
 
@@ -1327,11 +1323,13 @@ func _splitter() -> void:
 	var board := _split_board({})
 	var stats := _sealed(board)
 	var coming := Vector2.from_angle(deg_to_rad(10.0))
+	var hit := func(r: Round) -> Ball:  # sends the ball into cell (25, 3) at 10 degrees and runs until it has hit
+		r.balls[0].put(Vector2(394, 220) - coming * 20.0, coming)
+		_run(r, 0.05)
+		return r.balls[0]
 	var round := Round.new(board, null, stats, 1)
 	var log := _events(round)
-	var ball := round.balls[0]
-	ball.put(Vector2(394, 220) - coming * 20.0, coming)
-	_run(round, 0.05)
+	var ball: Ball = hit.call(round)
 	t.check(round.balls.size() == 2 and round.balls[1].id == 1 and log.count("added 1 %s" % var_to_str(Vector2(394, 220))) == 1, "a ball that breaks a Splitter splits in two, there")
 	t.check(ball.dir == Vector2(-coming.x, coming.y) and round.balls[1].dir == coming, "off the Splitter's face one bounces back and the other carries on through")
 	t.check(round.coins == 1 and round.tally.broken == {&"splitter": 1} and round.tally.placed_broken == 0, "a Splitter pays like a level brick and is counted as one")
@@ -1354,9 +1352,7 @@ func _splitter() -> void:
 		var b := _split_board({Vector2i(26, 3): 1} if behind else {})
 		b.bricks[cell].hp = 2
 		round = Round.new(b, null, stats, 1)
-		ball = round.balls[0]
-		ball.put(Vector2(394, 220) - coming * 20.0, coming)
-		_run(round, 0.05)
+		ball = hit.call(round)
 		var split := round.balls[1] if round.balls.size() == 2 else null
 		var bounced := Vector2(-coming.x, coming.y)
 		t.check(round.board.brick(cell).hp == 1 and split != null and ball.dir == bounced, "a ball that hits a 2 HP Splitter bounces and splits it")
@@ -1366,9 +1362,7 @@ func _splitter() -> void:
 			t.check(split.dir.is_equal_approx(coming) and split.pos.x > 416.0, "the new ball goes on the way the ball came, out of the far side (%s %s)" % [split.pos, split.dir])
 	# A ball that pierces it does not turn, so the new ball goes back the bounced way.
 	round = Round.new(board, null, _sealed(board, {&"pierce": 1}), 1)
-	ball = round.balls[0]
-	ball.put(Vector2(394, 220) - coming * 20.0, coming)
-	_run(round, 0.05)
+	ball = hit.call(round)
 	t.check(round.balls.size() == 2 and ball.dir == coming and round.balls[1].dir == Vector2(-coming.x, coming.y), "a ball that pierces a Splitter goes on, and the new ball goes back")
 
 	# Splitter Spread: each copy gives `spread` that a plain brick of the 8 cells about a broken one becomes a Splitter.
@@ -1710,10 +1704,10 @@ func _moving() -> void:
 		board.bricks[cell].group = 0
 	var stats := _sealed(board, {&"block_count": 1, &"wall_count": 1, &"booster_count": 1})
 	stats.ball_speed = 0.0
-	var splitter := _item(&"block", Vector2i(9, 1))
+	var block := _item(&"block", Vector2i(9, 1))
 	var wall := _item(&"wall", Vector2(313, 352))  # 2 units in front of (20, 5)
 	var booster := _item(&"booster", Vector2(471, 224))  # 1 unit in front of (30, 3)
-	var layout := _layout([splitter, wall, booster])
+	var layout := _layout([block, wall, booster])
 	var round := Round.new(board, layout, stats, 1)
 	t.check(round.layout.items.size() == 3, "the moving level's test items all fit")
 	var heard := [0]
@@ -1734,7 +1728,7 @@ func _moving() -> void:
 			"shifted says where every moved brick now is and which free items it pushed, and next_shift is the next move")
 	t.check(round.layout.items[1].pos == Vector2(297, 352) and round._solids[0].item == round.layout.items[1], "a wall in the way is pushed one column, keeping its gap, and the ball meets it there")
 	t.check(round.layout.items[2] == booster and booster.pos == Vector2(471, 224), "a gate stays put and the bricks pass over it")
-	t.check(splitter.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
+	t.check(block.cell == Vector2i(9, 1) and wall.pos == Vector2(313, 352), "the player's own layout does not move")
 	_run(round, 2.0)
 	round.move_paddle(0.0, round.paddle.y)
 	t.check(heard[0] == 3 and b.brick(Vector2i(61, 1)) != null and round.layout.items[0].cell == Vector2i(6, 1), "it moves again every `every` s")

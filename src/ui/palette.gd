@@ -125,7 +125,7 @@ static func hp(hits_left: int) -> Color:
 	return HP[clampi(hits_left, 1, HP.size()) - 1]
 
 
-## The palette colour of a brick: its kind's meaning if it has a kind with one (a special brick, a Splitter), else
+## The palette colour of a brick: its kind's meaning if it has a kind with one (a special brick), else
 ## its HP step, as for the tough brick, whose kind has no colour. The board, the thumbnail, the legend and the
 ## break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:

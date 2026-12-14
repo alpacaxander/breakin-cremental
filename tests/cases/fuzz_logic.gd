@@ -975,7 +975,7 @@ func _fuzz_round(sd: int) -> void:
 	_fail(ids == [&"zap", &"blast"].filter(func(id: StringName) -> bool: return stats.count(id) >= 1) and spy.ability == (ids[0] if ids else &""),
 			"the unlocked abilities are those with a rank, Zap first, and the first is selected (upgrades.md)")
 	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
-			"splits": 0, "balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": 0, "split_fused": 0, "charges": 0,
+			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": {&"power": 0, &"splitter": 0}, "charges": 0,
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
@@ -1095,10 +1095,8 @@ func _fuzz_round(sd: int) -> void:
 		if kind == &"power":
 			_seen["power by " + Round.Cause.keys()[cause]] = 1
 		m.expect = "dropped" if kind == &"power" and cause == Round.Cause.BALL else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
-		if kind == &"power" and cause != Round.Cause.BALL:
-			m.fused += 1  # it drops as its fuse goes off (Round, CHAINS)
-		if kind == &"splitter" and cause != Round.Cause.BALL:
-			m.split_fused += 1  # it lets a ball out as its fuse goes off
+		if cause != Round.Cause.BALL and m.fused.has(kind):
+			m.fused[kind] += 1  # it drops, or lets a ball out, as its fuse goes off (Round, CHAINS)
 		m.cell = c
 		m.last = "broken")
 	spy.exploded.connect(func(_p: Vector2, _r: float, cells: Array[Vector2i]) -> void:
@@ -1115,9 +1113,9 @@ func _fuzz_round(sd: int) -> void:
 		if m.ended:
 			m.after += 1
 		var at_once: bool = m.last == "broken" and m.expect == "dropped"
-		_fail(at_once or m.fused > 0, "a drop is made only when a Power Brick breaks: right after it when a ball broke it, else as its fuse goes off (Round, CHAINS)")
+		_fail(at_once or m.fused[&"power"] > 0, "a drop is made only when a Power Brick breaks: right after it when a ball broke it, else as its fuse goes off (Round, CHAINS)")
 		if not at_once:
-			m.fused -= 1
+			m.fused[&"power"] -= 1
 		_fail(d.id == m.drops and spy.drops.back() == d and (not at_once or d.pos == spy.board.cell_rect(m.cell).get_center()) and d.size == stats.drop_size,
 				"dropped gives the next drop, already in `drops`, at the Power Brick's centre (Round.drop)")
 		m.drops += 1
@@ -1145,10 +1143,9 @@ func _fuzz_round(sd: int) -> void:
 			_seen.volley = _seen.get("volley", 0) + 1
 		else:
 			var at_once: bool = (m.last == "broken" or m.last == "hit") and m.expect == "added"
-			_fail(at_once or m.split_fused > 0, "a ball is added only when a ball hits a Splitter, as a Splitter's fuse goes off (redesign.md) or by the opening volley")
+			_fail(at_once or m.fused[&"splitter"] > 0, "a ball is added only when a ball hits a Splitter, as a Splitter's fuse goes off (redesign.md) or by the opening volley")
 			if not at_once:
-				m.split_fused -= 1
-			m.splits += 1
+				m.fused[&"splitter"] -= 1
 			m.expect = ""
 			_seen.split = _seen.get("split", 0) + 1
 		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost >= 1.0 and ball.boost <= cap, "ball_added gives the next ball, already in `balls`")

@@ -1190,7 +1190,7 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 func _roll_specials() -> void:
 	var pool: Array[Vector2i] = []  # bricks by their cell, copies by the cell they are painted at: the same at build
 	for cell: Vector2i in board.bricks:
-		if board.bricks[cell].kind == &"" and not board.bricks[cell].placed:
+		if board.bricks[cell].plain():
 			pool.append(cell)
 	if board.length > 0:  # ponytail: an endless pattern (tests' boards only) picks among the bricks it was built with
 		var end := board.length + (Board.BOSS.x if board.boss_hp > 0 else 0)  # as _repeat
@@ -1224,9 +1224,9 @@ func make_special(cell: Vector2i, kind: BrickKind) -> void:
 		ahead[cell] = kind.id
 
 
-## The HP a brick has once it becomes `kind`: kind.hp plus the stat `<id>_health` (Splitter Health; 0 for the rest).
+## The HP a brick has once it becomes `kind`: kind.hp plus Balance.health (Splitter Health).
 func special_hp(kind: BrickKind) -> int:
-	return kind.hp + int(stats.base(StringName(String(kind.id) + "_health")))
+	return kind.hp + stats.health(kind.id)
 
 
 ## Moves one ball for `time` seconds, resolving every contact on the way.

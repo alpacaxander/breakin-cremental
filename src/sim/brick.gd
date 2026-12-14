@@ -21,6 +21,11 @@ func _init(p_hp := 1, p_kind: StringName = &"") -> void:
 	kind = p_kind
 
 
+## A standard level brick: no kind (so not a special brick or the boss) and not placed. Only these become special.
+func plain() -> bool:
+	return kind == &"" and not placed
+
+
 func copy() -> Brick:
 	var b := Brick.new(hp, kind)
 	b.placed = placed
