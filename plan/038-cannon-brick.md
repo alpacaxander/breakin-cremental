@@ -1,7 +1,7 @@
 ---
 id: 038
 title: "The Cannon becomes a brick that drops a cannon"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [037]
