@@ -69,6 +69,7 @@ const HOLE_CORE := 4.0
 const HOLE_RINGS := 3
 const HOLE_FALL := 1.5
 const HOLE_LINE := 64.0
+const HOLE_BRICK := 10.0  ## A Black Hole Brick shows a Black Hole this big at its centre
 const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
@@ -242,7 +243,8 @@ func _process(delta: float) -> void:
 	for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
 		if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
 			moving = true
-	if not round.holds.is_empty() or not round.fuses.is_empty():  # a holding Black Hole's exit line grows; a fuse burns
+	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes
+	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty():
 		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -451,6 +453,8 @@ func _draw_bricks() -> void:
 			var x := rect.get_center().x
 			_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.lit_brick(brick),
 					GATE_LINE, GATE_DASH)
+		if brick.kind == &"black_hole":  # a small Black Hole in it, so it reads as what it spawns
+			black_hole(_bricks, rect.get_center(), HOLE_BRICK, HOLE_FRAME * 0.5, Palette.lit_brick(brick), Palette.BASE)
 		if kind and kind.unbreakable:
 			panes(_bricks, rect.grow(-1.0 - BLOCK_EDGE), kind.panes, BLOCK_EDGE, Palette.BASE)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it

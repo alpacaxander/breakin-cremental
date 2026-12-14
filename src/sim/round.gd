@@ -20,7 +20,7 @@ extends RefCounted
 ##   2. Special bricks are picked across the whole level (redesign.md, "Placing special bricks"), among every
 ##      standard level brick (kind &"", not placed, on screen or off, never the boss) and every copy its pattern
 ##      will make before Board.length, phase 2 included. First, for each BrickKind in Kinds.bricks() order,
-##      stats.count(kind.id) of them are picked at random with `rng`; then each one left rolls each kind's
+##      kind.count(stats) of them are picked at random with `rng`; then each one left rolls each kind's
 ##      stats.chance(kind.id) in that order, and the first that lands wins. A picked brick's kind is set and its hp
 ##      becomes special_hp(kind); a copy not made yet keeps its kind in `ahead` and gets it when it is made. The pick
 ##      depends on the board, the stats and the seed only, never on the layout, so building again with the same
@@ -51,7 +51,7 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling, no
@@ -208,7 +208,13 @@ extends RefCounted
 ##   pierce, no charge, Ball.copy) the same way at the same boost and kept. The ball keeps its pierce and charge.
 ##   hole_launched is emitted for each, the ball first (copy false), then the copies in exit order; a copy has no
 ##   ball_added. Each then moves for the rest of the step. A held ball keeps the round alive (ONE STEP, 6).
-##   A moving level pushes a Black Hole as any FREE item, and a ball it holds stays at its centre.
+##   A Black Hole stays put: a moving level passes under it and never pushes it. A ball sent out of one that a brick
+##   has come over is let out of the brick (Collide), as any ball that starts inside something.
+##   Spawning. spawn_holes() (a Black Hole Brick going off) adds Black Holes to `layout` and `holes` at once, each
+##   at a random point (`rng`) with its whole square right of the loss line and inside the grid, and its centre at
+##   least `apart` from every hole there; a hole with no such point in SPAWN_TRIES tries is not made. Each goes
+##   at the first step end `seconds` after it came (ONE STEP, 4), or later while a ball it holds or will send out is
+##   still held. A Black Hole in the layout from the start never goes.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp, unless its kind is unbreakable (PlaceableKind.unbreakable: Refresh), which keeps its hp
@@ -329,6 +335,8 @@ const MAX_SHOTS := 64
 const SHOT_BLAST := 32.0
 ## Units a ball moves between the turns a Black Hole's pull makes (BLACK HOLES).
 const PULL_STEP := 4.0
+## Random points tried for each spawned Black Hole before it is left out (BLACK HOLES).
+const SPAWN_TRIES := 20
 ## Seconds a special brick a blast or a Zap broke waits to go off (CHAINS).
 const CHAIN_DELAY := 0.15
 
@@ -487,6 +495,8 @@ var _open: Dictionary[Layout.Item, float] = {}
 ## The Black Holes, in layout order, and the balls they hold now, in the order they were caught (BLACK HOLES).
 var holes: Array[Layout.Item] = []
 var holds: Array[Hold] = []
+# Each spawned Black Hole and the clock it goes at (BLACK HOLES).
+var _hole_until: Dictionary[Layout.Item, float] = {}
 # Level bricks still to break: board.remaining(), kept as a count because walking 512 bricks every step makes a
 # round ten times slower.
 # ponytail: so a brick put on or taken off round.board by hand is not seen. Count again there if that is needed.
@@ -808,6 +818,11 @@ func step(delta: float, paddle_target: float) -> void:
 			if fuse.at <= clock + TIME_SLOP:
 				fuses.erase(fuse)
 				Kinds.of(fuse.brick.kind).on_broken(self, fuse.cell, fuse.brick, fuse.cause, fuse.dir, null)
+		for item: Layout.Item in _hole_until.keys():
+			if _hole_until[item] <= clock + TIME_SLOP and not holds.any(func(h: Hold) -> bool: return h.entry == item or item in h.exits):
+				_hole_until.erase(item)
+				holes.erase(item)
+				layout.items.erase(item)
 		if _knock > 0:
 			for g in _shift_at.size():
 				_shift(g, -_knock)
@@ -1005,7 +1020,7 @@ func _shift(g: int, columns: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed:
+			if item in pushed or item.kind.hole:  # a Black Hole stays put (BLACK HOLES)
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -1031,7 +1046,6 @@ func _shift(g: int, columns: int) -> bool:
 		if under and not moved_cells.has(cell + step) and (under.placed or under.group != g):
 			return false  # it would land on a brick that stays
 	var moved_items: Array[Layout.Item] = []
-	var swap: Dictionary[Layout.Item, Layout.Item] = {}  # each pushed item to its copy
 	for i in layout.items.size():
 		var item := layout.items[i]
 		if item not in pushed:
@@ -1047,7 +1061,6 @@ func _shift(g: int, columns: int) -> bool:
 		if _open.has(item):
 			_open[copy] = _open[item]
 			_open.erase(item)
-		swap[item] = copy
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -1081,18 +1094,6 @@ func _shift(g: int, columns: int) -> bool:
 			_shot_solids.append(Collide.solid(item, stats.shot_size))
 			if item.kind.one_way:
 				_valves.append(item)
-	holes.clear()
-	for item in layout.items:
-		if item.kind.hole:
-			holes.append(item)
-	for hold in holds:  # a pushed Black Hole keeps what it holds at its centre
-		hold.entry = swap.get(hold.entry, hold.entry)
-		for k in hold.exits.size():
-			hold.exits[k] = swap.get(hold.exits[k], hold.exits[k])
-		hold.ball.put(hold.entry.pos, hold.dir)
-	for ball in balls:
-		if ball.out_of:
-			ball.out_of = swap.get(ball.out_of, ball.out_of)
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -1143,6 +1144,23 @@ func next_shift(g := -1) -> float:
 	if g == -1:
 		return _shift_at.min() if _shift_at else INF
 	return _shift_at[g] if g >= 0 and g < _shift_at.size() else INF
+
+
+## Spawns `count` Black Holes of `kind` for `seconds` each, `apart` units from every hole there (BLACK HOLES).
+func spawn_holes(kind: PlaceableKind, count: int, seconds: float, apart: float) -> void:
+	var left := loss_line(board, stats)
+	var area := Rect2(left, 0.0, board.size().x - left, board.size().y).grow(-kind.size.x * 0.5)
+	for i in count:
+		for attempt in SPAWN_TRIES:
+			var at := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+			if holes.all(func(h: Layout.Item) -> bool: return h.pos.distance_to(at) >= apart):
+				var item := Layout.Item.new()
+				item.kind = kind
+				item.pos = at
+				layout.add(item)
+				holes.append(item)
+				_hole_until[item] = clock + seconds
+				break
 
 
 ## Pushes the field back `columns` columns at the end of the step and pauses the advance `pause` s from now (KNOCKBACK).
@@ -1239,7 +1257,7 @@ func _roll_specials() -> void:
 				cell.x += board.repeat
 	pool.sort()  # so the pick depends on where the bricks are, not on the order the level listed them in
 	for kind in Kinds.bricks():
-		for i in mini(stats.count(kind.id), pool.size()):
+		for i in mini(kind.count(stats), pool.size()):
 			make_special(pool.pop_at(rng.randi_range(0, pool.size() - 1)), kind)
 	for cell in pool:
 		for kind in Kinds.bricks():

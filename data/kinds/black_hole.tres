@@ -1,13 +1,18 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://src/kinds/placeable_kind.gd" id="1"]
+[ext_resource type="Script" path="res://src/kinds/black_hole.gd" id="1"]
+[ext_resource type="Resource" path="res://data/kinds/hole.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
-title = "Black Hole"
+title = "Black Hole Brick"
 colour = &"placeable"
-cue = &""
+cue = &"black_hole_capture"
 order = 6
-placement = 0
-size = Vector2(24, 24)
-hole = true
+hp = 1
+worth = 1
+most = 1
+hole = ExtResource("2")
+holes = 2
+seconds = 6.0
+apart = 128.0

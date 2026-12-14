@@ -45,7 +45,7 @@ const TABLE := {
 	&"valve": ["Valve", Upgrade.Category.PLACEABLES, 2, "One more Valve", 600, 1.0],
 	&"valve_cooldown": ["Valve Cooldown", Upgrade.Category.PLACEABLES, 2, "After a bounce a Valve lets balls through for 0.5 s less", 3000, 3.0],
 	&"valve_size": ["Valve Size", Upgrade.Category.PLACEABLES, 2, "A Valve is 32 units longer", 900, 3.0],
-	&"black_hole": ["Black Hole", Upgrade.Category.PLACEABLES, 3, "One more Black Hole", 600, 2.5],
+	&"black_hole": ["Black Hole", Upgrade.Category.PLACEABLES, 3, "2 more Black Holes when the Black Hole Brick breaks", 600, 2.5],
 	&"black_hole_speed": ["Black Hole Speed", Upgrade.Category.PLACEABLES, 2, "A Black Hole sends a ball out 10% of base speed faster", 3000, 3.0],
 	&"wormhole": ["Wormhole", Upgrade.Category.PLACEABLES, 3, "A held ball leaves from another Black Hole", 4000, 3.0],
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more Power Brick", 250, 2.0],

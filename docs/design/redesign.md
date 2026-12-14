@@ -106,7 +106,6 @@ Swapped from the old order:
 
 ## Open questions
 
-- **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
 - **The bot:** the phase table, targets and prices all need measuring again.
 - **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
@@ -152,3 +151,7 @@ Swapped from the old order:
 - (036) Stacking: knockbacks in the same step add their columns, and every pause adds to the time left before the next step, so two freezes in a row pause twice as long. Nothing caps either.
 - (036) A ball or cannon shot that the field's way back overlaps is carried back with it by the same distance (stopping short of the back wall), so it never ends up inside a brick; balls elsewhere stay put.
 - (036) It keeps the old green, whose palette meaning is now `knockback` instead of `time`. Its icon is two chevrons pushing a bar away from the paddle; Distance takes the grow badge and Freeze the pause badge. Its cue is the old hourglass sound under the new name. The hourglass's hold on the combo window is gone.
+- (037) The Black Hole Brick (`data/kinds/black_hole.tres`) comes one to a level once the Black Hole upgrade is owned (`most` 1 caps its count); copies raise what it does instead: it spawns 2 Black Holes per copy (2, 4, 6) when it goes off, so a blast or a Zap that breaks one spawns them after the chain delay. The hole itself is the `hole` placeable kind, which nothing places.
+- (037) Each hole lasts 6 s, and longer while a ball it holds, or will send out by Wormhole, is still held. Holes spawn at random with their whole square inside the grid and right of the loss line, never on the paddle's side of it, and each centre at least 128 units from every hole there, the earlier brick's too; a hole with no such spot in 20 tries is left out.
+- (037) Holes stay put: the advance and a knockback pass under them and never push them, and they ignore bricks. A ball sent out of a hole a brick has come over is let out of that brick, as any ball that starts inside something. Black Hole Speed and Wormhole work as before, across every hole standing.
+- (037) The brick is drawn in the placeable colour with a small Black Hole at its centre; its break cue is the Black Hole capture sound.

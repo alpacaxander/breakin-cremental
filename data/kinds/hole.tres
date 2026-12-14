@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/kinds/placeable_kind.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Black Hole"
+colour = &"placeable"
+cue = &""
+order = 6
+placement = 0
+size = Vector2(24, 24)
+hole = true

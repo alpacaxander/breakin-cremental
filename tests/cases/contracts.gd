@@ -260,7 +260,8 @@ func _names(t: Node) -> void:
 		counted.append(kind_id)
 	for kind in Kinds.all():
 		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
-		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
+		# The Black Hole (hole) is spawned by the Black Hole Brick, never placed.
+		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh", &"hole"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
@@ -408,7 +409,7 @@ func _snapshot(t: Node) -> void:
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle and ball speed from the snapshot")
 	for kind in Kinds.bricks():
 		var n := round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == kind.id).size() + round.ahead.values().count(kind.id)
-		var want := stats.count(kind.id)
+		var want := kind.count(stats)
 		t.check(n > 0 and n >= want and (n == want or stats.chance(kind.id) > 0.0),
 				"a round picks as many %s bricks as the snapshot's count asks, more only by its chance (%d, and %d picked)" % [kind.id, want, n])
 	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)

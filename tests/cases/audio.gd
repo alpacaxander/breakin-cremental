@@ -149,7 +149,7 @@ func _round(t: Node) -> void:
 
 	# Black Holes: a capture, a launch out of the hole it went into, and a Wormhole's (another hole, and a copy).
 	var hole := Layout.Item.new()
-	hole.kind = Kinds.of(&"black_hole")
+	hole.kind = Kinds.of(&"hole")
 	var other := Layout.Item.new()
 	other.kind = hole.kind
 	var got := await _hear(t, func() -> void: r.hole_captured.emit(hole, Ball.new()))

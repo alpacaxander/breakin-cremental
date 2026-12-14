@@ -1,7 +1,7 @@
 ---
 id: 037
 title: "The Black Hole becomes a brick that spawns holes"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [036]
@@ -37,3 +37,7 @@ The Black Hole is a rare special brick. When hit it spawns N black holes around 
 ## Feedback
 
 ## Notes
+- Built: a new `black_hole` brick kind (`src/kinds/black_hole.gd`) spawns holes through `Round.spawn_holes`; the old placeable is now the `hole` kind, which nothing places. `BrickKind.most` (with `BrickKind.count`) caps it at one brick a level; the arena draws a small hole in it and redraws items while holes stand.
+- Copies: one brick a level once owned, 2 holes per copy (2, 4, 6). Lifetime 6 s, held over while a ball it holds or will send out is still held. Spacing: centres 128 units apart, 20 tries a hole, else it is left out.
+- Holes stay put (never pushed by the advance or a knockback) and spawn only right of the loss line, whole square inside the grid. A ball sent out of a hole a brick has come over is let out of that brick (Collide's rule).
+- Fuzz `_rates` keeps placed holes (`hole_count`) and no Black Hole bricks, since a spawned hole goes at a step end, which the tick rate moves. `test`, `boot` and `bot check` pass; nobody has seen it in motion.

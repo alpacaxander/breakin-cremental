@@ -373,15 +373,15 @@ func _shipped() -> void:
 
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
-	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"cannon", &"valve", &"black_hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
-	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"knockback", &"splitter", &"tough", &"booster"], "the special bricks are the six of the kinds table, in roll order")
+	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"cannon", &"valve", &"hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
+	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"knockback", &"splitter", &"tough", &"booster", &"black_hole"], "the special bricks are the seven of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, cue]
 	var placeables := {
 		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER],
 		&"cannon": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, &""],  # no cue: Sfx plays CANNON_FIRE from fired
 		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
 		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
-		&"black_hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
+		&"hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
 	}
 	for id: StringName in placeables:
 		var k := Kinds.of(id) as PlaceableKind
@@ -390,7 +390,8 @@ func _kinds() -> void:
 				"the %s is as the kinds table has it" % id)
 	# id: [colour, cue, worth, hp]. The tough brick has no colour: it is drawn in the HP steps.
 	var bricks := {&"power": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"knockback": [&"knockback", Sfx.KNOCKBACK_BRICK, 1, 1],
-			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1], &"booster": [&"placeable", Sfx.BOOSTER, 1, 3]}  # no Splitter cue: Sfx plays SPLITTER from ball_added
+			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1], &"booster": [&"placeable", Sfx.BOOSTER, 1, 3],
+			&"black_hole": [&"placeable", Sfx.BLACK_HOLE_CAPTURE, 1, 1]}  # no Splitter cue: Sfx plays SPLITTER from ball_added
 	for id: StringName in bricks:
 		var k := Kinds.of(id) as BrickKind
 		t.check(k != null and [k.colour, k.cue, k.worth, k.hp] == bricks[id] and k.title != "", "the %s brick is as the kinds table has it" % id)
@@ -2310,15 +2311,15 @@ func _valve() -> void:
 	t.check(fits_short and not fits_long, "so a spot that fits a plain Valve can be too short for a grown one")
 
 
-## Round, BLACK HOLES: the pull, capture, hold and launch, Wormhole, the push and placing.
+## Round, BLACK HOLES: the pull, capture, hold and launch, Wormhole, standing still and spawning.
 func _black_hole() -> void:
 	var board := _board({FAR: SOLID})
 	var hole := Vector2(600, 256)
 	var make := func(stats := {}, at: Array = [hole]) -> Round:
-		var s := _sealed(board, {&"black_hole_count": float(at.size())})
+		var s := _sealed(board, {&"hole_count": float(at.size())})
 		for stat: StringName in stats:
 			s.put(stat, stats[stat])
-		return Round.new(board, _layout(at.map(func(p: Vector2) -> Layout.Item: return _item(&"black_hole", p))), s, 1)
+		return Round.new(board, _layout(at.map(func(p: Vector2) -> Layout.Item: return _item(&"hole", p))), s, 1)
 
 	# The pull: a turn toward the hole, by black_hole_pull x (1 - r / reach) a unit, made every PULL_STEP units.
 	var round: Round = make.call()
@@ -2435,39 +2436,59 @@ func _black_hole() -> void:
 				stuck.append([r, deg])
 	t.check(stuck.is_empty(), "a ball sent round a Black Hole is caught or leaves its reach within 2 s (stuck: %s)" % [stuck])
 
-	# A moving level pushes a Black Hole, and a ball it holds stays at its centre.
+	# A Black Hole stays put as a moving level passes under it, and so does a ball it holds.
 	board = _board({FAR: SOLID, Vector2i(20, 5): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
 	for cell in board.bricks:
 		board.bricks[cell].group = 0
-	var s := _sealed(board, {&"black_hole_count": 1.0})
+	var s := _sealed(board, {&"hole_count": 1.0})
 	s.ball_speed = 0.0
-	round = Round.new(board, _layout([_item(&"black_hole", Vector2(306, 352))]), s, 1)  # its right face 2 units in front of (20, 5)
-	t.check(round.layout.items.size() == 1, "a Black Hole fits in front of a brick")
+	round = Round.new(board, _layout([_item(&"hole", Vector2(306, 352))]), s, 1)  # its right face 2 units in front of (20, 5)
 	_run(round, 0.9)
 	ball = round.balls[0]
 	round.balls.erase(ball)
 	round._capture(ball, round.holes[0], 0.0)
 	_run(round, 0.11)
 	var now := round.layout.items[0]
-	t.check(now.pos == Vector2(290, 352) and round.holes == [now] and round.holds[0].entry == now and round.holds[0].exits == [now] and ball.pos == now.pos,
-			"a moving level pushes a Black Hole one column, and the ball it holds goes with it (%s)" % ball.pos)
+	t.check(round.board.brick(Vector2i(19, 5)) != null and now.pos == Vector2(306, 352) and round.holes == [now] and round.holds[0].entry == now and ball.pos == now.pos,
+			"a moving level passes under a Black Hole, which stays put with the ball it holds (%s)" % now.pos)
 	# No brick comes back under one.
 	board = _board({FAR: SOLID, Vector2i(30, 3): 1})
-	round = Round.new(board, _layout([_item(&"black_hole", Vector2(200, 200))]), _sealed(board, {&"black_hole_count": 1.0}), 1)
+	round = Round.new(board, _layout([_item(&"hole", Vector2(200, 200))]), _sealed(board, {&"hole_count": 1.0}), 1)
 	round.hit_brick(Vector2i(30, 3), Round.Cause.BLAST, Vector2.RIGHT)
 	round.holes[0].pos = round.board.cell_rect(Vector2i(30, 3)).get_center()
 	t.check(not round.restorable(Vector2i(30, 3)), "no brick is brought back under a Black Hole")
 	round.holes[0].pos = Vector2(200, 200)
 	t.check(round.restorable(Vector2i(30, 3)), "and one is once it has gone")
 
-	# Placing.
-	board = _board({Vector2i(30, 3): 1})
-	var placed := _item(&"black_hole", Vector2(200, 200))
-	t.check(Layout.new().fits(placed, board, _stats({&"black_hole_count": 1.0}))
-			and not Layout.new().fits(_item(&"black_hole", board.cell_rect(Vector2i(30, 3)).get_center()), board, _stats({&"black_hole_count": 1.0})),
-			"a Black Hole fits on open board, and not over a brick")
-	t.check(not Layout.new().fits(_item(&"black_hole", Vector2(200, 200)), board, _stats()), "with no Black Hole owned none fits")
+	# The Black Hole Brick: one a level, whatever the count; each copy spawns `holes` more as it breaks.
+	board = _board({FAR: SOLID, Vector2i(30, 3): 1, Vector2i(40, 3): 1, Vector2i(50, 3): 1})
+	s = _sealed(board, {&"black_hole_count": 3.0, &"wormhole": 1.0})
+	s.ball_speed = 0.0
+	round = Round.new(board, null, s, 1)
+	var kind := Kinds.of(&"black_hole")
+	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"black_hole")
+	t.check(cells.size() == 1 and kind.get("most") == 1, "a level gets one Black Hole Brick however many copies are owned")
+	t.check(kind.get("holes") == 2 and kind.get("seconds") == 6.0 and kind.get("apart") == 128.0, "it spawns 2 holes a copy, for 6 s, 128 apart, from its file")
+	round.hit_brick(cells[0], Round.Cause.BALL, Vector2.RIGHT)
+	var left := Round.loss_line(round.board, round.stats)
+	var spread := round.holes.all(func(h: Layout.Item) -> bool:
+		return h.pos.x - 12.0 >= left and h.pos.x + 12.0 <= round.board.size().x and h.pos.y >= 12.0 and h.pos.y + 12.0 <= round.board.size().y \
+				and h in round.layout.items and round.holes.all(func(o: Layout.Item) -> bool: return o == h or o.pos.distance_to(h.pos) >= 128.0))
+	t.check(round.holes.size() == 6 and spread, "breaking it spawns 2 x 3 Black Holes right of the loss line, 128 apart (%s)" % [round.holes.map(func(h: Layout.Item) -> Vector2: return h.pos)])
+	_run(round, 5.9)
+	t.check(round.holes.size() == 6, "they last")
+	ball = round.balls[0]
+	round.balls.erase(ball)
+	var first := round.holes[0]
+	round._capture(ball, first, 0.0)
+	t.check(round.holds[0].exits[0] in round.holes and round.holds[0].exits[0] != first, "Wormhole sends the ball out of another spawned hole")
+	var exit: Layout.Item = round.holds[0].exits[0]
+	_run(round, 0.2)
+	t.check(round.holes == [first, exit] and round.layout.items == [first, exit], "after 6 s they go, but not while a ball they hold or will send is held")
+	_run(round, 0.4)
+	t.check(round.holes.is_empty() and round.layout.items.is_empty() and round.balls == [ball] and is_equal_approx(ball.boost, 1.2),
+			"and those go once it is out, with Black Hole Speed's boost")
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------
