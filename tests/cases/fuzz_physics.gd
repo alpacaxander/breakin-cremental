@@ -713,7 +713,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		var w := round.waiting
 		if w and not known.has(w.id):
 			known[w.id] = true
-			tally.put += 1
+			if not round.held:  # a held one is a Spare Ball, not a charge
+				tally.put += 1
 		for ball in balls:
 			if not known.has(ball.id):
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])

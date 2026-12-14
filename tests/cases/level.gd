@@ -28,6 +28,7 @@ func run(p_t: Node) -> void:
 		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
+	Progress.ranks[&"spare_ball"] = 0  # so losing the last ball ends the round (_ends)
 	Progress.ranks[&"booster"] = 2  # two Boosters: one to place, one to turn
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)

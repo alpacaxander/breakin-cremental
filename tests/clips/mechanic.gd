@@ -12,7 +12,7 @@ extends RefCounted
 const Store := preload("res://tests/shots/store.gd")
 const Bot := preload("res://tests/balance.gd")
 ## Owned in every showcase, so the bot keeps the ball and the combo runs.
-const BASE := {&"paddle_speed": 2, &"paddle_size": 2, &"combo": 1, &"combo_window": 2, &"round_time": 1}
+const BASE := {&"paddle_speed": 2, &"paddle_size": 2, &"combo": 1, &"combo_window": 2, &"spare_ball": 1}
 ## Printed with dry=1, and while recording.
 const WATCH := [&"pierced", &"ball_caught", &"released", &"ball_added", &"ball_lost", &"exploded", &"fired",
 		&"shot_blasted", &"valve_bounced", &"valve_passed", &"hole_captured", &"hole_launched", &"caught", &"ended"]

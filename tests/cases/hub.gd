@@ -158,7 +158,7 @@ func run(t: Node) -> void:
 	# A click leaves no focus on Buy: Space is Start and Retry in a level, and here it would press Buy again.
 	_key(t, KEY_SPACE)
 	t.check(focus.call() == seed and Progress.rank(seed.upgrade) == 1, "after a click on Buy the focus is back on the selected node, and Space buys nothing")
-	# By keyboard: Tab from a node goes to Buy, Enter buys the selected node (Combo, which opens Round Time) and
+	# By keyboard: Tab from a node goes to Buy, Enter buys the selected node (Combo, which opens Spare Ball) and
 	# hands the focus back to the node, in view, so a second Enter does not undo it; Tab reaches Buy again, now UNDO,
 	# and Shift+Tab goes back to the node.
 	var combo_node: HubNode = at.call(&"Combo")
@@ -189,10 +189,10 @@ func run(t: Node) -> void:
 	t.check(Progress.rank(power.upgrade) == 0, "nor does the panel's buy()")
 
 	# Too poor: Buy can still be pressed, buys nothing and plays can't afford.
-	var splitter: HubNode = at.call(&"RoundTime")
+	var splitter: HubNode = at.call(&"SpareBall")
 	web.refresh(splitter)
 	await _click(t, splitter)
-	t.check(hub.selected == splitter and (hub.get_node("Detail/%Name") as Label).text == "Round Time", "clicking a node selects it and shows it in the detail panel")
+	t.check(hub.selected == splitter and (hub.get_node("Detail/%Name") as Label).text == "Spare Ball", "clicking a node selects it and shows it in the detail panel")
 	await t.tree().create_timer(0.15).timeout
 	Progress.coins = Progress.cost(splitter.upgrade) - 1
 	t.check(not buy.disabled and buy.theme_type_variation == &"CantAfford", "Buy stays pressable when the coins don't cover it, and looks it")
@@ -229,7 +229,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter, the key line and every key node (and what lies
 	# behind one) are hidden, even with the coin nodes next to all four key nodes owned.
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"RoundTime", &"PowerBrick", &"PowerBrick2"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"SpareBall", &"PowerBrick", &"PowerBrick2"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
@@ -308,7 +308,7 @@ func run(t: Node) -> void:
 	Progress.unlocked = 1
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"Guide", true], [&"RoundTime", true], [&"Splitter", true], [&"ComboWindow", true], [&"PaddleSize", false],
+	for pair: Array in [[&"Guide", true], [&"SpareBall", true], [&"Splitter", true], [&"ComboWindow", true], [&"PaddleSize", false],
 			[&"Booster", false], [&"PaddleSpeed", false], [&"Combo", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
 	# A loop: Hourglass Freeze, Hourglass Time, Hourglass Time 2, Hourglass Freeze 2.
@@ -326,7 +326,7 @@ func run(t: Node) -> void:
 
 	# A right click undoes a leaf: Paddle Size 3, the second copy bought, gives back the last price paid; the copies'
 	# prices fall back a step, the node is on offer again and stays selected, and what it alone opened is a preview.
-	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"RoundTime", &"ComboWindow", &"PaddleSize3",
+	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"SpareBall", &"ComboWindow", &"PaddleSize3",
 			&"PowerBrick", &"PowerBrick2", &"Zap"]  # Zap among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3

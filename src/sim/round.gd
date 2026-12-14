@@ -56,7 +56,9 @@ extends RefCounted
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
 ##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
-##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). However it ended, the level is cleared if the score has reached `target`. The
+##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). But while a Spare Ball
+##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
+##      the start of the round (hold()), and its launch brings the opening volley again. However it ended, the level is cleared if the score has reached `target`. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## CHARGES. Balls in reserve. A Power Brick that breaks makes a drop (drop()): a square that moves straight LEFT at
@@ -458,6 +460,7 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
+var _spared := 0  # Spare Balls used (ONE STEP, 6)
 # The release (CATCH): caught balls still to go, seconds to the next, the line, and the ability they carry (&"": their own)
 var _release := 0
 var _release_wait := 0.0
@@ -767,7 +770,12 @@ func step(delta: float, paddle_target: float) -> void:
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
 	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and _volley == 0:
-		_end(End.BALL_LOST)
+		if _spared < int(stats.spare_ball):
+			_spared += 1
+			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
+			hold()
+		else:
+			_end(End.BALL_LOST)
 
 
 # The drops' part of a step (see CHARGES).

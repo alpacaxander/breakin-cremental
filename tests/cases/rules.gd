@@ -11,7 +11,7 @@ const FAR := Vector2i(63, 0)
 ## The numbers the checks are written against: data/balance.tres as it was when they were written. A copy, so
 ## that tuning that file moves no check here. _shipped() is the one check that reads the file itself.
 const NUMBERS := {
-	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"round_time": 20.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
+	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"spare_ball": 0.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
 	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0, &"shockwave_boost": 2.0,
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,

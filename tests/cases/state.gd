@@ -35,7 +35,7 @@ const TABLE := {
 	&"guide": [A, 4, 250, &"guide", 250.0, false],
 	&"guide_bounces": [A, 1, 400, &"guide_bounces", 1.0, false],
 	&"multiball": [A, 3, 450, &"multiball", 1.0, false],
-	&"round_time": [A, 3, 40, &"round_time", 10.0, false],
+	&"spare_ball": [A, 3, 40, &"spare_ball", 1.0, false],
 	&"pierce": [A, 3, 4000, &"pierce", 1.0, false],
 	&"catch": [A, 1, 4500, &"catch", 1.0, false],
 	&"power_efficiency": [A, 2, 6000, &"power_efficiency", 1.0, false],

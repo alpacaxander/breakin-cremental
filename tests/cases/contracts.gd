@@ -35,7 +35,7 @@ func _project(t: Node) -> void:
 func _numbers(t: Node) -> void:
 	var base: Balance = load(Progress.BALANCE)
 	t.check(base != null, "data/balance.tres is a Balance")
-	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"round_time", &"blast_size", &"ball_size",
+	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"blast_size", &"ball_size",
 			&"boost_cap", &"shockwave_boost", &"paddle_thickness", &"paddle_max_angle", &"combo_window",
 			&"combo_window_shrink", &"combo_window_min", &"coins_per_brick", &"rotate_step"]:
 		t.check(base.base(stat) > 0.0, "balance.tres gives %s a value" % stat)

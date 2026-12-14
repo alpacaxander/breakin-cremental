@@ -1,7 +1,7 @@
 ---
 id: 029
 title: "Losing the ball ends the round; Spare Ball replaces Round Time"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [028]
@@ -38,3 +38,7 @@ Losing the last ball ends the round, alongside a brick crossing the loss line. A
 ## Feedback
 
 ## Notes
+- Losing the last ball already ended the round (BALL_LOST since 028). Round Time is now Spare Ball (`data/upgrades/spare_ball.tres`, stat `spare_ball`, +1 a copy): when the round would end BALL_LOST and a spare is left, `Round.step` makes a new ball and `hold()`s it on the paddle instead.
+- Kept alive as before: caught balls, Black Hole holds, falling drops, held charges, the opening volley (until their own tickets).
+- A spare is held as at the round's start (field, clock and combo wait; a click launches it, with Multiball's volley again). The bot launches it through its existing waiting-ball rule.
+- Same three web nodes (renamed SpareBall*) and price ladder (40, x10, max 3); icon is the ball glyph with the loop badge; the unused timer glyph is gone. Decisions recorded in `redesign.md`. `test`, `boot` and `bot check` pass.

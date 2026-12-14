@@ -123,3 +123,6 @@ Swapped from the old order:
 - (028) The line is danger red, 2 px wide, and fades in as the nearest level brick comes within 4 brick widths (64 units) of it.
 - (028) Until the boss (030), the repeating pattern stops at a column set per level (Columns 96, Pairs 80, Checkerboard 160, counted as painted), so breaking every brick still clears the round.
 - (028) Round Time and Hourglass Time do nothing until 029 and 036; Hourglass Freeze still holds the combo; the low-timer tick cue is gone.
+- (029) Everything that kept the round alive still does until its own ticket changes it: a ball caught or held in a Black Hole, a falling drop, a held charge and a ball of the opening volley still to come.
+- (029) A Spare Ball is held on the paddle as at the start of the round: the field, the clock and the combo wait for its launch, which brings Multiball's volley again.
+- (029) Spare Ball takes Round Time's three nodes and price ladder (40 coins, x10 a copy, 3 copies); its icon is the ball with the loop badge.

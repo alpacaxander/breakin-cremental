@@ -17,7 +17,7 @@ extends Resource
 @export var paddle_speed: float  ## How fast the paddle moves toward its target
 @export var paddle_size: float  ## The paddle's length
 @export var ball_speed: float  ## A ball's speed with no boost
-@export var round_time: float  ## Read by nothing: the timer is gone (Round Time is inert until ticket 029)
+@export var spare_ball: float  ## Balls that launch from the paddle, one at a time, as the last ball is lost (Round, ONE STEP 6)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var combo_reach: float  ## The share of paddle_size the paddle grows by for each point of a running combo (Round._reach)
 @export var blast_size: float  ## How far an explosion reaches out from the brick's edges, in squares (1 square = 64 units)

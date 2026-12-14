@@ -91,9 +91,9 @@ func _o3() -> void:
 
 
 func _o9() -> void:
-	# The coin nodes next to all four key nodes owned: Round Time (the Black Hole and the Valve) and the
+	# The coin nodes next to all four key nodes owned: Spare Ball (the Black Hole and the Valve) and the
 	# second Power Brick (Zap and Blast).
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"RoundTime", &"PowerBrick", &"PowerBrick2"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)

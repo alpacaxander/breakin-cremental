@@ -16,12 +16,12 @@ const ADDS := {
 	1: [
 		[],
 		[&"PaddleSpeed", &"Combo", &"Booster"],
-		[&"PaddleSize", &"RoundTime"],
+		[&"PaddleSize", &"SpareBall"],
 	],
 	2: [
 		[&"BlackHole", &"ComboWindow"],
 		[&"PowerBrick", &"Booster2", &"Splitter", &"HourglassBrick", &"Guide", &"Multiball"],
-		[&"PaddleSize2", &"PaddleSpeed2", &"Splitter2", &"RearPaddle", &"PowerBrick2", &"PaddleSize3", &"RoundTime2",
+		[&"PaddleSize2", &"PaddleSpeed2", &"Splitter2", &"RearPaddle", &"PowerBrick2", &"PaddleSize3", &"SpareBall2",
 				&"Guide2", &"GuideBounces", &"BoosterSpeed", &"SplitterHealth", &"BlackHole2", &"ComboWindow2", &"Splitter3",
 				&"HourglassFreeze", &"HourglassBrick2"],
 	],
@@ -30,7 +30,7 @@ const ADDS := {
 		[&"PaddleSize4", &"PowerBrick3", &"ZapRange", &"Multiball2", &"ToughBrick", &"Pierce", &"GoldBrick", &"Wormhole",
 				&"SplitterRespawn", &"Catch"],
 		[&"Guide3", &"Splitter4", &"BlackHole3", &"BlackHoleSpeed", &"RearPaddle2", &"ZapDamage", &"BoosterSpeed2",
-				&"Cannon", &"SplitterHealth2", &"PowerEfficiency", &"ToughBrick2", &"HourglassFreeze2", &"RoundTime3",
+				&"Cannon", &"SplitterHealth2", &"PowerEfficiency", &"ToughBrick2", &"HourglassFreeze2", &"SpareBall3",
 				&"CannonPierce", &"BlackHoleSpeed2", &"Pierce2", &"GoldBrick2", &"SplitterRespawn2", &"PaddleSize5",
 				&"Wormhole2", &"ZapRange2", &"BoosterShot", &"HourglassTime2"],
 	],

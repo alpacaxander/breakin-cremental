@@ -20,7 +20,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size.tres" id="paddle_size"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed.tres" id="paddle_speed"]
 [ext_resource type="Resource" path="res://data/upgrades/rear_paddle.tres" id="rear_paddle"]
-[ext_resource type="Resource" path="res://data/upgrades/round_time.tres" id="round_time"]
+[ext_resource type="Resource" path="res://data/upgrades/spare_ball.tres" id="spare_ball"]
 [ext_resource type="Resource" path="res://data/upgrades/shockwave.tres" id="shockwave"]
 [ext_resource type="Resource" path="res://data/upgrades/multiball.tres" id="multiball"]
 [ext_resource type="Resource" path="res://data/upgrades/pierce.tres" id="pierce"]
@@ -90,8 +90,8 @@ upgrade = ExtResource("combo_window")
 cell = Vector2i(3, 2)
 links = Array[NodePath]([NodePath("../Combo")])
 
-[node name="RoundTime" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("round_time")
+[node name="SpareBall" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("spare_ball")
 cell = Vector2i(5, 0)
 links = Array[NodePath]([NodePath("../Combo")])
 
@@ -115,8 +115,8 @@ upgrade = ExtResource("hourglass_brick")
 cell = Vector2i(-2, 5)
 links = Array[NodePath]([NodePath("../Splitter")])
 
-[node name="RoundTime2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("round_time")
+[node name="SpareBall2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("spare_ball")
 cell = Vector2i(0, 7)
 links = Array[NodePath]([NodePath("../Splitter")])
 
@@ -128,17 +128,17 @@ links = Array[NodePath]([NodePath("../Splitter")])
 [node name="BlackHole" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("black_hole")
 cell = Vector2i(5, -5)
-links = Array[NodePath]([NodePath("../RoundTime")])
+links = Array[NodePath]([NodePath("../SpareBall")])
 
 [node name="PowerBrick" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("power_brick")
 cell = Vector2i(7, 0)
-links = Array[NodePath]([NodePath("../RoundTime")])
+links = Array[NodePath]([NodePath("../SpareBall")])
 
 [node name="Valve" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("valve")
 cell = Vector2i(5, 5)
-links = Array[NodePath]([NodePath("../RoundTime")])
+links = Array[NodePath]([NodePath("../SpareBall")])
 
 [node name="PaddleSize2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
@@ -163,12 +163,12 @@ links = Array[NodePath]([NodePath("../HourglassBrick")])
 [node name="Multiball" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(-2, 7)
-links = Array[NodePath]([NodePath("../HourglassBrick"), NodePath("../RoundTime2")])
+links = Array[NodePath]([NodePath("../HourglassBrick"), NodePath("../SpareBall2")])
 
 [node name="Splitter3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
 cell = Vector2i(5, 7)
-links = Array[NodePath]([NodePath("../RoundTime2"), NodePath("../Valve")])
+links = Array[NodePath]([NodePath("../SpareBall2"), NodePath("../Valve")])
 
 [node name="BlackHole2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("black_hole")
@@ -360,8 +360,8 @@ upgrade = ExtResource("valve_size")
 cell = Vector2i(9, 3)
 links = Array[NodePath]([NodePath("../ValveSize")])
 
-[node name="RoundTime3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("round_time")
+[node name="SpareBall3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("spare_ball")
 cell = Vector2i(9, 9)
 links = Array[NodePath]([NodePath("../Splitter4")])
 
@@ -423,7 +423,7 @@ links = Array[NodePath]([NodePath("../ValveCooldown"), NodePath("../ValveSize2")
 [node name="Splitter5" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
 cell = Vector2i(9, 11)
-links = Array[NodePath]([NodePath("../RoundTime3"), NodePath("../SplitterHealth2")])
+links = Array[NodePath]([NodePath("../SpareBall3"), NodePath("../SplitterHealth2")])
 
 [node name="SplitterRespawn3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter_respawn")
