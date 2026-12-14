@@ -83,7 +83,7 @@ const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
 const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
 ## Caught balls (Catch) are stacked this many ball sizes apart.
-const CHARGE_PITCH := 1.5
+const CATCH_PITCH := 1.5
 ## The power queue's icons (queue_slot): each this many units square, this many apart, the next to fire on top.
 const QUEUE_ICON := 16.0
 const QUEUE_PITCH := 18.0
@@ -618,7 +618,7 @@ func _draw_balls() -> void:
 		var ball := round.caught_balls[i]
 		var on_face := face_free and i == 0
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t) if on_face else \
-				Vector2(-round.board.lane() + round.stats.paddle_inset * 0.5, ((i - int(face_free)) * CHARGE_PITCH + 1.0) * s)
+				Vector2(-round.board.lane() + round.stats.paddle_inset * 0.5, ((i - int(face_free)) * CATCH_PITCH + 1.0) * s)
 		var caught: Array = _catches.get(ball.id, [at, -INF])
 		at = caught[0].lerp(at, ease(clampf((_time - caught[1]) / CATCH_SLIDE, 0.0, 1.0), 0.5))
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)

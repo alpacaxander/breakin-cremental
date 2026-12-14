@@ -61,7 +61,7 @@ extends Resource
 @export var multiball_gap: float  ## Seconds between the balls of the opening volley (stats.multiball)
 
 @export_group("Drops")
-@export var drop_speed: float  ## Units per second a drop moves left (Round, CHARGES)
+@export var drop_speed: float  ## Units per second a drop moves left (Round, POWERS)
 @export var drop_size: float  ## The side of a drop's square
 
 @export_group("Shots")

@@ -477,8 +477,10 @@ var coins := 0
 var over := false
 ## Why it ended. Only meaningful when `over` is true.
 var reason: End
-## True while the first ball sits on the paddle waiting for launch() (see hold()): play has not started.
-var held := false
+## True while the first ball sits on the paddle waiting for launch() (see hold()): play has not started. The same as
+## `waiting` being set, the one ball that waits there.
+var held: bool:
+	get: return waiting != null
 ## The boss (THE BOSS): null on a board with no boss. It stays set once it has broken, with hp 0.
 var boss: Brick
 ## Every cell that held a level brick (not a placed one) once the round was built or a repeating pattern made one,
@@ -618,7 +620,6 @@ static func launch_path(p_board: Board, p_stats: Balance) -> Rect2:
 func hold() -> void:
 	if balls.is_empty():
 		return
-	held = true
 	waiting = balls[0]
 	sway = rng.randf() * stats.launch_sway
 	_glue()
@@ -630,15 +631,15 @@ func hold() -> void:
 ## (CATCH). With nothing on the face it uses the first power in `queue` instead (POWERS). Does nothing while a
 ## release runs, or with nothing to send (can_launch()).
 func launch() -> void:
+	if not can_launch():
+		return
 	var ball := face()
 	if ball == null:
-		if can_launch():
-			var kind := Kinds.of(queue.pop_front()) as AbilityKind
-			if kind:
-				kind.use(self)
+		(Kinds.of(queue.pop_front()) as AbilityKind).use(self)
 		return
 	var dir := launch_dir()
-	if held:
+	var was_held := held
+	if was_held:
 		_volley = int(stats.multiball)
 		_volley_wait = stats.multiball_gap
 		_volley_from = ball.pos
@@ -650,11 +651,9 @@ func launch() -> void:
 	_release_wait = stats.multiball_gap
 	_release_from = ball.pos
 	_release_dir = dir
-	var leads := waiting == null  # a caught ball, not the held one
-	held = false
 	waiting = null
 	ball.put(ball.pos, dir)
-	if leads:
+	if not was_held:  # a caught ball
 		released.emit(ball)
 
 
@@ -676,8 +675,7 @@ func can_launch() -> bool:
 ## Fires a new ball off the paddle's face along launch_dir(), carrying the power `id` (Ball.charge; ABILITIES), and
 ## emits released. Zap and Blast are used this way (AbilityKind.use).
 func fire_charge(id: StringName) -> Ball:
-	var half := stats.ball_size * 0.5  # where a ball on the face sits (_glue)
-	var ball := _spawn(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), launch_dir(), 1.0)
+	var ball := _spawn(_face_point(stats.ball_size), launch_dir(), 1.0)
 	ball.charge = id
 	released.emit(ball)
 	return ball
@@ -751,8 +749,13 @@ func _glue() -> void:
 	if waiting == null and _release > 0:
 		ball.put(_release_from, Vector2.RIGHT)
 		return
-	var half := ball.size * 0.5  # the paddle's centre can reach a wall; the ball stays clear of it
-	ball.put(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), Vector2.RIGHT)
+	ball.put(_face_point(ball.size), Vector2.RIGHT)
+
+
+# Where a ball of `size` sits on the paddle's face: the paddle's centre can reach a wall; the ball stays clear of it.
+func _face_point(size: float) -> Vector2:
+	var half := size * 0.5
+	return Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half))
 
 
 ## Advances the round by `delta` seconds. The level screen calls this from _physics_process; to freeze the game

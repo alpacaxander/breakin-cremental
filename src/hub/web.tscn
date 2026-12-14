@@ -464,7 +464,6 @@ upgrade = ExtResource("shockwave")
 cell = Vector2i(20, 5)
 links = Array[NodePath]([NodePath("../BlastDamage")])
 
-
 [node name="ZapDamage2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("zap_damage")
 cell = Vector2i(18, -5)
@@ -484,7 +483,6 @@ links = Array[NodePath]([NodePath("../Pierce2"), NodePath("../Pierce3")])
 upgrade = ExtResource("explosion_damage")
 cell = Vector2i(20, 7)
 links = Array[NodePath]([NodePath("../BlastSize2"), NodePath("../Shockwave")])
-
 
 [node name="ComboReach" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("combo_reach")

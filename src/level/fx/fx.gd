@@ -1131,7 +1131,7 @@ func hint() -> Array:
 	var face := _round.face()
 	if shown == &"fire" and not _round.queue.is_empty():
 		var kind := Kinds.of(_round.queue[0])
-		text = text.format({"ability": kind.title.to_upper() if kind else "IT"})
+		text = text.format({"ability": kind.title.to_upper()})
 		on = LevelArena.queue_slot(_round, 0, _round.paddle.y)
 		on.end.x = _round.paddle.x  # out from the paddle's face, clear of it
 	elif shown == &"release" and face and not _round.held:

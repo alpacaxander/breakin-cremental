@@ -958,7 +958,8 @@ func _fuzz_round(sd: int) -> void:
 	var plain_left := spy.board.bricks.values().any(func(b: Brick) -> bool: return b.kind == &"" and not b.placed)
 	for k: StringName in SPECIALS + [&"blast_brick"]:
 		var got: int = rolled.get(k, 0) - painted.get(k, 0)
-		_fail(got == stats.count(k) or (got < stats.count(k) and not plain_left), "a count of N replaces N standard bricks across the whole level, or as many as are left (Round, BUILDING 2)")
+		var want := (Kinds.of(k) as BrickKind).count(stats)  # the kind's own rule: a power brick adds power_bricks
+		_fail(got == want or (got < want and not plain_left), "a count of N replaces N standard bricks across the whole level, or as many as are left (Round, BUILDING 2)")
 	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
 			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": {&"power": [], &"splitter": 0}, "queue": [], "power": &"",
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
@@ -1005,7 +1006,7 @@ func _fuzz_round(sd: int) -> void:
 		through.call(rec)
 		_fail(hp.has(c) and hp[c] - 1 == hp_left and hp_left > 0 and spy.board.brick(c).hp == hp_left, "a hit takes exactly 1 HP and brick_hit says what is left")
 		_fail(rec.cell == c and rec.cause == cause, "brick_hit carries the cell and cause of the hit")
-		_fail(rec.ball == null or rec.ball != spy.waiting, "a ball waiting on the paddle touches nothing (Round CHARGES)")
+		_fail(rec.ball == null or rec.ball != spy.waiting, "a ball waiting on the paddle touches nothing (Round.waiting)")
 		hp[c] = hp_left
 		_fail((m.last == "combo") == (stats.combo_rank >= 1.0 and not placed[c]),
 				"with combos on, a hit that leaves a level brick standing comes just after combo_changed; a placed brick's or a block's grows nothing")
@@ -1044,7 +1045,7 @@ func _fuzz_round(sd: int) -> void:
 		_fail(hp.get(c, 0) == 1 and brick.hp == 0 and spy.board.brick(c) == null, "a brick breaks on its last HP and is off the board when brick_broken is heard")
 		_fail(pre != null and brick.kind == pre.kind and brick.placed == pre.placed and brick.placed == placed.get(c, false), "brick_broken's brick has the kind and placed flag it had")
 		_fail(rec.cell == c and rec.cause == cause, "brick_broken carries the cell and cause of the hit")
-		_fail(rec.ball == null or rec.ball != spy.waiting, "a ball waiting on the paddle touches nothing (Round CHARGES)")
+		_fail(rec.ball == null or rec.ball != spy.waiting, "a ball waiting on the paddle touches nothing (Round.waiting)")
 		_fail(stats.combo_rank < 1.0 or m.last == "combo", "with combos on, combo_changed comes just before brick_broken")
 		hp.erase(c)
 		var mult: int = m.mult if stats.combo_rank >= 1.0 else 1

@@ -57,7 +57,6 @@ const ICON := {
 	&"spare_ball": [&"ball", &"loop"],
 	&"pierce": [&"pierce", &"plus"],
 	&"catch": [&"catch"],
-
 	&"booster": [&"booster", &"plus"],
 	&"booster_speed": [&"booster", &"fast"],
 	&"cannon": [&"cannon"],

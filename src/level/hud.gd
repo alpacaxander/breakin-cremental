@@ -14,7 +14,6 @@ extends Control
 ## The pixel fonts are taller than their digits (Jersey 10 at 75 is an 82 px line around 40 px digits), so every
 ## piece is placed by hand against the sizes theme.gd gives, not stacked in a container.
 
-const LEFT := 96.0
 const RIGHT := 1184.0
 const COLUMN := 280.0  ## The width of the coin column
 const CENTRE := 640.0
