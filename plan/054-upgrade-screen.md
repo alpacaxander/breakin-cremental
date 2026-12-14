@@ -1,7 +1,7 @@
 ---
 id: 054
 title: The upgrade screen goes icon-only, with a card on hover and a Play button
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [043, 056]
