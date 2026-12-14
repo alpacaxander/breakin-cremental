@@ -12,9 +12,9 @@ extends Node
 ## navigates: Main.show_hub() wakes the Hub while the same event is still being handed out, so without that call
 ## one Esc in a level goes on through the Hub to the main menu.
 ##     Settings -> Main.show_menu()        the Hub -> Main.show_menu()
-##     a Level in Setup or in the Summary -> Main.show_hub()        a Level in Play: pauses it (level.gd)
+##     a Level in the Summary -> Main.show_hub()                 a Level in Play: pauses it (level.gd)
 ##     the end of the demo -> Main.show_hub()
-## Leaving loses nothing: a purchase and a layout change are saved when they happen.
+## Leaving loses nothing: a purchase is saved when it happens.
 ##
 ## THE RENDER CHAIN (measured in the render spike, see docs/architecture.md "Rendering"):
 ##     Main
@@ -36,7 +36,7 @@ extends Node
 ##     makes a control's tooltip_text appear.
 ##   - A tooltip costs a key press. While one shows, Godot spends the next key on closing it and no screen gets
 ##     that key. So give tooltip_text only to controls nobody presses keys over, and none to anything on screen
-##     during Play. Nothing has one now: the back button's cost the first Esc, or Space, Q or E in Setup.
+##     during Play. Nothing has one now: the back button's cost the first Esc.
 
 const FRAME := Vector2(1280, 720)
 ## Where the pointer is said to be once it has left the window (see _notification): on no control, and not a
@@ -93,8 +93,8 @@ static func show_hub() -> void:
 		(_it._show(PLAY) as Play).show_hub()
 
 
-## Opens level `number` in Setup and returns the level scene's root (see play.gd for what it has), or null when
-## there is no Main. The caller checks Progress.is_unlocked first.
+## Opens level `number`, its round started, and returns the level scene's root (see play.gd for what it has), or
+## null when there is no Main. The caller checks Progress.is_unlocked first.
 static func show_level(number: int) -> Control:
 	return (_it._show(PLAY) as Play).show_level(number) if _it else null
 
@@ -202,8 +202,9 @@ func _input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click and click.pressed:
 		# The second press of a double click belongs to the button the first one pressed. If that one changed the
-		# screen, it is dropped: it would press whatever the new screen has under the pointer (Start under Play
-		# Level, the arena of Setup under the menu's Play). Godot marks that press `double_click`, from the OS.
+		# screen, it is dropped: it would press whatever the new screen has under the pointer (the arena, where
+		# a click launches the ball, under Play Level and the menu's Play). Godot marks that press `double_click`,
+		# from the OS.
 		# ponytail: only what the OS calls a double click. A second click slower than that is the player's own.
 		if click.double_click and _fresh:
 			return

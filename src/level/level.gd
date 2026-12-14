@@ -1,33 +1,28 @@
 extends Control
-## The level screen: one level, from Setup through Play to the Summary, and back to Setup on Retry
-## (docs/design/overview.md, "Level phases"). Play (src/play.gd) makes one for every visit and frees it on the
+## The level screen: one level, from Play to the Summary, and into a new round on Retry
+## (docs/design/redesign.md, "Loop"). Play (src/play.gd) makes one for every visit and frees it on the
 ## way back to the hub.
 ##
 ## It owns the clock and the phase and nothing of the rules: it builds a Round, steps it on the physics tick,
 ## and hands it to the nodes that show it.
-##   Arena     arena.gd      the board, the paddle, the balls, the placed items, the ghost; and Fx, last
-##   Hud       hud.gd        time, the ability readout, combo, coins; Play's footer
-##   SetupUi   setup_ui.gd   the tray, the placing, Start
+##   Arena     arena.gd      the board, the paddle, the balls, the placed items; and Fx, last
+##   Hud       hud.gd        the ability readout, combo, coins; Play's footer
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
-## SETUP shows a round that never steps, built from the saved layout and this attempt's seed, so the special
-## bricks are already where Play will have them. Every edit saves the layout and builds that round again.
-## The keys (not the mouse, which places items) move its paddle, and the ball rides on it (Round.hold).
-## PLAY builds it once more and steps it, with the ball still on the paddle until a click or Space launches it
-## (Round.launch); until then only the paddle moves and the timer waits. Each charge that comes onto the paddle
-## later is fired the same way, carrying the selected ability (Round, CHARGES and ABILITIES). The wheel, Q and E
-## (rotate_ccw, rotate_cw) cycle that selection (Round.cycle); this screen keeps it from one round to the next,
-## and nothing saves it. Setup reads the same actions to turn items, so each phase reads them only while it is
-## the one open. Esc, or the window losing focus, pauses it (pause()):
-## Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing the player
-## used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed. A key
-## takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it was
-## left and a resting mouse never pulls it away.
+## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
+## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Each
+## charge that comes onto the paddle later is fired the same way, carrying the selected ability (Round, CHARGES
+## and ABILITIES). The wheel, Q and E (rotate_ccw, rotate_cw) cycle that selection (Round.cycle); this screen
+## keeps it from one round to the next, and nothing saves it. Esc, or the window losing focus, pauses it
+## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
+## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
+## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
+## was left and a resting mouse never pulls it away.
 ## SUMMARY pays the round, once, as it ends, and shows the result: at once, or once the cash-out of a combo still
 ## running at the end has landed (LevelHud.CASH_END). Once the demo is won, the first way out of a Summary opens
 ## the end of the demo instead, once (_ending).
 
-enum Phase { SETUP, PLAY, SUMMARY }
+enum Phase { PLAY, SUMMARY }
 
 ## How far the mouse has to move up or down, in screen pixels, to take the paddle back from the keys.
 const MOUSE_WAKES := 4.0
@@ -36,18 +31,15 @@ const UNPAID := "Retry or Upgrades ends the round with nothing paid"
 
 ## Play sets this before the scene enters the tree (see play.gd for these four members).
 var level := 1
-## The round on screen: Setup's, then the one Play steps, then the one the Summary reports.
+## The round on screen: the one Play steps, then the one the Summary reports.
 var round: Round
 var fx: Fx
-var phase := Phase.SETUP
+var phase := Phase.PLAY
 ## True while Play is paused: the round does not step and the arena holds still under the pause panel.
 var paused := false
 
 var _data: LevelData
 var _stats: Balance
-## The level's layout as it is being edited. The round is built from it; it is saved on every change.
-var _layout: Layout
-var _seed := 0
 ## The ability Play last had selected, &"" before any: every round built here starts on it.
 var _ability: StringName = &""
 var _by_mouse := false
@@ -58,7 +50,6 @@ var _pause_panel: Control
 
 @onready var _arena: LevelArena = $Arena
 @onready var _hud: LevelHud = $Hud
-@onready var _setup_ui: LevelSetupUi = $SetupUi
 @onready var _summary: LevelSummary = $Summary
 
 
@@ -69,16 +60,11 @@ func _ready() -> void:
 	_data = Levels.read(level)
 	_arena.level = _data
 	_stats = Progress.snapshot()
-	_layout = Progress.layout(level).fitted(_data.board, _stats)
-	_setup_ui.open(_layout, _data.board, _stats, _arena)
-	_setup_ui.edited.connect(_on_edited)
-	_setup_ui.start_pressed.connect(start)
-	_setup_ui.back_pressed.connect(_leave)
-	_summary.retry_pressed.connect(_setup)
+	_summary.retry_pressed.connect(_on_retry)
 	_summary.next_pressed.connect(_next)
 	_summary.back_pressed.connect(_leave)
 	_build_pause()
-	_setup()
+	start()
 
 
 ## The whole screen in the level's tint (Palette.tint), behind everything (LevelArena, BACKDROP).
@@ -86,18 +72,22 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Palette.tint(_data.tint)[0])
 
 
-## What the Start button does (see play.gd): builds the round from the layout as it is and goes from Setup to
-## Play, all before it returns. -1 keeps the seed Setup is showing.
+## Starts a new round on `with_seed`, or on a new one (-1), and puts it on screen, all before it returns: the
+## level opens with this, Retry calls it, and a test may call it again to play a seed of its own (see play.gd).
+## The selected ability stays what Play last had (the stats are this screen's, so it is still unlocked).
 func start(with_seed := -1) -> void:
-	if phase != Phase.SETUP:
-		return
-	_setup_ui.cancel()
-	if with_seed != -1:
-		_seed = with_seed
+	fx.clear()
+	_summary.close()
 	phase = Phase.PLAY
 	Sfx.music(level, &"play")
-	_setup_ui.hide()
-	_build()
+	# ponytail: a new seed, not a check that the special bricks moved. With one special brick among level 1's 20
+	# bricks, 1 retry in 20 shows it where it was; compare and roll again if anyone notices.
+	round = Round.new(_data.board, Layout.new(), _stats, randi() if with_seed == -1 else with_seed)
+	if _ability:
+		round.ability = _ability
+	round.hold()
+	_arena.show_round(round)
+	_hud.show_round(round, _data, true)
 	round.ended.connect(_on_ended)
 	fx.watch(round)
 	Sfx.connect_round(round)
@@ -112,11 +102,6 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.PLAY and not fx.frozen and not paused:
 		round.catching = Input.is_action_pressed(&"catch")
 		round.step(delta, _paddle_target())
-	elif phase == Phase.SETUP:
-		# Keys only: in Setup the mouse places items, and it would drag the paddle to Start's height on a click.
-		var keys := Input.get_axis(&"paddle_up", &"paddle_down")
-		if keys != 0.0:
-			round.move_paddle(delta, signf(keys) * INF)
 
 
 func _input(event: InputEvent) -> void:
@@ -134,8 +119,7 @@ func _input(event: InputEvent) -> void:
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)
 		Hints.moment(Hints.CLICKED)
-	# From the event: a wheel notch is pressed and released within one frame. Setup's tray is hidden in Play, so
-	# only this reads them then.
+	# From the event: a wheel notch is pressed and released within one frame.
 	var steps := int(event.is_action_pressed(&"rotate_cw")) - int(event.is_action_pressed(&"rotate_ccw"))
 	if steps != 0 and phase == Phase.PLAY and not paused:
 		get_viewport().set_input_as_handled()
@@ -149,9 +133,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause(not paused)
 	elif event.is_action_pressed(&"ui_cancel"):
 		_leave()
-	elif event.is_action_pressed(&"ui_accept") and phase == Phase.SETUP:
-		get_viewport().set_input_as_handled()
-		start()
 	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.face() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
@@ -170,7 +151,7 @@ func pause(on: bool) -> void:
 	if on == paused or (on and phase != Phase.PLAY):
 		return
 	paused = on
-	Sfx.music(level, &"setup" if on else &"play")  # paused: Setup's mix, so the heat falls away
+	Sfx.music(level, &"setup" if on else &"play")  # paused: the calm mix, so the heat falls away
 	_arena.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 	_pause_panel.visible = on
 	if on:
@@ -219,68 +200,33 @@ func _build_pause() -> void:
 	box.add_child(unpaid)
 
 
+## The pause panel's Retry: the round is dropped, unpaid, and a new one starts.
 func _retry() -> void:
-	if phase == Phase.PLAY:
-		PlayLog.add(level, round)  # left: the round is dropped
+	PlayLog.add(level, round)  # left: the round is dropped
 	pause(false)
-	_setup()
+	start()
 
 
+## The pause panel's Upgrades: the round is dropped, not ended: nothing is paid.
 func _quit() -> void:
-	if phase == Phase.PLAY:
-		PlayLog.add(level, round)
+	PlayLog.add(level, round)
 	pause(false)
-	phase = Phase.SETUP  # the round is dropped, not ended: nothing is paid
-	_leave()
-
-
-## Setup: a new attempt, with the special bricks rolled again.
-func _setup() -> void:
-	if _ending():
-		return
+	get_viewport().set_input_as_handled()
 	fx.clear()
-	_summary.close()
-	phase = Phase.SETUP
-	Sfx.music(level, &"setup")
-	# ponytail: a new seed, not a check that the special bricks moved. With one special brick among level 1's 20
-	# bricks, 1 retry in 20 shows it where it was; compare and roll again if anyone notices.
-	_seed = randi()
-	_setup_ui.show()
-	round = null  # a new attempt starts with the paddle centred
-	_build()
-	Hints.moment(Hints.SETUP, _hint_ctx())
+	Main.show_hub()
 
 
-## Builds the round from the layout and the seed and puts it on screen. The paddle stays where Setup moved it,
-## and the selected ability stays what Play last had (the stats are this screen's, so it is still unlocked).
-func _build() -> void:
-	var paddle_y := round.paddle.y if round else NAN
-	round = Round.new(_data.board, _layout, _stats, _seed)
-	if not is_nan(paddle_y):
-		round.paddle.y = paddle_y
-	if _ability:
-		round.ability = _ability
-	round.hold()
-	_arena.show_round(round, phase == Phase.SETUP)
-	_hud.show_round(round, _data, phase == Phase.SETUP, phase == Phase.PLAY)
-	_setup_ui.refresh(round)
-
-
-func _on_edited(save: bool) -> void:
-	var placed := _layout.items.size() > round.layout.items.size()
-	if save:
-		Progress.set_layout(level, _layout)
-	_build()
-	if placed:
-		Hints.moment(Hints.PLACED)
-		Hints.moment(Hints.placed(_layout.items.back().kind.id))
+## The Summary's Retry: a new round, with the special bricks rolled again.
+func _on_retry() -> void:
+	if not _ending():
+		start()
 
 
 func _on_ended(_reason: Round.End) -> void:
 	phase = Phase.SUMMARY
 	var before := Progress.unlocked
 	Progress.finish_round(level, round.coins, round.tally.cleared)
-	_hud.show_round(round, _data, false, false)
+	_hud.show_round(round, _data, false)
 	# The last level's first clear raises `unlocked` too (it is how the win is saved), but opens no level.
 	var ctx := _hint_ctx()
 	ctx.cleared = round.tally.cleared
@@ -301,7 +247,7 @@ func _open_summary(ctx: Dictionary) -> void:
 	_summary.open(round, _data, ctx.first_clear)
 
 
-## Back to the hub, from Setup or the Summary. During Play the way out is the pause panel's Upgrades.
+## Back to the hub from the Summary. During Play the way out is the pause panel's Upgrades.
 func _leave() -> void:
 	if phase == Phase.PLAY or _ending():
 		return
@@ -310,7 +256,7 @@ func _leave() -> void:
 	Main.show_hub()
 
 
-## The Summary's Next, after a clear: the next level's Setup, in a new level screen.
+## The Summary's Next, after a clear: the next level, in a new level screen.
 func _next() -> void:
 	if _ending():
 		return
@@ -340,12 +286,7 @@ func _paddle_target() -> float:
 	return _arena.to_units(Vector2(0.0, _mouse_y)).y if _by_mouse else round.paddle.y
 
 
-## What a moment tells the hints (Hints, MOMENTS): the level, the round's stats and the items left in the tray.
-## The stats, not the round: a place keeps its ctx while its hint shows, after the player has left the level.
+## What a moment tells the hints (Hints, MOMENTS): the level and the round's stats. The stats, not the round: a
+## place keeps its ctx while its hint shows, after the player has left the level.
 func _hint_ctx() -> Dictionary:
-	var tray := 0
-	var left := {}
-	for k in Kinds.placeables():
-		left[k.id] = maxi(0, _stats.count(k.id) - _layout.count(k.id))
-		tray += left[k.id]
-	return {level = level, stats = _stats, tray = tray, left = left}
+	return {level = level, stats = _stats}

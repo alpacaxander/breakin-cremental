@@ -1,18 +1,18 @@
 class_name Layout
 extends RefCounted
-## The items a player placed on one level. The save keeps one per level; a round is built from one.
+## Items on a board: free-form obstacles and bricks of a PlaceableKind. A round is built from one. Nothing places
+## them now (Setup is gone, ticket 031): the rules for them stay for the special bricks that bring these mechanics
+## back (tickets 034 to 040), and the rules tests build layouts by hand.
+## ponytail: kept whole for those tickets; delete what none of them ends up using.
 ##
-## SAVED FORM. to_data() gives an Array of Dictionaries, one per item, holding only JSON types:
+## PLAIN FORM. to_data() gives an Array of Dictionaries, one per item, for tests to compare and print:
 ##     {"kind": "booster", "x": 600.0, "y": 256.0, "rot": 90.0}         a FREE item
 ##     {"kind": "splitter", "col": 30, "row": 3}                        a BRICK item
 ## "kind" is the PlaceableKind's id. x, y are the item's centre in round units; rot is in degrees. col, row are
-## a brick cell (Board). from_data() reads the same thing and skips an entry whose kind no longer exists.
-## The save is JSON, which hands every number back as a float, so from_data() reads "col": 30.0 as column 30.
-## to_data() always writes col and row as ints and x, y and rot as floats: a layout that has been through the
-## save file gives the same to_data() as it did before.
+## a brick cell (Board).
 ##
-## VALIDITY. fits() is the only place that decides whether an item may be where it is. Setup calls it for the
-## ghost under the cursor; loading calls it through fitted(). Overlap means sharing area: touching does not count.
+## VALIDITY. fits() is the only place that decides whether an item may be where it is; the round calls it through
+## fitted(). Overlap means sharing area: touching does not count.
 ## The one exception is the launch path (Round.launch_path), which an item may not touch from above or below.
 
 ## How far, in units, an item must stay from the launch path above and below it. Collide.overlap lets an overlap
@@ -50,31 +50,7 @@ class Item:
 var items: Array[Item] = []
 
 
-## Reads the saved form. Never fails: anything it cannot read is skipped.
-static func from_data(data: Array) -> Layout:
-	var out := Layout.new()
-	for entry: Variant in data:
-		if not entry is Dictionary:
-			continue
-		var item := Item.new()
-		item.kind = Kinds.of(StringName(str(entry.get("kind", "")))) as PlaceableKind
-		if item.kind == null:
-			continue
-		if item.kind.placement == PlaceableKind.Placement.FREE:
-			if not (_number(entry, "x") and _number(entry, "y")):
-				continue
-			item.pos = Vector2(entry.x, entry.y)
-			if item.kind.rotatable and _number(entry, "rot"):
-				item.rot = entry.rot
-		else:
-			if not (_number(entry, "col") and _number(entry, "row")):
-				continue
-			item.cell = Vector2i(int(entry.col), int(entry.row))
-		out.items.append(item)
-	return out
-
-
-## The saved form of this layout.
+## The plain form of this layout.
 func to_data() -> Array:
 	var out := []
 	for item in items:
@@ -155,27 +131,6 @@ func fitted(board: Board, stats: Balance) -> Layout:
 	return out
 
 
-## Takes an item out.
-func remove(item: Item) -> void:
-	items.erase(item)
-
-
-## The item whose shape contains `point` (round units), or null. The topmost is the last one added. A BRICK item
-## is hit anywhere in its cell.
-func item_at(point: Vector2) -> Item:
-	var cell := Vector2i((point / Board.BRICK).floor())
-	for i in range(items.size() - 1, -1, -1):
-		var item := items[i]
-		match item.kind.placement:
-			PlaceableKind.Placement.BRICK:
-				if item.cell == cell:
-					return item
-			PlaceableKind.Placement.FREE:
-				if Geometry2D.is_point_in_polygon(point, item.outline()):
-					return item
-	return null
-
-
 # The item of one placement on a brick cell, or null.
 func _on(cell: Vector2i, placement: PlaceableKind.Placement) -> Item:
 	for item in items:
@@ -183,6 +138,3 @@ func _on(cell: Vector2i, placement: PlaceableKind.Placement) -> Item:
 			return item
 	return null
 
-
-static func _number(entry: Dictionary, key: String) -> bool:
-	return entry.get(key) is float or entry.get(key) is int

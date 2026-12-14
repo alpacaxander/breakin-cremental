@@ -14,18 +14,22 @@ func run(t: Node) -> void:
 	Sfx.played.connect(_listen)
 	await t.tree().process_frame
 
-	# By keyboard from the menu: Enter on Play opens Setup, and Esc there leaves the focus on the hub's selected
-	# node, so Tab and the arrows work.
+	# By keyboard from the menu: Enter on Play opens level 1, Esc pauses it, and Upgrades on the pause panel leaves
+	# the focus on the hub's selected node, so Tab and the arrows work.
 	_key(t, KEY_ENTER)
 	await t.tree().process_frame
 	_key(t, KEY_ESCAPE)
+	await t.tree().process_frame
+	_key(t, KEY_RIGHT)
+	_key(t, KEY_RIGHT)
+	_key(t, KEY_ENTER)
 	await t.tree().process_frame
 	var hub: Control = main.screen.get_child(0).get_node("Hub")
 	var web: HubWeb = hub.get_node("Web")
 	var at := func(name: StringName) -> HubNode: return web.get_node(String(name))
 	var focus := func() -> Control: return main.view.gui_get_focus_owner()
 	t.check(focus.call() == hub.selected and hub.selected == web.seed_node() and Progress.rank(web.seed_node().upgrade) == 0,
-			"Enter on the menu's Play, then Esc, puts the focus on the hub's selected node, and buys nothing")
+			"Enter on the menu's Play, Esc, then Upgrades on the pause panel puts the focus on the hub's selected node, and buys nothing")
 	_key(t, KEY_TAB)
 	t.check(focus.call() != null and focus.call() != web.seed_node() and hub.is_ancestor_of(focus.call()), "Tab moves the focus on from there")
 	# The arrows go to the nearest node that way, across a gap between groups to a node off the line. Every node is
@@ -155,7 +159,7 @@ func run(t: Node) -> void:
 	t.check(_tip(web, copy).amount == seed.upgrade.cost(1) and Progress.rank(copy.upgrade) == 1
 			and Progress.rank(seed.upgrade) == 1 and not _tip(web, seed).visible,
 			"the other copy asks %d, the next copy's price, every copy shows one pip, and the bought one no price" % seed.upgrade.cost(1))
-	# A click leaves no focus on Buy: Space is Start and Retry in a level, and here it would press Buy again.
+	# A click leaves no focus on Buy: Space is the launch and Retry in a level, and here it would press Buy again.
 	_key(t, KEY_SPACE)
 	t.check(focus.call() == seed and Progress.rank(seed.upgrade) == 1, "after a click on Buy the focus is back on the selected node, and Space buys nothing")
 	# By keyboard: Tab from a node goes to Buy, Enter buys the selected node (Combo, which opens Spare Ball) and

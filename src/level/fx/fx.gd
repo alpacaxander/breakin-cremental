@@ -15,9 +15,8 @@ extends Node2D
 ##   5. It keeps what it draws inside Arena at these z_index values, so Fx can put its own children between
 ##      them: the backdrop grid at 0, bricks, placed items and the paddle at 10, balls at 20. Arena and the Fx
 ##      node themselves stay at z_index 0.
-##   6. It gives Hud, SetupUi and Summary a z_index of 100. z_index sorts across the whole canvas layer, not
-##      inside a parent, so without this anything in Arena above 0 would draw over the Summary. The one thing
-##      over them is Setup's ghost, at 101: the held item follows the cursor over the tray.
+##   6. It gives Hud and Summary a z_index of 100. z_index sorts across the whole canvas layer, not
+##      inside a parent, so without this anything in Arena above 0 would draw over the Summary.
 ##   7. Its root script has the three members a test or a shot drives it with (see play.gd): `round`, `fx` and
 ##      `start(seed)`. So an effect can be set off on the real screen:
 ##          var level := Main.show_level(1)

@@ -1,6 +1,5 @@
 extends Control
-## The main menu (docs/design/overview.md, "Flow"): the logo, Play (Setup of the highest level unlocked; Esc there
-## leads to the upgrades), Settings and Exit, a row with Wishlist and Feedback (Links; each hidden while its URL is
+## The main menu (docs/design/overview.md, "Flow"): the logo, Play (the highest level unlocked, its round started), Settings and Exit, a row with Wishlist and Feedback (Links; each hidden while its URL is
 ## empty), in front of an arena that plays itself forever: a real round of the game (see ORIGIN) with only the
 ## ball, the paddle and the bricks, and the game's effects for a brick hit or broken and the paddle's return, set
 ## off on Fx's own pieces (no sound, no combo, shake, freeze or bloom flash). It is the one screen with no way

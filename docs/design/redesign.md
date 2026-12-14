@@ -112,7 +112,7 @@ Swapped from the old order:
 - **Splitter Spread's targets:** can it turn special bricks into Splitters, or only plain ones?
 - **Black Hole numbers:** how many bricks per level, and how many holes per copy.
 - **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
-- **The bot:** the layout search goes, and the phase table, targets and prices all need measuring again.
+- **The bot:** the phase table, targets and prices all need measuring again.
 - **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
 
 ## Decided by implementers
@@ -132,3 +132,10 @@ Swapped from the old order:
 - (030) The boss is drawn as one square in the top HP step (deep violet) with its HP left as a magenta bar along its foot. The footer's SCORE becomes BOSS (HP left / full), and a short Summary shows the same over its bar; a clear says "Boss defeated" (or the level it unlocked).
 - (030) Its lump sum is its HP again in points, flat: not multiplied by the combo. Its killing hit scores 1 point as a hit. The Summary lists it as a Boss row.
 - (030) A board with no boss (the bot's and the tests' own) still clears when every level brick is broken; the bot counts a clear from `tally.cleared` as before.
+- (031) Setup is gone: a level opens straight into Play with the ball on the paddle, and Retry (the Summary's or the pause panel's) starts a new round at once on a new seed. The main menu's Play still opens the highest level unlocked, now straight into its round; the way from a round to the hub is Esc, then the pause panel's Upgrades.
+- (031) Saved layouts leave the save with no version bump: an older file's `layouts` is ignored on load and dropped at the next save.
+- (031) The rules keep `Layout` (items, `fits`, `fitted`, `to_data`), `PlaceableKind` and every placed-item rule for tickets 034 to 040; a round is built with an empty layout. Only Layout's save reading (`from_data`) and Setup's picking (`item_at`, `remove`) are deleted, with `src/level/setup_ui.gd`, the arena's ghost and grid and the HUD's SETUP title.
+- (031) The Placeables nodes stay in the web and can still be bought, but do nothing until their brick tickets: inert, not hidden, so the web and saves that own them stay as they are.
+- (031) Hints: O1 ("Defeat the boss") shows as level 1's first round waits on its launch, ahead of the launch line, which then shows from the next round. The drag line, the tray-slot pulses and the Cannon's aim line go; the hub's Play pulse lasts until the next round starts.
+- (031) The Admin presets and the phase table held no layouts, so they are unchanged. The bot plays every round with nothing placed; its `layout` key, its search and `tests/layouts/` are gone.
+- (031) Pausing still plays the music's calm `setup` mix, and a level's piece that starts on Play starts at that mix, so its drums come in rather than jump in.

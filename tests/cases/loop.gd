@@ -1,18 +1,16 @@
 extends RefCounted
 ## The whole game in one walk, through the real Main and with real input events only: the menu, Play into level
-## 1's Setup, Esc to the hub on a fresh save, a level with nothing placed, a round to its end, the Summary, Upgrades, buying, the level
-## again with an item placed, Retry, back to the hub, back to the menu, Settings, the CRT toggle, back. After
+## 1's round, the pause panel to the hub on a fresh save, a round to its end, the Summary, Upgrades, buying, the
+## level again, Retry, back to the hub, back to the menu, Settings, the CRT toggle, back. After
 ## each step it checks which screen is showing and what the save file holds.
 ##
 ## The CRT is on, as it is for a new player, so every click goes through Main's warp: a control is clicked at the
 ## window point the curved picture shows it under (_at). The two rounds are played by a mouse that follows the
 ## ball, with Engine.time_scale raised so 20 seconds of play take about two.
 
-const SETUP := 0
-const PLAY := 1
-const SUMMARY := 2
+const PLAY := 0
+const SUMMARY := 1
 const FAST := 10.0  ## Engine.time_scale while a round is played
-const SPLITTER_AT := Vector2(300, 100)  ## Round units on level 1, in a brick cell clear of the bricks and the lane
 
 var t: Node
 var main: Main
@@ -33,17 +31,20 @@ func run(p_t: Node) -> void:
 
 
 func _walk() -> void:
-	# The menu, then Play: level 1's Setup on a fresh save, and Esc to the hub.
+	# The menu, then Play: level 1's round on a fresh save, and the pause panel's Upgrades to the hub.
 	t.check(_screen().scene_file_path == Main.MENU, "the game opens on the main menu")
 	_key(KEY_ENTER)
 	await t.tree().process_frame
 	await t.tree().process_frame
 	var play := _screen() as Play
-	t.check(play != null and play.get_child(-1).get("level") == 1 and play.get_child(-1).get("phase") == SETUP,
-			"Enter on Play opens level 1 in Setup")
+	t.check(play != null and play.get_child(-1).get("level") == 1 and play.get_child(-1).get("phase") == PLAY and play.get_child(-1).round.held,
+			"Enter on Play opens level 1, its round started with the ball on the paddle")
 	if play == null:
 		return
 	_key(KEY_ESCAPE)
+	await t.tree().process_frame
+	t.check(play.get_child(-1).paused, "Esc pauses it")
+	await _click(play.get_child(-1).find_child("Upgrades", true, false))
 	await t.tree().process_frame
 	var hub: Control = play.get_node("Hub")
 	var web: HubWeb = hub.get_node("Web")
@@ -55,18 +56,14 @@ func _walk() -> void:
 	t.check(open.size() == 1 and open[0] == web.seed_node() and buy.theme_type_variation == &"CantAfford", "only the seed is open, and it can't be afforded yet")
 	t.check(levels.level == 1 and not (levels.get_node("%PlayLevel") as Button).disabled, "the level panel offers level 1")
 
-	# Into level 1. Nothing to place, so Start at once, and play the round out.
+	# Into level 1, and play the round out.
+	heard.clear()
 	await _click(levels.get_node("%PlayLevel"))
 	var level := play.get_child(-1) as Control
-	t.check(level != hub and not hub.visible and level.get("level") == 1 and level.get("phase") == SETUP, "Play Level opens level 1 in Setup, and the hub is hidden")
+	t.check(level != hub and not hub.visible and level.get("level") == 1 and level.get("phase") == PLAY, "Play Level starts level 1's round at once, and the hub is hidden")
 	if level == hub:
 		return
-	var setup: LevelSetupUi = level.get_node("SetupUi")
-	t.check(setup._slots.is_empty() and level.round.layout.items.is_empty(), "a fresh save has nothing to place")
-	heard.clear()
-	await _click(setup.find_child("Start", true, false))
-	t.check(level.phase == PLAY and not setup.visible, "Start begins the round")
-	# Missed on purpose: a clear would unlock level 2, and the Splitter below goes on level 1. Rounds run until the
+	# Missed on purpose: a clear would unlock level 2, and the next round is on level 1 too. Rounds run until the
 	# field reaches the line, long enough for a lucky one to kill level 1's boss.
 	level.round.boss.hp = 1 << 30
 	await _play_out(level)
@@ -102,28 +99,10 @@ func _walk() -> void:
 	t.check(web.state(web.get_node("BoosterSpeed")) == HubNode.State.AVAILABLE and web.state(web.get_node("BoosterSpeed2")) == HubNode.State.PREVIEW,
 			"buying opens the next ring and previews the one after")
 
-	# The level again: place the Splitter, start with Space, play it out.
+	# The level again, played out.
 	await _click(levels.get_node("%PlayLevel"))
 	level = play.get_child(-1) as Control
-	setup = level.get_node("SetupUi")
-	var splitters: Array = setup._slots.filter(func(s: Control) -> bool: return s.kind.id == &"splitter")
-	t.check(level.phase == SETUP and setup._slots.size() == 2 and splitters.size() == 1 and splitters[0].left == 1, "the tray now holds the Booster and one Splitter")
-	t.check(level.round.stats.paddle_speed > Progress.balance.paddle_speed, "the round has the faster paddle that was bought")
-	heard.clear()
-	var slot := (splitters[0] as Control).get_global_rect().get_center()
-	var spot: Vector2 = LevelArena.ORIGIN + SPLITTER_AT * level.round.board.zoom()
-	_mouse(slot, MOUSE_BUTTON_LEFT, true)
-	_mouse(slot.lerp(spot, 0.5))
-	_mouse(spot)
-	_mouse(spot, MOUSE_BUTTON_LEFT, false)
-	await t.tree().process_frame
-	await t.tree().create_timer(0.15).timeout
-	var items: Array[Layout.Item] = level.round.layout.items
-	t.check(items.size() == 1 and items[0].kind.id == &"splitter" and items[0].cell == level.round.board.cell_at(SPLITTER_AT), "dragging the Splitter from the tray places it in the cell under the cursor, through the CRT's curve")
-	t.check(splitters[0].left == 0 and heard.has(Sfx.PLACE_ITEM), "the tray has none left, and the placing was heard")
-	t.check((_saved().layouts.get("1", []) as Array).size() == 1, "the layout is in the save")
-	_key(KEY_SPACE)
-	t.check(level.phase == PLAY and level.round.layout.items.size() == 1, "Space starts the round with the Splitter on the board")
+	t.check(level.phase == PLAY and level.round.stats.paddle_speed > Progress.balance.paddle_speed, "the round has the faster paddle that was bought")
 	var before := Progress.coins
 	# Missed on purpose, as a clear would offer Next and Retry is tested below. The round's seed is random, and a
 	# lucky one kills level 1's boss before the ball is lost, so this round's boss is out of reach.
@@ -131,7 +110,7 @@ func _walk() -> void:
 	await _play_out(level, false)
 	t.check(level.phase == SUMMARY and Progress.coins == before + level.round.coins and _saved().coins == Progress.coins, "the second round is paid once and saved too")
 
-	# Retry with the keyboard: Setup again on a new round, the layout still there, and the old round let go.
+	# Retry with the keyboard: a new round at once, and the old round let go.
 	var old: WeakRef = weakref(level.round)
 	var paid := Progress.coins
 	summary = level.get_node("Summary")
@@ -143,14 +122,16 @@ func _walk() -> void:
 	_key(KEY_ENTER)
 	await t.tree().process_frame
 	await t.tree().process_frame
-	t.check(level.phase == SETUP and not level.round.over and not summary.visible and setup.visible, "Enter retries: Setup again, and the same Enter does not start the round")
-	t.check(level.round.layout.items.size() == 1 and Progress.coins == paid, "the Splitter is still placed after Retry, and Retry pays nothing")
+	t.check(level.phase == PLAY and not level.round.over and not summary.visible and level.round.held, "Enter retries: a new round, and the same Enter does not launch it")
+	t.check(Progress.coins == paid, "Retry pays nothing")
 	t.check(old.get_ref() == null, "the round that was played is freed on Retry: nothing holds an attempt after it")
 
-	# Esc: the hub, and one Esc goes no further. Esc again: the menu.
+	# The pause panel's Upgrades: the hub. Esc there: the menu.
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
-	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level), "Esc in Setup goes to the hub and stops there")
+	await _click(level.find_child("Upgrades", true, false))
+	await t.tree().process_frame
+	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level) and Progress.coins == paid, "Esc, then Upgrades on the pause panel, goes to the hub and pays nothing")
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
 	t.check(_screen().scene_file_path == Main.MENU and not is_instance_valid(play), "Esc in the hub goes to the main menu")
@@ -173,8 +154,8 @@ func _walk() -> void:
 	# What a new session would find.
 	var coins := Progress.coins
 	Progress.use(Progress.path)
-	t.check(Progress.coins == coins and Progress.rank(Progress.upgrade(&"paddle_speed")) == 1 and Progress.rank(Progress.upgrade(&"splitter")) == 1
-			and Progress.layout(1).count(&"splitter") == 1, "read back from the file, the save has the coins, both ranks and the placed Splitter")
+	t.check(Progress.coins == coins and Progress.rank(Progress.upgrade(&"paddle_speed")) == 1 and Progress.rank(Progress.upgrade(&"splitter")) == 1,
+			"read back from the file, the save has the coins and both ranks")
 	_key(KEY_ENTER)
 	await t.tree().process_frame
 	play = _screen() as Play

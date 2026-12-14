@@ -158,18 +158,21 @@ func _boot() -> void:
 	await t.tree().process_frame
 
 
-## A fresh save, the menu, Play clicked: level 1's Setup, one click heard. Then Esc: the hub, the seed selected.
+## A fresh save, the menu, Play clicked: level 1's round, one click heard. Then Esc and the pause panel's Upgrades:
+## the hub, the seed selected.
 func _menu_into_hub() -> void:
 	var menu := _screen()
 	await _quiet()
 	await _click(menu.get_node("%Play"))
 	await _heard_settle()
 	t.check(_screen().scene_file_path == Main.PLAY and _play().get_child(-1).get("level") == 1 and not _hub().visible,
-			"clicking Play opens level 1's Setup on a fresh save")
+			"clicking Play opens level 1's round on a fresh save")
 	t.check(heard.count(Sfx.CLICK) == 1, "clicking Play clicks once (heard %s)" % [heard])
 	_key(KEY_ESCAPE)
 	await _frames(2)
-	t.check(_hub().is_visible_in_tree(), "Esc in that Setup opens the hub")
+	await _click(_play().get_child(-1).find_child("Upgrades", true, false))
+	await _frames(2)
+	t.check(_hub().is_visible_in_tree(), "Esc, then the pause panel's Upgrades, opens the hub")
 	t.check(_hub().selected == _web().seed_node(), "the hub opens with the seed selected, the one thing a new player can buy")
 	t.check((_hub().get_node("Bar/Hint") as Label).text == "RIGHT CLICK AN OWNED NODE TO UNDO IT", "the top bar's one hint line is how to undo")
 	for c: Control in _screen().find_children("*", "Control", true, false):
@@ -372,10 +375,7 @@ func _round_trip() -> void:
 	var hub := _hub()
 	await _click(hub.get_node("Levels/%PlayLevel"))
 	var level := _play().get_child(-1) as Control
-	t.check(level != hub and level.get("level") == 1 and level.get("phase") == 0, "Play Level opens level 1 in Setup")
-	_key(KEY_SPACE)
-	await t.tree().process_frame
-	t.check(level.get("phase") == 1, "Space starts the round")
+	t.check(level != hub and level.get("level") == 1 and level.get("phase") == 0, "Play Level starts level 1's round")
 	var round: Round = level.round
 	for cell: Vector2i in round.board.bricks.keys():
 		while round.board.brick(cell):
@@ -416,30 +416,18 @@ func _esc_and_back() -> void:
 	_key(KEY_ESCAPE)
 	await _frames(2)
 	t.check(_screen().scene_file_path == Main.MENU, "Esc twice in the hub ends on the main menu")
-	# Setup: one Esc a step, so two reach the menu.
-	Main.show_level(1)
-	await _frames(2)
-	_key(KEY_ESCAPE)
-	await _frames(1)
-	t.check(_screen().scene_file_path == Main.PLAY and _hub().is_visible_in_tree(), "one Esc in Setup goes to the hub only")
-	Main.show_level(1)
-	await _frames(2)
-	_key(KEY_ESCAPE)
-	_key(KEY_ESCAPE)
-	await _frames(2)
-	t.check(_screen().scene_file_path == Main.MENU, "two Esc in Setup go hub, then menu")
-	# Play: no way out.
+	# Play: Esc pauses and Esc resumes, so two leave it playing.
 	var level := Main.show_level(1)
 	await _frames(2)
 	level.start(1)
 	_key(KEY_ESCAPE)
 	_key(KEY_ESCAPE)
 	await _frames(2)
-	t.check(is_instance_valid(level) and level.is_visible_in_tree() and level.get("phase") == 1, "Esc during Play does nothing")
+	t.check(is_instance_valid(level) and level.is_visible_in_tree() and level.get("phase") == 0 and not level.paused, "Esc twice during Play pauses and resumes it, and goes nowhere")
 	# The Summary, before and after its panel shows.
 	level.round._end(Round.End.LINE)
 	await _frames(3)
-	t.check(level.get("phase") == 2, "the round ends on the timer")
+	t.check(level.get("phase") == 1, "the round ends on the line")
 	_key(KEY_ESCAPE)
 	await _frames(1)
 	t.check(_hub().is_visible_in_tree(), "Esc in the Summary, before its panel shows, goes to the hub")
@@ -454,7 +442,7 @@ func _esc_and_back() -> void:
 	t.check(_screen().scene_file_path == Main.MENU, "two Esc in the Summary go hub, then menu")
 	# Back buttons, each double-clicked where it is. They share a spot on every screen, so the second press would
 	# land on the next screen's back button if main.gd did not drop it; two separate clicks go back twice.
-	for where: String in ["settings", "hub", "setup", "summary"]:
+	for where: String in ["settings", "hub", "summary"]:
 		var back: Control
 		var to := Main.MENU
 		match where:
@@ -466,13 +454,6 @@ func _esc_and_back() -> void:
 				Main.show_hub()
 				await _frames(2)
 				back = _hub().get_node("Bar/Back")
-			"setup":
-				level = Main.show_level(1)
-				await _frames(2)
-				back = level.get_node("SetupUi").find_child("Back*", true, false)
-				if back == null:
-					back = level.get_node("SetupUi").find_children("*", "UiBackButton", true, false)[0]
-				to = Main.PLAY
 			"summary":
 				level = Main.show_level(1)
 				await _frames(2)
@@ -495,15 +476,15 @@ func _esc_and_back() -> void:
 ## A double click on a button that changes the screen must not press what the next screen has under the cursor.
 func _double_clicks() -> void:
 	_seed("fresh")
-	# Play Level, double-clicked: Setup's Start sits under it.
+	# Play Level, double-clicked: the arena is under it, where a click launches the ball.
 	await _fresh_hub()
 	var at := (_hub().get_node("Levels/%PlayLevel") as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	var level := _play().get_child(-1) as Control
-	t.check(level != _hub() and level.get("phase") == 0,
-			"a double click on Play Level opens Setup and stays there; the second click must not press Start (phase %s)" % level.get("phase"))
+	t.check(level != _hub() and level.get("phase") == 0 and level.round.held,
+			"a double click on Play Level opens the level; the second click must not launch the ball")
 	await _click_at(at)
-	t.check(level.get("phase") == 1, "a click after that, on Start, starts the round")
+	t.check(not level.round.held, "a click after that launches it")
 	level.round._end(Round.End.LINE)
 	await _summary_ready(level)
 	# Upgrades on the Summary, double-clicked: the web is under it.
@@ -512,12 +493,12 @@ func _double_clicks() -> void:
 	t.check(_hub().is_visible_in_tree() and _hub().selected == seed, "a double click on Upgrades opens the hub and selects nothing new")
 	Main.show_menu()
 	await _frames(2)
-	# Play on the menu, double-clicked: Setup, and the second click presses nothing there.
+	# Play on the menu, double-clicked: the level, and the second click launches nothing there.
 	at = (_screen().get_node("%Play") as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	level = _play().get_child(-1) as Control if _screen() is Play else null
-	t.check(level != null and level != _hub() and level.get("phase") == 0,
-			"a double click on Play opens Setup and stays there (phase %s)" % (level.get("phase") if level else null))
+	t.check(level != null and level != _hub() and level.get("phase") == 0 and level.round.held,
+			"a double click on Play opens the level, its ball still on the paddle")
 	Main.show_hub()
 	await _frames(2)
 	t.check(_hub().selected == _web().seed_node(), "the hub still has the seed selected (selected %s)" % _hub().selected.name)

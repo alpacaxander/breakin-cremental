@@ -9,7 +9,7 @@ class_name Palette
 # Neutrals. Slate never glows: every one of these is under the bloom threshold.
 const BASE := Color("0e071b")  ## Background
 const PANEL := Color("1a1932")  ## Backdrop grid, panel fill
-const WALL := Color("2a2f4e")  ## Walls, disabled buttons, setup grid lines, the web view's frame and dots
+const WALL := Color("2a2f4e")  ## Walls, disabled buttons, the web view's frame and dots
 const BORDER := Color("424c6e")  ## Panel borders, locked nodes, unlit connections, empty rank pips
 const PADDLE := Color("657392")  ## Paddle body
 const TEXT_DIM := Color("92a1b9")  ## Secondary text
@@ -61,8 +61,8 @@ const MEANINGS: Dictionary = {
 	&"bricks": [BRICKS, BRICKS_DIM],
 }
 
-## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, Setup's cell lines, the
-## backdrop's light (its vignette and motif), its specks (the dust, the clusters, and the walls)]. Violet is the
+## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, Setup's cell lines (unused
+## since Setup went, ticket 031), the backdrop's light (its vignette and motif), its specks (the dust, the clusters, and the walls)]. Violet is the
 ## neutrals above. The others are darks picked in the backdrop mixer, not Endesga 64 (docs/palette.md).
 const TINTS: Dictionary = {
 	&"violet": [BASE, PANEL, WALL, WALL],
@@ -133,7 +133,7 @@ static func brick(b: Brick) -> Color:
 	return of(kind.colour) if kind and kind.colour else hp(b.hp)
 
 
-## The palette colour a kind is listed in (a swatch in Setup's or the Summary's list): its meaning, or for a brick
+## The palette colour a kind is listed in (a swatch in the Summary's list): its meaning, or for a brick
 ## kind with none (the tough brick), the HP step it starts at.
 static func kind(k: Kind) -> Color:
 	return hp((k as BrickKind).hp) if k is BrickKind and not k.colour else of(k.colour)

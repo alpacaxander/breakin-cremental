@@ -1,6 +1,7 @@
 class_name PlaceableKind
 extends Kind
-## An item the player places during Setup. The player may place stats.count(id) of it.
+## An item on a Layout. Nothing places one now (ticket 031); the kinds stay for the special bricks of tickets
+## 034 to 040. A layout may hold stats.count(id) of it.
 ## The two placements are docs/design/placeables.md's free-form items and placeable bricks; Layout.fits holds
 ## their rules.
 

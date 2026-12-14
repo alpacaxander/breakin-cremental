@@ -10,15 +10,13 @@ extends Control
 ##   LEVEL  is made new for every visit and freed on the way back to the hub. Retry stays inside the level
 ##          scene. Its root script has these four members, and tests, shots and the effects rely on them:
 ##            var level: int     Set here before the scene enters the tree, so _ready can read it.
-##            var round: Round   The round on screen: the one Setup shows, then the one Play steps, then the
-##                               one the Summary reports. Never null once _ready has run.
+##            var round: Round   The round on screen: the one Play steps, then the one
+##                               the Summary reports. Never null once _ready has run.
 ##            var fx: Fx         Its Fx node (src/level/fx/fx.gd).
 ##            func start(seed := -1) -> void
-##                               What the Start button does: builds the round from the layout as it is now and
-##                               goes from Setup to Play. -1 keeps the seed Setup is showing, which the level
-##                               screen picked at random; any other value builds the round with that seed, so a
-##                               test or a shot gets the same special bricks every time. Does nothing outside
-##                               Setup. It is done when it returns: `round` is then the round Play steps, and
+##                               Starts a new round: on a random seed for -1, which is how the
+##                               level opens and Retry starts; any other value builds the round with that seed, so
+##                               a test or a shot gets the same special bricks every time. It is done when it returns: `round` is then the round Play steps, and
 ##                               fx.watch(round) and Sfx.connect_round(round) have been called. Nothing waits
 ##                               for a later frame or a countdown.
 

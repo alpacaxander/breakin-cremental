@@ -18,14 +18,12 @@ extends Node
 ##          moments that meet `when`, fewer if `until` comes.
 ##
 ## MOMENTS. A screen calls moment(m, ctx); connect_round and Progress.rank_changed send the rest by themselves.
-##   SETUP     level.gd, each new Setup. ctx: level, stats (the round's Balance), tray
-##             (items left to place), left (kind id -> items of it left to place). The stats and not the round: a
-##             place keeps its ctx while its hint shows, and that outlasts the level screen when the player leaves.
-##   WAITING   level.gd, Play has begun and the first ball waits on the paddle. ctx as SETUP
+##   WAITING   level.gd, a round has begun and the first ball waits on the paddle. ctx: level, stats (the round's
+##             Balance). The stats and not the round: a place keeps its ctx while its hint shows, and that outlasts
+##             the level screen when the player leaves.
 ##   LAUNCHED  level.gd, a ball or charge left the paddle (click or Space)
 ##   CLICKED   level.gd, it left by a click (after LAUNCHED)
-##   PLACED    level.gd, an item went from the tray onto the board; placed(kind) follows it, naming its kind
-##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, tray, cleared,
+##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, stats, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
 ##   HUB       the hub, each time it comes on screen. ctx: fits (the web view shows every shown node whole), seed (the
@@ -61,11 +59,9 @@ extends Node
 ## What shows at `place` changed: read text(place) again.
 signal changed(place: StringName)
 
-const SETUP := &"setup"
 const WAITING := &"waiting"
 const LAUNCHED := &"launched"
 const CLICKED := &"clicked"
-const PLACED := &"placed"
 const SUMMARY := &"summary"
 const HUB := &"hub"
 const PANNED := &"panned"
@@ -76,21 +72,13 @@ const GRABBED := &"grabbed"
 
 var rows: Array[Dictionary] = [
 	# Core
-	{"id": &"target", "on": SETUP, "at": &"hud", "text": "Defeat the boss to clear the level",
-			"when": func(c: Dictionary) -> bool: return c.level == 1 and not Progress.is_cleared(1)},  # O1
-	{"id": &"drag", "on": SETUP, "at": &"hud", "text": "{line}", "until": PLACED, "times": 3,
-			"when": func(c: Dictionary) -> bool: return c.tray > 0},  # O5
+	# O1, first: the goal is said as the first round waits on its launch, over the HUD's launch line, which the
+	# launch row then promotes from the next round on.
+	{"id": &"target", "on": WAITING, "at": &"hud", "text": "Defeat the boss to clear the level",
+			"when": func(c: Dictionary) -> bool: return c.level == 1 and not Progress.is_cleared(1)},
 	{"id": &"launch", "on": WAITING, "at": &"hud", "text": "{line}", "until": CLICKED, "times": 3},  # O5
 
 	# Level
-	# O4, and each item unlocked later: one row per placeable, &"new_<kind>", added by _ready(). The first Setup with
-	# one of the kind to place swells its slot (setup_ui names it Slot_<kind>) until one of it is placed; a second
-	# Setup if not. Each has a place of its own, so items unlocked together swell together. Pulse only: the HUD's
-	# drag line says what to do with a slot.
-	# The Cannon is the one placeable whose turn decides what it does: the first Setup that has one to place says how
-	# to aim it, over the HUD's own line, and swells its slot.
-	{"id": &"cannon", "on": SETUP, "at": &"hud", "text": "Aim the Cannon: turn it with the wheel or Q / E", "pulse": ["Slot_cannon"],
-			"when": func(c: Dictionary) -> bool: return c.stats.count(&"cannon") >= 1},
 	# O10, and O2 in the same line, so the first short Summary that lost the ball says both; keep_coins then has
 	# nothing left to say. After keep_coins, the first BALL LOST still shows this whole line.
 	{"id": &"lost", "on": SUMMARY, "at": &"summary", "text": "Everything you hit still pays. Spend the coins in Upgrades.",
@@ -118,8 +106,8 @@ var rows: Array[Dictionary] = [
 			"when": func(c: Dictionary) -> bool: return c.seed},  # O3: the first visit that can buy it
 	{"id": &"opens", "on": BOUGHT, "at": &"hub", "text": "BUYING A NODE OPENS THE ONES NEXT TO IT",
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3
-	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": SETUP,
-			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or Setup
+	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": WAITING,
+			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
 	# Upgrades): the first visit after it that can buy a key node.
 	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Valve", "BlackHole", "Zap", "Blast"], "times": 999,
@@ -143,10 +131,6 @@ var _swelled: Dictionary[StringName, Array] = {}
 
 
 func _ready() -> void:
-	for k in Kinds.placeables():
-		var id := k.id
-		rows.append({"id": StringName("new_%s" % id), "on": SETUP, "at": StringName("new_%s" % id), "pulse": ["Slot_%s" % id],
-				"until": placed(id), "times": 2, "when": func(c: Dictionary) -> bool: return c.left.get(id, 0) > 0})
 	Progress.rank_changed.connect(func(u: Upgrade) -> void: moment(BOUGHT, {upgrade = u}))
 
 
@@ -174,11 +158,6 @@ func moment(m: StringName, ctx := {}) -> void:
 					UiTheme.swell(c)
 					_swelled.get_or_add(place, []).append(c)
 		changed.emit(place)
-
-
-## The moment one item of the kind `kind_id` went onto the board (after PLACED).
-static func placed(kind_id: StringName) -> StringName:
-	return StringName("placed_%s" % kind_id)
 
 
 ## The text of the hint showing at `place`, with ctx filled in, or "" for none.

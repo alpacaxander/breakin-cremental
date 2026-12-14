@@ -16,7 +16,7 @@ func run(t: Node) -> void:
 	_round(t)
 	_palette(t)
 	await _walk(t)
-	await _across(t)  # last: it owns every upgrade and saves layouts
+	await _across(t)  # last: it owns every upgrade
 
 
 func _project(t: Node) -> void:
@@ -97,7 +97,6 @@ func _round(t: Node) -> void:
 	t.check(Kinds.of(&"made_in_a_test") == kind and kind in Kinds.bricks(), "Kinds.add makes a kind findable")
 	Kinds.reset()
 	t.check(Kinds.of(&"made_in_a_test") == null, "Kinds.reset forgets a kind that has no file")
-	t.check(Layout.from_data([]).to_data() == [], "an empty layout saves as an empty list")
 
 
 func _palette(t: Node) -> void:
@@ -420,7 +419,7 @@ func _snapshot(t: Node) -> void:
 
 
 ## Every level plays: its board builds a round that steps to an end on a fresh save, and again with every upgrade
-## owned and one of each placeable on it, placed through Layout.fits and brought back through the save file.
+## owned and one of each placeable on it, placed through Layout.fits.
 func _levels(t: Node) -> void:
 	t.check(Levels.count() > 0, "there are levels")
 	for n in range(1, Levels.count() + 1):
@@ -445,13 +444,8 @@ func _levels(t: Node) -> void:
 			t.check(item != null, "a %s has somewhere to go on level %d" % [kind.title, n])
 			if item:
 				layout.add(item)
-		Progress.set_layout(n, layout)
-		Progress.use(Progress.path)  # from the file: the ranks and the layout have been through JSON
-		var back := Progress.layout(n)
-		t.check(back.to_data() == layout.to_data() and not layout.items.is_empty(), "level %d's layout comes back from the save as it went in" % n)
-		stats = Progress.snapshot()
-		var round := Round.new(level.board, back, stats, n)
-		t.check(round.layout.items.size() == layout.items.size(), "every saved item still fits level %d after the trip (%d of %d)" % [n, round.layout.items.size(), layout.items.size()])
+		var round := Round.new(level.board, layout, stats, n)
+		t.check(round.layout.items.size() == layout.items.size() and not layout.items.is_empty(), "every item placed still fits level %d (%d of %d)" % [n, round.layout.items.size(), layout.items.size()])
 		await _play(t, "level %d with every upgrade and one of each placeable" % n, round, true)
 		Progress.reset()
 		Progress.save()

@@ -8,13 +8,6 @@ extends RefCounted
 ## so the ball and its trail are in the picture too.
 
 const STRIP := {"settle": 0, "frames": 8, "every": 4}
-## Something of every placeable on level 1, clear of its bricks (the same layout as tests/shots/level.gd).
-const PLACED := [
-	{"kind": "bumper", "x": 300.0, "y": 120.0, "rot": 0.0},
-	{"kind": "booster", "x": 610.0, "y": 180.0, "rot": 0.0},
-	{"kind": "booster", "x": 720.0, "y": 300.0, "rot": 0.0},
-	{"kind": "splitter", "col": 40, "row": 5},
-]
 
 
 func shots() -> Array[Dictionary]:
@@ -77,9 +70,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "catch", "save": "maxed", "crt": false, "setup": _catch},
 		{"name": "catch_crt", "save": "maxed", "setup": _catch},
 		# The placeables, the paddle, a boosted ball, a ball lost, the last brick.
-		{"name": "items", "save": "maxed", "crt": false, "setup": _items},
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
-		{"name": "gate", "save": "maxed", "crt": false, "setup": _gate, "settle": 0, "frames": 8, "every": 2},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
@@ -103,8 +94,7 @@ func shots() -> Array[Dictionary]:
 
 
 ## Level `number` in Play with seed 7, the combo standing at `combo` and the bloom settled there.
-func _start(main: Main, number: int, combo := 0, placed := []) -> Round:
-	Progress.layouts[number] = placed
+func _start(main: Main, number: int, combo := 0) -> Round:
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
@@ -194,18 +184,6 @@ func _specials(main: Main, number: int) -> void:
 	round.hit_brick(_of_kind(round, &"hourglass")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
 
 
-## A ball sent at each placed item from close by, and one that breaks the Splitter.
-func _items(main: Main) -> void:
-	var round := await _start(main, 1, 0, PLACED)
-	var from: Array[Vector2] = [Vector2(240, 120), Vector2(550, 180), Vector2(660, 290), Vector2(150, 360), Vector2(590, 350)]
-	var to: Array[Vector2] = [Vector2(300, 120), Vector2(610, 180), Vector2(720, 300), Vector2(200, 380), Vector2(648, 352)]
-	for i in from.size():
-		var ball := round.balls[0] if i == 0 else round.add_ball(from[i], Vector2.RIGHT)
-		ball.put(from[i], from[i].direction_to(to[i]))
-	for i in 6:
-		await main.get_tree().physics_frame
-
-
 ## Two balls side by side, the lower one at three times the speed.
 func _boost(main: Main) -> void:
 	var round := await _start(main, 1)
@@ -287,7 +265,6 @@ func _hot_beside(main: Main) -> void:
 
 ## The launch into the paddle, and a second ball that goes out past it.
 func _paddle_lost(main: Main) -> void:
-	Progress.layouts.erase(1)
 	var level := Main.show_level(1)
 	level.call("start", 7)
 	var round: Round = level.get("round")
@@ -346,7 +323,6 @@ static func worst(round: Round) -> void:
 ## Starts level `number` and lets a paddle that follows the nearest incoming ball play it for `ticks` physics
 ## ticks before the strip starts, and on through it.
 func _play(main: Main, number: int, ticks: int) -> void:
-	Progress.layouts.erase(number)
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
@@ -368,17 +344,9 @@ func _follow(main: Main, level: Control, round: Round) -> void:
 		await main.get_tree().physics_frame
 
 
-## A ball launched, then sent through the Booster's gate on a slant, just short of it.
-func _gate(main: Main) -> void:
-	var round := await _start(main, 1, 0, PLACED)
-	round.launch()
-	round.balls[0].put(Vector2(570, 165), Vector2(1, 0.3).normalized())
-
-
 ## The combo at `combo` for 2.5 s with the round held still, so the fire has risen, then three 1 HP bricks broken
 ## by a ball: their flames go up from the strip's first frame.
 func _fire(main: Main, number: int, combo: int) -> void:
-	Progress.layouts.erase(number)
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")

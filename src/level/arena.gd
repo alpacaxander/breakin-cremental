@@ -20,16 +20,14 @@ extends Node2D
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
 ##                   drops, the charges in reserve, the balls
-##   Ghost      101  the item being dragged in Setup           when it moves. Over SetupUi (100): it follows the
-##                   cursor over the tray
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
 ## it is drawn, so the bricks sit over it. From the back: the tint over the whole screen (level.gd), a vignette of
 ## RINGS steps lighter toward the middle, the level's motif (level.gd `motif`: drawn at half the bricks' size,
 ## stepping MOTIF_RATE of its group's columns each time the group steps, by Round.moved, and easing in as the bricks
-## slide; while no round runs, in Setup and the Summary, it goes on stepping on the level's own rhythm, the groups'
-## `first` and `every`, and Play carries on from where it is), in Setup the grid, then the dust (half of it nearer:
+## slide; while no round runs, in the Summary, it goes on stepping on the level's own rhythm, the groups'
+## `first` and `every`, and Play carries on from where it is), then the dust (half of it nearer:
 ## bigger, brighter and twice as fast) drifting toward the paddle a unit at a time, and the clusters crawling that
 ## way along the grid's lines. The dust and the clusters thin out over THIN units from the paddle side. All of it
 ## runs on the screen's clock, so it moves in every phase and holds still only under the pause panel.
@@ -73,9 +71,8 @@ const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
 const SHOT_FRAME := 1.0  ## A charged shot's frame (Booster Shot): this thick and this far out from the shot, in units
-const DASH := 6.0  ## The ghost's border: dashes this long, 2 units thick
-const GHOST_EDGE := 2.0
-## A gate's look, as shares of its length so the tray's icon is the same picture smaller. At the 96 units of the
+const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
+## A gate's look, as shares of its length. At the 96 units of the
 ## Booster: caps 6 long, a centre line 2 thick in dashes 8 long that stops 4 short of each cap.
 const GATE_POST := 1.0 / 16.0
 const GATE_DASH := 1.0 / 12.0
@@ -110,9 +107,6 @@ const LINE_NEAR := Round.LOSS_LINE
 
 var round: Round
 
-var _setup := true
-var _ghost: Layout.Item
-var _ghost_fits := false
 ## Where each ball and each drop (by id) and the paddle were one step ago.
 var _was: Dictionary[int, Vector2] = {}
 var _was_drops: Dictionary[int, Vector2] = {}
@@ -147,7 +141,6 @@ var _idle := false
 @onready var _items: Node2D = $ItemViews
 @onready var _paddle: Node2D = $PaddleView
 @onready var _balls: Node2D = $BallViews
-@onready var _ghost_view: Node2D = $Ghost
 
 
 func _ready() -> void:
@@ -156,13 +149,11 @@ func _ready() -> void:
 	_items.draw.connect(_draw_items)
 	_paddle.draw.connect(_draw_paddle)
 	_balls.draw.connect(_draw_balls)
-	_ghost_view.draw.connect(_draw_ghost)
 
 
-## Draws `p_round` from now on. `setup` picks Setup's backdrop grid.
-func show_round(p_round: Round, setup: bool) -> void:
+## Draws `p_round` from now on.
+func show_round(p_round: Round) -> void:
 	round = p_round
-	_setup = setup
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
@@ -209,21 +200,13 @@ func to_units(point: Vector2) -> Vector2:
 	return (point - ORIGIN) / round.board.zoom()
 
 
-## Shows `item` as the placement ghost, in blue if it fits and in red if it does not; null shows none. A BRICK
-## item is drawn on its cell, or at item.pos while that cell is off the board.
-func ghost(item: Layout.Item, fits := false) -> void:
-	_ghost = item
-	_ghost_fits = fits
-	_ghost_view.queue_redraw()
-
-
 func _process(delta: float) -> void:
 	position = ORIGIN + fx.shake
 	if round == null:
 		return
 	_time += delta
 	_crawl += delta
-	var idle := _setup or round.over
+	var idle := round.over
 	for g in _next.size():
 		var move := round.board.moves[g]
 		if idle and not _idle:
@@ -240,34 +223,33 @@ func _process(delta: float) -> void:
 	var p := round.paddle
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
-	if not _setup:
-		_balls.queue_redraw()
-		var cooling := 0  # a block's cooldown ends with no signal: redraw when the number cooling changes
-		for item in round.layout.items:
-			var brick := round.board.brick(item.cell)
-			if brick and brick.ready_at > round.clock:
-				cooling += 1
-		if cooling != _cooling:
-			_cooling = cooling
-			_bricks.queue_redraw()
-		var moving := _slide() > 0.0 or _glow(-1) > 0.0
-		for item: Layout.Item in _kicks.keys():  # one more redraw after the kick puts the Cannon home
-			if _time - _kicks[item] > CANNON_KICK_TIME:
-				_kicks.erase(item)
+	_balls.queue_redraw()
+	var cooling := 0  # a block's cooldown ends with no signal: redraw when the number cooling changes
+	for item in round.layout.items:
+		var brick := round.board.brick(item.cell)
+		if brick and brick.ready_at > round.clock:
+			cooling += 1
+	if cooling != _cooling:
+		_cooling = cooling
+		_bricks.queue_redraw()
+	var moving := _slide() > 0.0 or _glow(-1) > 0.0
+	for item: Layout.Item in _kicks.keys():  # one more redraw after the kick puts the Cannon home
+		if _time - _kicks[item] > CANNON_KICK_TIME:
+			_kicks.erase(item)
+		moving = true
+	for item: Layout.Item in _passes.keys():  # the chevrons' flash
+		if _time - _passes[item] > VALVE_FLASH:
+			_passes.erase(item)
+		moving = true
+	for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
+		if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
 			moving = true
-		for item: Layout.Item in _passes.keys():  # the chevrons' flash
-			if _time - _passes[item] > VALVE_FLASH:
-				_passes.erase(item)
-			moving = true
-		for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
-			if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
-				moving = true
-		if not round.holds.is_empty():  # a holding Black Hole's exit line grows
-			moving = true
-		if moving or _moving:
-			_bricks.queue_redraw()
-			_items.queue_redraw()
-		_moving = moving
+	if not round.holds.is_empty():  # a holding Black Hole's exit line grows
+		moving = true
+	if moving or _moving:
+		_bricks.queue_redraw()
+		_items.queue_redraw()
+	_moving = moving
 
 
 func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int) -> void:
@@ -296,14 +278,13 @@ func _slide() -> float:
 
 
 ## How far the glow before group `group`'s next step has come (-1: the soonest group's), 0 to 1 (Fx.SHIFT_WARN).
-## None in Setup.
 func _glow(group: int) -> float:
-	return 0.0 if _setup else clampf(1.0 - (round.next_shift(group) - round.clock) / Fx.SHIFT_WARN, 0.0, 1.0)
+	return clampf(1.0 - (round.next_shift(group) - round.clock) / Fx.SHIFT_WARN, 0.0, 1.0)
 
 
 # How far the picture is from the step before (0) to the last step (1).
 func _between() -> float:
-	return 1.0 if _setup else Engine.get_physics_interpolation_fraction()
+	return Engine.get_physics_interpolation_fraction()
 
 
 func _draw_backdrop() -> void:
@@ -315,15 +296,6 @@ func _draw_backdrop() -> void:
 		_backdrop.draw_rect(Rect2(inset, size - inset * 2.0), tint[0].lerp(tint[2], 1.0 - pow(1.0 - RING, k)))
 	if level:
 		_draw_motif(level.motif, Color(tint[2], pow(MOTIF_SHARE.get(level.motif, 0.0), Fx.SCREEN_GAMMA)), grid)
-	if _setup:
-		for x in range(0, int(size.x), int(Board.CELL.x)):
-			_backdrop.draw_rect(Rect2(x, 0, 1, size.y), tint[1])
-		for y in range(0, int(size.y), int(Board.CELL.y)):
-			_backdrop.draw_rect(Rect2(0, y, size.x, 1), tint[1])
-		for x in range(0, int(size.x), int(Board.BRICK.y)):
-			_backdrop.draw_rect(Rect2(x, 0, 2, size.y), tint[3])
-		for y in range(0, int(size.y), int(Board.BRICK.y)):
-			_backdrop.draw_rect(Rect2(0, y, size.x, 2), tint[3])
 	for i in _dust.size():
 		var d := DUST_FAR if i % 2 else DUST_NEAR
 		var at := Vector2(fposmod(_dust[i].x - floorf(_time * d.z), size.x), _dust[i].y)
@@ -490,7 +462,7 @@ func _draw_bricks() -> void:
 
 
 ## The inside of a block that never breaks: `count` panes of `colour` stacked in `inside`, `gap` apart, so the
-## frame drawn under them shows between. Setup's tray draws its icon with this too.
+## frame drawn under them shows between.
 static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour: Color) -> void:
 	var tall := (inside.size.y - gap * (count - 1)) / count
 	for i in count:
@@ -499,8 +471,7 @@ static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour:
 
 ## A gate (PlaceableKind.gate), `size` wide by long, centred on `at` and turned `angle` radians: a cap
 ## across each end, in `lit`, and between them an unlit span in `dim` with a dashed `lit` line down its middle,
-## the line the ball crosses. Dashes because it can be crossed, so it never reads as a wall. The tray's icon
-## is drawn with this too.
+## the line the ball crosses. Dashes because it can be crossed, so it never reads as a wall.
 static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: Color, dim: Color) -> void:
 	var along := Vector2.DOWN.rotated(angle)
 	var across := Vector2.RIGHT.rotated(angle)
@@ -520,7 +491,7 @@ static func gate(on: CanvasItem, at: Vector2, size: Vector2, angle: float, lit: 
 
 ## A Valve, `size` wide by long, centred on `at` and turned `angle` radians: a `body` bar with its +x side, the face, in
 ## `face` over the middle `share` of its length and `body` beyond, and `chevron` chevrons `line` thick on the rest,
-## pointing +x, the way through. The tray's icon and the ghost use this too.
+## pointing +x, the way through.
 static func valve(on: CanvasItem, at: Vector2, size: Vector2, angle: float, face: Color, body: Color, chevron: Color,
 		share := 1.0, line := VALVE_LINE) -> void:
 	on.draw_set_transform(at, angle)
@@ -538,7 +509,7 @@ static func valve(on: CanvasItem, at: Vector2, size: Vector2, angle: float, face
 
 ## A Cannon, `size` long by wide, centred on `at` and turned `angle` radians: a bar in `body` with a bore in
 ## `bore` down the middle of its firing end (the +x end before it is turned), open at that end. The rails beside
-## the bore are the barrel, so the open end shows which way it fires. The tray's icon and the ghost use this too.
+## the bore are the barrel, so the open end shows which way it fires.
 static func cannon(on: CanvasItem, at: Vector2, size: Vector2, angle: float, body: Color, bore: Color) -> void:
 	on.draw_set_transform(at, angle)
 	on.draw_rect(Rect2(-size * 0.5, size), body)
@@ -549,7 +520,7 @@ static func cannon(on: CanvasItem, at: Vector2, size: Vector2, angle: float, bod
 
 
 ## A Black Hole, `size` square, centred on `at`: a `frame` thick `lit` frame round an `inside` square, and a lit
-## HOLE_CORE square at its centre. The tray's icon uses this too.
+## HOLE_CORE square at its centre.
 static func black_hole(on: CanvasItem, at: Vector2, size: float, frame: float, lit: Color, inside: Color) -> void:
 	on.draw_rect(Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), lit)
 	on.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 - frame), Vector2.ONE * (size - frame * 2.0)), inside)
@@ -599,7 +570,7 @@ func _draw_paddle() -> void:
 		var rear := round.board.size().x - p.x
 		_paddle.draw_rect(Rect2(rear, top, p.thickness, span), Palette.PADDLE)
 		_paddle.draw_rect(Rect2(rear, top, STRIPE, span), Palette.lit(Palette.PLAYER))
-	if round.catching and round.stats.catch >= 1.0 and not _setup:  # a cup: a lip out of each end of the face
+	if round.catching and round.stats.catch >= 1.0:  # a cup: a lip out of each end of the face
 		var w := LIP_WIDTH / round.board.zoom()
 		for y: float in [top, top + span - w]:
 			_paddle.draw_rect(Rect2(p.thickness, y, LIP, w), Palette.lit(Palette.PLAYER))
@@ -672,39 +643,6 @@ static func charged(p_round: Round, ball: Ball) -> bool:
 	return ball.charge != &"" or (ball == p_round.waiting and not p_round.held and p_round.ability != &"")
 
 
-func _draw_ghost() -> void:
-	if _ghost == null:
-		return
-	var fill := Palette.PLACEABLE_DIM if _ghost_fits else Palette.DANGER_DIM
-	var edge := Palette.PLACEABLE if _ghost_fits else Palette.DANGER
-	var kind := _ghost.kind
-	if kind.placement == PlaceableKind.Placement.FREE:
-		if kind.id == &"cannon":  # the bore stays, so the way it fires shows while it turns
-			cannon(_ghost_view, _ghost.pos, kind.size, deg_to_rad(kind.turn + _ghost.rot), fill, Palette.BASE)
-		elif kind.one_way:  # the face and chevrons stay, so the way through shows while it turns
-			valve(_ghost_view, _ghost.pos, _ghost.size(), deg_to_rad(kind.turn + _ghost.rot), edge, fill, edge)
-		elif kind.hole:  # the centre square, and the reach as a thin dashed square
-			_shape(_ghost_view, _ghost, fill)
-			_ghost_view.draw_rect(Rect2(_ghost.pos - Vector2.ONE * HOLE_CORE * 0.5, Vector2.ONE * HOLE_CORE), edge)
-			var reach := Collide.box(Rect2(_ghost.pos - Vector2.ONE * round.stats.black_hole_reach, Vector2.ONE * round.stats.black_hole_reach * 2.0))
-			for i in reach.size():
-				_ghost_view.draw_dashed_line(reach[i], reach[(i + 1) % reach.size()], Color(edge, 0.35), 1.0 / round.board.zoom(), DASH)
-		else:
-			_shape(_ghost_view, _ghost, fill)
-		_dashed(_ghost.outline(), edge)
-		return
-	var cell := round.board.cell_rect(_ghost.cell)
-	if round.board.has_cell(_ghost.cell):
-		var under := Palette.PLAYER if _ghost_fits else Palette.DANGER
-		_ghost_view.draw_rect(cell, Color(under, 0.12))
-		_ghost_view.draw_rect(cell.grow(-0.5), Color(under, 0.5), false, 1.0)
-	else:
-		cell.position = _ghost.pos - cell.size * 0.5
-	var body := cell.grow(-1.0 - GHOST_EDGE * 0.5)
-	_ghost_view.draw_rect(body, fill)
-	_dashed(Collide.box(body), edge)
-
-
 ## A placed Valve. Cooling after a bounce, its face and chevrons are dim and the face fills back in lit from its middle
 ## over the cooldown; as it closes the face swells VALVE_SWELL and fades back over VALVE_FLASH; for VALVE_FLASH after
 ## a pass the chevrons are twice as wide. Both flashes glow at VALVE_GLOW, or at the item's own LIT under reduce flashing.
@@ -753,11 +691,6 @@ func _hole(item: Layout.Item, at: Vector2) -> void:
 # A free-form item's shape, filled.
 func _shape(on: Node2D, item: Layout.Item, colour: Color) -> void:
 	on.draw_colored_polygon(item.outline(), colour)
-
-
-func _dashed(outline: PackedVector2Array, colour: Color) -> void:
-	for i in outline.size():
-		_ghost_view.draw_dashed_line(outline[i], outline[(i + 1) % outline.size()], colour, GHOST_EDGE, DASH)
 
 
 func _on_ball_caught(ball: Ball) -> void:

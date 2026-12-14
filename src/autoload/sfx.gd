@@ -35,10 +35,9 @@ extends Node
 ##   CANT_AFFORD  the hub, when Buy is pressed and the coins do not cover it. That Buy button stays enabled (a
 ##                disabled Button emits no `pressed`) and shows art.md's "Can't afford" look. Also for a right
 ##                click on an owned node that is in use, which can't be undone.
-##   PLACE_ITEM   the level screen, when an item is put down in Setup; the hub, when Progress.undo returns true.
+##   PLACE_ITEM   the hub, when Progress.undo returns true.
 ##   TALLY_TICK   the level screen, as the Summary counts up.
-## A button whose press has a cue of its own goes in QUIET: Buy (BUY, PLACE_ITEM for an undo, or CANT_AFFORD) and Start
-## (ROUND_START, which connect_round plays).
+## A button whose press has a cue of its own goes in QUIET: Buy (BUY, PLACE_ITEM for an undo, or CANT_AFFORD).
 
 ## The group of buttons that play no CLICK.
 const QUIET := &"quiet"
@@ -174,8 +173,9 @@ func play(cue: StringName, pitch := 1.0) -> void:
 
 ## Sets the music for a screen: level `level`'s piece (kept between 1 and the last piece), its base stems following
 ## `screen`'s row of manifest.screens. Each screen calls it as it opens (see docs/audio.md, "Music playback").
-## Another level starts its piece from the top, with every stem at its target; the same level carries on, and its
-## volumes move toward the new targets in _process.
+## Another level starts its piece from the top, with every stem at its target (on Play, at the calm mix's, so the
+## drums come in rather than jump in: a level opens straight into Play); the same level carries on, and its volumes
+## move toward the new targets in _process.
 func music(level: int, screen: StringName) -> void:
 	var levels: Array = _manifest.levels
 	level = clampi(level, 1, levels.size())
@@ -193,7 +193,7 @@ func music(level: int, screen: StringName) -> void:
 	for i in files.size():
 		sync.set_sync_stream(i, load(MUSIC_DIR.path_join(files[i].file)))
 	_piece.stream = sync
-	gains = music_targets(screen, combo)
+	gains = music_targets(&"setup" if screen == &"play" else screen, combo)
 	_set_gains()
 	_piece.play()
 

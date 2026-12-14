@@ -18,7 +18,6 @@ func run(p_t: Node) -> void:
 	t.add_child(main)
 	await t.tree().process_frame
 	await _o1_o5()
-	await _drag_line()
 	await _leave()
 	main.free()
 
@@ -82,56 +81,34 @@ func _old_save() -> void:
 	t.check(Progress.coins == 5 and Progress.hints.is_empty(), "a save with no hints field reads as nothing seen")
 
 
-## A fresh save on level 1: O1 in Setup, O5's launch line for three rounds, gone after a click.
+## A fresh save on level 1: O1 as the first round waits, then O5's launch line for three rounds, gone after a click.
 func _o1_o5() -> void:
 	Progress.use(Progress.path)
 	Progress.reset()
 	await _open(1)
 	var hud: LevelHud = level.get_node("Hud")
-	t.check(hud._lead.visible and hud._lead.text == "Defeat the boss to clear the level", "O1: level 1's first Setup says what clears it (%s)" % hud._lead.text)
-	t.check(hud._hint.text.begins_with("Press Start") and hud._hint.max_lines_visible == 1 and hud._hint.lines_skipped == 0,
+	t.check(hud._lead.visible and hud._lead.text == "Defeat the boss to clear the level", "O1: level 1's first round says what clears it (%s)" % hud._lead.text)
+	t.check(hud._hint.text == LevelHud.LAUNCH_HINT and hud._hint.max_lines_visible == 1 and hud._hint.lines_skipped == 0,
 			"under it, the screen's own first line in secondary text")
 	_key(KEY_SPACE)
-	t.check(hud._lead.visible and hud._lead.text == LevelHud.LAUNCH_HINT.get_slice("\n", 0) and hud._hint.lines_skipped == 1 and hud._hint.text == LevelHud.LAUNCH_HINT,
-			"O5: with the ball waiting, the launch line is in primary text over the paddle line")
-	_key(KEY_SPACE)
 	await t.tree().process_frame
-	t.check(not hud._lead.visible and Hints.seen(&"launch") == 1, "Space launches; the line goes with the ball and the hint has shown once")
-	for i in 2:
+	t.check(not hud._lead.visible and Hints.seen(&"launch") == 0, "Space launches; the line goes with the ball, and O1 took the launch line's place")
+	for i in 3:
 		level._retry()
-		t.check(not hud._lead.visible and hud._hint.max_lines_visible == -1, "O1 shows once: later Setups have their own two lines")
-		_key(KEY_SPACE)
-		t.check(hud._lead.visible, "O5's launch line shows for round %d" % (i + 2))
+		t.check(hud._lead.visible and hud._lead.text == LevelHud.LAUNCH_HINT.get_slice("\n", 0) and hud._hint.lines_skipped == 1,
+				"O5: with the ball waiting, the launch line is in primary text over the paddle line, round %d" % (i + 2))
 		_key(KEY_SPACE)
 	level._retry()
+	t.check(not hud._lead.visible and hud._hint.max_lines_visible == -1 and Hints.seen(&"launch") == 3, "and not a fourth time: the screen's own two lines")
 	_key(KEY_SPACE)
-	t.check(not hud._lead.visible and Hints.seen(&"launch") == 3, "and not a fourth time")
 
 	Progress.hints.erase(&"launch")
 	level._retry()
-	_key(KEY_SPACE)
 	t.check(hud._lead.visible, "a new save's launch line")
 	_click(Vector2(640, 400))
 	t.check(Hints.seen(&"launch") == 3 and Hints.showing(&"hud") == &"", "goes for good after one click launch")
 	level._retry()
-	_key(KEY_SPACE)
 	t.check(not hud._lead.visible, "and the next round has none")
-
-
-## O5's drag line: in primary text while the tray has an item, until one is placed.
-func _drag_line() -> void:
-	Progress.reset()
-	Progress.ranks[&"booster"] = 1
-	Progress.save()
-	await _open(1)
-	var hud: LevelHud = level.get_node("Hud")
-	t.check(hud._lead.text == "Defeat the boss to clear the level", "O1 comes first on level 1's first Setup")
-	level._retry()
-	t.check(hud._lead.visible and hud._lead.text == "Drag items onto the board, then press Start", "O5: with an item in the tray its line is in primary text (%s)" % hud._lead.text)
-	var slot := (level.get_node("SetupUi")._slots[0] as Control).get_global_rect().get_center()
-	_drag(slot, Vector2(400, 420))
-	await t.tree().process_frame
-	t.check(level.round.layout.items.size() == 1 and Hints.seen(&"drag") == 3 and not hud._lead.visible, "placing an item retires it and the line goes")
 
 
 ## A place keeps its ctx while its hint shows, past the level screen: it must not keep the round.
@@ -144,7 +121,7 @@ func _leave() -> void:
 	level = null
 	for i in 3:
 		await t.tree().process_frame
-	t.check(Hints.showing(&"hud") == &"target" and round.get_ref() == null, "leaving a Setup while its hint shows frees the round")
+	t.check(Hints.showing(&"hud") == &"target" and round.get_ref() == null, "leaving a round while its hint shows frees the round")
 
 
 func _open(number: int) -> void:
@@ -165,14 +142,6 @@ func _key(key: Key) -> void:
 func _click(at: Vector2) -> void:
 	for down: bool in [true, false]:
 		_mouse(at, MOUSE_BUTTON_LEFT, down)
-
-
-func _drag(from: Vector2, to: Vector2) -> void:
-	_mouse(from)
-	_mouse(from, MOUSE_BUTTON_LEFT, true)
-	_mouse(from.lerp(to, 0.5))
-	_mouse(to)
-	_mouse(to, MOUSE_BUTTON_LEFT, false)
 
 
 func _mouse(at: Vector2, button := MOUSE_BUTTON_NONE, pressed := false) -> void:

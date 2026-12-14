@@ -233,19 +233,15 @@ func _round_trip(t: Node) -> void:
 	Progress.ranks[&"shockwave"] = 1
 	Progress.owned.assign([&"Zap", &"Shockwave"])
 	Progress.unlocked = 2
-	Progress.layouts[1] = [{"kind": "bumper", "x": 512.0, "y": 256.0, "rot": 0.0}, {"kind": "splitter", "col": 30, "row": 3}]
-	Progress.layouts[3] = []
 	Progress.save()
-	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked, _json(Progress.layouts), Progress.owned.duplicate()]
+	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked, Progress.owned.duplicate()]
 	Progress.use(Progress.path)
 	t.check(Progress.coins == want[0] and Progress.ranks == want[1] and Progress.unlocked == want[2], "coins, ranks and the highest level come back from the file")
-	t.check(Progress.owned == want[4], "the owned nodes come back from the file: %s" % [Progress.owned])
-	t.check(Progress.layouts.keys() == [1, 3] and _json(Progress.layouts) == want[3], "the layouts come back by level number")
-	t.check(Progress.layouts[1][1]["col"] == 30.0, "a layout comes back as JSON gave it")
+	t.check(Progress.owned == want[3], "the owned nodes come back from the file: %s" % [Progress.owned])
 	var file := _saved()
-	t.check(file.get("version") == Progress.VERSION and file.get("layouts", {}).has("1"), "the file has its version and string level keys")
+	t.check(file.get("version") == Progress.VERSION and not file.has("layouts"), "the file has its version, and no layouts: nothing is placed")
 	Progress.reset()
-	t.check(Progress.coins == 0 and Progress.ranks.is_empty() and Progress.owned.is_empty() and Progress.layouts.is_empty(), "reset forgets everything in memory")
+	t.check(Progress.coins == 0 and Progress.ranks.is_empty() and Progress.owned.is_empty(), "reset forgets everything in memory")
 
 
 func _bad_saves(t: Node) -> void:
@@ -258,7 +254,6 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.coins == 50 and Progress.unlocked == 2, "a save with an unknown field keeps coins and level")
 	t.check(Progress.ranks == ({&"zap": 1} as Dictionary[StringName, int]), "a rank above the top is lowered, and unknown ids and bad ranks are dropped")
 	t.check(Progress.owned == ([&"Zap"] as Array[StringName]), "a node name that is not a string is dropped")
-	t.check(Progress.layouts.keys() == [2], "only well-formed layouts are kept")
 	t.check(not FileAccess.file_exists(bad), "a readable save is not set aside")
 
 	# Version 1 had ranks and no node names: its ranks are refunded at today's prices, keys refund nothing.
@@ -272,11 +267,11 @@ func _bad_saves(t: Node) -> void:
 		Progress.use(path)
 		t.check(Progress.ranks.is_empty() and Progress.owned.is_empty() and Progress.coins == 50 + refund,
 				"a version %s save's ranks are dropped and refunded: %d coins, not %d" % [version, 50 + refund, Progress.coins])
-		t.check(Progress.unlocked == 3 and Progress.layouts.keys() == [1] and Progress.keys() == 4, "and it keeps the levels, the layouts and so the keys: 1 + 3 for levels 1 and 2 (%d)" % Progress.keys())
+		t.check(Progress.unlocked == 3 and Progress.keys() == 4, "and it keeps the levels and so the keys: 1 + 3 for levels 1 and 2 (%d)" % Progress.keys())
 
 	# Version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth. A version 2 save's copies of
 	# them are refunded at the prices they had (40 + 400, 100, 300 + 3000, 1000), their nodes are dropped,
-	# Overgrowth's key comes back, and its layouts' Wall Segments and Growth areas are skipped on load.
+	# and Overgrowth's key comes back. Its layouts load as nothing: saved layouts went with Setup (ticket 031).
 	_write(path, JSON.stringify({"version": 2, "coins": 50, "unlocked": 4,
 			"ranks": {"wall_segment": 2, "growth": 1, "growth_reach": 2, "pulse_rate": 1, "overgrowth": 1, "zap": 1},
 			"owned": ["PaddleSpeed", "WallSegment", "WallSegment2", "Growth", "GrowthReach", "GrowthReach2", "GrowthPulses", "Overgrowth", "Zap"],
@@ -287,9 +282,8 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.owned == ([&"PaddleSpeed", &"Zap"] as Array[StringName]) and Progress.ranks == ({&"zap": 1} as Dictionary[StringName, int]),
 			"and their nodes and ranks are dropped (%s, %s)" % [Progress.owned, Progress.ranks])
 	t.check(Progress.keys() == 7, "and Overgrowth's key is free again: 3 levels cleared (9), Zap owned (2), 7 keys (%d)" % Progress.keys())
-	t.check(Progress.layout(1).items.map(func(i: Layout.Item) -> StringName: return i.kind.id) == [&"bumper"],
-			"a saved layout's Wall Segment and Growth area are skipped on load, the rest kept")
 	Progress.save()
+	t.check(not _saved().has("layouts"), "an old save's layouts are dropped when it is written again")
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 4840, "a version 3 file refunds nothing again")
 
@@ -390,11 +384,6 @@ func _play_log(t: Node) -> void:
 func _saved() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(Progress.path))
 	return data if data is Dictionary else {}
-
-
-## A value as it reads back from JSON: string keys, every number a float.
-func _json(v: Variant) -> Variant:
-	return JSON.parse_string(JSON.stringify(v))
 
 
 func _write(path: String, text: String) -> void:

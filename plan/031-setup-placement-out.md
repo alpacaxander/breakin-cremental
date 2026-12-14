@@ -1,7 +1,7 @@
 ---
 id: 031
 title: "Setup and placement come out"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [030]
@@ -39,3 +39,7 @@ The Setup phase and placing items go: a level opens straight into play. The tray
 ## Feedback
 
 ## Notes
+- A level opens straight into Play (`level.gd` `start()` builds a round on an empty layout); the Summary's and the pause panel's Retry start a new round. `setup_ui.gd`, the arena's ghost and grid, the HUD's SETUP title, `Progress.layouts`/`layout()`/`set_layout()` and the bot's layout search (and `tests/layouts/`) are gone; an old save's `layouts` is ignored and dropped at the next save. Placeables nodes stay buyable but inert.
+- Kept for 034 to 040: `Layout` (Item, `fits`, `fitted`, `count`, `add`, `to_data`), `PlaceableKind` and all placed-item rules and drawing; deleted only `from_data`, `item_at` and `remove`.
+- Hints: O1 moved to level 1's first WAITING, ahead of the launch line; the drag, tray-pulse and Cannon-aim rows, the SETUP and PLACED moments go; the hub's Play pulse lasts until WAITING. Admin presets and `phases.gd` held no layouts, so nothing changed there.
+- A new music piece that starts on Play starts at the calm mix so its drums still come in. Tests and shot lists were rewritten or trimmed (Setup, drag and placed-item shots removed); `test`, `boot`, `bot check` pass, and the level, fx, store, items, hints and play shot lists run clean. Decisions are in redesign.md's "Decided by implementers".

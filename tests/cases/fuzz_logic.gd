@@ -133,7 +133,6 @@ func run(p_t: Node) -> void:
 	_r2_shockwave_charge()
 	_r2_painted()
 	_r2_fits_rest()
-	_r2_save_trip()
 	# Round 3.
 	_r3_combo_window()
 	var n := int(OS.get_environment("FUZZ_N")) if OS.get_environment("FUZZ_N") else 24
@@ -1388,7 +1387,7 @@ func _fuzz_fits(sd: int) -> void:
 # --- round 2 ---------------------------------------------------------------------------------------------------
 # What round 1 left alone: the timer fix at many step rates, which end wins when two come in one step, what a
 # hit and a blast pay at each step of the combo, a Blast charge with Shockwave, special bricks the
-# level painted itself, items against the ball at rest on every level size, a layout's trip through the save,
+# level painted itself, items against the ball at rest on every level size,
 # every ball_bounced payload, and that a round leaves its inputs alone.
 
 ## Everything a round is built from, as plain data, to see that playing it changes none of it.
@@ -1555,27 +1554,6 @@ func _r2_fits_rest() -> void:
 				if empty.fits(_item(&"splitter", cell), board, stats) != want:
 					wrong.append("%d rows: Splitter at %s" % [rows, cell])
 	t.check(wrong.is_empty(), "on 14, 16, 18 and 20 rows an item may touch the right side of the ball at rest, but not the launch path from above or below, nor overlap it (Layout.fits): wrong on %s" % [wrong])
-
-
-## Layout SAVED FORM: "a layout that has been through the save file gives the same to_data() as it did before".
-## Free items are put where the mouse puts them, in units, so their numbers are not round.
-func _r2_save_trip() -> void:
-	var zoom := 16.0 / 18.0
-	var layout := _layout([_item(&"bumper", Vector2(437.0, 211.0) / zoom), _item(&"wall", Vector2(300.1, 99.7) / zoom, 15.0 * 7.0),
-			_item(&"booster", Vector2(0.1 + 0.2, 0.7) * 1000.0 / 3.0), _item(&"splitter", Vector2i(30, 3))])
-	var before := layout.to_data()
-	var old := Progress.path
-	Progress.use(old.get_base_dir().path_join("fuzz_logic_save.json"))
-	Progress.set_layout(1, layout)
-	Progress.use(Progress.path)
-	var after := Progress.layout(1).to_data()
-	Progress.use(old)
-	var drift := []
-	for i in mini(before.size(), after.size()):
-		for key: String in ["x", "y", "rot"]:
-			if before[i].has(key) and before[i][key] != after[i].get(key):
-				drift.append("%s.%s %s -> %s" % [before[i].kind, key, var_to_str(before[i][key]), var_to_str(after[i].get(key))])
-	t.check(after == before, "a layout that has been through the save file gives the same to_data() as before (Layout SAVED FORM): %s" % [drift if drift else after])
 
 
 # --- round 3 ---------------------------------------------------------------------------------------------------

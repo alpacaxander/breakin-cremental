@@ -1,6 +1,6 @@
 extends RefCounted
 ## A first player's look at the level screen on all three levels: real play strips with a paddle that follows
-## the ball by the mouse, dragging items on the crowded level 3, each end's Summary, the unlock, and the hub
+## the ball by the mouse, each end's Summary, the unlock, and the hub
 ## after the last level is cleared. Some setups also print a measurement (look for "play_level:" lines).
 
 const FOLLOW := "follow"
@@ -14,8 +14,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "l3_maxed_white", "save": "maxed", "crt": false, "setup": _white, "settle": 1},
 		{"name": "l3_maxed_play", "save": "maxed", "crt": false, "setup": _play.bind(3, 7), "settle": 0, "frames": 10, "every": 12},
 		{"name": "l3_maxed_play_crt", "save": "maxed", "setup": _play.bind(3, 3), "settle": 0, "frames": 4, "every": 15},
-		{"name": "l3_drag", "save": "maxed", "crt": false, "setup": _drag.bind(3, 0, Vector2(666, 367))},
-		{"name": "l3_drag_refused", "save": "maxed", "crt": false, "setup": _drag.bind(3, 2, Vector2(666, 200))},
 		{"name": "l1_cleared_unlock", "save": "maxed", "crt": false, "setup": _clear.bind(1, 1), "settle": 130},
 		{"name": "l3_cleared_final", "save": "maxed", "crt": false, "setup": _clear.bind(3, 3), "settle": 130},
 		{"name": "hub_after_final_clear", "save": "maxed", "crt": false, "setup": _hub_after_final},
@@ -23,7 +21,6 @@ func shots() -> Array[Dictionary]:
 
 
 func _open(number: int) -> Control:
-	Progress.layouts.erase(number)
 	return Main.show_level(number)
 
 
@@ -65,7 +62,7 @@ func _lose(main: Main, number: int) -> void:
 	_mouse(main, Vector2(640, 112))
 
 
-## Level 3 in Setup, maxed: measures the brightest pixel of the ball and of one of the board's toughest plain
+## Level 3 maxed, its ball waiting: measures the brightest pixel of the ball and of one of the board's toughest plain
 ## bricks, as the player sees them.
 func _white(main: Main) -> void:
 	var level := _open(3)
@@ -87,7 +84,7 @@ func _white(main: Main) -> void:
 			var r := round.board.cell_rect(cell)
 			brick = _brightest(image, Rect2(LevelArena.ORIGIN + r.position * zoom, r.size * zoom).grow(-2))
 			break
-	print("play_level: level 3 Setup, ball brightest %s (%.3f), %d HP brick brightest %s (%.3f)" % [ball.to_html(false), ball.get_luminance(), top, brick.to_html(false), brick.get_luminance()])
+	print("play_level: level 3, ball brightest %s (%.3f), %d HP brick brightest %s (%.3f)" % [ball.to_html(false), ball.get_luminance(), top, brick.to_html(false), brick.get_luminance()])
 
 
 func _brightest(image: Image, area: Rect2) -> Color:
@@ -100,31 +97,9 @@ func _brightest(image: Image, area: Rect2) -> Color:
 	return best
 
 
-## Level `number` in Setup with tray slot `slot` held over `to`, not let go.
-func _drag(main: Main, number: int, slot: int, to: Vector2) -> void:
-	var level := _open(number)
-	await main.get_tree().process_frame
-	await main.get_tree().process_frame
-	var from: Vector2 = (level.get_node("SetupUi").get("_slots")[slot] as Control).get_global_rect().get_center()
-	_mouse(main, from)
-	_mouse(main, from, MOUSE_BUTTON_LEFT, true)
-	for i in 4:
-		_mouse(main, from.lerp(to, (i + 1) / 4.0))
-
-
-## Level `number` with only levels up to `unlocked` open, played for a moment, then every brick broken. Level 1
-## has a Bumper and a Booster placed, so its Summary is the one after a round with items.
+## Level `number` with only levels up to `unlocked` open, played for a moment, then every brick broken.
 func _clear(main: Main, number: int, unlocked: int) -> Control:
 	Progress.unlocked = unlocked
-	Progress.layouts.erase(number)
-	if number == 1:
-		var layout := Layout.new()
-		for k: Array in [[&"bumper", Vector2(300, 150)], [&"booster", Vector2(300, 380)]]:
-			var item := Layout.Item.new()
-			item.kind = Kinds.of(k[0])
-			item.pos = k[1]
-			layout.add(item)
-		Progress.set_layout(1, layout)
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	(level.get("round") as Round).launch()

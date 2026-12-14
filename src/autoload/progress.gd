@@ -8,7 +8,6 @@ extends Node
 ##       "ranks": {"paddle_speed": 2, "bumper": 1},
 ##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Bumper"],
 ##       "unlocked": 2,
-##       "layouts": {"1": [{"kind": "bumper", "x": 512.0, "y": 256.0, "rot": 0.0}]},
 ##       "hints": {"setup_target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
@@ -21,23 +20,19 @@ extends Node
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
-##   layouts  level number, as a string -> that level's Layout.to_data().
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
-## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked, no layouts. A version 1 file
+## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked. A version 1 file
 ## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). Whatever
 ## version it is, a web node or upgrade renamed or removed since the file was written is dropped and refunded (the
 ## refund rule in _load). A file that cannot be read, or whose version is newer than VERSION, is renamed to
-## <path>.bad and the game starts fresh.
+## <path>.bad and the game starts fresh. An older file's "layouts" (from when items were placed) is ignored.
 ##
-## It saves after every purchase (buy) and undo (undo), after every round (finish_round) and when a layout changes (set_layout).
+## It saves after every purchase (buy) and undo (undo), and after every round (finish_round).
 ## Changing a field directly does not save.
 ##
-## WHAT THIS SCRIPT DOES NOT LOOK INTO. A layout is stored as the Array that Layout.to_data() gave, and handed to
-## Layout.from_data() as the file returned it; Progress never reads what is inside. After a trip through JSON
-## every number in it is a float (30 comes back as 30.0), and from_data accepts that. So the save round trip can
-## be checked on the `layouts` field with any Array of Dictionaries, before Layout is written. The number of
-## levels is `level_count`, which a test may set, so unlocking can be checked before any level scene exists.
+## The number of levels is `level_count`, which a test may set, so unlocking can be checked before any level scene
+## exists.
 
 ## The coin balance changed.
 signal coins_changed(coins: int)
@@ -69,8 +64,6 @@ var owned: Array[StringName] = []
 ## The highest level unlocked, counted from 1. It is level_count + 1 once the last level is cleared, so it is
 ## not always a level: ask is_unlocked and is_cleared, and clamp it before showing it as one.
 var unlocked := 1
-## Level number -> Layout.to_data(). Read and write it with layout() and set_layout().
-var layouts: Dictionary[int, Array] = {}
 ## Hint id -> times shown. Hints reads and writes it; reset() brings every hint back.
 var hints: Dictionary[StringName, int] = {}
 ## How many levels there are: Levels.count(). A test may set it; use() puts it back.
@@ -102,21 +95,20 @@ func reset() -> void:
 	ranks = {}
 	owned = []
 	unlocked = 1
-	layouts = {}
 	hints = {}
 	coins = 0
 
 
 ## Writes the save to `path`.
 func save() -> void:
-	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "owned": owned, "unlocked": unlocked, "layouts": layouts, "hints": hints}
+	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "owned": owned, "unlocked": unlocked, "hints": hints}
 	# Written beside the save and then moved over it, so a crash mid-write never leaves half a save.
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("cannot write the save to %s: %s" % [tmp, error_string(FileAccess.get_open_error())])
 		return
-	f.store_string(JSON.stringify(data, "\t"))  # int keys (layouts) become "1", as the format says
+	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
 	DirAccess.rename_absolute(tmp, path)
 
@@ -250,18 +242,6 @@ func finish_round(level: int, earned: int, cleared: bool) -> void:
 	save()
 
 
-## The saved layout of a level, or an empty one. It is not fitted: build the round from it and the round drops
-## what no longer fits, or call Layout.fitted yourself.
-func layout(level: int) -> Layout:
-	return Layout.from_data(layouts.get(level, []))
-
-
-## Stores a level's layout and saves.
-func set_layout(level: int, l: Layout) -> void:
-	layouts[level] = l.to_data()
-	save()
-
-
 static func _level_keys() -> Array[int]:
 	var out: Array[int] = []
 	for n in Levels.count():
@@ -337,11 +317,6 @@ func _load() -> void:
 					ranks[u.id] = count
 					if count == 0:
 						ranks.erase(u.id)
-	var saved_layouts: Variant = data.get("layouts")
-	if saved_layouts is Dictionary:
-		for key: Variant in saved_layouts:
-			if str(key).is_valid_int() and saved_layouts[key] is Array:
-				layouts[int(str(key))] = saved_layouts[key]
 	var saved_hints: Variant = data.get("hints")
 	if saved_hints is Dictionary:
 		for id: Variant in saved_hints:

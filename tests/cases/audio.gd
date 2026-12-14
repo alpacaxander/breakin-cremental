@@ -356,23 +356,22 @@ func _music(t: Node) -> void:
 	stream = _piece().stream
 
 	var level := Main.show_level(1)
-	t.check(Sfx.music_level == 1 and Sfx.music_screen == &"setup", "Setup: its level, the setup mix")
+	t.check(Sfx.music_level == 1 and Sfx.music_screen == &"play" and Sfx.combo == 0, "a level opens on its own piece, the play mix, no combo yet")
 	t.check(_piece().stream != stream, "a level other than the one playing starts from its top")
 	stream = _piece().stream
 	level.start(1)
-	t.check(Sfx.music_screen == &"play" and Sfx.combo == 0, "Play: the play mix, no combo yet")
 	t.check(Sfx.gains[2] < 0.5, "the drums do not jump in")
 	level.round.combo_changed.emit(30, 7)
 	t.check(Sfx.combo == 30 and Sfx.music_targets(Sfx.music_screen, Sfx.combo)[5] > 0.0, "the combo heats the music")
 	level.pause(true)
-	t.check(Sfx.music_screen == &"setup", "pause: the setup mix, and so no heat")
+	t.check(Sfx.music_screen == &"setup", "pause: the calm mix, and so no heat")
 	level.pause(false)
 	t.check(Sfx.music_screen == &"play", "resume: the play mix again")
 	level.round.combo_changed.emit(0, 1)
 	t.check(Sfx.combo == 0, "a combo's end is a count of 0 at once")
 	(level.find_child("Summary", true, false) as LevelSummary).open(level.round, Levels.read(1), false)
 	t.check(Sfx.music_screen == &"summary", "the Summary: the summary mix")
-	t.check(_piece().stream == stream, "through Setup, Play, pause and the Summary of one level the piece carries on")
+	t.check(_piece().stream == stream, "through Play, pause, Retry and the Summary of one level the piece carries on")
 	level.round.over = true
 	Main.show_hub()
 	await t.tree().process_frame

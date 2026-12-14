@@ -2,7 +2,7 @@ class_name LevelSummary
 extends Control
 ## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the boss died,
 ## the tally by brick type, the hits that broke nothing, the boss's lump sum, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
-## over the arena in the language of the other screens, with the back button where Setup and the top bar have it.
+## over the arena in the language of the other screens, with the back button where the top bar has it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
 ## ends, or later when the round's last combo is cashing out (LevelHud.CASH_END from the end in all). It then lists its rows one by one and counts

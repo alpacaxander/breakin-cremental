@@ -23,7 +23,7 @@ extends RefCounted
 ##      moving level, nor a copy its pattern makes later) is picked with `rng`, its kind is set and its hp
 ##      becomes kind.hp. Rolling stops when no standard brick is left. The roll depends on the board, the stats
 ##      and the seed only, never on the layout, so building again with the same seed and an edited layout gives
-##      the same special bricks. Setup relies on this: it shows a round, and Start builds it again.
+##      the same special bricks.
 ##   3. The layout is fitted (Layout.fitted) and applied: a BRICK item becomes a placed brick (Brick.placed,
 ##      kind = the item's kind id, hp = kind.hp) and a FREE item is an obstacle. `layout` holds the fitted layout
 ##      afterwards.
@@ -566,7 +566,7 @@ static func ball_start(p_board: Board, p_stats: Balance) -> Vector2:
 
 ## Everything the first ball covers before it touches the paddle: its square at rest and the strip that square
 ## crosses on its way straight left to the paddle's face. Layout.fits keeps placed items out of it, so the launch
-## always reaches the paddle (docs/design/physics.md, "Start position"). Setup can show it as a keep-out zone.
+## always reaches the paddle (docs/design/physics.md, "Start position").
 static func launch_path(p_board: Board, p_stats: Balance) -> Rect2:
 	return Rect2(paddle_face(p_board, p_stats), (p_board.size().y - p_stats.ball_size) * 0.5, p_stats.launch_gap + p_stats.ball_size, p_stats.ball_size)
 
@@ -807,7 +807,6 @@ func _move_drops(delta: float) -> void:
 
 ## Step 1 of step() alone: the paddle takes its length (_reach) and moves toward `paddle_target` at stats.paddle_speed,
 ## and nothing else moves.
-## Setup calls it, so the paddle can be placed before the launch while the ball stays at rest.
 func move_paddle(delta: float, paddle_target: float) -> void:
 	_reach()
 	# Only the centre stays on the board: half the paddle can go past a wall, so the edges are easy to aim at.

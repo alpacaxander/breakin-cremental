@@ -3,7 +3,7 @@ extends Node
 ## level pays and how far a player gets. A tuner changes numbers under data/ and runs this to see what moved.
 ##
 ##   tests/run.sh bot                       the standard report: every level fresh and maxed, and a campaign
-##   tests/run.sh bot batch level=1 ranks=fresh skill=average seeds=20 layout=auto
+##   tests/run.sh bot batch level=1 ranks=fresh skill=average seeds=20
 ##   tests/run.sh bot campaign skill=average rounds=400
 ##   tests/run.sh bot campaign skill=average bases=20    20 campaigns in a row and their spread (_campaigns): about an hour
 ##   tests/run.sh bot merge files=a.json,b.json         one progression table from several such runs (_merge)
@@ -17,10 +17,6 @@ extends Node
 ##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,bumper:1 (applied left to right)
 ##   skill   clumsy, average, good, or all (a campaign then plays as average)
 ##   seeds   rounds per line in a batch
-##   layout  empty, or auto: the best spot for each item the ranks allow, found by playing (see _auto), or a
-##           file such as res://tests/layouts/found.json: a layout for some levels, kept the same whatever the
-##           ranks are, of which a round uses the items its ranks allow, in the file's order (see _given). A
-##           level the file leaves out gets the auto layout
 ##   rounds  the campaign's round limit
 ##   base    added to every seed a batch or a campaign plays with (default 0), to measure on other seeds
 ##   reaction, aim, steer, focus   override the skill's own numbers (see THE PLAYER); focus=0 ignores the aims
@@ -28,8 +24,8 @@ extends Node
 ##   bases   with campaign: play that many campaigns, at base, base + 100, + 200 ..., each with probe=0 and stopped
 ##           at the last level's first clear, and print the progression table (_table): per level's start and first
 ##           clear, the round, rounds on the level, coins earned and nodes owned, as min, quartiles, max and mean.
-##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. Each takes about 3.5
-##           minutes with the layout search, and they run one after another
+##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. They run one after
+##           another
 ##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
 ##   charges hold (default): a charge waits on the paddle until no other ball is in play, as insurance, or until the
 ##           field is within SPEND units of the loss line, when what is left is spent; launch: it goes at once
@@ -42,14 +38,6 @@ extends Node
 ##   key     zap (default) or blast: the key node the campaign's buyer takes first when the keys in hand
 ##           cover more than one key node on offer. With phases, the key options taken instead of the table's
 ##           defaults, comma-separated: valve, blast or valve,blast
-##
-## tests/layouts/found.json is what the search found, kept: on levels 1 and 2 the Splitters only (wherever
-## the search puts a Bumper or a Booster there, this player does no better, and often worse: it does
-## not foresee a bounce off its own item), on level 3 every item, from the best of several searches with every
-## upgrade owned. Tuning compared numbers on it. A campaign with it takes a second; with the search, minutes. It
-## was searched before the ability system, when Zaps were placed items. It is empty now: each of its levels has
-## since been replaced (level 3 by Pairs, then all three by Three Columns, Pairs and Checkerboard, now Columns, a taller Pairs and Checkerboard, all moving), and nothing
-## has been searched again.
 ##
 ## Every number is seeded: the same arguments give the same report. A table is printed and the full results
 ## are written as JSON to tests/out/bot/<mode>.json. The save is tests/out/bot/save.json (Progress.use), never
@@ -89,16 +77,6 @@ const SKILLS := {
 	"good": {"reaction": 0.12, "aim": 8.0, "steer": 0.8, "focus": 0.8},
 	"perfect": {"reaction": 0.0, "aim": 0.0, "steer": 0.8, "focus": 1.0},  # nobody plays like this: it tells the bot's misses from the rules'
 }
-## The auto layout's search (_best_spot): the seeds every spot is played with, how many of the best go on to be
-## played again with FINAL_SEEDS, and the turns it tries a rotatable item at. None of these are the batch's seeds.
-const SEARCH_SEEDS := [1001, 1002, 1003]
-const KEEP := 4
-const FINAL_SEEDS := [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012]
-const ROTATIONS := [0.0, 45.0, 90.0, 135.0]
-## A Cannon fires out of its right end (Round, SHOTS), and the bricks lie right: its turns aim it into them, level
-## and a step up or down (clockwise on screen, so 315 is up and right). A Valve lets through toward its right (Round,
-## VALVES), so the same turns let balls in among the bricks and bounce them back there.
-const AIMS := [0.0, 45.0, 315.0]
 ## Where each level's stages should end (_stages), in rounds from its first: [stage 1, stage 2]. The goals in
 ## docs/design.md, "Progression"; change them there too.
 const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
@@ -107,11 +85,10 @@ const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
 const WEB_SCENE := HubWeb.SCENE
 
 var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"layout": "auto", "rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap",
+		"rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap",
 		"catch": "gather"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
-var _layouts := {}  # cache key -> Layout, for _auto
 var _web: HubWeb  # WEB_SCENE, instanced for the length of a campaign and never put on screen
 
 
@@ -243,7 +220,7 @@ func _ready() -> void:
 	var result: Dictionary
 	match _args.mode:
 		"batch":
-			result = {"batch": _batches(_levels(), _args.ranks, _skills(), int(_args.seeds), _args.layout)}
+			result = {"batch": _batches(_levels(), _args.ranks, _skills(), int(_args.seeds))}
 		"campaign":
 			var skill: String = _skills()[1 if _args.skill == "all" else 0]
 			if _args.has("bases"):
@@ -260,10 +237,10 @@ func _ready() -> void:
 			_set_ranks(_args.ranks)
 			var stats := Progress.snapshot()
 			var level := int(_args.level)
-			result = _play(level, _given(level, stats, _args.layout), stats, _args.skill, int(_args.get("seed", "1")), true)
+			result = _play(level, stats, _args.skill, int(_args.get("seed", "1")), true)
 		"report":
-			var lines := _batches(_levels(), "fresh", _skills(), int(_args.seeds), "empty")
-			lines.append_array(_batches(_levels(), "max", _skills(), int(_args.seeds), _args.layout))
+			var lines := _batches(_levels(), "fresh", _skills(), int(_args.seeds))
+			lines.append_array(_batches(_levels(), "max", _skills(), int(_args.seeds)))
 			result = {"batch": lines, "campaign": _campaign(_skills()[1 if _args.skill == "all" else 0], int(_args.rounds))}
 		_:
 			push_error("unknown mode %s: batch, campaign, phases, merge, check, trace or report" % _args.mode)
@@ -327,8 +304,8 @@ func _set_ranks(spec: String) -> void:
 
 ## Plays one round to its end. Returns its line for the JSON.
 ## With `trace`, prints every bounce, hit and loss with the time, the ball and the paddle.
-func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int, trace := false) -> Dictionary:
-	var round := Round.new(_board(level), layout, stats, seed)
+func _play(level: int, stats: Balance, skill: String, seed: int, trace := false) -> Dictionary:
+	var round := Round.new(_board(level), Layout.new(), stats, seed)
 	round.hold()  # the game's launch, at once: off the centred paddle at a random point of the sway
 	round.launch()
 	if round.abilities().any(func(k: AbilityKind) -> bool: return k.id == StringName(_args.ability)):
@@ -395,20 +372,19 @@ func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int,
 ## One line per level and skill: `seeds` rounds each, summed up. Prints the table: "of" is the level's bricks,
 ## "hopeless" the lost balls nobody could have saved out of all lost balls (see _play), "caught" the drops caught
 ## out of all drops made, "fired" the charges fired.
-func _batches(levels: Array, ranks: String, skills: Array, seeds: int, layout_kind: String) -> Array:
+func _batches(levels: Array, ranks: String, skills: Array, seeds: int) -> Array:
 	_set_ranks(ranks)
 	var stats := Progress.snapshot()
 	var out := []
-	print("\nranks %s, layout %s, %d seeds" % [ranks, layout_kind, seeds])
-	print("%-5s %-8s %-4s %-12s %-12s %-11s %-6s %-6s %-6s %-8s %-8s %-5s %s" % ["level", "skill", "of", "bricks", "coins",
-			"time s", "clear", "lost", "combo", "hopeless", "caught", "fired", "items"])
+	print("\nranks %s, %d seeds" % [ranks, seeds])
+	print("%-5s %-8s %-4s %-12s %-12s %-11s %-6s %-6s %-6s %-8s %-8s %s" % ["level", "skill", "of", "bricks", "coins",
+			"time s", "clear", "lost", "combo", "hopeless", "caught", "fired"])
 	for level: int in levels:
-		var layout := _given(level, stats, layout_kind)
 		for skill: String in skills:
 			var rounds := []
 			for i in seeds:
-				rounds.append(_play(level, layout, stats, skill, int(_args.base) + i + 1))
-			var line := {"level": level, "ranks": ranks, "skill": skill, "of": _board(level).bricks.size(), "layout": layout.to_data(), "rounds": rounds}
+				rounds.append(_play(level, stats, skill, int(_args.base) + i + 1))
+			var line := {"level": level, "ranks": ranks, "skill": skill, "of": _board(level).bricks.size(), "rounds": rounds}
 			for key: String in ["bricks", "coins", "time", "best_combo"]:
 				line[key] = _spread(rounds.map(func(r: Dictionary) -> float: return r[key]))
 			var ends := {"time": 0, "ball_lost": 0, "cleared": 0}
@@ -422,35 +398,33 @@ func _batches(levels: Array, ranks: String, skills: Array, seeds: int, layout_ki
 			line.clear_rate = rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)  # the boss died
 			line.lost_rate = ends.ball_lost / float(seeds)
 			out.append(line)
-			print("%-5d %-8s %-4d %-12s %-12s %-11s %-6s %-6s %-6.1f %-8s %-8s %-5d %d" % [level, skill, line.of, _show(line.bricks),
+			print("%-5d %-8s %-4d %-12s %-12s %-11s %-6s %-6s %-6.1f %-8s %-8s %d" % [level, skill, line.of, _show(line.bricks),
 					_show(line.coins), _show(line.time), _pct(line.clear_rate), _pct(line.lost_rate), line.best_combo.mean,
-					"%d/%d" % [line.hopeless, line.lost], "%d/%d" % [line.caught, line.drops], line.fired, layout.items.size()])
+					"%d/%d" % [line.hopeless, line.lost], "%d/%d" % [line.caught, line.drops], line.fired])
 	return out
 
 
 ## Each stage (Phases) of each level asked for, as its nodes owned with `key`'s options swapped in, played `seeds`
-## rounds by each skill on the layout asked for (by default the auto layout for those nodes). Per stage: the nodes
+## rounds by each skill. Per stage: the nodes
 ## owned, what a round pays, how often it clears, and so how many rounds a clear takes on average (1 / clear rate).
 func _phases(levels: Array, skills: Array, seeds: int) -> Array:
 	_web = (load(WEB_SCENE) as PackedScene).instantiate()
 	var picks := Array(_args.key.split(",")).map(func(k: String) -> StringName: return StringName(k.to_pascal_case()))
 	var out := []
-	print("\nphases, layout %s, %d seeds, key options %s" % [_args.layout, seeds, _args.key])
+	print("\nphases, %d seeds, key options %s" % [seeds, _args.key])
 	print("%-5s %-5s %-8s %-6s %-12s %-6s %s" % ["level", "phase", "skill", "nodes", "coins", "clear", "rounds to clear"])
 	for level: int in levels:
 		for stage in range(1, 4) if not _args.has("phase") else [int(_args.phase)]:
 			Progress.unlocked = level
 			var names := Phases.picked(_web, Phases.owned(level, stage), picks)
 			var stats := Progress.snapshot()
-			var layout := _given(level, stats, _args.layout)
 			for skill: String in skills:
 				var rounds := []
 				for i in seeds:
-					rounds.append(_play(level, layout, stats, skill, int(_args.base) + i + 1))
+					rounds.append(_play(level, stats, skill, int(_args.base) + i + 1))
 				var coins := _spread(rounds.map(func(r: Dictionary) -> float: return r.coins))
 				var clear := rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)
-				out.append({"level": level, "phase": stage, "skill": skill, "nodes": names, "layout": layout.to_data(),
-						"coins": coins, "clear_rate": clear, "rounds": rounds})
+				out.append({"level": level, "phase": stage, "skill": skill, "nodes": names, "coins": coins, "clear_rate": clear, "rounds": rounds})
 				print("%-5d %-5d %-8s %-6d %-12s %-6s %s" % [level, stage, skill, names.size(), _show(coins), _pct(clear),
 						"%.1f" % (1.0 / clear) if clear > 0.0 else "never"])
 	_web.free()
@@ -476,103 +450,7 @@ func _show(s: Dictionary) -> String:
 	return "%.1f ±%.1f" % [s.mean, s.sd] if s.mean < 100 else "%d ±%d" % [s.mean, s.sd]
 
 
-## The layout a batch plays: none, the auto layout, or the one a file gives for the level. The file is JSON, a
-## dictionary from level number to a layout's saved form (Layout.to_data, which is also a batch line's "layout" in
-## the bot's own results). It may hold more items than the ranks allow: Layout.fitted keeps the first of each kind.
-## A file's layout is the same for every set of numbers, which the auto layout is not: its search starts again
-## when a number changes and can land somewhere else, and on level 3 that alone moves a batch by 100 bricks.
-func _given(level: int, stats: Balance, kind: String) -> Layout:
-	if kind == "empty":
-		return Layout.new()
-	var data: Variant = _filed(level, kind)
-	return Layout.from_data(data).fitted(_board(level), stats) if data is Array else _auto(level, stats)
-
-
-## The saved form the layout file `kind` holds for a level, or null: no file was named, or it leaves the level out.
-func _filed(level: int, kind: String) -> Variant:
-	if kind == "auto" or kind == "empty":
-		return null
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(kind))
-	if not data is Dictionary:
-		push_error("layout=%s: not a file holding {\"<level>\": [items]}" % kind)
-		return null
-	return data.get(str(level))
-
-
-## The auto layout for a level and a snapshot, from nothing. Cached: a batch asks for it once per level.
-func _auto(level: int, stats: Balance) -> Layout:
-	var key := [level, Kinds.placeables().map(func(k: PlaceableKind) -> int: return stats.count(k.id)), _args.get("aim"),
-			_args.get("reaction"), _args.get("steer"), _args.get("focus")]
-	if not _layouts.has(key):
-		_layouts[key] = _fill(level, Layout.new(), stats)
-	return _layouts[key]
-
-
-## The layout a player would make: `start`, fitted, plus one item at a time while the stats allow more of a kind
-## than it holds, in tray order, each put where it pays most and never moved again (as a player keeps a layout
-## and adds what they bought). Where it pays most is found by playing (_best_spot).
-func _fill(level: int, start: Layout, stats: Balance) -> Layout:
-	var board := _board(level)
-	var layout := start.fitted(board, stats)
-	for kind in Kinds.placeables():
-		while layout.count(kind.id) < stats.count(kind.id):
-			var spots := _spots(board, layout, kind, stats)
-			if spots.is_empty():
-				break
-			layout.add(_best_spot(level, layout, spots, stats))
-	return layout
-
-
-## Every place one more `kind` could go that the search tries. A free-form item or a placed brick: the centre of
-## each 64-unit square of the grid (a 4 x 1 block of brick cells), at each of ROTATIONS if it turns (AIMS for a Cannon or a Valve).
-## A Black Hole is tried at each of them too, and play decides: one in front of the bricks bends balls into them.
-# ponytail: a raster, not every spot. A finer one costs time squared; try it if layouts look clumsy.
-func _spots(board: Board, layout: Layout, kind: PlaceableKind, stats: Balance) -> Array[Layout.Item]:
-	var out: Array[Layout.Item] = []
-	for x in range(32, int(board.size().x), 64):
-		for y in range(32, int(board.size().y), 64):
-			for rot: float in AIMS if kind.id == &"cannon" or kind.one_way else ROTATIONS if kind.rotatable else [0.0]:
-				var item := Layout.Item.new()
-				item.kind = kind
-				item.pos = Vector2(x, y)
-				item.rot = rot
-				item.cell = board.cell_at(item.pos)
-				if layout.fits(item, board, stats):
-					out.append(item)
-	return out
-
-
-## The spot that pays most: each is played with SEARCH_SEEDS by the average player, and the best KEEP of those
-## are played again with FINAL_SEEDS, which decide. What pays is coins: every hit on a level brick scores, so a
-## spot that only wears the bricks down still beats one that does nothing, and a hit on a placed brick or a
-## block (Refresh) counts only for what it does to the level bricks.
-func _best_spot(level: int, layout: Layout, spots: Array[Layout.Item], stats: Balance) -> Layout.Item:
-	var scored := []
-	for item in spots:
-		scored.append([_value(level, layout, item, stats, SEARCH_SEEDS), scored.size(), item])
-	# Best first; a tie goes to the earlier spot in the raster, so it is settled the same way every run.
-	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
-	var best: Array = []
-	for entry: Array in scored.slice(0, KEEP):
-		var value := _value(level, layout, entry[2], stats, FINAL_SEEDS)
-		if best.is_empty() or value > best[0]:
-			best = [value, entry[2]]
-	return best[1]
-
-
-func _value(level: int, layout: Layout, item: Layout.Item, stats: Balance, seeds: Array) -> float:
-	var trial := Layout.new()
-	trial.items = layout.items.duplicate()
-	trial.add(item)
-	var sum := 0.0
-	for s: int in seeds:
-		var r := _play(level, trial, stats, "average", s)
-		sum += r.coins
-	return sum / seeds.size()
-
-
-## From a fresh save, as a player would: play the highest level unlocked with its saved layout plus anything new
-## the ranks allow (_fill; with layout=<file> or empty, that layout instead), take the coins, then buy. Stops after
+## From a fresh save, as a player would: play the highest level unlocked, take the coins, then buy. Stops after
 ## `limit` rounds, or once the last level is cleared and every level's stages are measured (_stages) or every
 ## rank is bought: until then it goes on playing the last level, as a player farming it would. Buying: while
 ## anything is affordable, the cheapest node the web offers (HubWeb.buyable: the seed, or one linked to a node
@@ -597,16 +475,13 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 	for i in limit:
 		var level := mini(Progress.unlocked, Progress.level_count)
 		var stats := Progress.snapshot()
-		var layout := _fill(level, Progress.layout(level), stats) if _filed(level, _args.layout) == null and _args.layout != "empty" else _given(level, stats, _args.layout)
-		Progress.set_layout(level, layout)
 		if probe > 0:
 			_stages(stages, i + 1, probe)
 		if done_on and (stages.values().all(func(s: Dictionary) -> bool: return s.stage2 > 0)
 				or Progress.upgrades().all(func(u: Upgrade) -> bool: return Progress.rank(u) >= u.max_rank)):
 			break  # measured, or nothing left to buy that could change it
-		var r := _play(level, layout, stats, skill, int(_args.base) + i + 1)
+		var r := _play(level, stats, skill, int(_args.base) + i + 1)
 		r.level = level
-		r.items = layout.items.size()
 		rounds.append(r)
 		# started_on and the *_at_start are as the level's first round began; the *_at_clear are as its first clear
 		# ended, before that round's buying (nodes owned while clearing, coins earned through it). For _table.
@@ -771,14 +646,12 @@ func _price(n: HubNode) -> int:
 
 ## THE THREE STAGES of a level (docs/design.md, "Progression"), measured as a campaign goes. Before each round,
 ## every level reached so far is played `seeds` times by the good player and by the clumsy one, with the ranks
-## owned then and the layout saved for the level. Stage 1, almost unbeatable, ends on the first round the good
+## owned then. Stage 1, almost unbeatable, ends on the first round the good
 ## player clears 10% or more; stage 2, beatable with skill, ends on the first round the clumsy player clears half.
 ## A level stops being probed once both are found. Rounds count from the level's first round, which is round 1.
 ## On that first round the average player also plays the new level and the one before it: the new level should pay
 ## more, or farming the old one beats trying the new one. Probes play their own seeds, the same every time, so a
 ## change from one round to the next is the upgrades and not the dice.
-# ponytail: a level left behind is probed with its saved layout, so items bought after leaving it are not placed
-# there (with layout=<file>, the file's layout is). Run the search for it too if that makes stage 2 look late.
 func _stages(stages: Dictionary, round_no: int, seeds: int) -> void:
 	var stats := Progress.snapshot()
 	for level in range(1, mini(Progress.unlocked, Progress.level_count) + 1):
@@ -795,15 +668,12 @@ func _stages(stages: Dictionary, round_no: int, seeds: int) -> void:
 			s.stage2 = nth
 
 
-## `seeds` rounds of a level by one skill with the ranks in `stats` and the level's saved layout:
+## `seeds` rounds of a level by one skill with the ranks in `stats`:
 ## {clear: the share cleared, coins: the mean paid}.
 func _probe(level: int, stats: Balance, skill: String, seeds: int) -> Dictionary:
-	var layout := Layout.new()
-	if _args.layout != "empty":
-		layout = _given(level, stats, _args.layout) if _filed(level, _args.layout) != null else Progress.layout(level).fitted(_board(level), stats)
 	var out := {"clear": 0.0, "coins": 0.0}
 	for j in seeds:
-		var r := _play(level, layout, stats, skill, int(_args.base) + 100001 + j)
+		var r := _play(level, stats, skill, int(_args.base) + 100001 + j)
 		out.clear += float(r.cleared) / seeds
 		out.coins += float(r.coins) / seeds
 	return out
@@ -843,7 +713,7 @@ func _check() -> Dictionary:
 	for skill: String in want:
 		var lost := 0
 		for i in 40:
-			lost += int(_play(0, Layout.new(), stats, skill, i + 1).end == "ball_lost")
+			lost += int(_play(0, stats, skill, i + 1).end == "ball_lost")
 		var rate := lost / 40.0
 		out[skill] = rate
 		var ok: bool = rate >= want[skill][0] and rate <= want[skill][1]
@@ -859,7 +729,7 @@ func _check() -> Dictionary:
 		var sum := {"drops": 0, "caught": 0, "fired": 0}
 		var ok := true
 		for i in 40:
-			var r := _play(-1, Layout.new(), stats, skill, i + 1)
+			var r := _play(-1, stats, skill, i + 1)
 			ok = ok and r.fired <= r.caught  # a charge comes only from a catch
 			for key: String in sum:
 				sum[key] += r[key]
@@ -876,8 +746,8 @@ func _check() -> Dictionary:
 		failed.append("fired")
 	_set_ranks("max")
 	stats = Progress.snapshot()
-	var a := _play(2, Layout.new(), stats, "average", 7)
-	var b := _play(2, Layout.new(), stats, "average", 7)
+	var a := _play(2, stats, "average", 7)
+	var b := _play(2, stats, "average", 7)
 	out.same_seed_same_line = a == b
 	print("same seed, same line: %s" % ("yes" if a == b else "NO  FAIL"))
 	if a != b:

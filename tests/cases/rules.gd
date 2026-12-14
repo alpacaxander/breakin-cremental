@@ -1394,38 +1394,13 @@ func _layouts() -> void:
 	t.check(not empty.fits(_item(&"splitter", Vector2i(1, 3)), board, stats) and not empty.fits(_item(&"splitter", Vector2i(2, 4)), board, stats) and empty.fits(_item(&"splitter", Vector2i(3, 3)), board, stats),
 			"a placeable brick does not fit over the ball at rest")
 
-	# The saved form.
-	var layout := _layout([_item(&"wall", Vector2(600.3, 256), 45.0), _item(&"bumper", Vector2(200, 120.5)), _item(&"splitter", Vector2i(30, 2))])
-	var data := layout.to_data()
-	t.check(data[2] == {"kind": "splitter", "col": 30, "row": 2} and typeof(data[2].col) == TYPE_INT and typeof(data[2].row) == TYPE_INT, "to_data writes a brick cell as whole numbers")
-	t.check(data[0].kind == "wall" and data[0].rot == 45.0 and data[0].y == 256.0 and [typeof(data[0].x), typeof(data[0].y), typeof(data[0].rot)] == [TYPE_FLOAT, TYPE_FLOAT, TYPE_FLOAT],
-			"to_data writes a free-form item's centre and turn as floats")
-	var back := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
-	t.check(back.items.size() == 3 and back.items[0].kind == Kinds.of(&"wall") and back.items[0].pos == layout.items[0].pos and back.items[0].rot == 45.0 and back.items[2].cell == Vector2i(30, 2),
-			"from_data reads what the save file hands back, floats and all")
-	t.check(back.to_data() == data and typeof(back.to_data()[2].col) == TYPE_INT, "a layout that has been through the save file writes the same data again")
-	t.check(Layout.from_data([{"kind": "splitter", "col": 30.0, "row": 3.0}]).items[0].cell == Vector2i(30, 3), "from_data reads 30.0 as column 30")
-	var junk := [{"kind": "no_such_kind", "x": 1.0, "y": 2.0}, {"kind": "gold", "col": 1, "row": 1}, {"kind": "bumper"}, {"kind": "splitter", "col": "a", "row": 1}, "text", 7, null, {},
-			{"kind": "bumper", "x": 5.0, "y": 6.0, "rot": 30.0}]
-	back = Layout.from_data(junk)
-	t.check(back.items.size() == 1 and back.items[0].pos == Vector2(5, 6) and back.items[0].rot == 0.0, "from_data skips what it cannot read, and a turn on an item that does not turn")
-
-	# Loading: what no longer fits is dropped.
-	layout = _layout([_item(&"bumper", Vector2(200, 100)), _item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"splitter", Vector2i(12, 2)), _item(&"booster", Vector2(488, 224))])
+	# Building: what does not fit is dropped.
+	var layout := _layout([_item(&"bumper", Vector2(200, 100)), _item(&"bumper", Vector2(300, 100)), _item(&"bumper", Vector2(400, 100)), _item(&"splitter", Vector2i(12, 2)), _item(&"booster", Vector2(488, 224))])
 	var fitted := layout.fitted(board, stats)
 	t.check(fitted.items == [layout.items[0], layout.items[1], layout.items[3]], "fitted keeps what fits and drops the rest")
 	t.check(layout.items.size() == 5, "fitted leaves the layout it was asked about alone")
 	var round := Round.new(board, layout, stats, 1)
-	t.check(round.layout.to_data() == fitted.to_data() and round.board.brick(Vector2i(12, 2)).placed, "a round is built from the fitted layout")
-
-	# Taking out and picking.
-	layout = _layout([_item(&"bumper", Vector2(200, 100)), _item(&"booster", Vector2(600, 100)), _item(&"wall", Vector2(400, 300), 90.0), _item(&"splitter", Vector2i(12, 2))])
-	t.check(layout.item_at(Vector2(200, 118)) == layout.items[0] and layout.item_at(Vector2(214, 114)) == null, "item_at finds a Bumper inside its diamond only")
-	t.check(layout.item_at(Vector2(607, 147)) == layout.items[1] and layout.item_at(Vector2(609, 100)) == null, "item_at finds a Booster inside its bar only")
-	t.check(layout.item_at(Vector2(450, 303)) == layout.items[2] and layout.item_at(Vector2(403, 340)) == null, "item_at finds a wall as it is turned")
-	t.check(layout.item_at(Vector2(200, 160)) == layout.items[3] and layout.item_at(Vector2(2, 2)) == null, "item_at finds a placed brick anywhere in its cell")
-	layout.remove(layout.items[3])
-	t.check(layout.count(&"splitter") == 0 and layout.items.size() == 3, "remove takes an item out")
+	t.check(round.layout.items == fitted.items and round.board.brick(Vector2i(12, 2)).placed, "a round is built from the fitted layout")
 
 
 # --- combos ----------------------------------------------------------------------------------------------------
@@ -2092,18 +2067,15 @@ func _cannon() -> void:
 	var now := round.layout.items[0]
 	t.check(now.pos == Vector2(296, 352) and now.rot == 90.0 and round._shot_solids[0].item == now, "a moving level pushes a Cannon one column, turn and all, and shots meet it there")
 
-	# Placing and the save: it turns, and its turn is saved.
+	# Placing: it turns.
 	board = _board({Vector2i(30, 3): 1})
 	stats = _stats({&"cannon_count": 1.0})
 	t.check(Layout.new().fits(_item(&"cannon", Vector2(200, 200), 45.0), board, stats) and not Layout.new().fits(_item(&"cannon", Vector2(470, 224)), board, stats),
 			"a Cannon fits on open board, turned, and not over a brick")
-	var data := _layout([_item(&"cannon", Vector2(200, 200), 45.0)]).to_data()
-	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
-	t.check(data[0].kind == "cannon" and read.items[0].kind == Kinds.of(&"cannon") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Cannon's turn is saved")
 
 
 ## The Valve (Round, VALVES): one way through, a bounce the other, a cooldown that lets both ways through, its length,
-## its turn, shots, the push and the save. Its +x side is its face; its pass direction is +x turned by rot.
+## its turn, shots and the push. Its +x side is its face; its pass direction is +x turned by rot.
 func _valve() -> void:
 	var board := _board({FAR: SOLID})
 	var stats := _sealed(board, {&"valve_count": 1.0})
@@ -2201,7 +2173,7 @@ func _valve() -> void:
 			and round._valves.size() == 1 and round._valves[0] == now and round._solids[0].item == now,
 			"a moving level pushes a Valve one column, with its turn, length and cooldown, and balls meet it there")
 
-	# Placing and the save: it turns, its length comes from the stats it is fitted with, and its turn is saved.
+	# Placing: it turns, and its length comes from the stats it is fitted with.
 	board = _board({Vector2i(30, 3): 1})
 	var valve := _item(&"valve", Vector2(200, 200), 45.0)
 	t.check(Layout.new().fits(valve, board, _stats({&"valve_count": 1.0})) and valve.size() == Vector2(12, 64)
@@ -2212,9 +2184,6 @@ func _valve() -> void:
 	var fits_short := Layout.new().fits(_item(&"valve", Vector2(476, 140)), board, _stats({&"valve_count": 1.0}))
 	var fits_long := Layout.new().fits(_item(&"valve", Vector2(476, 140)), board, _stats({&"valve_count": 1.0, &"valve_size": 64.0}))
 	t.check(fits_short and not fits_long, "so a spot that fits a plain Valve can be too short for a grown one")
-	var data := _layout([valve]).to_data()
-	var read := Layout.from_data(JSON.parse_string(JSON.stringify(data)))
-	t.check(data[0].kind == "valve" and read.items[0].kind == Kinds.of(&"valve") and read.items[0].rot == 45.0 and read.items[0].pos == Vector2(200, 200), "a Valve's turn is saved")
 
 
 ## Round, BLACK HOLES: the pull, capture, hold and launch, Wormhole, the push and placing.
@@ -2368,15 +2337,13 @@ func _black_hole() -> void:
 	round.holes[0].pos = Vector2(200, 200)
 	t.check(round.restorable(Vector2i(30, 3)), "and one is once it has gone")
 
-	# Placing and the save.
+	# Placing.
 	board = _board({Vector2i(30, 3): 1})
 	var placed := _item(&"black_hole", Vector2(200, 200))
 	t.check(Layout.new().fits(placed, board, _stats({&"black_hole_count": 1.0}))
 			and not Layout.new().fits(_item(&"black_hole", board.cell_rect(Vector2i(30, 3)).get_center()), board, _stats({&"black_hole_count": 1.0})),
 			"a Black Hole fits on open board, and not over a brick")
 	t.check(not Layout.new().fits(_item(&"black_hole", Vector2(200, 200)), board, _stats()), "with no Black Hole owned none fits")
-	var read := Layout.from_data(JSON.parse_string(JSON.stringify(_layout([placed]).to_data())))
-	t.check(read.items[0].kind == Kinds.of(&"black_hole") and read.items[0].pos == Vector2(200, 200), "a Black Hole's place is saved")
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------

@@ -22,16 +22,18 @@ func shots() -> Array[Dictionary]:
 	]
 
 
-## The menu's Play clicked once, which opens level 1's Setup, then Esc to the hub.
+## The menu's Play clicked once, which opens level 1's round, then Esc and the pause panel's Upgrades to the hub.
 func _menu_play(main: Main) -> void:
 	_main = main
 	await _laid_out()
 	await _click(_screen().get_node("%Play"))
 	_key(KEY_ESCAPE)
 	await main.get_tree().process_frame
+	await _click(_screen().find_child("Pause", true, false).find_child("Upgrades", true, false))
+	await main.get_tree().process_frame
 
 
-## Play clicked on the menu, then Play Level double-clicked: Setup, with Start under the pointer and not pressed.
+## Play clicked on the menu, then Play Level double-clicked: the round, its ball not launched by the second click.
 func _double_play_level(main: Main) -> void:
 	await _menu_play(main)
 	var at := (_screen().get_node("Hub/Levels/%PlayLevel") as Control).get_global_rect().get_center()
@@ -39,7 +41,7 @@ func _double_play_level(main: Main) -> void:
 	await _click_at(at, true)
 
 
-## Play double-clicked on the menu: level 1's Setup, with nothing pressed by the second click.
+## Play double-clicked on the menu: level 1's round, its ball not launched by the second click.
 func _double_menu_play(main: Main) -> void:
 	_main = main
 	await _laid_out()

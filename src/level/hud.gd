@@ -1,7 +1,7 @@
 class_name LevelHud
 extends Control
 ## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the selected ability and the charges
-## held on the left, at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
+## held on the left, at the far end of its column, the combo in the centre,
 ## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
 ## and the boss's HP left against its full HP. It only reads the round. A number swells for a moment when it goes
 ## up (UiTheme.pulse): the coins and the charges. The combo's two numbers
@@ -80,7 +80,6 @@ signal smashed(bloom: float, shake: float)
 signal cashed(count: int)
 
 var _round: Round
-var _playing := false
 var _combos := false
 var _count_was := 0  ## What the combo and multiplier were a frame ago
 var _charges_was := 0
@@ -102,7 +101,7 @@ var _ring_colour: Color
 
 var _coins := UiPrice.new()
 ## The balance as the round began: the counter shows it plus the round's coins. Read when a new round is shown, so
-## Setup shows the balance, the round's own pay at its end adds nothing twice, and a Retry from the pause panel
+## the round's own pay at its end adds nothing twice, and a Retry from the pause panel
 ## (which pays nothing) falls back to it.
 var _base := 0
 ## "COMBO · HOT": the tag, and the tier word in the fire, centred together.
@@ -115,7 +114,6 @@ var _count := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT
 var _ability_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "ABILITY")
 var _ability := _label(&"Number", Rect2(LEFT, 36, COLUMN, 40), HORIZONTAL_ALIGNMENT_RIGHT)
 var _combo_bar := UiBar.new()
-var _setup_title := _label(&"Title", Rect2(CENTRE - 264, -1, 528, 60), HORIZONTAL_ALIGNMENT_CENTER, "SETUP")
 var _hint := _label(&"Hint", Rect2(CENTRE - 264, 52, 528, 40), HORIZONTAL_ALIGNMENT_CENTER)
 ## The hint that owns the hint line (Hints, place &"hud"), in primary text over one line of _hint. _hint keeps the
 ## screen's own text whole.
@@ -149,7 +147,6 @@ static func held_charges(round: Round) -> int:
 
 
 func _ready() -> void:
-	UiTheme.light(_setup_title, Palette.PLAYER)
 	Hints.changed.connect(_on_hints)
 	_combo_bar.meaning = &"coins"
 	_place(_combo_tag, Rect2(CENTRE - 200, 3, 400, 21))
@@ -199,9 +196,9 @@ func _ready() -> void:
 	_effects.draw.connect(_draw_effects)
 
 
-## Shows `round`, in Setup's dress or in Play's. The Summary keeps Play's HUD, without the footer, and the same
+## Shows `round`. The Summary keeps the same HUD, without the footer, and the same
 ## round's cash-out plays on into it (G2, the round's end).
-func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> void:
+func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	if round != _round:
 		_banked = round.tally.combos.size()
 		_cash = null
@@ -210,7 +207,6 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 		_base = Progress.coins
 		_coins.amount = _base + round.coins
 	_round = round
-	_playing = not setup
 	_count_was = 0
 	_times_was = 1
 	_kick = 0.0
@@ -218,16 +214,10 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	_combos = round.stats.combo_rank >= 1.0
 	_abilities = not round.abilities().is_empty()
 	_charges_was = 0
-	_setup_title.visible = setup
 	_footer.visible = footer
-	# The hint names only what this tray can do: turning waits for an item that turns (the Booster).
-	var tray := Kinds.placeables().filter(func(k: PlaceableKind) -> bool: return round.stats.count(k.id) > 0)
-	var turns := tray.any(func(k: PlaceableKind) -> bool: return k.rotatable)
-	var launch := LAUNCH_HINT if not _abilities else ABILITY_HINT + LAUNCH_HINT.substr(LAUNCH_HINT.find("\n"))
-	_hint.text = launch if not setup else "Press Start, or Space, to begin\nW / S or the arrow keys move the paddle" if tray.is_empty() \
-			else "Drag items onto the board, then press Start\n" + ("Q / E or the wheel turns one  ·  right-click removes one" if turns else "Right-click removes one")
+	_hint.text = LAUNCH_HINT if not _abilities else ABILITY_HINT + LAUNCH_HINT.substr(LAUNCH_HINT.find("\n"))
 	_show_hint()
-	if setup or not footer:
+	if not footer:
 		return
 	_level_tag.text = "LEVEL %d" % data.number
 	_level_name.text = data.title
@@ -271,13 +261,13 @@ func _on_hints(place: StringName) -> void:
 		_show_hint()
 
 
-## Setup's hint, or Play's launch hint in the combo's place while the ball waits on the paddle.
+## The launch hint in the combo's place while the ball waits on the paddle.
 func _waiting() -> void:
-	var waiting := _playing and _round.held and not _round.over
-	_hint.visible = not _playing or waiting
+	var waiting := _round.held and not _round.over
+	_hint.visible = waiting
 	_lead.visible = _hint.visible and _lead.text != ""
 	for c: Control in [_combo_tag, _times, _combo_bar, _count]:
-		c.visible = _playing and _combos and not waiting
+		c.visible = _combos and not waiting
 
 
 ## The label's tier word at a combo of `count`: "" under the first tier.
@@ -296,11 +286,11 @@ static func tremble(heat: float) -> float:
 func _process(delta: float) -> void:
 	if _round == null:
 		return
-	if _hint.visible and _playing:
+	if _hint.visible:
 		_waiting()
 	# The ability readout: the selected one and the charges held, the one on the paddle included.
 	var charges := held_charges(_round)
-	_ability.visible = _playing and (_abilities or charges > 0)
+	_ability.visible = _abilities or charges > 0
 	_ability_tag.visible = _ability.visible
 	if _ability.visible:
 		var kind := Kinds.of(_round.ability)

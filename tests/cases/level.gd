@@ -1,18 +1,12 @@
 extends RefCounted
-## The level screen, driven through the real scene under the real Main: the seam with the effects, placing in
-## Setup, the paddle in Play, the abilities in Play, the three ends, the Summary, Retry and the ways back.
+## The level screen, driven through the real scene under the real Main: the seam with the effects, the
+## paddle, the abilities, the three ends, the Summary, Retry and the ways back.
 ##
-## Every upgrade is owned, so every placeable on the web is in the tray, special bricks are rolled and both
-## abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
+## Every upgrade is owned, so special bricks are rolled and both abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
 
 const ORIGIN := Vector2(154, 110)
-const SETUP := 0
-const PLAY := 1
-const SUMMARY := 2
-## Tray slots, in Kinds.placeables() order.
-const BOOSTER := 0
-const CANNON := 1
-const SPLITTER := 2
+const PLAY := 0
+const SUMMARY := 1
 
 var t: Node
 var main: Main
@@ -29,7 +23,6 @@ func run(p_t: Node) -> void:
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
 	Progress.ranks[&"spare_ball"] = 0  # so losing the last ball ends the round (_ends)
-	Progress.ranks[&"booster"] = 2  # two Boosters: one to place, one to turn
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	var on_played := func(cue: StringName, _player: AudioStreamPlayer) -> void: heard.append(cue)
@@ -37,8 +30,6 @@ func run(p_t: Node) -> void:
 	Sfx.played.connect(on_played)
 	Progress.coins_changed.connect(on_paid)
 	await _seam()
-	await _placing()
-	await _leaving()
 	await _paddle()
 	await _abilities()
 	_heat()
@@ -58,19 +49,16 @@ func _seam() -> void:
 	var round: Round = level.round
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
-	t.check(level.phase == SETUP and not round.over and round.clock == 0.0, "a level opens in Setup, on a round that has not begun")
+	t.check(level.phase == PLAY and not round.over and round.clock == 0.0 and round.held, "a level opens straight into Play, its ball waiting on the paddle")
 	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * 16.0 / 20.0), "Arena is at (154, 110), scaled by the level's zoom")
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
-		if child.name == &"Ghost":
-			t.check(child.z_index > (level.get_node("SetupUi") as Control).z_index, "the ghost draws over SetupUi, so a held item shows over the tray")
-		else:
-			t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
+		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
 	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + Board.BOSS.x * Board.BOSS.y, "200 bricks and the boss are drawn by one node, not by 200")
-	for part: String in ["Hud", "SetupUi", "Summary"]:
+	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.rolls(round.stats.count(k.id), 140), 25)  # 25 painted gold on top of the rolls, on the 140 others on screen
-	t.check(rolled > 4 and _specials(round).size() == rolled, "Setup shows this attempt's special bricks (%d of %d)" % [_specials(round).size(), rolled])
+	t.check(rolled > 4 and _specials(round).size() == rolled, "the round has this attempt's special bricks (%d of %d)" % [_specials(round).size(), rolled])
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
 	level.fx.shake = Vector2(3, -2)
 	arena._process(0.0)
@@ -83,124 +71,23 @@ func _seam() -> void:
 			"Play's legend lists every HP step up to the board's toughest brick, a tough brick's too, and no TOUGH entry (%s)" % [legend])
 	# No level has a brick over 2 HP, so the top step is checked on a brick made tougher than the palette goes.
 	(round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == &"")[0] as Brick).hp = 6
-	level.get_node("Hud").show_round(round, Levels.read(3), false, true)
+	level.get_node("Hud").show_round(round, Levels.read(3), true)
 	legend = _texts(level.get_node("Hud")._legend).filter(func(s: String) -> bool: return s.ends_with("HP"))
 	t.check(legend == ["1 HP", "2 HP", "3 HP", "4+ HP"], "the legend stops at the palette's top step, 4+ HP (%s)" % [legend])
 
-	# The hint names turning only when something in the tray turns: of the placeables only the Booster does.
-	var ranks := Progress.ranks.duplicate()
-	for only: Array in [[&"splitter", false], [&"booster", true]]:
-		Progress.ranks.clear()
-		Progress.ranks[only[0]] = 1
-		await _open(1)
-		var hint: String = level.get_node("Hud")._hint.text.replace("\n", " / ")
-		t.check(hint.containsn("right-click removes one") and hint.contains("turns") == only[1],
-				"with only a %s, Setup's hint %s turning (%s)" % [only[0], "names" if only[1] else "leaves out", hint])
-	Progress.ranks = ranks
 
-
-## Setup: drag to place, move and remove; refusals; rotation; snapping; each change saved.
-func _placing() -> void:
-	await _open(1)
-	var at := Vector2(300, 100)
-	var arena: LevelArena = level.get_node("Arena")
-	var stepped := arena._stepped[0]
-	arena._process(3.5)  # past level 1's first step at 3 s
-	arena._process(0.0)
-	t.check(arena._stepped[0] > stepped, "in Setup the backdrop's motif steps on its own, though the bricks stand still")
-	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, true)
-	t.check(arena._ghost != null and arena._ghost_fits, "a press on a tray slot shows the item at once, in the look of one that fits")
-	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, false)
-	t.check(arena._ghost == null and _items().is_empty(), "let go over the tray, it goes back")
-	heard.clear()
-	await _drag(_slot(BOOSTER), _screen(at))
-	var items := _items()
-	t.check(items.size() == 1 and items[0].kind.id == &"booster" and items[0].pos.is_equal_approx(at), "a drag from the tray places the item where it is dropped")
-	t.check(Progress.layout(1).count(&"booster") == 1 and _saved().layouts["1"].size() == 1, "placing saves the level's layout")
-	await t.tree().create_timer(0.15).timeout
-	t.check(heard.has(Sfx.PLACE_ITEM), "putting an item down plays PLACE_ITEM")
-	for spot: Vector2 in [Vector2(-30, 100), Vector2(554, 100), Vector2(30, 200), Vector2(300, 100)]:
-		await _drag(_slot(BOOSTER), _screen(spot))
-		t.check(_items().size() == 1, "a booster at %s is refused: the lane, a brick, the launch path, another item" % spot)
-	await _drag(_screen(at), _screen(Vector2(400, 200)))
-	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "a placed item can be dragged somewhere else")
-	await _drag(_screen(Vector2(400, 200)), _screen(Vector2(554, 100)))
-	t.check(_items().size() == 1 and _items()[0].pos.is_equal_approx(Vector2(400, 200)), "moved onto a brick, it goes back where it was")
-	await _drag(_screen(Vector2(400, 200)), Vector2(640, 50))
-	t.check(_items().is_empty() and Progress.layout(1).items.is_empty(), "dragged out of the arena, it is removed")
-	await _drag(_slot(BOOSTER), _screen(at))
-	_mouse(_screen(at), MOUSE_BUTTON_RIGHT, true)
-	t.check(_items().is_empty(), "a right click removes the item under it")
-	await _drag(_slot(BOOSTER), _screen(at))
-
-	# Rotation: the wheel while dragging, then Q and E over the placed item.
-	var second := Vector2(400, 300)
-	_mouse(_slot(BOOSTER), MOUSE_BUTTON_LEFT, true)
-	_mouse(_screen(second))
-	_mouse(_screen(second), MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(_screen(second), MOUSE_BUTTON_LEFT, false)
-	await t.tree().process_frame
-	var step: float = level.round.stats.rotate_step
-	t.check(_at(second).rot == step, "the wheel turns the item being dragged by one step")
-	_key(KEY_E)
-	_key(KEY_E)
-	t.check(_at(second).rot == step * 3.0, "E turns the item under the cursor clockwise")
-	_key(KEY_Q)
-	t.check(_at(second).rot == step * 2.0 and is_equal_approx(_saved().layouts["1"][1].rot, step * 2.0), "Q turns it back, and the turn is saved")
-	_mouse(_screen(at))
-	_key(KEY_E)
-	t.check(_at(at).rot == step, "and so does the first Booster, under the cursor")
-
-	# A placeable brick snaps to its cell.
-	await _drag(_slot(SPLITTER), _screen(Vector2(333, 140)))
-	var brick: Brick = level.round.board.brick(Vector2i(20, 2))
-	t.check(brick != null and brick.placed and brick.kind == &"splitter", "a Splitter snaps to the brick cell under the cursor")
-	t.check(level.get_node("SetupUi")._slots[BOOSTER].left == 0 and level.get_node("SetupUi")._slots[SPLITTER].left == 0, "the tray counts what is left to place")
-
-
-## Esc goes back to the hub and no further, and the layout is there on the way back in.
-func _leaving() -> void:
-	var was: Control = level
-	_key(KEY_ESCAPE)
-	await t.tree().process_frame
-	var play := main.screen.get_child(0) as Play
-	t.check(play != null and play._hub.visible and not is_instance_valid(was), "Esc in Setup goes to the hub, and one Esc goes no further")
-	Progress.use(Progress.path)  # from the file, as a new session would
-	await _open(1)
-	t.check(_items().size() == 3 and _at(Vector2(400, 300)).rot == level.round.stats.rotate_step * 2.0, "the layout is on the board when the level is opened again")
-	var back: Button = level.get_node("SetupUi").find_child("Back", true, false)
-	back.pressed.emit()
-	await t.tree().process_frame
-	t.check(play._hub.visible and not is_instance_valid(level), "the back button goes to the hub too")
-	await _open(1)
-
-
-## Start, and the paddle under the keys and the mouse.
+## start(), and the paddle under the keys and the mouse.
 func _paddle() -> void:
-	var shown := _specials(level.round)
-	var setup_round: Round = level.round
-	var start: Button = level.get_node("SetupUi").find_child("Start", true, false)
-	t.check(start.is_in_group(Sfx.QUIET), "Start plays no click: the round start is its sound")
-	var hud: LevelHud = level.get_node("Hud")
-	hud._process(0.0)
-	t.check(not hud._ability.visible and not hud._ability_tag.visible, "Setup has no ability readout, though abilities are unlocked")
-	var rest := setup_round.balls[0].pos
-	Input.action_press(&"paddle_down")
-	await _steps(12)
-	Input.action_release(&"paddle_down")
-	var setup_y := setup_round.paddle.y
-	rest = setup_round.balls[0].pos
-	t.check(setup_y > setup_round.board.size().y * 0.5 and rest == Vector2(setup_round.paddle.x + setup_round.stats.ball_size * 0.5, setup_y) and level.round == setup_round,
-			"in Setup a key moves the paddle and the ball rides on its face")
-	level.start()
-	var round: Round = level.round
-	t.check(round.paddle.y == setup_y and round.balls[0].pos == rest and round.held, "Start keeps the paddle where Setup left it, with the ball held on it")
-	t.check(level.phase == PLAY and round != setup_round and _specials(round) == shown, "start() goes to Play on a new round with the special bricks Setup showed")
-	t.check(round.layout.items.size() == 3 and round.ball_bounced.is_connected(Sfx._on_ball_bounced) and round.ended.get_connections().size() >= 2,
-			"start() is complete when it returns: the round has the layout, and the sound and the screen are listening")
-	t.check(not level.get_node("SetupUi").visible, "Setup's tray is gone in Play")
+	await _open(1)
+	var first: Round = level.round
+	t.check(first.ball_bounced.is_connected(Sfx._on_ball_bounced) and first.ended.get_connections().size() >= 2,
+			"the level's round is complete when it opens: the sound and the screen are listening")
 	level.start(3)
-	t.check(level.round == round, "start() does nothing outside Setup")
+	var shown := _specials(level.round)
+	level.start(3)
+	var round: Round = level.round
+	t.check(level.phase == PLAY and round != first and round.held and _specials(round) == shown and not shown.is_empty(),
+			"start(seed) builds a new round on that seed: the same special bricks, the ball held on the paddle")
 	var speed := round.stats.paddle_speed
 	var y := round.paddle.y
 
@@ -272,30 +159,27 @@ func _paddle() -> void:
 	t.check(round.clock > left, "and steps again after it")
 
 
-## Play's abilities, through real input where input is the point: the wheel, Q and E cycle the selection and
-## turn nothing Setup placed; a drop is drawn and caught, its charge rides the paddle with the lemon rim, and a
+## Play's abilities, through real input where input is the point: the wheel, Q and E cycle the selection; a drop is drawn and caught, its charge rides the paddle with the lemon rim, and a
 ## click fires it carrying the selected ability; the HUD's readout follows. _ends checks the selection is kept.
 func _abilities() -> void:
 	var round: Round = level.round
 	var hud: LevelHud = level.get_node("Hud")
 	var arena: LevelArena = level.get_node("Arena")
-	var item: Layout.Item = _items().filter(func(i: Layout.Item) -> bool: return i.kind.id == &"booster")[1]
-	var rot := item.rot
 	t.check(round.ability == &"zap" and not round.held and round.waiting == null, "with Zap and Blast unlocked, Play starts on Zap")
 	t.check(hud._hint.text.contains("picks the ability"), "the launch hint says how to pick the ability (%s)" % hud._hint.text)
 	hud._process(0.0)
 	t.check(hud._ability.visible and hud._ability.text == "ZAP ×0", "the readout shows the ability with no charge held (%s)" % hud._ability.text)
-	var on_item := _screen(item.pos)
-	_mouse(on_item, MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(on_item, MOUSE_BUTTON_WHEEL_DOWN, false)
-	t.check(round.ability == &"blast" and item.rot == rot, "a wheel notch down picks the next ability, and turns no placed item under the cursor")
+	var on_board := _screen(Vector2(400, 200))
+	_mouse(on_board, MOUSE_BUTTON_WHEEL_DOWN, true)
+	_mouse(on_board, MOUSE_BUTTON_WHEEL_DOWN, false)
+	t.check(round.ability == &"blast", "a wheel notch down picks the next ability")
 	_key(KEY_E)
 	t.check(round.ability == &"zap", "E picks the next one, wrapping round")
 	_key(KEY_Q)
 	t.check(round.ability == &"blast", "Q picks the one before")
-	_mouse(on_item, MOUSE_BUTTON_WHEEL_UP, true)
-	_mouse(on_item, MOUSE_BUTTON_WHEEL_UP, false)
-	t.check(round.ability == &"zap" and item.rot == rot, "and so does a wheel notch up")
+	_mouse(on_board, MOUSE_BUTTON_WHEEL_UP, true)
+	_mouse(on_board, MOUSE_BUTTON_WHEEL_UP, false)
+	t.check(round.ability == &"zap", "and so does a wheel notch up")
 
 	# A drop put in the paddle's way, driven by the round: catching it is the paddle's part, not the player's.
 	var caught: Array[Drop] = []
@@ -448,22 +332,25 @@ func _ends() -> void:
 	var hud: LevelHud = level.get_node("Hud")
 	t.check(hud._coins.amount == Progress.coins and summary._coins.amount == Progress.coins and _texts(summary).has("+%d" % round.coins),
 			"the HUD's counter and the Summary's main figure end on the balance, and the Summary shows the round's gain")
+	var arena: LevelArena = level.get_node("Arena")
+	var stepped := arena._stepped[0]
+	arena._process(3.5)  # past level 1's first step at 3 s
+	arena._process(0.0)
+	t.check(arena._stepped[0] > stepped, "in the Summary the backdrop's motif steps on its own, though the bricks stand still")
 
-	# Retry: Setup again, a new round, the special bricks rolled again, the layout still there.
+	# Retry: a new round at once, the special bricks rolled again.
 	var before := _specials(round)
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
-	t.check(level.phase == SETUP and level.round != round and not level.round.over and level.round.clock == 0.0, "Retry goes back to Setup with a new round")
-	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "Setup's counter shows the balance")
+	t.check(level.phase == PLAY and level.round != round and not level.round.over and level.round.held, "Retry starts a new round at once, its ball on the paddle")
+	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "the new round's counter starts at the balance")
 	t.check(_specials(level.round) != before and _specials(level.round).size() == before.size(), "Retry rolls the special bricks again")
-	t.check(_items().size() == 3 and not summary.visible and level.get_node("SetupUi").visible, "the layout is still on the board after Retry")
+	t.check(not summary.visible, "the Summary goes")
 
-	# The timer running out. Start is pressed this time.
-	(level.get_node("SetupUi").find_child("Start", true, false) as Button).pressed.emit()
+	# The field crossing the loss line.
 	round = level.round
 	t.check(round.ability == &"blast", "the next round starts on the ability the last one had selected (%s)" % round.ability)
 	round.launch()
-	t.check(level.phase == PLAY, "the Start button starts the round")
 	coins = Progress.coins
 	paid[0] = 0
 	round._end(Round.End.LINE)
@@ -471,11 +358,9 @@ func _ends() -> void:
 	await _steps(12)
 	t.check(round.reason == Round.End.LINE and paid[0] == 1 and Progress.coins == coins + round.coins, "the field crossing the loss line ends the round in the Summary, paid once")
 	_key(KEY_SPACE)
-	t.check(level.phase == SUMMARY, "Space starts nothing outside Setup")
+	t.check(level.phase == SUMMARY, "Space starts nothing in the Summary")
 	(level.get_node("Summary").find_child("Retry", true, false) as Button).pressed.emit()
-	_key(KEY_SPACE)
-	t.check(level.phase == PLAY, "Space starts the round in Setup")
-	# The pause panel's Retry: Setup again, with the round dropped unpaid.
+	# The pause panel's Retry: a new round, with the round dropped unpaid.
 	round = level.round
 	coins = Progress.coins
 	paid[0] = 0
@@ -483,10 +368,9 @@ func _ends() -> void:
 	level.pause(true)
 	(level.find_child("Retry", true, false) as Button).pressed.emit()
 	await _steps(12)
-	t.check(level.phase == SETUP and not level.paused and level.round != round and paid[0] == 0 and Progress.coins == coins,
-			"the pause panel's Retry goes back to Setup and pays nothing")
+	t.check(level.phase == PLAY and not level.paused and level.round != round and paid[0] == 0 and Progress.coins == coins,
+			"the pause panel's Retry starts a new round and pays nothing")
 	t.check(hud._coins.amount == Progress.coins, "and the counter falls back to the balance")
-	_key(KEY_SPACE)
 
 	# Every brick broken.
 	round = level.round
@@ -510,9 +394,8 @@ func _ends() -> void:
 	t.check(play != null and play._hub.visible and not is_instance_valid(was), "Esc in the Summary goes to the hub, and no further")
 	t.check(is_equal_approx(main.env.glow_intensity, Main.GLOW), "leaving puts the bloom back to rest")
 
-	# Next: clear level 1 again, and Next opens level 2 in Setup.
+	# Next: clear level 1 again, and Next opens level 2.
 	await _open(1)
-	_key(KEY_SPACE)
 	round = level.round
 	for cell: Vector2i in round.board.bricks.keys():
 		while round.board.brick(cell):
@@ -525,11 +408,10 @@ func _ends() -> void:
 	next.pressed.emit()
 	await t.tree().process_frame
 	level = play._level
-	t.check(level != null and level.level == 2 and level.phase == SETUP and not is_instance_valid(was), "Next opens level 2 in Setup and frees level 1")
+	t.check(level != null and level.level == 2 and level.phase == PLAY and not is_instance_valid(was), "Next opens level 2, its round started, and frees level 1")
 	t.check(is_equal_approx(main.env.glow_intensity, Main.GLOW), "Next puts the bloom back to rest")
 
 	# The pause panel's Upgrades: the hub, with the round dropped unpaid.
-	_key(KEY_SPACE)
 	coins = Progress.coins
 	paid[0] = 0
 	was = level
@@ -806,19 +688,6 @@ func _screen(units: Vector2) -> Vector2:
 	return ORIGIN + units * level.round.board.zoom()
 
 
-func _slot(index: int) -> Vector2:
-	return (level.get_node("SetupUi")._slots[index] as Control).get_global_rect().get_center()
-
-
-func _items() -> Array[Layout.Item]:
-	return level.round.layout.items
-
-
-## The placed item at `pos`, the one Setup dropped there (a turn may reorder the layout's items).
-func _at(pos: Vector2) -> Layout.Item:
-	return _items().filter(func(i: Layout.Item) -> bool: return i.pos.is_equal_approx(pos))[0]
-
-
 ## The special bricks of a round: brick cell -> kind id.
 func _specials(round: Round) -> Dictionary:
 	var out := {}
@@ -835,14 +704,6 @@ func _texts(under: Node) -> Array:
 
 func _saved() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(Progress.path))
-
-
-func _drag(from: Vector2, to: Vector2) -> void:
-	_mouse(from, MOUSE_BUTTON_LEFT, true)
-	_mouse(from.lerp(to, 0.5))
-	_mouse(to)
-	_mouse(to, MOUSE_BUTTON_LEFT, false)
-	await t.tree().process_frame
 
 
 func _mouse(at: Vector2, button := MOUSE_BUTTON_NONE, pressed := false) -> void:

@@ -49,7 +49,6 @@ func _chart(main: Main) -> void:
 ## weakest channel: how much white a pixel holds. That is what is measured, on the picture as the player gets
 ## it, with the CRT off so no scanline darkens a pixel. The picture kept is the one at the top of the bloom.
 func _white(main: Main, number: int) -> void:
-	Progress.layouts.erase(number)
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	(level.get("fx") as Fx).frozen = true  # the round stands still: nothing breaks, and the bloom stays where it is put
