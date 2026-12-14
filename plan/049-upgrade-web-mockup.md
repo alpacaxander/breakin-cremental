@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -101,4 +101,11 @@ Round 4: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-4 (file `plan/mo
 
 Questions:
 1. Is X right now? Should the tick or the padlock go, or should the top bar's Play label lose the level name too?
+2. Still open from round 1: X or Y, Play at the top right or not, and 72 or 96 px tiles.
+
+Round 5: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-5 (file `plan/mockups/r/049-5-upgrade-web-play.html`). Round 4 with both Play buttons cut to the one word PLAY: the top bar's loses its arrow and "LEVEL 2 · PAIRS", the level dialog's loses its arrow and "LEVEL 2". Everything else is round 4's.
+- My calls: the top bar's button keeps its height and colour, with even padding now that the arrow is gone, so it is narrower.
+
+Questions:
+1. Is the Play button right now?
 2. Still open from round 1: X or Y, Play at the top right or not, and 72 or 96 px tiles.
