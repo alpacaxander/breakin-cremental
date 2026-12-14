@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: needs-input
+status: running
 kind: explore
 parent: 046
 ---
@@ -46,6 +46,10 @@ With no timer, Setup, score target or placeable tray, the play screen needs much
 > Give me a version of 'C - One-line HUD, taller grid (changes the grid rule)' where the header row matches the proportions / size of the round 3 upgrades mockup.
 
 Round 2: layout C only, its HUD row sized and proportioned like the top bar of `plan/mockups/r/049-3-upgrade-web-card.html`.
+
+> Give me some iterations on the play screen with what and where things are on the top bar.
+
+Round 3: several variants of round 2 that differ in what the top bar holds and where each piece sits.
 
 ## Notes
 
