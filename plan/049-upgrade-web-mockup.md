@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: needs-input
+status: running
 kind: explore
 parent: 046
 ---
@@ -43,6 +43,10 @@ Round 2: variant A only.
 > We can compact the upgrade web upgrade card a little more by putting the cost on the same row as the name.
 
 Round 3: the round 2 card with the cost on the name's row.
+
+> On the upgrade web choose a level modal, remove the 'key paid' section & the level name & the cleared info & the esc to close hint & the choose a level title.
+
+Round 4: round 3 with the level selector as X, the modal, stripped of those.
 
 ## Notes
 Round 1: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-1 (file `plan/mockups/r/049-1-upgrade-web-icons.html`). Every screen is live: hover, click, right click, drag, wheel, arrows, Enter, Backspace, Esc and Play all work.
