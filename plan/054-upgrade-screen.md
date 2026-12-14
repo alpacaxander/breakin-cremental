@@ -4,7 +4,7 @@ title: The upgrade screen goes icon-only, with a card on hover and a Play button
 status: ready
 kind: build
 parent: 027
-blocked_by: [043]
+blocked_by: [043, 056]
 cleanup: simplify
 ---
 
