@@ -29,6 +29,7 @@ Every brick and the boss show their HP as a hole in the middle that grows outwar
 - How a hit reads on the boss's big HP pool, where one hit moves the edge by under a pixel (048's question 4, unanswered).
 - What becomes of the HP colour steps in code (`palette.md`'s steps); the docs wait for ticket 045.
 - Whether the hit flash on the lost strip from the mockup comes along.
+- The Summary's Boss row is coloured by the top HP step while the arena colours the boss by its HP (found in 030's simplify pass): make both follow the new rule.
 
 ## Pointers
 - `plan/048-hp-hole-mockup.md` — the mockup's Notes: variant A, the colours by kind, the hit.

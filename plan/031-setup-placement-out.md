@@ -1,7 +1,7 @@
 ---
 id: 031
 title: "Setup and placement come out"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [030]
