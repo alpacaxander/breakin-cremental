@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -41,3 +41,30 @@ With no timer, Setup, score target or placeable tray, the play screen needs much
 - `docs/palette.md` — colours and their meanings.
 - `src/level/hud.gd`, `src/level/arena.gd` — today's HUD and arena drawing.
 - `tests/out/shots/` — screenshots of today's game, if present (`tests/run.sh shots level` makes them).
+
+## Notes
+
+**Round 1:** https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m047-1 (file `plan/mockups/r/047-1-play-screen.html`). Three layouts on level 1, all live: Far / Near / First power presets, a Field slider that moves the bricks toward the loss line, a Queue slider (0–12), the first-time hint and today's arena as a dashed box.
+
+What each layout keeps, moves or drops:
+
+- **A, today's HUD, arena 1.125×.** Arena 1223 × 588 at (28, 112), cells 18 × 36 (whole pixels), 12% bigger each way. Keeps today's HUD row (y 10–96): combo centre, coins right, the level's number and name small on the left where time was. Queue: a column up from the bottom wall, where charges sit today. Hint: on the HUD's centre line, in place of the combo while it shows. Drops time, the ability readout and the whole footer (legend, score).
+- **B, edge to edge, combo by the paddle.** Arena 1280 × 615 from y 105, zoom 1.177, the most a 2:1 grid can get; cells 18.8 × 37.7, so fractional pixels. The combo moves to the top left, over the paddle side; coins stay right; a thin boss HP bar sits in the centre. Queue: rides behind the paddle and moves with it, five fit along it, then "+n". Hint: a small panel in the arena beside the queue. Drops the level's name, legend and footer.
+- **C, one-line HUD, taller grid. Changes the grid rule:** columns = rows × 3.75 (60 columns on 16 rows). Arena 1278 × 652 from y 68, zoom 1.25, cells 20 × 40 (whole pixels), 25% bigger. HUD is one 68 px line with 56 px numbers: combo left, coins right. Queue: a column down from the top wall. Hint: in the arena. Drops the level's name, boss bar, legend and footer.
+
+What I chose (shared by all three):
+
+- **Loss line:** a 2-unit line in danger red at 4 brick widths right of the paddle's face. It's hidden while the nearest brick is 8 brick widths (128 units) or more past the line. Its opacity and glow ramp up to full at contact, and it flickers in the last quarter (off under reduced motion). 028 owns the final look.
+- **Queue icons:** ball-sized (12 units) lemon glyphs drawn from a 6 × 6 square grid, one per power (Zap bolt, Blast burst, Valve bar and chevron, Volley shots, Multiply four squares). The next to fire is 16 units and lit, and the rest are in the abilities' dim (`bf6f4a`). Every power caught is shown (about 26 fit in a column), except B's riding stack.
+- **Hint:** "Click or Space fires your Zap" (Lead style) over "Caught powers wait behind the paddle and fire in order" (secondary). It shows the first time a power is caught, and the icon does the hint swell.
+- **Boss:** shown in the field as a plain deep-violet square (048 decides the HP look). Only B has a HUD readout, a thin HP bar. None of them shows distance.
+- **Legend:** dropped everywhere.
+
+Questions:
+
+1. Which layout, A, B or C? Mixing is fine, e.g. "B's arena with A's HUD".
+2. Is C's grid change (columns = rows × 3.75) worth 25% bigger against B's 17%? It touches every level's size rule.
+3. For the queue, which do you want: a column from the bottom wall (A), riding behind the paddle (B) or a column from the top wall (C)? And dim for queued and lit for next, or all lit?
+4. Should the hint sit on the HUD line (A) or in the arena beside the queue (B, C)?
+5. Should the boss's HP be on the HUD (B's bar), or only on the boss itself?
+6. Keep the level's name anywhere during play (A keeps it top left), or only on the Summary?
