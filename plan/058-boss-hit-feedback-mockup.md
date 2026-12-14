@@ -1,7 +1,7 @@
 ---
 id: 058
 title: Mockup of heavy hits on the boss
-status: ready
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -38,3 +38,15 @@ A hit on the boss barely reads today. The mockup shows variants of much heavier 
 ## Feedback
 
 ## Notes
+Round 1 (`plan/mockups/r/058-1-boss-hits.html`, #m058-1): four arenas run side by side on a loop (7 hits from full, cut to 10 HP left, the kill, 2.4 s on the empty spot left for 059's key). Buttons jump to Early, Near kill or Kill, switch to 4 balls (a stream of hits, as with Volley or Multiply) and slow time to ¼. Boss: level 2's, 100 HP, 8 × 4 cells, with the hole from 048 A in every arena.
+- **T, today:** the flash, 6 chips and the hole's pixel every few hits. The kill is a special brick's break plus the level-cleared rings.
+- **A, shove:** knocked 8 px back and squashed, springing back in 0.2 s; the hole punches 3 px wider and its newly lost strip lights (048's strip, not built in 050); 10 chips at 4–7 px thrown 40–120 px; shake 0.3. At 10 HP or less it trembles 1 px at 30 Hz. Kill: a 0.12 s freeze, then the frame shatters into 32 pieces with two violet rings.
+- **B, count:** a 0.045 s hit-stop on each hit (none within 0.12 s of the last), shake 0.4, and the HP left in 48 px Jersey on its face, punching to 1.5× on each hit. At 10 HP or less the number beats. Kill: a 0.2 s hold, then it collapses to a point and bursts (3 rings, 48 squares).
+- **C, bar:** a boss bar under the arena's top wall. The chunk just lost lights up, holds 0.3 s and drains, so a burst of hits reads as one bite; the bar jolts 2 px; a 3 px shove. At 10 HP or less the bar blinks. Kill: 0.7 s of slow motion as the frame swells and lights, then it explodes.
+
+To decide:
+- Which variant, or which parts mixed (for example "A's shove with C's bar").
+- Should HP show outside the boss? Only C has it outside, in the arena. It could go in the top bar instead (052 left no readout there), or the footer's BOSS count could stay.
+- A hit-stop on every hit (B) reads as heavy, but the game today freezes only for blasts, Zaps and milestones. Should the boss get one too?
+- The kill: A shatters, B collapses and bursts, C slow motion. Does it replace today's level-cleared rings or add to them?
+- Sound isn't in the mockup. Suggested: a low thud per hit, pitched up as HP falls, and a bass drop under the kill.

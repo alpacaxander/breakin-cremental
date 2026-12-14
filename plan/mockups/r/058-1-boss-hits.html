@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>058 Heavy hits on the boss, round 1</title>
+<meta name="claude:search" content="Animated mockup of hit feedback on a boss in a horizontal breakout game: a ball keeps hitting a violet square boss in four side-by-side arenas, today's effects and three heavier variants (knockback and squash, a hit-stop with an HP count, a health bar with a draining ghost), early in the fight, near the kill and the kill itself. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0e071b;color:#c7cfdd;font:15px/1.5 "Chakra Petch",system-ui,sans-serif}
+.frame{width:1280px;margin:0 auto}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+h1{font:400 40px/1 "Jersey 10",monospace;color:#0cf1ff;margin:0;text-shadow:0 0 6px #0cf1ff88}
+h1 small{font-size:24px;color:#92a1b9;text-shadow:none}
+.ctl{display:flex;gap:8px}
+.ctl button{font:12px "Silkscreen",monospace;color:#c7cfdd;background:#1a1932;border:2px solid #424c6e;padding:6px 12px;min-height:36px;cursor:pointer}
+.ctl button:hover,.ctl button[aria-pressed=true]{border-color:#0cf1ff;color:#0cf1ff}
+.ctl button:focus-visible{outline:2px solid #92a1b9;outline-offset:2px}
+.ctl i{width:12px}
+canvas{display:block}
+.labels{display:grid;grid-template-columns:repeat(4,312px);gap:10px;padding:8px 1px 0}
+.labels div{font-size:14px;color:#92a1b9}
+.labels b{font:400 34px/1 "Jersey 10",monospace;color:#0cf1ff;margin-right:8px}
+.labels strong{color:#c7cfdd;font-weight:600}
+h2{font:400 32px/1 "Jersey 10",monospace;color:#ffc825;margin:32px 16px 8px}
+.notes{padding:0 16px 48px;max-width:1000px}
+.notes li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <h1>Heavy hits on the boss <small>058 · round 1</small></h1>
+  <div class="ctl">
+    <button id="early" aria-pressed="false">Early</button>
+    <button id="near" aria-pressed="false">Near kill</button>
+    <button id="kill" aria-pressed="false">Kill</button>
+    <i></i>
+    <button id="balls" aria-pressed="false">4 balls</button>
+    <button id="slow" aria-pressed="false">Slow ×¼</button>
+    <button id="pause" aria-pressed="false">Pause</button>
+  </div>
+</header>
+<canvas id="live" width="1280" height="524"></canvas>
+<div class="labels">
+  <div><b>T</b><strong>Today.</strong> The flash (filled once more, swelling 6 px), 6 chips and the hole's pixel every few hits. The kill is a special brick's break and the level-cleared rings.</div>
+  <div><b>A</b><strong>Shove.</strong> The boss is knocked 8 px back and squashed, springing home in 0.2 s; the hole punches open and its new edge lights; 10 big chips; a small shake. Near the kill it trembles. The kill shatters its frame.</div>
+  <div><b>B</b><strong>Count.</strong> A 0.045 s hit-stop and a firmer shake on each hit, and the HP left on its face, punching on every hit. Near the kill the number beats. The kill holds, collapses to a point and bursts.</div>
+  <div><b>C</b><strong>Bar.</strong> A boss bar across the arena's top: the lost chunk lights, holds 0.3 s and drains, so a burst of hits reads as one bite. A light shove. Near the kill the bar blinks. The kill is slow motion, then an explosion.</div>
+</div>
+
+<h2>What this round shows</h2>
+<div class="notes">
+  <ul>
+    <li>Each arena is a slice of level 2 at the base size (cells 16 × 32), its boss 8 × 4 cells with 100 HP and a phase 1 pattern above and below it. A ball keeps flying from the paddle into the boss's face. The loop runs 7 hits from full, cuts to 10 HP left, plays out the kill, rests 2.4 s on the empty spot (room for 059's key) and starts again. Early, Near kill and Kill jump every arena there; 4 balls shows a stream of hits, as with Volley or Multiply; Slow ×¼ shows the hit-stops and the flashes.</li>
+    <li>Every variant keeps today's flash, chips and hole (variant A of 048). A, B and C each add a different mix on top, so any part can move to another: say "A's shove with C's bar".</li>
+    <li>B's hit-stop never comes within 0.12 s of the last one, so 4 balls don't stall the game; today only blasts, Zaps and milestones freeze, never twice within 0.4 s.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+{
+const BASE = '#0e071b', WALL = '#2a2f4e', BAND = '#17122c', TEXT = '#c7cfdd', CYAN = '#0cf1ff';
+const VIO = '#7d09ff', VDIM = '#3b1443', MAG = '#ff6afe';
+const PW = 312, STEP = 322, LANE = 58, IW = 306, IH = 512, WW = 6, SPEED = 520, HP = 100;
+const BOSS = {x:LANE + 96, y:192, w:128, h:128}, BCX = BOSS.x + 64, BCY = BOSS.y + 64;
+const DECOR = [];
+for (const c of [2, 3, 6, 7, 10, 11, 14]) for (let r = 0; r < 8; r++) if (r < 3 || r > 4 || c === 14) DECOR.push({x:LANE + c * 16 + 1, y:r * 64 + 1});
+
+const V = [
+  {tag:'T'},
+  {tag:'A', knock:8, squash:true, punch:true, chips:10, far:true, shake:0.3, tremble:true, kill:'shatter'},
+  {tag:'B', count:true, stop:0.045, shake:0.4, kill:'collapse'},
+  {tag:'C', bar:true, knock:3, shake:0.2, kill:'slow'},
+];
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = u => 1 - (1 - u) * (1 - u);
+const mix = (a, b, t) => {
+  const p = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+const HIT = mix(VIO, TEXT, 0.6);
+
+// The hole: variant A of 048, inset the same on every side, whole pixels.
+const evenRim = (o, f) => {
+  if (f <= 0) return null;
+  const half = Math.min(o.w, o.h) / 2;
+  const t = Math.min(Math.max(1, Math.round(half * (1 - f))), half - 1);
+  return {x:o.x + t, y:o.y + t, w:o.w - 2 * t, h:o.h - 2 * t};
+};
+const grow = (r, d) => r && {x:r.x - d, y:r.y - d, w:r.w + 2 * d, h:r.h + 2 * d};
+function frameRects(ctx, o, h) {
+  if (!h) { ctx.fillRect(o.x, o.y, o.w, o.h); return; }
+  ctx.fillRect(o.x, o.y, o.w, h.y - o.y);
+  ctx.fillRect(o.x, h.y + h.h, o.w, o.y + o.h - h.y - h.h);
+  ctx.fillRect(o.x, h.y, h.x - o.x, h.h);
+  ctx.fillRect(h.x + h.w, h.y, o.x + o.w - h.x - h.w, h.h);
+}
+function glowFill(ctx, colour, draw, k = 1) {
+  ctx.fillStyle = colour; ctx.shadowColor = colour;
+  ctx.globalAlpha = 0.55 * k; ctx.shadowBlur = 15; draw();
+  ctx.globalAlpha = 0.8 * k; ctx.shadowBlur = 6; draw();
+  ctx.globalAlpha = k; ctx.shadowBlur = 0; draw();
+  ctx.globalAlpha = 1;
+}
+
+// Panels
+const panels = V.map((v, i) => ({v, x0:1 + i * STEP}));
+let nBalls = 1;
+function setBoss(p, hp) {
+  p.boss = {hp, hitAt:-9, prev:null, deadAt:-9, ghost:hp, ghostAt:-9};
+  p.mode = hp > 10 ? 'early' : 'near';
+  p.events = [];
+}
+function reset(p, hp = HP) {
+  p.t = 0; p.stop = 0; p.lastStop = -9; p.slowUntil = -9; p.shake = 0; p.flash = 0;
+  p.parts = []; p.rings = []; p.paddle = 256;
+  p.balls = Array.from({length:nBalls}, (_, i) => ({x:30, y:rand(220, 290), tx:30, ty:256, out:false, wait:i * 0.15, trail:[]}));
+  setBoss(p, hp);
+}
+
+function burst(p, x, y, dir, spread, n, col, dist, size, life = 0.45) {
+  for (let i = 0; i < n; i++) {
+    const a = dir + (Math.random() - 0.5) * spread, s = Math.round(rand(size[0], size[1] + 0.99) - 0.49);
+    p.parts.push({x, y, dx:Math.cos(a), dy:Math.sin(a), d:rand(dist[0], dist[1]), w:s, h:s, col, age:0, life:life * rand(0.8, 1.2)});
+  }
+}
+const ring = (p, x, y, r0, r1, col, line, life) => p.rings.push({x, y, r0, r1, col, line, age:0, life});
+const at = (p, t, fn) => p.events.push({t, fn});
+
+function hit(p, ball) {
+  const v = p.v, b = p.boss, t = p.t;
+  b.prev = evenRim(inner(), 1 - b.hp / HP);
+  b.hp--; b.hitAt = t;
+  const y = ball.y + 6;
+  burst(p, BOSS.x, y, Math.PI, 1.6, v.chips || 6, VIO, v.far ? [40, 120] : [14, 60], v.chips ? [4, 7] : [3, 5]);
+  if (v.shake) p.shake += v.shake;
+  if (v.stop && t - p.lastStop > 0.12) { p.stop = v.stop; p.lastStop = t; }
+  if (b.hp <= 0) kill(p, y);
+}
+
+function kill(p, y) {
+  const v = p.v, b = p.boss, t = p.t;
+  b.deadAt = t; p.mode = 'dead';
+  if (v.kill === 'shatter') {
+    p.stop = 0.12; p.shake += 0.9; p.flash = 1;
+    for (let i = 0; i < 8; i++) for (const [x, yy, w, h] of [[BOSS.x + i * 16, BOSS.y, 16, 4], [BOSS.x + i * 16, BOSS.y + 124, 16, 4], [BOSS.x, BOSS.y + i * 16, 4, 16], [BOSS.x + 124, BOSS.y + i * 16, 4, 16]]) {
+      const a = Math.atan2(yy + h / 2 - BCY, x + w / 2 - BCX) + rand(-0.3, 0.3);
+      p.parts.push({x, y:yy, dx:Math.cos(a), dy:Math.sin(a), d:rand(60, 200), w, h, col:VIO, age:0, life:rand(0.7, 1.1)});
+    }
+    burst(p, BOSS.x, y, Math.PI, 2, 20, VIO, [40, 160], [4, 7], 0.7);
+    ring(p, BCX, BCY, 128, 260, VIO, 3, 0.5); ring(p, BCX, BCY, 128, 420, VIO, 2, 0.7);
+  } else if (v.kill === 'collapse') {
+    p.stop = 0.2;
+    at(p, t + 0.15, () => {
+      p.shake += 1; p.flash = 1;
+      for (const [r, l] of [[160, 0.45], [300, 0.6], [460, 0.75]]) ring(p, BCX, BCY, 8, r, VIO, 3, l);
+      burst(p, BCX, BCY, 0, 7, 48, VIO, [40, 220], [3, 7], 0.8);
+    });
+  } else if (v.kill === 'slow') {
+    p.slowUntil = t + 0.14;  // 0.7 s of real time at a fifth of the speed
+    at(p, t + 0.14, () => {
+      p.shake += 1; p.flash = 1;
+      for (const [r, l] of [[200, 0.5], [360, 0.7]]) ring(p, BCX, BCY, 96, r, VIO, 3, l);
+      burst(p, BCX, BCY, 0, 7, 40, VIO, [60, 220], [3, 7], 0.8);
+    });
+  } else {  // today: a special brick's break, then level cleared
+    burst(p, BOSS.x, y, Math.PI, 1.6, 16, VIO, [20, 120], [3, 5]);
+    for (const r of [300, 600, 900]) ring(p, BCX, BCY, 8, r, CYAN, 2, 0.6);
+    burst(p, BCX, BCY, 0, 7, 40, CYAN, [40, 200], [3, 5], 0.7);
+    p.shake += 1; p.flash = 1;
+  }
+}
+
+function arrive(p, ball) {
+  const alive = p.boss.hp > 0;
+  if (ball.out) {
+    if (alive && ball.tx === BOSS.x - 12) hit(p, ball);
+    ball.out = false; ball.tx = 30; ball.ty = rand(204, 296);
+  } else {
+    ball.out = true; ball.tx = alive ? BOSS.x - 12 : IW - 12; ball.ty = rand(BOSS.y + 2, BOSS.y + BOSS.h - 14);
+  }
+}
+
+function step(p, rdt) {
+  p.shake = Math.max(0, p.shake - rdt * 2.5);
+  p.flash = Math.max(0, p.flash - rdt * 5);
+  if (p.stop > 0) { p.stop -= rdt; return; }
+  const dt = rdt * (p.t < p.slowUntil ? 0.2 : 1);
+  p.t += dt;
+  const b = p.boss;
+  p.events = p.events.filter(e => { if (p.t >= e.t) { e.fn(); return false; } return true; });
+  if (p.mode === 'early' && b.hp <= HP - 7 && p.t - b.hitAt > 0.3) setBoss(p, 10);
+  if (p.mode === 'dead' && p.t - b.deadAt > 2.4) setBoss(p, HP);
+  if (p.t - b.hitAt > 0.3) b.ghost = Math.max(b.hp, b.ghost - dt * 40);
+  for (const ball of p.balls) {
+    if (ball.wait > 0) { ball.wait -= dt; continue; }
+    const dx = ball.tx - ball.x, dy = ball.ty - ball.y, d = Math.hypot(dx, dy), s = SPEED * dt;
+    if (d <= s) { ball.x = ball.tx; ball.y = ball.ty; arrive(p, ball); }
+    else { ball.x += dx / d * s; ball.y += dy / d * s; }
+    ball.trail.push({x:ball.x, y:ball.y}); if (ball.trail.length > 3) ball.trail.shift();
+  }
+  const lead = p.balls.find(q => !q.out && q.wait <= 0) || p.balls[0];
+  const target = Math.max(48, Math.min(IH - 48, lead.ty + 6));
+  p.paddle += Math.max(-900 * dt, Math.min(900 * dt, target - p.paddle));
+  for (const q of p.parts) q.age += dt;
+  for (const r of p.rings) r.age += dt;
+  p.parts = p.parts.filter(q => q.age < q.life);
+  p.rings = p.rings.filter(r => r.age < r.life);
+}
+
+// Drawing
+const inner = () => ({x:BOSS.x + 1, y:BOSS.y + 1, w:BOSS.w - 2, h:BOSS.h - 2});
+function drawBoss(ctx, p) {
+  const v = p.v, b = p.boss, t = p.t, o = inner();
+  if (b.hp <= 0) {
+    const d = t - b.deadAt;
+    if (v.kill === 'collapse' && d < 0.15) {
+      const k = 1 - ease(d / 0.15), s = 63 * k + 2;
+      glowFill(ctx, HIT, () => ctx.fillRect(BCX - s, BCY - s, 2 * s, 2 * s), 1.2);
+    } else if (v.kill === 'slow' && d < 0.14) {
+      const s = 63 + 14 * d / 0.14;
+      glowFill(ctx, mix(VIO, TEXT, d / 0.14 * 0.7), () => frameRects(ctx, {x:BCX - s, y:BCY - s, w:2 * s, h:2 * s}, grow(evenRim(o, 0.99), 4)), 1.3);
+    } else if (!v.kill && d < 0.08) {
+      glowFill(ctx, VIO, () => ctx.fillRect(o.x - 4, o.y - 4, o.w + 8, o.h + 8));
+    }
+    return;
+  }
+  const dt = t - b.hitAt, f = 1 - b.hp / HP, near = b.hp <= 10;
+  let kx = 0, sx = 1, sy = 1;
+  if (v.knock && dt < 0.2) kx = v.knock * (dt < 0.03 ? dt / 0.03 : (1 - (dt - 0.03) / 0.17) ** 2);
+  if (v.squash && dt < 0.12) { const k = 1 - dt / 0.12; sx = 1 - 0.08 * k; sy = 1 + 0.05 * k; }
+  if (v.tremble && near) kx += Math.floor(t * 30) % 2 ? 1 : -1;
+  ctx.save();
+  ctx.translate(BCX + Math.round(kx), BCY); ctx.scale(sx, sy); ctx.translate(-BCX, -BCY);
+  let hole = evenRim(o, f);
+  if (v.punch && dt < 0.1 && hole) {
+    const g = Math.min(Math.round(3 * (1 - dt / 0.1)), (hole.x - o.x) - 1);
+    if (g > 0) hole = grow(hole, g);
+  }
+  const sw = dt < 0.15 ? 3 * (1 - dt / 0.15) : 0;
+  const out = grow(o, sw);
+  glowFill(ctx, VIO, () => frameRects(ctx, out, hole));
+  if (dt < 0.15) glowFill(ctx, VIO, () => frameRects(ctx, out, hole), 1 - dt / 0.15);  // filled once more
+  if (v.punch && hole && dt < 0.2) glowFill(ctx, HIT, () => frameRects(ctx, hole, b.prev ? grow(b.prev, 0) : null), 1 - dt / 0.2);
+  if (v.count) {
+    let s = 1 + 0.5 * Math.max(0, 1 - dt / 0.15);
+    if (near) s *= 1 + 0.1 * Math.max(0, Math.sin(t * 9));
+    ctx.font = `400 ${Math.round(48 * s)}px "Jersey 10"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = BASE; ctx.strokeText(b.hp, BCX, BCY + 2);
+    ctx.fillStyle = TEXT; ctx.fillText(b.hp, BCX, BCY + 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+  ctx.restore();
+}
+
+function drawBar(ctx, p) {
+  const b = p.boss, t = p.t, dt = t - b.hitAt;
+  let k = 1;
+  if (b.hp <= 0) { k = 1 - (t - b.deadAt - 0.14) / 0.5; if (k <= 0) return; k = Math.min(1, k); }
+  const x = LANE + 8, w = IW - LANE - 24, y = 8 + (dt < 0.1 ? Math.round(2 * (1 - dt / 0.1)) : 0), h = 8;
+  ctx.globalAlpha = k; ctx.fillStyle = VDIM; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
+  const fw = Math.round(w * Math.max(0, b.hp) / HP), gw = Math.round(w * b.ghost / HP);
+  if (gw > fw) glowFill(ctx, HIT, () => ctx.fillRect(x + fw, y, gw - fw, h), k);
+  const blink = b.hp > 0 && b.hp <= 10 && Math.floor(t * 6) % 2 ? 0.45 : 1;
+  if (fw > 0) glowFill(ctx, VIO, () => ctx.fillRect(x, y, fw, h), k * blink);
+}
+
+function drawPanel(ctx, p) {
+  const x0 = p.x0, v = p.v;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, 0, PW, IH + 2 * WW); ctx.clip();
+  const s = Math.min(1, p.shake), off = Math.round(8 * s * s);
+  const sx = off ? (Math.random() < 0.5 ? -off : off) : 0, sy = off ? Math.round(rand(-off, off)) : 0;
+  ctx.translate(x0 + sx, sy);
+  ctx.fillStyle = BASE; ctx.fillRect(-8, -8, PW + 16, IH + 2 * WW + 16);
+  ctx.fillStyle = WALL; ctx.fillRect(-8, 0, PW + 16, WW); ctx.fillRect(-8, WW + IH, PW + 16, WW); ctx.fillRect(IW, 0, WW + 8, IH + 2 * WW);
+  ctx.translate(0, WW);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, IW, IH); ctx.clip();
+  ctx.fillStyle = BAND;
+  for (let c = 1; c < 16; c += 4) ctx.fillRect(LANE + c * 16, 0, 16, IH);
+  for (const d of DECOR) glowFill(ctx, MAG, () => ctx.fillRect(d.x, d.y, 14, 62));
+  drawBoss(ctx, p);
+  if (v.bar) drawBar(ctx, p);
+  for (const r of p.rings) {
+    const u = r.age / r.life, size = r.r0 + (r.r1 - r.r0) * ease(u), k = 1 - u;
+    ctx.strokeStyle = r.col; ctx.lineWidth = r.line; ctx.shadowColor = r.col; ctx.shadowBlur = 10; ctx.globalAlpha = k;
+    ctx.strokeRect(r.x - size / 2, r.y - size / 2, size, size);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+  for (const q of p.parts) {
+    const u = q.age / q.life, m = q.d * ease(Math.min(1, u * 1.4)), x = q.x + q.dx * m, y = q.y + q.dy * m;
+    ctx.globalAlpha = Math.min(1, 2 * (1 - u));
+    ctx.fillStyle = BASE; ctx.fillRect(x - 1, y - 1, q.w + 2, q.h + 2);
+    ctx.fillStyle = q.col; ctx.shadowColor = q.col; ctx.shadowBlur = 6; ctx.fillRect(x, y, q.w, q.h); ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+  const py = Math.round(p.paddle - 48);
+  ctx.fillStyle = '#657392'; ctx.fillRect(18, py, 12, 96);
+  glowFill(ctx, CYAN, () => ctx.fillRect(26, py, 4, 96));
+  for (const ball of p.balls) {
+    if (ball.wait > 0) continue;
+    ball.trail.forEach((t, i) => { ctx.globalAlpha = 0.12 + i * 0.1; ctx.fillStyle = '#fff'; const s = 6 + i * 2; ctx.fillRect(t.x + 6 - s / 2, t.y + 6 - s / 2, s, s); });
+    ctx.globalAlpha = 1;
+    glowFill(ctx, '#ffffff', () => ctx.fillRect(Math.round(ball.x), Math.round(ball.y), 12, 12), 1.4);
+  }
+  if (p.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p.flash * 0.35;
+    ctx.fillStyle = '#424c6e'; ctx.fillRect(0, 0, IW, IH);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.font = '400 30px "Jersey 10"'; ctx.fillStyle = CYAN; ctx.fillText(v.tag, 6, v.bar ? 50 : 30);
+  ctx.restore();
+}
+
+// Loop and controls
+const ctx = document.getElementById('live').getContext('2d');
+const $ = id => document.getElementById(id);
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches, slow = false, last = performance.now();
+function frame(now) {
+  const rdt = Math.min(0.033, (now - last) / 1000) * (slow ? 0.25 : 1); last = now;
+  if (!paused) for (const p of panels) step(p, rdt);
+  ctx.clearRect(0, 0, 1280, 524);
+  for (const p of panels) drawPanel(ctx, p);
+  const m = panels[1].mode;
+  $('early').setAttribute('aria-pressed', m === 'early'); $('near').setAttribute('aria-pressed', m === 'near'); $('kill').setAttribute('aria-pressed', m === 'dead');
+  requestAnimationFrame(frame);
+}
+$('early').onclick = () => panels.forEach(p => reset(p, HP));
+$('near').onclick = () => panels.forEach(p => reset(p, 10));
+$('kill').onclick = () => panels.forEach(p => reset(p, 1));
+$('balls').onclick = e => { nBalls = nBalls === 1 ? 4 : 1; e.target.setAttribute('aria-pressed', nBalls === 4); panels.forEach(p => reset(p, p.boss.hp > 0 ? p.boss.hp : HP)); };
+$('slow').onclick = e => { slow = !slow; e.target.setAttribute('aria-pressed', slow); };
+$('pause').onclick = e => { paused = !paused; e.target.setAttribute('aria-pressed', paused); e.target.textContent = paused ? 'Play' : 'Pause'; };
+$('pause').setAttribute('aria-pressed', paused); if (paused) $('pause').textContent = 'Play';
+
+panels.forEach(p => reset(p));
+document.fonts.ready.then(() => requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>
