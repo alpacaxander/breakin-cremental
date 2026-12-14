@@ -86,7 +86,7 @@ Each upgrade's resource file says whether it adds to a count or a chance.
 | **Blast** | Fires a new ball that carries Blast, as now | Blast Size, Blast Damage, Shockwave (as now) |
 | **Valve** | A wall the full height of the arena, standing on the loss line. Balls pass through it going right and bounce off it going left, so no ball can be lost while it stands. It lasts a set time | Valve Cooldown and Valve Size are removed. **Valve Duration**: it stands longer. **Valve Kick**: a ball that bounces off it gets a speed boost |
 | **Volley** | Fires a multiball shot from the paddle | None yet (see 041 below) |
-| **Multiply** | Every ball in the arena becomes N balls | TBD |
+| **Multiply** | Every ball in the arena becomes N balls | None yet (see 042 below) |
 
 The Arena upgrade Multiball (balls following the first launch) stays, under that name.
 
@@ -171,3 +171,6 @@ Swapped from the old order:
 - (041) Volley (`data/kinds/volley.tres`) fires 3 plain balls off the paddle's face at once, fanned 20° apart around the launch line (`balls` and `spread` in its kind file), each kept to the minimum angles and announced by `released`, as a power's ball. It is not Multiball's line: the balls leave together and spread out.
 - (041) The Volley upgrade is one coin node (500 coins, level 2's band) that adds a Volley Brick each round (`volley_brick_count`), so Power Brick adds Volley Bricks too once it is owned. It hangs off the first Power Brick, at cell (7, 2). No extension upgrade yet: a "Volley Size" adding balls would be a stat in place of `balls` and one more file.
 - (041) Its glyph is a paddle bar with three balls fanning out from it, in the power colour; its brick and drop are drawn as the other power bricks are, and its brick's break cue is theirs.
+- (042) Multiply (`data/kinds/multiply.tres`) makes every ball in play (`balls`: not one caught, held in a Black Hole or waiting, nor a shot) into 2: each copy leaves from where its ball is, with its boost, turned 30° off its way (a third would go 30° the other way, a fourth 60°, ...), kept to the minimum angles, as a plain ball; a charge stays with the original. No ball is added once the round holds 64 (`balls`, `spread` and `cap` in its kind file), since each Multiply doubles them. With no ball in play it does nothing.
+- (042) The Multiply upgrade is one coin node (6,000 coins, level 3's band) that adds a Multiply Brick each round (`multiply_brick_count`), so Power Brick adds them too. It hangs off the second Power Brick, at cell (12, -2). No extension upgrade yet: a "Multiply Size" would be a stat in place of `balls` and one more file.
+- (042) Its glyph is one ball branching into two along two stepped diagonals, in the power colour; its brick, drop and break cue are the other power bricks'.

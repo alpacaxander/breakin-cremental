@@ -194,6 +194,7 @@ func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
 	s.put(&"valve_wall_count", s.count(&"valve_brick"))
 	s.put(&"valve_brick_count", 0)
 	s.put(&"volley_brick_count", 0)  # nor the Volley's: several balls at once
+	s.put(&"multiply_brick_count", 0)  # nor Multiply's
 	return s
 
 
@@ -720,10 +721,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seen.contacts += contacts[0]
 		seen.balls = maxi(seen.balls, balls.size())
 		# Drops (Round, POWERS): straight left at drop_speed, y unchanged, until the paddle catches one or it is
-		# wholly past the open side; nothing else ends one.
+		# wholly past the open side; nothing else ends one. A held round (a Spare Ball waiting) stands still.
 		for d: Drop in drop_was:
 			var was: Vector2 = drop_was[d]
-			if d.pos != Vector2(was.x - stats.drop_speed * dt, was.y):
+			if not round.held and d.pos != Vector2(was.x - stats.drop_speed * dt, was.y):
 				_say(wrong, "a drop does not move left by drop_speed x delta", "%s: drop %d %s -> %s" % [tag, d.id, was, d.pos])
 			if round.drops.has(d) == (caught.has(d) or d.pos.x + d.size * 0.5 <= -board.lane()):
 				_say(wrong, "a drop ends other than caught or past the open side, or neither ends it", "%s: drop %d at %s, caught %s, in drops %s" % [tag, d.id, d.pos, caught.has(d), round.drops.has(d)])

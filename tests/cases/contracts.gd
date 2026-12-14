@@ -271,7 +271,7 @@ func _names(t: Node) -> void:
 const NEEDS := {
 	&"booster_speed": &"booster", &"splitter_spread": &"splitter", &"splitter_health": &"splitter",
 	&"knockback_distance": &"knockback_brick", &"knockback_freeze": &"knockback_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
-	&"zap": &"power_brick", &"blast": &"power_brick", &"volley": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
+	&"zap": &"power_brick", &"blast": &"power_brick", &"volley": &"power_brick", &"multiply": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
 	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",
 	&"valve_kick": &"valve", &"valve_duration": &"valve",
 	&"black_hole_speed": &"black_hole", &"wormhole": &"black_hole",

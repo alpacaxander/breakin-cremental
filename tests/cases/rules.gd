@@ -195,6 +195,22 @@ func _powers() -> void:
 	t.check(round.balls.size() == 3 + balls and released == fan and fan.all(func(b: Ball) -> bool: return b.charge == &"" and b.pos == fired.pos)
 			and fan.map(func(b: Ball) -> float: return snappedf(rad_to_deg(aim.angle_to(b.dir)), 0.01)) == [-spread, 0.0, spread],
 			"the Volley fires its plain balls off the face at once, fanned spread degrees apart around the launch line")
+	var multiply := Kinds.of(&"multiply")
+	var before := round.balls.duplicate()
+	var at := []
+	for b: Ball in before:
+		for i in multiply.get("balls") - 1:
+			at.append(b.pos)
+	round.queue.append(&"multiply")
+	round.launch()
+	var copies := round.balls.slice(before.size())
+	t.check(round.balls.slice(0, before.size()) == before and copies.map(func(b: Ball) -> Vector2: return b.pos) == at
+			and copies.all(func(b: Ball) -> bool: return b.charge == &"") and before[1].charge == &"zap",
+			"Multiply turns every ball in play into its balls: plain copies leave from where each is, its charge stays with it")
+	for i in 8:
+		round.queue.append(&"multiply")
+		round.launch()
+	t.check(round.balls.size() == multiply.get("cap"), "Multiply adds no ball once the round holds its cap")
 	round.released.disconnect(on_release)
 	round.queue.append(&"zap")
 	round.hit_brick(Vector2i(2, 0), Round.Cause.BALL, Vector2.RIGHT)
@@ -385,7 +401,7 @@ func _shipped() -> void:
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
 	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"turret", &"valve_wall", &"hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
-	t.check(ids.call(Kinds.bricks()) == [&"blast_brick", &"valve_brick", &"volley_brick", &"zap_brick", &"gold", &"knockback", &"splitter", &"tough", &"booster", &"black_hole", &"cannon"], "the special bricks are the eleven of the kinds table, in roll order")
+	t.check(ids.call(Kinds.bricks()) == [&"blast_brick", &"multiply_brick", &"valve_brick", &"volley_brick", &"zap_brick", &"gold", &"knockback", &"splitter", &"tough", &"booster", &"black_hole", &"cannon"], "the special bricks are the twelve of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, cue, hp, colour]
 	var placeables := {
 		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER, 1, &"placeable"],
@@ -400,7 +416,7 @@ func _kinds() -> void:
 		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.cue, k.hp, k.colour] == want and k.title != "",
 				"the %s is as the kinds table has it" % id)
 	# id: [colour, cue, worth, hp]. The tough brick has no colour: it is drawn in the HP steps.
-	var bricks := {&"zap_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"blast_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"valve_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"volley_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"knockback": [&"knockback", Sfx.KNOCKBACK_BRICK, 1, 1],
+	var bricks := {&"zap_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"blast_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"valve_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"volley_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"multiply_brick": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"knockback": [&"knockback", Sfx.KNOCKBACK_BRICK, 1, 1],
 			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1], &"booster": [&"placeable", Sfx.BOOSTER, 1, 3],
 			&"black_hole": [&"placeable", Sfx.BLACK_HOLE_CAPTURE, 1, 1], &"cannon": [&"placeable", Sfx.CANNON_FIRE, 1, 1]}  # no Splitter cue: Sfx plays SPLITTER from ball_added
 	for id: StringName in bricks:

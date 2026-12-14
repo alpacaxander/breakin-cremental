@@ -50,6 +50,7 @@ const TABLE := {
 	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more brick each round for every power you have", 250, 2.0],
 	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "A Zap Brick each round: catch its drop to fire a ball that hits its brick's row", 0, 1.0],
 	&"volley": ["Volley", Upgrade.Category.ABILITIES, 1, "A Volley Brick each round: catch its drop to fire three balls at once", 500, 1.0],
+	&"multiply": ["Multiply", Upgrade.Category.ABILITIES, 1, "A Multiply Brick each round: catch its drop to double every ball in play", 6000, 1.0],
 	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 3000, 4.0],
 	&"zap_damage": ["Zap Damage", Upgrade.Category.ABILITIES, 2, "A Zap hits each brick once more", 4500, 4.0],
 	&"blast": ["Blast", Upgrade.Category.ABILITIES, 1, "A Blast Brick each round: catch its drop to fire a ball that sets off a blast", 0, 1.0],
@@ -114,7 +115,7 @@ const DRAWN := {
 	&"GoldBrick3": [Vector2i(16, -9), &"Pierce2", &"Pierce3"],
 	&"BlastDamage2": [Vector2i(20, 7), &"BlastSize2", &"Shockwave"],
 	&"ComboReach": [Vector2i(0, -7), &"PaddleSize3"], &"ComboReach2": [Vector2i(0, -9), &"ComboReach"],
-	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"], &"Volley": [Vector2i(7, 2), &"PowerBrick"]
+	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"], &"Volley": [Vector2i(7, 2), &"PowerBrick"], &"Multiply": [Vector2i(12, -2), &"PowerBrick2"]
 }
 ## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
