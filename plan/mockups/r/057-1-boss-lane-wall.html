@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss lane round 1</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 showing the boss, a big violet square, at the end of each of three levels with a clear lane to aim down, and the back wall riding on the boss's back as the field advances toward the paddle. Three variants of the lane side by side, a level picker and a play button that runs the field from the boss coming into view to the loss line. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--fire:#ffb31c;--heat:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 4px}
+header p{margin:0 0 12px;color:var(--dim);max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--cyan);min-height:44px;padding:0 16px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--cyan);color:var(--bg)}
+.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.ctl input[type=range]{accent-color:var(--cyan);width:200px}
+.ctl input[type=checkbox]{accent-color:var(--cyan);width:20px;height:20px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 b{color:var(--cyan);font-weight:400;margin-right:8px}
+section p{margin:6px 0 0;color:var(--dim);font-size:15px;max-width:110ch}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>i,.s>div,.u>i,.u>div{position:absolute;display:block}
+.in{overflow:hidden;background:var(--bg)}
+.u{left:0;top:0;transform-origin:0 0;background:repeating-linear-gradient(90deg,rgba(42,47,78,.28) 0 16px,transparent 16px 64px)}
+.wall{background:var(--wall)}
+.loss{width:2px;top:0;background:#ff0040}
+.pulse{animation:pu .5s steps(2) infinite alternate}
+@keyframes pu{to{filter:brightness(.6)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap;color:var(--fire);text-shadow:0 0 6px var(--fire),0 0 15px rgba(255,179,28,.5)}
+.n small{font-size:24px;margin-left:8px}
+.c{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5)}
+.c::before{content:"";display:inline-block;width:11px;height:11px;background:var(--gold);transform:rotate(45deg);margin-right:10px;vertical-align:5px;box-shadow:0 0 8px var(--gold)}
+.bar{height:6px;background:#8a4836;position:relative}
+.bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--heat);box-shadow:0 0 8px var(--heat)}
+.hud{display:flex!important;align-items:center}
+</style>
+</head>
+<body>
+<header>
+<h1>Boss lane, round 1</h1>
+<p>The boss at the end of each level with a clear lane in front of it. The back wall rides on the boss's back from the moment the whole boss is in view.</p>
+</header>
+<div class="ctl">
+<button id="L1">Columns</button><button id="L2">Pairs</button><button id="L3">Checkerboard</button>
+<button id="play">Play</button>
+<label for="f">Field <input id="f" type="range" min="0" max="100" step="1"></label>
+<label for="big"><input id="big" type="checkbox"> Boss a third of the height</label>
+</div>
+
+<section><h2><b>A</b>Moat</h2><div class="fr" id="fA"><div class="s"></div></div>
+<p>The pattern stops 12 columns short of the boss, across the whole height. Nothing beside or behind it.</p></section>
+<section><h2><b>B</b>Corridor</h2><div class="fr" id="fB"><div class="s"></div></div>
+<p>For the last 40 columns the pattern skips the boss's rows, and goes on above and below the boss to its back.</p></section>
+<section><h2><b>C</b>Fade</h2><div class="fr" id="fC"><div class="s"></div></div>
+<p>The pattern thins out over the last 36 columns, twice as fast in the boss's rows, and stops 4 columns short.</p></section>
+
+<script>
+{
+// the arena of 047 round 4: inner 1209 x 608 px at (41, 94); the grid is 1140 px wide on every level, the lane 69 px
+const AX = 41, AY = 88, IW = 1209, IH = 608, PADF = 30, LOSS = 94;
+const LV = {
+  L1: {rows: 12, pat: 'columns', big: [8, 2]},
+  L2: {rows: 16, pat: 'pairs', big: [12, 3]},
+  L3: {rows: 20, pat: 'checker', big: [16, 4]},
+};
+for (const k in LV) { const l = LV[k]; l.R = l.rows / 2; l.s = IH / (l.rows * 32); l.cols = l.rows * 3.75; l.lane = 69 / l.s; l.edge = l.lane + l.cols * 16; }
+const st = {lv: 'L1', t: 0, big: false, play: false};
+const COL = {1: '#ff6afe', 2: '#dd40ff', 3: '#fd8fff'};
+const rnd = (c, r, k = 0) => { let h = (c * 73856093 ^ r * 19349663 ^ k * 83492791) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000; };
+const hp = (c, r) => { const v = rnd(c, r, 7); return v < .55 ? 1 : v < .85 ? 2 : 3; };
+const clamp = v => Math.max(0, Math.min(1, v));
+const glow = (c, a = 6, b = 15) => `box-shadow:0 0 ${a}px ${c},0 0 ${b}px ${c}88`;
+const box = (x, y, w, h, extra = '') => `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}`;
+const mod = (a, n) => ((a % n) + n) % n;
+
+// c: columns from the boss's face (negative = in front), r: brick row
+const PAT = {
+  columns: (c, r) => mod(c, 8) >= 6,
+  pairs: (c, r) => r % 2 === 0 && mod(c + (r % 4 === 2 ? 2 : 0), 4) >= 2,
+  checker: (c, r) => mod(Math.floor(c / 4) + r, 2) === 0,
+};
+const VAR = {
+  A: (c, r, inRows) => c < -12,
+  B: (c, r, inRows) => !inRows || c < -40,
+  C: (c, r, inRows) => c < -4 && rnd(c, r, 3) < clamp((-c - 4) / (inRows ? 72 : 36)),
+};
+
+function boss(l) { const [bw, bh] = st.big ? l.big : [8, 2]; return {bw, bh, y0: (l.R - bh) / 2}; }
+// the boss's face, in grid columns: from 2 columns in from the grid's edge to 2 columns off the loss line
+function face(l) { const lo = Math.ceil((LOSS - l.lane) / 16) + 2; return Math.round(l.cols - 2 - st.t / 100 * (l.cols - 2 - lo)); }
+
+function arena(id) {
+  const l = LV[st.lv], {bw, bh, y0} = boss(l), f = face(l), H = l.R * 64;
+  const bx = l.lane + f * 16, wallU = Math.min(l.edge, bx + bw * 16);
+  let b = '', minx = bx;
+  for (let c = -96; c < bw; c++) for (let r = 0; r < l.R; r++) {
+    const inRows = r + 1 > y0 && r < y0 + bh;
+    if (c >= 0 && inRows) continue;
+    if (!PAT[l.pat](c, r) || !VAR[id](c, r, inRows)) continue;
+    const x = bx + c * 16;
+    if (x >= wallU || x < LOSS + 16) continue;
+    if (rnd(c, r, 1) < .08 + .5 * clamp(1 - (x - LOSS) / (l.edge - LOSS))) continue;  // late phase: the front is mostly broken
+    minx = Math.min(minx, x);
+    const col = COL[hp(c, r)];
+    b += `<i style="${box(x + 1, r * 64 + 1, 14, 62, `background:${col};${glow(col)}`)}"></i>`;
+  }
+  const bwU = bw * 16, bhU = bh * 64, by = y0 * 64, ins = bwU * 24 / 128;
+  b += `<i style="${box(bx + 1, by + 1, bwU - 2, bhU - 2, `background:#7d09ff;${glow('#7d09ff', 8, 22)}`)}"></i><i style="${box(bx + ins, by + ins, bwU - 2 * ins, bhU - 2 * ins, 'background:#3b1443')}"></i>`;
+  const k = clamp(1 - (minx - LOSS) / 128);
+  const loss = k ? `<i class="loss${k > .75 ? ' pulse' : ''}" style="left:${LOSS - 1}px;height:${H}px;opacity:${k.toFixed(2)};box-shadow:0 0 ${4 + 6 * k}px #ff0040,0 0 ${10 + 18 * k}px #ff004099"></i>` : '';
+  const py = by + bhU / 2;
+  const pad = `<i style="${box(18, py - 48, 8, 96, 'background:#657392')}"></i><i style="${box(26, py - 48, 4, 96, `background:#0cf1ff;${glow('#0cf1ff', 4, 10)}`)}"></i>`;
+  const ballX = Math.min(PADF + 120, bx - 40), ballY = py - 22;
+  const ball = [[-36, 12, 6, .15], [-24, 8, 8, .3], [-12, 4, 10, .5]].map(([dx, dy, s, a]) => `<i style="${box(ballX + dx + (12 - s) / 2, ballY + dy + (12 - s) / 2, s, s, `background:#fff;opacity:${a}`)}"></i>`).join('')
+    + `<i style="${box(ballX, ballY, 12, 12, `background:#fff;${glow('#fff', 8, 20)}`)}"></i>`;
+  return {l, H, wallU, html: b + loss + pad + ball};
+}
+
+const sq = (w, h, css) => `<i style="position:static;display:block;flex:none;width:${w}px;height:${h}px;${css}"></i>`;
+const slot = (x, w, inner, just) => `<div class="hud" style="${box(x, 0, w, 84)};justify-content:${just}">${inner}</div>`;
+const pause = `<div style="position:static;flex:none;width:44px;height:44px;border:2px solid #0cf1ff;display:flex;gap:8px;justify-content:center;align-items:center">${sq(6, 20, 'background:#0cf1ff')}${sq(6, 20, 'background:#0cf1ff')}</div>`;
+const mult = `<div style="position:static"><div class="n" style="font-size:56px"><small style="margin:0 8px 0 0;visibility:hidden">30</small>×7<small>30</small></div><div class="bar" style="margin-top:8px"></div></div>`;
+const hud = slot(24, 400, pause, 'flex-start') + slot(440, 400, mult, 'center') + slot(856, 400, `<div class="n c" style="position:static;font-size:40px">3,412</div>`, 'flex-end');
+
+function draw(id) {
+  const a = arena(id), z = a.l.s, w = Math.min(IW, a.wallU * z), top = AY + 6;
+  document.querySelector(`#f${id} .s`).innerHTML = hud
+    + `<div class="wall" style="${box(AX, AY, w + 6, 6)}"></div><div class="wall" style="${box(AX, top + IH, w + 6, 6)}"></div><div class="wall" style="${box(AX + w, top, 6, IH)}"></div>`
+    + `<div class="in" style="${box(AX, top, w, IH)}"><div class="u" style="width:${a.wallU}px;height:${a.H}px;transform:scale(${z})">${a.html}</div></div>`;
+}
+
+const $ = id => document.getElementById(id);
+function render() {
+  $('f').value = st.t; $('big').checked = st.big; $('play').setAttribute('aria-pressed', st.play);
+  for (const k in LV) $(k).setAttribute('aria-pressed', st.lv === k);
+  for (const id in VAR) draw(id);
+}
+let timer = 0, hold = 0;
+function tick() {
+  const l = LV[st.lv], span = l.cols - 4 - Math.ceil((LOSS - l.lane) / 16);
+  if (st.t >= 100) { if (++hold > 10) { st.t = 0; hold = 0; } }
+  else st.t = Math.min(100, st.t + 100 / span);  // one column a tick
+  render();
+}
+for (const k in LV) $(k).addEventListener('click', () => { st.lv = k; render(); });
+$('play').addEventListener('click', () => { st.play = !st.play; clearInterval(timer); if (st.play) timer = setInterval(tick, 140); render(); });
+$('f').addEventListener('input', e => { st.t = +e.target.value; render(); });
+$('big').addEventListener('change', e => { st.big = e.target.checked; render(); });
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+st.t = 35;
+render();
+}
+</script>
+</body>
+</html>
