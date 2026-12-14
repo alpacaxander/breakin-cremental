@@ -1,7 +1,7 @@
 ---
 id: 048
 title: Mockup of HP shown as a growing hole in bricks and the boss
-status: ready
+status: running
 kind: explore
 parent: 046
 ---

@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: ready
+status: running
 kind: explore
 parent: 046
 ---

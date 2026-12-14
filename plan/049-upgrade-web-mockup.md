@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: ready
+status: running
 kind: explore
 parent: 046
 ---
