@@ -26,13 +26,14 @@ The Power Brick goes. Each power has its own special brick (a Zap Brick and a Bl
 ## Done when
 - No Power Brick remains; Zap and Blast each have a brick that drops their power.
 - Uncaught drops are lost; caught ones queue in order without limit, and a click or Space fires the next one.
-- The HUD shows the queue; the ability wheel selection is gone.
+- The queue shows as a set of icons behind the paddle, with a hint to use it when powers are first introduced; the ability wheel selection is gone.
 - A queued power does not keep the round alive. Power Efficiency is gone.
 - Zap and Blast are level 2's key options at 1 key each.
 - `tests/run.sh test`, `boot` and `bot check` pass.
 
 ## Decided
 - Zap and Blast at level 2 for 1 key each (the user swapped levels 2 and 3).
+- The queue is a set of icons behind the paddle, with a hint to use it when powers are first introduced (the user). If ticket 047's mockup has been decided by then, follow it.
 
 ## Your call
 - How Catch shares the click with the queue (redesign.md "Open questions").

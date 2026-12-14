@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BreakIn mockups</title>
+<meta name="claude:search" content="A gallery of game screen mockups for a horizontal breakout incremental game, grouped by topic with every round of each design kept. Pick one to view it large, or two to compare side by side. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:300px minmax(0,1fr);overflow:hidden}
+aside{background:var(--panel);border-right:2px solid var(--line);overflow-y:auto;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;margin:0 0 4px;color:var(--cyan)}
+aside p{margin:0 0 16px;color:var(--dim);font-size:14px}
+h2{font:400 28px/1 "Jersey 10",monospace;margin:20px 0 6px;color:var(--gold)}
+button{font:inherit;color:inherit;background:none;border:2px solid transparent;width:100%;text-align:left;padding:8px 10px;min-height:44px;cursor:pointer;display:block}
+button:hover{background:#00396d}
+button:focus-visible{outline:2px solid var(--cyan)}
+button[aria-pressed=true]{border-color:var(--cyan)}
+button small{display:block;color:var(--dim);font-size:13px}
+.bar{display:flex;gap:8px;margin-bottom:8px}
+.bar button{border-color:var(--line);text-align:center;font-size:14px}
+main{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--line)}
+main iframe{width:100%;height:100vh;border:0;background:var(--bg)}
+.empty{display:grid;place-items:center;color:var(--dim);background:var(--bg);padding:24px;text-align:center}
+@media(max-width:700px){body{grid-template-columns:1fr;grid-template-rows:40vh 1fr;height:auto;overflow:auto}main iframe{height:60vh}}
+</style>
+</head>
+<body>
+<aside>
+<h1>BreakIn mockups</h1>
+<p>Every round of every mockup, newest first. Click one to view it; turn on Compare to view two side by side.</p>
+<div class="bar"><button id="cmp" aria-pressed="false">Compare</button></div>
+<nav id="list"></nav>
+</aside>
+<main id="view"><div class="empty">No mockups yet</div></main>
+<script>
+{
+// MOCKUPS: one line per round of a mockup ticket. Add yours; never remove or change another line.
+// t: ticket id, title: the ticket's subject, r: round (1, 2 ...), file: path in this artifact, note: what this round tries
+const M = [
+];
+// END MOCKUPS
+
+const list = document.getElementById('list'), view = document.getElementById('view'), cmpBtn = document.getElementById('cmp');
+const key = m => `${m.t}-${m.r}`;
+let picked = [], compare = false;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+function render() {
+  const groups = {};
+  for (const m of M) (groups[m.t] ??= []).push(m);
+  list.innerHTML = Object.keys(groups).sort().reverse().map(t => {
+    const rs = groups[t].sort((a, b) => b.r - a.r);
+    return `<h2>${esc(t)} ${esc(rs[0].title)}</h2>` + rs.map(m =>
+      `<button data-k="${esc(key(m))}" aria-pressed="${picked.includes(key(m))}">Round ${esc(m.r)}<small>${esc(m.note || '')}</small></button>`).join('');
+  }).join('');
+  const shown = picked.map(k => M.find(m => key(m) === k)).filter(Boolean);
+  view.innerHTML = shown.length ? shown.map(m => `<iframe src="${esc(m.file)}" title="${esc(m.title)} round ${esc(m.r)}"></iframe>`).join('')
+    : `<div class="empty">${M.length ? 'Pick a mockup' : 'No mockups yet'}</div>`;
+  cmpBtn.setAttribute('aria-pressed', compare);
+  if (picked[0]) history.replaceState(null, '', '#m' + picked[0]);
+}
+
+list.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (!compare) picked = [k];
+  else if (picked.includes(k)) picked = picked.filter(x => x !== k);
+  else picked = [...picked, k].slice(-2);
+  render();
+});
+cmpBtn.addEventListener('click', () => { compare = !compare; if (!compare) picked = picked.slice(-1); render(); });
+
+const fromHash = location.hash.slice(2);
+const newest = [...M].sort((a, b) => b.t.localeCompare(a.t) || b.r - a.r)[0];
+picked = M.some(m => key(m) === fromHash) ? [fromHash] : newest ? [key(newest)] : [];
+render();
+}
+</script>
+</body>
+</html>

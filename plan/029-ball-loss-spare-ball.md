@@ -22,10 +22,11 @@ Losing the last ball ends the round, alongside a brick crossing the loss line. A
 
 ## Decided
 - Spare Ball replaces Round Time, one relaunch per copy.
+- No readout of spare balls left (the user: "Not needed").
 
 ## Your call
 - Which of today's "keeps the round alive" cases stay (held charge, caught ball, Black Hole hold, falling drop, opening volley) until their own tickets change them.
-- How a spare ball launches (from the paddle as at the start of the round, or straight away) and how the HUD shows spares left.
+- How a spare ball launches (from the paddle as at the start of the round, or straight away).
 - Spare Ball's price, max rank and icon (reuse Round Time's node and price ladder if simplest).
 
 ## Pointers
