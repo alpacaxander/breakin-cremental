@@ -1854,9 +1854,9 @@ func _knockback() -> void:
 	t.check(b.brick(Vector2i(23, 1)) != null, "the field stands still through the pause")
 	_run(round, 0.3)
 	t.check(b.brick(Vector2i(22, 1)) != null, "and steps again after it")
+	var due := round.next_shift(0)
 	round.hit_brick(Vector2i(28, 2), Round.Cause.BALL, Vector2.RIGHT)
 	round.knock_back(3, 1.0)
-	var due := round.next_shift(0)
 	_run(round, TICK)
 	t.check(b.brick(Vector2i(28, 1)) != null and is_equal_approx(round.next_shift(0), due + 3.0), "two knockbacks in a step add their columns and their pauses")
 
