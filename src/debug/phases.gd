@@ -8,8 +8,9 @@ class_name Phases
 ## both through the presets).
 
 ## Level -> its three stages' new nodes. Stage 1 is arrival: the level before's band with its key option (level 1's
-## band and the Black Hole on level 2; level 2's band, less the Valve's nodes, and Zap on level 3). Stage 2 adds some
-## of the level's new mechanics, stage 3 most of the rest of its band.
+## band and Zap, with the Power Bricks it hangs off, on level 2; level 2's band and the Black Hole on level 3). Stage
+## 2 adds some of the level's new mechanics, stage 3 most of the rest of its band.
+# ponytail: Zap sits deep in today's web, so level 2's arrival buys its way to it; ticket 043 moves the key nodes.
 # ponytail: picked by hand from the web, not measured. `bot phases` measures them; move nodes between stages if a
 # stage plays wrong.
 const ADDS := {
@@ -19,24 +20,24 @@ const ADDS := {
 		[&"PaddleSize", &"SpareBall"],
 	],
 	2: [
-		[&"BlackHole", &"ComboWindow"],
-		[&"PowerBrick", &"Booster2", &"Splitter", &"KnockbackBrick", &"Guide", &"Multiball"],
-		[&"PaddleSize2", &"PaddleSpeed2", &"Splitter2", &"RearPaddle", &"PowerBrick2", &"PaddleSize3", &"SpareBall2",
-				&"Guide2", &"GuideBounces", &"BoosterSpeed", &"SplitterHealth", &"BlackHole2", &"ComboWindow2", &"Splitter3",
+		[&"PowerBrick", &"PowerBrick2", &"Zap", &"ComboWindow"],
+		[&"Booster2", &"Splitter", &"KnockbackBrick", &"Guide", &"Multiball"],
+		[&"PaddleSize2", &"PaddleSpeed2", &"Splitter2", &"RearPaddle", &"PaddleSize3", &"SpareBall2",
+				&"Guide2", &"GuideBounces", &"BoosterSpeed", &"SplitterHealth", &"ComboWindow2", &"Splitter3",
 				&"KnockbackFreeze", &"KnockbackBrick2"],
 	],
 	3: [
-		[&"Zap", &"KnockbackDistance"],
-		[&"PaddleSize4", &"PowerBrick3", &"ZapRange", &"Multiball2", &"ToughBrick", &"Pierce", &"GoldBrick", &"Wormhole",
+		[&"BlackHole", &"KnockbackDistance"],
+		[&"BlackHole2", &"PaddleSize4", &"PowerBrick3", &"ZapRange", &"Multiball2", &"ToughBrick", &"Pierce", &"GoldBrick", &"Wormhole",
 				&"SplitterSpread", &"Catch"],
 		[&"Guide3", &"Splitter4", &"BlackHole3", &"BlackHoleSpeed", &"RearPaddle2", &"ZapDamage", &"BoosterSpeed2",
-				&"Cannon", &"SplitterHealth2", &"PowerEfficiency", &"ToughBrick2", &"KnockbackFreeze2", &"SpareBall3",
+				&"Cannon", &"SplitterHealth2", &"ToughBrick2", &"KnockbackFreeze2", &"SpareBall3",
 				&"CannonPierce", &"BlackHoleSpeed2", &"Pierce2", &"GoldBrick2", &"SplitterSpread2", &"PaddleSize5",
 				&"Wormhole2", &"ZapRange2", &"BoosterShot", &"KnockbackDistance2"],
 	],
 }
 ## Level -> its key options: the default the table takes, then the other a player could take instead (picked).
-const KEYS := {2: [&"BlackHole", &"Valve"], 3: [&"Zap", &"Blast"]}
+const KEYS := {2: [&"Zap", &"Blast"], 3: [&"BlackHole", &"Valve"]}
 
 
 ## The nodes owned when a level's stage (1 to 3) starts, in buying order.

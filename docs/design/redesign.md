@@ -106,7 +106,6 @@ Swapped from the old order:
 
 ## Open questions
 
-- **Catch:** a click now fires the queue, and Catch's click fired caught balls. How do the two share it?
 - **The bot:** the phase table, targets and prices all need measuring again.
 - **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
 
@@ -159,3 +158,9 @@ Swapped from the old order:
 - (038) A set-up Cannon has 5 hits (`hp` in `data/kinds/turret.tres`). Each ball hit fires a shot and takes one; it's gone with the last. A shot that touches a Cannon bounces off and fires nothing. A Cannon that would be set up on the line of one already standing adds its hits to that one instead.
 - (038) A Cannon stays put, like a Black Hole: the advance and a knockback pass under it, so it never reaches the back wall or stops the field.
 - (038) A charged shot (Booster Shot) also blasts at each Booster brick it goes through after the one that charged it. The brick is drawn in the placeable colour with a small Cannon at its centre; its break cue is the Cannon's fire sound.
+- (039) Each power has its own brick kind, `zap_brick` and `blast_brick` (`src/kinds/power.gd`, naming its power), placed by a count: the Zap and Blast upgrades now raise `zap_brick_count` and `blast_brick_count`, one brick a copy. The power itself needs no unlock: whatever is caught can be fired.
+- (039) Catch and the queue share the click: a click sends what is on the paddle's face first (the held ball, then caught balls); only with nothing there does it fire the next power. A power fires a new ball off the face along the launch sway, which now runs all the time, announced by `released`.
+- (039) A falling drop no longer keeps the round alive either: what it brings could not, so waiting for it only delayed the end.
+- (039) The Power Brick upgrade and its four nodes stay, as "one more brick each round for every power you have" (`power_bricks`): each copy adds one Zap Brick and one Blast Brick once that power is owned. Power Efficiency's two leaf nodes are gone, refunded at 6,000 and 24,000 coins (`Progress.GONE`).
+- (039) The queue is drawn as the powers' web glyphs (16 units, 18 apart) in the strip behind the paddle, a column centred on it that rides with it; the next to fire lit lemon, the rest dim, as many as fit between the walls. O7's "CLICK TO FIRE ZAP" now names the queue's first power and sits above its icon, out from the paddle's face, the first three times a power is caught. The HUD's ability readout, the wheel and Q / E are gone.
+- (039) The Valve and the Black Hole cost 2 keys now, so level 2's options are Zap and Blast and level 3's the Black Hole and the Valve (the key contract needs two per level). The phase table's level 2 arrival buys the Power Bricks and Zap, the Black Hole moves to level 3's arrival.

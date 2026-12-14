@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with tough bricks
-## hit, with a drop falling, charges in reserve and a charge on the paddle and then fired, on the zoomed level 3
+## hit, with a drop falling and powers queued behind the paddle and then one fired, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -75,26 +75,19 @@ func _tough(main: Main) -> void:
 			round.hit_brick(tough[i], Round.Cause.BLAST, Vector2.RIGHT)
 
 
-## Level 1 in Play, the first ball out: a drop falling toward the paddle, a charge on the
-## paddle with the lemon rim, two in reserve beside it and the readout at ZAP ×3. `fire` picks Blast with E and
-## clicks, so the frames show the charged ball leaving, rim and all, and BLAST ×2.
+## Level 1 in Play, the first ball out: a drop falling toward the paddle and three powers queued behind it, the
+## next lit. `fire` clicks, so the frames show the first one's ball leaving with the lemon rim.
 func _charged(main: Main, fire: bool) -> void:
 	var level := await _play(main, 1, 0, 0)
 	var round: Round = level.get("round")
 	round.launch()
 	for i in 40:
 		await main.get_tree().physics_frame
-	for i in 3:
-		round.add_charge()
-	round.drop(Vector2i(34, 5))
+	round.queue.assign([&"blast", &"zap", &"zap"])
+	round.drop(Vector2i(34, 5), &"zap")
 	await main.get_tree().physics_frame
 	await main.get_tree().physics_frame
 	if fire:
-		var key := InputEventKey.new()
-		key.keycode = KEY_E
-		key.physical_keycode = KEY_E
-		key.pressed = true
-		main.view.push_input(key, true)
 		_mouse(main, LevelArena.ORIGIN + Vector2(0.0, round.paddle.y) * round.board.zoom(), true)
 
 

@@ -73,13 +73,7 @@ func _fresh() -> void:
 	t.check(round.held and round.balls[0].pos.y == minf(round.paddle.y, bottom - round.stats.ball_size * 0.5) and round.clock == 0.0 and hud._hint.visible,
 			"until the launch the ball rides on the paddle (kept off the wall), the clock waits and the hint says how to launch")
 	hud._process(0.0)
-	t.check(not hud._ability.visible and hud._hint.text == LevelHud.LAUNCH_HINT, "with no ability unlocked and no charge held there is no readout, and the hint leaves abilities out")
-	round.charges = 1
-	hud._process(0.0)
-	t.check(hud._ability.visible and hud._ability.text == "×1", "a charge held with no ability shows its count alone (%s)" % hud._ability.text)
-	round.charges = 0
-	hud._process(0.0)
-	t.check(not hud._ability.visible, "and the readout goes with it")
+	t.check(hud._hint.text == LevelHud.LAUNCH_HINT, "the hint says how to launch and move")
 	_key(KEY_SPACE)
 	hud._process(0.0)
 	t.check(not round.held and round.balls[0].dir.x > 0.0 and not hud._hint.visible, "Space launches the ball toward the board, and the hint goes")

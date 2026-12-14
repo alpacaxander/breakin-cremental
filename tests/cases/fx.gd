@@ -517,7 +517,7 @@ func _abilities() -> void:
 	fx._process(1.0)
 	var strength := fx._strength
 	before = _count(fx)
-	var d := round.drop(round.board.bricks.keys()[0])
+	var d := round.drop(round.board.bricks.keys()[0], &"zap")
 	t.check(_count(fx) == before, "a drop being made adds no effect")
 	d.pos = round.paddle.rect(round.board.size().y).get_center()
 	round.step(1.0 / 120.0, round.paddle.y)

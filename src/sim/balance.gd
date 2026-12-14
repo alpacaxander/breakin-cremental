@@ -37,7 +37,7 @@ extends Resource
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var pierce: float  ## Level-brick HP a ball goes through before it next touches the paddle (Round, PIERCE)
 @export var catch: float  ## 1 or more: a ball that touches the paddle while Round.catching is caught (Round, CATCH)
-@export var power_efficiency: float  ## Caught balls that follow a fired charge off the paddle, carrying its ability (Round, CATCH)
+@export var power_bricks: float  ## More bricks of each power its unlock gives at least one of (src/kinds/power.gd)
 @export var shot_pierce: float  ## Level-brick HP a Cannon's shot goes through before it is spent (Round, SHOTS)
 @export var booster_shot: float  ## 1 or more: a shot that has passed through a Booster blasts every brick it hits (Round, SHOTS)
 @export var valve_cooldown: float  ## Seconds a Valve lets everything through after a bounce (Round, VALVES)

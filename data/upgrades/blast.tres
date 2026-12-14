@@ -6,9 +6,9 @@
 script = ExtResource("1")
 title = "Blast"
 category = 3
-text = "Unlocks Blast: a charged ball sets off a blast at the brick it hits."
+text = "A Blast Brick each round: catch its drop to fire a ball that sets off a blast."
 first_cost = 0
-keys = 2
+keys = 1
 max_rank = 1
-stat = &"blast_count"
+stat = &"blast_brick_count"
 amount = 1.0

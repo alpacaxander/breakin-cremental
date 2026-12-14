@@ -30,8 +30,7 @@ extends RefCounted
 ##      afterwards.
 ##   4. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
-##      `charges` is 0: charges come only from caught drops. `ability` is the
-##      first of abilities(), or &"" when none is unlocked.
+##      `queue` is empty: powers come only from caught drops.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle. Nothing
 ## placed is in its way: Layout.fits keeps every item out of launch_path().
 ## A round counts its bricks as it is built: after that, change the board only through hit_brick and restore.
@@ -43,33 +42,33 @@ extends RefCounted
 ##      during this step (a Splitter) starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then each ball a Black Hole holds whose time has come is sent out, in the order they were caught, and moves
 ##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS).
-##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
-##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then the falling
+##      Then the drops (see POWERS): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
+##      caught (its power joins `queue`, then caught is emitted), one wholly past the open side is removed. Then the falling
 ##      Cannons (SHOTS). Then, while the opening volley has balls to come (launch), its countdown runs and a ball
 ##      that is due is made at the launch point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
-##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
+##      leaves and `released` is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
-##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling, no
-##      fuse is burning and no ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
-##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). But while a Spare Ball
+##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no
+##      fuse is burning and no ball of the opening volley is still to come (BALL_LOST). A power in `queue` or a drop
+##      still falling does not keep it going (POWERS). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
-## CHARGES. Balls in reserve. A Power Brick that breaks makes a drop (drop()): a square that moves straight LEFT at
-## stats.drop_speed through bricks, items and balls. One that overlaps the solid part of the paddle (paddle.rect)
-## is caught and the paddle gets a charge; one wholly past the open side is gone, with no signal.
+## POWERS. A power brick (the Zap Brick, the Blast Brick) that breaks makes a drop of its power (drop()): a square
+## that moves straight LEFT at stats.drop_speed through bricks, items and balls. One that overlaps the solid part of
+## the paddle (paddle.rect) is caught and its power joins the end of `queue`, which has no limit; one wholly past the
+## open side is gone, with no signal.
 ## # ponytail: a per-step overlap test, not swept. A drop moves about 2 units a step against a 12-unit paddle;
 ## # sweep it if drops ever get fast or steps long.
-## With no ball waiting, the next charge goes onto the paddle's face at once as `waiting`, where it rides and sways
-## like the first ball until launch() fires it. Meanwhile the balls in play keep moving, the clock runs, and the
-## waiting ball touches nothing. A charge is not announced (no ball_added): read `waiting` and `charges`.
-## add_charge() adds one.
+## launch() with nothing on the paddle's face (face()) and no release running takes the first power off `queue`
+## and uses it (AbilityKind.use): Zap and Blast fire a new ball off the face along launch_dir(), carrying the power
+## (fire_charge). The player never picks which. Neither the queue nor a drop keeps the round going (ONE STEP, 6).
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
 ## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
@@ -113,14 +112,12 @@ extends RefCounted
 ## its cells. When it breaks, all its cells go, its hit scores 1 point as a dent, it pays its hp again as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
-## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
-## unlocked ones in Kinds order. `ability` is the selected one, and cycle() moves the selection. launch() fires a
-## charge with Ball.charge = `ability` (a plain ball when none is unlocked). The charged ball's first hit on a
-## level brick (not a placed one) lands as usual (ONE BRICK HIT), then the charge is spent (Ball.charge = &"")
-## and the ability's fire() runs at that brick's cell: Zap calls zap(), Blast calls blast().
+## ABILITIES. A ball fired with a power (fire_charge) carries it in Ball.charge. Its first hit on a level brick (not
+## a placed one) lands as usual (ONE BRICK HIT), then the charge is spent (Ball.charge = &"") and the power's fire()
+## runs at that brick's cell: Zap calls zap(), Blast calls blast().
 ##
 ## PIERCE. A ball has pierce left (Ball.pierce): int(stats.pierce) when it is made (_spawn: the first ball, the
-## volley's, a Splitter's, a charge) and again each time it touches the paddle. A ball that meets a level brick (not
+## volley's, a Splitter's, a power's) and again each time it touches the paddle. A ball that meets a level brick (not
 ## a placed one) whose hp is no more than its pierce left goes through it: `pierced` is emitted, its pierce drops by
 ## that hp, and the brick takes that many hits (ONE BRICK HIT, Cause.BALL, the ball's dir), so it breaks. The ball
 ## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
@@ -139,15 +136,12 @@ extends RefCounted
 ## for `caught_balls`, its boost goes back to ball.kept and its pierce fills, as at a bounce, and ball_caught is emitted
 ## in place of ball_bounced. There is no cap. Caught balls keep the round alive (6) while the clock and the combo
 ## run on. The face of the paddle holds `waiting` if a ball waits, else the first caught ball, which rides and sways
-## as a waiting ball does (face()); the others wait behind it. launch() then fires, from the face along
-## launch_dir():
-##   a charge waiting   the charge with `ability`, then int(stats.power_efficiency) caught balls (as many as there
-##                      are), each carrying the same ability
-##   no ball waiting    every caught ball, the first now
-## The balls after the first leave stats.multiball_gap s apart, from the same point and the same way (the release,
-## as the opening volley); each is announced by `released`, and so is a charge that leads caught balls. A ball
+## as a waiting ball does (face()); the others wait behind it. launch() then fires every caught ball from the face
+## along launch_dir(), the first now and the rest stats.multiball_gap s apart, from the same point and the same way
+## (the release, as the opening volley); each is announced by `released`. Caught balls go before the power queue:
+## a click with a ball on the face sends the ball, and only one with nothing there fires a power (POWERS). A ball
 ## caught while the release runs waits for the next launch. While a release runs, launch() does nothing. A caught
-## ball keeps an ability it has not spent; a release with no charge leaves it as it is.
+## ball keeps a power it has not spent.
 ##
 ## SHOTS. A Cannon Brick that goes off lets out a Cannon (drop_cannon): a FREE item, in `falling` until it is set up,
 ## that starts at the brick's centre and moves straight LEFT at stats.drop_speed through everything, in step 2 after
@@ -378,18 +372,18 @@ signal ball_bounced(ball: Ball, hit: Hit)
 ## `caught_balls`. Emitted in place of ball_bounced.
 signal ball_caught(ball: Ball)
 
-## A ball left the paddle in a release (CATCH): a caught ball, or a charge that leads caught balls. It is in `balls`,
+## A ball left the paddle: a caught ball in a release (CATCH), or a power's ball (fire_charge). It is in `balls`,
 ## on the face with its launch dir.
 signal released(ball: Ball)
 
-## A ball was made during play (a Splitter). It is already in `balls`. The ball a round starts with and the
-## charges put on the paddle are not announced; read `balls` and `waiting`.
+## A ball was made during play (a Splitter). It is already in `balls`. The ball a round starts with is not
+## announced, and a power's ball is announced by `released`.
 signal ball_added(ball: Ball)
 
-## A Power Brick made a drop (drop()). It is already in `drops`.
+## A power brick made a drop (drop()). It is already in `drops`.
 signal dropped(drop: Drop)
 
-## The paddle caught a drop. It is already out of `drops`, and `charges` already counts it.
+## The paddle caught a drop. It is already out of `drops`, and its power is already last in `queue`.
 signal caught(drop: Drop)
 
 ## A ball left through the open side. It is already out of `balls`; ball.pos is where it left.
@@ -449,13 +443,13 @@ var board: Board
 var layout: Layout
 var stats: Balance
 var rng := RandomNumberGenerator.new()
-## Every ball in play, and the one `waiting` on the paddle. Empty once the last ball is lost and no charge is held.
+## Every ball in play, and the one `waiting` on the paddle. Empty once the last ball is lost.
 var balls: Array[Ball] = []
-## The ball riding the paddle until launch(): the first one while `held`, then each charge. Null for none. It is
+## The ball riding the paddle until launch(): the first one while `held`. Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
-## Charges in reserve, not yet on the paddle (see CHARGES).
-var charges := 0
+## The powers caught and not yet used, first caught first (POWERS): AbilityKind ids. launch() uses the first.
+var queue: Array[StringName] = []
 ## Balls the paddle caught (CATCH), first caught first. They are not in `balls`.
 var caught_balls: Array[Ball] = []
 ## The player is holding the catch (CATCH): the level screen and the bot set it before each step.
@@ -467,12 +461,10 @@ var falling: Array[Layout.Item] = []
 ## The hits left on each Cannon a Cannon Brick set up (SHOTS). A Cannon placed in the layout is not in it and never
 ## wears out.
 var cannon_hp: Dictionary[Layout.Item, int] = {}
-## Every drop in flight (see CHARGES), oldest first.
+## Every drop in flight (see POWERS), oldest first.
 var drops: Array[Drop] = []
 ## Special bricks waiting to go off (CHAINS), oldest first.
 var fuses: Array[Fuse] = []
-## The selected ability's id, which the next charge fired carries; &"" when none is unlocked (see ABILITIES).
-var ability: StringName = &""
 var paddle := Paddle.new()
 var combo := Combo.new()
 var tally := Tally.new()
@@ -525,12 +517,11 @@ var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
 var _spared := 0  # Spare Balls used (ONE STEP, 6)
-# The release (CATCH): caught balls still to go, seconds to the next, the line, and the ability they carry (&"": their own)
+# The release (CATCH): caught balls still to go, seconds to the next, and the line
 var _release := 0
 var _release_wait := 0.0
 var _release_from: Vector2
 var _release_dir: Vector2
-var _release_charge: StringName = &""
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
 # Columns of knockback due at the end of the step (KNOCKBACK).
@@ -584,8 +575,6 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 	paddle.x = paddle_face(board, stats)
 	paddle.y = board.size().y * 0.5
 	_spawn(ball_start(board, stats), Vector2.LEFT, 1.0)
-	var unlocked := abilities()
-	ability = unlocked[0].id if unlocked else &""
 
 
 ## The x of the paddle's face on a board. Round and Layout.fits both place things from it.
@@ -635,14 +624,18 @@ func hold() -> void:
 	_glue()
 
 
-## Sends the waiting ball (the held one or a charge) off the paddle along launch_dir(). A charge leaves carrying
-## the selected ability (Ball.charge = `ability`; see ABILITIES). The held ball starts the opening volley:
+## Sends the ball on the paddle's face (face()) off along launch_dir(). The held ball starts the opening volley:
 ## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s,
-## each from where it left and the same way, announced by ball_added (ONE STEP, 2). With caught balls it starts a
-## release (CATCH). Does nothing if face() is null.
+## each from where it left and the same way, announced by ball_added (ONE STEP, 2). Caught balls start a release
+## (CATCH). With nothing on the face it uses the first power in `queue` instead (POWERS). Does nothing while a
+## release runs, or with nothing to send (can_launch()).
 func launch() -> void:
 	var ball := face()
 	if ball == null:
+		if can_launch():
+			var kind := Kinds.of(queue.pop_front()) as AbilityKind
+			if kind:
+				kind.use(self)
 		return
 	var dir := launch_dir()
 	if held:
@@ -650,19 +643,14 @@ func launch() -> void:
 		_volley_wait = stats.multiball_gap
 		_volley_from = ball.pos
 		_volley_dir = dir
-	elif waiting:
-		waiting.charge = ability
-		_release = mini(caught_balls.size(), int(stats.power_efficiency))
-		_release_charge = ability
 	else:
 		caught_balls.pop_front()
 		balls.append(ball)
 		_release = caught_balls.size()
-		_release_charge = &""
 	_release_wait = stats.multiball_gap
 	_release_from = ball.pos
 	_release_dir = dir
-	var leads := waiting == null or _release > 0  # a caught ball, or a charge in front of some
+	var leads := waiting == null  # a caught ball, not the held one
 	held = false
 	waiting = null
 	ball.put(ball.pos, dir)
@@ -680,31 +668,28 @@ func face() -> Ball:
 	return caught_balls[0] if caught_balls else null
 
 
-## The unlocked abilities (stats.count(id) >= 1), in Kinds order.
-func abilities() -> Array[AbilityKind]:
-	var out: Array[AbilityKind] = []
-	out.assign(Kinds.abilities().filter(func(k: AbilityKind) -> bool: return stats.count(k.id) >= 1))
-	return out
+## Whether launch() would do something now: a ball on the face, or a power queued and no release running.
+func can_launch() -> bool:
+	return face() != null or (_release == 0 and not queue.is_empty())
 
 
-## Moves the selected ability `steps` places along abilities(), wrapping. Does nothing when none is unlocked.
-func cycle(steps: int) -> void:
-	var ids := abilities().map(func(k: AbilityKind) -> StringName: return k.id)
-	if not ids.is_empty():
-		ability = ids[posmod(ids.find(ability) + steps, ids.size())]
+## Fires a new ball off the paddle's face along launch_dir(), carrying the power `id` (Ball.charge; ABILITIES), and
+## emits released. Zap and Blast are used this way (AbilityKind.use).
+func fire_charge(id: StringName) -> Ball:
+	var half := stats.ball_size * 0.5  # where a ball on the face sits (_glue)
+	var ball := _spawn(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), launch_dir(), 1.0)
+	ball.charge = id
+	released.emit(ball)
+	return ball
 
 
-## Puts one more charge in reserve.
-func add_charge() -> void:
-	charges += 1
-
-
-## Makes a drop at the centre of brick cell `cell`, adds it to `drops` and emits dropped. A Power Brick calls this
-## as it breaks.
-func drop(cell: Vector2i) -> Drop:
+## Makes a drop of the power `power` (an AbilityKind id) at the centre of brick cell `cell`, adds it to `drops` and
+## emits dropped. A power brick calls this as it breaks.
+func drop(cell: Vector2i, power: StringName) -> Drop:
 	var d := Drop.new()
 	d.id = _next_drop
 	_next_drop += 1
+	d.power = power
 	d.size = stats.drop_size
 	d.pos = board.cell_rect(cell).get_center()
 	drops.append(d)
@@ -777,8 +762,7 @@ func step(delta: float, paddle_target: float) -> void:
 	if over:
 		return
 	move_paddle(delta, paddle_target)
-	if face():
-		sway += delta
+	sway += delta  # always: a power fires along it too
 	var shifted := false
 	if not held:
 		_end_clock = clock + delta
@@ -814,13 +798,7 @@ func step(delta: float, paddle_target: float) -> void:
 				var ball: Ball = caught_balls.pop_front()
 				balls.append(ball)
 				ball.put(_release_from, _release_dir)
-				if _release_charge != &"":
-					ball.charge = _release_charge
 				released.emit(ball)
-		if waiting == null and charges > 0:
-			charges -= 1
-			waiting = _spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
-			_glue()
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		_into = 0.0
@@ -846,7 +824,7 @@ func step(delta: float, paddle_target: float) -> void:
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
-	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and fuses.is_empty() and _volley == 0:
+	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and fuses.is_empty() and _volley == 0:
 		if _spared < int(stats.spare_ball):
 			_spared += 1
 			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -855,14 +833,14 @@ func step(delta: float, paddle_target: float) -> void:
 			_end(End.BALL_LOST)
 
 
-# The drops' part of a step (see CHARGES).
+# The drops' part of a step (see POWERS).
 func _move_drops(delta: float) -> void:
 	var catcher := paddle.rect(board.size().y)
 	for d in drops.duplicate():  # a copy: a drop caught or gone leaves `drops`
 		d.pos.x -= stats.drop_speed * delta
 		if d.rect().intersects(catcher):
 			drops.erase(d)
-			charges += 1
+			queue.append(d.power)
 			caught.emit(d)
 		elif d.pos.x + d.size * 0.5 <= -board.lane():
 			drops.erase(d)

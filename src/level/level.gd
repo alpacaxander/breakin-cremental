@@ -6,14 +6,13 @@ extends Control
 ## It owns the clock and the phase and nothing of the rules: it builds a Round, steps it on the physics tick,
 ## and hands it to the nodes that show it.
 ##   Arena     arena.gd      the board, the paddle, the balls, the placed items; and Fx, last
-##   Hud       hud.gd        the ability readout, combo, coins; Play's footer
+##   Hud       hud.gd        combo, coins; Play's footer
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
 ## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
-## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Each
-## charge that comes onto the paddle later is fired the same way, carrying the selected ability (Round, CHARGES
-## and ABILITIES). The wheel, Q and E (rotate_ccw, rotate_cw) cycle that selection (Round.cycle); this screen
-## keeps it from one round to the next, and nothing saves it. Esc, or the window losing focus, pauses it
+## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Later a
+## click or Space fires the next power in the queue, or the caught balls first if any wait on the paddle (Round,
+## POWERS and CATCH). Esc, or the window losing focus, pauses it
 ## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
 ## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
@@ -40,8 +39,6 @@ var paused := false
 
 var _data: LevelData
 var _stats: Balance
-## The ability Play last had selected, &"" before any: every round built here starts on it.
-var _ability: StringName = &""
 var _by_mouse := false
 var _mouse_y := 0.0
 ## The mouse's height when the keys last had the paddle.
@@ -74,7 +71,6 @@ func _draw() -> void:
 
 ## Starts a new round on `with_seed`, or on a new one (-1), and puts it on screen, all before it returns: the
 ## level opens with this, Retry calls it, and a test may call it again to play a seed of its own (see play.gd).
-## The selected ability stays what Play last had (the stats are this screen's, so it is still unlocked).
 func start(with_seed := -1) -> void:
 	fx.clear()
 	_summary.close()
@@ -83,8 +79,6 @@ func start(with_seed := -1) -> void:
 	# ponytail: a new seed, not a check that the special bricks moved. With one special brick among level 1's 20
 	# bricks, 1 retry in 20 shows it where it was; compare and roll again if anyone notices.
 	round = Round.new(_data.board, Layout.new(), _stats, randi() if with_seed == -1 else with_seed)
-	if _ability:
-		round.ability = _ability
 	round.hold()
 	_arena.show_round(round)
 	_hud.show_round(round, _data, true)
@@ -114,17 +108,11 @@ func _input(event: InputEvent) -> void:
 			_by_mouse = true
 	# Here, not in _unhandled_input: the screen's Controls take clicks before that sees them.
 	var b := event as InputEventMouseButton
-	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.face() and not paused:
+	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.can_launch() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)
 		Hints.moment(Hints.CLICKED)
-	# From the event: a wheel notch is pressed and released within one frame.
-	var steps := int(event.is_action_pressed(&"rotate_cw")) - int(event.is_action_pressed(&"rotate_ccw"))
-	if steps != 0 and phase == Phase.PLAY and not paused:
-		get_viewport().set_input_as_handled()
-		round.cycle(steps)
-		_ability = round.ability
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause(not paused)
 	elif event.is_action_pressed(&"ui_cancel"):
 		_leave()
-	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.face() and not paused:
+	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.can_launch() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.LAUNCHED)

@@ -45,7 +45,8 @@ const VERSION := 3
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
 ## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is left out: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
-const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000]}
+const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
+		&"power_efficiency": [6000, 24000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 

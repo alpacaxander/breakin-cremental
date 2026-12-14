@@ -27,10 +27,8 @@ extends Node
 ##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. They run one after
 ##           another
 ##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
-##   charges hold (default): a charge waits on the paddle until no other ball is in play, as insurance, or until the
-##           field is within SPEND units of the loss line, when what is left is spent; launch: it goes at once
-##   ability zap, blast, or first (default: whatever the round selects when built, the first unlocked): the ability
-##           every charge is fired with. One that is not unlocked changes nothing
+##   charges hold (default): a queued power waits until one ball is left in play, and goes then as a second, or until
+##           the field is within SPEND units of the loss line, when what is left is spent; launch: it goes at once
 ##   catch   gather (default): with Catch owned, hold it while two or more balls are in play or some are caught,
 ##           and fire the caught balls once none is left in play or the field is SPEND units from the loss line; off:
 ##           never catch
@@ -64,7 +62,7 @@ extends Node
 ## # are any.
 
 const STEP := 1.0 / 120.0
-## With charges=hold, how near the loss line (Round.line_gap, units) the field is when the bot fires the charges it
+## With charges=hold, how near the loss line (Round.line_gap, units) the field is when the bot fires the powers it
 ## still holds: insurance that was not needed is spent before the round ends, as a person would. Two columns.
 const SPEND := 32.0
 ## The self-check's boards stand still, so the field never reaches the line: their rounds stop after this many
@@ -85,7 +83,7 @@ const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
 const WEB_SCENE := HubWeb.SCENE
 
 var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap",
+		"rounds": "400", "base": "0", "charges": "hold", "key": "zap",
 		"catch": "gather"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
@@ -115,7 +113,7 @@ class Player:
 	func target(round: Round) -> float:
 		var now := []
 		for ball in round.balls:
-			if ball == round.waiting:  # a charge on the paddle: nothing to chase
+			if ball == round.waiting:  # the ball held on the paddle: nothing to chase
 				continue
 			now.append([ball.id, ball.pos, ball.dir, round.speed_of(ball)])
 		# ponytail: a ball is followed along a straight line, so a Black Hole's pull is not foreseen; the plan is made
@@ -266,7 +264,7 @@ func _skills() -> Array:
 
 ## A level's board, read once. Level 0 is the test board: a level-1-sized grid whose one brick, at the back
 ## wall in the middle, cannot be broken in a round, so a round there ends only by time or by a lost ball.
-## Level -1 is the drop board (_check): the test board with a column of Power Bricks, one per brick row, a third of
+## Level -1 is the drop board (_check): the test board with a column of Zap Bricks, one per brick row, a third of
 ## the way back, so every round breaks some and their drops come from every height.
 func _board(level: int) -> Board:
 	if not _boards.has(level):
@@ -274,7 +272,7 @@ func _board(level: int) -> Board:
 			var b := Board.new()
 			b.bricks[Vector2i(b.cols - 1, b.rows / 4)] = Brick.new(100000)
 			for row in (b.rows / 2 if level < 0 else 0):
-				b.bricks[Vector2i(b.cols / 3, row)] = Brick.new(1, &"power")
+				b.bricks[Vector2i(b.cols / 3, row)] = Brick.new(1, &"zap_brick")
 			_boards[level] = b
 			_aims[level] = [] as Array[Vector2]
 		else:
@@ -308,8 +306,6 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 	var round := Round.new(_board(level), Layout.new(), stats, seed)
 	round.hold()  # the game's launch, at once: off the centred paddle at a random point of the sway
 	round.launch()
-	if round.abilities().any(func(k: AbilityKind) -> bool: return k.id == StringName(_args.ability)):
-		round.ability = StringName(_args.ability)  # nothing else changes it, so every charge fires with it
 	var numbers: Dictionary = SKILLS[skill].duplicate()
 	for key: String in numbers:  # reaction=, aim=, steer= and focus= on the command line override the skill's own
 		numbers[key] = float(_args.get(key, numbers[key]))
@@ -334,7 +330,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		var reach: float = stats.paddle_speed * (steps[0] + 1 - t[1]) * STEP + (paddle.length + b.size) * 0.5
 		lost[0] += 1
 		lost[1] += int(absf(b.pos.y - t[2]) > reach))
-	var power := [0, 0, 0]  # drops made, drops caught, charges fired
+	var power := [0, 0, 0]  # drops made, drops caught, powers fired
 	round.dropped.connect(func(_d: Drop) -> void: power[0] += 1)
 	round.caught.connect(func(_d: Drop) -> void: power[1] += 1)
 	var stop := CHECK_TIME if level <= 0 else INF
@@ -342,9 +338,10 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		for ball in round.balls:
 			if turned.get(ball.id, [null])[0] != ball.from:
 				turned[ball.id] = [ball.from, steps[0], round.paddle.y]
-		# A charge on the paddle goes at once with `charges=launch`, else when no other ball is left to play or the
-		# field is SPEND units from the loss line.
-		if round.waiting and (_args.charges == "launch" or round.balls.size() == 1 or round.line_gap() <= SPEND):
+		# A queued power goes at once with `charges=launch`, else once one ball is left in play (a queued power does
+		# not keep the round going, so it goes as a second ball) or the field is SPEND units from the loss line. Not
+		# while a caught ball is on the face, which the click would send instead.
+		if round.face() == null and round.can_launch() and (_args.charges == "launch" or round.balls.size() <= 1 or round.line_gap() <= SPEND):
 			round.launch()
 			power[2] += 1
 		# Catch (catch=gather): hold it while two or more balls are in play, or some are caught already, and fire
@@ -371,7 +368,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 
 ## One line per level and skill: `seeds` rounds each, summed up. Prints the table: "of" is the level's bricks,
 ## "hopeless" the lost balls nobody could have saved out of all lost balls (see _play), "caught" the drops caught
-## out of all drops made, "fired" the charges fired.
+## out of all drops made, "fired" the powers fired.
 func _batches(levels: Array, ranks: String, skills: Array, seeds: int) -> Array:
 	_set_ranks(ranks)
 	var stats := Progress.snapshot()
@@ -701,7 +698,7 @@ func _print_stages(stages: Dictionary, levels: Dictionary) -> void:
 
 ## Is the bot itself sane? On the test board (level 0), where only a lost ball ends a round early: how often each
 ## skill loses the ball, against what a person of that skill would. On the drop board (level -1): what share of
-## the drops each skill catches, and that every charge fired is counted and was caught first. And the same seed
+## the drops each skill catches, and that every power fired is counted and was caught first. And the same seed
 ## must give the same line, with every upgrade owned. Fails the run (exit 1) if not.
 func _check() -> Dictionary:
 	_set_ranks("fresh")
@@ -730,7 +727,7 @@ func _check() -> Dictionary:
 		var ok := true
 		for i in 40:
 			var r := _play(-1, stats, skill, i + 1)
-			ok = ok and r.fired <= r.caught  # a charge comes only from a catch
+			ok = ok and r.fired <= r.caught  # a power comes only from a catch
 			for key: String in sum:
 				sum[key] += r[key]
 		var rate: float = sum.caught / maxf(sum.drops, 1.0)
@@ -741,8 +738,8 @@ func _check() -> Dictionary:
 		if not ok:
 			failed.append("caught_" + skill)
 		fired += sum.fired
-	if fired == 0:  # someone loses a ball with a charge in hand, or the count is broken
-		print("no charge fired  FAIL")
+	if fired == 0:  # someone loses a ball with a power in hand, or the count is broken
+		print("no power fired  FAIL")
 		failed.append("fired")
 	_set_ranks("max")
 	stats = Progress.snapshot()

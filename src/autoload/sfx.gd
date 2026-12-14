@@ -269,15 +269,14 @@ static func combo_pitch(count: int) -> float:
 ##   hole_launched  BLACK_HOLE_LAUNCH for a ball out of the hole it went into; WORMHOLE for one out of another hole and
 ##                  for each Wormhole copy, in place of SPLITTER (a copy has no ball_added)
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
-##   released       CATCH_RELEASE, once per ball leaving the face in a release, a charge leading one too
+##   released       CATCH_RELEASE, once per ball leaving the face in a release, and for a power's ball
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
 ##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK, and
-##                  SPLITTER for a Power Brick (its drop leads to a new ball, as a Splitter's split does)
+##                  SPLITTER for a power brick (its drop leads to a new ball, as a Splitter's split does)
 ##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
 ##                  blast or a Zap breaks lets its ball out as its fuse goes off, so its kind has no cue and the
-##                  sound follows the signal. The first ball and the charges are not added, so their launch is silent
-##   caught         CATCH: the paddle caught a drop. A drop made or missed, and a charge going onto the paddle, are
-##                  silent
+##                  sound follows the signal. The first ball is not added, so its launch is silent
+##   caught         CATCH: the paddle caught a drop. A drop made or missed is silent
 ##   zapped         ZAP
 ##   exploded       EXPLOSION
 ##   ball_lost      BALL_LOST

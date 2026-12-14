@@ -69,7 +69,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_charged_top", "save": "maxed", "crt": false, "setup": _charged_blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "catch", "save": "maxed", "crt": false, "setup": _catch},
 		{"name": "catch_crt", "save": "maxed", "setup": _catch},
-		# Power Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
+		# Zap Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
 		{"name": "fuses", "save": "maxed", "crt": false, "setup": _fuses, "every": 2},
 		# The placeables, the paddle, a boosted ball, a ball lost, the last brick.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
@@ -177,7 +177,7 @@ func _catch(main: Main) -> void:
 	var round := await _start(main, 1, 6)
 	round.launch()  # the round stands still until then
 	var face := round.paddle.rect(round.board.size().y)
-	round.drop(Vector2i(40, 5)).pos = Vector2(face.end.x + 40.0, face.get_center().y)
+	round.drop(Vector2i(40, 5), &"zap").pos = Vector2(face.end.x + 40.0, face.get_center().y)
 
 
 func _specials(main: Main, number: int) -> void:
@@ -186,13 +186,13 @@ func _specials(main: Main, number: int) -> void:
 	round.hit_brick(_of_kind(round, &"knockback")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
 
 
-## A blast over Power Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
+## A blast over Zap Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
 func _fuses(main: Main) -> void:
 	var round := await _start(main, 1, 6)
 	var soft := _plain(round, 1)
 	var cell := soft[soft.size() / 2]
 	for c in round.board.bricks_in(round.board.cell_rect(cell).grow(Board.BRICK.y)):
-		round.board.brick(c).kind = &"power"
+		round.board.brick(c).kind = &"zap_brick"
 	round.launch()  # the round stands still until then
 	round.blast(cell, Board.BRICK.y)
 
@@ -321,7 +321,7 @@ func _worst(main: Main) -> void:
 
 
 ## Also what tests/cases/fx.gd measures. Nothing chains, so the most one step can hold is one ability per charged
-## ball, and a round has no more charges than Power Bricks: four charged balls landing at once, at the round's
+## ball, and a round has no more charges than power bricks: four charged balls landing at once, at the round's
 ## own ranks (maxed, in every caller), is past anything play makes.
 static func worst(round: Round) -> void:
 	for cell: Vector2i in round.board.bricks:

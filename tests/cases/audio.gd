@@ -183,19 +183,18 @@ func _splitter(t: Node) -> void:
 	await t.tree().process_frame
 
 
-## The ability system in a real round on level 1: a Power Brick's break plays its kind's cue (SPLITTER), its
+## The powers in a real round on level 1: a Zap Brick's break plays its kind's cue (SPLITTER), its
 ## drop is caught with CATCH, and a whole-row Zap and a blast each play their cue once over a burst of breaks
 ## that the voice cap holds to VOICES.
 func _abilities(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	stats.put(&"zap_count", 1)
 	stats.zap_range = 64.0
 	var r := Round.new(Levels.read(1).board, null, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
 	var power: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
-	r.board.brick(power).kind = &"power"
+	r.board.brick(power).kind = &"zap_brick"
 	var got := await _hear(t, func() -> void: r.hit_brick(power, Round.Cause.BALL, Vector2.RIGHT))
-	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.drops.size() == 1, "a Power Brick breaking plays its kind's cue, SPLITTER, and drops (heard %s)" % [got])
+	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.drops.size() == 1, "a Zap Brick breaking plays its kind's cue, SPLITTER, and drops (heard %s)" % [got])
 	r.drops[0].pos = r.paddle.rect(r.board.size().y).get_center()
 	got = await _hear(t, func() -> void: r.step(1.0 / 120.0, r.paddle.y))
 	t.check(got.count(Sfx.CATCH) == 1 and r.drops.is_empty(), "the paddle catching it plays CATCH once (heard %s)" % [got])

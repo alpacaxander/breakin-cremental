@@ -1,6 +1,6 @@
 class_name Kind
 extends Resource
-## What a special brick, a placeable or an ability is. The base of BrickKind, PlaceableKind and AbilityKind.
+## What a special brick, a placeable or a power is. The base of BrickKind, PlaceableKind and AbilityKind.
 ##
 ## Adding a kind is adding two files, or one: a script in src/kinds/ that extends BrickKind, PlaceableKind or
 ## AbilityKind and overrides the hooks it needs, and a .tres in data/kinds/ that uses that script and holds its
@@ -10,7 +10,7 @@ extends Resource
 ## Its count comes from the stat `<id>_count`, which its upgrade raises.
 ##
 ## A kind is fixed data. It holds no state of a round (a placed brick's own Brick can), and a hook changes the
-## round only through the round's functions (hit_brick, blast, zap, restore, add_ball, add_charge, drop,
+## round only through the round's functions (hit_brick, blast, zap, restore, add_ball, fire_charge, drop,
 ## set_boost), so what it sets off needs no special case.
 
 ## The file name: data/kinds/<id>.tres gives &"<id>". Saves, Brick.kind, Ball.charge and the count stat all use
@@ -50,7 +50,7 @@ func on_hit(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Cause, 
 ## A brick of this kind broke: a special brick such as the Splitter, or a placed brick. `brick` is the brick,
 ## already off the board. `dir` is the hit's direction from Round.hit_brick: for a ball, the way it was moving
 ## before it bounced. `ball` is the ball that broke it, or null when the cause is not Round.Cause.BALL.
-## Called after brick_broken is emitted. The Power Brick makes a drop here.
+## Called after brick_broken is emitted. A power brick makes a drop here.
 func on_broken(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Cause, _dir: Vector2, _ball: Ball) -> void:
 	pass
 

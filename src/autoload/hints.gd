@@ -30,7 +30,7 @@ extends Node
 ##             seed can be bought now), keys (a key node can be bought now)
 ##   PANNED    the hub's web, each drag, swipe, wheel notch or pinch that pans or zooms it
 ##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
-##   DROPPED   connect_round: a Power Brick made a drop. ctx: drop (the Drop)
+##   DROPPED   connect_round: a power brick made a drop. ctx: drop (the Drop)
 ##   CAUGHT    connect_round: the paddle caught one. ctx: drop
 ##   GRABBED   connect_round: the paddle caught a ball (Catch), while the arena shows no hint. ctx: ball
 ## On a moment, first every showing row whose `until` it is retires. Then each place that has a row `on` it is
@@ -50,7 +50,7 @@ extends Node
 ##         if place == &"summary": _line.text = Hints.text(&"summary")
 ## Pulses need no presenter. A screen without hints needs nothing. The arena is the one place drawn every frame
 ## rather than on `changed`: Fx.hint() reads text(&"arena") and showing(&"arena") each frame, fills "{ability}" with
-## the round's selected ability, and places the label by context(&"arena").drop or by the charge on the paddle.
+## the queue's next power, and places the label by context(&"arena").drop, the queue or the ball on the paddle.
 ## Each showing saves (Progress.save), so a moment that shows nothing writes nothing.
 ##
 ## SEEN COUNTS are Progress.hints (id -> times shown), saved with everything else, so Progress.reset() or a new
@@ -114,8 +114,9 @@ var rows: Array[Dictionary] = [
 			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
 
 	# Arena
-	# Fx draws both (_draw_hint). A drop missed, or a charge whose label a new drop took down, is not the thing
+	# Fx draws both (_draw_hint). A drop missed, or a power whose label a new drop took down, is not the thing
 	# done: each shows again on its next moment, up to three times (as O5), until the player catches or fires one.
+	# "fire" is the queue's hint, the first times powers come in: Fx puts it by the queue behind the paddle.
 	{"id": &"catch", "on": DROPPED, "at": &"arena", "text": "CATCH IT", "until": CAUGHT, "times": 3},  # O6
 	{"id": &"fire", "on": CAUGHT, "at": &"arena", "text": "CLICK TO FIRE {ability}", "until": LAUNCHED, "times": 3},  # O7: Fx fills {ability}
 	# Caught balls (Catch) wait on the paddle until a click: up to three catches, until the player fires them.

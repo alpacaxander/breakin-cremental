@@ -1,10 +1,9 @@
 class_name LevelHud
 extends Control
-## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the selected ability and the charges
-## held on the left, at the far end of its column, the combo in the centre,
+## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the combo in the centre,
 ## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
 ## and the boss's HP left against its full HP. It only reads the round. A number swells for a moment when it goes
-## up (UiTheme.pulse): the coins and the charges. The combo's two numbers
+## up (UiTheme.pulse): the coins. The combo's two numbers
 ## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
 ## kicks on every hit and trembles once the combo is hot, and the label names the tier.
 ## With the Combo upgrade the coin counter leaves out the running combo's coins and shows them arriving when it ends
@@ -17,7 +16,7 @@ extends Control
 
 const LEFT := 96.0
 const RIGHT := 1184.0
-const COLUMN := 280.0  ## The width of the ability and coin columns
+const COLUMN := 280.0  ## The width of the coin column
 const CENTRE := 640.0
 const BAR_Y := 86.0
 const COMBO_BAR := 160.0
@@ -71,8 +70,6 @@ const SMASH_THROW := 1.3
 const LAND_THROW := 0.9
 
 const LAUNCH_HINT := "Click, or press Space, to launch the ball\nThe mouse, W / S or the arrow keys move the paddle"
-## Line 1 of the launch hint once an ability is unlocked: a click fires each charge as it launches the first ball.
-const ABILITY_HINT := "Click or Space launches  ·  Q / E or the wheel picks the ability"
 
 ## The cash-out's two numbers have met (G2): the level screen hands this to Fx.kick, which owns the bloom and shake.
 signal smashed(bloom: float, shake: float)
@@ -82,8 +79,6 @@ signal cashed(count: int)
 var _round: Round
 var _combos := false
 var _count_was := 0  ## What the combo and multiplier were a frame ago
-var _charges_was := 0
-var _abilities := false  ## Whether an ability is unlocked
 var _times_was := 1
 var _kick := 0.0  ## 1 on a hit, settling to 0: how far into its kick the count is
 var _slam := 0.0  ## 1 on a step, settling to 0
@@ -110,9 +105,6 @@ var _tier := Label.new()
 ## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
 var _times := _label(&"ComboNumber", Rect2(CENTRE - 200, 1, 400, 100), HORIZONTAL_ALIGNMENT_CENTER)
 var _count := _label(&"Number", Rect2(CENTRE, 36, 120, 40), HORIZONTAL_ALIGNMENT_LEFT)
-## Right-aligned at the inner end of the left column, clear of the launch hint and the combo in the centre.
-var _ability_tag := _label(&"Tag", Rect2(LEFT, 3, COLUMN, 21), HORIZONTAL_ALIGNMENT_RIGHT, "ABILITY")
-var _ability := _label(&"Number", Rect2(LEFT, 36, COLUMN, 40), HORIZONTAL_ALIGNMENT_RIGHT)
 var _combo_bar := UiBar.new()
 var _hint := _label(&"Hint", Rect2(CENTRE - 264, 52, 528, 40), HORIZONTAL_ALIGNMENT_CENTER)
 ## The hint that owns the hint line (Hints, place &"hud"), in primary text over one line of _hint. _hint keeps the
@@ -139,11 +131,6 @@ static func swatch(colour: Color, px := SWATCH) -> ColorRect:
 	s.size_flags_vertical = SIZE_SHRINK_CENTER
 	s.mouse_filter = MOUSE_FILTER_IGNORE
 	return s
-
-
-## The charges a round holds: those in reserve and the one waiting on the paddle (the held first ball is none).
-static func held_charges(round: Round) -> int:
-	return round.charges + int(round.waiting != null and not round.held)
 
 
 func _ready() -> void:
@@ -212,10 +199,8 @@ func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	_kick = 0.0
 	_slam = 0.0
 	_combos = round.stats.combo_rank >= 1.0
-	_abilities = not round.abilities().is_empty()
-	_charges_was = 0
 	_footer.visible = footer
-	_hint.text = LAUNCH_HINT if not _abilities else ABILITY_HINT + LAUNCH_HINT.substr(LAUNCH_HINT.find("\n"))
+	_hint.text = LAUNCH_HINT
 	_show_hint()
 	if not footer:
 		return
@@ -293,18 +278,6 @@ func _process(delta: float) -> void:
 		return
 	if _hint.visible:
 		_waiting()
-	# The ability readout: the selected one and the charges held, the one on the paddle included.
-	var charges := held_charges(_round)
-	_ability.visible = _abilities or charges > 0
-	_ability_tag.visible = _ability.visible
-	if _ability.visible:
-		var kind := Kinds.of(_round.ability)
-		_ability.text = ("%s ×%d" % [kind.title.to_upper(), charges]) if kind else "×%d" % charges
-		# Lit while a charge is held; dim at none, as the combo's 0 is.
-		_ability.add_theme_color_override(&"font_color", Palette.lit(Palette.ABILITY) if charges else Palette.ABILITY_DIM)
-		if charges > _charges_was:
-			UiTheme.pulse(_ability, 1.0)
-	_charges_was = charges
 	_cash_out(delta)
 	var coins := _base + _round.coins - held()
 	if coins > _coins.amount:

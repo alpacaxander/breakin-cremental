@@ -1,7 +1,7 @@
 ---
 id: 039
 title: "Power bricks drop powers into a queue"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [038, 053]
@@ -49,3 +49,7 @@ The Power Brick goes. Each power has its own special brick (a Zap Brick and a Bl
 ## Feedback
 
 ## Notes
+- The Power Brick kind and Power Efficiency are gone. `zap_brick` and `blast_brick` (`src/kinds/power.gd`) drop their power, and a caught drop joins `Round.queue`. A click or Space fires the queue's first power as a new charged ball (`AbilityKind.use`, so the Valve can override it). The HUD readout, the wheel and Q / E selection are gone, and the queue draws as glyphs in the strip behind the paddle, riding with it. O7 now names the next power and sits by the queue.
+- Your calls: Catch goes first, so a click sends the held or caught balls on the face and fires a power only when nothing is there. The Zap and Blast upgrades raise `zap_brick_count` / `blast_brick_count`, one brick per copy. Power Brick keeps its 4 nodes as `power_bricks`: one more brick of each power you own. Power Efficiency's 2 leaf nodes are removed and refunded through `Progress.GONE`.
+- Beyond the ticket: the key contract needs two options per level, so the Valve and the Black Hole now cost 2 keys, and the phase table swaps them to match. A falling drop no longer keeps the round alive either. All of this is recorded in redesign.md as (039).
+- `test`, `boot` and `bot check` pass, and I checked the queue in `shots level hints_arena`. The fuzz_physics hunt now hits a ticket 038 case: a falling Cannon can set up over a ball, which is then let out through it. The test accepts this, and src is unchanged.

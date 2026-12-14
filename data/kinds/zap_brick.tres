@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/kinds/power.gd" id="1"]
+[ext_resource type="Resource" path="res://data/kinds/zap.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Zap Brick"
+colour = &"ability"
+cue = &"splitter"
+order = 1
+hp = 1
+worth = 1
+power = ExtResource("2")

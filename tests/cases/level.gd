@@ -31,7 +31,7 @@ func run(p_t: Node) -> void:
 	Progress.coins_changed.connect(on_paid)
 	await _seam()
 	await _paddle()
-	await _abilities()
+	await _powers()
 	_heat()
 	_punch()
 	await _ends()
@@ -57,7 +57,7 @@ func _seam() -> void:
 	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + Board.BOSS.x * Board.BOSS.y, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
-	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + round.stats.count(k.id), 25)  # 25 painted gold on top of the counts
+	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.count(round.stats), 25)  # 25 painted gold on top of the counts
 	var specials := _specials(round).size()
 	var chances := Kinds.bricks().any(func(k: BrickKind) -> bool: return round.stats.chance(k.id) > 0.0)
 	t.check(rolled > 4 and (specials == rolled or (chances and specials > rolled)),
@@ -162,32 +162,18 @@ func _paddle() -> void:
 	t.check(round.clock > left, "and steps again after it")
 
 
-## Play's abilities, through real input where input is the point: the wheel, Q and E cycle the selection; a drop is drawn and caught, its charge rides the paddle with the lemon rim, and a
-## click fires it carrying the selected ability; the HUD's readout follows. _ends checks the selection is kept.
-func _abilities() -> void:
+## Play's powers, through real input where input is the point: a drop is drawn and caught, its power joins the
+## queue behind the paddle, and a click fires the first one caught, a new ball carrying it.
+func _powers() -> void:
 	var round: Round = level.round
-	var hud: LevelHud = level.get_node("Hud")
 	var arena: LevelArena = level.get_node("Arena")
-	t.check(round.ability == &"zap" and not round.held and round.waiting == null, "with Zap and Blast unlocked, Play starts on Zap")
-	t.check(hud._hint.text.contains("picks the ability"), "the launch hint says how to pick the ability (%s)" % hud._hint.text)
-	hud._process(0.0)
-	t.check(hud._ability.visible and hud._ability.text == "ZAP ×0", "the readout shows the ability with no charge held (%s)" % hud._ability.text)
-	var on_board := _screen(Vector2(400, 200))
-	_mouse(on_board, MOUSE_BUTTON_WHEEL_DOWN, true)
-	_mouse(on_board, MOUSE_BUTTON_WHEEL_DOWN, false)
-	t.check(round.ability == &"blast", "a wheel notch down picks the next ability")
-	_key(KEY_E)
-	t.check(round.ability == &"zap", "E picks the next one, wrapping round")
-	_key(KEY_Q)
-	t.check(round.ability == &"blast", "Q picks the one before")
-	_mouse(on_board, MOUSE_BUTTON_WHEEL_UP, true)
-	_mouse(on_board, MOUSE_BUTTON_WHEEL_UP, false)
-	t.check(round.ability == &"zap", "and so does a wheel notch up")
+	t.check(round.queue.is_empty() and not round.held and round.waiting == null and not round.can_launch(),
+			"Play starts with no power queued, so a click has nothing to fire")
 
 	# A drop put in the paddle's way, driven by the round: catching it is the paddle's part, not the player's.
 	var caught: Array[Drop] = []
 	round.caught.connect(func(d: Drop) -> void: caught.append(d))
-	var drop := round.drop(Vector2i(0, 0))
+	var drop := round.drop(Vector2i(0, 0), &"blast")
 	drop.pos = Vector2(40.0, round.paddle.y)
 	await _steps(2)  # the tree signals a physics frame before the level steps in it
 	t.check(round.drops.has(drop) and arena._was_drops.has(drop.id), "a drop in flight is drawn, between steps as the balls are")
@@ -195,22 +181,18 @@ func _abilities() -> void:
 		if not caught.is_empty():
 			break
 		await _steps(1)
-	var charge := round.waiting
-	hud._process(0.0)
-	t.check(caught.size() == 1 and caught[0] == drop and round.drops.is_empty() and charge != null and not round.held,
-			"the paddle catches it, and its charge goes onto the paddle at once")
-	t.check(LevelArena.charged(round, charge) and charge.charge == &"", "the charge on the paddle has the lemon rim before it carries anything")
-	t.check(hud._ability.text == "ZAP ×1", "the readout counts the charge on the paddle (%s)" % hud._ability.text)
-	round.add_charge()
-	hud._process(0.0)
-	t.check(hud._ability.text == "ZAP ×2", "and the ones in reserve (%s)" % hud._ability.text)
-	_key(KEY_E)
+	t.check(caught.size() == 1 and caught[0] == drop and round.drops.is_empty() and round.queue == ([&"blast"] as Array[StringName])
+			and round.waiting == null, "the paddle catches it and its power joins the queue; no ball comes onto the paddle")
+	var slot := LevelArena.queue_slot(round, 0, round.paddle.y)
+	t.check(slot.end.x <= round.paddle.x - round.paddle.thickness and slot.position.y <= round.paddle.y and slot.end.y >= round.paddle.y,
+			"its icon sits behind the paddle, level with it (%s)" % slot)
+	round.queue.append(&"zap")
+	var before := round.balls.size()
 	_mouse(_screen(Vector2(500, 200)), MOUSE_BUTTON_LEFT, true)
 	_mouse(_screen(Vector2(500, 200)), MOUSE_BUTTON_LEFT, false)
-	t.check(round.waiting != charge and charge.charge == &"blast" and charge.dir.x > 0.0 and LevelArena.charged(round, charge),
-			"a click fires the charge toward the board, carrying the selected ability, rim and all")
-	hud._process(0.0)
-	t.check(hud._ability.text == "BLAST ×1", "the readout shows the new selection and the charge left (%s)" % hud._ability.text)
+	var fired: Ball = round.balls.back()
+	t.check(round.balls.size() == before + 1 and fired.charge == &"blast" and fired.dir.x > 0.0 and round.queue == ([&"zap"] as Array[StringName]),
+			"a click fires the first power caught, a new ball toward the board carrying it, and the next waits its turn")
 
 
 ## The combo's fire on the HUD: the count and the ×N in fire_text, which runs behind the fire and stops short of
@@ -314,11 +296,10 @@ func _ends() -> void:
 		if round.board.brick(Vector2i(42, row)).kind == &"":
 			round.hit_brick(Vector2i(42, row), Round.Cause.BALL, Vector2.RIGHT)
 			break
-	# Only the first ball is left: Multiball's volley ball and the charge _abilities fired go, unannounced, and
-	# nothing is held or falling that would keep the round alive.
+	# Only the first ball is left: Multiball's volley ball and the power _powers fired go, unannounced, and
+	# nothing is held that would keep the round alive. The power still queued does not.
 	round.balls.resize(1)
 	round.waiting = null
-	round.charges = 0
 	round.drops.clear()
 	round.balls[0].put(Vector2(-20.0, 20.0 if round.paddle.y > 192.0 else 364.0), Vector2.LEFT)
 	await _until_summary()
@@ -351,7 +332,6 @@ func _ends() -> void:
 
 	# The field crossing the loss line.
 	round = level.round
-	t.check(round.ability == &"blast", "the next round starts on the ability the last one had selected (%s)" % round.ability)
 	round.launch()
 	coins = Progress.coins
 	paid[0] = 0

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The arena's hints (Fx.hint) on a fresh save with Zap owned: O6's "CATCH IT" riding over the first drop, O7's
-## "CLICK TO FIRE ZAP" by the first charge held, both again on level 3's 80% zoom (the label keeps its pixel size),
+## "CLICK TO FIRE ZAP" by the power queue behind the paddle, both again on level 3's 80% zoom (the label keeps its pixel size),
 ## the drop's label under it by the top wall, and O11, the pause panel's line under its buttons (with O7 still up).
 ## The checks are in tests/cases/hints_arena.gd.
 
@@ -29,14 +29,14 @@ func _play(main: Main, number: int) -> Control:
 
 
 func _drop(main: Main, number: int, cell: Vector2i) -> void:
-	(await _play(main, number)).get("round").drop(cell)
+	(await _play(main, number)).get("round").drop(cell, &"zap")
 
 
-## The first charge caught and waiting on the paddle.
+## The first power caught and queued behind the paddle.
 func _charge(main: Main, number: int) -> Control:
 	var level := await _play(main, number)
 	var round: Round = level.get("round")
-	var drop := round.drop(Vector2i(0, 0))
+	var drop := round.drop(Vector2i(0, 0), &"zap")
 	for i in 90:
 		drop.pos.y = round.paddle.y  # the paddle chases the mouse: keep the drop in its way
 		await main.get_tree().physics_frame

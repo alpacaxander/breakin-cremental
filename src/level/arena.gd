@@ -19,7 +19,7 @@ extends Node2D
 ## through a drawn brick. Fx lands it.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
-##                   drops, the charges in reserve, the balls
+##                   drops, the power queue, the balls
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
@@ -82,8 +82,11 @@ const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
 ## The Guide's line (Round.guide): cyan dashes this thick, half see-through so it stays under the bloom.
 const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
-## The charges in reserve are stacked this many ball sizes apart.
+## Caught balls (Catch) are stacked this many ball sizes apart.
 const CHARGE_PITCH := 1.5
+## The power queue's icons (queue_slot): each this many units square, this many apart, the next to fire on top.
+const QUEUE_ICON := 16.0
+const QUEUE_PITCH := 18.0
 ## The backdrop (BACKDROP). A share is how far toward its colour a thing shows on screen; it is drawn at alpha
 ## share ^ Fx.SCREEN_GAMMA. Sizes and speeds are in units, so they zoom with the level.
 const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom
@@ -600,16 +603,16 @@ func _draw_balls() -> void:
 			_balls.draw_rect(square.grow(SHOT_FRAME * 2.0), lit)
 			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.BASE)
 		_balls.draw_rect(square, lit)
-	# The charges in reserve: ball squares up the strip behind the paddle, from the bottom wall, without the
-	# ball's halo, so they never pass for one in play. The one on the paddle is drawn as a ball.
-	# ponytail: one column, so about 25 fit on a 16-row board; the HUD's readout counts them past that.
+	# The power queue: each power's glyph in the strip behind the paddle, riding with it, the next to fire lit.
+	var centre := _paddle.position.y + round.paddle.length * 0.5
+	for i in queue_shown(round):
+		UpgradeIcon.draw(_balls, round.queue[i], queue_slot(round, i, centre),
+				Palette.lit(Palette.ABILITY) if i == 0 else Palette.ABILITY_DIM, Palette.BASE)
+	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest down
+	# the same strip from the top wall. Each slides from where it was caught for CATCH_SLIDE.
+	# ponytail: the same strip as the queue, so the two overlap when both are long; give one the other side if
+	# Catch and a long queue ever meet often.
 	var s := round.stats.ball_size
-	for i in round.charges:
-		_balls.draw_rect(Rect2(-round.board.lane() + (round.stats.paddle_inset - s) * 0.5, round.board.size().y - (i + 1) * s * CHARGE_PITCH,
-				s, s), Palette.lit(Palette.BALL))
-	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest up
-	# the same strip from the top wall, as charges are. Each slides from where it was caught for CATCH_SLIDE.
-	# ponytail: one column from the top, as the charges' from the bottom; they meet past about 12 of each.
 	var face_free := round.waiting == null
 	for i in round.caught_balls.size():
 		var ball := round.caught_balls[i]
@@ -624,21 +627,31 @@ func _draw_balls() -> void:
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
 	for hold in round.holds:  # a ball held in a Black Hole sits at its centre, over the frame
 		var square := Rect2(hold.ball.pos - Vector2.ONE * hold.ball.size * 0.5, Vector2.ONE * hold.ball.size)
-		if charged(round, hold.ball):
+		if hold.ball.charge != &"":
 			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
-		if charged(round, ball):
+		if ball.charge != &"":  # it carries a power
 			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 
 
-## Whether `ball` is drawn with the lemon rim: it carries an ability, or it is the charge on the paddle and there
-## is an ability to fire it with. The first ball, held on the paddle, is no charge.
-static func charged(p_round: Round, ball: Ball) -> bool:
-	return ball.charge != &"" or (ball == p_round.waiting and not p_round.held and p_round.ability != &"")
+## The power queue's icon `i` (Round.queue, first to fire at 0), in units: a column in the strip behind the paddle,
+## centred on the paddle's centre `centre` and kept inside the walls.
+static func queue_slot(p_round: Round, i: int, centre: float) -> Rect2:
+	var n := queue_shown(p_round)
+	var top := clampf(centre - n * QUEUE_PITCH * 0.5, 0.0, p_round.board.size().y - n * QUEUE_PITCH)
+	var gap := (QUEUE_PITCH - QUEUE_ICON) * 0.5
+	return Rect2(-p_round.board.lane() + (p_round.stats.paddle_inset - QUEUE_ICON) * 0.5, top + i * QUEUE_PITCH + gap,
+			QUEUE_ICON, QUEUE_ICON)
+
+
+## How many of the queue's icons are drawn: all of them, up to as many as fit between the walls.
+## ponytail: the queue has no limit but the column does (14 on an 8-row board); a "+n" past it if queues get that long.
+static func queue_shown(p_round: Round) -> int:
+	return mini(p_round.queue.size(), int(p_round.board.size().y / QUEUE_PITCH))
 
 
 ## A placed Valve. Cooling after a bounce, its face and chevrons are dim and the face fills back in lit from its middle

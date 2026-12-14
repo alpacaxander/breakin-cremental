@@ -213,7 +213,7 @@ const POP_TALL := 20.0  ## Screen pixels from a pop-up's baseline to the top of 
 const POP_RIM := 6  ## Screen pixels of dark rim around the text (3 on each side), so it reads on a brick of any colour
 const POP_JOIN := 0.3  ## A coin pop-up younger than this, in seconds,
 const POP_NEAR := 60.0  ## and this near, in screen pixels, takes the next coins: no new pop-up on top of it
-const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the drop or charge it is about
+const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the drop, power or ball it is about
 
 # Shake, freeze, flash.
 const SHAKE := 8.0  ## Screen pixels at full strength. Strength adds up, and the shake goes with its square
@@ -574,7 +574,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(from, dir if through else -dir, 1.0)
-	# A brick worth more than one (gold) rings as it pays. The Power Brick's drop is the
+	# A brick worth more than one (gold) rings as it pays. A power brick's drop is the
 	# arena's to draw.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
 		_ring(_last, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
@@ -601,7 +601,7 @@ func _on_pierced(ball: Ball, cell: Vector2i) -> void:
 
 
 ## A Blast went off. Only a charged ball sets one off and nothing chains, so the blasts of one frame are one per
-## charged ball, in different places: a handful at most (a round has no more charges than Power Bricks), and each
+## charged ball, in different places: a handful at most (a round has no more charges than power bricks), and each
 ## gets its whole picture. PARTICLES caps their squares however many there are.
 func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	var grow := reach / Board.BRICK.y * (1.0 + MORE_SIZE * heat)
@@ -718,7 +718,7 @@ func _on_ball_caught(ball: Ball) -> void:
 	_shape(_shapes, ball.pos, Vector2.ONE * HOLD_RING.x, Vector2.ONE * HOLD_RING.y, Palette.PLAYER, 2.0, HOLD_TIME)
 
 
-## A caught ball, or a charge leading some, left the face: the paddle hit, from the face.
+## A caught ball or a power's ball left the face: the paddle hit, from the face.
 func _on_released(ball: Ball) -> void:
 	_paddle_hit(ball.pos - Vector2(ball.size * 0.5, 0.0), ball.dir)
 
@@ -1115,22 +1115,26 @@ func _draw_pops() -> void:
 ## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
 ## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
 ## stays lit, in the lemon of what it is about. "catch" (O6) rides above its drop while the drop falls, and is
-## gone once it is caught or past the paddle. "fire" (O7) sits above the charge waiting on the paddle, from its
-## far side out, and names the selected ability as it is now, or "IT" when none is unlocked (a plain ball). Under
+## gone once it is caught or past the paddle. "fire" (O7) sits above the queue's next power behind the paddle, from
+## the paddle's face out, and names that power. Under
 ## the thing when there is no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
-## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be. "release" (Catch) sits where
+## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be. "release" (Catch) sits as
 ## "fire" does, by the caught ball on the face.
 func hint() -> Array:
 	var text := Hints.text(&"arena")
 	if _round == null or text == "":
 		return []
-	var fire := Hints.showing(&"arena") != &"catch"  # "fire" and "release" sit by the ball on the face
+	var shown := Hints.showing(&"arena")
+	var fire := shown != &"catch"  # "fire" and "release" start right of what they are about
 	var drop: Drop = Hints.context(&"arena").get("drop")
 	var on: Rect2  # what it is about, in units
 	var face := _round.face()
-	if fire and face and not _round.held:
-		var kind := Kinds.of(_round.ability)
+	if shown == &"fire" and not _round.queue.is_empty():
+		var kind := Kinds.of(_round.queue[0])
 		text = text.format({"ability": kind.title.to_upper() if kind else "IT"})
+		on = LevelArena.queue_slot(_round, 0, _round.paddle.y)
+		on.end.x = _round.paddle.x  # out from the paddle's face, clear of it
+	elif shown == &"release" and face and not _round.held:
 		on = Rect2(face.pos - Vector2.ONE * face.size * 0.5, Vector2.ONE * face.size)
 	elif not fire and drop in _round.drops:
 		on = drop.rect()
