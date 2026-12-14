@@ -67,15 +67,15 @@ func _walk() -> void:
 	await _click(setup.find_child("Start", true, false))
 	t.check(level.phase == PLAY and not setup.visible, "Start begins the round")
 	# Missed on purpose: a clear would unlock level 2, and the Splitter below goes on level 1. Rounds run until the
-	# field reaches the line, long enough for a lucky one to score level 1's target.
-	level.round.target = 1 << 30
+	# field reaches the line, long enough for a lucky one to kill level 1's boss.
+	level.round.boss.hp = 1 << 30
 	await _play_out(level)
 	t.check(level.phase == SUMMARY and level.round.over, "the round runs to its end and the Summary takes over")
 	t.check(heard.has(Sfx.ROUND_START) and heard.has(Sfx.PADDLE_HIT), "the round was heard: its start and the paddle (heard %s)" % [heard])
 	var earned: int = level.round.coins
 	t.check(Progress.coins == earned and _saved().coins == earned and _saved().unlocked == Progress.unlocked, "the round is paid once and saved (%d coins)" % earned)
 	var summary: Control = level.get_node("Summary")
-	var how := "LEVEL CLEARED" if level.round.tally.cleared else "LINE CROSSED" if level.round.reason == Round.End.LINE else "BALL LOST" if level.round.reason == Round.End.BALL_LOST else "BOARD EMPTY"
+	var how := "LEVEL CLEARED" if level.round.tally.cleared else "LINE CROSSED" if level.round.reason == Round.End.LINE else "BALL LOST"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
 	# Upgrades: the hub again, with the coins. Buy the way from the seed to the Splitter (a Booster on the way),
@@ -126,8 +126,8 @@ func _walk() -> void:
 	t.check(level.phase == PLAY and level.round.layout.items.size() == 1, "Space starts the round with the Splitter on the board")
 	var before := Progress.coins
 	# Missed on purpose, as a clear would offer Next and Retry is tested below. The round's seed is random, and a
-	# lucky one scores level 1's target before the ball is lost, so this round's target is out of reach.
-	level.round.target = 1 << 30
+	# lucky one kills level 1's boss before the ball is lost, so this round's boss is out of reach.
+	level.round.boss.hp = 1 << 30
 	await _play_out(level, false)
 	t.check(level.phase == SUMMARY and Progress.coins == before + level.round.coins and _saved().coins == Progress.coins, "the second round is paid once and saved too")
 

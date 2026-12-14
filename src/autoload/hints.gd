@@ -18,14 +18,14 @@ extends Node
 ##          moments that meet `when`, fewer if `until` comes.
 ##
 ## MOMENTS. A screen calls moment(m, ctx); connect_round and Progress.rank_changed send the rest by themselves.
-##   SETUP     level.gd, each new Setup. ctx: level, target (the level's), stats (the round's Balance), tray
+##   SETUP     level.gd, each new Setup. ctx: level, stats (the round's Balance), tray
 ##             (items left to place), left (kind id -> items of it left to place). The stats and not the round: a
 ##             place keeps its ctx while its hint shows, and that outlasts the level screen when the player leaves.
 ##   WAITING   level.gd, Play has begun and the first ball waits on the paddle. ctx as SETUP
 ##   LAUNCHED  level.gd, a ball or charge left the paddle (click or Space)
 ##   CLICKED   level.gd, it left by a click (after LAUNCHED)
 ##   PLACED    level.gd, an item went from the tray onto the board; placed(kind) follows it, naming its kind
-##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, target, tray, cleared,
+##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, tray, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
 ##   HUB       the hub, each time it comes on screen. ctx: fits (the web view shows every shown node whole), seed (the
@@ -76,7 +76,7 @@ const GRABBED := &"grabbed"
 
 var rows: Array[Dictionary] = [
 	# Core
-	{"id": &"target", "on": SETUP, "at": &"hud", "text": "Score {target} to clear the level",
+	{"id": &"target", "on": SETUP, "at": &"hud", "text": "Defeat the boss to clear the level",
 			"when": func(c: Dictionary) -> bool: return c.level == 1 and not Progress.is_cleared(1)},  # O1
 	{"id": &"drag", "on": SETUP, "at": &"hud", "text": "{line}", "until": PLACED, "times": 3,
 			"when": func(c: Dictionary) -> bool: return c.tray > 0},  # O5

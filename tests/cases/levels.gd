@@ -5,12 +5,12 @@ extends RefCounted
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
 ## `moves`: each LevelMove as [by, first, every]: one, the whole field one column at a time; `repeat`: Board.repeat;
-## `length`: Board.length, where the pattern ends.
+## `length`: Board.length, where phase 1's pattern ends and the boss comes in; `boss`: Board.boss_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 96},
-	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 80},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "gold": 0, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 72, "boss": 20},
+	2: {"title": "Pairs", "rows": 18, "bricks": 120, "top": 1, "at_top": 120, "hits": 120, "gold": 0, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 150},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200, "gold": 25,
-		"moves": [[1, 0.6, 0.6]], "repeat": 8, "length": 160},
+		"moves": [[1, 0.6, 0.6]], "repeat": 8, "length": 120, "boss": 250},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## bricks start 4 columns back, the last column right of the grid; level 3's 8 back, two columns of squares right of it.
@@ -80,8 +80,8 @@ func run(t: Node) -> void:
 		t.check(legal, "level %d's bricks are standard or painted gold, 1 to 4 HP, on cells of its grid" % n)
 		t.check(gold == want.gold, "level %d paints %d gold bricks" % [n, want.gold])
 		var moves := board.moves.map(func(m: LevelMove) -> Array: return [m.by, m.first, m.every])
-		t.check(moves == want.moves and board.repeat == want.repeat and board.length == want.length,
-				"level %d moves as %s (by, first, every) and repeats every %d columns up to column %d" % [n, want.moves, want.repeat, want.length])
+		t.check(moves == want.moves and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss,
+				"level %d moves as %s (by, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.moves, want.repeat, want.length, want.boss])
 		t.check(board.bricks.size() == want.bricks and board.remaining() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])

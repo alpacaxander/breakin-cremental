@@ -26,10 +26,11 @@ var dents := 0
 var placed_broken := 0
 ## The highest combo count the round reached.
 var best_combo := 0
+## The boss's lump sum in points: its hp, once it has died (Round, THE BOSS). 0 before then.
+var boss := 0
 ## How the round ended, set once when it does (Round._end).
-var target := 0  ## The score the level needs (Round.target)
 var score := 0  ## The score (Coins.points)
-var cleared := false  ## `score` reached `target`
+var cleared := false  ## The level is cleared: the boss died (Round.End.CLEARED)
 
 
 ## Counts a hit that left a level brick standing: 1 point. `combo` is the round's combo, already grown by this hit

@@ -16,7 +16,7 @@ extends RefCounted
 ## Kinds are looked up by id through Kinds, which is fixed data, not state.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied.
+##   1. The board is copied, and phase 2 brings in the boss (THE BOSS).
 ##   2. Special bricks are rolled. For each BrickKind in Kinds.bricks() order, kind.rolls(stats.count(kind.id), the
 ##      number of standard bricks on the grid before any is picked) times (a count, or a share for gold and tough): one
 ##      of the standard bricks left on the grid (kind &"", not placed, has_cell: never one waiting off screen on a
@@ -54,11 +54,11 @@ extends RefCounted
 ##      order, unless a ball is over it. Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
-##   6. The round ends if every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
+##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling and no
 ##      ball of the opening volley is still to come (BALL_LOST; a charge held would already be waiting on the
 ##      paddle, so this is no ball in play, none waiting, none in reserve and none on its way). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
-##      the start of the round (hold()), and its launch brings the opening volley again. However it ended, the level is cleared if the score has reached `target`. The
+##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## CHARGES. Balls in reserve. A Power Brick that breaks makes a drop (drop()): a square that moves straight LEFT at
@@ -98,6 +98,14 @@ extends RefCounted
 ## THE LOSS LINE. A vertical line LOSS_LINE units right of the paddle's face (loss_line()). A level brick whose
 ## paddle-side face is left of it has crossed it, and a level only gets there by moving (ONE STEP, 5). line_gap()
 ## says how far the nearest level brick is from it. Placed bricks never cross it.
+##
+## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick of kind &"boss" with that hp, `boss`, put in
+## Board.BOSS cells as it is built, from column Board.length (phase 1's end) and centred in the brick rows; every one
+## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
+## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast or a Zap covers (the Zap's
+## own cell excluded). Phase 2 is the pattern going on around it: copies are made up to its far side but never into
+## its cells. When it breaks, all its cells go, its hit scores 1 point as a dent, it pays its hp again as a lump sum
+## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
 ## ABILITIES. An ability (an AbilityKind) is unlocked when stats.count(id) is 1 or more; abilities() lists the
 ## unlocked ones in Kinds order. `ability` is the selected one, and cycle() moves the selection. launch() fires a
@@ -251,7 +259,7 @@ enum Cause {
 enum End {
 	LINE,  ## A level brick crossed the loss line (THE LOSS LINE)
 	BALL_LOST,  ## The last ball left through the open side
-	CLEARED,  ## Every brick that counts is broken. Whether the level is cleared is tally.cleared, from the score
+	CLEARED,  ## The boss died, or on a board with no boss, every brick that counts is broken: the level is cleared
 }
 
 ## A ball a Black Hole holds (BLACK HOLES).
@@ -424,9 +432,8 @@ var over := false
 var reason: End
 ## True while the first ball sits on the paddle waiting for launch() (see hold()): play has not started.
 var held := false
-## The score (Coins.points) a clear needs: LevelData.target. The level screen and the
-## bot set it. At 0, the default, every round is a clear.
-var target := 0
+## The boss (THE BOSS): null on a board with no boss. It stays set once it has broken, with hp 0.
+var boss: Brick
 ## Every cell that held a level brick (not a placed one) once the round was built or a repeating pattern made one,
 ## as keys, each with its brick's group (Brick.group). Only these can have a brick brought back (restore), and it
 ## comes back in that group. On a moving level they move with their group.
@@ -496,6 +503,13 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 				seed.kind = &""  # a copy is a standard brick, even of a painted special (Checkerboard's gold)
 				_seeds.append([cell + Vector2i(board.repeat, 0), seed])
 		_repeat(-1)  # before the roll and the layout, as if painted: _left and level_cells are counted again below
+	if board.boss_hp > 0:
+		boss = Brick.new(board.boss_hp, &"boss")
+		boss.group = 0 if board.moves else -1
+		var top := (board.rows / 2 - Board.BOSS.y) / 2
+		for x in Board.BOSS.x:
+			for y in Board.BOSS.y:
+				board.bricks[Vector2i(board.length + x, top + y)] = boss
 	_roll_specials()
 	layout = (p_layout if p_layout else Layout.new()).fitted(board, stats)
 	for item in layout.items:
@@ -765,7 +779,7 @@ func step(delta: float, paddle_target: float) -> void:
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
 				shifted = true
-	if _left == 0:
+	if _left == 0 or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
@@ -843,10 +857,18 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, ball: Ball = null) ->
 		if hit_kind:
 			hit_kind.on_hit(self, cell, brick, cause, dir, ball)
 		return
-	board.bricks.erase(cell)
-	if not brick.placed:
-		_left -= 1
-	tally.add(brick, combo)
+	if brick == boss:
+		for c in board.bricks.keys():
+			if board.bricks[c] == boss:
+				board.bricks.erase(c)
+				_left -= 1
+		tally.dent(combo)
+		tally.boss = board.boss_hp
+	else:
+		board.bricks.erase(cell)
+		if not brick.placed:
+			_left -= 1
+		tally.add(brick, combo)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
@@ -887,9 +909,11 @@ func blast(cell: Vector2i, reach: float) -> void:
 func zap(cell: Vector2i) -> void:
 	var reach := int(stats.zap_range)
 	var cells: Array[Vector2i] = []
+	var seen := {board.brick(cell): true}  # the boss once, and never from its own cell
 	for column in range(maxi(cell.x - reach, 0), mini(cell.x + reach + 1, board.cols)):
 		var c := Vector2i(column, cell.y)
-		if column != cell.x and board.brick(c):
+		if column != cell.x and board.brick(c) and not seen.has(board.brick(c)):
+			seen[board.brick(c)] = true
 			cells.append(c)
 	zapped.emit(cell, cells)
 	for c in cells:
@@ -1039,15 +1063,17 @@ func _repeat(g: int) -> void:
 	var reach := board.cols
 	for move in board.moves:
 		reach = maxi(reach, board.cols + move.by)
+	var end := board.length + (Board.BOSS.x if board.boss_hp > 0 else 0)  # phase 2 goes on around the boss
 	for seed in _seeds:
 		var brick: Brick = seed[1]
 		if g != -1 and brick.group != g:
 			continue
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
-		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < board.length):
-			board.bricks[seed[0]] = brick.copy()
-			level_cells[seed[0]] = brick.group
-			_left += 1
+		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
+			if not board.bricks.has(seed[0]):  # never into the boss
+				board.bricks[seed[0]] = brick.copy()
+				level_cells[seed[0]] = brick.group
+				_left += 1
 			seed[0] += Vector2i(board.repeat, 0)
 
 
@@ -1544,7 +1570,6 @@ func _legal(dir: Vector2, n := Vector2.ZERO) -> Vector2:
 func _end(why: End) -> void:
 	over = true
 	reason = why
-	tally.target = target
 	tally.score = Coins.points(tally, stats)
-	tally.cleared = tally.score >= target
+	tally.cleared = why == End.CLEARED
 	ended.emit(why)

@@ -1,7 +1,7 @@
 ---
 id: 030
 title: "Level phases and the boss"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [029]
@@ -45,3 +45,6 @@ Each level is generated at the start of a round from its patterns: phase 1 is th
 ## Feedback
 
 ## Notes
+- Built: `Round` places the boss (`Round.boss`, one `Brick` of kind `&"boss"` shared by 8 × 2 brick cells) from `Board.length` as it builds. Phase 1's pattern goes on above and below it as phase 2. A blast or a Zap hurts it once per hit. Its death takes all its cells, pays its HP again as a flat lump sum (`tally.boss`) and ends the round `CLEARED`, which is now the only clear. `target` is gone from the levels, `Round`, `Tally`, the HUD, the Summary, the hints, the play log and the bot.
+- Decided: keep the painted scenes as the phase 1 patterns. End distances are 72, 88 and 120 columns. Boss HP is 20, 150 and 250; a maxed save kills each in about 26, 49 and 109 s in contracts' play. The boss is drawn as one deep-violet square with a magenta HP bar. The footer and a short Summary show BOSS HP left / full, and the Summary has a Boss row. The bot's clear is still `tally.cleared`. All of this is recorded in redesign.md.
+- Tests: the random-round fuzz plays the real levels with the boss off, because its model keeps HP per cell. `rules.gd` `_boss()` checks the boss directly: its cells, blast and Zap damage, the kill pay and clear, and the loss line. `test`, `boot` and `bot check` pass.

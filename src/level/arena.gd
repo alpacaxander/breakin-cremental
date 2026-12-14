@@ -48,6 +48,7 @@ const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out f
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
 const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
+const BOSS_BAR := 6.0  ## The boss's HP bar: this tall, this far in from its sides and its foot, in units
 const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
 const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
 const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
@@ -457,6 +458,7 @@ func _step_clusters() -> void:
 func _draw_bricks() -> void:
 	var board := round.board
 	var slide := _slide()
+	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
@@ -467,6 +469,9 @@ func _draw_bricks() -> void:
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
 			if rect.size.x <= 2.0:
 				continue  # still wholly behind it
+		if brick == round.boss:
+			boss = boss.merge(rect) if boss.has_area() else rect
+			continue
 		var kind := Kinds.of(brick.kind) as PlaceableKind
 		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
 		_bricks.draw_rect(rect.grow(-1.0), Palette.dim(kind.colour) if cooling else Palette.lit_brick(brick))
@@ -476,6 +481,12 @@ func _draw_bricks() -> void:
 		if glow > 0.0 and not brick.placed:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+	if boss.has_area():  # one big square of the top HP step, with its HP left as a bar along its foot
+		_bricks.draw_rect(boss.grow(-1.0), Palette.lit_brick(round.boss))
+		var track := Rect2(boss.position.x + BOSS_BAR, boss.end.y - BOSS_BAR * 2.0, boss.size.x - BOSS_BAR * 2.0, BOSS_BAR)
+		if track.size.x > 0.0:
+			_bricks.draw_rect(track, Palette.BASE)
+			_bricks.draw_rect(Rect2(track.position, Vector2(track.size.x * round.boss.hp / board.boss_hp, BOSS_BAR)), Palette.lit(Palette.hp(1)))
 
 
 ## The inside of a block that never breaks: `count` panes of `colour` stacked in `inside`, `gap` apart, so the

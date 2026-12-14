@@ -35,6 +35,7 @@ const CELL := Vector2(16, 32)  ## One grid cell, in units
 const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is BRICK.y on each side
 const BASE_ROWS := 16  ## The level size at which one unit is one screen pixel
 const LANE_PX := 58.0  ## The paddle lane's width in screen pixels, the same at every level size
+const BOSS := Vector2i(8, 2)  ## The boss's size in brick cells: 8 columns by 2 brick rows (128 x 128 units)
 
 ## Grid rows. Even, set by the level.
 var rows: int
@@ -54,8 +55,11 @@ var moves: Array[LevelMove] = []
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
 var repeat := 0
 ## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
-## 0 never ends it.
+## 0 never ends it. With a boss it is phase 1's end: the boss starts at this column, and copies go on around it
+## to its far side (Round, THE BOSS).
 var length := 0
+## The boss's HP; 0 for a board with no boss (Round, THE BOSS).
+var boss_hp := 0
 
 
 func _init(p_rows := BASE_ROWS) -> void:
@@ -108,15 +112,17 @@ func brick(cell: Vector2i) -> Brick:
 
 
 ## Every cell holding a brick whose rectangle overlaps `area` (touching edges do not count), by column from the
-## paddle side and then down. A blast reaches this way.
+## paddle side and then down, with one cell for a brick that has several (the boss). A blast reaches this way.
 func bricks_in(area: Rect2) -> Array[Vector2i]:
 	var first := cell_at(area.position).max(Vector2i.ZERO)
 	var last := cell_at(area.end).min(Vector2i(cols - 1, rows / 2 - 1))  # never a brick off the grid
 	var cells: Array[Vector2i] = []
+	var seen := {}
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
 			var c := Vector2i(x, y)
-			if bricks.has(c) and cell_rect(c).intersects(area):
+			if bricks.has(c) and not seen.has(bricks[c]) and cell_rect(c).intersects(area):
+				seen[bricks[c]] = true
 				cells.append(c)
 	return cells
 
@@ -136,6 +142,7 @@ func copy() -> Board:
 	b.moves = moves
 	b.repeat = repeat
 	b.length = length
+	b.boss_hp = boss_hp
 	for cell: Vector2i in bricks:
 		b.bricks[cell] = bricks[cell].copy()
 	return b

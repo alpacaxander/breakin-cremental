@@ -119,7 +119,7 @@ func _fresh() -> void:
 		level.fx.frozen = true
 		await t.tree().process_frame
 		var shown := "%d|%s" % [round.coins, hud._left.text]
-		var want := "%d|%d / %d" % [round.coins, Coins.points(round.tally, round.stats), round.target]
+		var want := "%d|%d / %d" % [round.coins, round.boss.hp, round.board.boss_hp]
 		if str(hud._coins.amount) + "|" + hud._left.text != want:
 			bad.append("%s != %s" % [str(hud._coins.amount) + "|" + hud._left.text, want])
 		level.fx.frozen = false
@@ -312,7 +312,7 @@ func _level_3() -> void:
 	await _until_summary(240)
 	await _summary_shown()
 	_check_summary("LEVEL CLEARED")
-	t.check(_texts(level.get_node("Summary")).has("Every brick broken"), "clearing the last level says every brick broken")
+	t.check(_texts(level.get_node("Summary")).has("Boss defeated"), "clearing the last level again says the boss was defeated")
 	_key(KEY_ESCAPE)
 	await t.tree().process_frame
 	# The demo is won: the way out of this Summary is the end screen, once (tests/cases/ending.gd), and Esc leaves it.
@@ -392,7 +392,7 @@ func _check_summary(title: String) -> void:
 	var texts := _texts(summary)
 	t.check(texts.has(title), "the Summary is titled %s (%s)" % [title, texts.slice(0, 3)])
 	if not round.tally.cleared:
-		t.check(texts.has("%d / %d" % [round.tally.score, round.tally.target]), "it says the score against the target (%d of %d)" % [round.tally.score, round.tally.target])
+		t.check(texts.has("%d / %d" % [round.boss.hp, round.board.boss_hp]), "it says the boss's HP left (%d of %d)" % [round.boss.hp, round.board.boss_hp])
 	var rows := {}
 	var sum := 0
 	for grid: GridContainer in summary.find_children("*", "GridContainer", true, false):  # the two columns

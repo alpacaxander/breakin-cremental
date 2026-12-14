@@ -110,7 +110,6 @@ var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "aver
 		"layout": "auto", "rounds": "400", "base": "0", "charges": "hold", "ability": "first", "key": "zap",
 		"catch": "gather"}
 var _boards := {}  # level -> Board, read once
-var _targets := {}  # level -> its LevelData.target, read with its board; the test boards are never cleared
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
 var _layouts := {}  # cache key -> Layout, for _auto
 var _web: HubWeb  # WEB_SCENE, instanced for the length of a campaign and never put on screen
@@ -300,12 +299,10 @@ func _board(level: int) -> Board:
 			for row in (b.rows / 2 if level < 0 else 0):
 				b.bricks[Vector2i(b.cols / 3, row)] = Brick.new(1, &"power")
 			_boards[level] = b
-			_targets[level] = 1 << 30
 			_aims[level] = [] as Array[Vector2]
 		else:
 			var data := Levels.read(level)
 			_boards[level] = data.board
-			_targets[level] = data.target
 			var aims: Array[Vector2] = []
 			for cell in data.aims:
 				aims.append(data.board.cell_rect(cell).get_center())
@@ -334,7 +331,6 @@ func _play(level: int, layout: Layout, stats: Balance, skill: String, seed: int,
 	var round := Round.new(_board(level), layout, stats, seed)
 	round.hold()  # the game's launch, at once: off the centred paddle at a random point of the sway
 	round.launch()
-	round.target = _targets[level]
 	if round.abilities().any(func(k: AbilityKind) -> bool: return k.id == StringName(_args.ability)):
 		round.ability = StringName(_args.ability)  # nothing else changes it, so every charge fires with it
 	var numbers: Dictionary = SKILLS[skill].duplicate()
@@ -423,7 +419,7 @@ func _batches(levels: Array, ranks: String, skills: Array, seeds: int, layout_ki
 				for key: String in ["lost", "hopeless", "drops", "caught", "fired"]:
 					line[key] += r[key]
 			line.ends = ends
-			line.clear_rate = rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)  # the target, not End.CLEARED
+			line.clear_rate = rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)  # the boss died
 			line.lost_rate = ends.ball_lost / float(seeds)
 			out.append(line)
 			print("%-5d %-8s %-4d %-12s %-12s %-11s %-6s %-6s %-6.1f %-8s %-8s %-5d %d" % [level, skill, line.of, _show(line.bricks),

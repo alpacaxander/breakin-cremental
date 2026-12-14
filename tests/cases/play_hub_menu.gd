@@ -377,7 +377,6 @@ func _round_trip() -> void:
 	await t.tree().process_frame
 	t.check(level.get("phase") == 1, "Space starts the round")
 	var round: Round = level.round
-	round.target = round.board.bricks.size()  # the level's target asks for more than the bricks at the start
 	for cell: Vector2i in round.board.bricks.keys():
 		while round.board.brick(cell):
 			round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)

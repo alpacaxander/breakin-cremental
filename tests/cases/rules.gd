@@ -57,6 +57,7 @@ func run(p_t: Node) -> void:
 	_combo()
 	_coins()
 	_ends()
+	_boss()
 	_timing()
 	_launch()
 	_charges()
@@ -1574,7 +1575,6 @@ func _coins() -> void:
 
 	# A clear pays the bricks and nothing more: no end-of-round bonuses.
 	round = Round.new(_board({Vector2i(20, 6): 1}), null, _stats(), 1)
-	round.target = 1
 	round.hit_brick(Vector2i(20, 6), Round.Cause.BALL, Vector2.RIGHT)
 	round.step(0.01, round.paddle.y)  # short of the paddle
 	t.check(round.reason == Round.End.CLEARED and round.tally.cleared and round.tally.score == 1 and round.coins == 1,
@@ -2377,3 +2377,44 @@ func _black_hole() -> void:
 	t.check(not Layout.new().fits(_item(&"black_hole", Vector2(200, 200)), board, _stats()), "with no Black Hole owned none fits")
 	var read := Layout.from_data(JSON.parse_string(JSON.stringify(_layout([placed]).to_data())))
 	t.check(read.items[0].kind == Kinds.of(&"black_hole") and read.items[0].pos == Vector2(200, 200), "a Black Hole's place is saved")
+
+
+# --- the boss ---------------------------------------------------------------------------------------------------
+
+## Round, THE BOSS: one brick in Board.BOSS cells from Board.length, centred; a blast or a Zap hurts it once
+## however many of its cells they cover; its death pays its hp again and clears the level; it crosses the line
+## like any level brick.
+func _boss() -> void:
+	var board := _board({FAR: SOLID, Vector2i(19, 3): SOLID})
+	board.length = 20
+	board.boss_hp = 10
+	var stats := _sealed(board, {&"explosion_damage": 2.0, &"zap_damage": 3.0})
+	stats.ball_speed = 0.0
+	var round := Round.new(board, null, stats, 1)
+	var boss := round.boss
+	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.bricks[c] == boss)
+	t.check(boss and boss.kind == &"boss" and boss.hp == 10 and cells.size() == 16 and cells.min() == Vector2i(20, 3) and cells.max() == Vector2i(27, 4),
+			"the boss is one brick of boss_hp in 8 x 2 brick cells from column `length`, centred in the brick rows (%s)" % [cells])
+	round.blast(Vector2i(22, 3), 64.0)
+	t.check(boss.hp == 8, "a blast over many of its cells hurts it explosion_damage times, once (%d)" % boss.hp)
+	round.zap(Vector2i(19, 3))
+	t.check(boss.hp == 5, "a Zap along its row hurts it zap_damage times, once (%d)" % boss.hp)
+	round.zap(Vector2i(24, 4))
+	t.check(boss.hp == 5, "a Zap from one of its own cells does not hurt it again (%d)" % boss.hp)
+	var coins := round.coins
+	while boss.hp > 0:
+		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(round.tally.boss == 10 and round.coins == coins + 5 + 10 and not round.board.bricks.values().has(boss),
+			"its death takes all its cells and pays its hits and its hp again as a lump sum (%d)" % (round.coins - coins))
+	round.step(0.01, round.paddle.y)
+	t.check(round.over and round.reason == Round.End.CLEARED and round.tally.cleared and round.board.bricks.size() == 2,
+			"killing it clears the level, with other bricks still standing")
+
+	board = _board({FAR: SOLID})
+	board.moves = [_move(1, 0.5, 0.5)]
+	board.length = 4
+	board.boss_hp = 10
+	round = Round.new(board, null, stats, 1)
+	round.balls[0].put(Vector2(round.balls[0].pos.x, 16.0), Vector2.LEFT)  # out of the boss's rows, so its steps never wait
+	_run(round, 1.01)
+	t.check(round.over and round.reason == Round.End.LINE and not round.tally.cleared, "the boss crossing the loss line loses the round")

@@ -11,8 +11,8 @@ extends TileMapLayer
 
 ## The name in the hub and on the level screen.
 @export var title := ""
-## The score a round needs to clear the level (Round.target).
-@export var target := 0
+## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at `length` (Round, THE BOSS).
+@export var boss_hp := 0
 ## The keys its first clear pays (Progress.keys).
 @export var keys := 1
 ## A moving level's groups of bricks and when each steps toward the paddle (Board.moves, LevelMove); none stands
@@ -21,8 +21,9 @@ extends TileMapLayer
 ## On a moving level, the pattern's width in columns: the bricks painted in the last `repeat` columns are copied
 ## every `repeat` columns further right, for ever (Board.repeat). 0 repeats nothing.
 @export var repeat := 0
-## On a repeating level, the column (as painted) where the pattern ends: no copy is made at or past it, so the
-## level can be cleared (Board.length). 0 repeats for ever.
+## On a repeating level, the end distance: the column (as painted) where phase 1's pattern ends. The boss starts
+## there, and phase 2 is the pattern going on around it to its far side (Board.length, Round, THE BOSS).
+## 0 repeats for ever.
 @export var length := 0
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"

@@ -88,8 +88,7 @@ func _o1_o5() -> void:
 	Progress.reset()
 	await _open(1)
 	var hud: LevelHud = level.get_node("Hud")
-	var target := Levels.read(1).target
-	t.check(hud._lead.visible and hud._lead.text == "Score %d to clear the level" % target, "O1: level 1's first Setup says the target (%s)" % hud._lead.text)
+	t.check(hud._lead.visible and hud._lead.text == "Defeat the boss to clear the level", "O1: level 1's first Setup says what clears it (%s)" % hud._lead.text)
 	t.check(hud._hint.text.begins_with("Press Start") and hud._hint.max_lines_visible == 1 and hud._hint.lines_skipped == 0,
 			"under it, the screen's own first line in secondary text")
 	_key(KEY_SPACE)
@@ -126,7 +125,7 @@ func _drag_line() -> void:
 	Progress.save()
 	await _open(1)
 	var hud: LevelHud = level.get_node("Hud")
-	t.check(hud._lead.text == "Score %d to clear the level" % Levels.read(1).target, "O1 comes first on level 1's first Setup")
+	t.check(hud._lead.text == "Defeat the boss to clear the level", "O1 comes first on level 1's first Setup")
 	level._retry()
 	t.check(hud._lead.visible and hud._lead.text == "Drag items onto the board, then press Start", "O5: with an item in the tray its line is in primary text (%s)" % hud._lead.text)
 	var slot := (level.get_node("SetupUi")._slots[0] as Control).get_global_rect().get_center()

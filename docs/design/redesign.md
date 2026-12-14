@@ -126,3 +126,9 @@ Swapped from the old order:
 - (029) Everything that kept the round alive still does until its own ticket changes it: a ball caught or held in a Black Hole, a falling drop, a held charge and a ball of the opening volley still to come.
 - (029) A Spare Ball is held on the paddle as at the start of the round: the field, the clock and the combo wait for its launch, which brings Multiball's volley again.
 - (029) Spare Ball takes Round Time's three nodes and price ladder (40 coins, x10 a copy, 3 copies); its icon is the ball with the loop badge.
+- (030) The painted level scenes stay as the phase 1 patterns; each sets `boss_hp`, and its `length` (in painted columns) is now the end distance: Columns 72, Pairs 88, Checkerboard 120, so the boss comes into view about 20 to 25 s in on an untouched field.
+- (030) Phase 2 is the boss, 8 × 2 brick cells from the end distance and centred in the rows, with phase 1's pattern going on above and below it to its far side. The round places it as it is built.
+- (030) Boss HP: Columns 20, Pairs 150, Checkerboard 250, from a few test rounds: a maxed save kills each in about 26, 49 and 109 s. Damage is per hit, not per cell: a blast or a Zap over several of its cells hurts it once.
+- (030) The boss is drawn as one square in the top HP step (deep violet) with its HP left as a magenta bar along its foot. The footer's SCORE becomes BOSS (HP left / full), and a short Summary shows the same over its bar; a clear says "Boss defeated" (or the level it unlocked).
+- (030) Its lump sum is its HP again in points, flat: not multiplied by the combo. Its killing hit scores 1 point as a hit. The Summary lists it as a Boss row.
+- (030) A board with no boss (the bot's and the tests' own) still clears when every level brick is broken; the bot counts a clear from `tally.cleared` as before.

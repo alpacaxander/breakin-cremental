@@ -1,14 +1,14 @@
 class_name LevelSummary
 extends Control
-## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the score reached the
-## level's target, the tally by brick type, the hits that broke nothing, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
+## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the boss died,
+## the tally by brick type, the hits that broke nothing, the boss's lump sum, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where Setup and the top bar have it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
 ## ends, or later when the round's last combo is cashing out (LevelHud.CASH_END from the end in all). It then lists its rows one by one and counts
 ## the balance up by the round's coins, with a tally tick for each. The buttons work from the moment the panel shows.
 ##
-## A round that falls short shows its score against the target at the head's right, over a bar, and the Summary's
+## A round that falls short shows the boss's HP left at the head's right, over a bar, and the Summary's
 ## hint (Hints, place &"summary") in primary text under the title. A first clear shows the key it paid there, with
 ## the hint under it. While a node can be bought, Upgrades comes before Retry, so Space or Enter goes there; until
 ## the save has bought a node, and on every first clear (it pays keys), it is the only button.
@@ -23,7 +23,7 @@ const COUNT := 0.5  ## Seconds the coins take to count up
 const TICK := 0.05  ## The least time between two tally ticks while they count
 const WIDTH := 880.0
 const COMBO_ROWS := 3  ## The most rows the combos take
-const BAR := 240.0  ## The score bar's width
+const BAR := 240.0  ## The boss bar's width
 
 var _tween: Tween
 var _coins: UiPrice
@@ -64,22 +64,20 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	head.size_flags_horizontal = SIZE_EXPAND_FILL
 	heading.add_child(head)
 	_text(head, &"Tag", "LEVEL %d - %s" % [data.number, data.title.to_upper()])
-	var title := _text(head, &"Title", "LEVEL CLEARED" if cleared else "BOARD EMPTY" if round.reason == Round.End.CLEARED
-			else "LINE CROSSED" if round.reason == Round.End.LINE else "BALL LOST")
+	var title := _text(head, &"Title", "LEVEL CLEARED" if cleared else "LINE CROSSED" if round.reason == Round.End.LINE else "BALL LOST")
 	if cleared:
 		UiTheme.light(title, Palette.PLAYER)
-		_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Every brick broken" if round.reason == Round.End.CLEARED
-				else "Score %d of %d" % [round.tally.score, round.tally.target])
+		_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Boss defeated")
 	elif hint:
 		_text(head, &"Lead", hint).name = "Line"
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_END
 	side.add_theme_constant_override(&"separation", -4)
 	heading.add_child(side)
-	if not cleared:  # O1: the score against the target, as Play's footer shows it, over a bar
-		_text(side, &"Tag", "SCORE").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_text(side, &"Number", "%d / %d" % [round.tally.score, round.tally.target]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		side.add_child(_bar(float(round.tally.score) / maxf(1.0, round.tally.target)))
+	if not cleared and round.boss:  # the boss's HP left, as Play's footer shows it, over a bar
+		_text(side, &"Tag", "BOSS").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_text(side, &"Number", "%d / %d" % [round.boss.hp, round.board.boss_hp]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		side.add_child(_bar(float(round.boss.hp) / round.board.boss_hp))
 	elif first_clear:  # O9: the key it paid, and on the first one where to spend it
 		var key := UiPrice.new()
 		key.name = "Key"
@@ -122,6 +120,9 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	# The hits that left a level brick standing, 1 point each, in the 2 HP colour: only a brick with HP to spare takes one.
 	if round.tally.dents:
 		rows.append(_row(grid, Palette.hp(2), "Hits", str(round.tally.dents), _price(Coins.pay(round.tally.dents, round.stats))))
+	# The boss's lump sum, in its body's colour (the top HP step).
+	if round.tally.boss:
+		rows.append(_row(grid, Palette.hp(Palette.HP.size()), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))
 	# Each combo that reached a multiplier, in order, with the bricks in it and the bonus it added. Past
 	# COMBO_ROWS, the ones with the smallest bonus share one last row.
 	var runs := round.tally.combos.filter(func(r: Tally.Run) -> bool: return r.multiplier > 1)
@@ -214,7 +215,7 @@ static func _can_buy() -> bool:
 	return any
 
 
-## The score's bar: neutral, since the palette gives the score no hue. Primary text over the walls' slate.
+## The boss's HP bar: neutral, since the palette gives HP left no hue of its own. Primary text over the walls' slate.
 static func _bar(value: float) -> ColorRect:
 	var bar := ColorRect.new()
 	bar.name = "Bar"

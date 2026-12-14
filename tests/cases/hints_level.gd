@@ -190,39 +190,40 @@ func _o1_o2_o10() -> void:
 	Progress.reset()
 	Progress.save()
 	await _open(1)
-	var summary := await _end(Round.End.LINE, 10)
-	t.check(_text(summary, "SCORE") and _text(summary, "0 / 10") and summary.find_child("Bar", true, false) != null,
-			"O1: a short Summary shows the score against the target, with a bar")
+	var summary := await _end(Round.End.LINE)
+	var hp := Levels.read(1).board.boss_hp
+	t.check(_text(summary, "BOSS") and _text(summary, "%d / %d" % [hp, hp]) and summary.find_child("Bar", true, false) != null,
+			"a short Summary shows the boss's HP left, with a bar")
 	t.check(_line(summary) == KEEP, "O2: the first short Summary says the coins are kept (%s)" % _line(summary))
 	t.check(_buttons(summary) == ["Retry", "Upgrades"] and (summary.find_child("Retry", true, false) as Button).has_focus(),
 			"with no node to buy, Retry is still first and focused")
 	var bar: ColorRect = summary.find_child("Bar", true, false)
-	t.check(bar.color == Palette.WALL and (bar.get_child(0) as ColorRect).color == Palette.TEXT, "the bar is in the neutrals: no hue means score")
+	t.check(bar.color == Palette.WALL and (bar.get_child(0) as ColorRect).color == Palette.TEXT, "the bar is in the neutrals: no hue means HP left")
 
 	level._retry()
 	Progress.coins = 1000
-	summary = await _end(Round.End.BALL_LOST, 10)
+	summary = await _end(Round.End.BALL_LOST)
 	t.check(_line(summary) == LOST, "O10: the first BALL LOST says everything hit still pays (%s)" % _line(summary))
 	t.check(_buttons(summary) == ["Upgrades"] and (summary.find_child("Upgrades", true, false) as Button).has_focus()
 			and summary.find_child("Back", true, false) != null, "until the first purchase, a Summary that can buy a node offers only Upgrades (and Back)")
 	level._retry()
 	Progress.owned.append(&"PaddleSpeed")
-	summary = await _end(Round.End.LINE, 10)
+	summary = await _end(Round.End.LINE)
 	t.check(_buttons(summary) == ["Upgrades", "Retry"] and (summary.find_child("Upgrades", true, false) as Button).has_focus(),
 			"O2: once a node is bought, while one can be bought Upgrades is first and focused, so Space or Enter goes there")
 	Progress.owned.clear()
 	level._retry()
-	summary = await _end(Round.End.LINE, 10)
-	t.check(_line(summary) == "" and _text(summary, "SCORE"), "each line shows once; the score stays")
+	summary = await _end(Round.End.LINE)
+	t.check(_line(summary) == "" and _text(summary, "BOSS"), "each line shows once; the boss's HP stays")
 
 	# Both due on one Summary: the first short one lost the ball. One line says both, and O2 has no more to say.
 	Progress.reset()
 	Progress.save()
 	await _open(1)
-	summary = await _end(Round.End.BALL_LOST, 10)
+	summary = await _end(Round.End.BALL_LOST)
 	t.check(_line(summary) == LOST, "O10 and O2 on one Summary share the line")
 	level._retry()
-	summary = await _end(Round.End.LINE, 10)
+	summary = await _end(Round.End.LINE)
 	t.check(_line(summary) == "" and Hints.seen(&"keep_coins") == 0, "and the keep-the-coins line does not come after it")
 
 
@@ -231,29 +232,28 @@ func _o9() -> void:
 	Progress.reset()
 	Progress.save()
 	await _open(1)
-	var summary := await _end(Round.End.LINE, 0)
+	var summary := await _end(Round.End.CLEARED)
 	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == KEY, "O9: the first clear shows the key and where to spend it")
-	t.check(not _text(summary, "SCORE") and summary.find_child("Bar", true, false) == null, "a clear has no score bar")
+	t.check(not _text(summary, "BOSS") and summary.find_child("Bar", true, false) == null, "a clear has no boss bar")
 	t.check(_buttons(summary) == ["Upgrades"], "a first clear, which pays keys, offers only Upgrades")
 	level._retry()
 	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Upgrades-only rule of the first purchase is out of it
-	summary = await _end(Round.End.LINE, 0)
+	summary = await _end(Round.End.CLEARED)
 	t.check(_key_text(summary) == "" and _buttons(summary)[0] == "Next", "a level cleared before pays no key, shows none, and keeps Next first")
 	Progress.unlocked = 2
 	await _open(2)
-	summary = await _end(Round.End.LINE, 0)
+	summary = await _end(Round.End.CLEARED)
 	t.check(_buttons(summary) == ["Upgrades"], "every first clear offers only Upgrades, not only the save's first")
 	Progress.unlocked = Progress.level_count
 	await _open(Progress.level_count)
-	summary = await _end(Round.End.LINE, 0)
+	summary = await _end(Round.End.CLEARED)
 	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary) == ["Upgrades"],
 			"the last level's first clear (level 3) shows its 5 keys and only Upgrades, and the line has shown already")
 
 
-## Starts the round and ends it at once with `how`, against `target`; returns the Summary once its buttons are focused.
-func _end(how: Round.End, target: int) -> Control:
+## Starts the round and ends it at once with `how`; returns the Summary once its buttons are focused.
+func _end(how: Round.End) -> Control:
 	level.start()
-	level.round.target = target
 	level.round._end(how)
 	await t.tree().create_timer(LevelSummary.DELAY + 0.05).timeout
 	return level.get_node("Summary")

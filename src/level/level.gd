@@ -261,7 +261,6 @@ func _build() -> void:
 	if _ability:
 		round.ability = _ability
 	round.hold()
-	round.target = _data.target
 	_arena.show_round(round, phase == Phase.SETUP)
 	_hud.show_round(round, _data, phase == Phase.SETUP, phase == Phase.PLAY)
 	_setup_ui.refresh(round)
@@ -341,7 +340,7 @@ func _paddle_target() -> float:
 	return _arena.to_units(Vector2(0.0, _mouse_y)).y if _by_mouse else round.paddle.y
 
 
-## What a moment tells the hints (Hints, MOMENTS): the level, its target, the round's stats and the items left in the tray.
+## What a moment tells the hints (Hints, MOMENTS): the level, the round's stats and the items left in the tray.
 ## The stats, not the round: a place keeps its ctx while its hint shows, after the player has left the level.
 func _hint_ctx() -> Dictionary:
 	var tray := 0
@@ -349,4 +348,4 @@ func _hint_ctx() -> Dictionary:
 	for k in Kinds.placeables():
 		left[k.id] = maxi(0, _stats.count(k.id) - _layout.count(k.id))
 		tray += left[k.id]
-	return {level = level, target = _data.target, stats = _stats, tray = tray, left = left}
+	return {level = level, stats = _stats, tray = tray, left = left}

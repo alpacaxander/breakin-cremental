@@ -66,7 +66,7 @@ func _seam() -> void:
 			t.check(child.z_index > (level.get_node("SetupUi") as Control).z_index, "the ghost draws over SetupUi, so a held item shows over the tray")
 		else:
 			t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200, "200 bricks are drawn by one node, not by 200")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + Board.BOSS.x * Board.BOSS.y, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "SetupUi", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.rolls(round.stats.count(k.id), 140), 25)  # 25 painted gold on top of the rolls, on the 140 others on screen
@@ -824,7 +824,7 @@ func _specials(round: Round) -> Dictionary:
 	var out := {}
 	for cell: Vector2i in round.board.bricks:
 		var brick := round.board.bricks[cell]
-		if brick.kind and not brick.placed:
+		if brick.kind and not brick.placed and brick != round.boss:
 			out[cell] = brick.kind
 	return out
 

@@ -113,7 +113,6 @@ var twin: Round
 func find(ticks: int, when: Callable) -> int:
 	twin = Round.new(level.get("_data").board, level.get("_layout"), level.get("_stats"), level.get("_seed"))
 	twin.hold()
-	twin.target = round.target
 	var p = Bot.Player.new(Bot.SKILLS.good, 7)
 	for i in ticks:
 		if twin.over:

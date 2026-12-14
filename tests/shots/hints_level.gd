@@ -9,9 +9,9 @@ func shots() -> Array[Dictionary]:
 	return [
 		{"name": "o4_tray", "setup": _tray, "settle": 0, "frames": 6, "every": 5},
 		{"name": "o8_combo", "setup": _combo},
-		{"name": "o2_short", "setup": _summary.bind(Round.End.LINE, 40), "settle": 110},
-		{"name": "o10_lost", "setup": _summary.bind(Round.End.BALL_LOST, 40), "settle": 110},
-		{"name": "o9_clear", "setup": _summary.bind(Round.End.LINE, 5), "settle": 110},
+		{"name": "o2_short", "setup": _summary.bind(Round.End.LINE), "settle": 110},
+		{"name": "o10_lost", "setup": _summary.bind(Round.End.BALL_LOST), "settle": 110},
+		{"name": "o9_clear", "setup": _summary.bind(Round.End.CLEARED), "settle": 110},
 	]
 
 
@@ -29,8 +29,8 @@ func _combo(main: Main) -> void:
 	level.start()
 
 
-## Level 1 with 9 hits scored, ended by `how` against `target`.
-func _summary(main: Main, how: Round.End, target: int) -> void:
+## Level 1 with 9 hits scored, ended by `how`.
+func _summary(main: Main, how: Round.End) -> void:
 	var level := Main.show_level(1)
 	await main.get_tree().process_frame
 	level.start(7)
@@ -38,5 +38,4 @@ func _summary(main: Main, how: Round.End, target: int) -> void:
 	var cells := round.board.bricks.keys()
 	for i in 9:
 		round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
-	round.target = target
 	round._end(how)

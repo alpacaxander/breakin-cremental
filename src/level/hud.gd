@@ -3,7 +3,7 @@ extends Control
 ## The level screen's HUD (docs/art.md, "Level screen" and "HUD numbers"): the selected ability and the charges
 ## held on the left, at the far end of its column, the combo (Play) or SETUP (Setup) in the centre,
 ## coins on the right (the balance, plus the round's coins as they come), and under the arena Play's footer: the level's name, a legend of the bricks on this board
-## and the score against the level's target. It only reads the round. A number swells for a moment when it goes
+## and the boss's HP left against its full HP. It only reads the round. A number swells for a moment when it goes
 ## up (UiTheme.pulse): the coins and the charges. The combo's two numbers
 ## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
 ## kicks on every hit and trembles once the combo is hot, and the label names the tier.
@@ -181,7 +181,7 @@ func _ready() -> void:
 	var left := _column(BoxContainer.ALIGNMENT_END)
 	var left_tag := Label.new()
 	left_tag.theme_type_variation = &"Tag"
-	left_tag.text = "SCORE"
+	left_tag.text = "BOSS"
 	left_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_left.theme_type_variation = &"Number"
 	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -241,6 +241,8 @@ func show_round(round: Round, data: LevelData, setup: bool, footer: bool) -> voi
 	var top := 0
 	var kinds := {}
 	for brick: Brick in round.board.bricks.values():
+		if brick == round.boss:
+			continue  # it has no entry: it shows as itself
 		var kind := Kinds.of(brick.kind)
 		if kind == null or not kind.colour:
 			top = maxi(top, mini(brick.hp, Palette.HP.size()))
@@ -354,7 +356,7 @@ func _process(delta: float) -> void:
 	_show_cash()
 	_effects.queue_redraw()  # ponytail: an empty draw on most frames; keep a flag if it ever shows in a profile
 	if _footer.visible:
-		_left.text = "%d / %d" % [Coins.points(_round.tally, _round.stats), _round.target]
+		_left.text = "%d / %d" % [_round.boss.hp, _round.board.boss_hp] if _round.boss else ""
 
 
 ## What the coin counter leaves out of round.coins now (G2): the running combo's coins and those of the one cashing

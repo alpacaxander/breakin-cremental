@@ -664,7 +664,7 @@ func _specials() -> void:
 				var b := round.board.brick(c)
 				if b.placed:
 					bad = bad or b.kind != &"splitter"
-				elif b.kind != &"":
+				elif b.kind != &"" and b != round.boss:
 					counts[b.kind] += 1
 					bad = bad or b.hp != SPECIAL_HP[b.kind] or board.brick(c) == null or board.brick(c).kind != &""
 			var left := board.bricks.keys().filter(board.has_cell).size()  # the bricks on screen at the start
@@ -847,7 +847,11 @@ func _ends() -> void:
 func _random_board(rng: RandomNumberGenerator) -> Board:
 	var level := rng.randi_range(0, 5)
 	if level >= 1 and level <= 3:
-		return Levels.read(level).board
+		var real := Levels.read(level).board
+		# ponytail: no boss. The model below keeps HP per cell, and the boss shares one across its cells; rules.gd
+		# checks the boss. Teach the model a brick of several cells if the boss ever needs fuzzing.
+		real.boss_hp = 0
+		return real
 	var rows: int = [14, 16, 18, 20][rng.randi_range(0, 3)]
 	var board := Board.new(rows)
 	var density := rng.randf_range(0.05, 0.7)
