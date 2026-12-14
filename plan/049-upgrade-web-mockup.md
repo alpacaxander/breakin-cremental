@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -117,3 +117,12 @@ Round 5: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-5 (file `plan/mo
 Questions:
 1. Is the Play button right now?
 2. Still open from round 1: X or Y, Play at the top right or not, and 72 or 96 px tiles.
+
+Round 6: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-6 (file `plan/mockups/r/049-6-upgrade-web-back.html`). Round 5 with the three changes:
+- **Back arrow:** both back buttons (the top bar's icon button and the level dialog's BACK) draw `Shape.BACK` from `src/ui/glyph.gd`: its two polylines in a 16 × 16 box with a 2.5 stroke, at 16 px, the size `UiTheme.icon()` gives the 44 px icon button. My call: butt ends and mitred corners, which is how Godot's antialiased polyline draws them.
+- **Only A and X:** the code for B, C and Y is gone, and with it the ◄ ► arrows, the close ×, the strip and the name tip. The intro says the page shows A with X, and the headings lose "click buys".
+- **Padlock and tick** are on the upgrade icons' 16-unit grid, crisp rects only. My calls: the padlock is at 3 px a unit (48 px, the size the web draws its icons at, about round 5's 40 × 48), with a stepped shackle, a 12 × 7 body and a 2 × 3 keyhole. The tick is at 1.5 px a unit (24 px in the 32 px badge), built from 2 × 4 steps, with every edge on an even unit so it lands on whole pixels.
+
+Questions:
+1. Are the arrow, padlock and tick right now?
+2. Still open from round 1: Play at the top right or not, and 72 or 96 px tiles.

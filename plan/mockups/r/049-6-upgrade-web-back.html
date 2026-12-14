@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>049 Upgrade web, icons only: round 6</title>
+<meta name="claude:search" content="A mockup of a game upgrade screen where the skill web shows only square icons, and pointing at a node opens a small card with its name, effect and price. Live: hover, click to buy, right click to undo, drag to pan. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Jersey+10&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--border:#424c6e;--sec:#92a1b9;--pri:#c7cfdd;--cyan:#0cf1ff;--cyd:#134c4c;--gold:#ffc825;--red:#ff0040}
+*{box-sizing:border-box}
+body{margin:0;background:#06030d;color:var(--pri);font:16px/1.45 'Chakra Petch',system-ui,sans-serif;padding:24px 16px 64px}
+.page{max-width:1280px;margin:0 auto}
+h1{font:400 56px/1 'Jersey 10',monospace;margin:0 0 8px;color:var(--cyan)}
+h2{font:400 40px/1 'Jersey 10',monospace;margin:48px 0 6px;color:var(--gold)}
+h3{font:400 32px/1 'Jersey 10',monospace;margin:32px 0 4px}
+h3 b{color:var(--cyan);font-weight:400}
+p{margin:0 0 10px;max-width:860px}
+.sec{color:var(--sec)}
+ul{margin:0 0 12px;padding-left:20px;max-width:860px}
+.wrap{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;outline:none;margin-top:10px}
+.wrap:focus-visible{outline:2px solid var(--sec);outline-offset:4px}
+.screen{position:absolute;left:0;top:0;width:1280px;height:720px;background:var(--bg);transform-origin:0 0;overflow:hidden;user-select:none;-webkit-user-select:none}
+/* top bar */
+.bar{position:absolute;left:24px;top:0;width:1232px;height:84px;display:flex;align-items:center;gap:20px}
+.ib{width:44px;height:44px;background:var(--bg);border:2px solid var(--cyan);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.ib:hover{background:var(--cyd)}
+.title{font:400 56px/1 'Jersey 10',monospace}
+.money{margin-left:auto;display:flex;gap:22px;font:400 40px/1 'Jersey 10',monospace;color:var(--gold);align-items:center}
+.money span{display:flex;gap:8px;align-items:center}
+.playbtn{height:56px;padding:0 26px;background:var(--cyan);border:0;color:var(--bg);display:flex;align-items:center;gap:12px;cursor:pointer;font:400 36px/1 'Jersey 10',monospace;box-shadow:0 0 6px var(--cyan),0 0 15px #0cf1ff80}
+.playbtn:hover{filter:brightness(1.2)}
+.playbtn.open{background:#0a9aa4;box-shadow:none}
+/* web view */
+.view{position:absolute;left:24px;top:88px;width:1232px;border:2px solid var(--wall);overflow:hidden;cursor:grab;
+ background-image:radial-gradient(var(--wall) 1.5px,transparent 1.6px)}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.tile{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;background:var(--bg);border:2px solid var(--c);display:grid;place-items:center;padding:0;cursor:pointer}
+.tile svg{width:48px;height:48px;overflow:visible}
+.tile.owned{background:var(--d);box-shadow:0 0 6px var(--c),0 0 15px color-mix(in srgb,var(--c) 45%,transparent)}
+.tile.can{border-style:dashed;animation:pulse 1.6s ease-in-out infinite}
+.tile.cant{border-style:dashed;border-color:var(--d)}
+.tile.prev{border-color:var(--border)}
+.tile.key::after{content:"";position:absolute;inset:-9px;border:2px solid var(--wall);pointer-events:none}
+.tile.key.keyon::after{border-color:var(--gold);box-shadow:0 0 6px var(--gold)}
+.tile.hov{outline:2px solid var(--sec);outline-offset:4px}
+.tile.kin{outline:2px dashed var(--cyan);outline-offset:4px}
+.tile.sel{outline:2px solid var(--cyan);outline-offset:4px;filter:drop-shadow(0 0 5px #0cf1ffa0)}
+.tile.key.sel,.tile.key.kin,.tile.key.hov{outline-offset:10px}
+.tile.bump{animation:bump .25s ease-out}
+@keyframes pulse{50%{filter:brightness(1.6)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* the hover card */
+.card{position:absolute;z-index:5;width:304px;background:var(--panel);border:2px solid var(--border);border-top:4px solid var(--c);padding:8px 16px 12px;display:none;pointer-events:none}
+.cn{font:400 40px/1 'Jersey 10',monospace;margin:6px 0 6px}
+.ce{font-size:15px;line-height:1.35}
+.cnr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 6px}.cnr .cn{margin:0;min-width:0}
+.price{font:400 34px/1 'Jersey 10',monospace;display:flex;gap:8px;align-items:center;white-space:nowrap}
+/* buttons (36 px Jersey 10 is the game's; these are scaled to fit a card) */
+.b{font:400 28px/1 'Jersey 10',monospace;height:44px;padding:0 18px;border:2px solid var(--cyan);background:var(--cyan);color:var(--bg);cursor:pointer;white-space:nowrap}
+.b:hover{filter:brightness(1.15)}
+.b.second{background:var(--bg);color:var(--pri)}
+.b.second:hover{background:var(--cyd);filter:none}
+.b.off{background:var(--wall);border-color:var(--wall);color:var(--sec);cursor:default;filter:none}
+/* pop-ups */
+.dim{position:absolute;inset:0;background:rgba(14,7,27,.82);z-index:8}
+.px{position:absolute;left:180px;top:50%;transform:translateY(-50%);width:920px;background:var(--panel);border:2px solid var(--border);padding:20px 24px 24px;z-index:9}
+.pxc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0 0 20px}
+.lc{position:relative;background:var(--bg);border:2px solid var(--border);padding:14px;text-align:left;color:var(--pri);font:inherit;cursor:pointer;display:block;width:100%}
+.lc:hover{border-color:var(--sec)}
+.lc.on{border-color:var(--cyan);box-shadow:0 0 6px var(--cyan),0 0 15px #0cf1ff60}
+.lc.lock{cursor:default}.lc.lock:hover{border-color:var(--border)}.lc.lock .th{opacity:.3}
+.lc .lk,.lc .ok{position:absolute;pointer-events:none;line-height:0}.lc .lk{left:50%;top:50%;transform:translate(-50%,-50%);color:var(--sec)}
+.lc .ok{right:-12px;top:-12px;width:32px;height:32px;background:var(--cyd);border:2px solid var(--cyan);box-shadow:0 0 6px var(--cyan);display:grid;place-items:center;color:var(--cyan)}
+.th{position:relative;background:var(--bg);border:1px solid var(--wall);margin:0 auto}
+.th i{position:absolute}
+.pxf{display:flex;justify-content:space-between;align-items:center}
+.pxf .b{height:56px;font-size:36px;padding:0 26px}
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:28px 36px;margin:16px 0 0;padding:28px 24px;background:var(--bg);border:2px solid var(--wall)}
+.legend figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;width:120px;text-align:center;font-size:13px}
+.legend .slot{position:relative;width:96px;height:96px}
+.legend .tile{left:48px;top:48px;cursor:default}
+.legend small{display:block;color:var(--sec);font-size:12px}
+.legend .tile.kin{outline:2px dashed var(--cyan)}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Upgrade web: icons only</h1>
+<p>Round 6 of ticket 049: round 5, with the back buttons drawn with the game's line arrow, and the level dialog's padlock and tick redrawn on the upgrade icons' 16-unit pixel grid. The page now shows only A, the card at the node, with X, the level dialog. Everything else is round 5's.</p>
+<p class="sec">Live: hover a node for its card, click to buy, right click to undo, drag to pan, wheel to zoom, Play to open the levels (click a level to pick it, double click to play it). Click the screen first for the keyboard (arrows, Enter, Backspace, Esc). The save is mid level 2: 180 coins and 1 key.</p>
+<h3><b>A</b> · Card at the node</h3>
+<div id="A"></div>
+<h3><b>X</b> · Level dialog, opened from Play</h3>
+<div id="X"></div>
+<h2>Node states without text</h2>
+<p>A node's colour shows its category; how it is drawn shows its state. No node is ever red.</p>
+<div class="legend" id="legend"></div>
+</div>
+
+<script>
+const CAT={A:['ARENA','#0cf1ff','#134c4c'],B:['BRICKS','#ca52c9','#622461'],P:['POWERS','#ffeb57','#bf6f4a']};
+const R=(...a)=>a.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="currentColor"/>`).join('');
+// Icons: the owner's upgrade-web-v2.html glyphs (16-unit grid), plus new ones for the redesign's things
+const P={
+paddle:R([3,1,5,14],[9,1,2,14]),
+rear:R([6,1,2,14],[9,1,4,14],[14,1,1,14]),
+ball:R([4,4,8,8],[0,7,2,2]),
+guide:R([1,10,4,4],[5,7,3,3],[9,4,3,3],[13,2,2,2]),
+combo:R([0,5,2,2],[4,5,2,2],[2,7,2,2],[0,9,2,2],[4,9,2,2],[8,3,7,2],[13,5,2,3],[8,7,7,2],[8,9,2,2],[8,11,7,2]),
+booster:R([7,0,2,5],[7,11,2,5],[1,7,12,2],[11,5,2,2],[11,9,2,2],[13,7,2,2]),
+splitter:R([7,2,2,12],[2,5,4,4],[10,5,4,4]),
+tough:R([5,1,6,3],[5,5,6,3],[5,9,6,6]),
+gold:R([5,1,6,1],[5,2,1,4],[10,2,1,4],[7,3,2,2],[5,6,6,9]),
+zap:R([8,1,5,2],[6,3,5,2],[4,5,5,2],[3,7,10,2],[5,9,5,2],[4,11,4,2],[3,13,3,2]),
+blast:R([4,4,8,2],[4,10,8,2],[4,6,2,4],[10,6,2,4],[7,7,2,2],[0,0,2,2],[14,0,2,2],[0,14,2,2],[14,14,2,2],[7,0,2,2],[7,14,2,2],[0,7,2,2],[14,7,2,2]),
+knock:R([10,1,5,14],[1,7,5,2],[6,5,2,6],[8,6,1,4]),
+cannon:R([1,5,14,2],[1,9,14,2],[1,7,6,2]),
+hole:R([2,2,12,3],[2,11,12,3],[2,5,3,6],[11,5,3,6],[7,7,2,2]),
+valve:R([2,1,3,14],[7,2,2,2],[9,4,2,2],[7,6,2,2],[7,9,2,2],[9,11,2,2],[7,13,2,2]),
+volley:R([1,1,2,14],[8,1,3,3],[11,6.5,3,3],[8,12,3,3]),
+multiply:R([1,1,6,6],[9,1,6,6],[1,9,6,6],[9,9,6,6])};
+const S={
+plus:R([2,0,1,5],[0,2,5,1]),
+fast:R([2,0,1,1],[3,1,1,1],[0,2,5,1],[3,3,1,1],[2,4,1,1]),
+grow:R([2,0,3,1],[3,1,2,1],[0,2,1,1],[2,2,1,1],[4,2,1,1],[0,3,2,1],[0,4,3,1]),
+clock:R([0,0,5,1],[0,4,5,1],[0,1,1,3],[4,1,1,3],[2,1,1,2]),
+hp:R([0,0,5,1],[0,2,5,1],[0,4,5,1]),
+damage:R([1,1,1,1],[3,1,1,1],[2,2,1,1],[1,3,1,1],[3,3,1,1]),
+bounce:R([0,1,1,1],[1,2,1,1],[2,3,1,1],[3,2,1,1],[4,1,1,1]),
+loop:R([1,0,4,1],[0,1,1,3],[4,1,1,3],[0,4,4,1]),
+freeze:R([0,0,2,5],[3,0,2,5])};
+const glyph=(p,sub,col,fill)=>`<svg viewBox="0 0 16 16" shape-rendering="crispEdges" style="color:${col}" aria-hidden="true">${P[p]}`+
+ (sub?`<rect x="11" y="11" width="7" height="7" fill="${fill}"/><g transform="translate(12 12)">${S[sub]}</g>`:'')+'</svg>';
+// the game's glyphs (src/ui/coin.gd): the coin, a square turned 45°; the key on a 14 x 8 grid
+const KEY_RECTS=[[0,0,8,2.5],[0,5.5,8,2.5],[0,2.5,2.5,3],[5.5,2.5,2.5,3],[8,3,6,2],[11,5,2,2]];
+const keyG=u=>`<svg width="${14*u}" height="${8*u}" viewBox="0 0 14 8" shape-rendering="crispEdges" aria-hidden="true">${KEY_RECTS.map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="currentColor"/>`).join('')}</svg>`;
+const coinG=s=>`<svg width="${s}" height="${s}" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M0-1L1 0L0 1L-1 0Z" fill="currentColor"/></svg>`;
+// the game's back arrow (src/ui/glyph.gd, Shape.BACK): two 2.5-unit strokes in a 16 x 16 box, at 16 px as UiTheme.icon() draws it in the 44 px icon button
+const BACK=`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="#0cf1ff" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"><polyline points="7,2.5 1.5,8 7,13.5"/><polyline points="2,8 14.5,8"/></g></svg>`;
+
+// upgrades after the redesign: [name, category, base price, growth per copy, icon, badge, effect, keys]
+const U={
+paddle_size:['Paddle Size','A',20,4,'paddle','grow','+40% paddle length.'],
+paddle_speed:['Paddle Speed','A',5,30,'paddle','fast','+100% paddle speed. The seed of the web.'],
+combo:['Combo','A',4,1,'combo',null,'Turns combos on: quick hits pay more.'],
+combo_window:['Combo Window','A',40,15,'combo','clock','Combos last longer: 1 s more to make the next hit.'],
+spare_ball:['Spare Ball','A',240,10,'ball','loop','When the last ball is lost, a new one launches from the paddle. Once a round per copy.'],
+guide:['Guide','A',30,4,'guide','grow','+250 guide length. A line shows where the launch goes.'],
+guide_bounces:['Guide Bounces','A',250,1,'guide','bounce','The guide line bounces off walls and bricks.'],
+multiball:['Multiball','A',300,5,'ball','plus','One more ball follows the first launch of a round.'],
+rear_paddle:['Rear Paddle','A',300,8,'rear','fast','+20% speed off the Rear Paddle, a paddle on the back wall that follows yours.'],
+booster:['Booster','B',5,20,'booster','plus','One more Booster brick each round. Balls pass through it faster, and it loses 1 HP.'],
+booster_speed:['Booster Speed','B',500,6,'booster','fast','Balls leave a Booster brick 20% faster still.'],
+cannon:['Cannon','B',40,10,'cannon','plus','One more Cannon brick each round. Broken, it drops a cannon by the loss line that fires along its row on every ball hit.'],
+splitter:['Splitter','B',80,3,'splitter','plus','One more Splitter brick each round. It splits the ball when hit.'],
+splitter_health:['Splitter Health','B',500,6,'splitter','hp','A Splitter brick takes one more hit, and splits the ball on every one.'],
+splitter_spread:['Splitter Spread','B',2000,2.5,'splitter','loop','A broken Splitter has a 10% chance to turn a neighbour into a Splitter.'],
+tough_brick:['Tough Brick','B',20,6,'tough','plus','More tough bricks each round. They take 3 hits, and every hit scores.'],
+gold_brick:['Gold Brick','B',30,6,'gold','plus','More gold bricks each round. Each pays as much as 20 bricks.'],
+knockback:['Knockback Brick','B',25,10,'knock','plus','One more Knockback brick each round. Broken, it pushes the whole field back 2 columns.'],
+knockback_distance:['Knockback Distance','B',1200,5,'knock','grow','A knockback pushes the field 1 column further.'],
+knockback_freeze:['Knockback Freeze','B',800,5,'knock','freeze','After a knockback, the field holds still for 1 s.'],
+black_hole:['Black Hole','B',0,1,'hole',null,'Unlocks the Black Hole brick: hit, it spawns holes that pull, hold and fling balls for 6 s.',2],
+black_hole_speed:['Black Hole Speed','B',300,10,'hole','fast','Balls leave a black hole faster.'],
+wormhole:['Wormhole','B',1000,6,'hole','loop','A ball held in one black hole can come out of another.'],
+zap:['Zap','P',0,1,'zap',null,"Unlocks the Zap brick. Its drop fires a ball that hits the rest of its first brick's row.",1],
+zap_range:['Zap Range','P',400,5,'zap','grow','A Zap reaches 2 more bricks each way.'],
+zap_damage:['Zap Damage','P',800,5,'zap','damage','A Zap hits each brick once more.'],
+blast:['Blast','P',0,1,'blast',null,'Unlocks the Blast brick. Its drop fires a ball that sets off a blast at the brick it hits.',1],
+blast_size:['Blast Size','P',150,20,'blast','grow','Blasts reach one square further.'],
+blast_damage:['Blast Damage','P',300,10,'blast','damage','Blasts hit each brick once more.'],
+shockwave:['Shockwave','P',600,1,'blast','fast','Blasts throw balls away, faster until they touch the paddle.'],
+valve:['Valve','P',0,1,'valve',null,'Unlocks the Valve brick. Its drop stands a wall on the loss line for a while, so no ball is lost.',2],
+valve_duration:['Valve Duration','P',600,5,'valve','clock','The Valve stands 2 s longer.'],
+valve_kick:['Valve Kick','P',900,5,'valve','fast','A ball that bounces off the Valve leaves faster.'],
+volley:['Volley','P',400,1,'volley',null,'Unlocks the Volley brick. Its drop fires a spread of balls from the paddle.'],
+multiply:['Multiply','P',3000,1,'multiply',null,'Unlocks the Multiply brick. Its drop turns every ball in the arena into 2.']};
+// today's web (src/hub/web.tscn): [node, upgrade, col, row, link]; upgrades the redesign removes are swapped below
+const WEB=[["PaddleSpeed","paddle_speed",0,0,null],["Combo","combo",1,0,"PaddleSpeed"],["Booster","booster",0,-1,"PaddleSpeed"],["PaddleSize","paddle_size",-1,0,"PaddleSpeed"],["ToughBrick","tough_brick",0,1,"PaddleSpeed"],["PowerBrick","power_brick",-2,0,"PaddleSize"],["HourglassBrick","hourglass_brick",2,0,"Combo"],["Guide","guide",0,-2,"Booster"],["GoldBrick","gold_brick",0,2,"ToughBrick"],["ComboWindow","combo_window",2,-1,"HourglassBrick"],["WallSegment","wall_segment",0,3,"GoldBrick"],["Zap","zap",-2,-1,"PowerBrick"],["PaddleSize2","paddle_size",3,0,"HourglassBrick"],["Booster2","booster",0,-3,"Guide"],["Splitter","splitter",1,-3,"Booster2"],["PowerBrick2","power_brick",-3,0,"PowerBrick"],["Growth","growth",0,4,"WallSegment"],["PaddleSpeed2","paddle_speed",1,-4,"Splitter"],["ToughBrick2","tough_brick",1,-5,"PaddleSpeed2"],["Guide2","guide",0,-5,"ToughBrick2"],["GoldBrick2","gold_brick",4,0,"PaddleSize2"],["Splitter2","splitter",-1,4,"Growth"],["GuideBounces","guide_bounces",-1,-3,"Booster2"],["Multiball","multiball",3,1,"PaddleSize2"],["RearPaddle","rear_paddle",2,-3,"Splitter"],["GrowthReach","growth_reach",1,4,"Growth"],["PaddleSize3","paddle_size",-4,0,"PowerBrick2"],["PowerBrick3","power_brick",-2,-2,"Zap"],["ZapRange","zap_range",-3,-2,"PowerBrick3"],["BoosterSpeed","booster_speed",3,-3,"RearPaddle"],["ComboWindow2","combo_window",3,2,"Multiball"],["ToughBrick3","tough_brick",-1,5,"Splitter2"],["Growth2","growth",-2,5,"ToughBrick3"],["WallSegment2","wall_segment",-2,6,"Growth2"],["Splitter3","splitter",-3,5,"Growth2"],["ZapDamage","zap_damage",-4,-2,"ZapRange"],["Guide3","guide",-4,-3,"ZapDamage"],["HourglassFreeze","hourglass_freeze",3,3,"ComboWindow2"],["GrowthPulses","pulse_rate",1,5,"GrowthReach"],["GoldBrick3","gold_brick",1,6,"GrowthPulses"],["HourglassTime","hourglass_time",4,3,"HourglassFreeze"],["Blast","blast",-2,1,"PowerBrick"],["BlastSize","blast_size",-2,2,"Blast"],["BlastDamage","explosion_damage",-3,2,"BlastSize"],["Shockwave","shockwave",-4,2,"BlastDamage"],["PaddleSize4","paddle_size",-1,-5,"Guide2"],["Multiball2","multiball",-4,5,"Splitter3"],["SplitterHealth","splitter_health",-4,6,"Multiball2"],["PowerBrick4","power_brick",-5,2,"Shockwave"],["Guide4","guide",3,-4,"BoosterSpeed"],["SplitterRespawn","splitter_respawn",1,-6,"ToughBrick2"],["ZapRange2","zap_range",-4,-4,"Guide3"],["Splitter4","splitter",-5,-2,"ZapDamage"],["HourglassBrick2","hourglass_brick",3,4,"HourglassFreeze"],["BlastDamage2","explosion_damage",-4,3,"Shockwave"],["SplitterHealth2","splitter_health",3,-5,"Guide4"],["RearPaddle2","rear_paddle",4,-5,"SplitterHealth2"],["BlastSize2","blast_size",-6,2,"PowerBrick4"],["GrowthReach2","growth_reach",0,6,"GoldBrick3"],["BoosterSpeed2","booster_speed",3,-6,"SplitterHealth2"],["HourglassFreeze2","hourglass_freeze",4,4,"HourglassTime"],["ZapDamage2","zap_damage",-5,-4,"ZapRange2"],["SplitterRespawn2","splitter_respawn",-6,-2,"Splitter4"],["PaddleSize5","paddle_size",-6,3,"BlastSize2"],["HourglassTime2","hourglass_time",3,5,"HourglassBrick2"],["GrowthPulses2","pulse_rate",2,6,"GoldBrick3"],["Splitter5","splitter",-5,5,"Multiball2"],["Multiball3","multiball",-6,-4,"ZapDamage2"],["SplitterRespawn3","splitter_respawn",-5,4,"Splitter5"],["Overgrowth","overgrowth",2,2,"ComboWindow2"],["RoundTime","round_time",3,-1,"ComboWindow"],["RoundTime2","round_time",0,5,"Growth"],["RoundTime3","round_time",0,-6,"Guide2"],["HourglassBrick3","hourglass_brick",4,5,"HourglassTime2"]];
+const SWAP={round_time:'spare_ball',wall_segment:'cannon',splitter_respawn:'splitter_spread',growth_reach:'black_hole_speed',pulse_rate:'wormhole',
+ hourglass_brick:'knockback',hourglass_time:'knockback_distance',hourglass_freeze:'knockback_freeze',explosion_damage:'blast_damage',
+ Growth:'black_hole',Growth2:'cannon',PowerBrick:'volley',PowerBrick2:'valve',PowerBrick3:'multiply',PowerBrick4:'valve_duration',Overgrowth:'valve_kick'};
+const OWNED=['PaddleSpeed','Combo','Booster','PaddleSize','ToughBrick','PowerBrick','HourglassBrick','Guide','GoldBrick','ComboWindow','WallSegment'];
+const PITCH=104;
+const short=v=>v<10000?String(v):(v/1000).toFixed(v<100000?1:0).replace(/\.0$/,'')+'K';
+const fmt=v=>v.toLocaleString('en');
+const plural=(k,w)=>`${k} ${w}${k>1?'S':''}`;
+
+const HP=['#ca52c9','#db3ffd','#f389f5','#7a09fa'];
+const LEVELS=[
+ {n:1,name:'Columns',cols:48,rows:12,st:'CLEARED',paid:true,
+  bricks(){const b=[];for(let c=30;c<48;c+=4)for(let r=0;r<12;r+=2)b.push([c,r,(c/4|0)%3]);return b;}},
+ {n:2,name:'Pairs',cols:72,rows:18,st:'NOT CLEARED YET',
+  bricks(){const b=[];for(let r=0;r<18;r+=4)for(let c=24+(r%8?2:0);c<71;c+=4)b.push([c,r,(r/4|0)%2],[c+1,r,(r/4|0)%2]);return b;}},
+ {n:3,name:'Checkerboard',cols:80,rows:20,st:'LOCKED',lock:true,
+  bricks(){const b=[];for(let c=48;c<80;c++)for(let r=0;r<20;r+=2)if(((c-48)/4|0)%2===((r/4|0)%2))b.push([c,r,Math.min(3,(c-48)/8|0)]);return b;}}];
+function thumb(L,w,h){const cw=w/L.cols,rh=h/L.rows;
+ return `<div class="th" style="width:${w+2}px;height:${h+2}px">`+L.bricks().map(([c,r,hp])=>
+  `<i style="left:${(c*cw).toFixed(1)}px;top:${(r*rh).toFixed(1)}px;width:${(cw-1).toFixed(1)}px;height:${(2*rh-1).toFixed(1)}px;background:${HP[hp]}"></i>`).join('')+'</div>';}
+// on the upgrade icons' 16-unit grid: the padlock at 3 px a unit (48 px, as the web draws its icons), the tick at 1.5 (24 px; every edge on an even unit, so on a whole pixel)
+const LOCK=`<svg width="48" height="48" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${R([4,1,8,2],[3,3,2,5],[11,3,2,5],[2,8,12,7])}<rect x="7" y="10" width="2" height="3" fill="#0e071b"/></svg>`;
+const TICK=`<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${R([1,6,2,4],[3,8,2,4],[5,10,2,4],[7,8,2,4],[9,6,2,4],[11,4,2,4],[13,2,2,4])}</svg>`;
+
+function Screen(host,o){
+ const N=WEB.map(([id,u,c,r,p])=>{const k=SWAP[id]||SWAP[u]||u,d=U[k];
+  return {id,u:k,c,r,p,name:d[0],cat:d[1],base:d[2],grow:d[3],icon:d[4],badge:d[5],text:d[6],keys:d[7]||0,own:OWNED.includes(id)};});
+ const by=Object.fromEntries(N.map(n=>[n.id,n]));
+ const kids=n=>N.filter(m=>m.p===n.id);
+ const copies=u=>N.filter(m=>m.u===u&&m.own).length;
+ const price=n=>Math.round(n.base*Math.pow(n.grow,copies(n.u)));
+ const lastPrice=n=>Math.round(n.base*Math.pow(n.grow,copies(n.u)-1));
+ const state=n=>{if(n.own)return 'owned';const a=n.p&&by[n.p];if(!a||a.own)return 'avail';if(!a.p||by[a.p].own)return 'prev';return 'locked';};
+ const canBuy=n=>state(n)==='avail'&&(n.keys?keys>=n.keys:price(n)<=coins);
+ const canUndo=n=>n.own&&n.p&&!kids(n).some(m=>m.own);
+ const VW=1232,VH=608;
+ let coins=180,keys=1,z=1,pan={x:0,y:0},sel=o.pin||'PaddleSpeed',hover=o.pin,
+  pop=!!o.open,lvl=2,drag=null,kb=false,lastType='mouse';
+
+ host.innerHTML=`<div class="wrap" tabindex="0" aria-label="Upgrade screen mockup"><div class="screen">
+  <div class="bar">
+   <button class="ib" aria-label="Back to menu">${BACK}</button>
+   <span class="title">UPGRADES</span>
+   <div class="money"></div>
+   <button class="playbtn">PLAY</button>
+  </div>
+  <div class="view" style="height:${VH}px"><div class="world"><svg class="lines" width="1" height="1"></svg></div><div class="card"></div></div>
+  <div class="popup"></div>
+ </div></div>`;
+ const wrap=host.firstChild,scr=wrap.firstChild,q=s=>scr.querySelector(s);
+ const view=q('.view'),world=q('.world'),lines=q('.lines'),card=q('.card'),popup=q('.popup'),playBtn=q('.playbtn');
+ const scale=()=>wrap.clientWidth/1280;
+ new ResizeObserver(()=>scr.style.transform=`scale(${scale()})`).observe(wrap);
+
+ const visible=()=>N.filter(n=>state(n)!=='locked');
+ // open zoomed to fit what shows, 12 px clear, between 0.5 and 1
+ {const v=visible(),xs=v.map(n=>n.c*PITCH),ys=v.map(n=>n.r*PITCH),m=46;
+  const x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-m,y1=Math.max(...ys)+m;
+  z=Math.max(.5,Math.min(1,(VW-24)/(x1-x0),(VH-24)/(y1-y0)));
+  pan={x:VW/2-z*(x0+x1)/2,y:VH/2-z*(y0+y1)/2};}
+
+ function place(){
+  world.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${z})`;
+  view.style.backgroundSize=`${24*z}px ${24*z}px`;view.style.backgroundPosition=`${pan.x}px ${pan.y}px`;
+  detail();
+ }
+ function draw(bump){
+  world.querySelectorAll('.tile').forEach(t=>t.remove());
+  const vis=new Set(visible().map(n=>n.id)),sn=by[sel];
+  lines.innerHTML=N.filter(n=>n.p&&vis.has(n.id)&&vis.has(n.p)).map(n=>{const a=by[n.p],lit=n.own||a.own;
+   return `<line x1="${a.c*PITCH}" y1="${a.r*PITCH}" x2="${n.c*PITCH}" y2="${n.r*PITCH}" stroke="${lit?CAT[n.cat][1]:'#424c6e'}" stroke-width="3"/>`;}).join('');
+  for(const n of N){if(!vis.has(n.id))continue;
+   const t=document.createElement('button'),s=state(n);
+   t.className=tileClass(n,s,canBuy(n),keys)+(n.id===sel?' sel':sn&&n.u===sn.u?' kin':'')+(n.id===hover&&n.id!==sel?' hov':'')+(n.id===bump?' bump':'');
+   t.style.cssText=`left:${n.c*PITCH}px;top:${n.r*PITCH}px;--c:${CAT[n.cat][1]};--d:${CAT[n.cat][2]}`;
+   t.innerHTML=glyph(n.icon,n.badge,s==='prev'?'#92a1b9':'#c7cfdd',n.own?CAT[n.cat][2]:'#0e071b');
+   t.setAttribute('aria-label',n.name);t.tabIndex=-1;t.dataset.id=n.id;
+   t.onpointerenter=e=>{if(e.pointerType!=='mouse')return;kb=false;hover=n.id;mark();detail();};
+   t.onpointerleave=e=>{if(e.pointerType!=='mouse'||hover!==n.id)return;hover=null;mark();detail();};
+   world.appendChild(t);}
+  q('.money').innerHTML=`<span style="color:${keys?'var(--gold)':'var(--sec)'}">${keyG(3)}${keys}</span><span>${coinG(16)}${fmt(coins)}</span>`;
+  place();
+ }
+ // outlines only, so hovering doesn't rebuild the web
+ function mark(){const sn=by[sel];world.querySelectorAll('.tile').forEach(t=>{const id=t.dataset.id;
+  t.classList.toggle('sel',id===sel);t.classList.toggle('kin',id!==sel&&sn&&by[id].u===sn.u);t.classList.toggle('hov',id===hover&&id!==sel);});}
+
+ function buy(n){if(!canBuy(n)){nope(n);return;}if(n.keys)keys-=n.keys;else coins-=price(n);n.own=true;sel=n.id;draw(n.id);}
+ function undo(n){if(!canUndo(n)){if(n.own)nope(n);return;}if(n.keys)keys+=n.keys;else coins+=lastPrice(n);n.own=false;sel=n.id;draw(n.id);}
+ function nope(n){const t=world.querySelector(`[data-id="${n.id}"]`);if(t)t.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:160});}
+
+ // the card: the name, the price on its row (none once owned, gold when it can be paid) and the effect
+ function cardHTML(n){const pr=n.own?'':n.keys?`${keyG(3)}${plural(n.keys,'KEY')}`:`${coinG(14)}${fmt(price(n))}`;
+  return `<div class="cnr"><div class="cn">${n.name}</div>`+(pr?`<div class="price" style="color:${canBuy(n)?'var(--gold)':'var(--sec)'}">${pr}</div>`:'')+`</div><div class="ce">${n.text}</div>`;}
+ // put a box beside a node, flipping left at the view's right edge, 4 px inside it
+ function beside(el,n){const sx=pan.x+n.c*PITCH*z,sy=pan.y+n.r*PITCH*z,h=(n.keys?45:36)*z+12,w=el.offsetWidth,ht=el.offsetHeight;
+  let x=sx+h;if(x+w>VW-4)x=sx-h-w;el.style.left=Math.max(4,x)+'px';el.style.top=Math.max(4,Math.min(VH-ht-4,sy-36*z))+'px';}
+ function detail(){
+  card.style.display='none';const id=hover||(kb?sel:null);if(!id)return;const n=by[id];
+  card.style.setProperty('--c',CAT[n.cat][1]);card.innerHTML=cardHTML(n);card.style.display='block';beside(card,n);
+ }
+
+ // pan by drag with any button; a press that moves under 4 px is a click
+ view.addEventListener('pointerdown',e=>{lastType=e.pointerType;drag={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,moved:false};});
+ addEventListener('pointermove',e=>{if(!drag)return;const k=scale(),dx=(e.clientX-drag.x)/k,dy=(e.clientY-drag.y)/k;
+  if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<4)return;drag.moved=true;view.style.cursor='grabbing';pan={x:drag.px+dx,y:drag.py+dy};place();});
+ addEventListener('pointerup',()=>{if(drag)setTimeout(()=>{drag=null;view.style.cursor='';});});
+ view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect(),k=scale(),mx=(e.clientX-r.left)/k-2,my=(e.clientY-r.top)/k-2;
+  const nz=Math.max(.4,Math.min(1.5,z*(e.deltaY<0?1.1:1/1.1)));pan={x:mx-(mx-pan.x)*nz/z,y:my-(my-pan.y)*nz/z};z=nz;place();},{passive:false});
+ view.addEventListener('click',e=>{if(drag&&drag.moved)return;const t=e.target.closest('.tile');
+  if(!t)return;
+  const n=by[t.dataset.id];
+  if(lastType==='touch'&&hover!==n.id){sel=hover=n.id;draw();return;} // first tap shows, second buys
+  buy(n);});
+ view.addEventListener('contextmenu',e=>{e.preventDefault();if(drag&&drag.moved)return;const t=e.target.closest('.tile');if(t)undo(by[t.dataset.id]);});
+
+ // keyboard: arrows move to the nearest node that way (a step off the line counts as two along it)
+ function step(dx,dy){const a=by[sel];let best=null,bs=1e9;
+  for(const n of visible()){const ex=n.c-a.c,ey=n.r-a.r,along=ex*dx+ey*dy,off=Math.abs(ex*dy-ey*dx);
+   if(along<=0||off>along)continue;const s=along+2*off;if(s<bs){bs=s;best=n;}}
+  if(!best)return;sel=best.id;kb=true;hover=null;
+  const sx=pan.x+best.c*PITCH*z,sy=pan.y+best.r*PITCH*z,m=(best.keys?45:36)*z+12;
+  if(sx-m<0)pan.x-=sx-m;if(sx+m>VW)pan.x-=sx+m-VW;if(sy-m<0)pan.y-=sy-m;if(sy+m>VH)pan.y-=sy+m-VH;draw();}
+ wrap.addEventListener('keydown',e=>{
+  const k=e.key,dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(pop){if(k==='Escape'){pop=false;popDraw();e.preventDefault();}return;}
+  if(dirs[k]){step(...dirs[k]);e.preventDefault();}
+  else if(k==='Enter'||k===' '){buy(by[sel]);kb=true;detail();e.preventDefault();}
+  else if(k==='Backspace'||k==='Delete'){undo(by[sel]);e.preventDefault();}
+  else if(k==='Escape'){kb=false;detail();}});
+
+ // the level selector
+ function popDraw(){
+  playBtn.classList.toggle('open',!!pop);
+  const L=LEVELS[lvl-1];
+  popup.innerHTML=!pop?'':`<div class="dim" data-p="close"></div><div class="px" role="dialog" aria-label="Choose a level">
+    <div class="pxc">${LEVELS.map(l=>`<button class="lc${l.n===lvl?' on':''}${l.lock?' lock':''}" ${l.lock?'disabled':`data-l="${l.n}"`} aria-label="Level ${l.n}, ${l.name}, ${l.st.toLowerCase()}">
+      ${thumb(l,240,120)}${l.lock?`<span class="lk">${LOCK}</span>`:l.paid?`<span class="ok">${TICK}</span>`:''}</button>`).join('')}</div>
+    <div class="pxf"><button class="b second" data-p="close" style="display:flex;gap:10px;align-items:center">${BACK}BACK</button>
+     ${L.lock?`<button class="b off" disabled>CLEAR LEVEL ${lvl-1} FIRST</button>`:`<button class="b" data-p="go">PLAY</button>`}</div></div>`;
+ }
+ popup.addEventListener('click',e=>{const l=e.target.closest('[data-l]'),p=e.target.closest('[data-p]');
+  if(l){lvl=+l.dataset.l;popDraw();return;}if(p){pop=false;popDraw();}});
+ popup.addEventListener('dblclick',e=>{const l=e.target.closest('[data-l]');if(l&&!LEVELS[+l.dataset.l-1].lock){pop=false;popDraw();}});
+ playBtn.addEventListener('click',()=>{pop=!pop;popDraw();});
+
+ draw();popDraw();
+}
+function tileClass(n,s,ok,keys){let c='tile';
+ if(s==='owned')c+=' owned';else if(s==='prev')c+=' prev';else c+=ok?' can':' cant';
+ if(n.keys)c+=' key'+(s==='avail'&&keys>=n.keys?' keyon':'');return c;}
+
+Screen(document.getElementById('A'),{pin:'Booster2'});
+Screen(document.getElementById('X'),{open:true});
+
+// legend: every state, drawn as the web draws it
+{const L=[['Owned','dim fill, lit border, glows','paddle','grow','A','owned'],['Can buy','dashed lit border, pulses','booster','plus','B','can'],
+ ["Can't afford",'dashed dim border, still','ball','loop','A','cant'],['Preview','slate border, grey icon','splitter','plus','B','prev'],
+ ['Key node, key in hand','gold frame','blast',null,'P','can key keyon'],['Key node, too few keys','slate frame','valve',null,'P','cant key'],
+ ['Selected','cyan outline','zap',null,'P','owned sel'],['Its other copies','dashed cyan outline','paddle','grow','A','can kin']];
+ document.getElementById('legend').innerHTML=L.map(([t,s,ic,b,cat,cls])=>`<figure><div class="slot"><div class="tile ${cls}" style="--c:${CAT[cat][1]};--d:${CAT[cat][2]}">${glyph(ic,b,cls==='prev'?'#92a1b9':'#c7cfdd',cls.includes('owned')?CAT[cat][2]:'#0e071b')}</div></div><figcaption>${t}<small>${s}</small></figcaption></figure>`).join('');}
+</script>
+</body>
+</html>
