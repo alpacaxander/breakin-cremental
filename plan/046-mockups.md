@@ -23,4 +23,5 @@ The user is moving on to the game's look, for the redesign in `docs/design/redes
 - **Commit** your round's file, `plan/mockups/index.html` and your ticket file together as `<id>: ready for input` (round 2 on: `<id>: round <n> ready for input`), staging only those paths.
 - **A round.** Round 1 answers the ticket. When the ticket comes back with Feedback, make the next round from it, as a new file and line; don't edit the old one.
 - **Look.** HTML at the game's 1280 × 720 frame, drawn to `docs/art.md` and `docs/palette.md` (flat squares, no circles, glow only on lit colours; the fonts are Google Fonts: Jersey 10, Silkscreen, Chakra Petch). Show a few variants side by side wherever the choice is open, labelled A, B, C, so the user can answer by letter.
+- **Text.** Keep on-screen text to the essentials: no control hints, category or state labels, or explanatory lines (the user: "Claude has a habit of over explaining in ui"). States read from the visuals. Notes in the ticket can explain; the screen doesn't.
 - **Scope.** The game is mid-redesign: `docs/design/redesign.md` wins over the other docs. Don't change game code or other docs.
