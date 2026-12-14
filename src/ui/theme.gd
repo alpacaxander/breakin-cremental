@@ -10,17 +10,17 @@ class_name UiTheme
 ##   Name                  Chakra Petch SemiBold 18: an upgrade's or a level's name in a panel
 ##   SmallName             Chakra Petch SemiBold 14: a name on a tray slot
 ##   NodeName              Chakra Petch SemiBold 12: a name on an upgrade node
-##   Tag                   Silkscreen 12 -> 16, spacing 2, secondary text: a label over a number (COINS, TIME,
+##   Tag                   Silkscreen 12 -> 16, spacing 2, secondary text: a label over a number (COINS, COMBO,
 ##                         RANK 2/3, a category). Write the text in capitals
 ##   SmallTag              Silkscreen 11 -> 16 (8 is unreadable), spacing 1, secondary text: a price on a node,
 ##                         a small caption
 ##   Title                 Jersey 10 56: a screen title
 ##   PanelTitle            Jersey 10 46 -> 37: a panel's title (the level panel, the detail panel)
 ##   Number                Jersey 10 36 -> 37: a number in a panel (a price, a summary line), a pop-up
-##   HudNumber             Jersey 10 68 -> 75: the HUD's timer and coin counter, the hub's balance
+##   HudNumber             Jersey 10 68 -> 75: the HUD's coin counter, the hub's balance
 ##   ComboNumber           Jersey 10 84 -> 93: the combo's ×N
 ##   Every Label variation is in primary text (Tag, SmallTag and Hint in secondary). A number that should glow
-##   (time, combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
+##   (combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
 ##
 ##   Button (no variation) the primary button: cyan fill, base-colour Jersey 10 text, 56 tall. Disabled is the
 ##                         disabled look. For START with its triangle: icon = UiTheme.icon(UiGlyph.Shape.PLAY, 18),
@@ -44,7 +44,7 @@ class_name UiTheme
 ##   UiCoin        the coin glyph on its own
 ##   UiPrice       coin glyph + amount, lit gold or dim: coin counters and prices
 ##   UiPips        rank pips
-##   UiBar         the 6 px timer or combo meter
+##   UiBar         the 6 px combo meter
 ##   UiBackButton  the back button. Connect `pressed`; it has no shortcut, no tooltip and plays no sound
 ##   UiTopBar      the 84 px top bar of the hub and Settings: the back button and the screen's title
 ## And here: build(), icon(), light(), pulse(), swell(), unswell(), selection(), numbers(), number_size().

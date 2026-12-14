@@ -1,10 +1,10 @@
 class_name UiBar
 extends Control
 ## A 6 px meter (art.md, "HUD numbers"): the meaning's colour, lit, from the left end to `value`, over the
-## meaning's dim shade. The timer is 220 wide in &"time"; the combo window is 160 wide in the combo's fire
-## (`colour`) over the dim of &"coins". The screen sets the width; the height is 6.
+## meaning's dim shade. The combo window is 160 wide in the combo's fire (`colour`) over the dim of &"coins".
+## The screen sets the width; the height is 6.
 
-@export var meaning := &"time":
+@export var meaning := &"coins":
 	set(v):
 		meaning = v
 		queue_redraw()

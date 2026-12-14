@@ -708,7 +708,7 @@ func step(delta: float, paddle_target: float) -> void:
 	move_paddle(delta, paddle_target)
 	if face():
 		sway += delta
-	var crossed := false
+	var shifted := false
 	if not held:
 		_end_clock = clock + delta
 		var flying := shots.duplicate()  # before the balls: a shot fired this step moves from the next
@@ -761,10 +761,10 @@ func step(delta: float, paddle_target: float) -> void:
 		for g in _shift_at.size():
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
-				crossed = crossed or line_gap() < 0.0
+				shifted = true
 	if _left == 0:
 		_end(End.CLEARED)
-	elif crossed:
+	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
 	elif balls.is_empty() and caught_balls.is_empty() and holds.is_empty() and drops.is_empty() and _volley == 0:
 		_end(End.BALL_LOST)
@@ -1117,7 +1117,6 @@ func set_boost(ball: Ball, boost: float) -> void:
 func add_kept_boost(ball: Ball, add: float) -> void:
 	set_boost(ball, ball.boost + add)
 	ball.kept = clampf(ball.kept + add, 1.0, maxf(stats.boost_cap, 1.0))
-
 
 
 func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:

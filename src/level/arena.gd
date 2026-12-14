@@ -105,7 +105,7 @@ const THIN := 128.0
 ## The loss line (Round, THE LOSS LINE): danger red, this many screen pixels wide, lit in as the nearest level brick
 ## comes within LINE_NEAR units of it (4 brick widths) and gone while none is that close.
 const LINE_WIDTH := 2.0
-const LINE_NEAR := 64.0
+const LINE_NEAR := Round.LOSS_LINE
 
 var round: Round
 

@@ -11,7 +11,7 @@ extends Resource
 ##
 ## A kind is fixed data. It holds no state of a round (a placed brick's own Brick can), and a hook changes the
 ## round only through the round's functions (hit_brick, blast, zap, restore, add_ball, add_charge, drop,
-## set_boost, add_time), so what it sets off needs no special case.
+## set_boost), so what it sets off needs no special case.
 
 ## The file name: data/kinds/<id>.tres gives &"<id>". Saves, Brick.kind, Ball.charge and the count stat all use
 ## it. A kind made in code, in a test, has no file and sets its id by hand before Kinds.add.

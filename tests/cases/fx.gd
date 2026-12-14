@@ -84,7 +84,7 @@ func _seam_and_clear() -> void:
 	await t.tree().process_frame
 	t.check(fx.squares() > 0 and not fx._shapes.is_empty() and not fx._pools.is_empty() and not fx._paths.is_empty(),
 			"a blast leaves squares, shockwaves and a light pool, and the ball has a trail")
-	t.check(fx._pops.all(func(p: Fx.Pop) -> bool: return p.coins == 0),
+	t.check(fx._pops.is_empty(),
 			"in a combo the coins do not pop up: they come in the HUD's cash-out (%d pop-ups)" % fx._pops.size())
 	t.check(main._bloom > 0.0, "and the bloom is up")
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.BLAST_OUTER) and fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.RING_BOOST),

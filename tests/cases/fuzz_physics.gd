@@ -650,9 +650,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var limit: float = cfg.get("seconds", PLAY)
 	var history := {}  # ball id -> positions over the last second
 	var step := 0
-	while not round.over:
-		if lasted >= limit:
-			break
+	while not round.over and lasted < limit:
 		if rng.randf() < 0.01 and not cfg.has("style"):
 			style = rng.randi() % 4
 		for id: int in used:

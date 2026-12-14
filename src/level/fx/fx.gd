@@ -271,7 +271,7 @@ class Shape:
 class Pop:
 	var at: Vector2  ## The middle of the text's baseline as it starts, in units
 	var text: String
-	var colour: Color
+	var colour: Color  ## The stamp's; a coin pop-up is always Palette.COINS
 	var coins := 0
 	var age := 0.0
 
@@ -585,7 +585,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		# and not twelve "+1". Two balls that break bricks far apart in the same frame share it; give each
 		# cause its own if that is ever seen.
 		if _paid == null:
-			_paid = _pop(Vector2(_last.x, rect.position.y - POP_ABOVE * _px), Palette.COINS, true)
+			_paid = _pop(Vector2(_last.x, rect.position.y - POP_ABOVE * _px))
 		_paid.coins += coins
 		_paid.text = "+%d" % _paid.coins
 
@@ -803,7 +803,6 @@ func _on_combo_changed(count: int, multiplier: int) -> void:
 	_multiplier = multiplier
 
 
-
 func _on_ended(reason: Round.End) -> void:
 	heat = 0.0  # the combo is over with the round, and the bloom comes down before the Summary shows
 	match reason:
@@ -963,19 +962,17 @@ static func _lit(colour: Color, strength: float) -> Color:
 	return Color(Palette.lit(colour, maxf(strength, 1.0)), minf(strength, 1.0))
 
 
-## A pop-up whose text starts with its baseline at `at`, kept where its whole rise stays inside the arena. With
-## `joins`, a coin pop-up that started close by a moment ago is handed back instead, to add to: a run of breaks
-## side by side counts up in one place and does not pile its numbers on each other.
-func _pop(at: Vector2, colour: Color, joins := false) -> Pop:
+## A coin pop-up whose text starts with its baseline at `at`, kept where its whole rise stays inside the arena. One
+## that started close by a moment ago is handed back instead, to add to: a run of breaks side by side counts up in
+## one place and does not pile its numbers on each other.
+func _pop(at: Vector2) -> Pop:
 	var size := _round.board.size()
 	at = Vector2(clampf(at.x, 40.0 * _px, size.x - 40.0 * _px), clampf(at.y, (POP_RISE + 40.0) * _px, size.y))
-	if joins:
-		for near in _pops:
-			if near.coins > 0 and near.age < POP_JOIN and near.at.distance_to(at) < POP_NEAR * _px:
-				return near
+	for near in _pops:
+		if near.age < POP_JOIN and near.at.distance_to(at) < POP_NEAR * _px:
+			return near
 	var pop := Pop.new()
 	pop.at = at
-	pop.colour = colour
 	_pops.append(pop)
 	if _pops.size() > POPS:
 		_pops.pop_front()
@@ -1100,17 +1097,15 @@ func _draw_trail() -> void:
 func _draw_pops() -> void:
 	var font := UiTheme.numbers()
 	var size := UiTheme.number_size(POP_SIZE)
-	var newer := 0  # coin pop-ups after this one. Only they age each other: "+5s" is rare and stays whole
-	for pop in _pops:
-		newer += 1 if pop.coins > 0 else 0
+	var newer := _pops.size()  # pop-ups after this one: they age each other
 	for pop in _pops:  # oldest first, so the newest is on top
-		newer -= 1 if pop.coins > 0 else 0
+		newer -= 1
 		var t := pop.age / POP_TIME
 		var rise := POP_RISE * (1.0 - (1.0 - t) * (1.0 - t))
 		var width := font.get_string_size(pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		# The layer is in screen pixels (see watch), and the text sits on whole ones, so the pixel font stays sharp.
 		var at := (pop.at / _px - Vector2(width * 0.5, rise)).round()
-		var colour := _lit(pop.colour, POP_STRENGTHS[mini(newer, POP_STRENGTHS.size() - 1) if pop.coins > 0 else 0] * (1.0 - t * t))
+		var colour := _lit(Palette.COINS, POP_STRENGTHS[mini(newer, POP_STRENGTHS.size() - 1)] * (1.0 - t * t))
 		# A dark rim: on level 3 a pop-up is always over bricks.
 		_text.draw_string_outline(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, POP_RIM, Color(Palette.BASE, colour.a))
 		_text.draw_string(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
