@@ -1,7 +1,7 @@
 ---
 id: 040
 title: "The Valve becomes a power: a full-height wall on the loss line"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [039]
