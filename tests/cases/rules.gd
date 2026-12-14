@@ -375,18 +375,18 @@ func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
 	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"turret", &"valve", &"hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
 	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"knockback", &"splitter", &"tough", &"booster", &"black_hole", &"cannon"], "the special bricks are the eight of the kinds table, in roll order")
-	# id: [placement, size, turn, rotatable, cue]
+	# id: [placement, size, turn, rotatable, cue, hp]
 	var placeables := {
-		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER],
-		&"turret": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, &""],  # no cue: Sfx plays CANNON_FIRE from fired; 5 hits once set up
-		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, Sfx.PLACE_ITEM],  # the cue of the bricks it brings back
-		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, &""],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
-		&"hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, &""],  # no cue: Sfx plays from hole_captured and hole_launched
+		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER, 1],
+		&"turret": [PlaceableKind.Placement.FREE, Vector2(64, 12), 0.0, true, &"", 5],  # no cue: Sfx plays CANNON_FIRE from fired; hp: its hits once set up
+		&"refresh": [PlaceableKind.Placement.BRICK, Vector2.ZERO, 0.0, false, Sfx.PLACE_ITEM, 1],  # the cue of the bricks it brings back
+		&"valve": [PlaceableKind.Placement.FREE, Vector2(12, 64), 0.0, true, &"", 1],  # no cue: Sfx plays VALVE_BOUNCE from valve_bounced
+		&"hole": [PlaceableKind.Placement.FREE, Vector2(24, 24), 0.0, false, &"", 1],  # no cue: Sfx plays from hole_captured and hole_launched
 	}
 	for id: StringName in placeables:
 		var k := Kinds.of(id) as PlaceableKind
 		var want: Array = placeables[id]
-		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.cue] == want and k.colour == &"placeable" and k.hp == (5 if id == &"turret" else 1) and k.title != "",
+		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.cue, k.hp] == want and k.colour == &"placeable" and k.title != "",
 				"the %s is as the kinds table has it" % id)
 	# id: [colour, cue, worth, hp]. The tough brick has no colour: it is drawn in the HP steps.
 	var bricks := {&"power": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"knockback": [&"knockback", Sfx.KNOCKBACK_BRICK, 1, 1],

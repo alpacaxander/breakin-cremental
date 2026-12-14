@@ -45,9 +45,8 @@ extends RefCounted
 ##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS).
 ##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
 ##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then the falling
-##      Cannons (SHOTS). Then, while the
-##      opening volley has balls to come (launch), its countdown runs and a ball that is due is made at the launch
-##      point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
+##      Cannons (SHOTS). Then, while the opening volley has balls to come (launch), its countdown runs and a ball
+##      that is due is made at the launch point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
 ##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
@@ -871,8 +870,11 @@ func _move_drops(delta: float) -> void:
 
 # The falling Cannons' part of a step: each one there is set up, or adds its hits to the one on its line (SHOTS).
 func _move_cannons(delta: float) -> void:
+	if falling.is_empty():
+		return
+	var line := loss_line(board, stats) + CANNON_GAP
 	for item in falling.duplicate():  # a copy: one set up leaves `falling`
-		var at: float = loss_line(board, stats) + CANNON_GAP + item.kind.size.x * 0.5
+		var at: float = line + item.kind.size.x * 0.5
 		item.pos.x = maxf(item.pos.x - stats.drop_speed * delta, at)
 		if item.pos.x > at:
 			continue
