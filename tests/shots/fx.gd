@@ -268,10 +268,20 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)
 	round.launch()
-	var soft := _plain(round, 1)
+	var soft: Array[Vector2i] = []  # the specials seed 7 rolls leave too few plain bricks, so four on screen are made plain
+	for cell: Vector2i in round.board.bricks:
+		if cell.x < round.board.cols and round.board.brick(cell).kind != &"boss":
+			soft.append(cell)
+	soft.sort()
+	soft = [soft[0], soft[2], soft[4], soft[-1]]
+	for cell in soft:
+		var brick := round.board.brick(cell)
+		brick.kind = &""
+		brick.hp = 1
+		brick.max_hp = 1
 	for i in 3:
-		round.hit_brick(soft[i * 2], Round.Cause.BALL, Vector2(1, 0.4).normalized())
-	charged(round, soft[-1], &"blast")
+		round.hit_brick(soft[i], Round.Cause.BALL, Vector2(1, 0.4).normalized())
+	charged(round, soft[3], &"blast")
 	_combo(round, round.combo.count)
 
 

@@ -1,7 +1,7 @@
 ---
 id: 065
 title: The fx shot list runs clean again, and the fx fire check stops flaking
-status: running
+status: done
 kind: build
 parent: 027
 ---
@@ -29,3 +29,6 @@ parent: 027
 ## Feedback
 
 ## Notes
+- `hot_vs_orange_red`: seed 7 now rolls specials onto all but 3 of level 1's on-screen bricks (not 061 as guessed: the special rolls moved), so `_plain(round, 1)[4]` was out of bounds. The shot now takes the on-screen level bricks in order and makes the four it uses (0, 2, 4 and the last) plain 1 HP, so it no longer depends on the roll; the strips show the three breaks in the fire and the lemon blast. `shots fx` runs with no errors.
+- The fire check's cause: `seed(3)` never pinned the fire, since the bottom row's flicker read `Time.get_ticks_msec()`, so the grid after the 40 steps differed every run (hash checked over 4 runs: 4 different grids) and a cell reached row 4 in ~2% of them. `ComboFire` now flickers on `_lit`, the steps burned since it lit (same speed, reset whenever it is out), so a seeded run repeats exactly (the same grid hash 6 runs out of 6; it reaches row 2). The check and its seed are unchanged.
+- Checked: `test fx` passed 20 of 20, full `test` 3 of 3, `boot` and `bot check` pass.

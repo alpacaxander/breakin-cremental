@@ -169,6 +169,7 @@ var _lut := ImageTexture.create_from_image(_lut_image)
 var _heat := -1.0  ## The heat _lut was painted for
 var _rows := 0.0  ## The floor fire's height now, in rows
 var _clock := 0.0
+var _lit := 0  ## Steps it has burned since it lit: the bottom row flickers on these, not the wall clock
 var _owed := 0.0  ## Sparks owed, a fraction of one
 
 
@@ -216,7 +217,8 @@ func process(delta: float, heat: float) -> void:
 		_clock -= 1.0 / STEP
 		steps += 1
 		if steps <= 2:  # a long frame does not pile up steps
-			var t := Time.get_ticks_msec() / 900.0
+			var t := _lit / (STEP * 0.9)
+			_lit = _lit + 1 if burning else 0
 			ground.step(2.0 / maxf(_rows, 0.5), burning, t)
 			flames.step(2.0 * FLAME / FLAME_STEPS, false, t)
 	var keep := exp(-EMBER_DRAG * delta)

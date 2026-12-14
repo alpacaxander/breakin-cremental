@@ -300,7 +300,8 @@ static func shows(colour: Color, alpha: float) -> float:
 ## put it out.
 func _fire() -> void:
 	await _play(3)  # the biggest field, for the cost
-	seed(3)  # the fire cools at random: unseeded, a lit cell climbed past row 3 at HOT in about 2% of runs
+	seed(3)  # the fire cools at random (a lit cell climbed past row 3 at HOT in about 2% of unseeded runs); with its
+	# flicker on its own steps, not the wall clock, the seed fixes every step
 	var fire := fx._fire
 	var steps := func(n: int) -> void:
 		for i in n:
