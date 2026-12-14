@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: needs-input
+status: running
 kind: explore
 parent: 046
 ---
@@ -51,6 +51,14 @@ Round 4: round 3 with the level selector as X, the modal, stripped of those.
 > Remove the arrow and the level & name from the play button on both the upgrade page and the level select modal for the next mockup..
 
 Round 5: round 4 with the Play button on the upgrade page and in the level dialog stripped of its arrow and its level number and name.
+
+> How would you update the mockup to act on this?
+
+(Claude: back button as the game's line arrow; drop variants B, C and Y, with their arrows and close; padlock and tick redrawn on the upgrade icons' 16-unit grid.)
+
+> Make this mockup.
+
+Round 6: round 5 with those three changes.
 
 ## Notes
 Round 1: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-1 (file `plan/mockups/r/049-1-upgrade-web-icons.html`). Every screen is live: hover, click, right click, drag, wheel, arrows, Enter, Backspace, Esc and Play all work.
