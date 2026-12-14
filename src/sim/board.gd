@@ -60,6 +60,8 @@ var repeat := 0
 var length := 0
 ## The boss's HP; 0 for a board with no boss (Round, THE BOSS).
 var boss_hp := 0
+## The lump sum in points killing the boss pays, once and never multiplied (tally.boss, Coins).
+var boss_pay := 0
 
 
 func _init(p_rows := BASE_ROWS) -> void:
@@ -143,6 +145,7 @@ func copy() -> Board:
 	b.repeat = repeat
 	b.length = length
 	b.boss_hp = boss_hp
+	b.boss_pay = boss_pay
 	for cell: Vector2i in bricks:
 		b.bricks[cell] = bricks[cell].copy()
 	return b

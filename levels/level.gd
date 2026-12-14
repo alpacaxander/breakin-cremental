@@ -13,6 +13,8 @@ extends TileMapLayer
 @export var title := ""
 ## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at `length` (Round, THE BOSS).
 @export var boss_hp := 0
+## The lump sum in points killing the boss pays, once and never multiplied (Board.boss_pay, Coins).
+@export var boss_pay := 0
 ## The keys its first clear pays (Progress.keys).
 @export var keys := 1
 ## A moving level's groups of bricks and when each steps toward the paddle (Board.moves, LevelMove); none stands

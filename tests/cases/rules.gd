@@ -2527,6 +2527,7 @@ func _boss() -> void:
 	var board := _board({FAR: SOLID, Vector2i(19, 3): SOLID})
 	board.length = 20
 	board.boss_hp = 10
+	board.boss_pay = 7
 	var stats := _sealed(board, {&"explosion_damage": 2.0, &"zap_damage": 3.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, null, stats, 1)
@@ -2543,8 +2544,8 @@ func _boss() -> void:
 	var coins := round.coins
 	while boss.hp > 0:
 		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.tally.boss == 10 and round.coins == coins + 5 + 10 and not round.board.bricks.values().has(boss),
-			"its death takes all its cells and pays its hits and its hp again as a lump sum (%d)" % (round.coins - coins))
+	t.check(round.tally.boss == 7 and round.coins == coins + 5 + 7 and not round.board.bricks.values().has(boss),
+			"its death takes all its cells and pays its hits and boss_pay as a lump sum (%d)" % (round.coins - coins))
 	round.step(0.01, round.paddle.y)
 	t.check(round.over and round.reason == Round.End.CLEARED and round.tally.cleared and round.board.bricks.size() == 2,
 			"killing it clears the level, with other bricks still standing")

@@ -60,6 +60,7 @@ static func read(number: int) -> LevelData:
 	level.board.repeat = layer.repeat
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
+	level.board.boss_pay = layer.boss_pay
 	for cell in layer.get_used_cells():
 		var tile := layer.get_cell_tile_data(cell)
 		var hp: int = tile.get_custom_data(&"hp")

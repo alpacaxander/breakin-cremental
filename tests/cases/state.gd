@@ -13,18 +13,18 @@ const TABLE := {
 	&"combo_window": [A, 2, 40, &"combo_rank", 1.0, false],
 	&"combo_reach": [A, 3, 300, &"combo_reach", 0.01, false],
 	&"rear_paddle": [A, 2, 450, &"rear_paddle", 0.2, false],
-	&"booster": [B, 2, 5, &"booster_count", 1.0, false],
+	&"booster": [B, 2, 5, &"booster_count", 2.0, false],
 	&"booster_speed": [B, 2, 550, &"booster_speed", 0.2, false],
-	&"zap": [PW, 1, 0, &"zap_brick_count", 1.0, false],
-	&"volley": [PW, 1, 500, &"volley_brick_count", 1.0, false],
+	&"zap": [PW, 1, 0, &"zap_brick_count", 2.0, false],
+	&"volley": [PW, 1, 500, &"volley_brick_count", 2.0, false],
 	&"multiply": [PW, 1, 6000, &"multiply_brick_count", 1.0, false],
 	&"zap_range": [PW, 2, 3000, &"zap_range", 2.0, false],
 	&"zap_damage": [PW, 2, 4500, &"zap_damage", 1.0, false],
-	&"splitter": [B, 5, 250, &"splitter_count", 1.0, false],
+	&"splitter": [B, 5, 250, &"splitter_count", 2.0, false],
 	&"splitter_spread": [B, 3, 4000, &"splitter_spread", 1.0, false],
 	&"splitter_health": [B, 2, 550, &"splitter_health", 1.0, false],
 	&"power_brick": [PW, 4, 250, &"power_bricks", 1.0, false],
-	&"blast": [PW, 1, 0, &"blast_brick_count", 1.0, false],
+	&"blast": [PW, 1, 0, &"blast_brick_count", 2.0, false],
 	&"blast_size": [PW, 2, 3000, &"blast_size", 1.0, false],
 	&"explosion_damage": [PW, 2, 4500, &"explosion_damage", 1.0, false],
 	&"shockwave": [PW, 1, 7500, &"shockwave", 1.0, false],
@@ -39,13 +39,13 @@ const TABLE := {
 	&"spare_ball": [A, 3, 40, &"spare_ball", 1.0, false],
 	&"pierce": [A, 3, 4000, &"pierce", 1.0, false],
 	&"catch": [A, 1, 4500, &"catch", 1.0, false],
-	&"cannon": [B, 1, 6000, &"cannon_count", 1.0, false],
+	&"cannon": [B, 1, 6000, &"cannon_count", 2.0, false],
 	&"cannon_pierce": [B, 2, 7500, &"shot_pierce", 2.0, false],
 	&"booster_shot": [B, 1, 12000, &"booster_shot", 1.0, false],
-	&"valve": [PW, 2, 600, &"valve_brick_count", 1.0, false],
+	&"valve": [PW, 2, 3000, &"valve_brick_count", 1.0, false],
 	&"valve_kick": [PW, 2, 3000, &"valve_kick", 0.2, false],
-	&"valve_duration": [PW, 2, 900, &"valve_duration", 3.0, false],
-	&"black_hole": [B, 3, 600, &"black_hole_count", 1.0, false],
+	&"valve_duration": [PW, 2, 3000, &"valve_duration", 3.0, false],
+	&"black_hole": [B, 3, 3000, &"black_hole_count", 1.0, false],
 	&"black_hole_speed": [B, 2, 3000, &"black_hole_boost", 0.1, false],
 	&"wormhole": [B, 3, 4000, &"wormhole", 1.0, false],
 }
@@ -101,8 +101,8 @@ func _stats(t: Node) -> void:
 	t.check(Progress.stat(&"combo_rank") == base.combo_rank + 2.0, "Combo and Combo Window both raise combo_rank")
 	var s := Progress.snapshot()
 	t.check(is_equal_approx(s.paddle_size, base.paddle_size * 1.4) and s.combo_rank == base.combo_rank + 2.0, "the snapshot carries the upgraded stats")
-	t.check(s.count(&"zap_brick") == 1 and s.power_bricks == 1.0 and s.count(&"gold") == 0, "the counts land in the snapshot as <kind id>_count")
-	t.check(s.extra.get(&"zap_brick_count") == 1.0 and not s.extra.has(&"zap_count"), "a special brick's count is named after the kind, not the upgrade")
+	t.check(s.count(&"zap_brick") == 2 and s.power_bricks == 1.0 and s.count(&"gold") == 0, "the counts land in the snapshot as <kind id>_count")
+	t.check(s.extra.get(&"zap_brick_count") == 2.0 and not s.extra.has(&"zap_count"), "a special brick's count is named after the kind, not the upgrade")
 	t.check(is_equal_approx(s.paddle_speed, base.paddle_speed) and s.ball_size == base.ball_size, "what no rank changes stays at its base")
 	t.check(base.paddle_size == (load(Progress.BALANCE) as Balance).paddle_size and base.extra.is_empty(), "a snapshot leaves balance.tres alone")
 	Progress.reset()
@@ -156,21 +156,21 @@ func _keys(t: Node) -> void:
 	Progress.reset()
 	Progress.level_count = 3
 	Progress.unlocked = 3
-	Progress.coins = 1000
-	t.check(Progress.cost(valve) == 0 and Progress.buy(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 2,
+	Progress.coins = 5000
+	t.check(Progress.cost(valve) == 0 and Progress.buy(valve, &"Valve") and Progress.coins == 5000 and Progress.keys() == 2,
 			"the Valve's first copy costs 2 keys and no coins")
-	t.check(Progress.cost(valve) == 600 and valve.key_cost(1) == 0 and Progress.buy(valve, &"Valve2") and Progress.coins == 400
-			and Progress.keys() == 2 and Progress.maxed(valve), "its second costs 600 coins and no key")
-	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 1000 and Progress.keys() == 2, "undoing the second gives back its 600 coins")
-	t.check(Progress.undo(valve, &"Valve") and Progress.coins == 1000 and Progress.keys() == 4 and Progress.owned.is_empty(),
+	t.check(Progress.cost(valve) == 3000 and valve.key_cost(1) == 0 and Progress.buy(valve, &"Valve2") and Progress.coins == 2000
+			and Progress.keys() == 2 and Progress.maxed(valve), "its second costs 3,000 coins and no key")
+	t.check(Progress.undo(valve, &"Valve2") and Progress.coins == 5000 and Progress.keys() == 2, "undoing the second gives back its 3,000 coins")
+	t.check(Progress.undo(valve, &"Valve") and Progress.coins == 5000 and Progress.keys() == 4 and Progress.owned.is_empty(),
 			"and undoing the first gives back the keys and no coins")
-	# Level 3's other option, the Black Hole, of three copies: 2 keys, then 600 and 1,500 coins.
-	Progress.coins = 2100
-	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"BlackHole") and Progress.coins == 2100 and Progress.keys() == 2,
+	# Level 3's other option, the Black Hole, of three copies: 2 keys, then 3,000 and 7,500 coins.
+	Progress.coins = 10500
+	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"BlackHole") and Progress.coins == 10500 and Progress.keys() == 2,
 			"the Black Hole's first copy takes 2 keys")
-	t.check(Progress.buy(hole, &"BlackHole2") and Progress.cost(hole) == 1500 and Progress.buy(hole, &"BlackHole3") and Progress.coins == 0
-			and Progress.maxed(hole), "its second costs 600 coins and its third 1,500")
-	t.check(Progress.undo(hole, &"BlackHole3") and Progress.coins == 1500 and Progress.rank(hole) == 2, "undoing the third gives back 1,500")
+	t.check(Progress.buy(hole, &"BlackHole2") and Progress.cost(hole) == 7500 and Progress.buy(hole, &"BlackHole3") and Progress.coins == 0
+			and Progress.maxed(hole), "its second costs 3,000 coins and its third 7,500")
+	t.check(Progress.undo(hole, &"BlackHole3") and Progress.coins == 7500 and Progress.rank(hole) == 2, "undoing the third gives back 7,500")
 	Progress.reset()
 
 

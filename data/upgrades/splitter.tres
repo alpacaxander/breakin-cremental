@@ -6,9 +6,9 @@
 script = ExtResource("1")
 title = "Splitter"
 category = 1
-text = "One more Splitter in the level. A ball that hits it splits in two."
+text = "Two more Splitters in the level. A ball that hits one splits in two."
 first_cost = 250
 growth = 1.8
 max_rank = 5
 stat = &"splitter_count"
-amount = 1.0
+amount = 2.0

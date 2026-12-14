@@ -107,7 +107,6 @@ Swapped from the old order:
 ## Open questions
 
 - **The bot:** the phase table, targets and prices all need measuring again.
-- **The rest of the web:** every price and target in `upgrades.md` needs rebalancing.
 
 ## Decided by implementers
 
@@ -176,3 +175,30 @@ Swapped from the old order:
 - (042) Its glyph is one ball branching into two along two stepped diagonals, in the power colour; its brick, drop and break cue are the other power bricks'.
 - (043) The web has three categories, Arena, Bricks and Powers (`Upgrade.Category`): every Placeables upgrade and the old Bricks ones are Bricks, every Abilities one is Powers. Arena nodes stay cyan, Bricks nodes take the bricks' magenta (blue is too near Arena's cyan, and the category is named for the bricks), Powers nodes stay lemon.
 - (043) The web keeps its shape and groups: the earlier tickets already gave every new upgrade its nodes (in its old upgrade's place where it replaced one), left no node for a removed one, and every node reaches the seed. The key options are Zap and Blast (1 key) and the Black Hole and the Valve (2 keys), each its upgrade's first node, as 039 set them; a contract now names them. The Admin panel's "Max abilities" is "Max powers".
+- (044) The balance pass is arithmetic, not measurement: no round was played for it. Pay per second is assumed about what the old 20 s rounds paid (upgrades.md, "What the bot measured"), so a longer round pays more but takes as long, and the old prices keep the old play time. Boss HP is set from 030's maxed kill times against how long each boss stands on screen before it reaches the line (from coming into view at the grid's edge to the loss line, if the front is held), so a level's late phase can kill it in that window and its early phase can't.
+- (044) The boss's lump sum is its own number (`boss_pay` in the level scene, `Board.boss_pay`), no longer its HP: the old coin targets (40, 1,600, 18,000), since a target was about what a winning round paid, so a win pays about double a loss. Points, flat, never multiplied.
+- (044) Level 3 slows from a step every 0.6 s to 0.8 s: at 0.6 s even a maxed save outlived the boss's window only by knockbacks. Starts stay as painted. Valve, Black Hole and Valve Duration's coin copies move into level 3's band (3,000), now that both are level 3's key options. Every count a level spreads over its whole length (Splitter, Booster, Cannon, Zap, Blast, Volley) gives 2 a copy instead of 1, since a level is now 1.5 to 2 screens of bricks and the old item was placed in view; Knockback, Valve and Multiply stay at 1, being strong; the chances stay at 5% a copy.
+
+  | What | Level 1 Columns | Level 2 Pairs | Level 3 Checkerboard |
+  |---|---|---|---|
+  | Step (one column) | 1.0 s | 1.2 s | 0.8 s |
+  | Front starts at column (grid width) | 34 (48) | 24 (72) | 48 (80) |
+  | Boss at column; in view, reaches line (untouched) | 72; 24 s, 68 s | 88; 19 s, 101 s | 120; 32 s, 93 s |
+  | Boss HP | 20 | 100 | 120 |
+  | Lump sum (points) | 40 | 1,600 | 18,000 |
+
+  | Special brick | Per copy | Copies | Most |
+  |---|---|---|---|
+  | Splitter, Booster | count 2 | 5, 2 | 10, 4 |
+  | Cannon, Zap, Blast, Volley | count 2 | 1 each | 2 each |
+  | Knockback, Valve, Multiply | count 1 | 3, 2, 1 | 3, 2, 1 |
+  | Black Hole | count 1 (2 holes a copy) | 3 | 1 brick, 6 holes |
+  | Power Brick | 1 more of each power owned | 4 | 4 more each |
+  | Gold, Tough | chance 5% | 3 each | 15% each |
+  | Splitter Spread | 10% a neighbour | 3 | 30% |
+
+  | Band | Upgrades: first price × growth (copies) |
+  |---|---|
+  | Level 1 | Combo 4; Paddle Speed 5 ×30 (2); Booster 5 ×50 (2); Paddle Size 20 ×3.8 (5); Spare Ball 40 ×10 (3); Combo Window 40 ×15 (2) |
+  | Level 2 | Zap, Blast 1 key; Knockback Brick 225 ×4 (3); Guide 250 ×2.2 (4); Splitter 250 ×1.8 (5); Power Brick 250 ×2 (4); Combo Reach 300 ×5 (3); Guide Bounces 400; Multiball 450 ×2.5 (3); Rear Paddle 450 ×3.4 (2); Volley 500; Booster Speed 550 ×3.3 (2); Splitter Health 550 ×3.3 (2); Knockback Distance 700 ×5 (2); Knockback Freeze 700 ×3.6 (2) |
+  | Level 3 | Valve 2 keys, then 3,000; Black Hole 2 keys, then 3,000 ×2.5; Valve Duration 3,000 ×3 (2); Valve Kick 3,000 ×3 (2); Black Hole Speed 3,000 ×3 (2); Zap Range, Blast Size 3,000 ×4 (2); Tough Brick 3,000 ×2.5 (3); Gold Brick 4,000 ×2.5 (3); Pierce 4,000 ×2.5 (3); Splitter Spread 4,000 ×2.5 (3); Wormhole 4,000 ×3 (3); Catch 4,500; Zap Damage, Blast Damage 4,500 ×4 (2); Cannon 6,000; Multiply 6,000; Shockwave 7,500; Cannon Pierce 7,500 ×3 (2); Booster Shot 12,000 |

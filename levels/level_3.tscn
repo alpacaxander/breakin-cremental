@@ -6,8 +6,8 @@
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_gew73")
-first = 0.6
-every = 0.6
+first = 0.8
+every = 0.8
 
 [node name="Level3" type="TileMapLayer" unique_id=1297173020]
 texture_filter = 1
@@ -15,7 +15,8 @@ tile_map_data = PackedByteArray("AAAwAAAAAAAAAAAAAAAxAAAAAAAAAAAAAgA4AAAAAAAAAAA
 tile_set = ExtResource("1_hldmh")
 script = ExtResource("2_gew73")
 title = "Checkerboard"
-boss_hp = 250
+boss_hp = 120
+boss_pay = 18000
 keys = 5
 tint = "rust"
 motif = "checker"

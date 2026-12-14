@@ -111,7 +111,7 @@ extends RefCounted
 ## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
 ## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast or a Zap covers (the Zap's
 ## own cell excluded). Phase 2 is the pattern going on around it: copies are made up to its far side but never into
-## its cells. When it breaks, all its cells go, its hit scores 1 point as a dent, it pays its hp again as a lump sum
+## its cells. When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
 ## ABILITIES. A ball fired with a power (fire_charge) carries it in Ball.charge. Its first hit on a level brick (not
@@ -961,7 +961,7 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, ball: Ball = null) ->
 				board.bricks.erase(c)
 				_left -= 1
 		tally.dent(combo)
-		tally.boss = board.boss_hp
+		tally.boss = board.boss_pay
 	else:
 		board.bricks.erase(cell)
 		if not brick.placed:

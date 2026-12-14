@@ -6,9 +6,9 @@
 script = ExtResource("1")
 title = "Booster"
 category = 1
-text = "One more Booster: a brick balls pass through and leave faster."
+text = "Two more Boosters: bricks that balls pass through and leave faster."
 first_cost = 5
 growth = 50.0
 max_rank = 2
 stat = &"booster_count"
-amount = 1.0
+amount = 2.0
