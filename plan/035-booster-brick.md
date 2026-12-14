@@ -1,7 +1,7 @@
 ---
 id: 035
 title: "The Booster becomes a gate brick"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [034]
