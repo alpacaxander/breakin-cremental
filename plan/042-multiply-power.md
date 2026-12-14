@@ -1,7 +1,7 @@
 ---
 id: 042
 title: "Multiply, a power that multiplies every ball"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [041]
