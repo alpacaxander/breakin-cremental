@@ -1,7 +1,7 @@
 ---
 id: 060
 title: Mockup of fewer colours, with blue for the player
-status: ready
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -55,3 +55,12 @@ The field shows too many hues. The palette collapses so each hue has one job: vi
 ## Feedback
 
 ## Notes
+Round 1 (`plan/mockups/r/060-1-palette-collapse.html`, #m060-1): a late level 3 field and an upgrade web, today's palette beside the collapsed one. Three switches change A and B: coins, powers in hand, tough bricks.
+
+- **Today**, for comparison.
+- **A:** the player stays cyan. Blue takes the power bricks, Knockback and every special brick. Arena nodes stay cyan and Powers nodes go blue.
+- **B:** the player turns blue too (the paddle stripe, buttons, selection, guide line). In the web, Arena and Powers are both blue. **B1** gives Powers nodes a second frame inside. **B2** colours each node like its thing on the field, so the special bricks' nodes go blue too and only the tough brick's node stays magenta.
+- **Symbols:** an 8 × 8 picture on the 16-unit grid (even units only), cut out of the brick in the background colour, 12 units square, centred. Splitter Y, Black Hole ring, Cannon block and barrel, Knockback arrow, Zap bolt, Blast burst, Valve wall and ball, Volley fan, Multiply four squares. The Booster stays a dim gate, now with lit chevrons where today's dashed line was. Each power's drop is its brick's square with the same cut-out, and its queue icon is the same picture, lit. The page's chart shows each at the play zoom and at 4×.
+- **What moved:** gold is gone (gold bricks become plain). Lemon goes to blue, green goes to blue. Keys move from gold to violet: the glyph and a key node's frame are violet, and the number is in primary text, since violet is about 3:1 against the background. The heat ramp starts at amber, so amber, orange and red, with its dim kept. Coins default to amber, the ramp's cool end, as gold was.
+- **To decide:** A or B, and for B, B1 or B2. Coins: amber, lemon or grey. Powers in hand (drops, queue, what they fire): blue, or kept lemon. Tough bricks: violet-magenta `db3ffd` (my pick, so deep violet is only the boss's; it reads close to plain magenta) or deep violet as now. Whether the symbols read at 1×: Blast, Volley and Valve are the weakest, and under real bloom the cut-outs may fill in. A special brick that has lost HP (Splitter Health) would need both its hole and its symbol, which this round doesn't show. In A, cyan `0cf1ff` and lit blue `00b1ff` may run together under bloom.
+- **palette.md would change:** the Coins (gold) row goes, and coins and keys move. Time (green) and Abilities (lemon) go, unless lemon is kept. Placeables (blue) becomes "Good for the player" and takes the power bricks, Knockback, drops, the queue, the charged ball's rim, the Zap's bolt, blasts and Powers nodes. The Player (cyan) row either stays (A) or merges into blue (B). Combo heat loses its gold stop. TOUGH (`7a09fa`) becomes the boss and keys, and the tough brick moves if that is picked. The Ability rule about a lemon Power Brick next to a gold brick goes. In code, `Palette.COINS`, `KNOCKBACK` and `ABILITY` and their meanings go or merge, and so does `HEAT[0]`.
