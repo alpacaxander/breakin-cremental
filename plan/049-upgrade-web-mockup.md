@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -59,6 +59,10 @@ Round 5: round 4 with the Play button on the upgrade page and in the level dialo
 > Make this mockup.
 
 Round 6: round 5 with those three changes.
+
+> Add a ticket to implement this mockup and mark it as ready
+
+Closed: ticket 054 builds round 6.
 
 ## Notes
 Round 1: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-1 (file `plan/mockups/r/049-1-upgrade-web-icons.html`). Every screen is live: hover, click, right click, drag, wheel, arrows, Enter, Backspace, Esc and Play all work.
