@@ -39,7 +39,7 @@ const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const BOSS := Vector2i(8, 2)  ## The boss's size in brick cells: 8 columns by 2 brick rows (128 x 128 units)
 
-## Grid rows. Even, set by the level.
+## Grid rows. A multiple of 4, set by the level.
 var rows: int
 ## Grid columns: always rows * 3.75 (60 on 16 rows), so rows is a multiple of 4. Other rows are floored.
 var cols: int:

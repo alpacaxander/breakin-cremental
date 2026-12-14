@@ -230,8 +230,9 @@ func _thrown_ok(away: Vector2, got: Vector2, stats: Balance) -> bool:
 
 func _blast_reach() -> void:
 	for rows: int in [14, 16, 18]:
+		var cols := Board.new(rows).cols
 		var bricks := {}
-		for column in rows * 15 / 4:
+		for column in cols:
 			for row in rows / 2:
 				bricks[Vector2i(column, row)] = SOLID
 		var round := Round.new(_board(bricks, rows), null, _stats(), 1)
@@ -246,7 +247,7 @@ func _blast_reach() -> void:
 			var wrong := 0
 			var counted := 0
 			var cells_seen := 0
-			for column in rows * 15 / 4:
+			for column in cols:
 				for row in rows / 2:
 					var hits: Array[Vector2i] = []
 					var on_hit := func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
@@ -258,7 +259,7 @@ func _blast_reach() -> void:
 					var want: Array[Vector2i] = []
 					for x in range(column - cols_out, column + cols_out + 1):
 						for y in range(row - rows_out, row + rows_out + 1):
-							if x >= 0 and x < rows * 15 / 4 and y >= 0 and y < rows / 2:
+							if x >= 0 and x < cols and y >= 0 and y < rows / 2:
 								want.append(Vector2i(x, y))
 					cells_seen += 1
 					if hits != want:

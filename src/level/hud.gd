@@ -15,15 +15,14 @@ extends Control
 ## The pixel fonts are taller than their digits (Jersey 10 at 75 is an 82 px line around 40 px digits), so every
 ## piece is placed by hand against the sizes theme.gd gives, not stacked in a container.
 
-const BAR := 84.0  ## The top bar's height
-const RIGHT := 1256.0  ## The top bar's right edge (UiTopBar.RECT)
+const BAR := UiTopBar.RECT.size.y  ## The top bar's height
+const RIGHT := UiTopBar.RECT.end.x  ## The top bar's right edge
 const COLUMN := 280.0  ## The width of the coin column
 const CENTRE := 640.0
 const TIMES_Y := 1.0  ## The ×N's label's top: its digits sit at y 16 to 46
 const COUNT_Y := 30.0  ## The count's label's top, so its digits end on the ×N's line
 const BAR_Y := 63.0  ## The window bar's top
 const COMBO_BAR := 120.0
-const SWATCH := Vector2(6, 22)  ## A swatch (the Summary's rows)
 const COUNT_GAP := 8.0  ## From the big ×N's right edge to the count
 ## The counter punch (docs/combo-effects.md, B), first values
 const KICK := 1.3  ## How far the count swells on every hit
@@ -93,6 +92,7 @@ var _bits: Array[Array] = []  ## The HUD's squares: [centre, velocity, side, lif
 var _ring_at := Vector2.ZERO
 var _ring_age := INF
 var _ring_colour: Color
+var _land_scale := 1.0  ## The cash-out number's scale as it lands: the counter's font size over its own (_ready)
 
 var _coins := UiPrice.new()
 ## The balance as the round began: the counter shows it plus the round's coins. Read when a new round is shown, so
@@ -116,16 +116,6 @@ var _cash_number: Label
 var _effects := Control.new()
 
 
-## A lit swatch (the Summary's rows): the kit has none, so this is a ColorRect in a Palette colour.
-static func swatch(colour: Color, px := SWATCH) -> ColorRect:
-	var s := ColorRect.new()
-	s.color = Palette.lit(colour)
-	s.custom_minimum_size = px
-	s.size_flags_vertical = SIZE_SHRINK_CENTER
-	s.mouse_filter = MOUSE_FILTER_IGNORE
-	return s
-
-
 func _ready() -> void:
 	Hints.changed.connect(_on_hints)
 	_combo_bar.meaning = &"coins"
@@ -136,6 +126,8 @@ func _ready() -> void:
 	_place(_coins, Rect2(RIGHT - COLUMN, 0, COLUMN, 0))
 	_coins.size.y = _coins.get_combined_minimum_size().y
 	_coins.position.y = (BAR - _coins.size.y) * 0.5
+	var theme := UiTheme.build()
+	_land_scale = float(theme.get_font_size(&"font_size", _coins.style)) / theme.get_font_size(&"font_size", &"HudNumber")
 
 	_cash_times = _label(_times.theme_type_variation, _times.get_rect(), HORIZONTAL_ALIGNMENT_CENTER)
 	_cash_count = _label(_count.theme_type_variation, Rect2(0, 0, 200, 40), HORIZONTAL_ALIGNMENT_CENTER)
@@ -376,8 +368,7 @@ func _show_cash() -> void:
 	else:  # it flies to the coins in an arc, shrinking and cooling to gold, landing at the counter's size
 		var t := _ease(minf((age - CASH_FLY) / (CASH_LAND - CASH_FLY), 1.0))
 		at = meet.lerp(landing(), t) + Vector2(0.0, sin(t * PI) * FLY_ARC)
-		var theme := UiTheme.build()
-		scale = lerpf(NUMBER_REST, float(theme.get_font_size(&"font_size", _coins.style)) / theme.get_font_size(&"font_size", &"HudNumber"), t)
+		scale = lerpf(NUMBER_REST, _land_scale, t)
 		fire = Palette.fire_text(_cash_heat * (1.0 - t))
 	_cash_number.text = str(_cash_coins)
 	_cash_number.scale = Vector2.ONE * scale
@@ -397,11 +388,10 @@ func _draw_effects() -> void:
 		_effects.draw_rect(Rect2(bit[0] - side * 0.5, side), Fx._lit(bit[5], Palette.LIT * pow(1.0 - bit[4] / bit[3], Fx.FADE)))
 
 
-func _label(variation: StringName, rect: Rect2, align: HorizontalAlignment, text := "") -> Label:
+func _label(variation: StringName, rect: Rect2, align: HorizontalAlignment) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = variation
 	label.horizontal_alignment = align
-	label.text = text
 	_place(label, rect)
 	return label
 

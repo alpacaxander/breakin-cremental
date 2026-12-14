@@ -258,7 +258,12 @@ func _row(grid: GridContainer, colour: Color, title: String, count: String, last
 	last.custom_minimum_size.x = 96
 	if last is Label:
 		(last as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var cells := [LevelHud.swatch(colour, Vector2(6, 18)), name_label, number, last]
+	var swatch := ColorRect.new()  # lit: the kit has none, so this is a ColorRect in a Palette colour
+	swatch.color = Palette.lit(colour)
+	swatch.custom_minimum_size = Vector2(6, 18)
+	swatch.size_flags_vertical = SIZE_SHRINK_CENTER
+	swatch.mouse_filter = MOUSE_FILTER_IGNORE
+	var cells := [swatch, name_label, number, last]
 	for cell: Control in cells:
 		grid.add_child(cell)
 	return cells

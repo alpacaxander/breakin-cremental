@@ -392,7 +392,7 @@ func _shipped() -> void:
 	t.check(s.min_angle_horizontal <= s.paddle_max_angle and s.paddle_max_angle <= 90.0 - s.min_angle_vertical, "the paddle's steepest angle is a legal angle")
 	t.check(s.boost_cap >= 1.0 and s.shockwave_boost >= 1.0, "a boost never slows a ball")
 	t.check(s.black_hole_pull * s.black_hole_reach / 4.0 < 1.0, "a Black Hole's pull is gentle enough that no ball orbits it (Round, BLACK HOLES: r k(r) < 1)")
-	t.check(Board.LANE_PX - s.paddle_inset - s.paddle_thickness >= s.ball_size, "on a 16-row board a ball fits between the paddle's face and the grid, so nothing placed can wedge it there")
+	t.check(Board.new().lane() - s.paddle_inset - s.paddle_thickness >= s.ball_size, "on a 16-row board a ball fits between the paddle's face and the grid, so nothing placed can wedge it there")
 	t.check(s.launch_gap >= 0.0 and s.paddle_inset >= 0.0 and s.paddle_size > 0.0 and s.ball_speed > 0.0 and s.combo_breaks_per_step >= 1 and s.launch_sway > 0.0, "the ball starts in front of the paddle and moves, and its aim sways")
 
 

@@ -40,8 +40,9 @@ extends Node2D
 ## on the left, the walls round the rest, under the 84 px top bar (plan/mockups/r/047-4-play-screen-pause.html).
 ## The back wall's outer edge is x 1256, the top bar's right edge.
 const ORIGIN := Vector2(110, 94)
-const FRAME := Rect2(110 - Board.LANE_PX, 88, Board.LANE_PX + 1140 + 6, 608 + 12)
+const GRID := Vector2(1140, 608)  ## The grid on screen at every level size (Board, "TO THE SCREEN")
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
+const FRAME := Rect2(ORIGIN - Vector2(Board.LANE_PX, WALL), GRID + Vector2(Board.LANE_PX + WALL, WALL * 2.0))
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
 const MARK_RIM := 2.0  ## The lemon rim round a charged ball, in units; the ball inside it stays white
 const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
