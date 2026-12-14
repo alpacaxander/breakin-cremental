@@ -1,7 +1,7 @@
 ---
 id: 064
 title: A round with every upgrade always ends
-status: ready
+status: running
 kind: build
 parent: 027
 ---
