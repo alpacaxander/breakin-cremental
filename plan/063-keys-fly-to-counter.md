@@ -1,7 +1,7 @@
 ---
 id: 063
 title: The dead boss drops its keys, which fly to a key counter in the top bar
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [062]
