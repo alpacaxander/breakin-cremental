@@ -4,7 +4,7 @@ title: "The docs describe the redesigned game"
 status: ready
 kind: build
 parent: 027
-blocked_by: [044]
+blocked_by: [044, 050]
 ---
 
 ## Original ask

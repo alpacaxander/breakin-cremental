@@ -1,7 +1,7 @@
 ---
 id: 048
 title: Mockup of HP shown as a growing hole in bricks and the boss
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -32,6 +32,11 @@ Today a brick's HP is its colour. The user is considering a new way to show HP f
 - `docs/art.md` — "Level screen" (bricks, HP steps) and "Effects" (hits and breaks).
 - `docs/palette.md` — the HP steps and special brick colours.
 - `src/level/arena.gd`, `src/kinds/kind.gd` — how bricks and their HP are drawn now.
+
+## Feedback
+> HP as a hole option A looks good. Add a ticket to implement this system and mark it as ready.
+
+Closed: ticket 050 builds variant A.
 
 ## Notes
 Round 1 is in the mockups artifact: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m048-1 (file `plan/mockups/r/048-1-hp-hole.html`). The top is a live slice of a 16-row arena per variant (a ball on autopilot, broken bricks back after 3 s, a 48-HP boss back after 2 s; Pause, Speed ×3, Reset); below it, every HP step of a 4-HP plain, a tough, a 2-HP Splitter, 1-HP gold and power bricks, and the boss at 100/75/50/25/5%.
