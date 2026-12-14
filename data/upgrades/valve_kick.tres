@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Valve Size"
-category = 1
-text = "A Valve is 32 units longer (64 with none)."
-first_cost = 900
+title = "Valve Kick"
+category = 3
+text = "A ball that bounces off a Valve is 20% faster until it next touches the paddle."
+first_cost = 3000
 growth = 3.0
 max_rank = 2
-stat = &"valve_size"
-amount = 32.0
+stat = &"valve_kick"
+amount = 0.2

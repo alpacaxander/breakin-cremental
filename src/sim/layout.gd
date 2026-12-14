@@ -30,7 +30,7 @@ class Item:
 	var cell: Vector2i
 	## FREE and kind.rotatable: degrees, clockwise on screen, added to kind.turn. 0 otherwise.
 	var rot := 0.0
-	## FREE: units added to kind.size.y from kind.grow_stat. fits() sets it from the stats it is given.
+	## FREE: units added to kind.size.y: the Valve's wall is grown to the arena's height (Round.raise_valve).
 	var grow := 0.0
 
 
@@ -86,7 +86,6 @@ func add(item: Item) -> void:
 ##     and it is clear of the launch path in the same way.
 ## Pass the level's board as read (Levels.read), not a round's board, which already has the layout's bricks on it.
 func fits(item: Item, board: Board, stats: Balance) -> bool:
-	item.grow = stats.base(item.kind.grow_stat) if item.kind.grow_stat else 0.0
 	if count(item.kind.id) >= stats.count(item.kind.id):
 		return false
 	var shape: PackedVector2Array

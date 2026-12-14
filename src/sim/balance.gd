@@ -40,8 +40,8 @@ extends Resource
 @export var power_bricks: float  ## More bricks of each power its unlock gives at least one of (src/kinds/power.gd)
 @export var shot_pierce: float  ## Level-brick HP a Cannon's shot goes through before it is spent (Round, SHOTS)
 @export var booster_shot: float  ## 1 or more: a shot that has passed through a Booster blasts every brick it hits (Round, SHOTS)
-@export var valve_cooldown: float  ## Seconds a Valve lets everything through after a bounce (Round, VALVES)
-@export var valve_size: float  ## Units added to a Valve's length (PlaceableKind.grow_stat)
+@export var valve_duration: float  ## Seconds a Valve stands once it is fired (Round, VALVES)
+@export var valve_kick: float  ## Added to Ball.boost of a ball that bounces off a Valve, until it next touches the paddle
 @export var black_hole_boost: float  ## Added to Ball.boost of a ball a Black Hole sends out (Round, BLACK HOLES)
 @export var wormhole: float  ## 1 or more: a held ball leaves from another Black Hole, and each above 1 sends a copy (Round, BLACK HOLES)
 ## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many

@@ -36,8 +36,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/cannon_pierce.tres" id="cannon_pierce"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_shot.tres" id="booster_shot"]
 [ext_resource type="Resource" path="res://data/upgrades/valve.tres" id="valve"]
-[ext_resource type="Resource" path="res://data/upgrades/valve_cooldown.tres" id="valve_cooldown"]
-[ext_resource type="Resource" path="res://data/upgrades/valve_size.tres" id="valve_size"]
+[ext_resource type="Resource" path="res://data/upgrades/valve_kick.tres" id="valve_kick"]
+[ext_resource type="Resource" path="res://data/upgrades/valve_duration.tres" id="valve_duration"]
 [ext_resource type="Resource" path="res://data/upgrades/black_hole.tres" id="black_hole"]
 [ext_resource type="Resource" path="res://data/upgrades/black_hole_speed.tres" id="black_hole_speed"]
 [ext_resource type="Resource" path="res://data/upgrades/wormhole.tres" id="wormhole"]
@@ -264,8 +264,8 @@ upgrade = ExtResource("zap")
 cell = Vector2i(14, -3)
 links = Array[NodePath]([NodePath("../PowerBrick2")])
 
-[node name="ValveSize" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("valve_size")
+[node name="ValveDuration" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_duration")
 cell = Vector2i(9, 5)
 links = Array[NodePath]([NodePath("../Valve2")])
 
@@ -349,15 +349,15 @@ upgrade = ExtResource("zap_range")
 cell = Vector2i(16, -3)
 links = Array[NodePath]([NodePath("../Zap")])
 
-[node name="ValveCooldown" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("valve_cooldown")
+[node name="ValveKick" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_kick")
 cell = Vector2i(11, 5)
-links = Array[NodePath]([NodePath("../ValveSize")])
+links = Array[NodePath]([NodePath("../ValveDuration")])
 
-[node name="ValveSize2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("valve_size")
+[node name="ValveDuration2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_duration")
 cell = Vector2i(9, 3)
-links = Array[NodePath]([NodePath("../ValveSize")])
+links = Array[NodePath]([NodePath("../ValveDuration")])
 
 [node name="SpareBall3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("spare_ball")
@@ -414,10 +414,10 @@ upgrade = ExtResource("zap_range")
 cell = Vector2i(18, -3)
 links = Array[NodePath]([NodePath("../ZapRange")])
 
-[node name="ValveCooldown2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("valve_cooldown")
+[node name="ValveKick2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("valve_kick")
 cell = Vector2i(11, 3)
-links = Array[NodePath]([NodePath("../ValveCooldown"), NodePath("../ValveSize2")])
+links = Array[NodePath]([NodePath("../ValveKick"), NodePath("../ValveDuration2")])
 
 [node name="Splitter5" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")

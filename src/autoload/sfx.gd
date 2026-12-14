@@ -264,7 +264,7 @@ static func combo_pitch(count: int) -> float:
 ##   fired          CANNON_FIRE, at most once per GAP: a Cannon fired. A ball off the Cannon makes no bounce sound of its own
 ##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
 ##   valve_bounced  VALVE_BOUNCE, a ball's or a shot's: the Valve's kind has no cue, so its ball_bounced plays nothing
-##   valve_passed   VALVE_PASS, at most once per GAP: through a Valve, either way while it cools
+##   valve_passed   VALVE_PASS, at most once per GAP: through a Valve
 ##   hole_captured  BLACK_HOLE_CAPTURE: a Black Hole caught a ball
 ##   hole_launched  BLACK_HOLE_LAUNCH for a ball out of the hole it went into; WORMHOLE for one out of another hole and
 ##                  for each Wormhole copy, in place of SPLITTER (a copy has no ball_added)

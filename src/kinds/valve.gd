@@ -1,11 +1,10 @@
-extends PlaceableKind
-## The Valve: a one-way wall. A ball or shot passes it along its chevrons and bounces off its face the other way,
-## and a bounce lets everything through both ways for a while (Round, VALVES).
+extends AbilityKind
+## The Valve: fired off the queue, it puts up `wall` the full height of the arena on the loss line for
+## stats.valve_duration s (Round.raise_valve, VALVES). It fires no ball.
+
+## The wall it puts up.
+@export var wall: PlaceableKind
 
 
-func on_ball_hit(round: Round, ball: Ball, hit: Hit) -> void:
-	round.bounce_valve(hit.item, ball, hit)
-
-
-func on_shot_hit(round: Round, shot: Shot, hit: Hit) -> void:
-	round.bounce_valve(hit.item, shot, hit)
+func use(round: Round) -> void:
+	round.raise_valve(wall)

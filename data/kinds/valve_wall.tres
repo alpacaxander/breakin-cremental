@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/kinds/valve_wall.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Valve"
+colour = &"ability"
+cue = &""
+order = 5
+placement = 0
+size = Vector2(12, 64)
+rotatable = true
+one_way = true
+still = true

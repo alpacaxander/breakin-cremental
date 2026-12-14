@@ -241,7 +241,7 @@ func _burst(t: Node) -> void:
 	t.check(got == [Sfx.CATCH_RELEASE], "a ball released plays CATCH_RELEASE (heard %s)" % [got])
 	# The Valve: its bounce plays VALVE_BOUNCE, a shot's too, and not the item's cue (it has none); a pass has a GAP.
 	var valve := Layout.Item.new()
-	valve.kind = Kinds.of(&"valve")
+	valve.kind = Kinds.of(&"valve_wall")
 	var off := Hit.new()
 	off.surface = Hit.Surface.ITEM
 	off.item = valve

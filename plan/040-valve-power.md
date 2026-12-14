@@ -1,7 +1,7 @@
 ---
 id: 040
 title: "The Valve becomes a power: a full-height wall on the loss line"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [039]
@@ -42,3 +42,7 @@ The Valve is a power with its own brick. Fired from the queue, it puts up a wall
 ## Feedback
 
 ## Notes
+- Built: a Valve Brick (`valve_brick`) drops the Valve power (`valve`, an AbilityKind); fired, `Round.raise_valve` puts up `valve_wall`, a full-height one-way wall with its face on the loss line, `still`, for `valve_duration` s. The cooldown, `open_until`, `grow_stat` and Valve Size/Cooldown are gone (refunded via `Progress.GONE`); Valve Duration and Valve Kick took their nodes and price ladders, all three Valve upgrades now in Powers.
+- Your call: it ends by time (6 s, +3 s a Duration copy; a second Valve fired adds its time). Kick is +0.2 boost a copy per bounce, Rear-Paddle style (until the paddle, capped). Look: the old Valve look in lemon, its face shrinking over its last `valve_duration` s. Recorded in redesign.md (040).
+- Known gap: a ball already between the line and the paddle moving left when the wall goes up can still be lost (ponytail in Round, VALVES). The contracts check that placed one of each placeable on every level is gone: nothing on the web places an item now.
+- Checked: `test`, `boot`, `bot check` pass; new `play_valve` shot looked at.

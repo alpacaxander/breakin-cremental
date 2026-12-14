@@ -189,6 +189,10 @@ func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
 	if holes:  # placed, so they stand all round: a spawned one goes at a step end, which the tick rate moves
 		s.put(&"hole_count", s.count(&"black_hole"))
 	s.put(&"black_hole_count", 0)
+	# The Valve's wall placed, short and turned at random like any item, for its one-way bounces; its power, which
+	# fires no ball, is left out: the fuzz follows each launch's ball.
+	s.put(&"valve_wall_count", s.count(&"valve_brick"))
+	s.put(&"valve_brick_count", 0)
 	return s
 
 

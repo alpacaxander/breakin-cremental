@@ -260,9 +260,10 @@ func _names(t: Node) -> void:
 		counted.append(kind_id)
 	for kind in Kinds.all():
 		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
-		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, never placed, and a power comes
+		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, the Valve (valve_wall) by its power,
+		# never placed, and a power comes
 		# from its brick's drop.
-		t.check(kind.id in counted or kind is AbilityKind or kind.id in [&"bumper", &"refresh", &"hole", &"turret"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
+		t.check(kind.id in counted or kind is AbilityKind or kind.id in [&"bumper", &"refresh", &"hole", &"turret", &"valve_wall"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
@@ -272,7 +273,7 @@ const NEEDS := {
 	&"knockback_distance": &"knockback_brick", &"knockback_freeze": &"knockback_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
 	&"zap": &"power_brick", &"blast": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
 	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",
-	&"valve_cooldown": &"valve", &"valve_size": &"valve",
+	&"valve_kick": &"valve", &"valve_duration": &"valve",
 	&"black_hole_speed": &"black_hole", &"wormhole": &"black_hole",
 }
 
@@ -420,7 +421,7 @@ func _snapshot(t: Node) -> void:
 
 
 ## Every level plays: its board builds a round that steps to an end on a fresh save, and again with every upgrade
-## owned and one of each placeable on it, placed through Layout.fits.
+## owned.
 func _levels(t: Node) -> void:
 	t.check(Levels.count() > 0, "there are levels")
 	for n in range(1, Levels.count() + 1):
@@ -436,18 +437,8 @@ func _levels(t: Node) -> void:
 		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, null, fresh, n), false)
 
 		_own_everything()
-		var stats := Progress.snapshot()
-		var layout := Layout.new()
-		for kind in Kinds.placeables():
-			if stats.count(kind.id) == 0:  # off the web: nobody can place one
-				continue
-			var item := _place(kind, layout, level.board, stats)
-			t.check(item != null, "a %s has somewhere to go on level %d" % [kind.title, n])
-			if item:
-				layout.add(item)
-		var round := Round.new(level.board, layout, stats, n)
-		t.check(round.layout.items.size() == layout.items.size() and not layout.items.is_empty(), "every item placed still fits level %d (%d of %d)" % [n, round.layout.items.size(), layout.items.size()])
-		await _play(t, "level %d with every upgrade and one of each placeable" % n, round, true)
+		var round := Round.new(level.board, null, Progress.snapshot(), n)
+		await _play(t, "level %d with every upgrade" % n, round, true)
 		Progress.reset()
 		Progress.save()
 
@@ -491,31 +482,6 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 				"%s: Sfx plays the round: its start, a bounce and a brick (heard %s)" % [what, heard])
 	var broken: int = round.tally.broken.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 	print("   contracts: %s: %s after %.1f s, %d bricks broken, %d coins" % [what, Round.End.find_key(round.reason), steps / 120.0, broken, round.coins])
-
-
-## A place where one more `kind` fits on the layout, found by trying: the first spot of a 16-unit raster for a
-## free-form item (upright, or lying down if it only fits that way), the first empty cell for a placed brick,
-## the first brick for a mod. Null if there is none. The raster starts a square off the lane: an item in the
-## corner beside it can hold the ball in a loop with the top wall and this paddle (see Round, ONE BOUNCE).
-func _place(kind: PlaceableKind, layout: Layout, board: Board, stats: Balance) -> Layout.Item:
-	var item := Layout.Item.new()
-	item.kind = kind
-	if kind.placement == PlaceableKind.Placement.FREE:
-		for rot: float in [0.0, 90.0] if kind.rotatable else [0.0]:
-			item.rot = rot
-			for x in range(72, int(board.size().x), 16):
-				for y in range(8, int(board.size().y), 16):
-					item.pos = Vector2(x, y)
-					if layout.fits(item, board, stats):
-						return item
-		return null
-	for x in board.cols:
-		@warning_ignore("integer_division")
-		for y in board.rows / 2:
-			item.cell = Vector2i(x, y)
-			if layout.fits(item, board, stats):
-				return item
-	return null
 
 
 ## Every upgrade at its top rank, saved.

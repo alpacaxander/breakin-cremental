@@ -690,8 +690,8 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 
 
-## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, the Valve's bar
-## grown by Valve Size), and squares off where it hit.
+## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, the Valve's whole
+## wall), and squares off where it hit.
 func _item_hit(ball: Ball, hit: Hit) -> void:
 	var kind := hit.item.kind
 	var colour := Palette.of(kind.colour)
@@ -702,7 +702,7 @@ func _item_hit(ball: Ball, hit: Hit) -> void:
 			BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
 
 
-## A ball or a shot bounced off a Valve's face: the item's bounce. The arena draws it cooling and closing.
+## A ball or a shot bounced off a Valve's face: the item's bounce.
 func _on_valve_bounced(_item: Layout.Item, ball: Ball, hit: Hit) -> void:
 	_item_hit(ball, hit)
 

@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Valve Cooldown"
-category = 1
-text = "After a bounce a Valve lets balls through for 0.5 s less (2 s with none)."
-first_cost = 3000
+title = "Valve Duration"
+category = 3
+text = "A Valve stands 3 s longer (6 s with none)."
+first_cost = 900
 growth = 3.0
 max_rank = 2
-stat = &"valve_cooldown"
-amount = -0.5
+stat = &"valve_duration"
+amount = 3.0

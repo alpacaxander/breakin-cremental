@@ -19,15 +19,12 @@ enum Placement {
 ## FREE only: true if the player may rotate it. Its Layout.Item.rot is then added to `turn`.
 @export var rotatable: bool
 ## FREE only: a one-way wall (the Valve). A ball or shot moving along its +x (before it is turned) passes through it
-## and one moving against it bounces off, unless it is cooling (Round, VALVES).
+## and one moving against it bounces off (Round, VALVES).
 @export var one_way := false
 ## FREE only: a Black Hole. Not solid: it pulls balls, holds one that reaches it and sends it out (Round, BLACK HOLES).
 @export var hole := false
-## FREE only: the advance and a knockback pass under it and never push it (the Black Hole, the Cannon).
+## FREE only: the advance and a knockback pass under it and never push it (the Black Hole, the Cannon, the Valve).
 @export var still := false
-## FREE only: the stat whose value is added to size.y, its length (the Valve's valve_size); &"" for none. Layout.fits
-## sets Layout.Item.grow from it.
-@export var grow_stat: StringName
 ## BRICK: the placed brick's HP. FREE: the hits one a special brick sets up takes before it is gone (the Cannon:
 ## Round, SHOTS).
 @export var hp := 1

@@ -58,9 +58,8 @@ const VALVE_FACE := 4.0
 const VALVE_CHEVRON := Vector2(6.0, 10.0)
 const VALVE_PITCH := 16.0
 const VALVE_LINE := 2.0
-const VALVE_FLASH := 0.15  ## Passing: the chevrons are drawn twice as wide for this long. Closing: the face swells
-const VALVE_SWELL := 6.0  ## by this, in units, over the same time
-const VALVE_GLOW := 8.0  ## Palette.lit's boost on either flash (Palette.LIT, the item's own, under reduce flashing)
+const VALVE_FLASH := 0.15  ## Passing: the chevrons are drawn twice as wide for this long
+const VALVE_GLOW := 8.0  ## Palette.lit's boost on that flash (Palette.LIT, the item's own, under reduce flashing)
 ## A Black Hole (Round, BLACK HOLES): a frame this thick round the base colour, a lit centre square this big, and its pull
 ## as HOLE_RINGS square rings under the bricks, each falling from the reach to the frame over HOLE_FALL s. While it
 ## holds a ball its frame is twice as wide and glows at VALVE_GLOW, and an exit grows a dashed line to HOLE_LINE.
@@ -245,11 +244,9 @@ func _process(delta: float) -> void:
 		if _time - _passes[item] > VALVE_FLASH:
 			_passes.erase(item)
 		moving = true
-	for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
-		if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
-			moving = true
-	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up
-	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty():
+	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up;
+	# a Valve's face shrinks
+	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty() or round.valve != null:
 		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -654,28 +651,19 @@ static func queue_shown(p_round: Round) -> int:
 	return mini(p_round.queue.size(), int(p_round.board.size().y / QUEUE_PITCH))
 
 
-## A placed Valve. Cooling after a bounce, its face and chevrons are dim and the face fills back in lit from its middle
-## over the cooldown; as it closes the face swells VALVE_SWELL and fades back over VALVE_FLASH; for VALVE_FLASH after
-## a pass the chevrons are twice as wide. Both flashes glow at VALVE_GLOW, or at the item's own LIT under reduce flashing.
+## The Valve's wall. Its lit face shrinks toward its middle over the last stats.valve_duration s it stands, so a
+## Valve about to go shows it; for VALVE_FLASH after a pass the chevrons are twice as wide and glow at VALVE_GLOW, or
+## at the item's own LIT under reduce flashing.
 func _valve(item: Layout.Item, shift: Vector2) -> void:
 	var colour := Palette.of(item.kind.colour)
-	var dim := Palette.dim(item.kind.colour)
 	var lit := Palette.lit(colour)
-	var glow := Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW)
-	var angle := deg_to_rad(item.kind.turn + item.rot)
-	var size := item.size()
-	var left := round.open_until(item) - round.clock
-	if left > 0.0:
-		valve(_items, item.pos + shift, size, angle, lit, dim, dim, 1.0 - left / maxf(round.stats.valve_cooldown, 0.001))
-		return
+	var share := 1.0
+	if item == round.valve:
+		share = clampf((round.valve_until - round.clock) / maxf(round.stats.valve_duration, 0.001), 0.0, 1.0)
 	var passing: bool = _time - _passes.get(item, -INF) < VALVE_FLASH
-	valve(_items, item.pos + shift, size, angle, lit, dim, glow if passing else lit, 1.0, VALVE_LINE * (2.0 if passing else 1.0))
-	var closed := -left / VALVE_FLASH  # 0 as it closes, 1 once the flash is over
-	if closed < 1.0:
-		var swell := Vector2(VALVE_FACE + VALVE_SWELL * (1.0 - closed), size.y + VALVE_SWELL * (1.0 - closed))
-		_items.draw_set_transform(item.pos + shift + Vector2.RIGHT.rotated(angle) * (size.x - VALVE_FACE) * 0.5, angle)
-		_items.draw_rect(Rect2(-swell * 0.5, swell), Fx._lit(colour, (Palette.LIT if Settings.reduce_flashing else VALVE_GLOW) * (1.0 - closed)))
-		_items.draw_set_transform(Vector2.ZERO)
+	var chevron := Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW) if passing else lit
+	valve(_items, item.pos + shift, item.size(), deg_to_rad(item.kind.turn + item.rot), lit, Palette.dim(item.kind.colour),
+			chevron, share, VALVE_LINE * (2.0 if passing else 1.0))
 
 
 ## A placed Black Hole at `at`. While a ball is held, the hole holding it and every hole that will send it or a copy

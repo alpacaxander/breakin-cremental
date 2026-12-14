@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with tough bricks
-## hit, with a drop falling and powers queued behind the paddle and then one fired, on the zoomed level 3
+## hit, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -32,6 +32,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_charged", "save": "maxed", "crt": false, "setup": _charged.bind(false)},
 		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
 		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
+		{"name": "play_valve", "save": "maxed", "setup": _valve},
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, 60, 0), "settle": 0, "frames": 4, "every": 2},
 		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
 		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + CASH_WAIT},
@@ -89,6 +90,19 @@ func _charged(main: Main, fire: bool) -> void:
 	await main.get_tree().physics_frame
 	if fire:
 		_mouse(main, LevelArena.ORIGIN + Vector2(0.0, round.paddle.y) * round.board.zoom(), true)
+
+
+## Level 1 in Play with a Valve fired 2 s ago: its wall on the loss line, its face a third shrunk.
+func _valve(main: Main) -> void:
+	var level := await _play(main, 1, 0, 0)
+	var round: Round = level.get("round")
+	round.launch()
+	round.queue.assign([&"valve", &"zap"])
+	for i in 20:
+		await main.get_tree().physics_frame
+	round.launch()
+	for i in 120:
+		await main.get_tree().physics_frame
 
 
 ## Level 2 in Play, paused: the pause panel over the arena, Resume selected.

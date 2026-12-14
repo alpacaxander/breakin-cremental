@@ -50,7 +50,7 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES), and the Valve whose time is up (VALVES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no
@@ -60,7 +60,7 @@ extends RefCounted
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
-## POWERS. A power brick (the Zap Brick, the Blast Brick) that breaks makes a drop of its power (drop()): a square
+## POWERS. A power brick (the Zap Brick, the Blast Brick, the Valve Brick) that breaks makes a drop of its power (drop()): a square
 ## that moves straight LEFT at stats.drop_speed through bricks, items and balls. One that overlaps the solid part of
 ## the paddle (paddle.rect) is caught and its power joins the end of `queue`, which has no limit; one wholly past the
 ## open side is gone, with no signal.
@@ -68,7 +68,8 @@ extends RefCounted
 ## # sweep it if drops ever get fast or steps long.
 ## launch() with nothing on the paddle's face (face()) and no release running takes the first power off `queue`
 ## and uses it (AbilityKind.use): Zap and Blast fire a new ball off the face along launch_dir(), carrying the power
-## (fire_charge). The player never picks which. Neither the queue nor a drop keeps the round going (ONE STEP, 6).
+## (fire_charge); the Valve puts up its wall instead (raise_valve, VALVES). The player never picks which. Neither the
+## queue nor a drop keeps the round going (ONE STEP, 6).
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
 ## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
@@ -170,14 +171,17 @@ extends RefCounted
 ##
 ## VALVES. A Valve (a FREE item whose kind is one_way) is a wall that lets things through one way: its pass
 ## direction is +x turned by kind.turn + rot, the way its chevrons point. The sweep (Collide.sweep) skips it for a
-## ball or shot whose dir has a positive dot with that direction, so they go straight through as if it were not there,
-## and for everything while it is cooling (lets()). Anything else bounces off it as off any FREE item (ONE BOUNCE),
-## and that bounce, by a ball or a shot, starts its cooldown: for stats.valve_cooldown s from then it lets everything
-## through both ways. Each Valve has its own cooldown, and a bounce while it cools (only possible on the clock's
-## very edge) starts it again. valve_bounced is emitted on each bounce, after ball_bounced for a ball, and
-## valve_passed each time a ball or shot crosses its long centre line, either way. A ball already inside it when it
-## closes is let out (Collide._poly). Its length is kind.size.y + stats.valve_size (Layout.Item.grow). A pushed
-## Valve keeps its cooldown.
+## ball or shot whose dir has a positive dot with that direction (lets()), so they go straight through as if it were
+## not there. Anything else bounces off it as off any FREE item (ONE BOUNCE), and a ball that does gets
+## stats.valve_kick on its boost (set_boost, as the Rear Paddle's: until it next touches the paddle). valve_bounced is
+## emitted on each bounce, a ball's or a shot's, after ball_bounced for a ball, and valve_passed each time a ball or
+## shot crosses its long centre line, either way. A ball already inside it is let out (Collide._poly).
+## The Valve power (raise_valve) puts one up, `valve`: unturned, passing RIGHT, the full height of the board, its face
+## (its right side) on the loss line, so no ball moving left gets past it to the paddle. It stays put
+## (PlaceableKind.still) and goes at the first step end stats.valve_duration s after it went up (ONE STEP, 4). One fired
+## while a Valve stands adds stats.valve_duration to that one's time instead.
+## # ponytail: a ball already between the line and the paddle, moving left, as it goes up can still be lost. Push such
+## # balls right of the line if players ever lose one that way.
 ##
 ## BLACK HOLES. A Black Hole (a FREE item whose kind is a `hole`, listed in `holes`) is not solid: nothing bounces
 ## off it. It acts on the balls in `balls` only: never on a shot, a drop, a ball waiting on the paddle or a caught one.
@@ -271,8 +275,7 @@ extends RefCounted
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
 ## same order at 60, 120 and 240 steps a second. A gate brick's boost holds from the point the ball goes into it,
-## and a Valve's cooldown runs from the point of its bounce to the point it ends (now()), both inside the
-## step. Two things are still tied to the step: the paddle is where step() last put it when a ball lands on it, and
+## inside the step. Two things are still tied to the step: the paddle is where step() last put it when a ball lands on it, and
 ## with several balls (shots too) each one finishes its whole step before the next starts, so which of two balls
 ## reaches a brick first can differ within one step.
 ##   # ponytail: one ball at a time. To make several balls exact, move them all to the next contact in time order.
@@ -425,7 +428,7 @@ signal shot_ended(shot: Shot, out: bool)
 ##   pos    the centre of the blast: where the shot met the brick
 ##   cells  every level brick the blast is about to hit
 signal shot_blasted(pos: Vector2, cells: Array[Vector2i])
-## A ball or shot bounced off a Valve, which is now cooling until open_until(item) (VALVES).
+## A ball or shot bounced off a Valve (VALVES).
 signal valve_bounced(item: Layout.Item, ball: Ball, hit: Hit)
 ## A ball or shot crossed a Valve's long centre line (VALVES).
 signal valve_passed(item: Layout.Item, ball: Ball)
@@ -499,9 +502,11 @@ var sway := 0.0
 var _solids: Array[Collide.Solid] = []
 # The same, grown for a shot (stats.shot_size).
 var _shot_solids: Array[Collide.Solid] = []
-## The Valves (VALVES), which are in _solids too, and the clock at which each stops cooling.
+## The Valves (VALVES), which are in _solids too.
 var _valves: Array[Layout.Item] = []
-var _open: Dictionary[Layout.Item, float] = {}
+## The Valve the power put up, or null, and the clock it goes at (VALVES).
+var valve: Layout.Item
+var valve_until := 0.0
 ## The Black Holes, in layout order, and the balls they hold now, in the order they were caught (BLACK HOLES).
 var holes: Array[Layout.Item] = []
 var holds: Array[Hold] = []
@@ -815,6 +820,10 @@ func step(delta: float, paddle_target: float) -> void:
 				_hole_until.erase(item)
 				holes.erase(item)
 				layout.items.erase(item)
+		if valve and valve_until <= clock + TIME_SLOP:
+			layout.items.erase(valve)
+			valve = null
+			_collect()
 		if _knock > 0:
 			for g in _shift_at.size():
 				_shift(g, -_knock)
@@ -1091,9 +1100,6 @@ func _shift(g: int, columns: int) -> bool:
 		if item.kind.placement == PlaceableKind.Placement.FREE:
 			moved_items.append(copy)
 		copy.grow = item.grow
-		if _open.has(item):
-			_open[copy] = _open[item]
-			_open.erase(item)
 		layout.items[i] = copy
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -1353,14 +1359,6 @@ func _move(ball: Ball, time: float) -> void:
 				if e <= cut and e != INF:  # caught before a turn point at the same spot
 					cut = e
 					into = item
-		# TICK RATE: the point a Valve stops cooling, so it does not wait for the next move.
-		var closes := false
-		for item: Layout.Item in _open:
-			if _open[item] > now() + TIME_SLOP and (_open[item] - now()) * speed < cut:
-				cut = (_open[item] - now()) * speed
-				closes = true
-				into = null
-				leaves = false
 		# The open side: the ball is lost once all of it is past the line.
 		if ball.dir.x < 0.0:
 			var out := (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone
@@ -1382,8 +1380,6 @@ func _move(ball: Ball, time: float) -> void:
 			if into:
 				_capture(ball, into, time)
 				return
-			if closes:
-				continue
 			if leaves:
 				ball.out_of = null
 				continue
@@ -1537,10 +1533,9 @@ func fire_cannon(item: Layout.Item) -> void:
 	fired.emit(item, shot)
 
 
-## True if the Valve `item` lets something moving along `dir` through now: it goes the Valve's way, or the Valve is
-## cooling (VALVES).
+## True if the Valve `item` lets something moving along `dir` through: it goes the Valve's way (VALVES).
 func lets(item: Layout.Item, dir: Vector2) -> bool:
-	return now() + TIME_SLOP < open_until(item) or dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
+	return dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
 
 
 ## The clock to the point of the step being run (TICK RATE): `clock` between steps.
@@ -1548,15 +1543,26 @@ func now() -> float:
 	return clock + _into
 
 
-## The clock at which the Valve `item` stops cooling: -INF if it has never been bounced off.
-func open_until(item: Layout.Item) -> float:
-	return _open.get(item, -INF)
-
-
-## A ball or shot bounced off the Valve `item` (the kind's hooks): its cooldown starts (VALVES).
+## A ball or shot bounced off the Valve `item` (the kind's hooks): a ball gets its kick (VALVES).
 func bounce_valve(item: Layout.Item, ball: Ball, hit: Hit) -> void:
-	_open[item] = now() + stats.valve_cooldown
+	if not ball is Shot:
+		set_boost(ball, ball.boost + stats.valve_kick)
 	valve_bounced.emit(item, ball, hit)
+
+
+## Puts up a Valve of `kind` on the loss line for stats.valve_duration s, or adds that to the one standing (VALVES).
+## The Valve power calls this.
+func raise_valve(kind: PlaceableKind) -> void:
+	if valve:
+		valve_until += stats.valve_duration
+		return
+	valve = Layout.Item.new()
+	valve.kind = kind
+	valve.grow = board.size().y - kind.size.y
+	valve.pos = Vector2(loss_line(board, stats) - kind.size.x * 0.5, board.size().y * 0.5)
+	valve_until = clock + stats.valve_duration
+	layout.add(valve)
+	_collect()
 
 
 func _end_shot(shot: Shot, out: bool) -> void:

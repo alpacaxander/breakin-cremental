@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 title = "Valve"
-category = 1
-text = "One more Valve: a one-way wall. Balls pass it one way and bounce off it the other."
+category = 3
+text = "One more Valve Brick each round: catch its drop to wall off the loss line."
 first_cost = 600
 growth = 1.0
 keys = 2
 max_rank = 2
-stat = &"valve_count"
+stat = &"valve_brick_count"
 amount = 1.0
