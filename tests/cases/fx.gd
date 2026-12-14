@@ -299,6 +299,7 @@ static func shows(colour: Color, alpha: float) -> float:
 ## put it out.
 func _fire() -> void:
 	await _play(3)  # the biggest field, for the cost
+	seed(3)  # the fire cools at random: unseeded, a lit cell climbed past row 3 at BLAZING in about 2% of runs
 	var fire := fx._fire
 	var steps := func(n: int) -> void:
 		for i in n:

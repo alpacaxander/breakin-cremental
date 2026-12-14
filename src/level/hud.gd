@@ -226,8 +226,9 @@ func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	# What is on this board: every HP step up to its toughest plain brick (a brick shows each step on its way
 	# down, so a level that starts at 1 and 4 HP shows 2 and 3 too), then its special bricks. A tough brick is
 	# drawn in the HP steps, so it is one of those and has no entry of its own.
-	# ponytail: one row. Four HP steps and the demo's three coloured special bricks come to about 660 px of the 708
-	# between the two columns; a fourth coloured one needs shorter names or swatches alone.
+	# ponytail: one row. Four HP steps and three coloured special bricks come to about 660 px of the 708 between
+	# the two columns; past that the special bricks show as swatches alone, so the footer keeps its rect. A
+	# second row, or shorter names, if those swatches need their names.
 	var top := 0
 	var kinds := {}
 	for brick: Brick in round.board.bricks.values():
@@ -243,6 +244,10 @@ func show_round(round: Round, data: LevelData, footer: bool) -> void:
 	for kind in Kinds.bricks():
 		if kinds.has(kind.id):
 			_entry(Palette.of(kind.colour), kind.title.trim_suffix(" Brick").to_upper())
+	if _footer.get_combined_minimum_size().x > FOOTER.size.x:
+		for entry in _legend.get_children().slice(top):
+			entry.get_child(1).visible = false
+	_footer.size = FOOTER.size  # a wider legend grew it; a Container never shrinks back by itself
 
 
 ## The hint line: the screen's own two lines in secondary text, or, while a hint owns it, the hint in primary

@@ -1,7 +1,7 @@
 ---
 id: 053
 title: The flaky test checks pass every time
-status: running
+status: done
 kind: build
 ---
 
@@ -34,3 +34,7 @@ Some test checks have started failing at random and passing on a rerun, which co
 ## Feedback
 
 ## Notes
+- play_level's "level 3's HUD and footer sit exactly where level 1's do" was a real HUD bug: since special bricks are picked at random (032), a board with five or six coloured kinds made the legend wider than the footer's 1088 px, and the HBox grew to as much as 1319 (off screen). `LevelHud.show_round` now drops the special bricks' names (swatches alone) when the row would overflow and resets the footer to its rect; art.md's footer row says so.
+- fx's combo fire check "at BLAZING it lights with its bottom rows alone" rested on the global RNG: at BLAZING a cell cools by U(0, 4) a row, and a cell surviving four rows came up in 18 of 1,000 runs of `ComboFire.Grid` alone. The case now calls `seed(3)` before the fire steps, so it passes or fails the same way every time; the fire itself is unchanged.
+- Found by running each lane repeatedly with the legend's texts and the footer rect printed (play_level failed 5 of 8), and by sampling the fire grid headless. Both lanes then passed 10 runs in a row; `test`, `boot` and `bot check` pass.
+- Left as is: fx's step-cost check is wall-clock (fastest of 5 at ~1.8 ms against 3 ms); it never failed in 28 runs, 6 at a time, but a busy machine could still trip it.
