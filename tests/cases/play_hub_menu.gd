@@ -39,7 +39,7 @@ const TABLE := {
 	&"pierce": ["Pierce", Upgrade.Category.ARENA, 3, "A ball goes through 1 more HP of bricks", 4000, 2.5],
 	&"catch": ["Catch", Upgrade.Category.ARENA, 1, "Hold right click or Shift to catch every ball", 4500, 1.0],
 	&"power_efficiency": ["Power Efficiency", Upgrade.Category.ARENA, 2, "A fired charge also fires 1 more caught ball", 6000, 4.0],
-	&"cannon": ["Cannon", Upgrade.Category.PLACEABLES, 1, "One Cannon: a bar that fires a piercing shot each time", 6000, 1.0],
+	&"cannon": ["Cannon", Upgrade.Category.PLACEABLES, 1, "One Cannon Brick: it sets up a Cannon that fires", 6000, 1.0],
 	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.PLACEABLES, 2, "A Cannon's shot pierces 2 more HP", 7500, 3.0],
 	&"booster_shot": ["Booster Shot", Upgrade.Category.PLACEABLES, 1, "A Cannon's shot that has passed through a Booster blasts", 12000, 1.0],
 	&"valve": ["Valve", Upgrade.Category.PLACEABLES, 2, "One more Valve", 600, 1.0],

@@ -44,7 +44,8 @@ extends RefCounted
 ##      Then each ball a Black Hole holds whose time has come is sent out, in the order they were caught, and moves
 ##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS).
 ##      Then the drops (see CHARGES): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
-##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then, while the
+##      caught (charges + 1, then caught is emitted), one wholly past the open side is removed. Then the falling
+##      Cannons (SHOTS). Then, while the
 ##      opening volley has balls to come (launch), its countdown runs and a ball that is due is made at the launch
 ##      point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
 ##      leaves and `released` is emitted. Then, with no ball waiting and a charge held, one charge goes onto the paddle.
@@ -149,19 +150,28 @@ extends RefCounted
 ## caught while the release runs waits for the next launch. While a release runs, launch() does nothing. A caught
 ## ball keeps an ability it has not spent; a release with no charge leaves it as it is.
 ##
-## SHOTS. A Cannon (a placed FREE item) fires a shot (fire_cannon) every time a ball or a shot touches it: a Shot of
+## SHOTS. A Cannon Brick that goes off lets out a Cannon (drop_cannon): a FREE item, in `falling` until it is set up,
+## that starts at the brick's centre and moves straight LEFT at stats.drop_speed through everything, in step 2 after
+## the drops. Once its centre is CANNON_GAP plus half its length right of the loss line it stops and is set up there,
+## unturned, firing RIGHT: it joins `layout` and is solid from then on, with kind.hp hits in `cannon_hp`. One that
+## would be set up on a standing Cannon's line (centres less than kind.size.y apart along y) adds its hits to that
+## one's instead. A falling Cannon does not keep the round alive. A Cannon stays put (PlaceableKind.still): the
+## advance and a knockback pass under it.
+## A Cannon fires a shot (fire_cannon) every time a ball touches it: a Shot of
 ## side stats.shot_size, made just inside the bar's firing end and heading along the bar (kind.turn + rot), at the
-## ball's base speed, with int(stats.shot_pierce) pierce. `fired` is emitted. Shots live in `shots`, apart from
+## ball's base speed, with int(stats.shot_pierce) pierce. `fired` is emitted. A Cannon in `cannon_hp` loses a hit
+## each time it fires, and is gone from `layout` as its last one goes. Shots live in `shots`, apart from
 ## `balls`, and move in step 2 after the balls, in `shots` order; one fired during a step moves from the next. A shot:
 ##   - pierces a level brick as a ball does (PIERCE: `pierced`, then hp hits with Cause.BALL, each scoring and
 ##     growing the combo). A brick with more hp than the pierce left takes that many hits instead, with no `pierced`.
 ##     A shot whose pierce is spent, or that a brick stopped, is gone.
 ##   - bounces off the top and bottom walls and off placed items, FREE and BRICK, as a ball does (ONE BOUNCE), but
-##     with no hit and no ball_bounced: a placed brick takes nothing from it. Touching a Cannon fires that Cannon.
+##     with no hit and no ball_bounced: a placed brick takes nothing from it, and a Cannon does not fire.
 ##   - is gone at the back wall and wholly past the open side. The paddle never touches it, and Catch never catches it.
 ##   - passing a Booster gives it no speed; with Booster Shot (stats.booster_shot >= 1) it becomes `charged`, and then
-##     every brick it hits, pierced or not, sets off a shot blast (_shot_blast): each level brick a 32-unit square
-##     centred where it hit covers takes one hit with Cause.BLAST. `shot_blasted` comes first.
+##     every brick it hits, pierced or not, and every gate brick it goes through after that one, sets off a shot blast
+##     (_shot_blast): each level brick a 32-unit square centred where it hit covers takes one hit with Cause.BLAST.
+##     `shot_blasted` comes first.
 ##   - does not keep the round alive (6), and is gone stats.shot_life s after it was fired.
 ## Each shot that is gone emits shot_ended once and leaves `shots`.
 ##
@@ -333,6 +343,8 @@ const LAUNCH_ANGLE := 45.0
 const MAX_SHOTS := 64
 ## Units: the side of Booster Shot's blast square (SHOTS).
 const SHOT_BLAST := 32.0
+## Units between the loss line and the paddle-side end of a Cannon a Cannon Brick set up (SHOTS).
+const CANNON_GAP := 4.0
 ## Units a ball moves between the turns a Black Hole's pull makes (BLACK HOLES).
 const PULL_STEP := 4.0
 ## Random points tried for each spawned Black Hole before it is left out (BLACK HOLES).
@@ -451,6 +463,11 @@ var caught_balls: Array[Ball] = []
 var catching := false
 ## Every Cannon shot in flight (see SHOTS), oldest first.
 var shots: Array[Shot] = []
+## Cannons a Cannon Brick let out, still falling (SHOTS), oldest first. They are not in `layout` yet.
+var falling: Array[Layout.Item] = []
+## The hits left on each Cannon a Cannon Brick set up (SHOTS). A Cannon placed in the layout is not in it and never
+## wears out.
+var cannon_hp: Dictionary[Layout.Item, int] = {}
 ## Every drop in flight (see CHARGES), oldest first.
 var drops: Array[Drop] = []
 ## Special bricks waiting to go off (CHAINS), oldest first.
@@ -554,17 +571,11 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 	_roll_specials()
 	layout = (p_layout if p_layout else Layout.new()).fitted(board, stats)
 	for item in layout.items:
-		match item.kind.placement:
-			PlaceableKind.Placement.BRICK:
-				board.bricks[item.cell] = _placed(item.kind)
-			_:
-				if item.kind.hole:
-					holes.append(item)
-				else:
-					_solids.append(Collide.solid(item, stats.ball_size))
-					_shot_solids.append(Collide.solid(item, stats.shot_size))
-					if item.kind.one_way:
-						_valves.append(item)
+		if item.kind.placement == PlaceableKind.Placement.BRICK:
+			board.bricks[item.cell] = _placed(item.kind)
+		elif item.kind.hole:
+			holes.append(item)
+	_collect()
 	_left = board.remaining()
 	for cell in board.bricks:
 		if not board.bricks[cell].placed:
@@ -788,6 +799,7 @@ func step(delta: float, paddle_target: float) -> void:
 			else:
 				_move(shot, delta)
 		_move_drops(delta)
+		_move_cannons(delta)
 		if _volley > 0:
 			_volley_wait -= delta
 			if _volley_wait < TIME_SLOP:
@@ -855,6 +867,44 @@ func _move_drops(delta: float) -> void:
 			caught.emit(d)
 		elif d.pos.x + d.size * 0.5 <= -board.lane():
 			drops.erase(d)
+
+
+# The falling Cannons' part of a step: each one there is set up, or adds its hits to the one on its line (SHOTS).
+func _move_cannons(delta: float) -> void:
+	for item in falling.duplicate():  # a copy: one set up leaves `falling`
+		var at: float = loss_line(board, stats) + CANNON_GAP + item.kind.size.x * 0.5
+		item.pos.x = maxf(item.pos.x - stats.drop_speed * delta, at)
+		if item.pos.x > at:
+			continue
+		falling.erase(item)
+		var standing: Array = cannon_hp.keys().filter(func(c: Layout.Item) -> bool: return absf(c.pos.y - item.pos.y) < item.kind.size.y)
+		if standing:
+			cannon_hp[standing[0]] += item.kind.hp
+		else:
+			layout.add(item)
+			cannon_hp[item] = item.kind.hp
+			_collect()
+
+
+## Lets a Cannon of `kind` out of the brick cell `cell` (SHOTS). A Cannon Brick calls this as it goes off.
+func drop_cannon(cell: Vector2i, kind: PlaceableKind) -> void:
+	var item := Layout.Item.new()
+	item.kind = kind
+	item.pos = board.cell_rect(cell).get_center()
+	falling.append(item)
+
+
+# Rebuilds the sweep's FREE items (_solids, _shot_solids) and the Valves from `layout`, after its items change.
+func _collect() -> void:
+	_solids.clear()
+	_shot_solids.clear()
+	_valves.clear()
+	for item in layout.items:
+		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.hole:
+			_solids.append(Collide.solid(item, stats.ball_size))
+			_shot_solids.append(Collide.solid(item, stats.shot_size))
+			if item.kind.one_way:
+				_valves.append(item)
 
 
 ## Step 1 of step() alone: the paddle takes its length (_reach) and moves toward `paddle_target` at stats.paddle_speed,
@@ -1020,7 +1070,7 @@ func _shift(g: int, columns: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed or item.kind.hole:  # a Black Hole stays put (BLACK HOLES)
+			if item in pushed or item.kind.still:  # a Black Hole or a Cannon stays put (BLACK HOLES, SHOTS)
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -1085,15 +1135,7 @@ func _shift(g: int, columns: int) -> bool:
 		if level_cells[cell] == g:
 			cells[cell + step] = g
 	level_cells = cells
-	_solids.clear()
-	_shot_solids.clear()
-	_valves.clear()
-	for item in layout.items:
-		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.hole:
-			_solids.append(Collide.solid(item, stats.ball_size))
-			_shot_solids.append(Collide.solid(item, stats.shot_size))
-			if item.kind.one_way:
-				_valves.append(item)
+	_collect()
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -1435,11 +1477,14 @@ func _pass(ball: Ball, hit: Hit) -> bool:
 	if kind == null:
 		return false
 	_go_in(ball, hit)
+	var blasts: bool = ball is Shot and ball.charged  # charged by an earlier gate: this one blasts too (SHOTS)
 	if ball is Shot:
 		kind.on_shot_hit(self, ball, hit)
 	else:
 		kind.on_ball_hit(self, ball, hit)
 	_strike(ball, hit.cell, ball.dir)
+	if blasts:
+		_shot_blast(hit.point, ball.dir)
 	return true
 
 
@@ -1485,10 +1530,17 @@ func _pierce(ball: Ball, hit: Hit) -> bool:
 	return true
 
 
-## Fires a Cannon (SHOTS): a shot from just inside the firing end of `item`, along it. Kinds call this.
-# ponytail: at most MAX_SHOTS in flight, so shots firing a Cannon back and forth cannot grow without end; a shot
-# past it is not made. Raise it if a layout ever needs more.
+## Fires a Cannon (SHOTS): a shot from just inside the firing end of `item`, along it. One a Cannon Brick set up
+## loses a hit, and is gone with its last. Kinds call this.
+# ponytail: at most MAX_SHOTS in flight, so a crowd of balls on a Cannon cannot make shots without end; a shot past
+# it is not made (the Cannon still loses its hit). Raise it if a round ever needs more.
 func fire_cannon(item: Layout.Item) -> void:
+	if cannon_hp.has(item):
+		cannon_hp[item] -= 1
+		if cannon_hp[item] <= 0:
+			cannon_hp.erase(item)
+			layout.items.erase(item)
+			_collect()
 	if shots.size() >= MAX_SHOTS:
 		return
 	var dir := Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))

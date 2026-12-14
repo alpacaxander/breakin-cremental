@@ -260,8 +260,8 @@ func _names(t: Node) -> void:
 		counted.append(kind_id)
 	for kind in Kinds.all():
 		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
-		# The Black Hole (hole) is spawned by the Black Hole Brick, never placed.
-		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh", &"hole"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
+		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, never placed.
+		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh", &"hole", &"turret"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the

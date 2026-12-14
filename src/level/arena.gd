@@ -70,6 +70,8 @@ const HOLE_RINGS := 3
 const HOLE_FALL := 1.5
 const HOLE_LINE := 64.0
 const HOLE_BRICK := 10.0  ## A Black Hole Brick shows a Black Hole this big at its centre
+const CANNON_BRICK := Vector2(12, 5)  ## A Cannon Brick shows a Cannon this big at its centre
+const CANNON_FALL := 0.5  ## A falling Cannon is drawn at this share of its size
 const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
 const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
 const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
@@ -243,8 +245,8 @@ func _process(delta: float) -> void:
 	for item in round.layout.items:  # a Valve cooling, its face filling back in, and its flash as it closes
 		if item.kind.one_way and round.clock < round.open_until(item) + VALVE_FLASH:
 			moving = true
-	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes
-	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty():
+	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up
+	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty():
 		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -455,6 +457,8 @@ func _draw_bricks() -> void:
 					GATE_LINE, GATE_DASH)
 		if brick.kind == &"black_hole":  # a small Black Hole in it, so it reads as what it spawns
 			black_hole(_bricks, rect.get_center(), HOLE_BRICK, HOLE_FRAME * 0.5, Palette.lit_brick(brick), Palette.BASE)
+		elif brick.kind == &"cannon":  # a small Cannon in it, firing right as the one it lets out will
+			cannon(_bricks, rect.get_center(), CANNON_BRICK, 0.0, Palette.BASE, Palette.lit_brick(brick))
 		if kind and kind.unbreakable:
 			panes(_bricks, rect.grow(-1.0 - BLOCK_EDGE), kind.panes, BLOCK_EDGE, Palette.BASE)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
@@ -527,7 +531,7 @@ func _draw_items() -> void:
 		_items.draw_set_transform(shift)
 		if item.kind.placement != PlaceableKind.Placement.FREE:
 			continue
-		if item.kind.id == &"cannon":
+		if item.kind.id == &"turret":
 			var angle := deg_to_rad(item.kind.turn + item.rot)
 			# A Cannon that fired is kicked back along its length, easing home.
 			var u := clampf((_time - _kicks.get(item, -INF)) / CANNON_KICK_TIME, 0.0, 1.0)
@@ -574,6 +578,10 @@ func _draw_balls() -> void:
 	for d in round.drops:  # over the bricks and items they pass through, under the balls
 		var at: Vector2 = _was_drops.get(d.id, d.pos).lerp(d.pos, t)
 		_balls.draw_rect(Rect2(at - Vector2.ONE * d.size * 0.5, Vector2.ONE * d.size), Palette.lit(Palette.ABILITY))
+	# Falling Cannons, small, the same way. ponytail: drawn where they are, not eased between steps as drops are; at
+	# drop speed that is about 2 units a step. Ease them if they ever judder.
+	for item in round.falling:
+		cannon(_balls, item.pos, item.kind.size * CANNON_FALL, 0.0, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
 	# A Cannon's shots, lit blue and never white, over the bricks and under the balls, each with a trail of squares
 	# straight behind it; a charged one (Booster Shot) in a frame, the base colour in the gap, with a longer trail.
 	# ponytail: the trail is laid along the shot's way now, so it swings round at a bounce; keep a path as Fx does

@@ -1,7 +1,7 @@
 ---
 id: 038
 title: "The Cannon becomes a brick that drops a cannon"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [037]
@@ -38,3 +38,7 @@ A Cannon Brick, when broken, releases a small cannon that moves toward the paddl
 ## Feedback
 
 ## Notes
+- Built: a `cannon` brick kind (`src/kinds/cannon.gd`) calls `Round.drop_cannon`; the old placeable is now the `turret` kind (title "Cannon", 64 × 12, `hp` 5), which nothing places. The falling Cannon lives in `Round.falling`, moves left at `drop_speed` (250 units/s), is drawn at half size, and is set up 4 units (`CANNON_GAP`) right of the loss line on its row, firing right; hits left are in `Round.cannon_hp`. `fire_cannon` takes a hit and removes it at 0. Shots no longer fire a Cannon they touch.
+- Field moves: it stays put (new `PlaceableKind.still`, which the hole uses too), so it never stops the advance or rides a knockback past the back wall. Two on one line: the second adds its hits to the standing one.
+- `_pass`: a shot already charged blasts at each later gate it goes through (not at the one that charged it). `Ball.through` checked, no fix needed: a forward step waits while a ball overlaps the moving bricks and a step back shifts `through` for the balls it carries; any other stale cell is behind the ball on its line.
+- `test`, `boot` and `bot check` pass. `play_level`'s "level 3's HUD and footer sit exactly where level 1's do" is flaky on HEAD before this change too (fails about half the runs). Nobody has seen the Cannon Brick or the falling Cannon in motion.

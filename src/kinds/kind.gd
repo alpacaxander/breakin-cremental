@@ -56,6 +56,6 @@ func on_broken(_round: Round, _cell: Vector2i, _brick: Brick, _cause: Round.Caus
 
 
 ## A Cannon's shot touched this placed item or went into this gate brick (Round, SHOTS). As on_ball_hit, but for a
-## shot, and no ball_bounced follows. The Cannon fires here, and the Booster charges the shot for Booster Shot.
+## shot, and no ball_bounced follows. The Booster charges the shot here for Booster Shot.
 func on_shot_hit(_round: Round, _shot: Shot, _hit: Hit) -> void:
 	pass

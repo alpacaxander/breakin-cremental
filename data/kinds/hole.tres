@@ -11,3 +11,4 @@ order = 6
 placement = 0
 size = Vector2(24, 24)
 hole = true
+still = true
