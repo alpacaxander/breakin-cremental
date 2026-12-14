@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Valve Kick"
-category = 3
+category = 2
 text = "A ball that bounces off a Valve is 20% faster until it next touches the paddle."
 first_cost = 3000
 growth = 3.0

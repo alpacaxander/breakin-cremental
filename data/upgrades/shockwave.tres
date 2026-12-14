@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Shockwave"
-category = 3
+category = 2
 text = "Blasts throw balls away, faster for the rest of the round."
 first_cost = 7500
 max_rank = 1

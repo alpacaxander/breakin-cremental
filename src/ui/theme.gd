@@ -225,7 +225,7 @@ static func _build(t: Theme) -> void:
 		t.set_font_size(&"font_size", v[0], v[2])
 		t.set_color(&"font_color", v[0], v[3])
 		t.set_constant(&"line_spacing", v[0], 0)
-	# A node's name sits on its category's dim fill, and lemon's (Abilities) is bright: a dark rim keeps it readable.
+	# A node's name sits on its category's dim fill, and lemon's (Powers) is bright: a dark rim keeps it readable.
 	t.set_color(&"font_outline_color", &"NodeName", Palette.BASE)
 	t.set_constant(&"outline_size", &"NodeName", 4)
 

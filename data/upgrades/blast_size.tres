@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Blast Size"
-category = 3
+category = 2
 text = "Blasts reach one square further."
 first_cost = 3000
 growth = 4.0

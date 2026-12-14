@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Zap"
-category = 3
+category = 2
 text = "A Zap Brick each round: catch its drop to fire a ball that hits its brick's row."
 first_cost = 0
 keys = 1

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Gold Brick"
-category = 2
+category = 1
 text = "5% more of the level's bricks turn gold. It pays like many bricks."
 first_cost = 4000
 growth = 2.5

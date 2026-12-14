@@ -1,7 +1,7 @@
 ---
 id: 043
 title: "The upgrade web fits the redesign"
-status: running
+status: done
 kind: build
 parent: 027
 blocked_by: [042]
@@ -34,3 +34,8 @@ The upgrade web reflects the redesign: Placeables merges into Bricks, Abilities 
 ## Feedback
 
 ## Notes
+- Categories: `Upgrade.Category` is now ARENA, BRICKS, POWERS; Placeables and the old Bricks upgrades are Bricks, Abilities are Powers (the .tres files renumbered).
+- Colours (my call): Arena cyan, Bricks magenta (the old Bricks colour; blue sits too close to cyan), Powers lemon. `docs/palette.md` updated.
+- Shape (my call): kept as is. 028–042 had already put every new upgrade on the web, removed the old nodes, kept every node joined to the seed and set the key options; `contracts.gd` now also names the four key options.
+- Admin's "Max abilities" button renamed "Max powers"; docs/architecture.md still says the old name (left for the docs ticket).
+- Gap: `tests/shots/contracts.gd` uses `Palette.TIME`, which may no longer exist (not run, untouched).

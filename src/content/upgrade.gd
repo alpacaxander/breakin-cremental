@@ -4,7 +4,7 @@ extends Resource
 ## stat (see Progress.stat). Where the node sits and what it connects to is in the hub's web scene, not here.
 ## The demo's 40 are listed in docs/design/upgrades.md.
 
-enum Category { ARENA, PLACEABLES, BRICKS, ABILITIES }
+enum Category { ARENA, BRICKS, POWERS }
 
 ## The file name: data/upgrades/<id>.tres gives &"<id>". The save stores ranks by it. An upgrade made in code,
 ## in a test, has no file and sets its id by hand.
@@ -52,4 +52,4 @@ func key_cost(owned: int) -> int:
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.
 func meaning() -> StringName:
-	return [&"player", &"placeable", &"bricks", &"ability"][category]
+	return [&"player", &"bricks", &"ability"][category]

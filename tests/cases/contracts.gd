@@ -389,6 +389,11 @@ func _key_rule(t: Node) -> void:
 		if level:
 			cheapest[level] = mini(cheapest.get(level, u.keys), u.keys)
 			options[level] = options.get(level, 0) + 1
+	var keyed := {}
+	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
+		keyed[u.id] = u.keys
+	t.check(keyed == {&"zap": 1, &"blast": 1, &"black_hole": 2, &"valve": 2},
+			"the key options are Zap or Blast for 1 key and the Black Hole or the Valve for 2 (redesign.md): %s" % keyed)
 	var paid := 0
 	var cost := 0
 	for k in range(2, n + 1):

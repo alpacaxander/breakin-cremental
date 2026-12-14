@@ -22,11 +22,11 @@ const TABLE := {
 	&"combo_window": ["Combo Window", Upgrade.Category.ARENA, 2, "Combos last longer", 40, 15.0],
 	&"combo_reach": ["Combo Reach", Upgrade.Category.ARENA, 3, "While a combo runs, the paddle grows 1%", 300, 5.0],
 	&"rear_paddle": ["Rear Paddle", Upgrade.Category.ARENA, 2, "+20% speed off the Rear Paddle", 450, 3.4],
-	&"booster": ["Booster", Upgrade.Category.PLACEABLES, 2, "One more Booster", 5, 50.0],
-	&"booster_speed": ["Booster Speed", Upgrade.Category.PLACEABLES, 2, "Balls leave a Booster 20% faster still", 550, 3.3],
-	&"splitter": ["Splitter", Upgrade.Category.PLACEABLES, 5, "One more Splitter", 250, 1.8],
-	&"splitter_spread": ["Splitter Spread", Upgrade.Category.PLACEABLES, 3, "A broken Splitter has a 10% chance", 4000, 2.5],
-	&"splitter_health": ["Splitter Health", Upgrade.Category.PLACEABLES, 2, "A Splitter takes one more hit", 550, 3.3],
+	&"booster": ["Booster", Upgrade.Category.BRICKS, 2, "One more Booster", 5, 50.0],
+	&"booster_speed": ["Booster Speed", Upgrade.Category.BRICKS, 2, "Balls leave a Booster 20% faster still", 550, 3.3],
+	&"splitter": ["Splitter", Upgrade.Category.BRICKS, 5, "One more Splitter", 250, 1.8],
+	&"splitter_spread": ["Splitter Spread", Upgrade.Category.BRICKS, 3, "A broken Splitter has a 10% chance", 4000, 2.5],
+	&"splitter_health": ["Splitter Health", Upgrade.Category.BRICKS, 2, "A Splitter takes one more hit", 550, 3.3],
 	&"gold_brick": ["Gold Brick", Upgrade.Category.BRICKS, 3, "5% more of the level's bricks turn gold", 4000, 2.5],
 	&"knockback_brick": ["Knockback Brick", Upgrade.Category.BRICKS, 3, "One more Knockback Brick", 225, 4.0],
 	&"knockback_distance": ["Knockback Distance", Upgrade.Category.BRICKS, 2, "A Knockback Brick pushes the field back 1 column more", 700, 5.0],
@@ -38,25 +38,25 @@ const TABLE := {
 	&"spare_ball": ["Spare Ball", Upgrade.Category.ARENA, 3, "One more ball when the last is lost", 40, 10.0],
 	&"pierce": ["Pierce", Upgrade.Category.ARENA, 3, "A ball goes through 1 more HP of bricks", 4000, 2.5],
 	&"catch": ["Catch", Upgrade.Category.ARENA, 1, "Hold right click or Shift to catch every ball", 4500, 1.0],
-	&"cannon": ["Cannon", Upgrade.Category.PLACEABLES, 1, "One Cannon Brick: it sets up a Cannon that fires", 6000, 1.0],
-	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.PLACEABLES, 2, "A Cannon's shot pierces 2 more HP", 7500, 3.0],
-	&"booster_shot": ["Booster Shot", Upgrade.Category.PLACEABLES, 1, "A Cannon's shot that has passed through a Booster blasts", 12000, 1.0],
-	&"valve": ["Valve", Upgrade.Category.ABILITIES, 2, "One more Valve Brick", 600, 1.0],
-	&"valve_kick": ["Valve Kick", Upgrade.Category.ABILITIES, 2, "A ball that bounces off a Valve is 20% faster", 3000, 3.0],
-	&"valve_duration": ["Valve Duration", Upgrade.Category.ABILITIES, 2, "A Valve stands 3 s longer", 900, 3.0],
-	&"black_hole": ["Black Hole", Upgrade.Category.PLACEABLES, 3, "2 more Black Holes when the Black Hole Brick breaks", 600, 2.5],
-	&"black_hole_speed": ["Black Hole Speed", Upgrade.Category.PLACEABLES, 2, "A Black Hole sends a ball out 10% of base speed faster", 3000, 3.0],
-	&"wormhole": ["Wormhole", Upgrade.Category.PLACEABLES, 3, "A held ball leaves from another Black Hole", 4000, 3.0],
-	&"power_brick": ["Power Brick", Upgrade.Category.ABILITIES, 4, "One more brick each round for every power you have", 250, 2.0],
-	&"zap": ["Zap", Upgrade.Category.ABILITIES, 1, "A Zap Brick each round: catch its drop to fire a ball that hits its brick's row", 0, 1.0],
-	&"volley": ["Volley", Upgrade.Category.ABILITIES, 1, "A Volley Brick each round: catch its drop to fire three balls at once", 500, 1.0],
-	&"multiply": ["Multiply", Upgrade.Category.ABILITIES, 1, "A Multiply Brick each round: catch its drop to double every ball in play", 6000, 1.0],
-	&"zap_range": ["Zap Range", Upgrade.Category.ABILITIES, 2, "A Zap reaches 2 more bricks each way", 3000, 4.0],
-	&"zap_damage": ["Zap Damage", Upgrade.Category.ABILITIES, 2, "A Zap hits each brick once more", 4500, 4.0],
-	&"blast": ["Blast", Upgrade.Category.ABILITIES, 1, "A Blast Brick each round: catch its drop to fire a ball that sets off a blast", 0, 1.0],
-	&"blast_size": ["Blast Size", Upgrade.Category.ABILITIES, 2, "Blasts reach one square further", 3000, 4.0],
-	&"explosion_damage": ["Blast Damage", Upgrade.Category.ABILITIES, 2, "Blasts hit each brick once more", 4500, 4.0],
-	&"shockwave": ["Shockwave", Upgrade.Category.ABILITIES, 1, "Blasts throw balls", 7500, 1.0],
+	&"cannon": ["Cannon", Upgrade.Category.BRICKS, 1, "One Cannon Brick: it sets up a Cannon that fires", 6000, 1.0],
+	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.BRICKS, 2, "A Cannon's shot pierces 2 more HP", 7500, 3.0],
+	&"booster_shot": ["Booster Shot", Upgrade.Category.BRICKS, 1, "A Cannon's shot that has passed through a Booster blasts", 12000, 1.0],
+	&"valve": ["Valve", Upgrade.Category.POWERS, 2, "One more Valve Brick", 600, 1.0],
+	&"valve_kick": ["Valve Kick", Upgrade.Category.POWERS, 2, "A ball that bounces off a Valve is 20% faster", 3000, 3.0],
+	&"valve_duration": ["Valve Duration", Upgrade.Category.POWERS, 2, "A Valve stands 3 s longer", 900, 3.0],
+	&"black_hole": ["Black Hole", Upgrade.Category.BRICKS, 3, "2 more Black Holes when the Black Hole Brick breaks", 600, 2.5],
+	&"black_hole_speed": ["Black Hole Speed", Upgrade.Category.BRICKS, 2, "A Black Hole sends a ball out 10% of base speed faster", 3000, 3.0],
+	&"wormhole": ["Wormhole", Upgrade.Category.BRICKS, 3, "A held ball leaves from another Black Hole", 4000, 3.0],
+	&"power_brick": ["Power Brick", Upgrade.Category.POWERS, 4, "One more brick each round for every power you have", 250, 2.0],
+	&"zap": ["Zap", Upgrade.Category.POWERS, 1, "A Zap Brick each round: catch its drop to fire a ball that hits its brick's row", 0, 1.0],
+	&"volley": ["Volley", Upgrade.Category.POWERS, 1, "A Volley Brick each round: catch its drop to fire three balls at once", 500, 1.0],
+	&"multiply": ["Multiply", Upgrade.Category.POWERS, 1, "A Multiply Brick each round: catch its drop to double every ball in play", 6000, 1.0],
+	&"zap_range": ["Zap Range", Upgrade.Category.POWERS, 2, "A Zap reaches 2 more bricks each way", 3000, 4.0],
+	&"zap_damage": ["Zap Damage", Upgrade.Category.POWERS, 2, "A Zap hits each brick once more", 4500, 4.0],
+	&"blast": ["Blast", Upgrade.Category.POWERS, 1, "A Blast Brick each round: catch its drop to fire a ball that sets off a blast", 0, 1.0],
+	&"blast_size": ["Blast Size", Upgrade.Category.POWERS, 2, "Blasts reach one square further", 3000, 4.0],
+	&"explosion_damage": ["Blast Damage", Upgrade.Category.POWERS, 2, "Blasts hit each brick once more", 4500, 4.0],
+	&"shockwave": ["Shockwave", Upgrade.Category.POWERS, 1, "Blasts throw balls", 7500, 1.0],
 }
 ## The drawn web of upgrades.md, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -117,8 +117,8 @@ const DRAWN := {
 	&"ComboReach": [Vector2i(0, -7), &"PaddleSize3"], &"ComboReach2": [Vector2i(0, -9), &"ComboReach"],
 	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"], &"Volley": [Vector2i(7, 2), &"PowerBrick"], &"Multiply": [Vector2i(12, -2), &"PowerBrick2"]
 }
-## art.md's category colours, by Upgrade.Category: cyan, blue, magenta, lemon.
-const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY]
+## The category colours (docs/palette.md), by Upgrade.Category: cyan, magenta, lemon.
+const HUE := [Palette.PLAYER, Palette.BRICKS, Palette.ABILITY]
 const DETAIL := Rect2(904, 88, 352, 284)  ## art.md, "Upgrade screen"
 const LEVELS := Rect2(904, 388, 352, 308)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them

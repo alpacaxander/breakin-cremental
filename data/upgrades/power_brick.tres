@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Power Brick"
-category = 3
+category = 2
 text = "One more brick each round for every power you have: Zap, Blast."
 first_cost = 250
 growth = 2.0

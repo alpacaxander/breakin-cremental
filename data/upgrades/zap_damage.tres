@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Zap Damage"
-category = 3
+category = 2
 text = "A Zap hits each brick once more."
 first_cost = 4500
 growth = 4.0

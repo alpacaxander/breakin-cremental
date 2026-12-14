@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Volley"
-category = 3
+category = 2
 text = "A Volley Brick each round: catch its drop to fire three balls at once."
 first_cost = 500
 growth = 1.0

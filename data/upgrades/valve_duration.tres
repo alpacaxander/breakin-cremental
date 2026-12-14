@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Valve Duration"
-category = 3
+category = 2
 text = "A Valve stands 3 s longer (6 s with none)."
 first_cost = 900
 growth = 3.0

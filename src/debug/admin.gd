@@ -125,8 +125,8 @@ func _build() -> void:
 	var presets_row := HBoxContainer.new()
 	box.add_child(presets_row)
 	presets_row.add_child(_button("Cleared", func() -> void: _apply(presets["Cleared"])))
-	presets_row.add_child(_button("Max abilities", func() -> void:
-		_own(Progress.owned + _names(func(n: HubNode) -> bool: return n.upgrade.category == Upgrade.Category.ABILITIES))))
+	presets_row.add_child(_button("Max powers", func() -> void:
+		_own(Progress.owned + _names(func(n: HubNode) -> bool: return n.upgrade.category == Upgrade.Category.POWERS))))
 	var reveal := CheckButton.new()
 	reveal.text = "Show all nodes"
 	reveal.button_pressed = HubWeb.reveal

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Valve"
-category = 3
+category = 2
 text = "One more Valve Brick each round: catch its drop to wall off the loss line."
 first_cost = 600
 growth = 1.0

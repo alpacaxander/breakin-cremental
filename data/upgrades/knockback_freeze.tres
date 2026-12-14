@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Knockback Freeze"
-category = 2
+category = 1
 text = "After a knockback, the field stands still for 1 s more."
 first_cost = 700
 growth = 3.6

@@ -2,9 +2,8 @@ extends RefCounted
 ## The state lane: the upgrades, stats, buying, paying a round, the save file and the settings file.
 
 const A := Upgrade.Category.ARENA
-const P := Upgrade.Category.PLACEABLES
 const B := Upgrade.Category.BRICKS
-const AB := Upgrade.Category.ABILITIES
+const PW := Upgrade.Category.POWERS
 ## The sketched web (docs/design/upgrades.md): id -> [category, ranks, first cost, stat, amount, percent]. Every
 ## node's ranks and prices are first values, set with the balance bot.
 const TABLE := {
@@ -14,21 +13,21 @@ const TABLE := {
 	&"combo_window": [A, 2, 40, &"combo_rank", 1.0, false],
 	&"combo_reach": [A, 3, 300, &"combo_reach", 0.01, false],
 	&"rear_paddle": [A, 2, 450, &"rear_paddle", 0.2, false],
-	&"booster": [P, 2, 5, &"booster_count", 1.0, false],
-	&"booster_speed": [P, 2, 550, &"booster_speed", 0.2, false],
-	&"zap": [AB, 1, 0, &"zap_brick_count", 1.0, false],
-	&"volley": [AB, 1, 500, &"volley_brick_count", 1.0, false],
-	&"multiply": [AB, 1, 6000, &"multiply_brick_count", 1.0, false],
-	&"zap_range": [AB, 2, 3000, &"zap_range", 2.0, false],
-	&"zap_damage": [AB, 2, 4500, &"zap_damage", 1.0, false],
-	&"splitter": [P, 5, 250, &"splitter_count", 1.0, false],
-	&"splitter_spread": [P, 3, 4000, &"splitter_spread", 1.0, false],
-	&"splitter_health": [P, 2, 550, &"splitter_health", 1.0, false],
-	&"power_brick": [AB, 4, 250, &"power_bricks", 1.0, false],
-	&"blast": [AB, 1, 0, &"blast_brick_count", 1.0, false],
-	&"blast_size": [AB, 2, 3000, &"blast_size", 1.0, false],
-	&"explosion_damage": [AB, 2, 4500, &"explosion_damage", 1.0, false],
-	&"shockwave": [AB, 1, 7500, &"shockwave", 1.0, false],
+	&"booster": [B, 2, 5, &"booster_count", 1.0, false],
+	&"booster_speed": [B, 2, 550, &"booster_speed", 0.2, false],
+	&"zap": [PW, 1, 0, &"zap_brick_count", 1.0, false],
+	&"volley": [PW, 1, 500, &"volley_brick_count", 1.0, false],
+	&"multiply": [PW, 1, 6000, &"multiply_brick_count", 1.0, false],
+	&"zap_range": [PW, 2, 3000, &"zap_range", 2.0, false],
+	&"zap_damage": [PW, 2, 4500, &"zap_damage", 1.0, false],
+	&"splitter": [B, 5, 250, &"splitter_count", 1.0, false],
+	&"splitter_spread": [B, 3, 4000, &"splitter_spread", 1.0, false],
+	&"splitter_health": [B, 2, 550, &"splitter_health", 1.0, false],
+	&"power_brick": [PW, 4, 250, &"power_bricks", 1.0, false],
+	&"blast": [PW, 1, 0, &"blast_brick_count", 1.0, false],
+	&"blast_size": [PW, 2, 3000, &"blast_size", 1.0, false],
+	&"explosion_damage": [PW, 2, 4500, &"explosion_damage", 1.0, false],
+	&"shockwave": [PW, 1, 7500, &"shockwave", 1.0, false],
 	&"gold_brick": [B, 3, 4000, &"gold_chance", 0.05, false],
 	&"knockback_brick": [B, 3, 225, &"knockback_count", 1.0, false],
 	&"knockback_distance": [B, 2, 700, &"knockback_distance", 1.0, false],
@@ -40,15 +39,15 @@ const TABLE := {
 	&"spare_ball": [A, 3, 40, &"spare_ball", 1.0, false],
 	&"pierce": [A, 3, 4000, &"pierce", 1.0, false],
 	&"catch": [A, 1, 4500, &"catch", 1.0, false],
-	&"cannon": [P, 1, 6000, &"cannon_count", 1.0, false],
-	&"cannon_pierce": [P, 2, 7500, &"shot_pierce", 2.0, false],
-	&"booster_shot": [P, 1, 12000, &"booster_shot", 1.0, false],
-	&"valve": [AB, 2, 600, &"valve_brick_count", 1.0, false],
-	&"valve_kick": [AB, 2, 3000, &"valve_kick", 0.2, false],
-	&"valve_duration": [AB, 2, 900, &"valve_duration", 3.0, false],
-	&"black_hole": [P, 3, 600, &"black_hole_count", 1.0, false],
-	&"black_hole_speed": [P, 2, 3000, &"black_hole_boost", 0.1, false],
-	&"wormhole": [P, 3, 4000, &"wormhole", 1.0, false],
+	&"cannon": [B, 1, 6000, &"cannon_count", 1.0, false],
+	&"cannon_pierce": [B, 2, 7500, &"shot_pierce", 2.0, false],
+	&"booster_shot": [B, 1, 12000, &"booster_shot", 1.0, false],
+	&"valve": [PW, 2, 600, &"valve_brick_count", 1.0, false],
+	&"valve_kick": [PW, 2, 3000, &"valve_kick", 0.2, false],
+	&"valve_duration": [PW, 2, 900, &"valve_duration", 3.0, false],
+	&"black_hole": [B, 3, 600, &"black_hole_count", 1.0, false],
+	&"black_hole_speed": [B, 2, 3000, &"black_hole_boost", 0.1, false],
+	&"wormhole": [B, 3, 4000, &"wormhole", 1.0, false],
 }
 ## The key upgrades and their key prices (redesign.md: Zap and Blast are level 2's options at 1 key, the Valve and the Black Hole are
 ## level 3's, 2 keys each). A key upgrade's first copy costs the keys and no coins, and its later copies coins.

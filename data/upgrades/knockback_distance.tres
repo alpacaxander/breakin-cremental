@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Knockback Distance"
-category = 2
+category = 1
 text = "A Knockback Brick pushes the field back 1 column more."
 first_cost = 700
 growth = 5.0
