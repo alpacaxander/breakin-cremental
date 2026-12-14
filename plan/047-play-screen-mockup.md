@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -54,6 +54,10 @@ Round 3: several variants of round 2 that differ in what the top bar holds and w
 > Give me a version with the pause button and the combo multiplier in the middle.
 
 Round 4: one bar, from round 3: a pause button, with the combo multiplier in the middle.
+
+> Create a ticket to implement this and mark the ticket as ready. Coins hould show your balance.
+
+Closed: ticket 052 builds round 4.
 
 ## Notes
 
