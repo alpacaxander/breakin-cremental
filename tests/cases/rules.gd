@@ -54,6 +54,7 @@ func run(p_t: Node) -> void:
 	_refresh()
 	_moving()
 	_moving_groups()
+	_knockback()
 	_repeating()
 	_balls()
 	_specials()
@@ -373,7 +374,7 @@ func _shipped() -> void:
 func _kinds() -> void:
 	var ids := func(kinds: Array) -> Array: return kinds.map(func(k: Kind) -> StringName: return k.id)
 	t.check(ids.call(Kinds.placeables()) == [&"bumper", &"cannon", &"valve", &"black_hole", &"refresh"], "the placeables are the five of the kinds table, in tray order")
-	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"hourglass", &"splitter", &"tough", &"booster"], "the special bricks are the six of the kinds table, in roll order")
+	t.check(ids.call(Kinds.bricks()) == [&"power", &"gold", &"knockback", &"splitter", &"tough", &"booster"], "the special bricks are the six of the kinds table, in roll order")
 	# id: [placement, size, turn, rotatable, cue]
 	var placeables := {
 		&"bumper": [PlaceableKind.Placement.FREE, Vector2(30, 30), 45.0, false, Sfx.BUMPER],
@@ -388,7 +389,7 @@ func _kinds() -> void:
 		t.check(k != null and [k.placement, k.size, k.turn, k.rotatable, k.cue] == want and k.colour == &"placeable" and k.hp == 1 and k.title != "",
 				"the %s is as the kinds table has it" % id)
 	# id: [colour, cue, worth, hp]. The tough brick has no colour: it is drawn in the HP steps.
-	var bricks := {&"power": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"hourglass": [&"time", Sfx.HOURGLASS_BRICK, 1, 1],
+	var bricks := {&"power": [&"ability", Sfx.SPLITTER, 1, 1], &"gold": [&"coins", Sfx.GOLD_BRICK, 20, 1], &"knockback": [&"knockback", Sfx.KNOCKBACK_BRICK, 1, 1],
 			&"tough": [&"", &"", 1, 3], &"splitter": [&"placeable", &"", 1, 1], &"booster": [&"placeable", Sfx.BOOSTER, 1, 3]}  # no Splitter cue: Sfx plays SPLITTER from ball_added
 	for id: StringName in bricks:
 		var k := Kinds.of(id) as BrickKind
@@ -632,7 +633,7 @@ func _fuzz_round(p_seed: int, wrong: Array[String], seen: Dictionary) -> void:
 			if rng.randf() < density:
 				board.bricks[Vector2i(column, row)] = Brick.new([1, 1, 2, 3, SOLID][rng.randi() % 5])
 	var stats := _stats({&"bumper_count": 4, &"booster_count": 4, &"wall_count": 4, &"block_count": 4, &"splitter_count": 4, &"zap_count": 4, &"power_count": rng.randi() % 4,
-			&"hourglass_count": rng.randi() % 2, &"shockwave": rng.randi() % 2, &"combo_rank": rng.randi() % 4, &"ball_speed": rng.randf_range(300.0, 1700.0)})
+			&"knockback_count": rng.randi() % 2, &"shockwave": rng.randi() % 2, &"combo_rank": rng.randi() % 4, &"ball_speed": rng.randf_range(300.0, 1700.0)})
 	var sealed := rng.randf() < 0.6
 	if sealed:
 		stats.paddle_size = board.size().y
@@ -811,7 +812,7 @@ func _determinism() -> void:
 				bricks[Vector2i(column, row)] = 1 + (column + row) % 2
 	var board := _board(bricks)
 	var stats := _stats({&"bumper_count": 2, &"booster_count": 1, &"wall_count": 2, &"block_count": 2, &"splitter_count": 6, &"power_count": 3,
-			&"gold_count": 1, &"hourglass_count": 4, &"combo_rank": 2, &"shockwave": 1, &"paddle_speed": 900.0})
+			&"gold_count": 1, &"knockback_count": 4, &"combo_rank": 2, &"shockwave": 1, &"paddle_speed": 900.0})
 	var layout := _layout([_item(&"bumper", Vector2(70, 90)), _item(&"bumper", Vector2(800, 420)),
 			_item(&"wall", Vector2(90, 440), 60.0), _item(&"wall", Vector2(900, 150), 15.0),
 			_item(&"block", Vector2i(11, 2)), _item(&"block", Vector2i(11, 5))])
@@ -1270,7 +1271,7 @@ func _specials() -> void:
 		for row in 4:
 			bricks[Vector2i(column, row)] = 4
 	var board := _board(bricks)
-	var stats := _stats({&"power_count": 2, &"gold_count": 2, &"hourglass_count": 3, &"tough_count": 2, &"bumper_count": 1, &"block_count": 1})
+	var stats := _stats({&"power_count": 2, &"gold_count": 2, &"knockback_count": 3, &"tough_count": 2, &"bumper_count": 1, &"block_count": 1})
 	var picks := func(round: Round) -> Dictionary:
 		var out := {}
 		for cell: Vector2i in round.board.bricks:
@@ -1279,7 +1280,7 @@ func _specials() -> void:
 		return out
 	var round := Round.new(board, null, stats, 5)
 	var got: Dictionary = picks.call(round)
-	t.check(got.values().count(&"power") == 2 and got.values().count(&"gold") == 2 and got.values().count(&"hourglass") == 3 and got.values().count(&"tough") == 2 and got.size() == 9,
+	t.check(got.values().count(&"power") == 2 and got.values().count(&"gold") == 2 and got.values().count(&"knockback") == 3 and got.values().count(&"tough") == 2 and got.size() == 9,
 			"a count of N replaces N standard bricks")
 	t.check(got.keys().all(func(c: Vector2i) -> bool: return round.board.brick(c).hp == (3 if got[c] == &"tough" else 1)) and round.board.bricks.values().filter(func(b: Brick) -> bool: return b.hp == 4).size() == 31,
 			"a special brick has its kind's HP (1, a tough brick 3) whatever it replaced, and the others keep theirs")
@@ -1300,11 +1301,11 @@ func _specials() -> void:
 	t.check(picks.call(Round.new(shuffled, null, stats, 5)) == got, "the pick depends on where the bricks are, not on the order they were listed in")
 
 	var small := _board({Vector2i(20, 0): 3, Vector2i(21, 0): 3})
-	round = Round.new(small, null, _stats({&"power_count": 1, &"gold_count": 5, &"hourglass_count": 5}), 1)
+	round = Round.new(small, null, _stats({&"power_count": 1, &"gold_count": 5, &"knockback_count": 5}), 1)
 	got = picks.call(round)
 	t.check(got.values().count(&"power") == 1 and got.values().count(&"gold") == 1 and got.size() == 2, "the counts go in kind order and stop when no standard brick is left")
-	got = picks.call(Round.new(board, null, _stats({&"hourglass_count": 3, &"gold_chance": 1.0, &"tough_chance": 1.0}), 1))
-	t.check(got.values().count(&"hourglass") == 3 and got.values().count(&"gold") == 37,
+	got = picks.call(Round.new(board, null, _stats({&"knockback_count": 3, &"gold_chance": 1.0, &"tough_chance": 1.0}), 1))
+	t.check(got.values().count(&"knockback") == 3 and got.values().count(&"gold") == 37,
 			"the counts are placed first, then every brick left rolls each chance in kind order, and the first that lands wins")
 	got = picks.call(Round.new(board, null, _stats({&"tough_chance": 0.5}), 1))
 	t.check(got.values().count(&"tough") > 5 and got.values().count(&"tough") < 35 and got.size() == got.values().count(&"tough"),
@@ -1556,7 +1557,7 @@ func _combo() -> void:
 func _coins() -> void:
 	var board := _board({FAR: SOLID, Vector2i(10, 0): 1, Vector2i(11, 0): 2, Vector2i(12, 0): 1, Vector2i(20, 0): 1, Vector2i(30, 0): 1, Vector2i(50, 6): 1})
 	board.bricks[Vector2i(20, 0)].kind = &"gold"
-	board.bricks[Vector2i(30, 0)].kind = &"hourglass"
+	board.bricks[Vector2i(30, 0)].kind = &"knockback"
 	board.bricks[Vector2i(50, 6)].kind = &"power"
 	var stats := _stats({&"block_count": 1})
 	var worth: int = (Kinds.of(&"gold") as BrickKind).worth  # 20
@@ -1567,7 +1568,7 @@ func _coins() -> void:
 	for cell: Vector2i in [Vector2i(10, 0), Vector2i(11, 0), Vector2i(11, 0), Vector2i(12, 0), Vector2i(20, 0), Vector2i(40, 3), Vector2i(30, 0), Vector2i(50, 6)]:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
 		after.append(round.coins)
-	t.check(round.tally.broken == {&"": 3, &"gold": 1, &"hourglass": 1, &"power": 1} and round.tally.combos.is_empty() and round.tally.placed_broken == 1 and round.tally.dents == 1,
+	t.check(round.tally.broken == {&"": 3, &"gold": 1, &"knockback": 1, &"power": 1} and round.tally.combos.is_empty() and round.tally.placed_broken == 1 and round.tally.dents == 1,
 			"the tally counts bricks broken by kind, placed bricks apart, and the hit that left the 2 HP brick standing")
 	t.check(paid == [1, 1, 1, worth, 0, 1, 1] and after.slice(0, 3) == [1, 2, 3] and round.coins == 6 + worth and Coins.total(round.tally, stats) == 6 + worth,
 			"a hit that breaks nothing scores 1 at once, a break 1 (a gold brick its worth), and a placed brick nothing: a 2 HP brick scores 2 (%s)" % [after])
@@ -1702,7 +1703,7 @@ func _timing() -> void:
 	var board := _tunnel_board()
 	t.check(board.bricks.size() == 256 and board.cols == 72, "the timing board is level 3's: 256 bricks on 72 x 18")
 	# Mid-game stats, the paddle following the ball, 120 steps a second for the full 20 seconds.
-	var stats := _stats({&"paddle_speed": 720.0, &"ball_speed": 980.0, &"paddle_size": 139.0, &"combo_rank": 3, &"power_count": 3, &"gold_count": 3, &"hourglass_count": 2,
+	var stats := _stats({&"paddle_speed": 720.0, &"ball_speed": 980.0, &"paddle_size": 139.0, &"combo_rank": 3, &"power_count": 3, &"gold_count": 3, &"knockback_count": 2,
 			&"blast_size": 2.0, &"shockwave": 1, &"bumper_count": 3, &"booster_count": 2, &"wall_count": 2, &"block_count": 2})
 	var layout := _layout([_item(&"bumper", Vector2(30, 100)), _item(&"bumper", Vector2(32, 480)), _item(&"bumper", Vector2(1120, 288)),
 			_item(&"wall", Vector2(6, 200)), _item(&"wall", Vector2(6, 376)), _item(&"block", Vector2i(2, 2)), _item(&"block", Vector2i(2, 6))])
@@ -1820,6 +1821,44 @@ func _moving_groups() -> void:
 	_run(queued, 1.51)
 	t.check(queued.board.brick(Vector2i(10, 1)).group == 0 and queued.board.brick(Vector2i(14, 1)).group == 1 and queued.next_shift(1) < queued.clock,
 			"a group waits while one of its bricks would land on another group's brick")
+
+
+## A Knockback Brick going off (Round, KNOCKBACK): at the step's end every moving group goes back its kind's columns
+## plus Knockback Distance, carrying a ball in the way, and the advance pauses Knockback Freeze s; two in a step add up.
+func _knockback() -> void:
+	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(25, 2): 1, Vector2i(26, 2): 1, Vector2i(30, 3): 1})
+	board.moves = [_move(1, 1.0, 1.0)]
+	for cell in [Vector2i(20, 1), Vector2i(25, 2), Vector2i(26, 2), Vector2i(30, 3)]:
+		board.brick(cell).group = 0
+	board.brick(Vector2i(25, 2)).kind = &"knockback"
+	board.brick(Vector2i(26, 2)).kind = &"knockback"
+	var stats := _sealed(board, {&"knockback_distance": 1.0, &"knockback_freeze": 2.0})
+	stats.ball_speed = 0.0
+	var round := Round.new(board, null, stats, 1)
+	round.balls[0].put(Vector2(344, 96), Vector2.RIGHT)  # in the gap right of (20, 1)
+	var heard: Array = []
+	round.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void: heard.append([cells, columns]))
+	var columns: int = Kinds.of(&"knockback").get("columns")
+	t.check(columns == 2, "a Knockback Brick pushes 2 columns, from its file")
+	round.hit_brick(Vector2i(25, 2), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(round.board.brick(Vector2i(20, 1)) != null and heard.is_empty(), "the push waits for the step's end")
+	_run(round, TICK)
+	var b := round.board
+	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR) != null,
+			"a knockback pushes every moving brick back 2 columns plus 1 for Knockback Distance, and a brick in no group stays")
+	t.check(heard.size() == 1 and heard[0][1] == -3 and Vector2i(23, 1) in heard[0][0] and round.moved == ([-3] as Array[int]) and round.level_cells.get(Vector2i(23, 1)) == 0,
+			"shifted says where they are, with -3 columns; moved and level_cells go back with them")
+	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
+	t.check(is_equal_approx(round.next_shift(0), 3.0), "the next step is put off 2 s by Knockback Freeze")
+	_run(round, 2.8)
+	t.check(b.brick(Vector2i(23, 1)) != null, "the field stands still through the pause")
+	_run(round, 0.3)
+	t.check(b.brick(Vector2i(22, 1)) != null, "and steps again after it")
+	round.hit_brick(Vector2i(28, 2), Round.Cause.BALL, Vector2.RIGHT)
+	round.knock_back(3, 1.0)
+	var due := round.next_shift(0)
+	_run(round, TICK)
+	t.check(b.brick(Vector2i(28, 1)) != null and is_equal_approx(round.next_shift(0), due + 3.0), "two knockbacks in a step add their columns and their pauses")
 
 
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made off screen

@@ -37,7 +37,6 @@ func _cash_out(main: Main, count: int, ticks: int) -> void:
 		if round.combo.count >= count:
 			break
 		await main.get_tree().physics_frame
-	round.combo.held = 0.0
 	if round.combo.tick(99.0):
 		round.combo_changed.emit(0, 1)
 

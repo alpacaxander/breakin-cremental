@@ -56,7 +56,7 @@ const BOOSTER_SHOT_BLAST := &"booster_shot_blast"
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
 const GOLD_BRICK := &"gold_brick"
-const HOURGLASS_BRICK := &"hourglass_brick"
+const KNOCKBACK_BRICK := &"knockback_brick"
 # Placeables
 const BUMPER := &"bumper"
 const BOOSTER := &"booster"
@@ -271,7 +271,7 @@ static func combo_pitch(count: int) -> float:
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
 ##   released       CATCH_RELEASE, once per ball leaving the face in a release, a charge leading one too
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
-##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, HOURGLASS_BRICK, and
+##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK, and
 ##                  SPLITTER for a Power Brick (its drop leads to a new ball, as a Splitter's split does)
 ##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
 ##                  blast or a Zap breaks lets its ball out as its fuse goes off, so its kind has no cue and the

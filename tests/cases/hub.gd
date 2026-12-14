@@ -38,7 +38,7 @@ func run(t: Node) -> void:
 	Progress.rank_changed.emit(web.seed_node().upgrade)
 	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"ToughBrick3", KEY_RIGHT, &"BlastSize2"], [&"GoldBrick3", KEY_LEFT, &"Pierce2"],
 			[&"Booster2", KEY_DOWN, &"PowerBrick"], [&"ComboWindow", KEY_UP, &"Guide3"], [&"Booster", KEY_RIGHT, &"ComboWindow2"], [&"CannonPierce2", KEY_DOWN, &"SplitterSpread3"],
-			[&"Splitter4", KEY_UP, &"PowerBrick3"], [&"Zap", KEY_UP, &"Pierce"], [&"HourglassBrick", KEY_DOWN, &"Multiball"]]:
+			[&"Splitter4", KEY_UP, &"PowerBrick3"], [&"Zap", KEY_UP, &"Pierce"], [&"KnockbackBrick", KEY_DOWN, &"Multiball"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
@@ -315,14 +315,14 @@ func run(t: Node) -> void:
 	for pair: Array in [[&"Guide", true], [&"SpareBall", true], [&"Splitter", true], [&"ComboWindow", true], [&"PaddleSize", false],
 			[&"Booster", false], [&"PaddleSpeed", false], [&"Combo", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
-	# A loop: Hourglass Freeze, Hourglass Time, Hourglass Time 2, Hourglass Freeze 2.
-	var loop: Array[StringName] = [&"PaddleSpeed", &"Booster", &"Splitter", &"HourglassBrick", &"HourglassFreeze", &"HourglassTime",
-			&"HourglassTime2", &"HourglassFreeze2"]
+	# A loop: Knockback Freeze, Knockback Distance, Knockback Distance 2, Knockback Freeze 2.
+	var loop: Array[StringName] = [&"PaddleSpeed", &"Booster", &"Splitter", &"KnockbackBrick", &"KnockbackFreeze", &"KnockbackDistance",
+			&"KnockbackDistance2", &"KnockbackFreeze2"]
 	web.own(loop)
-	t.check(web.can_undo(at.call(&"HourglassTime")) and web.can_undo(at.call(&"HourglassFreeze2")) and not web.can_undo(at.call(&"HourglassFreeze")),
-			"with the loop owned, Hourglass Time and Hourglass Freeze 2 on it can be undone and Hourglass Freeze, where it hangs, can't")
-	web.own(loop.filter(func(s: StringName) -> bool: return s != &"HourglassFreeze2"))
-	t.check(not web.can_undo(at.call(&"HourglassTime")), "without Hourglass Freeze 2 the loop is open, and Hourglass Time holds up Hourglass Time 2")
+	t.check(web.can_undo(at.call(&"KnockbackDistance")) and web.can_undo(at.call(&"KnockbackFreeze2")) and not web.can_undo(at.call(&"KnockbackFreeze")),
+			"with the loop owned, Knockback Distance and Knockback Freeze 2 on it can be undone and Knockback Freeze, where it hangs, can't")
+	web.own(loop.filter(func(s: StringName) -> bool: return s != &"KnockbackFreeze2"))
+	t.check(not web.can_undo(at.call(&"KnockbackDistance")), "without Knockback Freeze 2 the loop is open, and Knockback Distance holds up Knockback Distance 2")
 	HubWeb.own_first(1)
 	t.check(web.can_undo(seed), "the seed can be undone when it is the only node owned")
 	HubWeb.own_first(0)

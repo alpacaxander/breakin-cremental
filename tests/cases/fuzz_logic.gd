@@ -23,8 +23,8 @@ const NUMBERS := {
 const PLACEABLES: Array[StringName] = [&"bumper", &"wall", &"block"]
 ## Kinds.bricks() order, which is the order they are rolled in, and the HP each has (upgrades.md: "A special brick has
 ## 1 HP, a tough brick 3").
-const SPECIALS: Array[StringName] = [&"power", &"gold", &"hourglass", &"tough"]
-const SPECIAL_HP := {&"power": 1, &"gold": 1, &"hourglass": 1, &"tough": 3}
+const SPECIALS: Array[StringName] = [&"power", &"gold", &"knockback", &"tough"]
+const SPECIAL_HP := {&"power": 1, &"gold": 1, &"knockback": 1, &"tough": 3}
 
 var t: Node
 ## Random failures: rule -> the first repro that broke it.
@@ -271,7 +271,7 @@ func _blast_reach() -> void:
 
 ## redesign.md, "Chains": a special brick goes off however it broke, and one a blast or a Zap broke goes off
 ## CHAIN_DELAY later. A blast and a Zap over every kind of brick, with a charged ball inside the blast: each goes off
-## once and hits each brick it reaches once, the Power and hourglass bricks it breaks are lit and nothing drops yet,
+## once and hits each brick it reaches once, the Power and knockback bricks it breaks are lit and nothing drops yet,
 ## then each Power Brick drops once as its fuse goes off, and the charged ball keeps its charge.
 func _chains() -> void:
 	var bricks := {FAR: SOLID}
@@ -279,7 +279,7 @@ func _chains() -> void:
 		for y in range(2, 6):
 			bricks[Vector2i(x, y)] = 1
 	var board := _board(bricks)
-	var kinds: Array[StringName] = [&"power", &"gold", &"hourglass", &""]
+	var kinds: Array[StringName] = [&"power", &"gold", &"knockback", &""]
 	for c: Vector2i in bricks:
 		board.bricks[c].kind = kinds[(c.x + c.y) % kinds.size()]  # every kind in every row and column; FAR stays plain
 	for fire: StringName in [&"blast", &"zap"]:
@@ -296,10 +296,10 @@ func _chains() -> void:
 		(Kinds.of(fire) as AbilityKind).fire(spy, Vector2i(30, 3), Vector2.RIGHT, null)
 		_check_tree(spy)
 		var powers: int = spy.tally.broken.get(&"power", 0)
-		var lit: bool = spy.fuses.size() == powers + int(spy.tally.broken.get(&"hourglass", 0)) and told[2] == 0
+		var lit: bool = spy.fuses.size() == powers + int(spy.tally.broken.get(&"knockback", 0)) and told[2] == 0
 		_run(spy, Round.CHAIN_DELAY + TICK)
 		t.check(lit and spy.fuses.is_empty() and told == [1 if fire == &"blast" else 0, 1 if fire == &"zap" else 0, powers] and powers > 1 and charged.charge == &"blast",
-				"a %s over Power, gold and hourglass bricks goes off once: the Power and hourglass bricks it breaks are lit, each Power Brick drops once CHAIN_DELAY later, and a charged ball in it keeps its charge (%s)" % [fire, told])
+				"a %s over Power, gold and knockback bricks goes off once: the Power and knockback bricks it breaks are lit, each Power Brick drops once CHAIN_DELAY later, and a charged ball in it keeps its charge (%s)" % [fire, told])
 
 
 ## Checks a Spy's call tree against the docs: what each blast and each Zap hits, and that nothing a hit sets off
@@ -817,9 +817,9 @@ func _ends() -> void:
 	stats = _stats()
 	ways[Round.End.BALL_LOST] = Round.new(board, null, stats, 1)
 	ways[Round.End.BALL_LOST].balls[0].put(Vector2(-40, 100), Vector2(-0.8, 0.6))
-	# CLEARED: by a blast, with an hourglass and a placed brick left standing.
+	# CLEARED: by a blast, with a knockback and a placed brick left standing.
 	var b2 := _board({Vector2i(20, 3): 1, Vector2i(21, 3): 1, Vector2i(22, 3): 1})
-	b2.bricks[Vector2i(22, 3)].kind = &"hourglass"
+	b2.bricks[Vector2i(22, 3)].kind = &"knockback"
 	ways[Round.End.CLEARED] = Round.new(b2, _layout([_item(&"block", Vector2i(50, 3))]), _sealed(b2, {&"block_count": 1}), 1)
 	ways[Round.End.CLEARED].hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
 	(Kinds.of(&"blast") as AbilityKind).fire(ways[Round.End.CLEARED], Vector2i(20, 3), Vector2.RIGHT, null)
@@ -904,7 +904,7 @@ func _random_item(rng: RandomNumberGenerator, board: Board, layout: Layout) -> L
 
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	var s := _stats({&"combo_rank": rng.randi_range(0, 3), &"blast_size": [1.0, 2.0, 3.0][rng.randi_range(0, 2)], &"shockwave": rng.randi_range(0, 1),
-			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"hourglass_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3), &"booster_count": rng.randi_range(0, 3),
+			&"power_count": rng.randi_range(0, 30), &"gold_count": rng.randi_range(0, 3), &"knockback_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3), &"booster_count": rng.randi_range(0, 3),
 			&"zap_count": rng.randi_range(0, 1), &"blast_count": rng.randi_range(0, 1), &"multiball": rng.randi_range(0, 2), &"multiball_gap": [0.05, 0.15, 0.4][rng.randi_range(0, 2)],
 			&"zap_range": [8.0, 10.0, 12.0][rng.randi_range(0, 2)], &"zap_damage": rng.randi_range(1, 2), &"explosion_damage": rng.randi_range(1, 2)})
 	for k in PLACEABLES:

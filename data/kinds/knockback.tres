@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/kinds/knockback.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Knockback Brick"
+colour = &"knockback"
+cue = &"knockback_brick"
+order = 3
+hp = 1
+worth = 1
+columns = 2

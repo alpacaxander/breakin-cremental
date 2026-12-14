@@ -24,8 +24,8 @@ const PLACEABLE := Color("0098dc")  ## Blue: every placeable, Placeables upgrade
 const PLACEABLE_DIM := Color("00396d")
 const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, gold bricks, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
-const TIME := Color("99e65f")  ## Green: timer, hourglass bricks
-const TIME_DIM := Color("1e6f50")
+const KNOCKBACK := Color("99e65f")  ## Green: Knockback Bricks
+const KNOCKBACK_DIM := Color("1e6f50")
 const ABILITY := Color("ffeb57")  ## Lemon: abilities (Zap, Blast) and their effects, Power Bricks, drops, Abilities upgrade nodes
 const ABILITY_DIM := Color("bf6f4a")  ## Rust-tan: Endesga 64 has no darker lemon readable under TEXT
 const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "can't afford". Never for numbers
@@ -55,7 +55,7 @@ const MEANINGS: Dictionary = {
 	&"player": [PLAYER, PLAYER_DIM],
 	&"placeable": [PLACEABLE, PLACEABLE_DIM],
 	&"coins": [COINS, COINS_DIM],
-	&"time": [TIME, TIME_DIM],
+	&"knockback": [KNOCKBACK, KNOCKBACK_DIM],
 	&"ability": [ABILITY, ABILITY_DIM],
 	&"danger": [DANGER, DANGER_DIM],
 	&"bricks": [BRICKS, BRICKS_DIM],

@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Hourglass Time"
+title = "Knockback Distance"
 category = 2
-text = "An hourglass brick adds 5 s more."
+text = "A Knockback Brick pushes the field back 1 column more."
 first_cost = 700
 growth = 5.0
 max_rank = 2
-stat = &"hourglass_time"
-amount = 5.0
+stat = &"knockback_distance"
+amount = 1.0

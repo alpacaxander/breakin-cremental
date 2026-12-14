@@ -20,7 +20,7 @@ var id: StringName:
 		return id if id else StringName(resource_path.get_file().get_basename())
 ## The name shown to the player: "Splitter".
 @export var title: String
-## A Palette meaning (Palette.MEANINGS): &"placeable" for every placeable, &"ability", &"coins", &"time". &"" for
+## A Palette meaning (Palette.MEANINGS): &"placeable" for every placeable, &"ability", &"coins", &"knockback". &"" for
 ## a brick kind drawn in the HP steps like a plain brick (the tough brick); Palette.brick and Palette.kind see to it.
 ## Otherwise screens draw the kind in Palette.of(colour).
 @export var colour: StringName

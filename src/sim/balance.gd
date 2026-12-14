@@ -23,8 +23,8 @@ extends Resource
 @export var blast_size: float  ## How far an explosion reaches out from the brick's edges, in squares (1 square = 64 units)
 @export var shockwave: float  ## 0: off. 1 or more: an explosion throws the balls inside it
 @export var explosion_damage: float  ## Hits an explosion gives each brick in it
-@export var hourglass_time: float  ## Read by nothing: the timer is gone (inert until ticket 036)
-@export var hourglass_freeze: float  ## Seconds breaking an hourglass brick holds a running combo's window
+@export var knockback_distance: float  ## Columns a Knockback Brick pushes the field back on top of its kind's own
+@export var knockback_freeze: float  ## Seconds the advance pauses after a knockback (Round, KNOCKBACK)
 @export var zap_range: float  ## Bricks a Zap reaches on each side of its brick
 @export var zap_damage: float  ## Hits a Zap gives each brick it reaches
 @export var booster_speed: float  ## Added to every Booster's boost

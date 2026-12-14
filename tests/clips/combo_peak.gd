@@ -17,6 +17,5 @@ func _tick(round: Round) -> void:
 	if round.combo.count >= cash_at:
 		print("%5.2f cash out at %d" % [_step / 120.0, round.combo.count])
 		cash_at = 1 << 30
-		round.combo.held = 0.0
 		if round.combo.tick(99.0):
 			round.combo_changed.emit(0, 1)

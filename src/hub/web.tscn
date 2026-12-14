@@ -14,9 +14,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/gold_brick.tres" id="gold_brick"]
 [ext_resource type="Resource" path="res://data/upgrades/guide.tres" id="guide"]
 [ext_resource type="Resource" path="res://data/upgrades/guide_bounces.tres" id="guide_bounces"]
-[ext_resource type="Resource" path="res://data/upgrades/hourglass_brick.tres" id="hourglass_brick"]
-[ext_resource type="Resource" path="res://data/upgrades/hourglass_freeze.tres" id="hourglass_freeze"]
-[ext_resource type="Resource" path="res://data/upgrades/hourglass_time.tres" id="hourglass_time"]
+[ext_resource type="Resource" path="res://data/upgrades/knockback_brick.tres" id="knockback_brick"]
+[ext_resource type="Resource" path="res://data/upgrades/knockback_freeze.tres" id="knockback_freeze"]
+[ext_resource type="Resource" path="res://data/upgrades/knockback_distance.tres" id="knockback_distance"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size.tres" id="paddle_size"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed.tres" id="paddle_speed"]
 [ext_resource type="Resource" path="res://data/upgrades/rear_paddle.tres" id="rear_paddle"]
@@ -110,8 +110,8 @@ upgrade = ExtResource("booster_speed")
 cell = Vector2i(-4, 3)
 links = Array[NodePath]([NodePath("../BoosterSpeed")])
 
-[node name="HourglassBrick" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_brick")
+[node name="KnockbackBrick" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_brick")
 cell = Vector2i(-2, 5)
 links = Array[NodePath]([NodePath("../Splitter")])
 
@@ -155,15 +155,15 @@ upgrade = ExtResource("guide")
 cell = Vector2i(3, -5)
 links = Array[NodePath]([NodePath("../PaddleSize3"), NodePath("../BlackHole")])
 
-[node name="HourglassFreeze" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_freeze")
+[node name="KnockbackFreeze" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_freeze")
 cell = Vector2i(-4, 5)
-links = Array[NodePath]([NodePath("../HourglassBrick")])
+links = Array[NodePath]([NodePath("../KnockbackBrick")])
 
 [node name="Multiball" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(-2, 7)
-links = Array[NodePath]([NodePath("../HourglassBrick"), NodePath("../SpareBall2")])
+links = Array[NodePath]([NodePath("../KnockbackBrick"), NodePath("../SpareBall2")])
 
 [node name="Splitter3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
@@ -215,15 +215,15 @@ upgrade = ExtResource("rear_paddle")
 cell = Vector2i(3, -7)
 links = Array[NodePath]([NodePath("../Guide3"), NodePath("../GoldBrick")])
 
-[node name="HourglassFreeze2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_freeze")
+[node name="KnockbackFreeze2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_freeze")
 cell = Vector2i(-6, 5)
-links = Array[NodePath]([NodePath("../HourglassFreeze")])
+links = Array[NodePath]([NodePath("../KnockbackFreeze")])
 
-[node name="HourglassTime" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_time")
+[node name="KnockbackDistance" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_distance")
 cell = Vector2i(-4, 7)
-links = Array[NodePath]([NodePath("../HourglassFreeze")])
+links = Array[NodePath]([NodePath("../KnockbackFreeze")])
 
 [node name="PowerBrick3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("power_brick")
@@ -275,8 +275,8 @@ upgrade = ExtResource("guide_bounces")
 cell = Vector2i(-4, -7)
 links = Array[NodePath]([NodePath("../Guide2")])
 
-[node name="HourglassBrick2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_brick")
+[node name="KnockbackBrick2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_brick")
 cell = Vector2i(-6, -5)
 links = Array[NodePath]([NodePath("../Splitter2"), NodePath("../RearPaddle")])
 
@@ -285,10 +285,10 @@ upgrade = ExtResource("paddle_size")
 cell = Vector2i(3, -9)
 links = Array[NodePath]([NodePath("../RearPaddle2"), NodePath("../GoldBrick2")])
 
-[node name="HourglassTime2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_time")
+[node name="KnockbackDistance2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_distance")
 cell = Vector2i(-6, 7)
-links = Array[NodePath]([NodePath("../HourglassFreeze2"), NodePath("../HourglassTime")])
+links = Array[NodePath]([NodePath("../KnockbackFreeze2"), NodePath("../KnockbackDistance")])
 
 [node name="Splitter4" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter")
@@ -330,8 +330,8 @@ upgrade = ExtResource("blast_size")
 cell = Vector2i(16, 5)
 links = Array[NodePath]([NodePath("../Blast")])
 
-[node name="HourglassBrick3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("hourglass_brick")
+[node name="KnockbackBrick3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("knockback_brick")
 cell = Vector2i(16, 2)
 links = Array[NodePath]([NodePath("../PaddleSize4")])
 
@@ -398,7 +398,7 @@ links = Array[NodePath]([NodePath("../BlastSize")])
 [node name="Multiball3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(18, 2)
-links = Array[NodePath]([NodePath("../HourglassBrick3"), NodePath("../Multiball2")])
+links = Array[NodePath]([NodePath("../KnockbackBrick3"), NodePath("../Multiball2")])
 
 [node name="Catch" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("catch")

@@ -5,7 +5,7 @@ extends RefCounted
 ## view, a Buy the player cannot afford, a locked level in the level panel, the pointer over a node, and the web
 ## zoomed fully out and fully in, and the key moment: level 1 cleared, the first 11 nodes bought, Zap and Blast on
 ## offer at 2 KEYS each, dim with level 1's one key, with the nodes behind them previewed, Zap selected, then a preview behind it selected. And
-## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Hourglass
+## undo: an owned leaf selected (Combo Window: UNDO and the refund) and an owned node others hang off (Knockback
 ## Brick: IN USE). And the widest price on a tile (12.5K), at zoom 1, and the pointer over a key node (Blast) with a
 ## key in hand.
 
@@ -22,7 +22,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "maxed_flat", "save": "maxed", "crt": false, "setup": _pick.bind(&"Combo")},
 		{"name": "mid_splitter_health", "save": "mid", "crt": false, "setup": _pick.bind(&"SplitterHealth")},
 		{"name": "mid_undo", "save": "mid", "crt": false, "setup": _pick.bind(&"ComboWindow")},
-		{"name": "mid_in_use", "save": "mid", "crt": false, "setup": _pick.bind(&"HourglassBrick")},
+		{"name": "mid_in_use", "save": "mid", "crt": false, "setup": _pick.bind(&"KnockbackBrick")},
 		{"name": "mid_abilities", "save": "mid", "crt": false, "setup": _pick.bind(&"Blast")},
 		{"name": "mid_abilities_crt", "save": "mid", "setup": _pick.bind(&"Blast")},
 		{"name": "mid_power_brick", "save": "mid", "crt": false, "setup": _pick.bind(&"PowerBrick")},

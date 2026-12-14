@@ -75,7 +75,7 @@ const CUES = {
 	brick_hit: { g: "Bricks", d: "a brick takes a hit and stays", gen: () => tone({ f: 1047, f1: 990, dur: 0.035, duty: 0.25 }), gain: 0.8 },
 	brick_break: { g: "Bricks", d: "a brick breaks; the game climbs a pentatonic scale per combo step", gen: () => layer([tone({ f: 659, f1: 523, dur: 0.06 })], [noise({ dur: 0.05, lp: 6000, lp1: 1500 }), 0.005, 0.35]) },
 	gold_brick: { g: "Bricks", d: "a gold brick breaks", gen: () => notes([[988, 0.05], [1319, 0.18]], { k: 16 }) },
-	hourglass_brick: { g: "Bricks", d: "an hourglass brick breaks, time is added", gen: () => layer([click(1500, 0.02)], [click(1000, 0.02), 0.07], [tone({ f: 784, f1: 1568, dur: 0.12, duty: 0.25 }), 0.14]) },
+	knockback_brick: { g: "Bricks", d: "a Knockback Brick breaks, the field is pushed back", gen: () => layer([click(1500, 0.02)], [click(1000, 0.02), 0.07], [tone({ f: 784, f1: 1568, dur: 0.12, duty: 0.25 }), 0.14]) },
 	// --- Placeables ---
 	bumper: { g: "Placeables", d: "ball bounces off a Bumper", gen: () => layer([tone({ f: 330, f1: 250, dur: 0.06, duty: 0.3 })], [noise({ dur: 0.03, lp: 2500 }), 0, 0.4], [tone({ f: 90, dur: 0.05, wave: "sin" }), 0, 0.8]) },
 	booster: { g: "Placeables", d: "ball passes a Booster and speeds up", gen: () => layer([tone({ f: 300, f1: 1200, dur: 0.12, duty: 0.25, k: 12 })], [noise({ dur: 0.12, lp: 800, lp1: 6000, hp: 300, a: 0.03 }), 0, 0.3]) },

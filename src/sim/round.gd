@@ -51,7 +51,7 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no drop is falling, no
@@ -97,6 +97,15 @@ extends RefCounted
 ## THE LOSS LINE. A vertical line LOSS_LINE units right of the paddle's face (loss_line()). A level brick whose
 ## paddle-side face is left of it has crossed it, and a level only gets there by moving (ONE STEP, 5). line_gap()
 ## says how far the nearest level brick is from it. Placed bricks never cross it.
+##
+## KNOCKBACK. knock_back() (a Knockback Brick going off) pushes the field back and pauses the advance at the end of
+## the step, after the fuses and before the moves (ONE STEP, 4). Every moving group goes that many columns away from
+## the paddle (cell + columns x RIGHT), the boss with group 0, and `moved` drops by as many, so the pattern's copies
+## and `ahead` keep their places. A ball or shot that a brick's way back overlaps is carried the same distance,
+## stopping short of the back wall, so it is never inside a brick. Each group's next move is then put off by the
+## pause: from now if it was already due. Knockbacks in the same step add up, and so does each pause. Then `shifted`
+## is emitted with every moved brick's new cell and -columns. Bricks that stand still (Brick.group -1) stay; if a
+## moving one would land on one, nothing is pushed.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick of kind &"boss" with that hp, `boss`, put in
 ## Board.BOSS cells as it is built, from column Board.length (phase 1's end) and centred in the brick rows; every one
@@ -500,6 +509,9 @@ var _release_dir: Vector2
 var _release_charge: StringName = &""
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
+# A knockback due at the end of the step (KNOCKBACK): columns to push the field back, seconds to pause the advance.
+var _knock := 0
+var _knock_pause := 0.0
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
 # The clock at the end of the step being run: a ball caught in a Black Hole is let go to the exact time from it.
@@ -799,6 +811,8 @@ func step(delta: float, paddle_target: float) -> void:
 			if fuse.at <= clock + TIME_SLOP:
 				fuses.erase(fuse)
 				Kinds.of(fuse.brick.kind).on_broken(self, fuse.cell, fuse.brick, fuse.cause, fuse.dir, null)
+		if _knock > 0 or _knock_pause > 0.0:
+			_knock_back()
 		for g in _shift_at.size():
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g):
 				_shift_at[g] += board.moves[g].every
@@ -1120,6 +1134,68 @@ func next_shift(g := -1) -> float:
 	if g == -1:
 		return _shift_at.min() if _shift_at else INF
 	return _shift_at[g] if g >= 0 and g < _shift_at.size() else INF
+
+
+## Pushes the field back `columns` columns and pauses the advance `pause` s, at the end of the step (KNOCKBACK).
+func knock_back(columns: int, pause: float) -> void:
+	_knock += columns
+	_knock_pause += pause
+
+
+# The knockback waiting (KNOCKBACK): every moving group goes _knock columns away from the paddle, carrying the
+# balls and shots in its way, and each group's next step is put off _knock_pause s.
+func _knock_back() -> void:
+	var step := Vector2i(_knock, 0)
+	var pause := _knock_pause
+	_knock = 0
+	_knock_pause = 0.0
+	for g in _shift_at.size():
+		_shift_at[g] = maxf(_shift_at[g], clock) + pause
+	if step.x <= 0:
+		return
+	var bricks: Dictionary[Vector2i, Brick] = {}
+	for cell in board.bricks:  # what stays first
+		var brick := board.bricks[cell]
+		if brick.placed or brick.group < 0:
+			bricks[cell] = brick
+	var landed: Array[Vector2i] = []
+	var ways: Array[Rect2] = []  # every moving brick's way
+	for cell in board.bricks:
+		var brick := board.bricks[cell]
+		if not brick.placed and brick.group >= 0:
+			# ponytail: every level is one group that moves (redesign.md, 028), so nothing stays to land on and no
+			# placed item is in the way. Push what stays too if a level ever has bricks that stand still.
+			if bricks.has(cell + step):
+				return
+			landed.append(cell + step)
+			ways.append(board.cell_rect(cell).merge(board.cell_rect(cell + step)))
+	for cell in landed:
+		bricks[cell] = board.bricks[cell - step]
+	board.bricks = bricks
+	var dx := step.x * Board.BRICK.x
+	for list: Array in [balls, shots]:
+		for ball: Ball in list:
+			var box := ball.rect()
+			if ways.any(func(w: Rect2) -> bool: return w.intersects(box)):
+				var move := minf(dx, board.size().x - ball.size * 0.5 - ball.pos.x)  # never through the back wall
+				ball.pos.x += move
+				ball.from.x += move
+				for k in ball.through.size():
+					ball.through[k] += step
+	for fuse in fuses:
+		if not fuse.brick.placed and fuse.brick.group >= 0:
+			fuse.cell += step
+	var cells: Dictionary[Vector2i, int] = {}
+	for cell in level_cells:
+		cells[cell + step if level_cells[cell] >= 0 else cell] = level_cells[cell]
+	level_cells = cells
+	for seed in _seeds:
+		if seed[1].group >= 0:
+			seed[0] += step
+	for g in moved.size():
+		moved[g] -= step.x
+	var none: Array[Layout.Item] = []
+	shifted.emit(landed, none, -step.x)
 
 
 ## True if a level brick can be brought back to `cell`: it held one once the round was built (level_cells), it

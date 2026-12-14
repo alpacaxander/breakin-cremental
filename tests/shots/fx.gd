@@ -63,7 +63,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_top", "save": "maxed", "crt": false, "setup": _blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
-		# The special bricks as the round sets them off (gold, hourglass), a charged ball's Blast at the bought size,
+		# The special bricks as the round sets them off (gold, knockback), a charged ball's Blast at the bought size,
 		# and a drop the paddle catches.
 		{"name": "specials", "save": "maxed", "crt": false, "setup": _specials.bind(1)},
 		{"name": "blast_charged_top", "save": "maxed", "crt": false, "setup": _charged_blast.bind(1, Fx.COMBO_TOP)},
@@ -183,7 +183,7 @@ func _catch(main: Main) -> void:
 func _specials(main: Main, number: int) -> void:
 	var round := await _start(main, number, 6)
 	round.hit_brick(_of_kind(round, &"gold")[0], Round.Cause.BALL, Vector2.RIGHT)
-	round.hit_brick(_of_kind(round, &"hourglass")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
+	round.hit_brick(_of_kind(round, &"knockback")[0], Round.Cause.BALL, Vector2(1, 1).normalized())
 
 
 ## A blast over Power Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
