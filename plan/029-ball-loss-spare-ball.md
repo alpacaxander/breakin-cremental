@@ -1,7 +1,7 @@
 ---
 id: 029
 title: "Losing the ball ends the round; Spare Ball replaces Round Time"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [028]

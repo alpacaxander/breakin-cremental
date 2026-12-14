@@ -1,7 +1,7 @@
 ---
 id: 049
 title: Mockup of the upgrade web with icons only, hover details and a Play button
-status: needs-input
+status: running
 kind: explore
 parent: 046
 ---
@@ -34,6 +34,11 @@ A cleaner upgrade screen: the web's nodes show only their icons, with no name or
 - `docs/design/redesign.md` — the categories and upgrades after the redesign.
 - `src/hub/web.gd`, `src/hub/upgrade_node.gd`, `src/hub/detail_panel.gd`, `src/hub/level_panel.gd` — today's screen.
 - The "Upgrade map with keys" mockup, https://claude.ai/artifact/XetVZauZWvffj7YuEMVCef, linked from art.md.
+
+## Feedback
+> Iterate on upgrade option A · Card at the node, click buys. Claude has a habit of over explaining in ui. Remove the click to buy right click to undo hint. Remove the catagory name (ie bricks), available, 'you own 1. Each one raises the rest', and 'click to buy'. I am refering to these parts of the box so if there are other things that could be in these text places, remove those as well.
+
+Round 2: variant A only.
 
 ## Notes
 Round 1: https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m049-1 (file `plan/mockups/r/049-1-upgrade-web-icons.html`). Every screen is live: hover, click, right click, drag, wheel, arrows, Enter, Backspace, Esc and Play all work.
