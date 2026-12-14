@@ -122,6 +122,8 @@ const HUE := [Palette.PLAYER, Palette.PLACEABLE, Palette.BRICKS, Palette.ABILITY
 const DETAIL := Rect2(904, 88, 352, 284)  ## art.md, "Upgrade screen"
 const LEVELS := Rect2(904, 388, 352, 308)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
+const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
+const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
 
 var t: Node
 var main: Main
@@ -375,7 +377,7 @@ func _round_trip() -> void:
 	var hub := _hub()
 	await _click(hub.get_node("Levels/%PlayLevel"))
 	var level := _play().get_child(-1) as Control
-	t.check(level != hub and level.get("level") == 1 and level.get("phase") == 0, "Play Level starts level 1's round")
+	t.check(level != hub and level.get("level") == 1 and level.get("phase") == PLAY, "Play Level starts level 1's round")
 	var round: Round = level.round
 	for cell: Vector2i in round.board.bricks.keys():
 		while round.board.brick(cell):
@@ -423,11 +425,11 @@ func _esc_and_back() -> void:
 	_key(KEY_ESCAPE)
 	_key(KEY_ESCAPE)
 	await _frames(2)
-	t.check(is_instance_valid(level) and level.is_visible_in_tree() and level.get("phase") == 0 and not level.paused, "Esc twice during Play pauses and resumes it, and goes nowhere")
+	t.check(is_instance_valid(level) and level.is_visible_in_tree() and level.get("phase") == PLAY and not level.paused, "Esc twice during Play pauses and resumes it, and goes nowhere")
 	# The Summary, before and after its panel shows.
 	level.round._end(Round.End.LINE)
 	await _frames(3)
-	t.check(level.get("phase") == 1, "the round ends on the line")
+	t.check(level.get("phase") == SUMMARY, "the round ends on the line")
 	_key(KEY_ESCAPE)
 	await _frames(1)
 	t.check(_hub().is_visible_in_tree(), "Esc in the Summary, before its panel shows, goes to the hub")
@@ -481,7 +483,7 @@ func _double_clicks() -> void:
 	var at := (_hub().get_node("Levels/%PlayLevel") as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	var level := _play().get_child(-1) as Control
-	t.check(level != _hub() and level.get("phase") == 0 and level.round.held,
+	t.check(level != _hub() and level.get("phase") == PLAY and level.round.held,
 			"a double click on Play Level opens the level; the second click must not launch the ball")
 	await _click_at(at)
 	t.check(not level.round.held, "a click after that launches it")
@@ -497,7 +499,7 @@ func _double_clicks() -> void:
 	at = (_screen().get_node("%Play") as Control).get_global_rect().get_center()
 	await _double_click_at(at)
 	level = _play().get_child(-1) as Control if _screen() is Play else null
-	t.check(level != null and level != _hub() and level.get("phase") == 0 and level.round.held,
+	t.check(level != null and level != _hub() and level.get("phase") == PLAY and level.round.held,
 			"a double click on Play opens the level, its ball still on the paddle")
 	Main.show_hub()
 	await _frames(2)
@@ -603,7 +605,7 @@ func _fresh_hub() -> void:
 func _summary_ready(level: Control) -> void:
 	Engine.time_scale = 10.0
 	var started := Time.get_ticks_msec()
-	while level.get("phase") != 2 and Time.get_ticks_msec() - started < 5000:
+	while level.get("phase") != SUMMARY and Time.get_ticks_msec() - started < 5000:
 		await t.tree().physics_frame
 	while Time.get_ticks_msec() - started < 8000:
 		var b := level.get_node("Summary").find_child("Upgrades", true, false) as Control

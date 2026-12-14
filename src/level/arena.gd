@@ -293,17 +293,17 @@ func _draw_backdrop() -> void:
 	var tint := Palette.tint(level.tint if level else &"violet")
 	for k in range(1, RINGS + 1):
 		var inset := Vector2(Board.BRICK.y, Board.BRICK.y * 0.5) * k
-		_backdrop.draw_rect(Rect2(inset, size - inset * 2.0), tint[0].lerp(tint[2], 1.0 - pow(1.0 - RING, k)))
+		_backdrop.draw_rect(Rect2(inset, size - inset * 2.0), tint[0].lerp(tint[1], 1.0 - pow(1.0 - RING, k)))
 	if level:
-		_draw_motif(level.motif, Color(tint[2], pow(MOTIF_SHARE.get(level.motif, 0.0), Fx.SCREEN_GAMMA)), grid)
+		_draw_motif(level.motif, Color(tint[1], pow(MOTIF_SHARE.get(level.motif, 0.0), Fx.SCREEN_GAMMA)), grid)
 	for i in _dust.size():
 		var d := DUST_FAR if i % 2 else DUST_NEAR
 		var at := Vector2(fposmod(_dust[i].x - floorf(_time * d.z), size.x), _dust[i].y)
-		_backdrop.draw_rect(Rect2(at, Vector2(d.x, d.x)), Color(tint[3], pow(d.y * _thin(at.x), Fx.SCREEN_GAMMA)))
+		_backdrop.draw_rect(Rect2(at, Vector2(d.x, d.x)), Color(tint[2], pow(d.y * _thin(at.x), Fx.SCREEN_GAMMA)))
 	for c in _clusters:
 		for p: Vector2i in c.trail:
 			var at := Vector2(p) * CLUSTER - Vector2.ONE * (CLUSTER * 0.5 - 1.0)  # centred on a 2-unit grid line
-			_backdrop.draw_rect(Rect2(at, Vector2(CLUSTER, CLUSTER)), Color(tint[3], pow(CLUSTER_SHARE * _thin(at.x), Fx.SCREEN_GAMMA)))
+			_backdrop.draw_rect(Rect2(at, Vector2(CLUSTER, CLUSTER)), Color(tint[2], pow(CLUSTER_SHARE * _thin(at.x), Fx.SCREEN_GAMMA)))
 	var px := 1.0 / round.board.zoom()
 	# A Black Hole's pull, under the bricks: rings falling in from its reach, faster as they go (the size drops with
 	# the square of the time), each showing half the pull's strength where it is, so the reach has no hard edge.
@@ -322,9 +322,9 @@ func _draw_backdrop() -> void:
 				Palette.lit(Color(Palette.DANGER, minf(near, 1.0))))
 	# The walls keep their place and thickness on screen at every zoom.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
-	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[3])
-	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[3])
-	_backdrop.draw_rect(Rect2(size.x, frame.position.y, WALL * px, frame.size.y), tint[3])
+	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[2])
+	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[2])
+	_backdrop.draw_rect(Rect2(size.x, frame.position.y, WALL * px, frame.size.y), tint[2])
 
 
 # The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.

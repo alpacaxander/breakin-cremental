@@ -31,7 +31,7 @@ static func bricks() -> Array[BrickKind]:
 	return out
 
 
-## The placeables, in tray order.
+## The placeables, in `order`.
 static func placeables() -> Array[PlaceableKind]:
 	var out: Array[PlaceableKind] = []
 	out.assign(all().filter(func(k: Kind) -> bool: return k is PlaceableKind))

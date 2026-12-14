@@ -20,7 +20,7 @@ const CLEAR := Color(0, 0, 0, 0)  ## No fill
 const BALL := Color("ffffff")  ## The ball and its trail, and nothing else
 const PLAYER := Color("0cf1ff")  ## Cyan: paddle stripe, cursor, selection, buttons, Arena upgrade nodes
 const PLAYER_DIM := Color("134c4c")
-const PLACEABLE := Color("0098dc")  ## Blue: every placeable, the tray, Placeables upgrade nodes
+const PLACEABLE := Color("0098dc")  ## Blue: every placeable, Placeables upgrade nodes
 const PLACEABLE_DIM := Color("00396d")
 const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, gold bricks, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
@@ -61,13 +61,13 @@ const MEANINGS: Dictionary = {
 	&"bricks": [BRICKS, BRICKS_DIM],
 }
 
-## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, Setup's cell lines (unused
-## since Setup went, ticket 031), the backdrop's light (its vignette and motif), its specks (the dust, the clusters, and the walls)]. Violet is the
+## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, the backdrop's light (its
+## vignette and motif), its specks (the dust, the clusters, and the walls)]. Violet is the
 ## neutrals above. The others are darks picked in the backdrop mixer, not Endesga 64 (docs/palette.md).
 const TINTS: Dictionary = {
-	&"violet": [BASE, PANEL, WALL, WALL],
-	&"sea": [Color("050f1c"), Color("0c2131"), Color("0c2e44"), Color("123448")],
-	&"rust": [Color("120909"), Color("22120f"), Color("391f21"), Color("44261f")],
+	&"violet": [BASE, WALL, WALL],
+	&"sea": [Color("050f1c"), Color("0c2e44"), Color("123448")],
+	&"rust": [Color("120909"), Color("391f21"), Color("44261f")],
 }
 
 # Boosts for lit(). They were measured in the render spike at glow_intensity 0.06.

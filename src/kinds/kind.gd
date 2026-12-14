@@ -29,7 +29,7 @@ var id: StringName:
 ## assets/audio/wav without the extension, &"" for none. Leave it empty when the effect has a round signal of its
 ## own that Sfx gives a sound (the Splitter: `ball_added`; the Zap: `zapped`).
 @export var cue: StringName
-## Where it comes in lists (the tray, the legend, the special-brick roll): lowest first, ties by id.
+## Where it comes in lists (the legend, the special-brick roll): lowest first, ties by id.
 @export var order: int
 
 

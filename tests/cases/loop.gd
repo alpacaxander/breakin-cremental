@@ -8,8 +8,8 @@ extends RefCounted
 ## window point the curved picture shows it under (_at). The two rounds are played by a mouse that follows the
 ## ball, with Engine.time_scale raised so 20 seconds of play take about two.
 
-const PLAY := 0
-const SUMMARY := 1
+const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
+const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
 const FAST := 10.0  ## Engine.time_scale while a round is played
 
 var t: Node

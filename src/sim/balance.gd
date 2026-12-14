@@ -90,9 +90,6 @@ extends Resource
 @export_group("Coins")
 @export var coins_per_brick: float  ## See Coins.total()
 
-@export_group("Setup")
-@export var rotate_step: float  ## Degrees a rotatable item turns per press of rotate_cw / rotate_ccw
-
 
 ## The value of a stat by name: its property, or its entry in `extra`, or 0.
 func base(stat: StringName) -> float:

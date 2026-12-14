@@ -44,14 +44,10 @@ func shots() -> Array[Dictionary]:
 	]
 
 
-func _open(_main: Main, number: int) -> Control:
-	return Main.show_level(number)
-
-
 ## Starts level `number` and lets a paddle that follows the ball play it for `frames` physics ticks. Then, to
 ## show a combo, breaks `breaks` bricks at once.
 func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
-	var level := _open(main, number)
+	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
 	for i in frames:
@@ -176,8 +172,8 @@ func _paddle_top(main: Main) -> void:
 ## On level 3: at 17 s the copies its repeat made have come in behind the checkerboard; with 8.6,
 ## a strip of the step at 8.8 s that brings the first copied column of squares into view. With `gap`, it stops once
 ## the field is that near the loss line (Round.line_gap), so the line glows.
-func _moved(main: Main, until := 12.5, number := 1, gap := -INF) -> void:
-	var level := _open(main, number)
+func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
+	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
 	round.launch()

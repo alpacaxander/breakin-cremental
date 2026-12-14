@@ -8,7 +8,7 @@ extends Node
 ##       "ranks": {"paddle_speed": 2, "bumper": 1},
 ##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Bumper"],
 ##       "unlocked": 2,
-##       "hints": {"setup_target": 1, "launch": 3}
+##       "hints": {"target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
 ##   ranks     upgrade id -> ranks owned. A missing id is rank 0. Each rank is a copy: one bought web node of that

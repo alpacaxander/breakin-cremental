@@ -7,8 +7,8 @@ extends RefCounted
 ## The CRT is off, so a position pushed here is the position the screen gets. Keys a held paddle key needs go
 ## through Input.parse_input_event, which is how a real key press reaches both Input and the window.
 
-const PLAY := 0
-const SUMMARY := 1
+const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
+const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
 
 var t: Node
 var main: Main

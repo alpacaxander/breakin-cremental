@@ -151,7 +151,7 @@ func pause(on: bool) -> void:
 	if on == paused or (on and phase != Phase.PLAY):
 		return
 	paused = on
-	Sfx.music(level, &"setup" if on else &"play")  # paused: the calm mix, so the heat falls away
+	Sfx.music(level, &"calm" if on else &"play")  # paused: the calm mix, so the heat falls away
 	_arena.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 	_pause_panel.visible = on
 	if on:
@@ -211,9 +211,7 @@ func _retry() -> void:
 func _quit() -> void:
 	PlayLog.add(level, round)
 	pause(false)
-	get_viewport().set_input_as_handled()
-	fx.clear()
-	Main.show_hub()
+	_leave()
 
 
 ## The Summary's Retry: a new round, with the special bricks rolled again.
@@ -247,9 +245,9 @@ func _open_summary(ctx: Dictionary) -> void:
 	_summary.open(round, _data, ctx.first_clear)
 
 
-## Back to the hub from the Summary. During Play the way out is the pause panel's Upgrades.
+## Back to the hub: from the Summary, or from the pause panel's Upgrades during Play.
 func _leave() -> void:
-	if phase == Phase.PLAY or _ending():
+	if _ending():
 		return
 	get_viewport().set_input_as_handled()  # or the hub gets the same Esc and goes on to the main menu
 	fx.clear()

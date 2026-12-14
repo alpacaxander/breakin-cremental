@@ -43,7 +43,7 @@ const manifest = {
 	about: "Made by assets/audio/music/gen.js. Volumes are linear, 0 to 1; a count is the round's combo count. See docs/audio.md.",
 	sample_rate: SR,
 	// Which of a piece's four stems sound on each screen, in the order bed, hat, drums, lead.
-	screens: { upgrades: [1, 0, 0, 0], setup: [1, 1, 0, 0], play: [1, 1, 1, 1], summary: [1, 1, 0, 0] },
+	screens: { upgrades: [1, 0, 0, 0], calm: [1, 1, 0, 0], play: [1, 1, 1, 1], summary: [1, 1, 0, 0] },
 	stem_follow_seconds: 0.12, // a base stem's volume follows its target with this time constant
 	levels: [], heat: null, payoff: null,
 };

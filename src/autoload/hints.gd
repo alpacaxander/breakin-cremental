@@ -11,7 +11,7 @@ extends Node
 ##   when   optional func(ctx: Dictionary) -> bool, read at the moment. ctx is what the moment passed.
 ##   text   optional. "{key}" takes ctx's value; a placeholder ctx lacks is left for the place to fill (the HUD
 ##          fills "{line}" with its own first line, so "{line}" promotes it to primary text).
-##   pulse  optional Array of node name patterns (Node.find_children: "Slot*"). Every visible Control in the tree
+##   pulse  optional Array of node name patterns (Node.find_children: "PlayLevel"). Every visible Control in the tree
 ##          that matches swells (UiTheme.swell) while the row shows.
 ##   until  optional moment that retires the row for good, if it comes while the row shows
 ##   times  how many times it may show, 1 if left out. Each showing counts, so it shows on its first `times`

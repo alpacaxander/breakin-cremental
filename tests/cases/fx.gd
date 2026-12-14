@@ -7,7 +7,6 @@ extends RefCounted
 ## Every upgrade is owned, so combos are on and the round has its special bricks. Fx's own clock is driven by
 ## hand (fx._process(seconds)) wherever a check needs an exact time.
 
-const PLAY := 1
 ## The script time one frame may cost at the worst burst, in microseconds.
 const BUDGET := 4000
 

@@ -109,7 +109,7 @@ var _queue: Array[Array] = []
 
 ## The level whose piece is playing, 0 before any.
 var music_level := 0
-## The row of manifest.screens the piece's four base stems follow: &"upgrades", &"setup", &"play" or &"summary".
+## The row of manifest.screens the piece's four base stems follow: &"upgrades", &"calm" (the pause), &"play" or &"summary".
 var music_screen := &"upgrades"
 ## The combo count of the round connect_round last wired; the heat follows it on Play.
 var combo := 0
@@ -193,7 +193,7 @@ func music(level: int, screen: StringName) -> void:
 	for i in files.size():
 		sync.set_sync_stream(i, load(MUSIC_DIR.path_join(files[i].file)))
 	_piece.stream = sync
-	gains = music_targets(&"setup" if screen == &"play" else screen, combo)
+	gains = music_targets(&"calm" if screen == &"play" else screen, combo)
 	_set_gains()
 	_piece.play()
 

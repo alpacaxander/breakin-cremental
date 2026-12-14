@@ -37,7 +37,7 @@ func _numbers(t: Node) -> void:
 	t.check(base != null, "data/balance.tres is a Balance")
 	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"blast_size", &"ball_size",
 			&"boost_cap", &"shockwave_boost", &"paddle_thickness", &"paddle_max_angle", &"combo_window",
-			&"combo_window_shrink", &"combo_window_min", &"coins_per_brick", &"rotate_step"]:
+			&"combo_window_shrink", &"combo_window_min", &"coins_per_brick"]:
 		t.check(base.base(stat) > 0.0, "balance.tres gives %s a value" % stat)
 	t.check(base.combo_breaks_per_step > 0, "balance.tres gives combo_breaks_per_step a value")
 	t.check(base.combo_rank == 0.0 and base.shockwave == 0.0, "combos and Shockwave start off")

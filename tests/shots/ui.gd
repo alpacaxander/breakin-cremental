@@ -39,7 +39,6 @@ func _sheet(main: Main) -> Control:
 	_label(row, "Tag", "COINS")
 	_label(row, "SmallTag", "RANK 2/3")
 	_label(row, "Name", "Ball Speed")
-	_label(row, "SmallName", "Booster")
 	_label(row, "", "Body text: the ball moves\n10% faster per rank.")
 	_label(row, "Hint", "Esc goes back")
 

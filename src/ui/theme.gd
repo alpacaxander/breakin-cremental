@@ -8,7 +8,6 @@ class_name UiTheme
 ##   Hint                  Chakra Petch 14, secondary text: a hint line, a key reminder
 ##   Lead                  Chakra Petch SemiBold 16, primary text: a hint line while a hint owns it (Hints)
 ##   Name                  Chakra Petch SemiBold 18: an upgrade's or a level's name in a panel
-##   SmallName             Chakra Petch SemiBold 14: a name on a tray slot
 ##   NodeName              Chakra Petch SemiBold 12: a name on an upgrade node
 ##   Tag                   Silkscreen 12 -> 16, spacing 2, secondary text: a label over a number (COINS, COMBO,
 ##                         RANK 2/3, a category). Write the text in capitals
@@ -211,7 +210,6 @@ static func _build(t: Theme) -> void:
 		[&"Hint", CHAKRA, 14, Palette.TEXT_DIM],
 		[&"Lead", CHAKRA_SEMI, 16, Palette.TEXT],
 		[&"Name", CHAKRA_SEMI, 18, Palette.TEXT],
-		[&"SmallName", CHAKRA_SEMI, 14, Palette.TEXT],
 		[&"NodeName", CHAKRA_SEMI, 12, Palette.TEXT],
 		[&"Tag", tag, _pixel_size(12, SILKSCREEN_PIXEL), Palette.TEXT_DIM],
 		# art.md says 11, which rounds to 8: too small to read through the CRT. 16 is the next even size.

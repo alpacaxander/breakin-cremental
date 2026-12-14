@@ -3,7 +3,7 @@
 	"sample_rate": 44100,
 	"screens": {
 		"upgrades": [1, 0, 0, 0],
-		"setup": [1, 1, 0, 0],
+		"calm": [1, 1, 0, 0],
 		"play": [1, 1, 1, 1],
 		"summary": [1, 1, 0, 0]
 	},

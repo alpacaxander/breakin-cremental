@@ -110,7 +110,7 @@ func _launch() -> void:
 ## direction that is too steep or too shallow to the minimum angle on the side the surface's normal points. Two
 ## surfaces that face each other with normals tilted to opposite sides each turned the ball straight back along
 ## the line it came in on, so it went back and forth along one line until the round ended:
-##   - Two walls turned 105 degrees (a rotate_step), 60 apart: back and forth at exactly 70 degrees.
+##   - Two walls turned 105 degrees (seven 15-degree turns), 60 apart: back and forth at exactly 70 degrees.
 ## Each bounce moves the ball more than Collide.SKIN, so the WEDGED way out never fires. Round fixes it by turning
 ## every second such ball to the other side (round.gd, ONE BOUNCE).
 ## Each case is 4 s at 60 steps a second; the check fails if its last 40 bounces are only two points.

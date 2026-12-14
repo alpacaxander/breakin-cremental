@@ -73,7 +73,7 @@ func _o3() -> void:
 	t.check(not play.disabled and play.has_meta(&"swell"), "back to level 1: Play Level pulses again")
 	_click(play)
 	await _frames(2)
-	t.check(Hints.seen(&"play") == 1 and Hints.showing(&"hub_play") == &"", "Setup retires Play Level's pulse")
+	t.check(Hints.seen(&"play") == 1 and Hints.showing(&"hub_play") == &"", "a round (WAITING) retires Play Level's pulse")
 	await _open_hub()
 	t.check(not play.has_meta(&"swell") and _swelling().is_empty() and play.scale == Vector2.ONE, "the next visit pulses nothing")
 	# The seed has four neighbours, and what they preview overflows the view that was fitted to the seed alone.

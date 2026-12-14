@@ -279,14 +279,14 @@ func _buttons(t: Node) -> void:
 ## follow toward them.
 func _music_rules(t: Node) -> void:
 	t.check(Sfx.music_targets(&"upgrades", 0) == [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Upgrades: the bed alone")
-	t.check(Sfx.music_targets(&"setup", 0) == [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Setup: the bed and the hat")
-	t.check(Sfx.music_targets(&"summary", 0) == Sfx.music_targets(&"setup", 0), "the Summary: as Setup")
+	t.check(Sfx.music_targets(&"calm", 0) == [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "calm: the bed and the hat")
+	t.check(Sfx.music_targets(&"summary", 0) == Sfx.music_targets(&"calm", 0), "the Summary: calm")
 	t.check(Sfx.music_targets(&"play", 0) == [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "Play with no combo: the four base stems, no heat")
 	var warm := Sfx.music_targets(&"play", 5)
 	t.check(is_equal_approx(warm[4], 0.18) and warm.slice(5) == [0.0, 0.0, 0.0], "a combo of 5 brings in the arp alone (%s)" % [warm])
 	t.check(Sfx.music_targets(&"play", 160) == [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "a combo of 160: every layer at full")
 	t.check(Sfx.music_targets(&"play", 999) == Sfx.music_targets(&"play", 160), "past 160 the heat stays at its top")
-	for screen: StringName in [&"upgrades", &"setup", &"summary"]:
+	for screen: StringName in [&"upgrades", &"calm", &"summary"]:
 		t.check(Sfx.music_targets(screen, 160).slice(4) == [0.0, 0.0, 0.0, 0.0], "no heat on %s, whatever the combo" % screen)
 
 	var zero: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -364,7 +364,7 @@ func _music(t: Node) -> void:
 	level.round.combo_changed.emit(30, 7)
 	t.check(Sfx.combo == 30 and Sfx.music_targets(Sfx.music_screen, Sfx.combo)[5] > 0.0, "the combo heats the music")
 	level.pause(true)
-	t.check(Sfx.music_screen == &"setup", "pause: the calm mix, and so no heat")
+	t.check(Sfx.music_screen == &"calm", "pause: the calm mix, and so no heat")
 	level.pause(false)
 	t.check(Sfx.music_screen == &"play", "resume: the play mix again")
 	level.round.combo_changed.emit(0, 1)

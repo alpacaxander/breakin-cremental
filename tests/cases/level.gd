@@ -5,8 +5,8 @@ extends RefCounted
 ## Every upgrade is owned, so special bricks are rolled and both abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
 
 const ORIGIN := Vector2(154, 110)
-const PLAY := 0
-const SUMMARY := 1
+const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
+const SUMMARY: int = preload("res://src/level/level.gd").Phase.SUMMARY
 
 var t: Node
 var main: Main
