@@ -1,7 +1,7 @@
 ---
 id: 039
 title: "Power bricks drop powers into a queue"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [038, 053]
