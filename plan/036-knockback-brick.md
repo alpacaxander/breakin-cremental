@@ -1,7 +1,7 @@
 ---
 id: 036
 title: "The Hourglass Brick becomes the Knockback Brick"
-status: ready
+status: running
 kind: build
 parent: 027
 blocked_by: [035]

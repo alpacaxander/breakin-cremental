@@ -25,6 +25,7 @@ A Cannon Brick, when broken, releases a small cannon that moves toward the paddl
 - It fires rightward. It deploys on its own, isn't caught and isn't a power.
 
 ## Your call
+- Found in 035's simplify pass: `Round._pass` (a ball or shot going through a Booster gate) does not set off a charged shot's blast the way `_pierce` does; Booster Shot needs this. Also `Ball.through` stores grid cells, which may go stale when the field steps while a ball is inside a gate: check it and fix it if it breaks.
 - Its HP (starting value 5), size, and the falling cannon's speed.
 - What happens if two cannons would deploy in the same place.
 
