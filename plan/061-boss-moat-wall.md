@@ -1,7 +1,7 @@
 ---
 id: 061
 title: The boss stands behind a 4-column moat, with the back wall on its back
-status: ready
+status: running
 kind: build
 parent: 027
 ---
