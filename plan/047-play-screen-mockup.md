@@ -1,7 +1,7 @@
 ---
 id: 047
 title: Mockup of the play screen with a bigger arena
-status: running
+status: needs-input
 kind: explore
 parent: 046
 ---
@@ -91,3 +91,21 @@ Questions:
 1. Is this the bar you meant? If so, I'll call C settled.
 2. Whole pixels (zoom 1.1875, 12 px left under the arena) or fill to the bottom edge (zoom ~1.21, fractional cells)?
 3. Round 1's questions 2 to 6 (the grid change, the queue's place and colours, the hint's place, the boss's HP, the level's name) stand, as far as this round doesn't answer them.
+
+**Round 3:** https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR#m047-3 (file `plan/mockups/r/047-3-play-screen-bar.html`). Round 2's arena, grid and 84 px bar, with six top bars. Each one keeps round 2's sizes: the combo at 56 px (count at 24, window bar under it), coins at 40 px.
+
+- **A:** the combo centred on the screen, coins right, nothing on the left.
+- **B:** the combo on the left with its tier word after the count (16 px Silkscreen in fire: WARM, HOT, BLAZING, MELTDOWN), the boss's HP centred (a 16 px violet square, then a 320 px bar), coins right.
+- **C:** the level's picture on the left (as in 049 round 4's level dialog, 146 × 38), the combo centred, coins right.
+- **D:** the combo on the left, the boss's distance centred (a 360 px track with the loss line as a red tick on the left and the boss as a violet square that moves with Field), coins right.
+- **E:** a pause button on the left (44 px, where the upgrade screen has its back button), the combo beside it, coins right.
+- **F (against Decided):** the combo on the left, the power queue centred in the bar (the next power 32 px and lit, then up to 8 more at 24 px, then "+n"), coins right. The queue leaves the arena, and the hint points up at it from under the bar.
+
+What I chose: the coins number is the same in every variant, and the screen doesn't say whether it is the balance or the round's take. No variant has more than three pieces.
+
+Questions:
+
+1. Which bar: A to F? Mixing is fine, e.g. "B's tier word in A".
+2. Coins in the bar: the balance (as today and on the upgrade screen) or only this round's coins?
+3. Boss: HP (B), distance (D), both, or neither, now that the loss line glows as the field nears it?
+4. Is a pause button worth having on screen (E), or is Esc enough?
