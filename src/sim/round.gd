@@ -60,7 +60,7 @@ extends RefCounted
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
-## POWERS. A power brick (the Zap Brick, the Blast Brick, the Valve Brick) that breaks makes a drop of its power (drop()): a square
+## POWERS. A power brick (the Zap Brick, the Blast Brick, the Valve Brick, the Volley Brick) that breaks makes a drop of its power (drop()): a square
 ## that moves straight LEFT at stats.drop_speed through bricks, items and balls. One that overlaps the solid part of
 ## the paddle (paddle.rect) is caught and its power joins the end of `queue`, which has no limit; one wholly past the
 ## open side is gone, with no signal.
@@ -68,8 +68,9 @@ extends RefCounted
 ## # sweep it if drops ever get fast or steps long.
 ## launch() with nothing on the paddle's face (face()) and no release running takes the first power off `queue`
 ## and uses it (AbilityKind.use): Zap and Blast fire a new ball off the face along launch_dir(), carrying the power
-## (fire_charge); the Valve puts up its wall instead (raise_valve, VALVES). The player never picks which. Neither the
-## queue nor a drop keeps the round going (ONE STEP, 6).
+## (fire_charge); the Volley fires several plain balls off the face at once, fanned (fire_charge's turn); the Valve
+## puts up its wall instead (raise_valve, VALVES). The player never picks which. Neither the queue nor a drop keeps
+## the round going (ONE STEP, 6).
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
 ## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
@@ -677,10 +678,14 @@ func can_launch() -> bool:
 	return face() != null or (_release == 0 and not queue.is_empty())
 
 
-## Fires a new ball off the paddle's face along launch_dir(), carrying the power `id` (Ball.charge; ABILITIES), and
-## emits released. Zap and Blast are used this way (AbilityKind.use).
-func fire_charge(id: StringName) -> Ball:
-	var ball := _spawn(_face_point(stats.ball_size), launch_dir(), 1.0)
+## Fires a new ball off the paddle's face along launch_dir(), carrying the power `id` (Ball.charge; ABILITIES; &""
+## for a plain ball), and emits released. Zap and Blast are used this way (AbilityKind.use). `turn` degrees turn its
+## way off launch_dir(), kept to the minimum angles (_legal): the Volley fans its balls so.
+func fire_charge(id: StringName, turn := 0.0) -> Ball:
+	var dir := launch_dir()
+	if turn:
+		dir = _legal(dir.rotated(deg_to_rad(turn)))
+	var ball := _spawn(_face_point(stats.ball_size), dir, 1.0)
 	ball.charge = id
 	released.emit(ball)
 	return ball

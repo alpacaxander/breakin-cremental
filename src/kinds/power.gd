@@ -1,5 +1,5 @@
 extends BrickKind
-## A power brick (the Zap Brick, the Blast Brick): breaking it leaves a drop of its power that moves to the paddle
+## A power brick (the Zap Brick, the Blast Brick, the Valve Brick, the Volley Brick): breaking it leaves a drop of its power that moves to the paddle
 ## (Round.drop); caught, the power joins the queue (Round, POWERS).
 
 ## The power it drops.

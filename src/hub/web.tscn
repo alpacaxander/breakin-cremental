@@ -36,6 +36,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/cannon_pierce.tres" id="cannon_pierce"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_shot.tres" id="booster_shot"]
 [ext_resource type="Resource" path="res://data/upgrades/valve.tres" id="valve"]
+[ext_resource type="Resource" path="res://data/upgrades/volley.tres" id="volley"]
 [ext_resource type="Resource" path="res://data/upgrades/valve_kick.tres" id="valve_kick"]
 [ext_resource type="Resource" path="res://data/upgrades/valve_duration.tres" id="valve_duration"]
 [ext_resource type="Resource" path="res://data/upgrades/black_hole.tres" id="black_hole"]
@@ -498,3 +499,8 @@ links = Array[NodePath]([NodePath("../ComboReach")])
 upgrade = ExtResource("combo_reach")
 cell = Vector2i(0, -11)
 links = Array[NodePath]([NodePath("../ComboReach2")])
+
+[node name="Volley" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("volley")
+cell = Vector2i(7, 2)
+links = Array[NodePath]([NodePath("../PowerBrick")])

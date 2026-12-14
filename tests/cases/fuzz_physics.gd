@@ -193,6 +193,7 @@ func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
 	# fires no ball, is left out: the fuzz follows each launch's ball.
 	s.put(&"valve_wall_count", s.count(&"valve_brick"))
 	s.put(&"valve_brick_count", 0)
+	s.put(&"volley_brick_count", 0)  # nor the Volley's: several balls at once
 	return s
 
 

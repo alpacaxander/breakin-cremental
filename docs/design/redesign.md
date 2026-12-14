@@ -85,7 +85,7 @@ Each upgrade's resource file says whether it adds to a count or a chance.
 | **Zap** | Fires a new ball that carries Zap, which goes off on its first level-brick hit, as now | Zap Range, Zap Damage (as now) |
 | **Blast** | Fires a new ball that carries Blast, as now | Blast Size, Blast Damage, Shockwave (as now) |
 | **Valve** | A wall the full height of the arena, standing on the loss line. Balls pass through it going right and bounce off it going left, so no ball can be lost while it stands. It lasts a set time | Valve Cooldown and Valve Size are removed. **Valve Duration**: it stands longer. **Valve Kick**: a ball that bounces off it gets a speed boost |
-| **Volley** | Fires a multiball shot from the paddle | TBD |
+| **Volley** | Fires a multiball shot from the paddle | None yet (see 041 below) |
 | **Multiply** | Every ball in the arena becomes N balls | TBD |
 
 The Arena upgrade Multiball (balls following the first launch) stays, under that name.
@@ -168,3 +168,6 @@ Swapped from the old order:
 - (040) The wall (`valve_wall`, nothing places it) is 12 units wide and the board's height, with its face, its right side, on the loss line, so a brick reaches the line before it could overlap it; it stays put like the Black Hole and the Cannon. Valve Cooldown and Valve Size are gone, refunded at their old prices (`Progress.GONE`). A ball already between the line and the paddle, moving left, as it goes up can still be lost.
 - (040) Valve Kick (Valve Cooldown's nodes and prices) adds 0.2 a copy to the boost of a ball that bounces off the wall, as the Rear Paddle's boost: it stacks per bounce up to the boost cap and lasts until the ball next touches the paddle. A shot gets no kick.
 - (040) The wall is drawn in the power colour (lemon), in the old Valve's look: a lit face down its right side, chevrons pointing right. Its face shrinks toward its middle over its last `valve_duration` s, so a Valve about to go shows it. A bounce shows the item bounce's growing outline, here of the whole wall.
+- (041) Volley (`data/kinds/volley.tres`) fires 3 plain balls off the paddle's face at once, fanned 20° apart around the launch line (`balls` and `spread` in its kind file), each kept to the minimum angles and announced by `released`, as a power's ball. It is not Multiball's line: the balls leave together and spread out.
+- (041) The Volley upgrade is one coin node (500 coins, level 2's band) that adds a Volley Brick each round (`volley_brick_count`), so Power Brick adds Volley Bricks too once it is owned. It hangs off the first Power Brick, at cell (7, 2). No extension upgrade yet: a "Volley Size" adding balls would be a stat in place of `balls` and one more file.
+- (041) Its glyph is a paddle bar with three balls fanning out from it, in the power colour; its brick and drop are drawn as the other power bricks are, and its brick's break cue is theirs.

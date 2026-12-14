@@ -339,6 +339,9 @@ func _until_summary(frames: int) -> void:
 func _summary_shown() -> void:
 	Engine.time_scale = 10.0
 	await t.tree().create_timer(LevelSummary.DELAY + 3.0).timeout  # the rows (one per placeable kind too) and the count
+	var summary := level.get_node("Summary") as LevelSummary
+	while summary._tween and summary._tween.is_running():  # a slow machine's frames can leave the count unfinished
+		await t.tree().process_frame
 	Engine.time_scale = 1.0
 
 
