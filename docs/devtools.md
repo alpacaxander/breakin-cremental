@@ -12,11 +12,11 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all;
-- own every ability.
+- own every power upgrade (Max powers).
 
 Nothing in it acts on a round in progress.
 
-The play log (`src/level/play_log.gd`), in every build: one JSON line per round, appended to `user://playlog.jsonl` beside `save.json` (`~/.local/share/breakin-cremental/` on Linux, `%APPDATA%\breakin-cremental\` on Windows, `~/Library/Application Support/breakin-cremental/` on macOS). Each line holds the level, the round's number on that level, how it ended (cleared, timeout, ball lost, or left from the pause panel), the score against the target, the coins paid, the best combo, whether it was the level's first clear, and the web nodes bought since the round before. A tester sends the file, to set real players beside the bot's rounds per level. The header of `play_log.gd` gives a line's fields.
+The play log (`src/level/play_log.gd`), in every build: one JSON line per round, appended to `user://playlog.jsonl` beside `save.json` (`~/.local/share/breakin-cremental/` on Linux, `%APPDATA%\breakin-cremental\` on Windows, `~/Library/Application Support/breakin-cremental/` on macOS). Each line holds the level, the round's number on that level, how it ended (cleared, which is the boss killed; line crossed; ball lost; or left from the pause panel), the score, the boss's HP left, the coins paid, the best combo, whether it was the level's first clear, and the web nodes bought since the round before. A tester sends the file, to set real players beside the bot's rounds per level. The header of `play_log.gd` gives a line's fields.
 
 ## Rules for every tool
 
@@ -29,35 +29,35 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 ## Round control
 
 1. **Time scale and pause.** 0.1× to 4×, pause, and advance one frame. The effects' strengths and timings have only been checked in still frames; this is how to judge them in motion.
-2. **Timer control.** Freeze the round clock, add time, or end the round now and go to the Summary.
+2. **Advance control.** Freeze the advance, step it, or end the round now and go to the Summary.
 3. **Instant restart with the same seed.** Replay a round with the same launch sway, to compare a change before and after.
-4. **No ball loss.** The open paddle side bounces, so a layout or a level can be watched without playing well.
-5. **Jump to any level and phase.** Go straight to Setup, Play or the Summary of any level. Replaces the panel's one-off buttons for single levels.
+4. **No ball loss.** The open paddle side bounces, so a level can be watched without playing well.
+5. **Jump to any level and phase.** Go straight to Play or the Summary of any level, or to its boss. Replaces the panel's one-off buttons for single levels.
 
 ## Cheats inside a round
 
-6. **Grant a charge or spawn a drop.** Test Zap and Blast on any level, without Power Bricks.
+6. **Queue a power or spawn a drop.** Test every power on any level, without its brick.
 7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 2.
-8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and trigger a clear to test the key payout.
-9. **Click a brick to set its HP, break it or bring it back.** For testing Refresh, Splitter Respawn and the moving levels.
-10. **Unlimited placeables in Setup.** Any kind in any number, including the Bumper and Refresh, which are in the code but not in the web.
+8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and kill the boss to test the key payout.
+9. **Click a brick to set its HP, break it or bring it back.** For testing chains, Splitter Spread and the advance.
+10. **Special bricks by hand.** Set any special brick's count or chance for the next round, without the upgrades.
 
 ## Live tuning
 
-11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed, Zap range, Blast size and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
+11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed, Zap range, Blast size, Valve duration and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
 12. **Effects sliders.** `COMBO_TOP`, shake, freeze length, bloom strength and trail length, with a button that prints the current values to paste back into `src/level/fx/fx.gd`.
 13. **Fire an effect or audio cue on demand.** One button per effect and per cue. Nobody has listened to the audio yet.
 
 ## Seeing what the rules are doing
 
 14. **Round readout overlay.** Live hits, breaks by kind, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
-15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the placement areas.
-16. **What keeps the round alive.** Charge held, drop falling or volley pending, for when a round fails to end.
+15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the loss line.
+16. **What keeps the round alive.** A ball caught or held in a Black Hole, a brick waiting to go off or a volley pending, for when a round fails to end.
 
 ## Bot and save
 
 17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why a round pays what it does.
-18. **Load a bot layout into Setup.** Bring in a layout from `tests/layouts` or from a campaign, to play what the bot built.
+18. **Replay a seed.** Play the round the bot played on a given seed, with its special bricks where they fell.
 19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
 20. **Presets for the other skills.** The clumsy and good players' campaigns beside the average one.
 
@@ -69,23 +69,23 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Level editors
 
-24. **Level editor.** Paint bricks, their HP, special kinds and the aim tile, set the row count and the target, and save to `levels/level_N.tscn`.
-25. **Play from the editor.** One key to start a round on the level as painted, and one to come back to where you were painting.
-26. **Level readout.** Bricks, total hits, the highest possible score and the target as a share of it, updated as you paint (level 3 today: 200 bricks, 25 of them gold, target 18,000).
+24. **Pattern editor.** Paint a phase 1 pattern, its bricks, HP and painted special kinds, set the row count, the end distance, the boss's HP and lump sum, and save to `levels/level_N.tscn`.
+25. **Play from the editor.** One key to start a round on the level as painted and generated, and one to come back to where you were painting.
+26. **Level readout.** Bricks up to the end distance, total hits, the highest possible score and the boss's lump sum as a share of it, when the boss comes into view and reaches the line, updated as you paint.
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
-28. **Bot run on this level.** Run a batch from the editor and show the first clear and what a round pays for each skill.
+28. **Bot run on this level.** Run a batch from the editor and show the first boss kill and what a round pays for each skill.
 
 ## Web and upgrade editors
 
 29. **Web editor.** Drag nodes on the grid, draw and cut connections, assign an upgrade to a node, and mark key nodes.
 30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
 31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
-32. **Economy table.** Every upgrade in one table with prices by band and the totals (442,353 coins and 6 keys today), editable in place.
-33. **Kind editor.** Each brick and placeable kind's HP, worth and size, with its colour picked from the palette.
+32. **Economy table.** Every upgrade in one table with prices by band and the totals (6 keys; the coin total is to be counted again after the redesign), editable in place.
+33. **Kind editor.** Each brick and power kind's HP, worth, size, count and chance, with its colour picked from the palette.
 
 ## Other editors
 
-34. **Layout library.** Save, name and load Setup layouts, including the ones the bot finds.
+34. **Seed library.** Save, name and replay round seeds worth seeing again, including ones the bot finds.
 35. **Preset capture.** Save the current nodes and levels as an Admin preset, replacing the hand copy from `tests/out/bot/campaign.json`.
 36. **Cue editor.** Change a synthesised cue's parameters and hear it at once, then write them back to the script.
 

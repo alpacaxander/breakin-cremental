@@ -8,19 +8,18 @@ The game's name is still open (see "Name" below), so the drafts say **[Name]**.
 
 | What | Value | Source |
 |---|---|---|
-| Levels in the demo | 3, hand-made: Columns, Pairs, Checkerboard | `docs/design/levels.md` |
-| Upgrades | 39, in four categories (Arena, Placeables, Bricks, Abilities) | `docs/design/upgrades.md` |
-| Upgrade web | 89 nodes, grown from one seed node (Paddle Speed); undo gives back the last price paid, as long as no other bought node is cut off | `docs/design/upgrades.md` |
-| Round | 20 s of play, longer with Hourglass Bricks | `docs/design.md` |
-| Items to place | Booster, Splitter, Valve, Black Hole, Cannon | `docs/design/placeables.md` |
-| Special bricks | Gold (worth 20), Hourglass (+time), Tough (3 HP), Power Brick (drops a charge) | `docs/design.md` |
-| Abilities | Zap (hits the rest of the row), Blast (an explosion) | `docs/design.md` |
-| Demo length | about 30 minutes: the design aims at ~30 rounds and ~35 minutes; the bot's average campaign clears it in ~20 rounds, about 25 minutes at ~1¼ minutes a round | `docs/design.md`, "Progression" |
+| Levels in the demo | 3: Columns, Pairs, Checkerboard, each a painted pattern built into a field when the round starts, with a boss at its end | `docs/design/levels.md` |
+| Upgrades | 41, in three categories (Arena, Bricks, Powers) | `docs/design/upgrades.md` |
+| Upgrade web | 92 nodes, grown from one seed node (Paddle Speed); undo gives back the last price paid, as long as no other bought node is cut off | `docs/design/upgrades.md` |
+| Round | no timer: the field, boss included, advances toward the paddle. It is won when the boss dies, lost when a brick crosses the loss line or the last ball is lost; every round pays | `docs/design.md` |
+| Special bricks | Splitter (splits the ball), Booster (a gate that speeds it), Black Hole (spawns holes), Cannon (drops a cannon that fires along its row), Knockback (pushes the field back), Gold (worth 20), Tough (3 HP), and a brick for each power. Everything chains: a special brick goes off however it breaks | `docs/design/bricks.md` |
+| Powers | dropped by their bricks, caught with the paddle and fired in order from a queue: Zap (hits the rest of the row), Blast (an explosion), Valve (a wall on the loss line for a few seconds), Volley (a fan of three balls), Multiply (every ball becomes two) | `docs/design/bricks.md#powers` |
+| Demo length | about 30 minutes: the design aims at ~30 rounds and ~35 minutes; the bot's average campaign cleared it in ~20 rounds, about 25 minutes at ~1¼ minutes a round, measured before the redesign (timed 20 s rounds) and not since | `docs/design.md`, "Progression" |
 | Full game length | not built; the plan says three to five hours | `docs/business/release-and-marketing.md` |
 
-`docs/business/release-and-marketing.md`'s example short description says "a 74-node upgrade web"; the web has 89 nodes now.
-
 ## 1. Store page
+
+*Needs rewriting.* The short descriptions, the About text and the email below pitch the game before its redesign: placing items on the board before a timed 20-second round, "set up the board, then break it". That hook is retired. The new one is chain reactions (one hit sets off a cascade that clears the screen), and its logline is still to be written; rewrite these drafts from it. The table above is current.
 
 ### Short description
 
@@ -28,7 +27,7 @@ Steam's limit is about 300 characters. The hits lead with genre, length and verb
 
 **A. Genre first**
 
-> A short, active incremental with a paddle. Set up the board, then break it in 20 seconds: place boosters, splitters and black holes, chain hits into combos, and spend every coin in an 89-node upgrade web. Losing still pays.
+> A short, active incremental with a paddle. Set up the board, then break it in 20 seconds: place boosters, splitters and black holes, chain hits into combos, and spend every coin in a 92-node upgrade web. Losing still pays.
 
 **B. The hook first**
 
@@ -51,7 +50,7 @@ B names the demo's length; on the full game's page its last sentence becomes the
 > **Features**
 >
 > - Three hand-made levels, each bringing in its own mechanics
-> - 39 upgrades on an 89-node web, bought one node at a time, and a node you regret can be undone for what it cost
+> - 41 upgrades on a 92-node web, bought one node at a time, and a node you regret can be undone for what it cost
 > - Combos that turn a quiet board into a light show
 > - Nothing plays itself: you hold the paddle in every round
 > - Flat shapes, bloom and a CRT filter; square-wave sounds that climb with the combo, over music that heats up with it
@@ -79,7 +78,7 @@ Steam asks for a privacy-policy URL. The text below is for an offline game; it c
 >
 > [Name] is an offline game. It does not collect, send or sell any personal data, and it contains no analytics, telemetry, advertising or tracking.
 >
-> The game keeps its files on your own computer: your save (coins, upgrades bought, levels unlocked and the layouts you placed), your settings, and a play log (rounds played per level, upgrades bought and first clears) that you can choose to send to the developer to help tune the game. The game never sends any of them by itself. On Windows they are in `%APPDATA%\breakin-cremental`, on Linux in `~/.local/share/breakin-cremental`, and in the web version in your browser's storage for the page. Deleting them removes everything the game knows.
+> The game keeps its files on your own computer: your save (coins, upgrades bought and levels unlocked), your settings, and a play log (rounds played per level, upgrades bought and first clears) that you can choose to send to the developer to help tune the game. The game never sends any of them by itself. On Windows they are in `%APPDATA%\breakin-cremental`, on Linux in `~/.local/share/breakin-cremental`, and in the web version in your browser's storage for the page. Deleting them removes everything the game knows.
 >
 > The main menu has links, such as a feedback form and the store page, that open in your web browser. Those sites, and the store you got the game from (Steam or itch.io), have their own privacy policies. If you send feedback or a play log, it is used only to improve the game and is not shared or sold.
 >
@@ -91,7 +90,7 @@ Change the folder name if the game is renamed (`config/custom_user_dir_name` in 
 
 ### The email
 
-Short, personal, one game, no attachments. It goes to the channel's business address (in the channel's About tab) or through Keymailer. Every link carries a UTM tag so the Steam page's UTM report shows which channel sent the visits, for example `?utm_source=youtube&utm_campaign=<channel>`.
+*Needs rewriting* for the chain-reaction hook, as the store page does (see section 1): its pitch line describes placing items before a 20-second round. Short, personal, one game, no attachments. It goes to the channel's business address (in the channel's About tab) or through Keymailer. Every link carries a UTM tag so the Steam page's UTM report shows which channel sent the visits, for example `?utm_source=youtube&utm_campaign=<channel>`.
 
 > **Subject:** [Name]: a short brick-breaker incremental ([free demo on Steam / in Next Fest / out now])
 >
@@ -178,7 +177,7 @@ These closed in 2026 and fit well; each is likely to run again.
 | Tiny Teams (Yogscast) | Apr 30 | August | Teams under 5; needs a demo |
 | Psychodelic Festival | Feb 26 | May | Intense visual effects and shaders (bloom and CRT) |
 | Out-of-the-box | Apr 30 | June | Unconventional aesthetics and mechanics |
-| Forward Thinking Showcase | Oct 31 | January | Puzzle and think-ahead games (placement) |
+| Forward Thinking Showcase | Oct 31 | January | Puzzle and think-ahead games (picked for placement, which the redesign removed: likely no fit now) |
 | Demospree | Oct 5 | January | 20-minute demos |
 | Debut Festival | Jul 20 | August | A developer's first game |
 
