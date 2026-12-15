@@ -432,7 +432,6 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	var stats := _random_stats(rng)
 	stats.put(&"multiball", 0)  # one ball: no volley
 	stats.put(&"lightning_chance", 0)  # an arc lands at the end of a step (Round, PROCS AND CHAINS): the rate moves it
-	stats.put(&"lightning_chance", 0)  # an arc lands at the end of a step (Round, PROCS AND CHAINS), so the rate moves it
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var start := Vector2.ZERO

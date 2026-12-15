@@ -64,10 +64,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
 		# Chain Lightning (073 round 3), five jumps a CHAIN_DELAY apart.
-		{"name": "arc_x0", "crt": false, "setup": _arc.bind(1, 0), "settle": 0, "frames": 8, "every": 6},
-		{"name": "arc_top", "save": "maxed", "crt": false, "setup": _arc.bind(1, Fx.COMBO_TOP), "settle": 0, "frames": 8, "every": 6},
-		{"name": "arc_x0_calm", "crt": false, "calm": true, "setup": _arc.bind(1, 0), "settle": 0, "frames": 8, "every": 6},
-		{"name": "l3_arc_x12_crt", "save": "maxed", "setup": _arc.bind(3, 12), "settle": 0, "frames": 8, "every": 6},
+		{"name": "arc_x0", "crt": false, "setup": _arc.bind(1, 0), "every": 6},
+		{"name": "arc_top", "save": "maxed", "crt": false, "setup": _arc.bind(1, Fx.COMBO_TOP), "every": 6},
+		{"name": "arc_x0_calm", "crt": false, "calm": true, "setup": _arc.bind(1, 0), "every": 6},
+		{"name": "l3_arc_x12_crt", "save": "maxed", "setup": _arc.bind(3, 12), "every": 6},
 		# A crit (073's A) beside a plain hit, both on bricks that hold.
 		{"name": "crit", "crt": false, "setup": _crit},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
