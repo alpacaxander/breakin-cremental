@@ -1,60 +1,63 @@
-# Special bricks and powers
+# Bricks, damage and procs
 
-Special bricks are level bricks of a kind that does something, mixed into the field as the round is built. Power bricks among them drop powers for the paddle to catch. Upgrades in the Bricks and Powers categories of the [upgrade web](upgrades.md) bring them in and improve them. Every value is provisional.
+Bricks have HP, the ball deals damage, and upgrades give hits a chance to set off procs: Explosion, Chain Lightning, Frag and Burn. Crit, Split and Shove are chances too. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured.
 
 See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physics.md).
 
-## Placing special bricks
+## Brick HP
 
-Each kind has a count (`<kind>_count`) and a chance (`<kind>_chance`), and an upgrade's `stat` names the one it adds to. Gold and Tough add a chance, 5% a copy; every other special brick's upgrade adds to its count (see [upgrades.md](upgrades.md#the-demos-web) for how much a copy adds).
+- **Every level brick is plain.** There are no special kinds: no gold, tough, Splitter, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts or chances. A plain brick is magenta, the boss deep violet ([palette.md](../palette.md#brick-colour)).
+- **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
+- **HP grows with each level**, about ×8 to ×10 from one to the next:
 
-When the round is built:
+  | Level | Front HP | Back HP | Columns | Boss HP |
+  |---|---|---|---|---|
+  | 1 Columns | 1 | 5 | 34 to 67 | 125 |
+  | 2 Pairs | 8 | 32 | 24 to 83 | 6,000 |
+  | 3 Checkerboard | 75 | 300 | 48 to 115 | 80,000 |
 
-1. Each kind with a count, in kind order, turns that many bricks into its kind, at random among the plain level bricks no earlier count took. There is no spacing rule.
-2. Each plain brick left then rolls the chances in the same order; the first that lands wins, so a brick is never two kinds.
+- **HP shows only as the hole.** No number shows, on a hit or anywhere: the hole is sized by the share of its HP a brick has lost ([art.md](../art.md#level-screen)).
 
-The pick covers the whole level: the bricks on the board, off screen included, and every copy the pattern will make before its end distance (see [levels.md](levels.md)). A copy not made yet keeps its kind (`Round.ahead`) and takes it when it is made. The boss is never special, and a special brick painted in a scene stays as painted. The bricks are picked again every round.
+## Damage
 
-A special brick pays, grows the combo and counts toward a clear like any level brick, and a charged ball spends its charge on it.
+- **A ball's hit deals its damage:** (1 + 1 per Damage copy) × (1 + 25% per Damage % copy). With nothing owned it is 1, so level 1's front bricks break on one hit.
+- **Crit.** Each ball hit has 5% chance per Crit copy to crit, dealing twice its damage, plus 50% of it per Crit Damage copy (×2, ×2.5 … ×4 with four).
+- **Combo Damage.** While a combo runs, damage is raised by 10% of the combo's multiplier above ×1 per copy: with one copy, ×1.5 at a combo's ×6.
+- **Damage is not rounded.** A brick's HP left can be a fraction; it breaks when that reaches 0. A hit takes off at most the HP left: damage past it is lost (there is no overkill).
+- **The boss** takes damage as a brick does, once per hit: an explosion over several of its cells hurts it once.
+- **Coins follow HP.** Every point of HP taken off a level brick pays 1 coin, times the combo's multiplier; the boss's HP pays nothing, and its kill pays its lump sum, flat ([overview.md](overview.md#coins)).
+
+## Procs
+
+A ball's hit on a level brick (the boss included) rolls each proc owned: each copy adds 4% chance. Frag rolls on the hit's break instead. Any that land go off together.
+
+- **Proc damage.** A proc's hit deals 50% of the damage of the ball's hit that set it off (its crit and Combo Damage included), raised by 25% of that per Proc Damage copy (50%, 62.5% … 100% with four).
+- **A proc's hit is a hit.** It takes HP, pays, grows the combo and restarts its window as a ball's does. It never rolls procs, crit or Split, except through Cascade (see "Chains").
+
+| Proc | What it does | Upgrades |
+|---|---|---|
+| **Explosion** | Blasts every level brick within 1 square (64 units) of the cell edges of the brick hit, that brick included, as today's Blast did: each takes a proc hit. Each Explosion Size copy reaches one square further | Explosion (+4%, 5 copies), Explosion Size (2) |
+| **Chain Lightning** | An arc jumps from the brick hit to 3 more bricks, one after another, 0.15 s a jump, the first 0.15 s after the hit. Each jump goes to a random level brick 90 to 200 units from the last one (centre to centre) that this arc has not struck yet, which takes a proc hit; with none in reach the arc ends. Each Arcs copy adds 2 jumps. Its first copy costs a key ([upgrades.md](upgrades.md#rules)) | Chain Lightning (+4%, 5), Arcs (2) |
+| **Frag** | A brick a ball's hit breaks throws 3 shards, fanned 30° apart about the way the ball was going, each turned up to 8° at random. A shard is a needle that flies 450 units a second for up to 260 units, bouncing off the top and bottom walls and passing through balls and the paddle; the first level brick it meets takes a proc hit, and the shard is gone. It is also gone at the back wall or the open side. Each Shards copy adds 2 shards. Its first copy costs keys | Frag (+4%, 3), Shards (1) |
+| **Burn** | The brick hit burns: 3 ticks, 0.5 s apart, each a proc hit at half the proc damage. A burning brick doesn't catch again. When a burning brick breaks, however it broke, every level brick beside it (sharing an edge) catches 0.15 s later | Burn (+4%, 2) |
+
+Two upgrades extend every proc: **Proc Damage** (above) and **Cascade** (below).
+
+## Other chances
+
+| Chance | What it does | Upgrade |
+|---|---|---|
+| **Split** | A ball's hit on a level brick has 3% chance per copy to split the ball: a copy leaves from where it struck ([physics.md](physics.md#ball)). No split while 8 balls are in play | Split (2 copies) |
+| **Shove** | Every break, whatever broke it, has 2% chance per copy to push the whole field, the boss with it, back 1 column at the end of the step, as the cut Knockback did ([levels.md](levels.md#the-advance)) | Shove (3) |
 
 ## Chains
 
-**Everything chains.** A special brick goes off however it broke: a ball, a pierce, a blast, a Zap or a cannon shot.
+**Everything chains through Cascade.** With Cascade, a proc's hit rolls every proc owned at 25% of its chance per copy (Frag on the proc hit's break), so one ball hit can set off a chain that clears the screen.
 
-- One a ball, a pierce or a cannon shot breaks goes off at once (a shot's flight already shows the step).
-- One a blast or a Zap breaks pays, grows the combo and throws its debris at once, and goes off 0.15 s later (`Round.CHAIN_DELAY`), so each step of a chain lands that much after the step that set it off. The delay runs on the round's clock and ends at the first step end past it, so it is the same every run.
-- A brick waiting to go off keeps the round alive and moves with the field. It shows as a 2-unit frame in its colour where it stood, brightening to twice the lit glow as its time comes (steady under reduce flashing).
-- Kinds whose break does nothing (Gold, Tough, a Booster broken with no ball) never wait.
+- **0.15 s a step.** A proc a ball's hit sets off goes off at once (an arc's first jump comes a jump later). Each step it sets off after that lands 0.15 s (`Round.CHAIN_DELAY`) after the step before: an arc's next jump, a burn's spread, and every proc a proc's hit sets off through Cascade. The delay runs on the round's clock and ends at the first step end past it, so it is the same every run.
+- **No decay.** Every proc in a chain deals the proc damage of the ball's hit that started the chain.
+- **Nothing caps a chain.** The field runs out first.
+- **A chain still to land keeps the round alive:** an arc with jumps left, a shard in flight, a burning brick and a proc waiting its 0.15 s ([overview.md](overview.md#level-phases)).
+- **How a cascade looks** at full heat is open: ticket 074's mockup is still to be judged.
 
-## Special bricks
-
-| Brick | HP | What it does |
-|---|---|---|
-| **Gold** | 1 | Counts as 20 bricks in the round's tally |
-| **Tough** | 3 | Nothing more. Each hit scores a point. Drawn deep violet, like the boss |
-| **Splitter** | 1, plus Splitter Health | A ball that hits it splits in two: one bounces back as usual and the other goes on the way the ball came in, out of its far side (through the gap, if it broke). If it still stands and the far side holds a brick or is past a wall, the new ball leaves the near side instead, mirrored to the bounced one. A ball that pierces it goes on, and the new ball goes back the bounced way. Broken with no ball (a blast or a Zap after the delay, a cannon shot at once), it lets one new ball out of its cell's centre along the hit's direction; one only dented splits nothing. With Splitter Spread, each copy gives 10% (the kind's `spread`) that one plain level brick of the 8 cells around a breaking Splitter becomes a Splitter with full HP; it never turns a special brick or the boss, and there is no cap |
-| **Booster** | 3 | A gate. A ball passes through without turning or spending its pierce and gets a boost of 10% of its base speed (50 units/s) plus Booster Speed (see [physics.md](physics.md#ball)). Each pass is a hit: it scores, grows the combo and takes 1 HP. A cannon shot passes through too, taking 1 HP and gaining no speed; with Booster Shot it comes out charged, and then blasts at each further Booster it goes through. Broken with no ball, it does nothing |
-| **Knockback** | 1 | Pushes the whole field, the boss with it, back 2 columns plus 1 per copy of Knockback Distance, at the end of the step it goes off in. Knockback Freeze then puts the next advance step off 1 s per copy. Knockbacks in one step add their columns, and freezes add their time; nothing caps either. A ball or a shot the field's way back overlaps is carried back by the same distance, short of the back wall |
-| **Black Hole** | 1 | One to a level once the Black Hole upgrade is owned. When it goes off it spawns 2 Black Holes per copy (2, 4, 6) at random, each square wholly inside the grid and right of the loss line, each centre at least 128 units from every hole standing; a hole with no such spot in 20 tries is left out. A hole is a 24-unit square that pulls every ball within 160 units toward it, strongly near it and fading to nothing at the edge, turning it without changing its speed. A ball whose centre reaches it is held 0.5 s, then sent out the way it came, faster by 20% of base speed plus Black Hole Speed, as a boost. With Wormhole it comes out of a random other hole instead, and each further copy sends out a copy of the ball from another. A hole lasts 6 s, longer while it still holds a ball. Holes stay put: the advance and a knockback pass under them, and they ignore bricks. One the back wall moves over closes |
-| **Cannon** | 1 | When it goes off, a half-size Cannon moves left from it at 250 units/s through everything and sets itself up on the brick's row with its end 4 units right of the loss line, facing right. While a ball overlaps that spot it waits there, still falling and not solid. A set-up Cannon (64 × 12) has 5 hits: each ball hit fires a shot right along its row and takes one, and it is gone with the last. A shot pierces 4 HP of bricks, plus Cannon Pierce, and dies when that runs out. A shot that touches a Cannon bounces off it and fires nothing. A Cannon set up on the line of one already standing adds its hits to that one. A falling Cannon doesn't keep the round alive. Cannons stay put, like holes |
-| **Power bricks** | 1 | One kind per power: Zap, Blast, Valve, Volley and Multiply Bricks. When it breaks it drops its power (see "Powers") |
-
-Bumpers and Refresh blocks are still in the code as placeable kinds, from when the player placed items, but nothing places them. The Black Hole, the Cannon and the Valve's wall are placeable kinds too (`hole`, `turret`, `valve_wall`), placed only by the rules.
-
-## Powers
-
-A power brick that breaks makes a drop at its cell that moves toward the paddle side at 250 units/s. The paddle catches it, or it is lost. A falling drop doesn't keep the round alive.
-
-- **The queue:** caught powers line up in the order they were caught, with no limit. A click (or Space) fires the next one; the player can't choose. The queue doesn't keep the round alive. It is drawn behind the paddle (see [art.md](../art.md)).
-- **The click:** it sends what is on the paddle's face first: the ball held at the launch, then caught balls (Catch). Only with nothing there does it fire the next power.
-- No upgrade is needed to fire a power: whatever is caught can be fired. The power's upgrade adds its brick.
-
-| Power | What it does |
-|---|---|
-| **Zap** | Fires a new ball off the paddle's face along the launch sway, carrying Zap. On its first level-brick hit, after that brick takes the ball's hit, every other brick in that brick row within 8 columns on both sides takes 1 hit. Each copy of Zap Range reaches 2 columns further each way, and each copy of Zap Damage adds 1 hit. Then it plays on as a plain ball |
-| **Blast** | Fires a new ball carrying Blast. On its first level-brick hit every brick within the blast takes 1 hit, and 1 more per copy of Blast Damage. The blast reaches 1 square (1 brick height) out from the cell's edges in every direction, and each copy of Blast Size adds one more. With Shockwave every ball inside it is thrown straight away from its centre, its speed raised by a quarter as a boost (see [physics.md](physics.md#ball)); a ball waiting on the paddle is not thrown |
-| **Valve** | A wall the board's height and 12 units wide, its face on the loss line. Balls pass through it going right and bounce off it going left, so no ball can be lost while it stands (one already past the line, moving left, still can). It stands 6 s, and 3 s more per copy of Valve Duration; one fired while a Valve stands adds its time to that one. Each copy of Valve Kick adds 0.2 to the boost of a ball that bounces off it, as the Rear Paddle's boost: it stacks per bounce up to the boost cap and lasts until the ball next touches the paddle. A shot gets no kick. It stays put |
-| **Volley** | Fires 3 plain balls off the paddle's face at once, fanned 20° apart around the launch line |
-| **Multiply** | Every ball in play (not one caught, held in a hole or waiting, nor a shot) becomes 2: the copy leaves from where its ball is, with its boost, turned 30° off its way, as a plain ball; a charge stays with the original. No ball is added once the round holds 64. With no ball in play it does nothing |
-
-Every ball a power fires keeps to the minimum angles (see [physics.md](physics.md#ball)). The numbers are in each kind's file in `data/kinds/` and in `data/balance.tres`.
+The numbers are in `data/balance.tres` and each upgrade's file in `data/upgrades/`.

@@ -1,7 +1,7 @@
 ---
 id: 079
 title: The ball build in the design docs
-status: ready
+status: done
 kind: build
 parent: 078
 ---
@@ -35,3 +35,7 @@ Write the ball build (078's Decided and the specs it names) into the docs, so ev
 ## Feedback
 
 ## Notes
+- Rewrote `bricks.md` (brick HP, damage, crit, the procs, Split, Shove, chains), `physics.md` (Ball Speed, Return Lane, Split, the Shield) and `upgrades.md` (the 25-upgrade list with prices from 072's model run on the final list, keys, mechanics by level, what is cut, the node-with-ranks screen); edited `design.md`, `overview.md`, `levels.md`, `art.md`, `palette.md`, `audio.md`, CLAUDE.md, and `redesign.md` (now "Redesigns", with a ball-build section). Code is untouched, so tests that embed the old tables (`play_hub_menu.gd`, `state.gd`) still describe the old build.
+- My calls: procs live in `bricks.md` (no new doc; it keeps the links); no sibling for `redesign.md`, a second section instead. Keys: 072's B as drawn, Chain Lightning 1 key (level 2) and Frag 3 (level 3), one option a level (1 ≥ 1, 4 ≥ 1 + 3); level 3's 5 keys buy nothing in the demo.
+- Gaps filled (marked first values): proc damage 50% of the ball hit ×(1 + 25% a Proc Damage copy), as 072's model, not its card text; Burn 3 ticks 0.5 s apart at half proc damage (the model's 1.5 proc hits); Explosion keeps today's Blast reach and hits the brick struck too; Frag fans 30° about the ball's way; no decay along a chain; a chain still to land keeps the round alive; Shield fits in the 18 units behind the paddle (nothing moves), layers recharge 10 s each, one at a time; Return Lane band ends 80 units from the left edge; Split's copy turns 30°; coins amber (060's round 1 default); an upgrade that "changed" (Booster to Ball Speed) is refunded, not carried over; the second click of a double click buys nothing.
+- Chain Lightning's look was settled by 073's round 3, so the docs describe it; still open and said so: Damage's node colour (cyan goes; Speed lemon and Survival green provisional, 093), coins' amber, the cascade at full heat (074). `combo-effects.md` (an as-built record) and `architecture.md` were left for the children.

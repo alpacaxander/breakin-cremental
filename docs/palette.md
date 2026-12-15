@@ -7,7 +7,7 @@ Source: [Endesga 64](https://lospec.com/palette-list/endesga-64) by ENDESGA. The
 ## Rules
 
 - **Base:** the background is `0e071b`, a near-black and never pure black, so glow has something to brighten.
-- **One hue per meaning.** A hue never appears outside its meaning. Effects (sparks, particles, pop-ups) take the hue of whatever made them.
+- **One hue per meaning.** A hue never appears outside its meaning (Burn's orange, below, is the one exception). Effects (sparks, particles, pop-ups) take the hue of whatever made them.
 - **White belongs to the ball.** Nothing else in the arena is white except the ball's own trail, so the ball is always the brightest, clearest object on screen. UI text uses `c7cfdd`.
 - **No lit colour is pale.** A lit colour shows at the full brightness of its hue, so a pale one shows almost white. `tests/run.sh shots contracts` measures every level: the brick pixel that holds the most white (its weakest channel) must hold under 70% of the ball's.
 - **Unlit things are slate:** walls, panels, the paddle body and preview nodes. They stay dim so lit things stand out.
@@ -40,26 +40,32 @@ Each level picks a tint in its scene (`tint`): its whole screen's background, it
 
 ## Meanings
 
+The ball build (060's option B, ticket 097 in the code): the player turns blue, so blue is both the player and "a positive effect for the player", and the player's cyan goes. Plain bricks stay magenta. Gold goes with the gold brick, lemon with the powers and green with the Knockback; lemon and green may come back as category colours (below).
+
 | Meaning | Lit | Dim | Used for |
 |---|---|---|---|
-| Ball | `ffffff` | | The ball and its trail and nothing else, caught balls included. A ball carrying a power has a lemon rim, not white |
-| Player (cyan) | `0cf1ff` | `134c4c` | Paddle stripe, the Guide line, the catch's lips, cursor, selection, buttons, the clear's title, Arena upgrade nodes |
-| Items (blue, `Palette.PLACEABLE`) | `0098dc` | `00396d` | Splitters, Boosters (the brick in the dim value, its line lit), Black Hole Bricks, Black Holes and their pull (the dim value), Cannon Bricks, Cannons and their shots and Booster Shot's blast, the ring at a new ball. The name is the placeables', whose look these bricks took |
-| Coins (gold) | `ffc825` | `8a4836` | Coin counter, coin pop-ups, the cash-out's landing squares, the boss's lump sum, gold bricks, prices: what you spend. Also a key node's frame while it can be bought. Its dim is also the combo's: the ×1 at no combo and the window bar's empty part |
-| Combo heat (gold to red) | `ffc825` · `ffa214` · `ed7614` · `ea323c` | `8a4836` | The combo: its count, its ×N, its window bar, the length Combo Reach adds to the paddle (its dim the body, its fire the stripe) and every combo effect (the mark on hits and its doublings, the step flare, the cash-out's ring and squares). The cash-out's number is in it too and cools to gold as it flies to the coins. One fire that runs through the four stops, one every third of the heat (`Fx.heat_of`: 0 at a combo of 1, 1 from 160), blended between them in sRGB (`Palette.fire`). Numbers (`Palette.fire_text`) run 0.2 of heat behind and stop at 0.44, `f99414` between amber and orange (about 8.7:1): the red is under the 7:1 contrast text needs, and the lag and the cap match the mockup, whose numbers read cooler than the ramp. So they stay gold to a combo of about 7 and hold from about 66. Its cool end is gold, so a fresh combo still reads as money; coins and their pop-ups stay gold at every heat |
-| Knockback (green) | `99e65f` | `1e6f50` | Knockback Bricks. It was the timer's and the hourglass bricks' until the timer went |
-| Powers (lemon) | `ffeb57` | `bf6f4a` | Power bricks (Zap, Blast, Valve, Volley, Multiply), drops, the power queue (the next to fire lit, the rest dim), the rim on a ball carrying a power, blasts, the Zap's bolt, the catch effect, the Valve's wall (its body dim), the arena's hints, Powers upgrade nodes. It was orange `ff5000` until that drifted toward danger's red under bloom and the old Power Brick read as locked (plan 008). Endesga 64 has no darker lemon still readable under the primary text, so the dim is the rust-tan `bf6f4a`. Lemon sits next to gold `ffc825`, but lit side by side a power brick reads paler and greener than a gold brick, so it has no push of its own |
+| Ball | `ffffff` | | The ball and its trail and nothing else, a ball Split adds included |
+| Player and good for the player (blue) | `0098dc` | `00396d` | Paddle stripe, cursor, selection, buttons, the clear's title, the paddle hit's ring, the Return Lane's edge marks (dim), the Shield (its lit face and strips, its charging body dim), the ring at a ball Split adds, Explosion (its rings, pool and squares), Chain Lightning's arcs and Frag's shards, Procs upgrade nodes. It was two rows: the player's cyan `0cf1ff` (dim `134c4c`) and the items' blue (`Palette.PLACEABLE`), which 097 makes one. The logo's cyan is the logo's own ([art.md](art.md#main-menu)). Blue reads apart from the ball's white because no lit colour paler than it is used |
+| Coins (amber) | `ffa214` | `8a4836` | Coin counter, coin pop-ups, the cash-out's landing squares, the boss's lump sum, prices: what you spend. Also a key node's frame while it can be bought. Amber is 060 round 1's default for coins once gold went (its other options were lemon and grey; the owner hasn't picked). It is the combo heat's cool end, as gold was, so a fresh combo still reads as money. Its dim is also the combo's: the ×1 at no combo and the window bar's empty part |
+| Combo heat (amber to red) | `ffa214` · `ed7614` · `ea323c` | `8a4836` | The combo: its count, its ×N, its window bar and every combo effect (the mark on hits and its doublings, the step flare, the cash-out's ring and squares). The cash-out's number is in it too and cools to amber as it flies to the coins. One fire that runs through the three stops (gold, its old first stop, goes; `Fx.heat_of`: 0 at a combo of 1, 1 from 160), blended between them in sRGB (`Palette.fire`). Numbers (`Palette.fire_text`) run 0.2 of heat behind and stop short of red, which is under the 7:1 contrast text needs. Coins and their pop-ups stay amber at every heat |
+| Burn (orange) | `ed7614` | | A burning brick's glowing hole edge and its sparks (073's C, smoulder). It shares the heat's orange, so a burn reads as heat: the owner picked it knowing that, the one exception to one hue per meaning |
 | Danger (red) | `ff0040` | `891e2b` | The loss line, the ring, squares and bar when a ball is lost, and the rings at every ball when the field crosses the line. Not for numbers |
-| Bricks (magenta) | `ca52c9` | `622461` | Plain bricks, Bricks upgrade nodes (every special brick's upgrade is in Bricks). On screen, lit, it shows as `ff6afe` |
-| Tough, boss and keys (deep violet, `Palette.TOUGH`, `Palette.KEYS`) | `7a09fa` | | The tough brick and the boss, the kinds with no meaning of their own, the boss's kill (its shockwaves and squares), and the keys it drops: the key glyph everywhere (the counters, key prices, the Summary's key line) and the squares where a key lands. Violet reads at about 3:1, so a key count beside the glyph is primary text. On screen, lit, it shows as `7d09ff` |
+| Bricks (magenta) | `ca52c9` | `622461` | Every level brick. On screen, lit, it shows as `ff6afe` |
+| Boss and keys (deep violet, `Palette.KEYS`) | `7a09fa` | | The boss, its kill (its shockwaves and squares), and the keys it drops: the key glyph everywhere (the counters, key prices, the Summary's key line) and the squares where a key lands. Violet reads at about 3:1, so a key count beside the glyph is primary text. On screen, lit, it shows as `7d09ff` |
+| Speed nodes (lemon), provisional | `ffeb57` | `bf6f4a` | Speed upgrade nodes, as 077's mockup drew them; ticket 093 settles the categories' colours |
+| Survival nodes (green), provisional | `99e65f` | `1e6f50` | Survival upgrade nodes, as 077's mockup drew them; ticket 093 settles them |
+| Damage nodes | open | | 077 drew them in the player's cyan, which goes; ticket 093 picks their colour |
 
 "Dim" is for inactive states, such as an owned node's fill in that category or an empty slot.
 
+Crit (073's A, Heavy) has no hue: the ball swells in its own white and the chips are the brick's. Shove has none either: the field's step back is the advance's look.
+
 ## Brick colour
 
-A brick's colour is its kind, never its HP (`Palette.brick`): a plain brick is magenta, the tough brick and the boss deep violet, a special brick its meaning's colour. HP shows as a hole that grows with each hit (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
+A brick's colour is its kind, never its HP (`Palette.brick`): every level brick is magenta, the boss deep violet. HP shows as a hole sized by the share of its HP lost (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
 
-Until the hole (plan 050), HP showed as colour steps: 1 HP magenta, 2 `db3ffd`, 3 `f389f5` and 4 and up deep violet. Magenta and deep violet stayed. The top step was `fdd2ed` once: lit, it showed as `ffd4ef`, almost white, and level 3's two rows of it outshone the ball.
+Until the hole (plan 050), HP showed as colour steps: 1 HP magenta, 2 `db3ffd`, 3 `f389f5` and 4 and up deep violet. The top step was `fdd2ed` once: lit, it showed as `ffd4ef`, almost white, and level 3's two rows of it outshone the ball. Before the ball build the special bricks took their meanings' colours (gold, the tough brick's violet, the items' blue, the Knockback's green, the powers' lemon); they are cut.
+
 
 ## Full Endesga 64 (reference)
 
