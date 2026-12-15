@@ -50,5 +50,7 @@ func key_cost(owned: int) -> int:
 
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.
+# ponytail: Bricks and Powers hold no upgrade since the cuts; Powers takes the player's blue (Procs are blue), and
+# ticket 093 gives the ball build's categories their colours.
 func meaning() -> StringName:
-	return [&"player", &"bricks", &"ability"][category]
+	return [&"player", &"bricks", &"player"][category]

@@ -11,7 +11,7 @@ extends Control
 	set(v):
 		owned = v
 		queue_redraw()
-## A Palette meaning name (&"player", &"placeable", &"bricks"...): the colour of an owned pip.
+## A Palette meaning name (&"player", &"coins", &"bricks"...): the colour of an owned pip.
 @export var meaning := &"player":
 	set(v):
 		meaning = v

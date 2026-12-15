@@ -108,13 +108,13 @@ class Card extends Control:
 				var born := tau - p * Logo.WAVE_LIFE
 				var side := lerpf(Logo.WAVE_SIDE.x, Logo.WAVE_SIDE.y, 1 - (1 - p) * (1 - p)) * u
 				draw_rect(Rect2(face - Vector2.ONE * side / 2, Vector2.ONE * side),
-						Logo._faded(Palette.HEAT[1].lerp(Palette.HEAT[2], p),
+						Logo._faded(Palette.HEAT[0].lerp(Palette.HEAT[1], p),
 						Palette.LIT * (1 - p) * (1.0 if born > -0.01 else settle)), false,
 						lerpf(Logo.WAVE_LINE.x, Logo.WAVE_LINE.y, p) * u)
 			var q := clampf(tau / WAVE_TIME, 0, 1)
 			if q < 1:
 				draw_rect(Rect2(face - Vector2.ONE * wave, Vector2.ONE * wave * 2),
-						Logo._faded(Palette.HEAT[1].lerp(Palette.HEAT[3], q), 2 * Palette.LIT * (1 - q) * (1 - q)), false,
+						Logo._faded(Palette.HEAT[0].lerp(Palette.HEAT[2], q), 2 * Palette.LIT * (1 - q) * (1 - q)), false,
 						lerpf(0.6, 0.2, q) * u)
 			var b := clampf(tau / 0.3, 0, 1)
 			if b < 1:
@@ -137,7 +137,7 @@ class Card extends Control:
 			var lit_at := _reach(absf((lean * Vector2(x + w, 0)).x - face.x))
 			if tau < lit_at:
 				continue
-			var colour := Palette.PLAYER if i < first.length() else Palette.BRICK
+			var colour := Palette.LOGO if i < first.length() else Palette.BRICK
 			var boost := Palette.LIT * (1 + (FLASH - 1) * exp(-(tau - lit_at) / 0.12))
 			draw_string(font, Vector2(x, 2.5 * u), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(colour, boost))
 		# The stem: a 1 HP brick before the hit, the break's flare after, flashing as it's struck.
@@ -202,7 +202,7 @@ class Card extends Control:
 			var grow: float = button[1] + 0.05 * beat_pulse
 			var centre := BUTTON.get_center()
 			draw_set_transform_matrix(camera * Transform2D(0, Vector2.ONE * grow, 0, centre * (1 - grow)))
-			# Its own shockwave, in the button's cyan, as it lands and on each pulse.
+			# Its own shockwave, in the button's blue, as it lands and on each pulse.
 			var ring_age := since if since < PULSE_EVERY else fposmod(since, PULSE_EVERY)
 			var r := clampf(ring_age / 0.6, 0, 1)
 			if since > 0 and r < 1:

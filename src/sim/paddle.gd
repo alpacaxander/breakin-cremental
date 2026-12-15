@@ -5,7 +5,7 @@ extends RefCounted
 
 ## The centre along y, in round units. Kept between 0 and board.size().y, so half of it can go past a wall.
 var y: float
-## The face: the edge toward the board, where the cyan stripe is. Fixed for the round at
+## The face: the edge toward the board, where the blue stripe is. Fixed for the round at
 ## -board.lane() + stats.paddle_inset + stats.paddle_thickness.
 var x: float
 ## Its length along y: stats.paddle_size.

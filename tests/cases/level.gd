@@ -144,8 +144,8 @@ func _paddle() -> void:
 	t.check(round.clock > left, "and steps again after it")
 
 
-## The combo's fire on the HUD: the count and the ×N in fire_text, which runs behind the fire and stops short of
-## orange, and the window's bar in the whole ramp, over the dim of gold.
+## The combo's fire on the HUD: the count and the ×N in fire_text, which runs behind the fire and stops between
+## amber and orange, and the window's bar in the whole ramp, over the dim of amber.
 func _heat() -> void:
 	var round: Round = level.round
 	var hud: LevelHud = level.get_node("Hud")
@@ -159,9 +159,9 @@ func _heat() -> void:
 		t.check(hud._times.visible and hud._times.get_theme_color(&"font_color") == Palette.lit(text)
 				and (small == Palette.lit(text, Palette.LIT_TEXT) or small == Palette.lit(text, Palette.LIT)),
 				"at a combo of %d the ×N and the count are in the fire of their text" % count)
-		t.check(hud._combo_bar.colour == Palette.fire(heat) and hud._combo_bar.meaning == &"coins", "and the window's bar in the fire, over gold's dim")
-	t.check(hud._times.get_theme_color(&"font_color").is_equal_approx(Palette.lit(Palette.fire(Palette.HEAT_TEXT))) and hud._combo_bar.colour.is_equal_approx(Palette.HEAT[3]),
-			"at the top the numbers are held short of orange and the bar red")
+		t.check(hud._combo_bar.colour == Palette.fire(heat) and hud._combo_bar.meaning == &"coins", "and the window's bar in the fire, over amber's dim")
+	t.check(hud._times.get_theme_color(&"font_color").is_equal_approx(Palette.lit(Palette.fire(Palette.HEAT_TEXT))) and hud._combo_bar.colour.is_equal_approx(Palette.HEAT[2]),
+			"at the top the numbers are held between amber and orange and the bar red")
 	round.combo.count = 0
 	round.combo.multiplier = 1
 	hud._process(0.0)

@@ -85,12 +85,12 @@ func _draw() -> void:
 	for p: float in m[1]:
 		var side := lerpf(WAVE_SIDE.x, WAVE_SIDE.y, 1 - (1 - p) * (1 - p)) * u
 		draw_rect(Rect2(face - Vector2.ONE * side / 2, Vector2.ONE * side),
-				_faded(Palette.HEAT[1].lerp(Palette.HEAT[2], p), Palette.LIT * (1 - p)), false,
+				_faded(Palette.HEAT[0].lerp(Palette.HEAT[1], p), Palette.LIT * (1 - p)), false,
 				lerpf(WAVE_LINE.x, WAVE_LINE.y, p) * u)
 
 	draw_set_transform_matrix(pulse * lean)
 	draw_string(font, Vector2(first_left, 2.5 * u - stack), first, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
-			Palette.lit(Palette.PLAYER))
+			Palette.lit(Palette.LOGO))
 	draw_string(font, Vector2(left if stack > 0 else left + first_wide, 2.5 * u), "BRIC" if words else "",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.lit(Palette.BRICK))
 	draw_rect(Rect2(k, Vector2(1, 5) * u), Palette.lit(Palette.BRICK, FLARE))

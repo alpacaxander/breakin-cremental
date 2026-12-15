@@ -161,11 +161,11 @@ func _draw() -> void:
 		var gold := state == State.AVAILABLE and affordable
 		draw_rect(r.grow(KEY_FRAME), Palette.lit(Palette.COINS) if gold else Palette.WALL, false, 2)
 		out = 11.0
-	var cyan := Palette.lit(Palette.PLAYER, Palette.LIT_TEXT)
+	var blue := Palette.lit(Palette.PLAYER, Palette.LIT_TEXT)
 	if selected:
-		draw_rect(r.grow(out), cyan, false, 2)
+		draw_rect(r.grow(out), blue, false, 2)
 	elif kin:
-		_dashed(r.grow(out), cyan)
+		_dashed(r.grow(out), blue)
 	elif is_hovered():
 		draw_rect(r.grow(out), Palette.TEXT_DIM, false, 2)  # where the selection goes, unlit
 

@@ -35,8 +35,8 @@ const DRAWN := {
 	&"PaddleSize5": [Vector2i(3, -5), &"PaddleSize3"], &"Multiball2": [Vector2i(18, 0), &"PaddleSize4"],
 	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"]
 }
-## The category colours (docs/palette.md), by Upgrade.Category: cyan, magenta, lemon.
-const HUE := [Palette.PLAYER, Palette.BRICKS, Palette.ABILITY]
+## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
+const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]
 const WEB := Rect2(24, 88, 1232, 608)  ## the web view: the whole width under the top bar (mockup 049, round 6)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY

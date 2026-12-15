@@ -1,7 +1,7 @@
 ---
 id: 097
 title: The player goes blue
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [082]
@@ -33,3 +33,7 @@ Ticket 060's palette collapse, as far as it still applies after the cuts: the pl
 ## Feedback
 
 ## Notes
+- `Palette.PLAYER` is blue `0098dc` (dim `00396d`) and absorbs PLACEABLE; ABILITY (lemon) and BRICKS go (the bricks meaning is BRICK with a new BRICK_DIM); coins and the heat's cool end are amber `ffa214`, so HEAT has three stops. The blast and a new ball's ring are blue. Upgrade.meaning() maps the now-empty Bricks and Powers categories to magenta and blue (ponytail note; 093 recolours the categories). palette.md (a Logo row, coins kept amber) and art.md (the numbers' stop, the logo) updated.
+- Which blue: the docs' `0098dc`. Apart from the procs' blue: not at all, by design; with the player and good-for-the-player one meaning, one hue, the cyan/blue bloom clash 060 raised can't occur. Only the logo keeps cyan, as `Palette.LOGO`, unused in play.
+- Coins: amber (060 round 1's default). The numbers' fire keeps its old top colour (HEAT_TEXT 0.16 of three stops = 0.44 of four), now reached at a combo of about 22 instead of 66.
+- `tests/run.sh test` passes (the first run right after the import failed one check; two reruns were clean). `tests/run.sh shots` ran clean; menu, hub and level shots show blue paddle, buttons and nodes, magenta bricks, amber coins, and cyan only in the logo.

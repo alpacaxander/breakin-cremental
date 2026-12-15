@@ -18,45 +18,41 @@ const CLEAR := Color(0, 0, 0, 0)  ## No fill
 
 # Meanings: one hue per meaning, lit and dim. Dim is for inactive states (a locked node, an empty slot).
 const BALL := Color("ffffff")  ## The ball and its trail, and nothing else
-const PLAYER := Color("0cf1ff")  ## Cyan: paddle stripe, cursor, selection, buttons, Arena upgrade nodes
-const PLAYER_DIM := Color("134c4c")
-const PLACEABLE := Color("0098dc")  ## Blue: a new ball's ring
-const PLACEABLE_DIM := Color("00396d")
-const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, prices, and the cool end of HEAT
+const PLAYER := Color("0098dc")  ## Blue: the player and what is good for the player: paddle stripe, cursor,
+## selection, buttons, a new ball's ring, the blast, upgrade nodes. On screen, lit, it shows as 00b1ff
+const PLAYER_DIM := Color("00396d")
+const LOGO := Color("0cf1ff")  ## Cyan: the logo's own ("BUST THE", art.md "Main menu"), and nothing in play
+const COINS := Color("ffa214")  ## Amber: coin counter, pop-ups, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
-const ABILITY := Color("ffeb57")  ## Lemon: blasts and their effects, Powers upgrade nodes
-const ABILITY_DIM := Color("bf6f4a")  ## Rust-tan: Endesga 64 has no darker lemon readable under TEXT
-const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "can't afford". Never for numbers
+const DANGER := Color("ff0040")  ## Red: the loss line, ball-lost flash, "can't afford". Never for numbers
 const DANGER_DIM := Color("891e2b")
-const BRICKS := Color("ca52c9")  ## Magenta: Bricks upgrade nodes. Same value as a plain brick (BRICK)
-const BRICKS_DIM := Color("622461")
 
-## Combo heat: the combo's fire, which every combo effect, its bar and its numbers take. It runs from gold (shared
-## with coins at its cool end) through amber and orange to red as heat (Fx.heat_of) goes from 0 to 1, a stop at
-## every third. Use fire(), never a stop by itself.
-const HEAT: Array[Color] = [COINS, Color("ffa214"), Color("ed7614"), Color("ea323c")]
+## Combo heat: the combo's fire, which every combo effect, its bar and its numbers take. It runs from amber (shared
+## with coins at its cool end) through orange to red as heat (Fx.heat_of) goes from 0 to 1, a stop at every half.
+## Use fire(), never a stop by itself.
+const HEAT: Array[Color] = [COINS, Color("ed7614"), Color("ea323c")]
 ## The numbers' fire runs HEAT_TEXT_LAG behind the rest and stops at HEAT_TEXT, between amber and orange, well short
 ## of red (about 4.7:1 against the background, under the 7:1 text needs). Both were fitted to the mockup, whose fake
 ## glow washed its ×N toward yellow, so the plain palette colour at the same heat read warmer: with them the ×N's
-## core green in the HUD shots (combos of 3, 12, 30, 80, 160) lands within a few of the mockup's. See fire_text().
+## core green in the HUD shots (combos of 3, 12, 30, 80, 160) lands within a few of the mockup's. HEAT_TEXT keeps
+## the top colour it had when gold was a fourth stop (0.44 of four stops is 0.16 of three). See fire_text().
 const HEAT_TEXT_LAG := 0.2
-const HEAT_TEXT := 0.44
+const HEAT_TEXT := 0.16
 
 ## A brick's colour is BRICK, the boss's TOUGH; its HP shows as a hole (LevelArena.holed). These were the 1 HP and 4+ HP steps.
 ## Neither may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
 ## almost white, and rows of it outshine the ball. tests/shots/contracts.gd measures it.
 const BRICK := Color("ca52c9")  ## Magenta: a plain brick
+const BRICK_DIM := Color("622461")
 const TOUGH := Color("7a09fa")  ## Deep violet: the boss
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {
 	&"player": [PLAYER, PLAYER_DIM],
-	&"placeable": [PLACEABLE, PLACEABLE_DIM],
 	&"coins": [COINS, COINS_DIM],
-	&"ability": [ABILITY, ABILITY_DIM],
 	&"danger": [DANGER, DANGER_DIM],
-	&"bricks": [BRICKS, BRICKS_DIM],
+	&"bricks": [BRICK, BRICK_DIM],
 }
 
 ## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, the backdrop's light (its
@@ -69,7 +65,7 @@ const TINTS: Dictionary = {
 }
 
 # Boosts for lit(). They were measured in the render spike at glow_intensity 0.06.
-const LIT := 4.0  ## Shapes and big numbers: bricks, placeables, bars, the paddle stripe, text of 36 px and up
+const LIT := 4.0  ## Shapes and big numbers: bricks, bars, the paddle stripe, text of 36 px and up
 const LIT_BALL := 12.0  ## The ball and its trail. The strongest halo on screen; nothing else may use it
 const LIT_TEXT := 8.0  ## Lit text under 36 px, which shows no halo at 4. Anything from 8 to 16 works
 const LIT_FILL := 2.0  ## A lit fill with dark text on it (the primary button). At 4 the text washes out
@@ -80,7 +76,7 @@ const LIT_FILL := 2.0  ## A lit fill with dark text on it (the primary button). 
 ## StyleBoxFlat colours, a font colour override, modulate).
 ##
 ## Anything not passed through here keeps its palette value and does not glow. On screen a lit colour shows as
-## the full-brightness version of its hue: exact for cyan, gold, lemon, red and white, brighter than the hex for
+## the full-brightness version of its hue: exact for cyan, red and white, brighter than the hex for
 ## the others (HP 1 shows as ff6afe, blue as 00b1ff).
 static func lit(c: Color, boost := LIT) -> Color:
 	var l := c.srgb_to_linear() * boost
@@ -105,15 +101,15 @@ static func dim(meaning: StringName) -> Color:
 
 ## The combo's fire at `heat` (0 to 1, as Fx.heat_of gives it): a palette colour blended between the two HEAT
 ## stops around it, held at `top` and above. Light it as any palette colour: lit(fire(heat)).
-# ponytail: blended in sRGB, as the mockup does. If the blends muddy against abilities or danger, snap to the stop.
+# ponytail: blended in sRGB, as the mockup does. If the blends muddy against danger, snap to the stop.
 static func fire(heat: float, top := 1.0) -> Color:
 	var at := clampf(minf(heat, top), 0.0, 1.0) * (HEAT.size() - 1)
 	var i := mini(int(at), HEAT.size() - 2)
 	return HEAT[i].lerp(HEAT[i + 1], at - i)
 
 
-## The fire of the combo's numbers and words: fire() HEAT_TEXT_LAG behind, held at HEAT_TEXT. Gold to a combo of
-## about 7, then warming, held between amber and orange from about 66 up.
+## The fire of the combo's numbers and words: fire() HEAT_TEXT_LAG behind, held at HEAT_TEXT. Amber to a combo of
+## about 7, then warming, held between amber and orange from about 22 up.
 static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 

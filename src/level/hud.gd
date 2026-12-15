@@ -246,7 +246,7 @@ func _process(delta: float) -> void:
 	_keys.dim = keys <= 0
 	if _times.visible:
 		var combo := _round.combo if not _round.over else Combo.new()  # the round's end ends its combo
-		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers run behind it and stop short of orange (fire_text).
+		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers run behind it and stop between amber and orange (fire_text).
 		var heat := Fx.heat_of(combo.count)
 		var fire := Palette.fire_text(heat)
 		_times.text = "×%d" % combo.multiplier

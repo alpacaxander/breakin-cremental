@@ -86,8 +86,8 @@ func _seam_and_clear() -> void:
 	t.check(main._bloom > 0.0, "and the bloom is up")
 	t.check(fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.BLAST_OUTER) and fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.RING_BOOST),
 			"the inner shockwave is lit and the outer one is an unlit echo of it")
-	var dim := Fx._lit(Palette.ABILITY, 0.4)
-	t.check(is_equal_approx(dim.a, 0.4) and is_equal_approx(dim.r, Palette.ABILITY.r) and Fx._lit(Palette.ABILITY, 2.0).a == 1.0 and Fx._lit(Palette.ABILITY, 2.0).r < Fx._lit(Palette.ABILITY, 8.0).r,
+	var dim := Fx._lit(Palette.COINS, 0.4)
+	t.check(is_equal_approx(dim.a, 0.4) and is_equal_approx(dim.r, Palette.COINS.r) and Fx._lit(Palette.COINS, 2.0).a == 1.0 and Fx._lit(Palette.COINS, 2.0).r < Fx._lit(Palette.COINS, 8.0).r,
 			"a fade lowers a lit colour's brightness first and its alpha only under a strength of 1")
 	t.check(fx._paths.size() == round.balls.size() and fx._paths[round.balls[0].id].size() <= Fx.TRAIL_SAMPLES, "every ball has a path for its trail, of TRAIL_SAMPLES at most")
 
@@ -201,15 +201,15 @@ func _bloom() -> void:
 ## drops, the step flare, and the calm shake of breaks.
 func _combo_marks() -> void:
 	var stops := Palette.HEAT
-	t.check(Palette.fire(0.0) == Palette.COINS and Palette.fire(-1.0) == Palette.COINS and Palette.fire(1.0).is_equal_approx(stops[3]) and Palette.fire(3.0).is_equal_approx(stops[3]),
-			"the fire is gold with no heat and red from the top")
-	t.check(Palette.fire(1.0 / 3.0).is_equal_approx(stops[1]) and Palette.fire(2.0 / 3.0).is_equal_approx(stops[2]), "amber at a third, orange at two thirds")
-	var half := Palette.fire(0.5)
-	t.check(half.g < stops[1].g and half.g > stops[2].g, "and blended between the stops")
+	t.check(Palette.fire(0.0) == Palette.COINS and Palette.fire(-1.0) == Palette.COINS and Palette.fire(1.0).is_equal_approx(stops[2]) and Palette.fire(3.0).is_equal_approx(stops[2]),
+			"the fire is amber with no heat and red from the top")
+	t.check(Palette.fire(0.5).is_equal_approx(stops[1]), "orange halfway")
+	var quarter := Palette.fire(0.25)
+	t.check(quarter.g < stops[0].g and quarter.g > stops[1].g, "and blended between the stops")
 	var top := Palette.fire_text(1.0)
-	t.check(Palette.fire_text(0.0) == Palette.COINS and Palette.fire_text(Palette.HEAT_TEXT_LAG) == Palette.COINS and Palette.fire_text(0.5) == Palette.fire(0.5 - Palette.HEAT_TEXT_LAG),
-			"the numbers' fire is gold until the lag, then runs that far behind the fire")
-	t.check(top.is_equal_approx(Palette.fire(Palette.HEAT_TEXT)) and top.g < stops[1].g and top.g > stops[2].g, "and stops between amber and orange")
+	t.check(Palette.fire_text(0.0) == Palette.COINS and Palette.fire_text(Palette.HEAT_TEXT_LAG) == Palette.COINS and Palette.fire_text(0.3) == Palette.fire(0.3 - Palette.HEAT_TEXT_LAG),
+			"the numbers' fire is amber until the lag, then runs that far behind the fire")
+	t.check(top.is_equal_approx(Palette.fire(Palette.HEAT_TEXT)) and top.g < stops[0].g and top.g > stops[1].g, "and stops between amber and orange")
 	var cooler := range(1, 101).filter(func(i: int) -> bool: return Palette.fire_text(i / 100.0).g > Palette.fire_text((i - 1) / 100.0).g)
 	t.check(cooler.is_empty(), "and never cools as the heat rises %s" % [cooler])
 

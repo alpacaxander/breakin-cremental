@@ -15,7 +15,7 @@ static var at := Vector2(640, 360)
 static var _pointer: Pointer
 
 
-## The arrow, tip at its origin: cyan (the palette's cursor colour, unlit) on a dark edge.
+## The arrow, tip at its origin: blue (the palette's cursor colour, unlit) on a dark edge.
 class Pointer:
 	extends Node2D
 

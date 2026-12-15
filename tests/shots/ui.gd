@@ -95,7 +95,7 @@ func _sheet(main: Main) -> Control:
 	big.style = &"Number"
 	big.amount = 250
 	row.add_child(big)
-	for pips: Array in [[3, 1, &"player", 8, 4, false], [5, 3, &"bricks", 16, 6, false], [3, 3, &"placeable", 8, 4, true]]:
+	for pips: Array in [[3, 1, &"player", 8, 4, false], [5, 3, &"bricks", 16, 6, false], [3, 3, &"coins", 8, 4, true]]:
 		var u := UiPips.new()
 		u.total = pips[0]
 		u.owned = pips[1]

@@ -41,7 +41,7 @@ const ORIGIN := Vector2(110, 94)
 const GRID := Vector2(1140, 608)  ## The grid on screen at every level size (Board, "TO THE SCREEN")
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const FRAME := Rect2(ORIGIN - Vector2(Board.LANE_PX, WALL), GRID + Vector2(Board.LANE_PX + WALL, WALL * 2.0))
-const STRIPE := 4.0  ## The paddle's cyan stripe, in units
+const STRIPE := 4.0  ## The paddle's blue stripe, in units
 ## The backdrop (BACKDROP). A share is how far toward its colour a thing shows on screen; it is drawn at alpha
 ## share ^ Fx.SCREEN_GAMMA. Sizes and speeds are in units, so they zoom with the level.
 const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom

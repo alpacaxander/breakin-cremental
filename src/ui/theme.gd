@@ -19,17 +19,17 @@ class_name UiTheme
 ##   Every Label variation is in primary text (Tag, SmallTag and Hint in secondary). A number that should glow
 ##   (combo, coins, prices) is lit with UiTheme.light(label, Palette.COINS).
 ##
-##   Button (no variation) the primary button: cyan fill, base-colour Jersey 10 text, 56 tall. Disabled is the
+##   Button (no variation) the primary button: blue fill, base-colour Jersey 10 text, 56 tall. Disabled is the
 ##                         disabled look. For START with its triangle: icon = UiTheme.icon(UiGlyph.Shape.PLAY, 18),
 ##                         icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-##   SecondaryButton       the same size with a base fill and a cyan border: a menu button that isn't selected
+##   SecondaryButton       the same size with a base fill and a blue border: a menu button that isn't selected
 ##                         (selection() swaps the two)
-##   IconButton            44 x 44, base fill, cyan border, the icon in primary text: give it an icon and no text,
+##   IconButton            44 x 44, base fill, blue border, the icon in primary text: give it an icon and no text,
 ##                         icon = UiTheme.icon(UiGlyph.Shape.PREV). Disabled turns the border 424c6e
-##   CheckBox, CheckButton the toggle: a 44 x 44 square, base fill off, lit cyan fill on, its text to the right
-##   HSlider               the slider: a 6 px track, lit cyan up to a 16 x 28 grabber, 44 tall
+##   CheckBox, CheckButton the toggle: a 44 x 44 square, base fill off, lit blue fill on, its text to the right
+##   HSlider               the slider: a 6 px track, lit blue up to a 16 x 28 grabber, 44 tall
 ##   RichTextLabel         long body text in Chakra Petch 16, primary text; its VScrollBar a 6 px track with a
-##                         cyan grabber
+##                         blue grabber
 ##   OptionButton          a dropdown in the SecondaryButton look with a chevron; its popup is a panel
 ##   Panel, PanelContainer the panel: 1a1932 fill, 2 px 424c6e border, 20 px padding (PanelContainer)
 ##   Tooltips              any tooltip_text shows in a small panel in Chakra Petch 14
@@ -282,7 +282,7 @@ static func _build(t: Theme) -> void:
 	t.set_icon(&"grabber_disabled", &"HSlider", UiGlyph.new(UiGlyph.Shape.GRABBER, Vector2(16, HIT), Palette.BORDER))
 	t.set_icon(&"tick", &"HSlider", none)
 
-	# Long text (the credits): body text in primary, and a scroll bar like the slider's track with a cyan grabber.
+	# Long text (the credits): body text in primary, and a scroll bar like the slider's track with a blue grabber.
 	t.set_color(&"default_color", &"RichTextLabel", Palette.TEXT)
 	t.set_constant(&"line_separation", &"RichTextLabel", 22 - roundi(CHAKRA.get_height(16)))
 	t.set_stylebox(&"scroll", &"VScrollBar", _box(Palette.WALL, Palette.CLEAR, 3, 0))
