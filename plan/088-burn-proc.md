@@ -1,7 +1,7 @@
 ---
 id: 088
 title: Burn sets bricks alight while the combo is high
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [101]
