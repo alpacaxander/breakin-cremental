@@ -590,10 +590,11 @@ func blast_area(cell: Vector2i, reach: float) -> Rect2:
 func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
 	var brick := board.brick(cell)
 	hit_brick(cell, cause, dir, damage)
-	if brick and brick.explosive and brick.hp <= 0.0:
-		_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
-	if brick and brick.burn > 0.0 and brick.hp <= 0.0:
-		_spread(cell, brick.burn)
+	if brick and brick.hp <= 0.0:
+		if brick.explosive:
+			_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
+		if brick.burn > 0.0:
+			_spread(cell, brick.burn)
 
 
 ## True at chance `p`: one rng draw, none for a chance of 0.
@@ -604,14 +605,15 @@ func _rolls(p: float) -> bool:
 ## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag, then Burn (PROCS AND
 ## CHAINS). An arc's first jump and the shards come CHAIN_DELAY s later.
 func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
+	var brick := board.brick(cell)
 	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
-		var struck: Array[Brick] = [board.brick(cell)]
+		var struck: Array[Brick] = [brick]
 		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
-		_go(false, _frag.bind(cell, board.brick(cell), dir, base))
-	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold and board.brick(cell):
-		_ignite(board.brick(cell), base)
+		_go(false, _frag.bind(cell, brick, dir, base))
+	if brick and stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
+		_ignite(brick, base)
 
 
 ## Calls `proc` now, or if not `now` puts it in `_chain` to go off `delay` s later.
@@ -626,8 +628,10 @@ func _go(now: bool, proc: Callable, delay := CHAIN_DELAY) -> void:
 ## `brick` catches fire for `base`, the damage of the ball's hit that started its chain (PROCS AND CHAINS), unless it
 ## is gone or already burning.
 func _ignite(brick: Brick, base: float) -> void:
+	if brick.burn > 0.0:
+		return
 	var cell: Variant = board.bricks.find_key(brick)
-	if cell == null or brick.burn > 0.0:
+	if cell == null:
 		return
 	brick.burn = base
 	caught.emit(cell)
@@ -636,6 +640,8 @@ func _ignite(brick: Brick, base: float) -> void:
 
 ## A tick of the burn on `brick`, with `left` to go, this one included (PROCS AND CHAINS). Found by the Brick, not
 ## its cell, since the field moves while it burns.
+# ponytail: find_key scans every brick, at each tick and catch; give Brick its cell, kept by Board as the field
+# moves, if a spread over a whole level ever shows in a profile.
 func _tick(brick: Brick, left: int) -> void:
 	var cell: Variant = board.bricks.find_key(brick)
 	if cell == null:
@@ -648,14 +654,13 @@ func _tick(brick: Brick, left: int) -> void:
 
 
 ## The burning brick at `cell` broke (PROCS AND CHAINS): each brick in view sharing an edge with it catches
-## CHAIN_DELAY s later, for `base`.
+## CHAIN_DELAY s later, for `base`; the boss once.
 func _spread(cell: Vector2i, base: float) -> void:
-	var cells: Array[Vector2i] = []
-	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var c := cell + side
-		if board.has_cell(c) and board.bricks.has(c):
-			cells.append(c)
-			_go(false, _ignite.bind(board.bricks[c], base))
+	var rect := board.cell_rect(cell)
+	var cells := board.bricks_in(rect.grow_individual(1.0, 0.0, 1.0, 0.0))  # beside it in its row, then its column
+	cells.append_array(board.bricks_in(rect.grow_individual(0.0, 1.0, 0.0, 1.0)))
+	for c in cells:
+		_go(false, _ignite.bind(board.bricks[c], base))
 	spread.emit(cell, cells)
 
 

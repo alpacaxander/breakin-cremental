@@ -355,12 +355,11 @@ class Bolt:
 	var jagged := 0.0  ## Its age at the last re-jag
 
 
-## A square of Burn's spread, arcing from a burning brick that broke to one beside it.
+## Burn's spread from a burning brick that broke to one beside it: BURN_CINDERS squares, the i-th arcing
+## BURN_LIFT + BURN_LIFT_STEP * i over the straight line and landing CHAIN_DELAY + BURN_CINDER_LAG * i on.
 class Cinder:
 	var from: Vector2
 	var to: Vector2
-	var lift: float  ## Units over the straight line at its highest, halfway
-	var life: float
 	var age := 0.0
 
 
@@ -668,7 +667,7 @@ func _process(delta: float) -> void:
 			_jag(bolt)
 	for i in range(_cinders.size() - 1, -1, -1):
 		_cinders[i].age += delta
-		if _cinders[i].age >= _cinders[i].life:
+		if _cinders[i].age >= Round.CHAIN_DELAY + BURN_CINDER_LAG * (BURN_CINDERS - 1):
 			_cinders.remove_at(i)
 	_redraw()
 
@@ -689,14 +688,13 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		_knock_from = boss_knock()
 		boss_hit = 0.0
 		_boss_hit(rect, ball)
-	if cause == Round.Cause.BURN:  # 073's Burn C: a tick swells the brick in orange and spits sparks out of its hole
-		if not boss:
-			_pulse(rect, Palette.BURN, BURN_SWELL, BURN_SWELL_TIME)
-		for i in int(BURN_SPARKS * (1.0 + MORE_SPARKS * heat)):
-			_square(Rect2(rect.get_center(), Vector2.ZERO), Palette.BURN, Vector2.ZERO, BURN_THROW, BURN_SPARK, SPREAD, BURN_SPARK_LIFE)
-		return
 	if ball == null:  # a proc, which has its own picture: a few chips, every way (a shard's are _on_shard_hit's)
-		if cause != Round.Cause.SHARD:
+		if cause == Round.Cause.BURN:  # 073's Burn C: a tick swells the brick in orange and spits sparks out of its hole
+			if not boss:
+				_pulse(rect, Palette.BURN, BURN_SWELL, BURN_SWELL_TIME)
+			for i in int(BURN_SPARKS * (1.0 + MORE_SPARKS * heat)):
+				_square(Rect2(rect.get_center(), Vector2.ZERO), Palette.BURN, Vector2.ZERO, BURN_THROW, BURN_SPARK, SPREAD, BURN_SPARK_LIFE)
+		elif cause != Round.Cause.SHARD:
 			_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
 		return
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
@@ -819,13 +817,10 @@ func _on_shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2) -> void:
 func _on_spread(cell: Vector2i, cells: Array[Vector2i]) -> void:
 	var from := _round.board.cell_rect(cell).get_center()
 	for c in cells:
-		for i in BURN_CINDERS:
-			var cinder := Cinder.new()
-			cinder.from = from
-			cinder.to = _round.board.cell_rect(c).get_center()
-			cinder.lift = BURN_LIFT + BURN_LIFT_STEP * i
-			cinder.life = Round.CHAIN_DELAY + BURN_CINDER_LAG * i
-			_cinders.append(cinder)
+		var cinder := Cinder.new()
+		cinder.from = from
+		cinder.to = _round.board.cell_rect(c).get_center()
+		_cinders.append(cinder)
 
 
 ## A bolt's zigzag, new: ARC_KINKS runs whose bends swing to alternate sides, and a branch at each bend at ARC_FORK.
@@ -1186,9 +1181,11 @@ func _draw_sparks() -> void:
 			_pixel_run(bolt.runs[r], width * (ARC_FORK_WIDTH if r else 1.0), _lit(Palette.PLAYER, strength * (ARC_FORK_ALPHA if r else 1.0)))
 	var cinder_lit := Palette.lit(Palette.BURN)
 	for cinder in _cinders:  # arcing up and over to the brick beside
-		var u := cinder.age / cinder.life
-		var at := cinder.from.lerp(cinder.to, u) + Vector2.UP * sin(u * PI) * cinder.lift
-		_sparks.draw_rect(Rect2(at - Vector2.ONE * BURN_CINDER * 0.5, Vector2.ONE * BURN_CINDER), cinder_lit)
+		for i in BURN_CINDERS:
+			var u := cinder.age / (Round.CHAIN_DELAY + BURN_CINDER_LAG * i)
+			if u < 1.0:
+				var at := cinder.from.lerp(cinder.to, u) + Vector2.UP * sin(u * PI) * (BURN_LIFT + BURN_LIFT_STEP * i)
+				_sparks.draw_rect(Rect2(at - Vector2.ONE * BURN_CINDER * 0.5, Vector2.ONE * BURN_CINDER), cinder_lit)
 	if _round:  # shards, their tails first; unlit with reduce flashing
 		# ponytail: the tail lies straight behind the needle, so it swings round at once as a shard bounces off a
 		# wall; keep each shard's last positions, as the ball's trail does, if that shows.

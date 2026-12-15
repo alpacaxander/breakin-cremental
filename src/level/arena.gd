@@ -409,7 +409,7 @@ func _boss(cells: Rect2, px: float) -> void:
 ## round its hole, or on a whole brick round the slit its first hole will open, flickering by `phase`; steady
 ## under reduce flashing.
 func _smoulder(outer: Rect2, lost: float, px: float, phase: float) -> void:
-	_burns = true
+	_burns = not Settings.reduce_flashing  # a steady edge needs no redraw
 	var hole := hole_in(outer, maxf(lost, 1e-6), px)
 	var flicker := 1.0 if Settings.reduce_flashing else lerpf(Fx.BURN_FLICKER, 1.0, 0.5 + 0.5 * sin(_time * Fx.BURN_RATE + phase))
 	_frame(_bricks, hole.grow(Fx.BURN_EDGE).intersection(outer), hole, Palette.lit(Palette.BURN, Palette.LIT * flicker))
