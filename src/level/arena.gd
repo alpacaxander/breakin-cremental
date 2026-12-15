@@ -440,5 +440,6 @@ func _draw_balls() -> void:
 	var t := _between()
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
-		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
+		var side := fx.ball_size(ball)  # a crit swells it
+		var square := Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side)
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))

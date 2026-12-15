@@ -22,7 +22,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
 
 - **A ball's hit deals its damage:** (1 + 1 per Damage copy) × (1 + 25% per Damage % copy). With nothing owned it is 1, so level 1's front bricks break on one hit.
 - **Crit.** Each ball hit has 5% chance per Crit copy to crit, dealing twice its damage, plus 50% of it per Crit Damage copy (×2, ×2.5 … ×4 with four).
-- **Combo Damage.** While a combo runs, damage is raised by 10% of the combo's multiplier above ×1 per copy: with one copy, ×1.5 at a combo's ×6.
+- **Combo Damage.** While a combo runs, damage is raised by 10% of the combo's multiplier above ×1 per copy, the multiplier as the hit lands, before the hit grows it: with one copy, ×1.5 at a combo's ×6.
 - **Damage is not rounded.** A brick's HP left can be a fraction; it breaks when that reaches 0. A hit takes off at most the HP left: damage past it is lost (there is no overkill).
 - **The boss** takes damage as a brick does, once per hit: an explosion over several of its cells hurts it once.
 - **Coins follow HP.** Every point of HP taken off a level brick pays 1 coin, times the combo's multiplier; the boss's HP pays nothing, and its kill pays its lump sum, flat ([overview.md](overview.md#coins)).

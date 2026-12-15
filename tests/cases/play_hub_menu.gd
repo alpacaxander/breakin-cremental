@@ -24,6 +24,9 @@ const TABLE := {
 	&"spare_ball": ["Spare Ball", Upgrade.Category.ARENA, 3, "One more ball when the last is lost", 40, 10.0],
 	&"damage": ["Damage", Upgrade.Category.BRICKS, 10, "+1 damage a hit", 8, 2.2],
 	&"damage_percent": ["Damage %", Upgrade.Category.BRICKS, 7, "+25% damage", 400, 2.8],
+	&"crit": ["Crit", Upgrade.Category.BRICKS, 6, "+5% chance a hit crits, for double damage", 60, 3.0],
+	&"crit_damage": ["Crit Damage", Upgrade.Category.BRICKS, 4, "A crit does +50% damage more", 2500, 4.0],
+	&"combo_damage": ["Combo Damage", Upgrade.Category.BRICKS, 2, "Damage grows by 10% of the combo's multiplier above ×1", 100000, 3.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -44,7 +47,13 @@ const DRAWN := {
 	&"DamagePercent": [Vector2i(2, 7), &"Damage3"], &"DamagePercent2": [Vector2i(2, 9), &"DamagePercent"],
 	&"DamagePercent3": [Vector2i(2, 11), &"DamagePercent2"], &"DamagePercent4": [Vector2i(4, 11), &"DamagePercent3"],
 	&"DamagePercent5": [Vector2i(4, 9), &"DamagePercent4"], &"DamagePercent6": [Vector2i(4, 7), &"DamagePercent5"],
-	&"DamagePercent7": [Vector2i(4, 5), &"DamagePercent6"]
+	&"DamagePercent7": [Vector2i(4, 5), &"DamagePercent6"],
+	&"Crit": [Vector2i(-4, 0), &"PaddleSpeed"], &"Crit2": [Vector2i(-6, 0), &"Crit"],
+	&"Crit3": [Vector2i(-8, 0), &"Crit2"], &"Crit4": [Vector2i(-10, 0), &"Crit3"],
+	&"Crit5": [Vector2i(-12, 0), &"Crit4"], &"Crit6": [Vector2i(-14, 0), &"Crit5"],
+	&"CritDamage": [Vector2i(-4, -2), &"Crit"], &"CritDamage2": [Vector2i(-6, -2), &"CritDamage"],
+	&"CritDamage3": [Vector2i(-8, -2), &"CritDamage2"], &"CritDamage4": [Vector2i(-10, -2), &"CritDamage3"],
+	&"ComboDamage": [Vector2i(7, 5), &"Multiball"], &"ComboDamage2": [Vector2i(9, 5), &"ComboDamage"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

@@ -63,6 +63,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_top", "save": "maxed", "crt": false, "setup": _blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
+		# A crit (073's A) beside a plain hit, both on bricks that hold.
+		{"name": "crit", "crt": false, "setup": _crit},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
@@ -154,6 +156,23 @@ func _blast(main: Main, number: int, combo: int) -> void:
 	round.blast(Vector2i(48, 3), Board.BRICK.y)
 
 
+
+## A plain hit and a crit (073's A, Heavy) on two bricks that hold, the ball on the crit's face.
+func _crit(main: Main) -> void:
+	var round := await _start(main, 1)
+	round.launch()
+	var soft := _plain(round, 1)  # the front column first, top to bottom
+	var plain := soft[1]
+	var crit := soft[4]
+	for cell in [plain, crit]:
+		round.board.brick(cell).hp = 10.0
+		round.board.brick(cell).max_hp = 10.0
+	round.hit_brick(plain, Round.Cause.BALL, Vector2.RIGHT)
+	var ball := round.balls[0]
+	var face := round.board.cell_rect(crit)
+	ball.put(Vector2(face.position.x - ball.size / 2, face.get_center().y), Vector2(-1, 0.3).normalized())
+	round.crit.emit(ball, crit)
+	round.hit_brick(crit, Round.Cause.BALL, Vector2.RIGHT, 4.0)
 
 ## Two balls side by side, the lower one at three times the speed.
 func _boost(main: Main) -> void:

@@ -92,6 +92,9 @@ extends RefCounted
 ##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
+## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit. With stats.crit_chance > 0
+## it rolls a crit (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick.
+##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
@@ -171,6 +174,10 @@ signal brick_hit(cell: Vector2i, hp_left: float, cause: Cause)
 ## combo.count and combo.multiplier already include this break. For a BALL the ball has already bounced: it
 ## is on the brick's face (ball.pos) with its new dir.
 signal brick_broken(cell: Vector2i, brick: Brick, cause: Cause, dir: Vector2, coins: int)
+
+## A ball's hit on the brick at `cell` is a crit (A BALL'S HIT). Emitted just before its brick_hit or brick_broken;
+## the ball has already bounced: it is on the brick's face with its new dir.
+signal crit(ball: Ball, cell: Vector2i)
 
 ## A ball bounced off a wall or the paddle. Not emitted for bricks: those give brick_hit or brick_broken. ball.dir
 ## is the new direction.
@@ -425,9 +432,10 @@ func speed_of(ball: Ball) -> float:
 	return stats.ball_speed * ball.boost
 
 
-## The damage of a ball's hit: stats.damage times 1 + stats.damage_percent (docs/design/bricks.md, "Damage").
+## The damage of a ball's hit before a crit: stats.damage times 1 + stats.damage_percent, times 1 +
+## stats.combo_damage per step of the running combo's multiplier above 1 (docs/design/bricks.md, "Damage").
 func ball_damage() -> float:
-	return stats.damage * (1.0 + stats.damage_percent)
+	return stats.damage * (1.0 + stats.damage_percent) * (1.0 + stats.combo_damage * (combo.multiplier - 1))
 
 
 ## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
@@ -663,7 +671,11 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
-		hit_brick(hit.cell, Cause.BALL, was, ball_damage())
+		var damage := ball_damage()
+		if stats.crit_chance > 0.0 and rng.randf() < stats.crit_chance:
+			damage *= stats.crit_damage
+			crit.emit(ball, hit.cell)
+		hit_brick(hit.cell, Cause.BALL, was, damage)
 		return
 	ball_bounced.emit(ball, hit)
 

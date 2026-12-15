@@ -54,7 +54,8 @@ extends Node2D
 ## and the bloom all grow with it, and a ball's hit in a combo gets the combo's mark (_mark), a ring and squares in
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
-## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion;
+## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion and a crit (_on_crit, which also
+## swells the ball: Arena draws it at ball_size);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -211,7 +212,19 @@ const CLEAR_TIME := 0.6
 const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
-const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"ball_bounced", &"ball_added", &"ball_lost",
+# A crit (073's A, Heavy), with no hue of its own: the ball and the brick swell, the chips fly further, and it
+# freezes, shakes and flashes. The hole's jump shows the damage.
+const CRIT_BALL := 22.0  ## The ball is drawn this big, in units, easing back to its own size over
+const CRIT_BALL_TIME := 0.14  ## this many seconds
+const CRIT_POP := 14.0  ## The brick swells this much, in place of a hit's HIT_POP, over
+const CRIT_POP_TIME := 0.2
+const CRIT_SPARKS := 16.0  ## Chips off the face, in place of a hit's HIT_SPARKS
+const CRIT_THROW := Vector2(28, 130)
+const CRIT_FREEZE := 0.06
+const CRIT_SHAKE := 0.35
+const CRIT_FLASH := 0.15
+
+const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"exploded", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
@@ -334,6 +347,8 @@ var _landing_at := INF  ## and the round's clock it lands at
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
 var _kill_rect: Rect2  ## Where it stood, cut to the grid
+var _crit := false  ## The hit about to arrive is a crit's: its picture is _on_crit's, not a hit's
+var _swells: Dictionary[int, float] = {}  ## Seconds since each ball's last crit, while it swells (ball_size)
 
 var _fire := ComboFire.new()  ## The combo's fire from BLAZING (fire.gd): its two grids at 4, its sparks with ours
 var _ground := _layer(4, func() -> void: ComboFire.draw(_ground, _fire.ground))
@@ -412,6 +427,8 @@ func clear() -> void:
 	boss_was = 0.0
 	_boss_lost = 0.0
 	_knock_from = 0.0
+	_crit = false
+	_swells.clear()
 	_kill = INF
 	Main.set_bloom(0.0)
 	_redraw()
@@ -458,6 +475,13 @@ func boss_knock() -> float:
 	return BOSS_KNOCK * (1.0 - u) * (1.0 - u) if u < 1.0 else 0.0
 
 
+## The side to draw `ball` at, in units: its own, or after a crit from CRIT_BALL back to it, easing out.
+func ball_size(ball: Ball) -> float:
+	if not _swells.has(ball.id):
+		return ball.size
+	return lerpf(CRIT_BALL, ball.size, 1.0 - pow(1.0 - _swells[ball.id] / CRIT_BALL_TIME, 3.0))
+
+
 func _physics_process(_delta: float) -> void:
 	if _round == null:
 		return
@@ -480,6 +504,10 @@ func _process(delta: float) -> void:
 			_explode()
 		delta *= KILL_PACE
 	boss_hit += delta
+	for id in _swells.keys():
+		_swells[id] += delta
+		if _swells[id] >= CRIT_BALL_TIME:
+			_swells.erase(id)
 	_rest = maxf(_rest - delta, 0.0)
 	_hold = maxf(_hold - delta, 0.0)
 	if _strength > 0.0:  # `shake` is only written while a shake of our own runs: a test sets it by hand
@@ -548,6 +576,8 @@ func _process(delta: float) -> void:
 # --- What sets off what. ---
 
 func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
+	var crit := _crit
+	_crit = false
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	_last = rect.get_center()
 	var colour := Palette.brick(_round.board.brick(cell))
@@ -565,7 +595,7 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
 	# the brick they would be squares of its own colour), and the brick flashes.
 	var at := ball.pos.clamp(rect.position, rect.end)
-	if not boss:  # the boss's are _boss_hit's, and its flash LevelArena's
+	if not boss and not crit:  # the boss's are _boss_hit's, and its flash LevelArena's; a crit's are _on_crit's
 		_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
 		_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
 	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
@@ -575,6 +605,7 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 
 
 func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
+	_crit = false  # a crit that breaks the brick has its own picture and the break's too
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes
 		_boss_hit(rect, _nearest(rect.get_center()) if cause == Round.Cause.BALL else null)
@@ -609,6 +640,22 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 			_paid = _pop(Vector2(_last.x, rect.position.y - POP_ABOVE * _px))
 		_paid.coins += coins
 		_paid.text = "+%d" % _paid.coins
+
+
+## A ball's hit is a crit (073's A, Heavy): the ball swells (ball_size), the brick swells and throws CRIT_SPARKS
+## chips off the face, and the game freezes, shakes and flashes. Its brick_hit or brick_broken comes next.
+func _on_crit(ball: Ball, cell: Vector2i) -> void:
+	_crit = true
+	_swells[ball.id] = 0.0
+	var rect := _round.board.cell_rect(cell).grow(-1.0)
+	var brick := _round.board.brick(cell)
+	var at := ball.pos.clamp(rect.position, rect.end)
+	_ask(Rect2(at, Vector2.ZERO), Palette.brick(brick), at.direction_to(ball.pos), CRIT_SPARKS, CRIT_THROW)
+	if brick != _round.boss:  # the boss's swell is its shove (LevelArena)
+		_pulse(rect, Palette.brick(brick), CRIT_POP, CRIT_POP_TIME)
+	_freeze(CRIT_FREEZE)
+	_shake(CRIT_SHAKE)
+	_flash(CRIT_FLASH)
 
 
 ## A blast went off. Each gets its whole picture; PARTICLES caps their squares however many there are.

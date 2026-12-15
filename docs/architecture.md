@@ -68,6 +68,7 @@ There is no global event bus. A round's events are signals on the `Round` object
 |---|---|
 | `brick_hit(cell, hp_left, cause)` | A brick took a hit and is still there. `hp_left` is a float: damage is not rounded. A level brick's hit has already scored the HP it took in `coins` |
 | `brick_broken(cell, brick, cause, dir, coins)` | A brick broke. `brick` is the brick as it was (`boss` for the boss), `dir` is the direction for the debris, `coins` is what this break paid |
+| `crit(ball, cell)` | A ball's hit on `cell` is a crit (`stats.crit_chance`, rolled on `Round.rng`), dealing `stats.crit_damage` times `Round.ball_damage()`. Emitted just before that hit's `brick_hit` or `brick_broken`; Fx draws 073's look A from it |
 | `ball_bounced(ball, hit)` | A ball bounced off a wall or the paddle. `hit` (`src/sim/hit.gd`) says which, where, and the surface normal |
 | `ball_added(ball)` / `ball_lost(ball)` | A ball of the opening volley (Multiball) set off, or `round.add_ball` made one (nothing in play does yet); or a ball left through the open side. The ball a round starts with and a Spare Ball are not announced (read `waiting`) |
 | `exploded(pos, reach, cells)` | A Blast went off (`round.blast`). `cells` are the bricks it is about to hit, still on the board |

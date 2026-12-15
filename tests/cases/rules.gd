@@ -17,6 +17,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"explosion_damage": 1.0, &"damage": 1.0, &"damage_percent": 0.0,
+	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
 }
 
 var t: Node
@@ -877,6 +878,28 @@ func _damage() -> void:
 	t.check(is_equal_approx(hp.call(round, Vector2i(10, 0)), 2.0) and hp.call(round, Vector2i(14, 0)) == roundf(2.0 * pow(4.0, 4.0 / 9.0))
 			and hp.call(round, Vector2i(18, 0)) == roundf(2.0 * pow(4.0, 8.0 / 9.0)),
 			"with a length the pattern runs to the moat, and each copy takes its own column's HP")
+
+	# Combo Damage reads the running combo's multiplier as it stands before the hit.
+	round = Round.new(_board({FAR: SOLID}), _stats({&"damage": 2.0, &"combo_damage": 0.1}), 1)
+	round.combo.multiplier = 6
+	t.check(is_equal_approx(round.ball_damage(), 3.0), "Combo Damage at x6 raises damage by 10%% of 5, x1.5 (%s)" % round.ball_damage())
+
+	# A crit deals crit_damage times the hit and is announced first; with no chance the rng is left alone.
+	for chance: float in [1.0, 0.0]:
+		var wall := {}
+		for r in 8:
+			wall[Vector2i(20, r)] = SOLID
+		round = Round.new(_board(wall), _stats({&"damage": 2.0, &"crit_chance": chance, &"crit_damage": 2.5}), 1)
+		var hits := []
+		round.crit.connect(func(_b: Ball, _c: Vector2i) -> void: hits.append("crit"))
+		round.brick_hit.connect(func(_c: Vector2i, left: float, _cause: Round.Cause) -> void: hits.append(SOLID - left))
+		var draws := round.rng.state
+		for i in 1200:
+			if hits and hits[-1] is float:
+				break
+			round.step(TICK, round.paddle.y)
+		t.check(hits == (["crit", 5.0] if chance else [2.0]) and (chance or round.rng.state == draws),
+				"with a %d%% crit chance the first hit is %s (%s)" % [chance * 100, "a crit, then 2 x 2.5" if chance else "2 and draws no number", hits])
 
 # --- how a round ends ------------------------------------------------------------------------------------------
 

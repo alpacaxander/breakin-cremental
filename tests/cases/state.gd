@@ -14,6 +14,9 @@ const TABLE := {
 	&"spare_ball": [A, 3, 40, &"spare_ball", 1.0, false],
 	&"damage": [B, 10, 8, &"damage", 1.0, false],
 	&"damage_percent": [B, 7, 400, &"damage_percent", 0.25, false],
+	&"crit": [B, 6, 60, &"crit_chance", 0.05, false],
+	&"crit_damage": [B, 4, 2500, &"crit_damage", 0.5, false],
+	&"combo_damage": [B, 2, 100000, &"combo_damage", 0.1, false],
 }
 ## The key upgrades and their key prices. A key upgrade's first copy costs the keys and no coins, and its later
 ## copies coins. ponytail: none since the Black Hole went (ticket 081); Chain Lightning (086) brings one back.
@@ -43,7 +46,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 8 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 11 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -56,7 +59,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 33, "the web holds 33 purchases, not %d" % purchases)
+	t.check(purchases == 45, "the web holds 45 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
