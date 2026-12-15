@@ -1,7 +1,7 @@
 ---
 id: 075
 title: Mockup of a fast ball, the Return Lane and overkill
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -35,6 +35,7 @@ Ball speed is the ball build's attack speed, but a fast ball is hard to return. 
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen.
 
 ## Feedback
+> 75: I don't like the concept of the overkill. Scrap it. The Slow should be a cap which goes 1 -> .75 -> .5 based on number of upgrades of this type. Step edge. inbound only. B, edge.
 
 ## Notes
 Round 1 is in the gallery: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m075-1 (file `plan/mockups-ball/r/075-1-fast-ball.html`). It is a playable 16-row slice: the paddle chases the mouse at paddle speed, a click launches, and the round ends at BALL LOST (a click starts a new one). Pairs of brick columns run back from the loss line with HP growing with depth (1 + column ÷ 4, so 2 at the front to 12 at the back); broken bricks come back after 3 s so it never runs dry, and coins count the HP broken. No advance, boss or combo.

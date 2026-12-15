@@ -1,7 +1,7 @@
 ---
 id: 072
 title: Spec of the ball build's upgrade list
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -41,6 +41,9 @@ A draft replacement for the 41 upgrades, in the direction set out in 070's Inten
 - `data/balance.tres`, `src/sim/coins.gd`: today's numbers and the coin formula.
 
 ## Feedback
+> 72: This is a great mockup which will be useful later as a reference to build off of. Use this default but keep the mockup around somewhere for later iteration after I get to play with it.
+
+(Planner: the round stays in the gallery and in `plan/mockups-ball/r/072-1-upgrade-list.html`. Its defaults answer its open questions: keys cut, Paddle Speed the seed, brick HP and coins as drawn, the long stage 1 accepted for now. The same day's feedback on the other tickets changes the list: Overkill and Echo are scrapped (075, 073); the Return Lane's slow is a cap of 1, 0.75 and 0.5 of base speed by copies owned, so it is an upgrade (075); the Shield is 076's option C, behind the paddle (076).)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m072-1 (file `plan/mockups-ball/r/072-1-upgrade-list.html`).

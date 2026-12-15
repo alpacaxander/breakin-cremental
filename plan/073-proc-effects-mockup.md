@@ -1,7 +1,7 @@
 ---
 id: 073
 title: Mockup of the on-hit procs
-status: needs-input
+status: ready
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -35,6 +35,9 @@ Each proc of the ball build (070's Intent) needs a look that reads as its own th
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen.
 
 ## Feedback
+> 73: Explosion C; Chain lightning Show me more versions of C with varying levels of intensity and different variations; Frag C; Burn C; Crit A; Scrap Echo.
+
+Round 2: Chain Lightning only, more versions of C (the jagged zigzag in blue) at varying intensity and with different variations. The other procs are settled: Explosion C, Frag C, Burn C, Crit A; Echo is scrapped.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/073-1-procs.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-1

@@ -1,7 +1,7 @@
 ---
 id: 076
 title: Mockup of the Shield on the loss line
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -34,6 +34,7 @@ In the ball build, the Valve stops being a power you catch and fire, and becomes
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen.
 
 ## Feedback
+> 76: Lets use option C but put it just behind the bumber as a sort of failsafe. Move the paddle and the loss line up if needed.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/076-1-shield.html`, [#m076-1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m076-1)): three live rounds, each a ball, a paddle that tracks it and a field one column from the loss line (so the line glows), with the Shield in front of the line.
