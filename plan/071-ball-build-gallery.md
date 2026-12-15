@@ -1,7 +1,7 @@
 ---
 id: 071
 title: The ball build mockups gallery
-status: ready
+status: done
 kind: build
 parent: 070
 ---
@@ -32,3 +32,6 @@ Every mockup of the ball build goes into one new artifact where any two rounds c
 ## Feedback
 
 ## Notes
+- Gallery published: slug `c17cd350-d2bc-4689-8b25-a43735ea50ad`, link https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (owner only, first version `1797297106-bcdf`).
+- `plan/mockups-ball/index.html` is `plan/mockups/index.html` with its 16 rounds cut (empty `const M = [];` between the markers) and the title, heading and search meta renamed; picking, Compare, `#m<id>-<round>` links and the empty state are unchanged.
+- Cut nothing else: the old gallery has no feature an empty one doesn't need, and keeping it identical lets children follow the same contract. `r/` is created by the first child (git keeps no empty folder).
