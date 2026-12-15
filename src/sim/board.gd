@@ -64,7 +64,7 @@ var length := 0
 var boss_hp := 0
 ## The lump sum in points killing the boss pays, once and never multiplied (tally.boss, Coins).
 var boss_pay := 0
-## A level brick's HP at the front column of the pattern and at its last (depth_hp). 1 and 1 keep the painted HP.
+## A level brick's HP at the front column of the pattern and at its last (Round, BRICK HP). 1 and 1 keep the painted HP.
 var front_hp := 1.0
 var back_hp := 1.0
 
@@ -143,14 +143,6 @@ func bricks_in(area: Rect2) -> Array[Vector2i]:
 ## The column, as painted, at and past which a repeating pattern makes no copy: length, less the moat before a boss.
 func pattern_end() -> int:
 	return length - (MOAT if boss_hp > 0 else 0)
-
-
-## What a painted 1 HP brick at `column` (as painted) is worth in HP, for a pattern from column `first` to `last`
-## (docs/design/bricks.md, "Brick HP"): front_hp at `first`, back_hp at `last`, the same factor each column between,
-## rounded to a whole number. Past `last` it stays at back_hp.
-func depth_hp(column: int, first: int, last: int) -> float:
-	var at := clampf(float(column - first) / (last - first), 0.0, 1.0) if last > first else 0.0
-	return roundf(front_hp * pow(back_hp / front_hp, at))
 
 
 ## A board that shares nothing with this one.

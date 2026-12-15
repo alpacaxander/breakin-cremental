@@ -95,7 +95,7 @@ func _start(main: Main, number: int, combo := 0) -> Round:
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
-	_soften(round)
+	soften(round)
 	if combo > 0:
 		_combo(round, combo - 1)
 	for i in 20:
@@ -113,8 +113,9 @@ func _combo(round: Round, count: int) -> void:
 	round.combo_changed.emit(count, round.combo.multiplier)
 
 
-## Makes every level brick 1 HP whatever its column's (Round, BRICK HP), so a hit breaks one, as these strips need.
-func _soften(round: Round) -> void:
+## Makes every level brick 1 HP whatever its column's (Round, BRICK HP), so a hit breaks one, as these strips and
+## tests/cases/fx.gd and level.gd need.
+static func soften(round: Round) -> void:
 	for brick: Brick in round.board.bricks.values():
 		if not brick.boss:
 			brick.hp = 1.0
@@ -312,7 +313,7 @@ func _fire(main: Main, number: int, combo: int) -> void:
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
-	_soften(round)
+	soften(round)
 	round.launch()
 	(level.get("fx") as Fx).frozen = true  # the ball stands still; the fire burns on
 	_combo(round, combo)

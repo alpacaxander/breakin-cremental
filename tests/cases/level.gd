@@ -587,14 +587,11 @@ func _cash_out() -> void:
 	Progress.ranks[&"combo_window"] = 1
 
 
-## The round's level bricks, each made 1 HP whatever its column's (Round, BRICK HP), since these cases count a
-## point a brick.
+## The round's level bricks, each made 1 HP whatever its column's (tests/shots/fx.gd, `soften`), since these cases
+## count a point a brick.
 func _soften(round: Round) -> Array:
-	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)
-	for c: Vector2i in cells:
-		round.board.brick(c).hp = 1.0
-		round.board.brick(c).max_hp = 1.0
-	return cells
+	(load("res://tests/shots/fx.gd") as GDScript).soften(round)
+	return round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)
 
 
 func _open(number: int) -> void:

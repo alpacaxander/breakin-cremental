@@ -66,10 +66,11 @@ extends RefCounted
 ## forward waits for it.
 ## Knockbacks in the same step add up, and so does each pause. `shifted` is emitted with -columns.
 ##
-## BRICK HP. Each level brick's HP is its painted HP times Board.depth_hp of its column as painted, for a pattern
-## from the leftmost level brick's column to the last before Board.pattern_end() (on a board with no length, the
-## rightmost brick's). The pattern's copies take their own column's. A board with front_hp and back_hp 1 keeps its
-## painted HP.
+## BRICK HP. Each level brick's HP is its painted HP times its column's (as painted), for a pattern from the
+## leftmost level brick's column to the last before Board.pattern_end() (on a board with no length, the rightmost
+## brick's): Board.front_hp at the first, Board.back_hp at the last and past it, the same factor each column between,
+## rounded to a whole number (docs/design/bricks.md, "Brick HP"). The pattern's copies take their own column's. A
+## board with front_hp and back_hp 1 keeps its painted HP.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, put in
 ## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
@@ -244,7 +245,7 @@ var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
 # The pattern's front and last columns as painted (BRICK HP).
-var _first := 1 << 30
+var _first := 0
 var _last := 0
 
 
@@ -255,16 +256,13 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	for move in board.moves:
 		_shift_at.append(move.first)
 		moved.append(0)
-	var last := -1  # the rightmost level brick's column
-	for cell in board.bricks:
-		_first = mini(_first, cell.x)
-		last = maxi(last, cell.x)
+	var columns := board.bricks.keys().map(func(c: Vector2i) -> int: return c.x)
+	_first = columns.min() if columns else 0
+	var last: int = columns.max() if columns else -1  # the rightmost level brick's column
 	_last = board.pattern_end() - 1 if board.length > 0 else last
-	if board.repeat > 0:
-		for cell in board.bricks:
-			if cell.x > last - board.repeat:
-				_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
 	for cell in board.bricks:
+		if board.repeat > 0 and cell.x > last - board.repeat:  # a seed keeps the painted HP
+			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
 		_toughen(board.bricks[cell], cell.x)
 	if board.repeat > 0:
 		_repeat(-1)  # as if painted
@@ -445,8 +443,8 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 	if stats.combo_rank >= 1.0:
 		combo.add(stats)
 		combo_changed.emit(combo.count, combo.multiplier)
+	tally.hit(combo, taken)
 	if brick.hp > 0:
-		tally.dent(combo, taken)
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(cell, brick.hp, cause)
 		return
@@ -454,11 +452,10 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 		for c in board.bricks.keys():
 			if board.bricks[c] == boss:
 				board.bricks.erase(c)
-		tally.dent(combo, 0.0)
 		tally.boss = board.boss_pay
 	else:
 		board.bricks.erase(cell)
-		tally.add(combo, taken)
+		tally.broken += 1
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
@@ -553,7 +550,8 @@ func _repeat(g: int) -> void:
 
 # Multiplies `brick`'s painted HP by its column's (BRICK HP), `column` as painted. Returns it.
 func _toughen(brick: Brick, column: int) -> Brick:
-	brick.hp *= board.depth_hp(column, _first, _last)
+	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
+	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
 	return brick
 

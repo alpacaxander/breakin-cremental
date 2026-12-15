@@ -28,17 +28,9 @@ var score := 0.0  ## The score (Coins.points)
 var cleared := false  ## The level is cleared: the boss died (Round.End.CLEARED)
 
 
-## Counts a hit that left a brick standing and took `hp` off it (0 for the boss). `combo` is the round's combo,
-## already grown by this hit as by a break (count 0 while combos are off).
-func dent(combo: Combo, hp: float) -> void:
-	taken += hp
-	_record(combo, hp)
-
-
-## Counts a level brick that has just broken, its last hit taking `hp`. `combo` is the round's combo, already grown
-## by this break (count 0 while combos are off).
-func add(combo: Combo, hp: float) -> void:
-	broken += 1
+## Counts a hit, broken or not, that took `hp` off a brick (0 for the boss). `combo` is the round's combo, already
+## grown by this hit (count 0 while combos are off). Round counts `broken` itself.
+func hit(combo: Combo, hp: float) -> void:
 	taken += hp
 	_record(combo, hp)
 

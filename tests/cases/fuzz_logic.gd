@@ -37,7 +37,7 @@ class Spy:
 
 	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, damage := 1.0) -> void:
 		var b := board.brick(cell)
-		frames.append({"cell": cell, "cause": cause, "dir": dir, "damage": damage, "pre": b.copy() if b else null})
+		frames.append({"cell": cell, "cause": cause, "dir": dir, "pre": b.copy() if b else null})
 		super(cell, cause, dir, damage)
 		frames.pop_back()
 

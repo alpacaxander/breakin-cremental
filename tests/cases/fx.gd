@@ -48,10 +48,7 @@ func _play(number: int) -> void:
 	level.start(7)
 	fx = level.fx
 	round = level.round
-	for brick: Brick in round.board.bricks.values():
-		if not brick.boss:
-			brick.hp = 1.0
-			brick.max_hp = 1.0
+	(load("res://tests/shots/fx.gd") as GDScript).soften(round)
 	round.launch()
 	await t.tree().process_frame
 
