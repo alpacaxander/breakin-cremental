@@ -344,7 +344,7 @@ func _blasts_die_out(t: Node) -> void:
 		var level := func(c: Vector2i) -> bool: return round.board.bricks[c] != round.boss
 		var most := 0
 		for cell: Vector2i in round.board.bricks.keys().filter(level):
-			most = maxi(most, round.board.bricks_in(round.board.cell_rect(cell).grow(reach)).filter(level).size() - 1)
+			most = maxi(most, round.board.bricks_in(round.blast_area(cell, reach)).filter(level).size() - 1)
 		t.check(most * chance < 1.0, "on level %d a blast reaching %d units sets off fewer than one explosive brick at %.2f%%: %d x %.2f%% = %.2f"
 				% [n, reach, chance * 100, most, chance * 100, most * chance])
 

@@ -104,7 +104,7 @@ extends RefCounted
 ##                    a chance of 0, never the boss): the painted ones as the round is built, each copy of a repeating
 ##                    pattern as it is made (_make). An explosive brick that breaks, whatever broke it, blasts
 ##                    (blast(cell, stats.explosion_reach, base * stats.explosion_damage)): at once if a ball's hit
-##                    broke it, CHAIN_DELAY s later if a proc's did (_blow). A blast's hit that breaks an explosive
+##                    broke it, CHAIN_DELAY s later if a proc's did (_hit). A blast's hit that breaks an explosive
 ##                    brick sets it off for the same damage.
 ## A ball's hit then rolls the other procs (_roll), in this order, one rng draw each, and none for a chance of 0:
 ##   Chain Lightning  stats.lightning_chance: an arc of int(stats.arc_jumps) jumps (_arc), the first CHAIN_DELAY s
@@ -541,39 +541,42 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 ## columns, and a brick row each 64.
 ## Emits `exploded`, then gives each of those bricks a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS);
 ## an explosive brick one of them breaks blasts for `damage` too. `cell` itself may be empty; if it still stands,
-## it is in the blast too. An explosive brick that breaks sets one off (_blow).
+## it is in the blast too. An explosive brick that breaks sets one off (_hit).
 func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 	var centre := board.cell_rect(cell).get_center()
-	var cells := board.bricks_in(Rect2(centre - Vector2.ONE * reach, Vector2.ONE * reach * 2.0))
+	var cells := board.bricks_in(blast_area(cell, reach))
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		_proc_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
+		_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
 
 
-## A proc's hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
-## `blast_damage`, CHAIN_DELAY s later.
-func _proc_hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float) -> void:
+## The square a blast from `cell` reaching `reach` covers (blast()).
+func blast_area(cell: Vector2i, reach: float) -> Rect2:
+	return Rect2(board.cell_rect(cell).get_center(), Vector2.ZERO).grow(reach)
+
+
+## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
+## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later.
+func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
 	var brick := board.brick(cell)
 	hit_brick(cell, cause, dir, damage)
-	_blow(cell, brick, blast_damage, false)
-
-
-## `brick`, hit at `cell`, blasts for `damage` if it was explosive and broke (PROCS AND CHAINS): at once if `now`,
-## else CHAIN_DELAY s later.
-func _blow(cell: Vector2i, brick: Brick, damage: float, now: bool) -> void:
 	if brick and brick.explosive and brick.hp <= 0.0:
-		_go(now, blast.bind(cell, stats.explosion_reach, damage))
+		_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
+
+
+## True at chance `p`: one rng draw, none for a chance of 0.
+func _rolls(p: float) -> bool:
+	return p > 0.0 and rng.randf() < p
 
 
 ## A ball's hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
 ## An arc's first jump comes CHAIN_DELAY s later; the shards are thrown at once.
 func _roll(cell: Vector2i, base: float, dir: Vector2) -> void:
-	var broke := board.brick(cell) == null
-	if stats.lightning_chance > 0.0 and rng.randf() < stats.lightning_chance:
+	if _rolls(stats.lightning_chance):
 		var struck: Array[Brick] = [board.brick(cell)]
 		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
-	if broke and stats.frag_chance > 0.0 and rng.randf() < stats.frag_chance:
+	if board.brick(cell) == null and _rolls(stats.frag_chance):
 		_frag(cell, dir, base)
 
 
@@ -604,7 +607,7 @@ func _arc(cell: Vector2i, struck: Array[Brick], left: int, base: float) -> void:
 	var at := board.cell_rect(to).get_center()
 	struck.append(board.brick(to))
 	arced.emit(from, at, struck.size() == 2)
-	_proc_hit(to, Cause.ARC, from.direction_to(at), base * stats.lightning_damage, base * stats.explosion_damage)
+	_hit(to, Cause.ARC, from.direction_to(at), base * stats.lightning_damage, base * stats.explosion_damage)
 	if left > 1:
 		_go(false, _arc.bind(to, struck, left - 1, base))
 
@@ -675,7 +678,7 @@ func _fly(shard: Shard, delta: float) -> void:
 ## queues, so nothing lands in between).
 func _land(shard: Shard, cell: Vector2i) -> void:
 	shards.erase(shard)
-	_proc_hit(cell, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
+	_hit(cell, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
 	shard_hit.emit(cell, shard.pos, shard.dir)
 
 
@@ -756,7 +759,7 @@ func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
-	if stats.explosion_chance > 0.0 and rng.randf() < stats.explosion_chance:
+	if _rolls(stats.explosion_chance):
 		brick.explosive = true
 	return brick
 
@@ -869,12 +872,10 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
 		var damage := ball_damage()
-		if stats.crit_chance > 0.0 and rng.randf() < stats.crit_chance:
+		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
-		var brick := board.brick(hit.cell)
-		hit_brick(hit.cell, Cause.BALL, was, damage)
-		_blow(hit.cell, brick, damage * stats.explosion_damage, true)
+		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
 		_roll(hit.cell, damage, was)
 		return
 	ball_bounced.emit(ball, hit)
