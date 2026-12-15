@@ -75,12 +75,12 @@ func _white(main: Main) -> void:
 	var ball_at := LevelArena.ORIGIN + round.balls[0].pos * zoom
 	var ball := _brightest(image, Rect2(ball_at - Vector2(4, 4), Vector2(8, 8)))
 	var brick: Color
-	var top := 0
+	var top := 0.0
 	for cell: Vector2i in round.board.bricks:
-		if not round.board.brick(cell).boss:
-			top = maxi(top, round.board.brick(cell).hp)
+		if not round.board.brick(cell).boss and round.board.has_cell(cell):  # on screen
+			top = maxf(top, round.board.brick(cell).hp)
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).hp == top and not round.board.brick(cell).boss:
+		if round.board.brick(cell).hp == top and not round.board.brick(cell).boss and round.board.has_cell(cell):
 			var r := round.board.cell_rect(cell)
 			brick = _brightest(image, Rect2(LevelArena.ORIGIN + r.position * zoom, r.size * zoom).grow(-2))
 			break

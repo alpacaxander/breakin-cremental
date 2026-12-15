@@ -363,7 +363,7 @@ func _cash_out() -> void:
 	var fx: Fx = level.fx
 	var smashes := [0]
 	hud.smashed.connect(func(_bloom: float, _shake: float) -> void: smashes[0] += 1)
-	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
+	var plain: Array = _soften(round)
 	var hit := func(cell: Vector2i) -> void:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
 		plain.erase(cell)
@@ -542,7 +542,7 @@ func _cash_out() -> void:
 	level.start(7)
 	level.round.launch()
 	round = level.round
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
+	plain = _soften(round)
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)  # not `hit`: it holds the last round
 	await t.tree().process_frame  # the HUD sees the combo running before the round ends
 	round._end(Round.End.LINE)
@@ -556,7 +556,7 @@ func _cash_out() -> void:
 	level.start(7)
 	level.round.launch()
 	round = level.round
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
+	plain = _soften(round)
 	while round.combo.multiplier < 2:
 		round.hit_brick(plain.pop_back(), Round.Cause.BALL, Vector2.RIGHT)
 	paid[0] = 0
@@ -577,7 +577,7 @@ func _cash_out() -> void:
 	level.start(7)
 	round = level.round
 	hud = level.get_node("Hud")
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
+	plain = _soften(round)
 	for i in 8:  # not `hit`: it holds the first level's round
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(0.0)
@@ -585,6 +585,16 @@ func _cash_out() -> void:
 			"with no Combo upgrade every brick's coins show at once and pop up (%d)" % hud._coins.amount)
 	Progress.ranks[&"combo"] = 1
 	Progress.ranks[&"combo_window"] = 1
+
+
+## The round's level bricks, each made 1 HP whatever its column's (Round, BRICK HP), since these cases count a
+## point a brick.
+func _soften(round: Round) -> Array:
+	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)
+	for c: Vector2i in cells:
+		round.board.brick(c).hp = 1.0
+		round.board.brick(c).max_hp = 1.0
+	return cells
 
 
 func _open(number: int) -> void:

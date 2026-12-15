@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Damage"
+category = 1
+text = "+1 damage a hit"
+first_cost = 8
+growth = 2.2
+max_rank = 10
+stat = &"damage"
+amount = 1.0

@@ -17,9 +17,11 @@ extends Resource
 @export var paddle_speed: float  ## How fast the paddle moves toward its target
 @export var paddle_size: float  ## The paddle's length
 @export var ball_speed: float  ## A ball's speed with no boost
+@export var damage: float  ## A ball hit's damage before damage_percent (Round.ball_damage)
+@export var damage_percent: float  ## A ball hit's damage is raised by this share: 0.25 is 25% more
 @export var spare_ball: float  ## Balls that launch from the paddle, one at a time, as the last ball is lost (Round, ONE STEP 6)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
-@export var explosion_damage: float  ## Hits an explosion gives each brick in it
+@export var explosion_damage: float  ## The damage an explosion deals each brick in it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 
 @export_group("Ball")

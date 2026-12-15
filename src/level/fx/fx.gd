@@ -290,6 +290,7 @@ var heat := 0.0
 var boss_hit := INF
 ## The share of its HP the boss had lost before that hit: the lit strip's inner edge.
 var boss_was := 0.0
+var _boss_lost := 0.0  ## The share the boss had lost after the last hit Fx saw: the next one's boss_was
 
 var _round: Round
 var _alone := false  ## Decorating the main menu's background, which has no round (alone())
@@ -409,6 +410,7 @@ func clear() -> void:
 	_landing_at = INF
 	boss_hit = INF
 	boss_was = 0.0
+	_boss_lost = 0.0
 	_knock_from = 0.0
 	_kill = INF
 	Main.set_bloom(0.0)
@@ -545,14 +547,15 @@ func _process(delta: float) -> void:
 
 # --- What sets off what. ---
 
-func _on_brick_hit(cell: Vector2i, hp_left: int, cause: Round.Cause) -> void:
+func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	_last = rect.get_center()
 	var colour := Palette.brick(_round.board.brick(cell))
 	var ball := _nearest(rect.get_center()) if cause == Round.Cause.BALL else null
 	var boss := _round.board.brick(cell) == _round.boss
 	if boss:  # its shove starts (LevelArena draws it), on every kind of hit
-		boss_was = 1.0 - float(hp_left + 1) / _round.boss.max_hp
+		boss_was = _boss_lost
+		_boss_lost = 1.0 - hp_left / _round.boss.max_hp
 		_knock_from = boss_knock()
 		boss_hit = 0.0
 		_boss_hit(rect, ball)

@@ -22,6 +22,8 @@ const TABLE := {
 	&"combo_window": ["Combo Window", Upgrade.Category.ARENA, 2, "Combos last longer", 40, 15.0],
 	&"multiball": ["Multiball", Upgrade.Category.ARENA, 3, "One more ball", 450, 2.5],
 	&"spare_ball": ["Spare Ball", Upgrade.Category.ARENA, 3, "One more ball when the last is lost", 40, 10.0],
+	&"damage": ["Damage", Upgrade.Category.BRICKS, 10, "+1 damage a hit", 8, 2.2],
+	&"damage_percent": ["Damage %", Upgrade.Category.BRICKS, 7, "+25% damage", 400, 2.8],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -33,7 +35,16 @@ const DRAWN := {
 	&"PaddleSize2": [Vector2i(-2, -5), &"PaddleSize", &"PaddleSize3"], &"PaddleSpeed2": [Vector2i(-2, -3), &"PaddleSize"],
 	&"Multiball": [Vector2i(5, 3), &"SpareBall"], &"PaddleSize4": [Vector2i(16, 0), &"SpareBall"],
 	&"PaddleSize5": [Vector2i(3, -5), &"PaddleSize3"], &"Multiball2": [Vector2i(18, 0), &"PaddleSize4"],
-	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"]
+	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"],
+	&"Damage": [Vector2i(0, 3), &"PaddleSpeed"], &"Damage2": [Vector2i(0, 5), &"Damage"],
+	&"Damage3": [Vector2i(0, 7), &"Damage2"], &"Damage4": [Vector2i(0, 9), &"Damage3"],
+	&"Damage5": [Vector2i(0, 11), &"Damage4"], &"Damage6": [Vector2i(-2, 11), &"Damage5"],
+	&"Damage7": [Vector2i(-2, 9), &"Damage6"], &"Damage8": [Vector2i(-2, 7), &"Damage7"],
+	&"Damage9": [Vector2i(-2, 5), &"Damage8"], &"Damage10": [Vector2i(-2, 3), &"Damage9"],
+	&"DamagePercent": [Vector2i(2, 7), &"Damage3"], &"DamagePercent2": [Vector2i(2, 9), &"DamagePercent"],
+	&"DamagePercent3": [Vector2i(2, 11), &"DamagePercent2"], &"DamagePercent4": [Vector2i(4, 11), &"DamagePercent3"],
+	&"DamagePercent5": [Vector2i(4, 9), &"DamagePercent4"], &"DamagePercent6": [Vector2i(4, 7), &"DamagePercent5"],
+	&"DamagePercent7": [Vector2i(4, 5), &"DamagePercent6"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

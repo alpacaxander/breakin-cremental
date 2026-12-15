@@ -260,9 +260,9 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
 	var board := p_round.board
 	var boss := p_round.boss
-	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: int, _cause: Round.Cause) -> void:
+	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: float, _cause: Round.Cause) -> void:
 		if boss and board.brick(cell) == boss:
-			play(BOOSTER_SHOT_BLAST, lerpf(BOSS_PITCH.x, BOSS_PITCH.y, clampf(1.0 - float(hp_left) / boss.max_hp, 0.0, 1.0)))
+			play(BOOSTER_SHOT_BLAST, lerpf(BOSS_PITCH.x, BOSS_PITCH.y, clampf(1.0 - hp_left / boss.max_hp, 0.0, 1.0)))
 		else:
 			play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
