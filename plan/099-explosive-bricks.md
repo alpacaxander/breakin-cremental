@@ -1,7 +1,7 @@
 ---
 id: 099
 title: Explosive bricks, and a damage upgrade for each proc
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [098]
