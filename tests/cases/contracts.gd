@@ -235,7 +235,7 @@ func _names(t: Node) -> void:
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
 const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
-		&"proc_damage": &"explosion", &"arcs": &"chain_lightning"}
+		&"proc_damage": &"explosion", &"arcs": &"chain_lightning", &"shards": &"frag"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,
@@ -352,8 +352,7 @@ func _key_rule(t: Node) -> void:
 	var keyed := {}
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
 		keyed[u.id] = u.keys
-	# ponytail: Frag's (3 keys, level 3) joins in ticket 087.
-	t.check(keyed == {&"chain_lightning": 1} and options == {2: 1}, "the key option is Chain Lightning's, level 2's, for 1 key: %s" % keyed)
+	t.check(keyed == {&"chain_lightning": 1, &"frag": 3} and options == {2: 1, 3: 1}, "the key options are Chain Lightning's, level 2's, for 1 key and Frag's, level 3's, for 3: %s" % keyed)
 	var paid := 0
 	var cost := 0
 	for k in range(2, n + 1):

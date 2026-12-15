@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Shards"
+category = 2
+text = "A frag throws 2 shards more"
+first_cost = 100000
+max_rank = 1
+stat = &"frag_shards"
+amount = 2.0

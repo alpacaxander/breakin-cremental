@@ -40,6 +40,7 @@ extends Node2D
 ##             doublings. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion
 ##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
+##   shards    Frag's, read from round.shards every frame (_draw_sparks)
 ##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -191,6 +192,17 @@ const ARC_NODE_TIME := 0.25
 const ARC_SHAKE := 0.12  ## A jump
 const ARCS := 32  ## The most bolts at once
 
+# Frag (docs/art.md: 073's C). A shard is a needle along its way, lit blue, with a tail of two dimmer needles.
+const SHARD := Vector2(9, 2)  ## Units: its length and width; it grows with the heat
+## Its tail, as 073 draws it from where the shard was two and three frames back at 60 fps: [units behind, length,
+## strength], the strength a share of the needle's.
+const SHARD_TAIL: Array[Vector3] = [Vector3(15.0, 9.0, 0.45), Vector3(22.5, 6.0, 0.25)]
+const SHARD_SWELL := 4.0  ## The brick a shard hits that holds swells by this in units over SHARD_SWELL_TIME
+const SHARD_SWELL_TIME := 0.12
+const SHARD_CHIPS := 3  ## Blue squares where it lands, flying back the way it came
+const SHARD_CHIP_SIZE := Vector2(2, 3)
+const SHARD_THROW := Vector2(8, 30)
+
 # The ball's trail (docs/art.md): 7 squares at the base speed, and more behind a boosted ball.
 const TRAIL := 7
 const TRAIL_GAP := 13.0
@@ -246,7 +258,7 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"shifted", &"combo_changed", &"ended"]
+		&"exploded", &"arced", &"shard_hit", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -629,8 +641,9 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		_knock_from = boss_knock()
 		boss_hit = 0.0
 		_boss_hit(rect, ball)
-	if ball == null:  # a blast, which has its own picture: a few chips, every way
-		_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
+	if ball == null:  # a proc, which has its own picture: a few chips, every way (a shard's are _on_shard_hit's)
+		if cause != Round.Cause.SHARD:
+			_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
 		return
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
 	# the brick they would be squares of its own colour), and the brick flashes.
@@ -730,6 +743,19 @@ func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
 	for at: Vector2 in ([from, to] if first else [to]):
 		_shape(_marks, at, Vector2.ONE * ARC_NODE, Vector2.ONE * ARC_NODE, Palette.PLAYER, 0.0, ARC_NODE_TIME).boost = 1.0 if Settings.reduce_flashing else RING_BOOST
 	_shake(ARC_SHAKE, PROC_SHAKE_TOP)
+
+
+## A shard struck a brick (073's Frag C): SHARD_CHIPS blue squares fly back the way it came, and a brick that held
+## throws its chips that way too and swells (the boss's swell is its shove, LevelArena's). No shake.
+func _on_shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2) -> void:
+	for i in SHARD_CHIPS:
+		_square(Rect2(pos, Vector2.ZERO), Palette.PLAYER, -dir, SHARD_THROW, SHARD_CHIP_SIZE)
+	var brick := _round.board.brick(cell)
+	if brick == null:  # it broke: _on_brick_broken has its picture
+		return
+	_ask(Rect2(pos, Vector2.ZERO), Palette.brick(brick), -dir, HIT_SPARKS * 0.5, HIT_THROW)
+	if brick != _round.boss:
+		_pulse(_round.board.cell_rect(cell).grow(-1.0), Palette.brick(brick), SHARD_SWELL, SHARD_SWELL_TIME)
 
 
 ## A bolt's zigzag, new: ARC_KINKS runs whose bends swing to alternate sides, and a branch at each bend at ARC_FORK.
@@ -1087,6 +1113,16 @@ func _draw_sparks() -> void:
 		var strength := (1.0 if Settings.reduce_flashing else RING_BOOST) * (1.0 - u * u)
 		for r in bolt.runs.size():
 			_pixel_run(bolt.runs[r], width * (ARC_FORK_WIDTH if r else 1.0), _lit(Palette.PLAYER, strength * (ARC_FORK_ALPHA if r else 1.0)))
+	if _round:  # shards, their tails first; unlit with reduce flashing
+		# ponytail: the tail lies straight behind the needle, so it swings round at once as a shard bounces off a
+		# wall; keep each shard's last positions, as the ball's trail does, if that shows.
+		var boost := 1.0 if Settings.reduce_flashing else RING_BOOST
+		var grow := 1.0 + MORE_SIZE * heat
+		for shard: Round.Shard in _round.shards:
+			for tail in SHARD_TAIL:
+				_needle(shard.pos - shard.dir * tail.x, shard.dir, Vector2(tail.y, SHARD.y) * grow, _lit(Palette.PLAYER, boost * tail.z))
+			_needle(shard.pos, shard.dir, SHARD * grow, _lit(Palette.PLAYER, boost))
+		_sparks.draw_set_transform(Vector2.ZERO)
 	if _kill < KILL_SLOW:  # the dead boss swelling, its frame thickening and lighting, before it explodes
 		var u := _kill / KILL_SLOW
 		var width := lerpf(_px, KILL_FRAME, u)
@@ -1110,6 +1146,12 @@ func _draw_sparks() -> void:
 			# A dark rim: a brick's squares fly over bricks of their own colour.
 			_sparks.draw_rect(square.grow(RIM), Color(Palette.BASE, colour.a))
 			_sparks.draw_rect(square, colour)
+
+
+## A needle of `size` (length, width) centred on `at`, turned along `dir`. Leaves the transform set.
+func _needle(at: Vector2, dir: Vector2, size: Vector2, colour: Color) -> void:
+	_sparks.draw_set_transform(at, dir.angle())
+	_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 
 
 ## A bolt's run of `width` drawn as squares (073's pixel): a side of the width plus a unit, a side apart, each

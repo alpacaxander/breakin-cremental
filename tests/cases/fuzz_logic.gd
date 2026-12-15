@@ -18,7 +18,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
-	&"lightning_chance": 0.0, &"arc_jumps": 3.0,
+	&"lightning_chance": 0.0, &"arc_jumps": 3.0, &"frag_chance": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 }
 

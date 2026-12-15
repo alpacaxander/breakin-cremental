@@ -17,7 +17,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
-	&"lightning_chance": 0.0, &"arc_jumps": 3.0,
+	&"lightning_chance": 0.0, &"arc_jumps": 3.0, &"frag_chance": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
 }
@@ -957,7 +957,7 @@ func _procs() -> void:
 		ticks[0] = 0
 		round.arced.connect(func(from: Vector2, to: Vector2, first: bool) -> void: arcs.append([from.distance_to(to), first]))
 		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: arcs.append([cause, c, SOLID - left, ticks[0] * TICK]))
-		round._roll(Vector2i(20, 0), 1.5, 1.0, true)  # as a ball's hit on (20, 0) does
+		round._roll(Vector2i(20, 0), 1.5, 1.0, true, Vector2.RIGHT)  # as a ball's hit on (20, 0) does
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
@@ -973,6 +973,59 @@ func _procs() -> void:
 					and (arcs[i].size() < 4 or absf(arcs[i][3] - want[i][3]) < TICK * 0.5)
 		t.check(same and round.over and round.reason == Round.End.BALL_LOST and ticks[0] * TICK > (reach - 0.5) * Round.CHAIN_DELAY,
 				"with %d jumps an arc hits %d bricks down the row for its damage, a CHAIN_DELAY apart, the round waiting for it (%s)" % [jumps, reach, arcs])
+
+	# Frag: a brick the hit breaks throws 3 shards fanned about the hit's way, at a wall of bricks 10 columns on
+	# (152 units from its centre): each is its first brick's proc hit. A brick that holds throws none and draws no
+	# number. The round waits for the shards.
+	for hp: int in [1, SOLID]:
+		var wall := {Vector2i(20, 3): hp}
+		for r in 8:
+			wall[Vector2i(30, r)] = SOLID
+		round = Round.new(_board(wall), _stats({&"frag_chance": 1.0}), 1)
+		var shot := []
+		ticks[0] = 0
+		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void:
+			if cause == Round.Cause.SHARD:
+				shot.append([c.x, SOLID - left]))
+		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
+		var draws := round.rng.state
+		round._roll(Vector2i(20, 3), 1.5, 1.0, true, Vector2.RIGHT)  # as a ball's hit does
+		var fan := round.shards.map(func(s: Round.Shard) -> float: return rad_to_deg(s.dir.angle()))
+		round.balls.clear()
+		while not round.over and ticks[0] < 600:
+			ticks[0] += 1
+			round.step(TICK, round.paddle.y)
+		var fanned := fan.size() == 3
+		for i in fan.size():
+			fanned = fanned and absf(fan[i] - (i - 1) * Round.SHARD_FAN) <= Round.SHARD_TURN
+		if hp == 1:
+			t.check(fanned and shot == [[30, 1.5], [30, 1.5], [30, 1.5]] and round.over and ticks[0] * TICK > 152.0 / Round.SHARD_SPEED,
+					"a broken brick's 3 shards fan out 30° apart and each hits the first brick it meets for its damage, the round waiting for them (%s, %s)" % [fan, shot])
+		else:
+			t.check(fan.is_empty() and round.rng.state == draws, "a brick that holds throws no shards and draws no number")
+
+	# A shard goes off the top wall into the brick it meets, swept, so at a quarter second a step too; one with no
+	# brick in reach is gone after SHARD_REACH.
+	for dt: float in [TICK, 0.25]:
+		round = Round.new(_board({Vector2i(59, 7): SOLID, Vector2i(14, 0): SOLID}), _stats(), 1)
+		round.balls.clear()
+		var landed := []
+		round.shard_hit.connect(func(c: Vector2i, p: Vector2, d: Vector2) -> void: landed.append([c, p, d]))
+		for from: Vector2 in [Vector2(160, 40), Vector2(400, 100)]:  # the first heads up at 45° and bounces at x 200
+			var shard := Round.Shard.new()
+			shard.pos = from
+			shard.dir = Vector2(1, -1).normalized() if from.x < 200 else Vector2.RIGHT
+			shard.left = Round.SHARD_REACH
+			round.shards.append(shard)
+		var flown := 0.0
+		while round.shards and flown < 2.0:
+			round.step(dt, round.paddle.y)
+			flown += dt
+		var hit: Array = landed[0] if landed.size() == 1 else [Vector2i.ZERO, Vector2.ZERO, Vector2.ZERO]
+		t.check(hit[0] == Vector2i(14, 0) and hit[1].is_equal_approx(Vector2(224, 24)) and hit[2].is_equal_approx(Vector2(1, 1).normalized()),
+				"at %.3f s a step a shard bounces off the top wall into the brick it meets (%s)" % [dt, landed])
+		var reach := Round.SHARD_REACH / Round.SHARD_SPEED
+		t.check(flown >= reach - 1e-6 and flown < reach + dt, "a shard that meets nothing is gone after SHARD_REACH (%.3f s)" % flown)
 
 # --- how a round ends ------------------------------------------------------------------------------------------
 

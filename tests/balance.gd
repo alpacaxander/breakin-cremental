@@ -28,7 +28,7 @@ extends Node
 ##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
 ##   phase   with phases: only that stage, 1 to 3 (default: all three)
 ##   key     an upgrade id: its key node is the one the campaign's buyer takes first when the keys in hand cover
-##           more than one key node on offer. None by default: Chain Lightning's is the only key node
+##           more than one key node on offer. None by default (Chain Lightning's and Frag's are the key nodes)
 ##
 ## Every number is seeded: the same arguments give the same report. A table is printed and the full results
 ## are written as JSON to tests/out/bot/<mode>.json. The save is tests/out/bot/save.json (Progress.use), never

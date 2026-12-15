@@ -18,6 +18,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/proc_damage.tres" id="proc_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/chain_lightning.tres" id="chain_lightning"]
 [ext_resource type="Resource" path="res://data/upgrades/arcs.tres" id="arcs"]
+[ext_resource type="Resource" path="res://data/upgrades/frag.tres" id="frag"]
+[ext_resource type="Resource" path="res://data/upgrades/shards.tres" id="shards"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -340,3 +342,23 @@ links = Array[NodePath]([NodePath("../ChainLightning3")])
 upgrade = ExtResource("arcs")
 cell = Vector2i(-4, 10)
 links = Array[NodePath]([NodePath("../Arcs")])
+
+[node name="Frag" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag")
+cell = Vector2i(-10, 4)
+links = Array[NodePath]([NodePath("../Explosion4")])
+
+[node name="Frag2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag")
+cell = Vector2i(-10, 6)
+links = Array[NodePath]([NodePath("../Frag")])
+
+[node name="Frag3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag")
+cell = Vector2i(-10, 8)
+links = Array[NodePath]([NodePath("../Frag2")])
+
+[node name="Shards" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shards")
+cell = Vector2i(-12, 8)
+links = Array[NodePath]([NodePath("../Frag3")])

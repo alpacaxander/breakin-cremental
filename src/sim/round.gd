@@ -21,7 +21,8 @@ extends RefCounted
 ##
 ## ONE STEP, in this order:
 ##   1. The paddle moves toward paddle_target at stats.paddle_speed.
-##   2. Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
+##   2. Each shard of Frag in flight moves (_fly; PROCS AND CHAINS): one thrown during this step starts on the next.
+##      Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
 ##      passed through. Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then, while the opening volley has balls to come (launch), its countdown runs and a ball
@@ -32,7 +33,7 @@ extends RefCounted
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
-##      of the opening volley is still to come and no chain is still to land (BALL_LOST). But while a Spare Ball
+##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
@@ -104,6 +105,13 @@ extends RefCounted
 ##                    set it off. A jump goes from the brick the arc struck last (at first the brick hit) to a
 ##                    random brick on the grid ARC_REACH from it, centre to centre, that the arc has not struck,
 ##                    and gives it a proc hit with Cause.ARC; with none in reach the arc ends. `arced` comes first.
+##   Frag             stats.frag_chance, rolled only if the hit broke its brick: int(stats.frag_shards) shards
+##                    (_frag) from the brick's centre, SHARD_FAN degrees apart about the way the hit was going, each
+##                    turned up to SHARD_TURN at random (one rng draw a shard). A shard is a point that flies
+##                    SHARD_SPEED for up to SHARD_REACH units (_fly), off the top and bottom walls and through balls
+##                    and the paddle, and is gone at the back wall or the open side; the first brick it meets takes a
+##                    proc hit with Cause.SHARD along its way, then `shard_hit`. A ball's hit puts its shards in
+##                    `shards` at once; a proc's, through Cascade, CHAIN_DELAY s later.
 ## A ball's hit rolls at the full chance, and what lands goes off at once. Its proc damage is stats.proc_damage
 ## times the hit's damage, its crit included, and every proc of the chain it starts deals that: no decay.
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause, and rolls the procs
@@ -147,6 +155,7 @@ enum Cause {
 	BALL,
 	BLAST,  ## An explosion
 	ARC,  ## A jump of Chain Lightning
+	SHARD,  ## A shard of Frag
 }
 
 ## Why the round ended.
@@ -182,6 +191,21 @@ const ADVANCE_WAIT := 2.0
 const CHAIN_DELAY := 0.15
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
 const ARC_REACH := Vector2(90.0, 200.0)
+## Frag (PROCS AND CHAINS): a shard's speed in units a second and the farthest it flies, and in degrees the fan's
+## spacing and the most a shard is turned at random.
+const SHARD_SPEED := 450.0
+const SHARD_REACH := 260.0
+const SHARD_FAN := 30.0
+const SHARD_TURN := 8.0
+
+
+## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
+class Shard:
+	var pos: Vector2
+	var dir: Vector2  ## A unit vector
+	var left: float  ## Units it may still fly
+	var damage: float
+
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored the HP it took: `coins` includes it.
@@ -221,6 +245,10 @@ signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
 ## is about to hit, in units. `first` on its first jump, from the brick hit. Emitted before that hit lands.
 signal arced(from: Vector2, to: Vector2, first: bool)
 
+## A shard of Frag struck the brick at `cell` (PROCS AND CHAINS) at `pos`, flying along `dir`, in units. Emitted
+## after its hit, so the brick may be gone.
+signal shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2)
+
 ## A group of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS). `cells`: where every
 ## brick that moved now is, off-grid ones too. The arena slides them in from `columns` back (LevelArena,
 ## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
@@ -237,6 +265,8 @@ var stats: Balance
 var rng := RandomNumberGenerator.new()
 ## Every ball in play, and the one `waiting` on the paddle. Empty once the last ball is lost.
 var balls: Array[Ball] = []
+## Every shard of Frag in flight (PROCS AND CHAINS).
+var shards: Array[Shard] = []
 ## The ball riding the paddle until launch(): the first one (hold()) or a Spare Ball. Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
@@ -415,6 +445,8 @@ func step(delta: float, paddle_target: float) -> void:
 	sway += delta
 	var shifted := false
 	if not held:
+		for shard in shards.duplicate():  # a copy: a shard that lands leaves `shards`
+			_fly(shard, delta)
 		for ball in balls.duplicate():  # a copy: a lost ball leaves `balls`
 			_move(ball, delta)
 		if _volley > 0:
@@ -440,7 +472,7 @@ func step(delta: float, paddle_target: float) -> void:
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
-	elif balls.is_empty() and _volley == 0 and _chain.is_empty():
+	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty():
 		if _spared < int(stats.spare_ball):
 			_spared += 1
 			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -511,14 +543,16 @@ func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage)
-		_roll(c, damage, stats.cascade, false)
+		var dir := away.normalized() if away else Vector2.RIGHT
+		hit_brick(c, Cause.BLAST, dir, damage)
+		_roll(c, damage, stats.cascade, false, dir)
 
 
-## A hit on `cell` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that lands deals
-## `damage`, at once or, if not `now`, CHAIN_DELAY s later; an arc's first jump always comes CHAIN_DELAY s later.
-## A new proc is a branch here.
-func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
+## A hit on `cell` going along `dir` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that
+## lands deals `damage`, at once or, if not `now`, CHAIN_DELAY s later; an arc's first jump always comes
+## CHAIN_DELAY s later. A new proc is a branch here.
+func _roll(cell: Vector2i, damage: float, share: float, now: bool, dir: Vector2) -> void:
+	var broke := board.brick(cell) == null  # by the hit, before an Explosion of this roll can break it
 	var chance := stats.explosion_chance * share
 	if chance > 0.0 and rng.randf() < chance:
 		if now:
@@ -529,6 +563,12 @@ func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
 	if chance > 0.0 and rng.randf() < chance:
 		var struck: Array[Brick] = [board.brick(cell)]
 		_chain.append([clock + CHAIN_DELAY, _arc.bind(cell, struck, int(stats.arc_jumps), damage)])
+	chance = stats.frag_chance * share
+	if broke and chance > 0.0 and rng.randf() < chance:
+		if now:
+			_frag(cell, dir, damage)
+		else:
+			_chain.append([clock + CHAIN_DELAY, _frag.bind(cell, dir, damage)])
 
 
 ## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
@@ -550,9 +590,75 @@ func _arc(cell: Vector2i, struck: Array[Brick], left: int, damage: float) -> voi
 	struck.append(board.brick(to))
 	arced.emit(from, at, struck.size() == 2)
 	hit_brick(to, Cause.ARC, from.direction_to(at), damage)
-	_roll(to, damage, stats.cascade, false)
+	_roll(to, damage, stats.cascade, false, from.direction_to(at))
 	if left > 1:
 		_chain.append([clock + CHAIN_DELAY, _arc.bind(to, struck, left - 1, damage)])
+
+
+## Frag from the brick cell `cell` (PROCS AND CHAINS): its shards, fanned about `dir`, into `shards`.
+func _frag(cell: Vector2i, dir: Vector2, damage: float) -> void:
+	var n := int(stats.frag_shards)
+	for i in n:
+		var shard := Shard.new()
+		shard.pos = board.cell_rect(cell).get_center()
+		shard.dir = dir.rotated(deg_to_rad((i - (n - 1) * 0.5) * SHARD_FAN + rng.randf_range(-SHARD_TURN, SHARD_TURN)))
+		shard.left = SHARD_REACH
+		shard.damage = damage
+		shards.append(shard)
+
+
+## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A
+## brick the field moved onto it is the first it meets.
+func _fly(shard: Shard, delta: float) -> void:
+	var go := minf(SHARD_SPEED * delta, shard.left)
+	shard.left -= go
+	var size := board.size()
+	while true:
+		var here := board.cell_at(shard.pos)
+		if board.has_cell(here) and board.bricks.has(here):
+			_land(shard, here)
+			return
+		var d := shard.dir
+		var to := shard.pos + d * go
+		# The nearest brick it enters, of the cells the move crosses.
+		var t := INF
+		var cell := Vector2i.ZERO
+		var first := board.cell_at(shard.pos.min(to)).max(Vector2i.ZERO)
+		var last := board.cell_at(shard.pos.max(to)).min(Vector2i(board.cols - 1, board.rows / 2 - 1))
+		for x in range(first.x, last.x + 1):
+			for y in range(first.y, last.y + 1):
+				var c := Vector2i(x, y)
+				if board.bricks.has(c):
+					var r := board.cell_rect(c)
+					var e := Collide._slab(r.position.x, r.position.y, r.end.x, r.end.y, shard.pos, d, 0.0)
+					if e < t:
+						t = e
+						cell = c
+		var wall := INF if d.y == 0.0 else ((0.0 if d.y < 0.0 else size.y) - shard.pos.y) / d.y
+		var out := INF if d.x == 0.0 else ((back_wall() if d.x > 0.0 else -board.lane()) - shard.pos.x) / d.x
+		if t <= minf(go, minf(wall, out)):
+			shard.pos += d * t
+			_land(shard, cell)
+			return
+		if out <= minf(go, wall):  # the back wall or the open side
+			shards.erase(shard)
+			return
+		if wall > go:
+			shard.pos = to
+			break
+		shard.pos = Vector2(shard.pos.x + d.x * wall, 0.0 if d.y < 0.0 else size.y)  # off the top or bottom wall
+		shard.dir.y = -d.y
+		go -= wall
+	if shard.left <= 0.0:
+		shards.erase(shard)
+
+
+## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit, `shard_hit`, and the roll of its procs.
+func _land(shard: Shard, cell: Vector2i) -> void:
+	shards.erase(shard)
+	hit_brick(cell, Cause.SHARD, shard.dir, shard.damage)
+	shard_hit.emit(cell, shard.pos, shard.dir)
+	_roll(cell, shard.damage, stats.cascade, false, shard.dir)
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away
@@ -745,7 +851,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
 		hit_brick(hit.cell, Cause.BALL, was, damage)
-		_roll(hit.cell, damage * stats.proc_damage, 1.0, true)
+		_roll(hit.cell, damage * stats.proc_damage, 1.0, true, was)
 		return
 	ball_bounced.emit(ball, hit)
 

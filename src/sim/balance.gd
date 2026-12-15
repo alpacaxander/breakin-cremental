@@ -28,6 +28,8 @@ extends Resource
 @export var explosion_reach: float  ## How far an Explosion reaches out from the cell edges of the brick hit, in units
 @export var lightning_chance: float  ## The chance a hit sets off Chain Lightning (Round, PROCS AND CHAINS)
 @export var arc_jumps: float  ## How many jumps an arc of Chain Lightning makes at most
+@export var frag_chance: float  ## The chance a hit that breaks its brick sets off Frag (Round, PROCS AND CHAINS)
+@export var frag_shards: float  ## How many shards a Frag throws
 @export var proc_damage: float  ## A proc deals this share of the damage of the ball's hit that started its chain
 @export var cascade: float  ## A proc's hit rolls the procs at this share of their chance: 0 is never. Cascade (ticket 089) raises it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)

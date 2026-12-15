@@ -28,6 +28,7 @@ func run(p_t: Node) -> void:
 	await _seam_and_clear()
 	await _freeze()
 	await _arcs()
+	await _shards()
 	await _bloom()
 	await _combo_marks()
 	await _fire()
@@ -173,6 +174,24 @@ func _arcs() -> void:
 	t.check(bolt.runs[0] != line, "the bolt re-jags while it flickers")
 	fx._process(Fx.ARC_LIFE)
 	t.check(fx._bolts.is_empty(), "and is gone after ARC_LIFE")
+
+
+## Frag (073's C): where a shard lands SHARD_CHIPS blue squares fly, and a brick that held swells; one that broke
+## has only the break's picture. No shake and no freeze.
+func _shards() -> void:
+	await _play(1)
+	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
+	round.board.brick(cell).hp = 5.0
+	var marks := fx._marks.size()
+	var live := fx._live
+	var shake := fx._strength
+	var at := round.board.cell_rect(cell).position + Vector2(0, 20)
+	round.shard_hit.emit(cell, at, Vector2.RIGHT)
+	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS and fx._strength == shake and not fx.frozen,
+			"a shard's hit on a brick that holds throws its blue squares and swells the brick, with no shake")
+	round.board.bricks.erase(cell)
+	round.shard_hit.emit(cell, at, Vector2.RIGHT)
+	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS * 2, "and on one that broke, only its squares")
 
 
 func _bloom() -> void:
