@@ -459,7 +459,7 @@ func _fuzz_round(sd: int) -> void:
 			if ball != spy.waiting and ball.dir.x < 0.0 and ball.pos.x < best:
 				best = ball.pos.x
 				target = ball.pos.y + rng.randf_range(-40, 40)
-		var act := [target, spy.can_launch() and rng.randf() < (0.1 if spy.held else 0.03)]
+		var act := [target, spy.held and rng.randf() < 0.1]
 		acts.append(act)
 		m.new = []
 		var was_y := spy.paddle.y
@@ -476,7 +476,6 @@ func _fuzz_round(sd: int) -> void:
 			m.from = from
 			m.way = way
 			m.launched = clock
-		_fail((spy.waiting != null) == spy.held, "only the held ball waits on the paddle (Round.waiting)", "waiting %s" % [spy.waiting])
 		var paddle_y := clampf(move_toward(was_y, target, stats.paddle_speed * dt), 0.0, spy.board.size().y)
 		_fail(is_equal_approx(spy.paddle.y, paddle_y), "the paddle moves toward its target at paddle speed (Round.step 1)")
 		for pair: Array in m.new:

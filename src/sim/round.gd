@@ -198,7 +198,7 @@ var stats: Balance
 var rng := RandomNumberGenerator.new()
 ## Every ball in play, and the one `waiting` on the paddle. Empty once the last ball is lost.
 var balls: Array[Ball] = []
-## The ball riding the paddle until launch(): the first one while `held`. Null for none. It is
+## The ball riding the paddle until launch(): the first one (hold()) or a Spare Ball. Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
 var paddle := Paddle.new()
@@ -213,8 +213,8 @@ var coins := 0
 var over := false
 ## Why it ended. Only meaningful when `over` is true.
 var reason: End
-## True while the first ball sits on the paddle waiting for launch() (see hold()): play has not started. The same as
-## `waiting` being set, the one ball that waits there.
+## True while a ball waits on the paddle for launch(): `waiting` is set. While it holds the first ball (hold()),
+## play has not started.
 var held: bool:
 	get: return waiting != null
 ## The boss (THE BOSS): null on a board with no boss. It stays set once it has broken, with hp 0.
@@ -345,11 +345,6 @@ func launch() -> void:
 	ball.put(ball.pos, dir)
 
 
-## Whether launch() would do something now: a ball waiting.
-func can_launch() -> bool:
-	return held
-
-
 ## Where the waiting ball would leave if launched now. It sways from LAUNCH_ANGLE above level to as far below and
 ## back once every stats.launch_sway seconds, slowing at each end. The minimum angles then apply, so the aim skips
 ## the few degrees around level.
@@ -357,16 +352,11 @@ func launch_dir() -> Vector2:
 	return _legal(Vector2.RIGHT.rotated(deg_to_rad(LAUNCH_ANGLE * sin(TAU * sway / stats.launch_sway))), Vector2.RIGHT)
 
 
-# Puts the `waiting` ball on the paddle's face.
+# Puts the `waiting` ball on the paddle's face: the paddle's centre can reach a wall; the ball stays clear of it.
 func _glue() -> void:
 	if waiting:
-		waiting.put(_face_point(waiting.size), Vector2.RIGHT)
-
-
-# Where a ball of `size` sits on the paddle's face: the paddle's centre can reach a wall; the ball stays clear of it.
-func _face_point(size: float) -> Vector2:
-	var half := size * 0.5
-	return Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half))
+		var half := waiting.size * 0.5
+		waiting.put(Vector2(paddle.x + half, clampf(paddle.y, half, board.size().y - half)), Vector2.RIGHT)
 
 
 ## Advances the round by `delta` seconds. The level screen calls this from _physics_process; to freeze the game
@@ -380,8 +370,7 @@ func step(delta: float, paddle_target: float) -> void:
 	var shifted := false
 	if not held:
 		for ball in balls.duplicate():  # a copy: a lost ball leaves `balls`
-			if ball != waiting:
-				_move(ball, delta)
+			_move(ball, delta)
 		if _volley > 0:
 			_volley_wait -= delta
 			if _volley_wait < TIME_SLOP:
@@ -625,17 +614,8 @@ func _move(ball: Ball, time: float) -> void:
 		last = hit.normal
 
 
+## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its boost.
 func _bounce(ball: Ball, hit: Hit) -> void:
-	var was := _turn(ball, hit)
-	if hit.surface == Hit.Surface.BRICK:
-		hit_brick(hit.cell, Cause.BALL, was)
-		return
-	ball_bounced.emit(ball, hit)
-
-
-## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost. Returns the direction
-## it had.
-func _turn(ball: Ball, hit: Hit) -> Vector2:
 	var was := ball.dir
 	var n := hit.normal
 	if hit.surface == Hit.Surface.PADDLE:
@@ -656,7 +636,10 @@ func _turn(ball: Ball, hit: Hit) -> Vector2:
 		ball.put(ball.pos, out)
 	else:
 		ball.put(ball.pos, was)
-	return was
+	if hit.surface == Hit.Surface.BRICK:
+		hit_brick(hit.cell, Cause.BALL, was)
+		return
+	ball_bounced.emit(ball, hit)
 
 
 ## The minimum angles (docs/design/physics.md): `dir`, turned if it has to be so that it is at least

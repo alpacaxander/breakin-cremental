@@ -275,8 +275,7 @@ func _set_ranks(spec: String) -> void:
 ## With `trace`, prints every bounce, hit and loss with the time, the ball and the paddle.
 func _play(level: int, stats: Balance, skill: String, seed: int, trace := false) -> Dictionary:
 	var round := Round.new(_board(level), stats, seed)
-	round.hold()  # the game's launch, at once: off the centred paddle at a random point of the sway
-	round.launch()
+	round.hold()  # off the centred paddle at a random point of the sway
 	var numbers: Dictionary = SKILLS[skill].duplicate()
 	for key: String in numbers:  # reaction=, aim=, steer= and focus= on the command line override the skill's own
 		numbers[key] = float(_args.get(key, numbers[key]))
@@ -301,6 +300,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		lost[1] += int(absf(b.pos.y - t[2]) > reach))
 	var stop := CHECK_TIME if level <= 0 else INF
 	while not round.over and steps[0] * STEP < stop:
+		round.launch()  # a ball held on the paddle, the first or a Spare Ball: the game's launch, at once
 		for ball in round.balls:
 			if turned.get(ball.id, [null])[0] != ball.from:
 				turned[ball.id] = [ball.from, steps[0], round.paddle.y]
@@ -308,8 +308,6 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		if trace and steps[0] % 12 == 0:
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])
 		round.step(STEP, target)
-		if round.waiting:  # a Spare Ball held on the paddle: the game's launch, at once
-			round.launch()
 		steps[0] += 1
 	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "time": steps[0] * STEP,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,

@@ -103,7 +103,7 @@ func _input(event: InputEvent) -> void:
 			_by_mouse = true
 	# Here, not in _unhandled_input: the screen's Controls take clicks before that sees them.
 	var b := event as InputEventMouseButton
-	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.can_launch() and not paused \
+	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.held and not paused \
 			and get_viewport().gui_get_hovered_control() != _pause_button:
 		get_viewport().set_input_as_handled()
 		round.launch()
@@ -116,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause(not paused)
 	elif event.is_action_pressed(&"ui_cancel"):
 		_leave()
-	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.can_launch() and not paused:
+	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.held and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 

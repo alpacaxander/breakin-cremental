@@ -304,7 +304,7 @@ var _life := PackedFloat32Array()
 var _col := PackedColorArray()  ## Palette colours, in linear light
 var _next := 0
 var _live := 0
-## What this frame's breaks and hits ask for: [area, colour, dir, how many, throw, spread]. Dealt out in _process.
+## What this frame's breaks and hits ask for: [area, colour, dir, how many, throw]. Dealt out in _process.
 var _asked: Array[Array] = []
 var _asked_n := 0.0
 
@@ -513,7 +513,7 @@ func _process(delta: float) -> void:
 		owed += ask[3] * share
 		while owed >= 1.0:
 			owed -= 1.0
-			_square(ask[0], ask[1], ask[2], ask[4], BREAK_SIZE, ask[5])
+			_square(ask[0], ask[1], ask[2], ask[4], BREAK_SIZE)
 	_asked.clear()
 	_asked_n = 0.0
 	_paid = null
@@ -754,8 +754,8 @@ func _flash(amount: float) -> void:
 
 ## Asks for `n` squares from somewhere in `area`, thrown along `dir` (ZERO: every way) to land between throw.x
 ## and throw.y units out. _process deals them out, fewer of each when the frame asks for more than DEBRIS.
-func _ask(area: Rect2, colour: Color, dir: Vector2, n: float, throw: Vector2, spread := SPREAD) -> void:
-	_asked.append([area, colour, dir, n, throw, spread])
+func _ask(area: Rect2, colour: Color, dir: Vector2, n: float, throw: Vector2) -> void:
+	_asked.append([area, colour, dir, n, throw])
 	_asked_n += n
 
 

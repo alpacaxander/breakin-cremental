@@ -337,14 +337,13 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			used[id] = 0.0
 		skip.clear()
 		contacts[0] = 0
-		if round.can_launch() and rng.randf() < 0.05:  # the held ball goes after a while, as a player sends it
+		if round.held and rng.randf() < 0.05:  # the held ball goes after a while, as a player sends it
 			var sent := round.waiting
-			if round.held:
-				volley[0] = int(stats.multiball)
-				volley[1] = sent.pos
-				volley[2] = round.launch_dir()
-				volley[3] = round.clock
-				volley[4] = 0  # a Spare Ball's launch starts a new volley
+			volley[0] = int(stats.multiball)
+			volley[1] = sent.pos
+			volley[2] = round.launch_dir()
+			volley[3] = round.clock
+			volley[4] = 0  # a Spare Ball's launch starts a new volley
 			round.launch()
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it

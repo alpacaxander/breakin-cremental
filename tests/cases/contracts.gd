@@ -426,8 +426,7 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 			if ball.pos.x < nearest:
 				nearest = ball.pos.x
 				target = ball.pos.y + round.paddle.length * 0.3
-		if round.waiting:  # a ball on the paddle: launched at once, as a player would
-			round.launch()
+		round.launch()  # a ball on the paddle, if any: launched at once, as a player would
 		round.step(1.0 / 120.0, target)
 		steps += 1
 	t.check(round.over, "%s: the round ends" % what)
