@@ -14,7 +14,8 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied, its level bricks take their column's HP (BRICK HP), and phase 2 brings in the boss (THE BOSS).
+##   1. The board is copied, its level bricks take their column's HP (BRICK HP) and roll to be explosive (PROCS AND
+##      CHAINS), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
@@ -95,27 +96,31 @@ extends RefCounted
 ##
 ## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit. With stats.crit_chance > 0
 ## it rolls a crit (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick.
-## After its hit_brick it rolls the procs (PROCS AND CHAINS).
+## After its hit_brick, an explosive brick it broke blasts and it rolls the other procs (PROCS AND CHAINS).
 ##
-## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). A hit rolls each proc owned (_roll), in this
-## order, one rng draw each, and none for a chance of 0:
-##   Explosion        stats.explosion_chance: blast(cell, stats.explosion_reach, damage)
+## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). Each proc deals its share of the damage of the
+## ball's hit that started its chain (the base), its crit included: no decay.
+##   Explosion        Each level brick is made explosive at stats.explosion_chance (one rng draw a brick, none for
+##                    a chance of 0, never the boss): the painted ones as the round is built, each copy of a repeating
+##                    pattern as it is made (_make). An explosive brick that breaks, whatever broke it, blasts
+##                    (blast(cell, stats.explosion_reach, base * stats.explosion_damage)): at once if a ball's hit
+##                    broke it, CHAIN_DELAY s later if a proc's did (_blow). A blast's hit that breaks an explosive
+##                    brick sets it off for the same damage.
+## A ball's hit then rolls the other procs (_roll), in this order, one rng draw each, and none for a chance of 0:
 ##   Chain Lightning  stats.lightning_chance: an arc of int(stats.arc_jumps) jumps (_arc), the first CHAIN_DELAY s
-##                    after the hit and each next one CHAIN_DELAY s after the last, whether a ball's hit or a proc's
-##                    set it off. A jump goes from the brick the arc struck last (at first the brick hit) to a
-##                    random brick on the grid ARC_REACH from it, centre to centre, that the arc has not struck,
-##                    and gives it a proc hit with Cause.ARC; with none in reach the arc ends. `arced` comes first.
+##                    after the hit and each next one CHAIN_DELAY s after the last. A jump goes from the brick the arc
+##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, centre to
+##                    centre, that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
+##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first.
 ##   Frag             stats.frag_chance, rolled only if the hit broke its brick: int(stats.frag_shards) shards
 ##                    (_frag) from the brick's centre, SHARD_FAN degrees apart about the way the hit was going, each
-##                    turned up to SHARD_TURN at random (one rng draw a shard). A shard is a point that flies
-##                    SHARD_SPEED for up to SHARD_REACH units (_fly), off the top and bottom walls and through balls
-##                    and the paddle, and is gone at the back wall or the open side; the first brick it meets takes a
-##                    proc hit with Cause.SHARD along its way, then `shard_hit`. A ball's hit puts its shards in
-##                    `shards` at once; a proc's, through Cascade, CHAIN_DELAY s later.
-## A ball's hit rolls at the full chance, and what lands goes off at once. Its proc damage is stats.proc_damage
-## times the hit's damage, its crit included, and every proc of the chain it starts deals that: no decay.
-## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause, and rolls the procs
-## again at stats.cascade times their chance (0 without Cascade: nothing chains). What it sets off is due
+##                    turned up to SHARD_TURN at random (one rng draw a shard), put in `shards` at once. A shard is a
+##                    point that flies SHARD_SPEED for up to SHARD_REACH units (_fly), off the top and bottom walls and
+##                    through balls and the paddle, and is gone at the back wall or the open side; the first brick it
+##                    meets takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
+##                    `shard_hit`.
+## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause. It rolls nothing; it
+## only sets off an explosive brick it breaks. What a proc's hit sets off is due
 ## CHAIN_DELAY s of `clock` later and goes off at the end of the first step whose clock reaches it (ONE STEP, 4), so
 ## it is the same every run. A chain still to land keeps the round from ending BALL_LOST.
 ##
@@ -187,7 +192,7 @@ const LOSS_LINE := 64.0
 const LAUNCH_ANGLE := 45.0
 ## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
 const ADVANCE_WAIT := 2.0
-## Seconds from a proc's hit to what it sets off through Cascade (PROCS AND CHAINS).
+## Seconds from a proc's hit to the explosive brick it breaks blasting, and between an arc's jumps (PROCS AND CHAINS).
 const CHAIN_DELAY := 0.15
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
 const ARC_REACH := Vector2(90.0, 200.0)
@@ -204,7 +209,7 @@ class Shard:
 	var pos: Vector2
 	var dir: Vector2  ## A unit vector
 	var left: float  ## Units it may still fly
-	var damage: float
+	var base: float  ## The damage of the ball's hit that threw it
 
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
@@ -237,7 +242,7 @@ signal ball_lost(ball: Ball)
 
 ## An explosion went off. Emitted before its hits land, so every brick in `cells` is still on the board.
 ##   pos    the centre of the blast's brick cell (blast()), in units
-##   reach  how far the blast reaches out from that cell's edges, in units
+##   reach  how far the blast reaches from that centre on every side, in units: it is a square
 ##   cells  every brick cell the blast is about to hit, by column from the paddle side and then down
 signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
 
@@ -327,7 +332,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	for cell in board.bricks:
 		if board.repeat > 0 and cell.x > last - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
-		_toughen(board.bricks[cell], cell.x)
+		_make(board.bricks[cell], cell.x)
 	if board.repeat > 0:
 		_repeat(-1)  # as if painted
 	if board.boss_hp > 0:
@@ -530,43 +535,46 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 	brick_broken.emit(cell, brick, cause, dir, paid)
 
 
-## An explosion from the brick cell `cell`, reaching `reach` units out from the cell's edges on every side, so
-## the blast is the rectangle board.cell_rect(cell).grow(reach). A brick is hit if its cell rectangle overlaps
-## that rectangle; touching edges do not count. At a reach of 64 that is 4 columns to each side and 1 brick row
-## above and below; every 32 more adds 2 columns, and brick rows are added whole as soon as the blast enters them.
-## Emits `exploded`, then gives each of those bricks a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS).
-## `cell` itself may be empty; if it still stands, it is in the blast too. The Explosion proc sets one off.
+## An explosion from the brick cell `cell`: a square centred on the cell's centre, reaching `reach` units from it
+## on every side. A brick is hit if its cell rectangle overlaps that square; touching edges do not count. At a reach
+## of 64 (4 grid squares of 16) that is 4 columns to each side and 1 brick row above and below; every 32 more adds 2
+## columns, and a brick row each 64.
+## Emits `exploded`, then gives each of those bricks a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS);
+## an explosive brick one of them breaks blasts for `damage` too. `cell` itself may be empty; if it still stands,
+## it is in the blast too. An explosive brick that breaks sets one off (_blow).
 func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
-	var area := board.cell_rect(cell).grow(reach)
-	var centre := area.get_center()
-	var cells := board.bricks_in(area)
+	var centre := board.cell_rect(cell).get_center()
+	var cells := board.bricks_in(Rect2(centre - Vector2.ONE * reach, Vector2.ONE * reach * 2.0))
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		_proc_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage)
+		_proc_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
 
 
-## A proc's hit on `cell` going along `dir` (PROCS AND CHAINS), and the roll of its procs through Cascade.
-func _proc_hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float) -> void:
+## A proc's hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
+## `blast_damage`, CHAIN_DELAY s later.
+func _proc_hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float) -> void:
+	var brick := board.brick(cell)
 	hit_brick(cell, cause, dir, damage)
-	_roll(cell, damage, stats.cascade, false, dir)
+	_blow(cell, brick, blast_damage, false)
 
 
-## A hit on `cell` going along `dir` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that
-## lands deals `damage`, at once or, if not `now`, CHAIN_DELAY s later; an arc's first jump always comes
-## CHAIN_DELAY s later. A new proc is a branch here.
-func _roll(cell: Vector2i, damage: float, share: float, now: bool, dir: Vector2) -> void:
-	var broke := board.brick(cell) == null  # by the hit, before an Explosion of this roll can break it
-	var chance := stats.explosion_chance * share
-	if chance > 0.0 and rng.randf() < chance:
+## `brick`, hit at `cell`, blasts for `damage` if it was explosive and broke (PROCS AND CHAINS): at once if `now`,
+## else CHAIN_DELAY s later.
+func _blow(cell: Vector2i, brick: Brick, damage: float, now: bool) -> void:
+	if brick and brick.explosive and brick.hp <= 0.0:
 		_go(now, blast.bind(cell, stats.explosion_reach, damage))
-	chance = stats.lightning_chance * share
-	if chance > 0.0 and rng.randf() < chance:
+
+
+## A ball's hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
+## An arc's first jump comes CHAIN_DELAY s later; the shards are thrown at once.
+func _roll(cell: Vector2i, base: float, dir: Vector2) -> void:
+	var broke := board.brick(cell) == null
+	if stats.lightning_chance > 0.0 and rng.randf() < stats.lightning_chance:
 		var struck: Array[Brick] = [board.brick(cell)]
-		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), damage))
-	chance = stats.frag_chance * share
-	if broke and chance > 0.0 and rng.randf() < chance:
-		_go(now, _frag.bind(cell, dir, damage))
+		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
+	if broke and stats.frag_chance > 0.0 and rng.randf() < stats.frag_chance:
+		_frag(cell, dir, base)
 
 
 ## Calls `proc` now, or if not `now` puts it in `_chain` to go off CHAIN_DELAY s later.
@@ -578,10 +586,11 @@ func _go(now: bool, proc: Callable) -> void:
 
 
 ## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
-## `struck` the bricks it has struck. A brick of many cells (the boss) is in reach if one of its cells is.
+## `struck` the bricks it has struck, for `base` the damage of the ball's hit that started it. A brick of many cells
+## (the boss) is in reach if one of its cells is.
 # ponytail: `cell` is where the brick struck last was as it was struck, so a step of the field in between starts
 # the jump up to a column off. Keep the Brick and look its cell up if that is ever seen.
-func _arc(cell: Vector2i, struck: Array[Brick], left: int, damage: float) -> void:
+func _arc(cell: Vector2i, struck: Array[Brick], left: int, base: float) -> void:
 	var from := board.cell_rect(cell).get_center()
 	var near := {}  # brick -> its first cell in reach
 	for c: Vector2i in board.bricks:
@@ -595,13 +604,14 @@ func _arc(cell: Vector2i, struck: Array[Brick], left: int, damage: float) -> voi
 	var at := board.cell_rect(to).get_center()
 	struck.append(board.brick(to))
 	arced.emit(from, at, struck.size() == 2)
-	_proc_hit(to, Cause.ARC, from.direction_to(at), damage)
+	_proc_hit(to, Cause.ARC, from.direction_to(at), base * stats.lightning_damage, base * stats.explosion_damage)
 	if left > 1:
-		_go(false, _arc.bind(to, struck, left - 1, damage))
+		_go(false, _arc.bind(to, struck, left - 1, base))
 
 
-## Frag from the brick cell `cell` (PROCS AND CHAINS): its shards, fanned about `dir`, into `shards`.
-func _frag(cell: Vector2i, dir: Vector2, damage: float) -> void:
+## Frag from the brick cell `cell` (PROCS AND CHAINS) for a ball's hit of `base`: its shards, fanned about `dir`, into
+## `shards`.
+func _frag(cell: Vector2i, dir: Vector2, base: float) -> void:
 	var n := int(stats.frag_shards)
 	var from := board.cell_rect(cell).get_center()
 	for i in n:
@@ -609,7 +619,7 @@ func _frag(cell: Vector2i, dir: Vector2, damage: float) -> void:
 		shard.pos = from
 		shard.dir = dir.rotated(deg_to_rad((i - (n - 1) * 0.5) * SHARD_FAN + rng.randf_range(-SHARD_TURN, SHARD_TURN)))
 		shard.left = SHARD_REACH
-		shard.damage = damage
+		shard.base = base
 		shards.append(shard)
 
 
@@ -661,11 +671,11 @@ func _fly(shard: Shard, delta: float) -> void:
 		go -= wall
 
 
-## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit and the roll of its procs, then `shard_hit`
-## (the roll only queues, so nothing lands in between).
+## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit, then `shard_hit` (a blast it sets off only
+## queues, so nothing lands in between).
 func _land(shard: Shard, cell: Vector2i) -> void:
 	shards.erase(shard)
-	_proc_hit(cell, Cause.SHARD, shard.dir, shard.damage)
+	_proc_hit(cell, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
 	shard_hit.emit(cell, shard.pos, shard.dir)
 
 
@@ -735,15 +745,19 @@ func _repeat(g: int) -> void:
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
 			if not board.bricks.has(seed[0]):  # never into the boss
-				board.bricks[seed[0]] = _toughen(brick.copy(), seed[0].x + painted)
+				board.bricks[seed[0]] = _make(brick.copy(), seed[0].x + painted)
 			seed[0] += Vector2i(board.repeat, 0)
 
 
-# Multiplies `brick`'s painted HP by its column's (BRICK HP), `column` as painted. Returns it.
-func _toughen(brick: Brick, column: int) -> Brick:
+# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its roll to
+# be explosive (PROCS AND CHAINS). Returns it.
+# ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
+func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
+	if stats.explosion_chance > 0.0 and rng.randf() < stats.explosion_chance:
+		brick.explosive = true
 	return brick
 
 
@@ -858,8 +872,10 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if stats.crit_chance > 0.0 and rng.randf() < stats.crit_chance:
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
+		var brick := board.brick(hit.cell)
 		hit_brick(hit.cell, Cause.BALL, was, damage)
-		_roll(hit.cell, damage * stats.proc_damage, 1.0, true, was)
+		_blow(hit.cell, brick, damage * stats.explosion_damage, true)
+		_roll(hit.cell, damage, was)
 		return
 	ball_bounced.emit(ball, hit)
 

@@ -24,14 +24,15 @@ extends Resource
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
 @export var spare_ball: float  ## Balls that launch from the paddle, one at a time, as the last ball is lost (Round, ONE STEP 6)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
-@export var explosion_chance: float  ## The chance a hit sets off an Explosion: 0.04 is 4% (Round, PROCS AND CHAINS)
-@export var explosion_reach: float  ## How far an Explosion reaches out from the cell edges of the brick hit, in units
+@export var explosion_chance: float  ## The chance each level brick is explosive, rolled as it is made: 0.01 is 1% (Round, PROCS AND CHAINS)
+@export var explosion_reach: float  ## How far an explosive brick's blast reaches from its centre on every side, in units: a square
+@export var explosion_damage: float  ## A blast deals this share of the damage of the ball's hit that started its chain
 @export var lightning_chance: float  ## The chance a hit sets off Chain Lightning (Round, PROCS AND CHAINS)
 @export var arc_jumps: float  ## How many jumps an arc of Chain Lightning makes at most
+@export var lightning_damage: float  ## An arc's jump deals this share of the damage of the ball's hit that started it
 @export var frag_chance: float  ## The chance a hit that breaks its brick sets off Frag (Round, PROCS AND CHAINS)
 @export var frag_shards: float  ## How many shards a Frag throws
-@export var proc_damage: float  ## A proc deals this share of the damage of the ball's hit that started its chain
-@export var cascade: float  ## A proc's hit rolls the procs at this share of their chance: 0 is never. Cascade (ticket 089) raises it
+@export var frag_damage: float  ## A shard deals this share of the damage of the ball's hit that threw it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 
 @export_group("Ball")

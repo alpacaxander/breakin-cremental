@@ -4,12 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Proc Damage"
+title = "Explosion Damage"
 category = 2
-text = "Procs do 25% more damage"
-first_cost = 2000
+text = "Blasts do +25% of the hit's damage"
+first_cost = 500
 growth = 4.0
 max_rank = 4
-stat = &"proc_damage"
+stat = &"explosion_damage"
 amount = 0.25
-percent = true

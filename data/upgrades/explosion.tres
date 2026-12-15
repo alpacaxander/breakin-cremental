@@ -6,9 +6,9 @@
 script = ExtResource("1")
 title = "Explosion"
 category = 2
-text = "+4% chance a hit blasts the bricks around it"
+text = "+0.75% chance a brick is explosive: it blasts the bricks around it when it breaks"
 first_cost = 80
 growth = 3.4
-max_rank = 5
+max_rank = 3
 stat = &"explosion_chance"
-amount = 0.04
+amount = 0.0075

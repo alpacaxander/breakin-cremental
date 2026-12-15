@@ -9,6 +9,9 @@ var hp := 1.0
 var max_hp := 1.0
 ## True for the boss (Round, THE BOSS), which is drawn in its own colour (Palette.brick).
 var boss := false
+## True for an explosive brick (Explosion): it blasts the bricks around it when it breaks (Round, PROCS AND CHAINS), and
+## is drawn red (Palette.brick).
+var explosive := false
 ## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
 var group := -1
 
@@ -22,5 +25,6 @@ func copy() -> Brick:
 	var b := Brick.new(hp)
 	b.max_hp = max_hp
 	b.boss = boss
+	b.explosive = explosive
 	b.group = group
 	return b

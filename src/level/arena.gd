@@ -353,7 +353,6 @@ func _draw_bricks() -> void:
 	var slide := _slide()
 	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
 	var px := 1.0 / board.zoom()
-	var lit := Palette.lit(Palette.BRICK)  # every brick but the boss
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
@@ -367,11 +366,11 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
-		holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, lit)
+		holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, Palette.lit_brick(brick))
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
 		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
-					Palette.lit(Palette.BRICK.lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
 	if boss.has_area():  # one big square with a square hole, as a brick's
 		_boss(boss, px)
 

@@ -157,7 +157,7 @@ const PADDLE_SPARKS := 5.0
 const GROW_TIME := 0.5  ## A brick coming into view on a moving level flashes over this
 
 # The explosion (docs/art.md: 073's C, a light blast in blue, since the proc fires often). Sizes are for the base
-# blast (a reach of one square) and grow with the reach.
+# blast (a reach of 64 units, Board.BRICK.y) and grow with the reach.
 const BLAST_RINGS: Array[float] = [96.0, 160.0]  ## Peak sizes
 const BLAST_WIDTHS: Array[float] = [3.0, 2.0]
 const BLAST_TIMES: Array[float] = [0.3, 0.45]

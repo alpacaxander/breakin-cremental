@@ -16,7 +16,7 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
+	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
 	&"lightning_chance": 0.0, &"arc_jumps": 3.0, &"frag_chance": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
@@ -686,7 +686,7 @@ func _blasts() -> void:
 	var hit_cells := func(round: Round) -> Array:
 		return round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).hp == 4)
 	# reach in units: [columns hit to each side, brick rows hit above and below]
-	var reaches := {64.0: [4, 1], 96.0: [6, 2], 128.0: [8, 2], 63.0: [4, 1], 65.0: [5, 2]}
+	var reaches := {64.0: [4, 1], 96.0: [6, 1], 97.0: [6, 2], 128.0: [8, 2], 72.0: [4, 1], 73.0: [5, 1]}
 	for reach: float in reaches:
 		var round := Round.new(full, _stats(), 1)
 		var told := []
@@ -905,32 +905,38 @@ func _damage() -> void:
 				"with a %d%% crit chance the first hit is %s (%s)" % [chance * 100, "a crit, then 2 x 2.5" if chance else "2 and draws no number", hits])
 
 
-## Round, PROCS AND CHAINS: a ball's hit sets off its Explosion at once, for proc_damage times the hit; through
-## Cascade a proc's hit sets off the next CHAIN_DELAY later, and a chain still to land keeps the round going.
+## Round, PROCS AND CHAINS: an explosive brick a ball's hit breaks blasts at once, for explosion_damage times the
+## hit; one a blast breaks blasts CHAIN_DELAY later, and a chain still to land keeps the round going.
 func _procs() -> void:
-	for chance: float in [1.0, 0.0]:
+	# A wall of 2 HP bricks: the ball's hit of 2 breaks one, and if it is explosive it blasts the bricks by it for
+	# 2 x explosion_damage in the same step. A plain brick's break sets off nothing.
+	for each: Array in [[true, 0.5], [true, 0.75], [false, 0.5]]:
 		var wall := {}
 		for r in 8:
-			wall[Vector2i(20, r)] = SOLID
-		var round := Round.new(_board(wall), _stats({&"damage": 2.0, &"explosion_chance": chance}), 1)
-		var hits := []
-		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: hits.append([cause, c, SOLID - left]))
-		var draws := round.rng.state
+			wall[Vector2i(20, r)] = 2
+		var board := _board(wall)
+		for c in board.bricks:
+			board.bricks[c].explosive = each[0]
+		var round := Round.new(board, _stats({&"damage": 2.0, &"explosion_damage": each[1]}), 1)
+		var seen := []
+		round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void: seen.append([cause, c, 0.0]))
+		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: seen.append([cause, c, left]))
 		for i in 1200:
-			if hits:
+			if seen:
 				break
 			round.step(TICK, round.paddle.y)
-		var cell: Vector2i = hits[0][1]
-		var want := [[Round.Cause.BALL, cell, 2.0]]
-		for r in range(maxi(cell.y - 1, 0), mini(cell.y + 2, 8)):  # a blast reaching 64 takes a brick row each way
-			want.append([Round.Cause.BLAST, Vector2i(20, r), 3.0 if r == cell.y else 1.0])
-		t.check(hits == (want if chance else want.slice(0, 1)) and (chance or round.rng.state == draws),
-				"with a %d%% Explosion chance a ball's hit of 2 %s (%s)" % [chance * 100, "blasts its brick and the ones by it for 1 at once" if chance else "sets off nothing and draws no number", hits])
+		var cell: Vector2i = seen[0][1]
+		var want := [[Round.Cause.BALL, cell, 0.0]]
+		for r in [cell.y - 1, cell.y + 1]:  # a blast reaching 64 takes a brick row each way
+			if r >= 0 and r < 8:
+				want.append([Round.Cause.BLAST, Vector2i(20, r), 2.0 - 2.0 * each[1]])
+		t.check(seen == (want if each[0] else want.slice(0, 1)),
+				"a ball's hit of 2 that breaks %s (%s)" % ["an explosive brick blasts the ones by it for %s at once" % (2.0 * each[1]) if each[0] else "a plain brick sets off nothing", seen])
 
 	var row := {Vector2i(59, 7): SOLID}
 	for c in range(30, 45):
 		row[Vector2i(c, 0)] = 1
-	var round := Round.new(_board(row), _stats({&"explosion_chance": 1.0, &"cascade": 1.0}), 1)
+	var round := Round.new(_board(row), _stats({&"explosion_chance": 1.0}), 1)  # every brick explosive
 	var at := []
 	var ticks := [0]  # steps taken; the round's clock is that many TICKs (not read from the round: no cycle through it)
 	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: at.append(ticks[0] * TICK))
@@ -957,7 +963,7 @@ func _procs() -> void:
 		ticks[0] = 0
 		round.arced.connect(func(from: Vector2, to: Vector2, first: bool) -> void: arcs.append([from.distance_to(to), first]))
 		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: arcs.append([cause, c, SOLID - left, ticks[0] * TICK]))
-		round._roll(Vector2i(20, 0), 1.5, 1.0, true, Vector2.RIGHT)  # as a ball's hit on (20, 0) does
+		round._roll(Vector2i(20, 0), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 on (20, 0) does
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
@@ -989,7 +995,7 @@ func _procs() -> void:
 				shot.append([c.x, SOLID - left]))
 		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
 		var draws := round.rng.state
-		round._roll(Vector2i(20, 3), 1.5, 1.0, true, Vector2.RIGHT)  # as a ball's hit does
+		round._roll(Vector2i(20, 3), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 does
 		var fan := round.shards.map(func(s: Round.Shard) -> float: return rad_to_deg(s.dir.angle()))
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:
@@ -1271,6 +1277,18 @@ func _repeating() -> void:
 	_run(round, 5.01)
 	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
 	t.check(made.size() == 5, "copies stop at the moat before the boss and never write over it (%d)" % made.size())
+	# Explosion (PROCS AND CHAINS): each level brick rolls to be explosive as it is made, the copies too, the boss
+	# never; at a chance of 0 none is and no number is drawn.
+	for chance: float in [1.0, 0.0]:
+		stats.explosion_chance = chance
+		round = Round.new(board, stats, 1)
+		_run(round, 5.01)
+		made = round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
+		var fresh := RandomNumberGenerator.new()
+		fresh.seed = 1
+		t.check(made.size() == 5 and made.all(func(x: Brick) -> bool: return x.explosive == (chance > 0.0)) and not round.boss.explosive
+				and (chance > 0.0 or round.rng.state == fresh.state),
+				"at a %d%% Explosion chance %s" % [chance * 100, "every level brick is explosive, copies too, and the boss is not" if chance else "no brick is explosive and no number is drawn"])
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------

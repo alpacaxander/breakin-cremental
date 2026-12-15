@@ -45,6 +45,7 @@ const HEAT_TEXT := 0.16
 const BRICK := Color("ca52c9")  ## Magenta: a plain brick
 const BRICK_DIM := Color("622461")
 const TOUGH := Color("7a09fa")  ## Deep violet: the boss
+const EXPLOSIVE := Color("c64524")  ## Brick red: an explosive brick (Explosion), apart from DANGER's pinker red
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
@@ -114,10 +115,10 @@ static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
-## The palette colour of a brick, never by its HP: TOUGH for the boss, BRICK for any other. The board, the
-## thumbnail, the Summary and the break particles all use this, so they always agree.
+## The palette colour of a brick, never by its HP: TOUGH for the boss, EXPLOSIVE for an explosive one, BRICK for any
+## other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
-	return TOUGH if b.boss else BRICK
+	return TOUGH if b.boss else EXPLOSIVE if b.explosive else BRICK
 
 
 ## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as

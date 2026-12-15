@@ -214,6 +214,7 @@ func _across(t: Node) -> void:
 	_names(t)
 	_web(t)
 	_key_rule(t)
+	_blasts_die_out(t)
 	_snapshot(t)
 	await _levels(t)
 
@@ -235,7 +236,7 @@ func _names(t: Node) -> void:
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
 const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
-		&"proc_damage": &"explosion", &"arcs": &"chain_lightning", &"shards": &"frag"}
+		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"shards": &"frag"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,
@@ -328,6 +329,24 @@ func _reach(web: HubWeb, open: Callable) -> Array[HubNode]:
 				seen.append(m)
 		i += 1
 	return seen
+
+
+## docs/design/bricks.md, "The blasts die out": with every Explosion and Explosion Size copy owned, a blast sets off
+## fewer than one other explosive brick on average on every level. By arithmetic from the upgrade files: the most
+## other level bricks a blast reaches on the level, times the chance each is explosive.
+func _blasts_die_out(t: Node) -> void:
+	var explosion := Progress.upgrade(&"explosion")
+	var size := Progress.upgrade(&"explosion_size")
+	var chance := explosion.amount * explosion.max_rank
+	var reach := Progress.balance.explosion_reach + size.amount * size.max_rank
+	for n in range(1, Levels.count() + 1):
+		var round := Round.new(Levels.read(n).board, Progress.balance, n)
+		var level := func(c: Vector2i) -> bool: return round.board.bricks[c] != round.boss
+		var most := 0
+		for cell: Vector2i in round.board.bricks.keys().filter(level):
+			most = maxi(most, round.board.bricks_in(round.board.cell_rect(cell).grow(reach)).filter(level).size() - 1)
+		t.check(most * chance < 1.0, "on level %d a blast reaching %d units sets off fewer than one explosive brick at %.2f%%: %d x %.2f%% = %.2f"
+				% [n, reach, chance * 100, most, chance * 100, most * chance])
 
 
 ## The key rule (upgrades.md, "Keys"): the keys levels 1 to k-1 pay cover the cheapest key option of each of
