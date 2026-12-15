@@ -55,7 +55,7 @@ extends Node2D
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with a crit (_on_crit, which also
-## swells the ball: Arena draws it at ball_size); an explosion only shakes, and procs share a cap on it (_proc_shake);
+## swells the ball: Arena draws it at ball_size); an explosion only shakes, and procs share a cap on it (PROC_SHAKE_TOP);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -669,7 +669,7 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * (POOL + 2.0 * (reach - Board.BRICK.y)), Palette.PLAYER, 0.0, POOL_TIME)
 		if _pools.size() > POOLS:
 			_pools.pop_front()
-	_proc_shake(BLAST_SHAKE)
+	_shake(BLAST_SHAKE, PROC_SHAKE_TOP)
 	# Two thirds blue, a third in the colours of the bricks it is about to hit, dimmer the further they fly.
 	var board := _round.board
 	for i in int(BLAST_SPARKS * (1.0 + MORE_SPARKS * heat)):
@@ -760,14 +760,10 @@ func _on_ended(reason: Round.End) -> void:
 
 # --- The pieces. ---
 
-func _shake(strength: float) -> void:
-	_strength = minf(_strength + strength * (1.0 + MORE_SHAKE * heat), 1.0)
-
-
-## A proc's shake: grown with the heat as _shake's, but procs alone stop at PROC_SHAKE_TOP, so a cascade hums.
-func _proc_shake(strength: float) -> void:
-	if _strength < PROC_SHAKE_TOP:
-		_strength = minf(_strength + strength * (1.0 + MORE_SHAKE * heat), PROC_SHAKE_TOP)
+## Grows the shake, more with the heat, but never past `top`: procs pass PROC_SHAKE_TOP, so a cascade hums.
+func _shake(strength: float, top := 1.0) -> void:
+	if _strength < top:
+		_strength = minf(_strength + strength * (1.0 + MORE_SHAKE * heat), top)
 
 
 ## Stands the game still for `seconds`, unless a freeze is running or one ended less than FREEZE_GAP ago.

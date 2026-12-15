@@ -508,11 +508,10 @@ func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
 	var chance := stats.explosion_chance * share
 	if chance > 0.0 and rng.randf() < chance:
-		var go := blast.bind(cell, stats.explosion_reach, damage)
 		if now:
-			go.call()
+			blast(cell, stats.explosion_reach, damage)
 		else:
-			_chain.append([clock + CHAIN_DELAY, go])  # clock only grows, so the list stays soonest first
+			_chain.append([clock + CHAIN_DELAY, blast.bind(cell, stats.explosion_reach, damage)])  # clock only grows, so the list stays soonest first
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away

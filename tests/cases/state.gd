@@ -50,7 +50,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 14 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's %d upgrades, sorted by id: %s" % [TABLE.size(), ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
