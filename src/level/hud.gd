@@ -127,7 +127,7 @@ var _keys := UiPrice.new()
 var _purse := HBoxContainer.new()
 var _key_base := 0
 var _kill_age := INF  ## Seconds since the boss died; INF while it lives
-var _kill_at := Vector2.ZERO  ## Where its centre was, in the HUD's pixels
+var _kill_at := Vector2.ZERO  ## Where the centre of its part in view was, in the HUD's pixels
 ## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
 var _times := _label(&"Title", Rect2(CENTRE - 200, TIMES_Y, 400, 64), HORIZONTAL_ALIGNMENT_CENTER)
 var _count := _label(&"SmallNumber", Rect2(CENTRE, COUNT_Y, 120, 24), HORIZONTAL_ALIGNMENT_LEFT)
@@ -325,7 +325,8 @@ func _drop(delta: float) -> void:
 	if _kill_age == INF:
 		if _round.boss and _round.boss.hp <= 0:
 			_kill_age = 0.0
-			_kill_at = LevelArena.ORIGIN + _round.boss_rect().get_center() * _round.board.zoom()
+			var seen := _round.boss_rect().intersection(_round.board.grid())
+			_kill_at = LevelArena.ORIGIN + seen.get_center() * _round.board.zoom()
 		return
 	var was := _kill_age
 	_kill_age += delta

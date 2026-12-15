@@ -2548,9 +2548,9 @@ func _black_hole() -> void:
 
 # --- the boss ---------------------------------------------------------------------------------------------------
 
-## Round, THE BOSS: one brick in Board.BOSS cells from Board.length, centred; a blast or a Zap hurts it once
-## however many of its cells they cover; its death pays its hp again and clears the level; it crosses the line
-## like any level brick.
+## Round, THE BOSS: one brick in Board.boss_size() cells from Board.length, across every row; a blast or a Zap
+## hurts it once however many of its cells they cover; its death pays its hp again and clears the level; it
+## crosses the line like any level brick.
 func _boss() -> void:
 	var board := _board({FAR: SOLID, Vector2i(19, 3): SOLID})
 	board.length = 20
@@ -2561,8 +2561,8 @@ func _boss() -> void:
 	var round := Round.new(board, null, stats, 1)
 	var boss := round.boss
 	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.bricks[c] == boss)
-	t.check(boss and boss.kind == &"boss" and boss.hp == 10 and cells.size() == 16 and cells.min() == Vector2i(20, 3) and cells.max() == Vector2i(27, 4),
-			"the boss is one brick of boss_hp in 8 x 2 brick cells from column `length`, centred in the brick rows (%s)" % [cells])
+	t.check(boss and boss.kind == &"boss" and boss.hp == 10 and cells.size() == 256 and cells.min() == Vector2i(20, 0) and cells.max() == Vector2i(51, 7),
+			"the boss is one brick of boss_hp in 32 x 8 brick cells from column `length`, every brick row (%s .. %s)" % [cells.min(), cells.max()])
 	round.blast(Vector2i(22, 3), 64.0)
 	t.check(boss.hp == 8, "a blast over many of its cells hurts it explosion_damage times, once (%d)" % boss.hp)
 	round.zap(Vector2i(19, 3))
@@ -2583,27 +2583,28 @@ func _boss() -> void:
 	board.length = 4
 	board.boss_hp = 10
 	round = Round.new(board, null, stats, 1)
-	round.balls[0].put(Vector2(round.balls[0].pos.x, 16.0), Vector2.LEFT)  # out of the boss's rows, so its steps never wait
+	round.balls[0].put(Vector2(-20.0, 16.0), Vector2.LEFT)  # in the lane, out of the boss's way, so its steps never wait
 	_run(round, 1.01)
 	t.check(round.over and round.reason == Round.End.LINE and not round.tally.cleared, "the boss crossing the loss line loses the round")
 
-	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall): a ball bounces off
-	# it there, and a step that would move it over a ball waits for the ball.
+	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall). The boss spans every
+	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a ball waits.
 	board = _board()
 	board.moves = [_move(1, 0.5, 0.5)]
-	board.length = 52
+	board.length = 28
 	board.boss_hp = 10
 	round = Round.new(board, null, stats, 1)
-	t.check(round.back_wall() == 960.0, "the back wall stays at the grid's edge while the boss's back is past it")
+	t.check(round.back_wall() == 960.0, "the back wall stays at the grid's edge while the boss's back is not nearer")
 	_run(round, 1.01)
 	var ball := round.balls[0]
-	ball.put(Vector2(900, 16), Vector2.RIGHT)
-	var hit := Collide.sweep(round, ball, 100.0)
-	t.check(round.back_wall() == 928.0 and hit and hit.normal == Vector2.LEFT and is_equal_approx(hit.point.x, 928.0 - ball.size * 0.5),
-			"two steps on, it stands on the boss's back, and a ball above the boss bounces off it (%s)" % round.back_wall())
-	ball.put(Vector2(920, 16), Vector2.LEFT)
+	for y: float in [16.0, 256.0, 496.0]:
+		ball.put(Vector2(300, y), Vector2.RIGHT)
+		var hit := Collide.sweep(round, ball, 200.0)
+		t.check(round.back_wall() == 928.0 and hit and hit.normal == Vector2.LEFT and is_equal_approx(hit.point.x, 416.0 - ball.size * 0.5),
+				"two steps on, it stands on the boss's back, and a ball at y %d meets the boss's face (%s)" % [y, round.back_wall()])
+	ball.put(Vector2(410, 256), Vector2.LEFT)
 	_run(round, 0.6)
-	t.check(round.back_wall() == 928.0, "a step that would move the wall over a ball waits")
-	ball.put(Vector2(800, 16), Vector2.LEFT)
+	t.check(round.back_wall() == 928.0, "a step that would move the boss over a ball waits")
+	ball.put(Vector2(200, 256), Vector2.LEFT)
 	_run(round, TICK * 2.0)
 	t.check(round.back_wall() == 912.0, "and goes once the ball is out of its way (%s)" % round.back_wall())

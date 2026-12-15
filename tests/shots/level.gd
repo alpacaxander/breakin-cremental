@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with tough bricks
-## hit, the boss part-way down and late on with the back wall on its back, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
+## hit, the boss part-way down (on levels 3 and 1) and late on with the back wall on its back, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -31,7 +31,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_guide", "save": "maxed", "setup": _guide},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_tough", "save": "maxed", "crt": false, "setup": _tough},
-		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss},
+		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
+		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
 		{"name": "play_charged", "save": "maxed", "crt": false, "setup": _charged.bind(false)},
 		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
@@ -80,13 +81,13 @@ func _tough(main: Main) -> void:
 			round.hit_brick(tough[i], Round.Cause.BLAST, Vector2.RIGHT)
 
 
-## Level 3 in Play with its boss pulled into view at the back wall, 60% of its HP gone: its square hole.
-func _boss(main: Main) -> void:
-	var level := await _play(main, 3, 0, 0)
+## Level `n` in Play with its boss pulled into view at the back wall, 60% of its HP gone: its square hole.
+func _boss(main: Main, n: int) -> void:
+	var level := await _play(main, n, 0, 0)
 	var round: Round = level.get("round")
 	var board := round.board
 	var cells := board.bricks.keys().filter(func(c: Vector2i) -> bool: return board.brick(c) == round.boss)
-	var shift := Vector2i(board.cols - Board.BOSS.x - (cells.map(func(c: Vector2i) -> int: return c.x).min() as int), 0)
+	var shift := Vector2i(board.cols - board.boss_size().x - (cells.map(func(c: Vector2i) -> int: return c.x).min() as int), 0)
 	for c: Vector2i in cells:
 		board.bricks.erase(c)
 	for c: Vector2i in cells:

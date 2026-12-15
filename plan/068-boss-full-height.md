@@ -1,7 +1,7 @@
 ---
 id: 068
 title: The boss fills the play area's height
-status: ready
+status: done
 kind: build
 ---
 
@@ -36,3 +36,7 @@ The boss stretches from the top wall to the bottom wall on every level, instead 
 ## Feedback
 
 ## Notes
+- `Board.BOSS` is now `Board.boss_size()`: `rows` × 2 columns by every brick row (24 × 6, 32 × 8, 40 × 10 brick cells; 384, 512, 640 units square), placed from row 0. Rules test rewritten for it (a ball meets the face at any height); new shot `play_boss_l1` so each level's boss is seen. `tests/run.sh test` passes; shots checked on levels 1, 2 and 3, hits and kill included.
+- Fit: the field is not made longer; the boss starts at `length` as before and the back wall rides on its back once nearer than the grid's edge (~52/73/69 s into an untouched round, added to levels.md's table). Nothing can be behind it now, so the riding only moves the drawn wall.
+- Hit: the squash is now 10 units off the face (`Fx.BOSS_SQUASH`, about the old 8% of 128), back held, and no taller; the flash swells only at front and back, so the boss never crosses the top or bottom wall. Kill: the swell frame grows only at front and back, and the kill frame, explosion and the HUD's drop are placed on the part of the boss in view (cut to the grid), since a 640-unit boss is often partly off screen when it dies.
+- Left as is: the kill's shockwaves (96 → 200 / 360 units) were sized for the 128-unit boss and now stay inside it; scale them to the boss if that reads weak.

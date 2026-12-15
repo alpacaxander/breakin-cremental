@@ -110,7 +110,7 @@ extends RefCounted
 ## Knockbacks in the same step add up, and so does each pause. `shifted` is emitted with -columns.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick of kind &"boss" with that hp, `boss`, put in
-## Board.BOSS cells as it is built, from column Board.length (phase 1's end) and centred in the brick rows; every one
+## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
 ## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
 ## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast or a Zap covers (the Zap's
 ## own cell excluded). The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
@@ -573,10 +573,10 @@ func _init(p_board: Board, p_layout: Layout, p_stats: Balance, p_seed: int) -> v
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp, &"boss")
 		boss.group = 0 if board.moves else -1
-		var top := (board.rows / 2 - Board.BOSS.y) / 2
-		for x in Board.BOSS.x:
-			for y in Board.BOSS.y:
-				board.bricks[Vector2i(board.length + x, top + y)] = boss
+		var size := board.boss_size()
+		for x in size.x:
+			for y in size.y:
+				board.bricks[Vector2i(board.length + x, y)] = boss
 	_roll_specials()
 	layout = (p_layout if p_layout else Layout.new()).fitted(board, stats)
 	for item in layout.items:
@@ -627,9 +627,8 @@ func back_wall(by := 0.0) -> float:
 
 ## The boss's rectangle in units, off the grid too: where it stands, or stood when it broke (Fx draws its kill there).
 func boss_rect() -> Rect2:
-	var top := (board.rows / 2 - Board.BOSS.y) / 2
-	var corner := Vector2i(board.length - (moved[0] if moved else 0), top)
-	return Rect2(board.cell_rect(corner).position, Vector2(Board.BOSS) * Board.BRICK)
+	var corner := Vector2i(board.length - (moved[0] if moved else 0), 0)
+	return Rect2(board.cell_rect(corner).position, Vector2(board.boss_size()) * Board.BRICK)
 
 
 ## The centre of the ball at rest, before the first step.

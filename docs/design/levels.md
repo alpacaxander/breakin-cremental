@@ -20,7 +20,7 @@ The whole level is built when the round starts, so every brick is known up front
 
 - **Phase 1** is the painted pattern, repeated: `repeat` (in columns) copies the level bricks in the painted pattern's last `repeat` columns every `repeat` columns further right, up to the end distance `length` (in painted columns). Copies are made as the field moves up, so new bricks keep coming into view at the back wall.
 - **The moat:** the copies stop 4 columns (`Board.MOAT`) short of `length`, across the whole height, so nothing stands above, below or behind the boss.
-- **Phase 2** is the boss: one brick 8 columns × 2 brick rows (128 × 128 units) at column `length`, centred in the rows. It is the same size on every level.
+- **Phase 2** is the boss: one brick at column `length` that spans every brick row, top wall to bottom wall, and is as wide as it is tall: `rows` × 2 columns (`Board.boss_size()`). That is 24 × 6 brick cells (384 units square) on Columns, 32 × 8 (512) on Pairs and 40 × 10 (640) on Checkerboard. Nothing gets past it above or below, and the field ends at its back: the back wall rides on it once that is nearer than the grid's edge.
 
 ## The advance
 
@@ -42,8 +42,9 @@ The whole level is built when the round starts, so every brick is known up front
 |---|---|---|---|
 | Step (one column) | 1.0 s | 1.2 s | 0.8 s |
 | Front starts at column | 34 | 24 | 48 |
-| Pattern ends; moat; boss (columns) | 67; 68–71; 72–79 | 83; 84–87; 88–95 | 115; 116–119; 120–127 |
+| Pattern ends; moat; boss (columns) | 67; 68–71; 72–95 | 83; 84–87; 88–119 | 115; 116–119; 120–159 |
 | Boss in view, at the line (untouched field) | ~28 s, ~68 s | ~35 s, ~101 s | ~37 s, ~93 s |
+| Back wall on its back (untouched field) | ~52 s | ~73 s | ~69 s |
 | Boss HP (`boss_hp`) | 25 | 125 | 150 |
 | Lump sum (`boss_pay`, points) | 40 | 1,600 | 18,000 |
 
@@ -75,7 +76,7 @@ Levels come in different sizes. The arena keeps the same shape and the same plac
 
 ## Layouts
 
-Legend: `█` = 1 HP brick, `.` = empty, `|` = paddle; past the grid's right edge, what waits off screen. Each drawing is the painted pattern at the start of a round; it then repeats to the moat and the boss (see the table above).
+Legend: `█` = 1 HP brick, `.` = empty, `|` = paddle; past the grid's right edge, what waits off screen. Each drawing is the painted pattern at the start of a round; it then repeats to the moat and the boss, which fills every row (see the table above).
 
 ## Level 1: columns
 
@@ -103,7 +104,7 @@ The first column walls off the others: the ball reaches them only through a hole
 ## Level 2: pairs
 
 - 60 × 16 (zoom 1.19), the base size: 8 brick rows.
-- Pairs of 1 HP bricks side by side, 2 columns of empty between pairs, on every other brick row from the top: brick rows 0, 2, 4 and 6 (rows 1 to 4 below), with an empty brick row under each. The boss's 2 brick rows (3 and 4) are centred.
+- Pairs of 1 HP bricks side by side, 2 columns of empty between pairs, on every other brick row from the top: brick rows 0, 2, 4 and 6 (rows 1 to 4 below), with an empty brick row under each.
 - Brick rows 0 and 4 start at column 24; rows 2 and 6 are shifted 2 columns and start at column 26. Each row is painted to column 71 (12 pairs, the last 3 off screen) and goes on from there: `repeat` 4 copies the last pair every 4 columns further right, to column 83.
 - Columns 0–23 are empty.
 - 96 bricks painted, 72 on screen at the start, all 1 HP.

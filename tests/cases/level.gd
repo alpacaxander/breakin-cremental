@@ -54,7 +54,7 @@ func _seam() -> void:
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + Board.BOSS.x * Board.BOSS.y, "200 bricks and the boss are drawn by one node, not by 200")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + round.board.boss_size().x * round.board.boss_size().y, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.count(round.stats), 25)  # 25 painted gold on top of the counts

@@ -502,11 +502,12 @@ func _draw_bricks() -> void:
 func _boss(cells: Rect2, px: float) -> void:
 	var boss := round.boss
 	var age := fx.boss_hit
-	var squash := Vector2.ONE + Fx.BOSS_SQUASH * maxf(1.0 - age / Fx.BOSS_SQUASH_TIME, 0.0)
+	var squash := Fx.BOSS_SQUASH * maxf(1.0 - age / Fx.BOSS_SQUASH_TIME, 0.0)
 	var tremble := (px if int(_time * Fx.BOSS_TREMBLE) % 2 else -px) if _trembles() else 0.0
-	var at := cells.get_center() + Vector2(fx.boss_knock() + tremble, 0.0)
 	var flash := maxf(1.0 - age / Fx.BOSS_FLASH_TIME, 0.0)
-	var outer := Rect2(at - cells.size * squash * 0.5, cells.size * squash).grow(Fx.BOSS_SWELL * flash - 1.0)
+	var swell := Fx.BOSS_SWELL * flash - 1.0  # sideways only: its top and bottom stay inside the walls
+	var outer := cells.grow_individual(swell - squash, -1.0, swell, -1.0)
+	outer.position.x += fx.boss_knock() + tremble
 	var boost := Palette.LIT if Settings.reduce_flashing else maxf(Palette.LIT, Fx.RING_BOOST * pow(flash, Fx.FADE))
 	var punch := Fx.BOSS_PUNCH * maxf(1.0 - age / Fx.BOSS_PUNCH_TIME, 0.0)  # as a share of HP: units over the half width
 	var lost := 1.0 - float(boss.hp) / boss.max_hp + punch / (minf(outer.size.x, outer.size.y) * 0.5)

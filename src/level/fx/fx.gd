@@ -261,7 +261,7 @@ const SHIFT_SPARKS := 3.0  ## and squares off each moved brick's paddle-side fac
 const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
 const BOSS_RISE := 0.03
 const BOSS_BACK := 0.2  ## and it springs home by this many seconds after the hit
-const BOSS_SQUASH := Vector2(-0.08, 0.05)  ## Its width and height change by these shares at the hit, back over
+const BOSS_SQUASH := 10.0  ## Its face is pushed in this many units at the hit, its back held, back over
 const BOSS_SQUASH_TIME := 0.12  ## this many seconds
 const BOSS_PUNCH := 3.0  ## Its hole is drawn this many units wider at the hit, closing over
 const BOSS_PUNCH_TIME := 0.1  ## this many seconds
@@ -278,7 +278,7 @@ const BOSS_NEAR := 0.1  ## At this share of its HP or less it trembles a screen 
 const BOSS_TREMBLE := 30.0  ## this many times a second
 const KILL_SLOW := 0.7  ## The kill: seconds of slow motion, everything here at KILL_PACE, as the boss swells
 const KILL_PACE := 0.2
-const KILL_SWELL := 14.0  ## by this many units each side, its frame thickening to KILL_FRAME units and lighting,
+const KILL_SWELL := 14.0  ## by this many units at front and back, its frame thickening to KILL_FRAME units and lighting,
 const KILL_FRAME := 12.0
 const KILL_PALE := 0.7  ## its colour this far toward Palette.TEXT. Then it explodes:
 const KILL_RING := 96.0  ## two shockwaves in its colour from this size
@@ -372,7 +372,7 @@ var _landing: Dictionary[Vector2i, bool] = {}  ## A moving level's step on its w
 var _landing_at := INF  ## and the round's clock it lands at
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
-var _kill_rect: Rect2  ## Where it stood
+var _kill_rect: Rect2  ## Where it stood, cut to the grid
 
 var _fire := ComboFire.new()  ## The combo's fire from BLAZING (fire.gd): its two grids at 4, its sparks with ours
 var _ground := _layer(4, func() -> void: ComboFire.draw(_ground, _fire.ground))
@@ -621,7 +621,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes
 		_boss_hit(rect, _nearest(rect.get_center()) if cause == Round.Cause.BALL else null)
 		_kill = 0.0
-		_kill_rect = _round.boss_rect()
+		_kill_rect = _round.boss_rect().intersection(_round.board.grid())  # the part in view
 		return
 	var colour := Palette.brick(brick)
 	_last = rect.get_center()
@@ -1144,7 +1144,8 @@ func _draw_sparks() -> void:
 		var u := _kill / KILL_SLOW
 		var width := lerpf(_px, KILL_FRAME, u)
 		var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, RING_BOOST, u)
-		_sparks.draw_rect(_kill_rect.grow(KILL_SWELL * u - 1.0 - width * 0.5),
+		var side := KILL_SWELL * u - 1.0 - width * 0.5  # it swells sideways; its top and bottom press on the walls
+		_sparks.draw_rect(_kill_rect.grow_individual(side, -1.0 - width * 0.5, side, -1.0 - width * 0.5),
 				Palette.lit(Palette.brick(_round.boss).lerp(Palette.TEXT, KILL_PALE * u), boost), false, width)
 	_fire.draw_embers(_sparks)
 	if _live == 0:

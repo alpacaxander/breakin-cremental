@@ -38,7 +38,6 @@ const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is 
 const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixels
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
-const BOSS := Vector2i(8, 2)  ## The boss's size in brick cells: 8 columns by 2 brick rows (128 x 128 units)
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
 
 ## Grid rows. A multiple of 4, set by the level.
@@ -80,6 +79,12 @@ func zoom() -> float:
 ## The grid's size in units: cols * 16 by rows * 32. On screen this is always 1140 x 608.
 func size() -> Vector2:
 	return Vector2(cols, rows) * CELL
+
+
+## The boss's size in brick cells: every brick row, top wall to bottom wall, and as wide as it is tall, so rows * 2
+## columns (384, 512 and 640 units square on 12, 16 and 20 rows).
+func boss_size() -> Vector2i:
+	return Vector2i(rows * 2, rows / 2)
 
 
 ## The paddle lane's width in units.
