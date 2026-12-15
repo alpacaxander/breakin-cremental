@@ -1,7 +1,7 @@
 ---
 id: 076
 title: Mockup of the Shield on the loss line
-status: ready
+status: needs-input
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -36,3 +36,18 @@ In the ball build, the Valve stops being a power you catch and fire, and becomes
 ## Feedback
 
 ## Notes
+Round 1 (`plan/mockups-ball/r/076-1-shield.html`, [#m076-1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m076-1)): three live rounds, each a ball, a paddle that tracks it and a field one column from the loss line (so the line glows), with the Shield in front of the line.
+
+- **Where it sits:** 12 units wide like today's Valve, its face 4 units *left* of the loss line, so the 2 px red line and any brick about to cross it stay clear on its right. The line is drawn over it. Balls going right pass; balls going left bounce off its face.
+- **Colour:** blue `0098dc` (060: "a positive effect for the player"), dim `00396d`. Standing: a 4-unit lit face on an 8-unit dim body (the Valve's build, no chevrons). Broken: gone, with blue squares. Recharging: a dim body growing from the middle out with a lit cap at each growing end; when it reaches full length it flashes and the lit face returns. Lit means solid, dim means charging; no numbers or text.
+- **A, One save:** one wall the board's height. Any bounce breaks the whole wall; it recharges in 5 s.
+- **B, Segments:** eight segments, one per brick row pair (64 units). A bounce breaks only the segment it hit; each recharges on its own in 4 s, so balls slip through the gaps to the paddle.
+- **C, Layers:** three lit strips (3 units each), face strip on the right. A bounce takes one; each comes back in 2.5 s, the next one growing dim from the middle. The field advances every 3 s here, and a brick reaching the line shatters on the Shield and takes every layer left. Mockup shortcut: with the Shield down, a step that would reach the line waits, so the loop never loses (in the game it would lose, as now).
+- **Loop shortcuts:** in A and B broken bricks regrow after 8 s and the boss's HP refills, so it runs forever; C's field is endless and has no boss.
+
+Questions:
+1. A, B or C, or a mix (such as B's segments with C's brick rule)?
+2. As drawn (and as the Valve did), a standing Shield takes every ball before the paddle can, so the paddle idles while it is up. Is that wanted, or should it catch only balls the paddle misses (which means it sits behind the paddle, not on the loss line)?
+3. Should a brick reaching the line break the Shield and save the round (C), or does the Shield guard against lost balls only?
+4. Recharge in seconds (as drawn), or by play (bricks broken, hits)? Upgrades would then raise the recharge rate, the segment or layer count, or the hits a piece takes.
+5. Blue reads as the player's; does the lit-face/dim-body build read as "solid" vs "charging" in motion, or does the charging fill need to be brighter?

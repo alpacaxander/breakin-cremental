@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shield round 1</title>
+<meta name="claude:search" content="Three live rounds of a horizontal breakout game at 1280 by 720, each with a blue shield on the loss line that stands, breaks and recharges: A one save, B eight segments, C three layers that a brick reaching the line also breaks. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--fire:#ffb31c;--heat:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 16px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 b{color:var(--cyan);font-weight:400;margin-right:8px}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>*{position:absolute;display:block}
+.wall{background:var(--wall)}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap;color:var(--fire);text-shadow:0 0 6px var(--fire),0 0 15px rgba(255,179,28,.5)}
+.n small{font-size:24px;margin-left:8px}
+.c{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5)}
+.c::before{content:"";display:inline-block;width:11px;height:11px;background:var(--gold);transform:rotate(45deg);margin-right:10px;vertical-align:5px;box-shadow:0 0 8px var(--gold)}
+.bar{height:6px;background:#8a4836;position:relative;margin-top:8px}
+.bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--heat);box-shadow:0 0 8px var(--heat)}
+.hud{display:flex!important;align-items:center;top:0;height:84px}
+.pause{width:44px;height:44px;border:2px solid var(--cyan);display:flex;gap:8px;justify-content:center;align-items:center}
+.pause i{width:6px;height:20px;background:var(--cyan)}
+</style>
+</head>
+<body>
+<h1>Shield, round 1</h1>
+<section><h2><b>A</b>One save</h2><div class="fr"><div class="s" data-v="A"></div></div></section>
+<section><h2><b>B</b>Segments</h2><div class="fr"><div class="s" data-v="B"></div></div></section>
+<section><h2><b>C</b>Layers</h2><div class="fr"><div class="s" data-v="C"></div></div></section>
+<script>
+{
+// arena units; the frame, HUD and zoom are 047 round 4's
+const Z = 1.1875, W = 1018, H = 512, LOSS = 94, PF = 30, PH = 48;
+const SX0 = 78, SX1 = 90;                       // the shield: 12 units wide, its face 4 units left of the loss line
+const BG = '#0e071b', MAG = '#ff6afe', VIO = '#7d09ff', BLUE = '#0098dc', BDIM = '#00396d', RED = '#ff0040', CY = '#0cf1ff';
+const SPEED = 380, BOSS_C = 42;
+const RECHARGE = {A: 5, B: 4, C: 2.5};          // seconds: the whole shield, a segment, a layer
+const BEAT = {A: 0, B: 0, C: 3};                // the advance's beat; A and B hold the field one column from the line
+const AW = W * Z + 6, AX = 1256 - AW, AY = 88, TOP = AY + 6;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const rnd = (c, r) => { let h = (c * 73856093 ^ r * 19349663) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000; };
+const box = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+const evenRim = (x, y, w, h, f) => {
+  if (f <= 0) return null;
+  const half = Math.min(w, h) / 2, t = Math.min(Math.max(1, Math.round(half * (1 - f))), half - 1);
+  return [x + t, y + t, w - 2 * t, h - 2 * t];
+};
+
+function scene(root, v) {
+  const endless = v === 'C';
+  root.innerHTML =
+    `<div class="hud" style="left:24px;width:400px"><div class="pause"><i></i><i></i></div></div>`
+    + `<div class="hud" style="left:440px;width:400px;justify-content:center"><div><div class="n" style="font-size:56px"><small style="margin:0 8px 0 0;visibility:hidden">30</small>×7<small>30</small></div><div class="bar"></div></div></div>`
+    + `<div class="hud" style="left:856px;width:400px;justify-content:flex-end"><div class="n c" style="font-size:40px">3,412</div></div>`
+    + `<div class="wall" style="${box(AX, AY, AW, 6)}"></div><div class="wall" style="${box(AX, TOP + H * Z, AW, 6)}"></div><div class="wall" style="${box(AX + W * Z, TOP, 6, H * Z)}"></div>`
+    + `<canvas width="${Math.round(W * Z * 2)}" height="${Math.round(H * Z * 2)}" style="${box(AX, TOP, W * Z, H * Z)}"></canvas>`;
+  const cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), coinsEl = root.querySelector('.c');
+  let coins = 3412, shown = coins;
+
+  // the field: Pairs' columns, HP growing with depth; A and B end in the moat and the boss
+  const bricks = new Map();
+  const brick = (c, r) => {
+    const k = c * 8 + r;
+    if (!bricks.has(k)) {
+      const on = c >= 0 && c % 8 < 2 && rnd(c, r) >= (c < 2 ? .3 : .15) && (endless || c < 34);
+      const max = 2 + Math.floor(c / 8) % 4 + (rnd(c + 9, r) < .4 ? 1 : 0);
+      bricks.set(k, on ? {c, r, hp: max, max, flash: 0, regrow: 0} : null);
+    }
+    return bricks.get(k);
+  };
+  const boss = endless ? null : {hp: 300, max: 300, flash: 0};
+  let o = 16, oTo = 16, beat = 0;
+  const bx = c => LOSS + o + c * 16;
+
+  // the shield: A one segment the board's height, B eight a brick row pair high, C three layers
+  const segs = v === 'C' ? null : Array.from({length: v === 'A' ? 1 : 8}, (_, i) => ({y: v === 'A' ? 0 : i * 64, h: v === 'A' ? H : 64, up: true, charge: 1, flash: 0}));
+  const lay = {n: 3, charge: 0, flash: 0, rise: 0};
+  const segAt = y => segs.length === 1 ? segs[0] : segs[Math.max(0, Math.min(7, Math.floor(y / 64)))];
+
+  const parts = [];
+  const burst = (x, y, col, n, spread = 1, h = 0) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 120) * spread;
+      parts.push({x, y: y + Math.random() * h, vx: Math.cos(a) * s + (h ? 40 : 0), vy: Math.sin(a) * s, life: .45, max: .45, col, s: 3});
+    }
+  };
+
+  const ball = {x: 200, y: 180, vx: SPEED * .8, vy: -SPEED * .6, trail: []};
+  let py = 256, aim = 0;
+
+  function hitBrick(b) {
+    b.hp--; b.flash = .08; coins++;
+    if (b.hp <= 0) { burst(bx(b.c) + 8, b.r * 64 + 32, MAG, 8); b.regrow = endless ? -1 : 8; }
+  }
+  function shieldBounce(y) {
+    burst(SX1, y, BLUE, 4, .6);
+    if (segs) {
+      const s = segAt(y); s.up = false; s.charge = 0;
+      burst(SX0 + 6, s.y, BLUE, Math.max(6, s.h / 12), .5, s.h);
+    } else {
+      lay.n--; lay.flash = .15;
+      if (!lay.n) burst(SX0 + 6, 0, BLUE, 30, .5, H);
+    }
+  }
+  const shieldUp = y => segs ? segAt(y).up : lay.n > 0;
+  const solids = (x, y) => {
+    const out = [], c0 = Math.floor((x - LOSS - o) / 16) - 1;
+    for (let c = c0; c <= c0 + 2; c++) for (let r = Math.floor(y / 64) - 1; r <= Math.floor(y / 64) + 1; r++) {
+      if (r < 0 || r > 7) continue;
+      const b = brick(c, r);
+      if (b && b.hp > 0) out.push([bx(c) + 1, r * 64 + 1, 14, 62, b]);
+    }
+    if (boss) out.push([bx(BOSS_C) + 1, 1, 510, 510, boss]);
+    return out;
+  };
+  const overlap = (x, y, s) => x + 12 > s[0] && x < s[0] + s[2] && y + 12 > s[1] && y < s[1] + s[3];
+  const hitAny = (x, y) => solids(x + 6, y + 6).find(s => overlap(x, y, s));
+  const hitIt = s => { if (s[4] === boss) { boss.hp--; boss.flash = .08; coins += 2; if (!boss.hp) boss.hp = boss.max; } else hitBrick(s[4]); };
+  const minAngle = () => { if (Math.abs(ball.vx) < SPEED * .35) { ball.vx = Math.sign(ball.vx || 1) * SPEED * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(SPEED * SPEED - ball.vx * ball.vx); } };
+
+  function step(dt) {
+    // the shield recharges
+    if (segs) for (const s of segs) {
+      s.flash = Math.max(0, s.flash - dt);
+      if (!s.up && (s.charge += dt / RECHARGE[v]) >= 1) { s.up = true; s.charge = 1; s.flash = .25; }
+    } else {
+      lay.flash = Math.max(0, lay.flash - dt); lay.rise = Math.max(0, lay.rise - dt);
+      if (lay.n < 3 && (lay.charge += dt / RECHARGE.C) >= 1) { lay.n++; lay.charge = 0; lay.rise = .25; }
+    }
+    // the advance (C): a step every beat; a brick that reaches the line shatters on the shield and takes every layer
+    if (BEAT[v]) {
+      beat += dt;
+      const fc = Math.round((16 - o) / 16), front = [...Array(8).keys()].some(r => { const b = brick(fc, r); return b && b.hp > 0; });
+      if (beat >= BEAT[v] && oTo === o && (lay.n > 0 || !front)) { beat = 0; oTo = o - 16; }  // ponytail: with the shield down a step that would reach the line waits, so the loop never loses
+      if (o > oTo) {
+        o = Math.max(oTo, o - 64 * dt);
+        for (let r = 0; r < 8; r++) {
+          const c = Math.round(-oTo / 16), b = brick(c, r);
+          if (b && b.hp > 0 && bx(c) <= LOSS) {
+            b.hp = 0; b.regrow = -1; burst(LOSS + 4, r * 64 + 32, MAG, 10);
+            if (lay.n) { lay.n = 0; lay.charge = 0; burst(SX0 + 6, 0, BLUE, 30, .5, H); }
+          }
+        }
+        const s = hitAny(ball.x, ball.y); if (s) { ball.x = s[0] - 12.1; if (ball.vx > 0) ball.vx = -ball.vx; }
+      }
+    }
+    // bricks regrow so the loop runs on (A and B)
+    for (const b of bricks.values()) if (b) {
+      b.flash = Math.max(0, b.flash - dt);
+      if (b.regrow > 0 && (b.regrow -= dt) <= 0) { b.regrow = 0; b.hp = b.max; if (overlap(ball.x, ball.y, [bx(b.c) + 1, b.r * 64 + 1, 14, 62])) b.regrow = 1, b.hp = 0; }
+    }
+    if (boss) boss.flash = Math.max(0, boss.flash - dt);
+
+    // the ball, axis by axis
+    let nx = ball.x + ball.vx * dt;
+    if (ball.vx < 0 && ball.x >= SX1 && nx < SX1 && shieldUp(ball.y + 6)) { nx = SX1; ball.vx = -ball.vx; shieldBounce(ball.y + 6); }
+    else if (ball.vx < 0 && ball.x >= PF && nx < PF && ball.y + 12 > py - PH && ball.y < py + PH) {
+      const a = Math.max(-1, Math.min(1, (ball.y + 6 - py) / PH)) * 1.05;
+      ball.vx = SPEED * Math.cos(a); ball.vy = SPEED * Math.sin(a); nx = PF;
+    }
+    let s = hitAny(nx, ball.y);
+    if (s) { hitIt(s); ball.vx = -ball.vx; nx = ball.x; }
+    if (nx + 12 > W) { nx = W - 12; ball.vx = -Math.abs(ball.vx); }
+    ball.x = nx;
+    let ny = ball.y + ball.vy * dt;
+    s = hitAny(ball.x, ny);
+    if (s) { hitIt(s); ball.vy = -ball.vy; ny = ball.y; }
+    if (ny < 0) { ny = 0; ball.vy = Math.abs(ball.vy); }
+    if (ny + 12 > H) { ny = H - 12; ball.vy = -Math.abs(ball.vy); }
+    ball.y = ny;
+    minAngle();
+    if (ball.x < -16) { ball.x = PF + 2; ball.y = py - 6; ball.vx = SPEED * .8; ball.vy = -SPEED * .6; }
+
+    // the paddle chases the ball, aiming a little off centre
+    if (ball.vx > 0) aim = (Math.random() - .5) * 60;
+    const want = ball.vx < 0 ? ball.y + 6 + aim : 256 + (ball.y - 256) * .4;
+    py += Math.max(-900 * dt, Math.min(900 * dt, want - py));
+    py = Math.max(PH, Math.min(H - PH, py));
+
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+  }
+
+  const rect = (x, y, w, h, col, blur = 0) => { ctx.shadowBlur = blur; ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+
+  function draw(t) {
+    ctx.setTransform(Z * 2, 0, 0, Z * 2, 0, 0);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(42,47,78,.28)';
+    for (let x = 0; x < W; x += 64) ctx.fillRect(x, 0, 16, H);
+
+    // bricks and the boss
+    const c0 = Math.floor((-o) / 16) - 1, c1 = Math.ceil((W - LOSS - o) / 16);
+    for (let c = c0; c <= c1; c++) for (let r = 0; r < 8; r++) {
+      const b = brick(c, r); if (!b || b.hp <= 0) continue;
+      const x = bx(c) + 1, y = r * 64 + 1;
+      rect(x, y, 14, 62, b.flash ? '#ffc4ff' : MAG, 10);
+      const hole = evenRim(x, y, 14, 62, 1 - b.hp / b.max);
+      if (hole) rect(...hole, BG);
+    }
+    if (boss) {
+      const x = bx(BOSS_C) + 1;
+      rect(x, 1, 510, 510, boss.flash ? '#b77dff' : VIO, 22);
+      const hole = evenRim(x, 1, 510, 510, 1 - boss.hp / boss.max);
+      if (hole) rect(...hole, '#3b1443');
+    }
+
+    // the shield: lit where it stands, dim where it is growing back from the middle out
+    const stand = (y, h, flash) => {
+      rect(SX0, y + 1, 8, h - 2, BDIM);
+      rect(SX1 - 4, y + 1, 4, h - 2, BLUE, 10);
+      if (flash) { ctx.globalAlpha = flash / .25; rect(SX0, y + 1, 12, h - 2, BLUE, 24); ctx.globalAlpha = 1; }
+    };
+    const grow = (x, w, y, h, k) => {   // dim body with lit caps at its two growing ends
+      const g = (h - 2) * k, y0 = y + 1 + (h - 2 - g) / 2;
+      rect(x, y0, w, g, BDIM);
+      if (g > 4) { rect(x, y0, w, 2, BLUE, 6); rect(x, y0 + g - 2, w, 2, BLUE, 6); }
+    };
+    if (segs) for (const s of segs) s.up ? stand(s.y, s.h, s.flash) : grow(SX0, 12, s.y, s.h, s.charge);
+    else {
+      const slot = i => SX0 + i * 4.5;            // three 3-unit strips, the face's on the right
+      for (let i = 0; i < 3; i++) {
+        const lit = i >= 3 - lay.n;
+        if (lit) rect(slot(i), 1, 3, H - 2, BLUE, 10);
+        else if (i === 2 - lay.n) grow(slot(i), 3, 0, H, lay.charge);
+      }
+      if (lay.rise) { ctx.globalAlpha = lay.rise / .25; rect(slot(3 - lay.n), 1, 3, H - 2, BLUE, 24); ctx.globalAlpha = 1; }
+      if (lay.flash) { ctx.globalAlpha = lay.flash / .15; rect(SX1 - 3, 1, 3, H - 2, '#5fd0ff', 18); ctx.globalAlpha = 1; }
+    }
+
+    // the loss line, on top: 1 − gap ÷ 64 as the nearest brick nears it
+    let gap = 64;
+    for (let c = c0; c <= c0 + 6; c++) for (let r = 0; r < 8; r++) { const b = brick(c, r); if (b && b.hp > 0) gap = Math.min(gap, bx(c) - LOSS); }
+    let k = Math.max(0, Math.min(1, 1 - gap / 64));
+    if (k > .7 && !reduce && Math.floor(t / 500) % 2) k *= .6;
+    if (k) { ctx.globalAlpha = k; rect(LOSS - 1, 0, 2 / Z, H, RED, 4 + 8 * k); ctx.globalAlpha = 1; }
+
+    // paddle, particles, ball and its trail
+    rect(18, py - PH, 8, PH * 2, '#657392');
+    rect(26, py - PH, 4, PH * 2, CY, 8);
+    for (const p of parts) { ctx.globalAlpha = p.life / p.max; rect(p.x, p.y, p.s, p.s, p.col, 6); }
+    ctx.globalAlpha = 1;
+    ball.trail.unshift([ball.x, ball.y]); ball.trail.length = Math.min(ball.trail.length, 10);
+    [[6, 6, .15], [4, 8, .3], [2, 10, .5]].forEach(([i, s, a]) => { const p = ball.trail[i]; if (p) { ctx.globalAlpha = a; rect(p[0] + (12 - s) / 2, p[1] + (12 - s) / 2, s, s, '#fff'); } });
+    ctx.globalAlpha = 1;
+    rect(ball.x, ball.y, 12, 12, '#fff', 16);
+
+    if (coins !== shown) { shown = coins; coinsEl.textContent = coins.toLocaleString('en-US'); }
+  }
+
+  let last = performance.now(), acc = 0;
+  const frame = now => {
+    acc += Math.min(.05, (now - last) / 1000); last = now;
+    while (acc >= 1 / 240) { step(1 / 240); acc -= 1 / 240; }
+    draw(now);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+document.querySelectorAll('.s').forEach(s => scene(s, s.dataset.v));
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+}
+</script>
+</body>
+</html>
