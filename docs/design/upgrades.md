@@ -1,6 +1,6 @@
 # Upgrades
 
-The ball build: upgrades build the ball (its damage, its speed and the procs its hits set off) and what keeps it in play. The list is the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1; keep it for later iteration) as 075, 076 and 077 changed it.
+The ball build: upgrades build the ball (its damage, its speed and the procs its hits set off) and what keeps it in play. The list is the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1; keep it for later iteration) as 075, 076 and 077 changed it, and 098 gave each proc its own trigger and damage upgrade (078, "Proc triggers").
 
 See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overview.md).
 
@@ -27,12 +27,12 @@ From the broadest to the narrowest:
   - Every level can be won without its key option. The option makes the level faster to win, not possible.
   - Undo gives keys back.
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so do Backspace and Delete on the selected node.
-- **The web's layout** is ticket 093's, a best guess from 077's mockup that the owner will rebalance: one node per upgrade, the categories mixed across the web as today's are, so every path out picks up some of each. An extension hangs off its unlock (Explosion Size off Explosion, Arcs off Chain Lightning, Shards off Frag, Crit Damage off Crit, Combo Window and Combo Damage off Combo); Proc Damage hangs off a proc and Cascade off Proc Damage. `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. Until 093, `src/hub/web.tscn` is the source.
+- **The web's layout** is ticket 093's, a best guess from 077's mockup that the owner will rebalance: one node per upgrade, the categories mixed across the web as today's are, so every path out picks up some of each. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. Until 093, `src/hub/web.tscn` is the source.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (and its keys, on a key option)
   - its maximum rank, how many copies its node holds
   - its effect: the stat it changes and how much each copy adds
-- **Removed upgrades are refunded.** A save that owns copies of an upgrade whose file is gone gets their coins back at the old prices in `Progress.GONE`; the ball build adds every one of the 35 it cuts (see "What is cut"), each with its old prices. An upgrade that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over. A web node that no longer exists is dropped, and an upgrade left owning more copies than its node holds is refunded the extra at today's prices; a key option's first copy refunds no coins, since its keys come back by themselves.
+- **Removed upgrades are refunded.** A save that owns copies of an upgrade whose file is gone gets their coins back at the old prices in `Progress.GONE`; the ball build adds every one of the 35 it cuts (see "What is cut"), and Proc Damage, built and then cut by 098, each with its old prices. An upgrade that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over. A web node that no longer exists is dropped, and an upgrade left owning more copies than its node holds is refunded the extra at today's prices; a key option's first copy refunds no coins, since its keys come back by themselves.
 
 ## Categories
 
@@ -40,7 +40,7 @@ From the broadest to the narrowest:
 |---|---|---|
 | **Damage** | What a hit does | Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage |
 | **Speed** | How often it hits | Ball Speed, Multiball, Split, Return Lane |
-| **Procs** | What a hit sets off | Explosion, Explosion Size, Chain Lightning, Arcs, Frag, Shards, Burn, Proc Damage, Cascade |
+| **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage |
 | **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Spare Ball, Shield, Shove |
 
 Procs nodes are blue, as their effects are on the field. The other three colours are open: 077's mockup drew Damage cyan, Speed lemon and Survival green, but cyan goes with the player turning blue ([palette.md](../palette.md#meanings)), so Damage needs a new one. Ticket 093 settles them; until then the web keeps today's colours.
@@ -66,20 +66,19 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 | 1 | *Ball speed* | Speed | Ball Speed (20) |
 | 1 | Spare Ball | Survival | Spare Ball (50) |
 | 1 | Crit | Damage | Crit (60); Crit Damage (2,500) from level 2 |
-| 1 | Explosion | Procs | Explosion (80); Explosion Size (30,000) on level 3 |
+| 1 | Explosion | Procs | Explosion (80); Explosion Damage (500) from level 2, Explosion Size (30,000) on level 3 |
 | 2 | Return Lane | Speed | Return Lane (500) |
 | 2 | Multiball | Speed | Multiball (800) |
-| 2, key | Chain Lightning | Procs | Chain Lightning (1 key); Arcs (40,000) on level 3 |
-| 2 | Proc Damage | Procs | Proc Damage (2,000); Cascade (120,000) on level 3 |
+| 2, key | Chain Lightning | Procs | Chain Lightning (1 key); Static (2,000), Lightning Damage (2,000), Capacitor (3,000) from level 2, Arcs (40,000) on level 3 |
 | 2 | Shove | Survival | Shove (2,000) |
 | 3 | Shield | Survival | Shield (3,000) |
-| 3, key | Frag | Procs | Frag (3 keys), Shards (100,000) |
+| 3, key | Frag | Procs | Frag (3 keys), Frag Damage (20,000), Magazine (30,000), Shards (40,000) |
 | 3 | Split | Speed | Split (50,000) |
-| 3 | Burn | Procs | Burn (60,000) |
+| 3 | Burn | Procs | Burn (60,000), Burn Damage (40,000), Kindling (50,000) |
 
 - **Level 1** introduces Combo, Spare Ball, Crit and Explosion on top of the paddle and the ball's damage and speed: more than the goal's few, accepted for now, since each is one cheap node and the first proc comes early.
-- **Level 2** introduces four mechanics and its key option, Chain Lightning, and extends damage, the combo and Crit.
-- **Level 3** introduces three mechanics and its key option, Frag, and holds the late extensions: Explosion Size, Arcs, Shards, Combo Damage and Cascade.
+- **Level 2** introduces three mechanics and its key option, Chain Lightning, with its static, and extends damage, the combo, Crit and Explosion.
+- **Level 3** introduces three mechanics and its key option, Frag, and holds the late extensions: Explosion Size, Arcs, Combo Damage, and Frag's and Burn's own. Burn Damage (40,000) is cheaper than Burn (60,000) but hangs off it, so it comes after.
 
 **Phases.** Each level has three phases, the stages in [design.md](../design.md#progression) (almost unbeatable, beatable with skill, easy), each given as what is owned when it starts. `src/debug/phases.gd` (`Phases`) lists them; the Admin panel's presets and `bot phases` read it. Its table is the old web's until ticket 095 picks the ball build's from 072's model: stage 1 is what the model's average player owns on a level's first round, stage 2 what it owns when its good player first wins, stage 3 when its clumsy one does.
 
@@ -100,23 +99,29 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Multiball | Speed | One more ball in the opening volley | 3 | ×5.5 | 800, 4,400, 24,200 |
 | Split | Speed | +3% chance a hit splits the ball (8 balls at most) | 2 | ×4 | 50,000, 200,000 |
 | Return Lane | Speed | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×8 | 500, 4,000, 32,000 |
-| Explosion | Procs | +4% chance a hit blasts the bricks around it | 5 | ×3.4 | 80, 272, 925, 3,144, 10,691 |
-| Explosion Size | Procs | Blasts reach one square further | 2 | ×5 | 30,000, 150,000 |
-| Chain Lightning | Procs | +4% chance a hit arcs to 3 more bricks | 5 | ×3.2 | 1 key, 1,000, 3,200, 10,240, 32,768 |
+| Explosion | Procs | +1% chance a brick is explosive: it blasts the bricks around it when it breaks | 3 | ×3.4 | 80, 272, 925 |
+| Explosion Size | Procs | Blasts reach one column further | 2 | ×5 | 30,000, 150,000 |
+| Explosion Damage | Procs | Blasts do +25% of the hit's damage | 4 | ×4 | 500, 2,000, 8,000, 32,000 |
+| Chain Lightning | Procs | +2% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance | 3 | ×3.2 | 1 key, 1,000, 3,200 |
+| Static | Procs | Static charge grows 2% a second faster | 3 | ×4 | 2,000, 8,000, 32,000 |
+| Capacitor | Procs | Static charge holds 10% more | 3 | ×4 | 3,000, 12,000, 48,000 |
 | Arcs | Procs | Lightning jumps 2 bricks further | 2 | ×5 | 40,000, 200,000 |
-| Frag | Procs | +4% chance a break throws 3 shards | 3 | ×3 | 3 keys, 30,000, 90,000 |
-| Shards | Procs | A frag throws 2 shards more | 1 |  | 100,000 |
-| Burn | Procs | +4% chance a hit sets the brick burning; a burning brick that breaks spreads it | 2 | ×3.4 | 60,000, 204,000 |
-| Proc Damage | Procs | Procs do 25% more damage | 4 | ×4 | 2,000, 8,000, 32,000, 128,000 |
-| Cascade | Procs | A proc's hit rolls procs at +25% of their chance | 2 | ×4 | 120,000, 480,000 |
+| Lightning Damage | Procs | Lightning does +25% of the hit's damage | 4 | ×4 | 2,000, 8,000, 32,000, 128,000 |
+| Frag | Procs | The paddle loads the ball with a charge: its next brick hit throws 3 shards | 1 |  | 3 keys |
+| Magazine | Procs | The paddle loads one charge more | 3 | ×3 | 30,000, 90,000, 270,000 |
+| Shards | Procs | A frag throws 2 shards more | 2 | ×4 | 40,000, 160,000 |
+| Frag Damage | Procs | Shards do +25% of the hit's damage | 3 | ×4 | 20,000, 80,000, 320,000 |
+| Burn | Procs | While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it | 1 |  | 60,000 |
+| Kindling | Procs | Burn starts 2 combo steps sooner | 2 | ×3 | 50,000, 150,000 |
+| Burn Damage | Procs | Burns do +25% of the hit's damage | 3 | ×3 | 40,000, 120,000, 360,000 |
 | Paddle Speed | Survival | +100% paddle speed | 2 | ×20 | 5, 100 |
 | Paddle Size | Survival | +40% paddle length | 5 | ×4 | 30, 120, 480, 1,920, 7,680 |
 | Spare Ball | Survival | When the last ball is lost, a new one waits on the paddle | 3 | ×12 | 50, 600, 7,200 |
 | Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×5 | 3,000, 15,000, 75,000 |
 | Shove | Survival | +2% chance a break pushes the field back a column | 3 | ×5 | 2,000, 10,000, 50,000 |
 
-- That is 25 upgrades on 25 nodes, 90 copies, 3,205,390 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, Split, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Multiball, the Shield, the paddle).
-- **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on this list, its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).
+- That is 31 upgrades on 31 nodes, 103 copies, 4,002,047 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, Split, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Multiball, the Shield, the paddle).
+- **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on the list before 098's triggers (25 upgrades, Proc Damage and Cascade in), its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. Under it, the card shows the upgrade's total now and with the next copy (see "Upgrade screen").
 
@@ -128,7 +133,7 @@ Of the 41 upgrades before the ball build, 6 stay (Paddle Speed, Paddle Size, Com
 - **The powers, their drops and the queue:** Power Brick, Zap, Zap Range, Zap Damage, Blast, Blast Size, Blast Damage, Shockwave, Valve, Valve Duration, Valve Kick, Volley and Multiply.
 - **The skill tools:** Combo Reach, Rear Paddle, Guide, Guide Bounces, Catch and Pierce.
 
-Eleven of them live on as nine new upgrades with new rules: the Booster as Ball Speed, the Splitter as Split, the Knockback as Shove, Zap and Zap Range as Chain Lightning and Arcs, Blast and Blast Size as Explosion and Explosion Size, Zap Damage and Blast Damage as Proc Damage, the Valve and Valve Duration as the Shield. Overkill (from Pierce) and Echo were drawn in 072 and scrapped. Storm, an arc that splits at each jump, could be a later upgrade.
+Eleven of them live on as ten new upgrades with new rules: the Booster as Ball Speed, the Splitter as Split, the Knockback as Shove, Zap, Zap Range and Zap Damage as Chain Lightning, Arcs and Lightning Damage, Blast, Blast Size and Blast Damage as Explosion, Explosion Size and Explosion Damage, the Valve and Valve Duration as the Shield. Overkill (from Pierce) and Echo were drawn in 072 and scrapped; Proc Damage (built) and Cascade (not) were cut by 098, when each proc got its own trigger and damage upgrade. Storm, an arc that splits at each jump, could be a later upgrade.
 
 ## Upgrade screen
 
@@ -140,9 +145,9 @@ The screen is mockup 049's round 6 (`plan/mockups/r/049-6-upgrade-web-back.html`
 ├─────────────────────────────────────────────────┤
 │                                                 │
 │     [■]───[■]───[■] ┌─ Explosion ────── 272 ● ┐ │
-│      │           │  │ 4%  ►  8%               │ │
-│     [■]         [▤] │ +4% chance a hit blasts │ │
-│      │              │ the bricks around it    │ │
+│      │           │  │ 1%  ►  2%               │ │
+│     [■]         [▤] │ +1% chance a brick is   │ │
+│      │              │ explosive: it blasts …  │ │
 │     [■]───[□]       └─────────────────────────┘ │
 │                 (web view, pan/zoom)            │
 └─────────────────────────────────────────────────┘
@@ -151,7 +156,7 @@ The screen is mockup 049's round 6 (`plan/mockups/r/049-6-upgrade-web-back.html`
 - **The top bar** holds the back button (to the main menu, as Esc does), the keys and the coins, and PLAY at its right end.
 - **The web view** takes the whole width under the top bar (1232 × 608 at (24, 88)). Its tiles are 72 px and icon-only, on a 104 px pitch (a 52 px grid step), with a key node's frame 9 px out. Nothing on the web is text: no labels, no KEY, no hints, no count of copies.
 - **A node with copies** fills from the bottom with its category's dim by the share of its copies owned; full, it has the owned look.
-- **The card** shows the upgrade's name, the next copy's price at the end of its row (coins, or the keys on a key option's first copy, none once maxed; amber when it can be bought now), then a value row: the upgrade's total now in secondary text, a pixel arrow in the category's colour and the total with the next copy in primary text (Damage 5 → 6, Explosion 4% → 8%, Return Lane ×1 → ×0.75, Shield 0 → 1). Maxed, it shows only the total; Combo, an on switch, has no value row. It shows no count of copies. Then the upgrade's text. Its top edge is in the category's colour. It shows while the pointer is on a node; after a key is pressed on the web (an arrow, Enter, Backspace) it follows the selection instead, until the pointer moves on a node again. It sits 12 px right of the node (past the key frame on a key node), flips to the left where the view's right edge is too near, and stays 4 px inside the view top to bottom. It takes no clicks, so the nodes under it can still be pointed at.
+- **The card** shows the upgrade's name, the next copy's price at the end of its row (coins, or the keys on a key option's first copy, none once maxed; amber when it can be bought now), then a value row: the upgrade's total now in secondary text, a pixel arrow in the category's colour and the total with the next copy in primary text (Damage 5 → 6, Explosion 1% → 2%, Return Lane ×1 → ×0.75, Shield 0 → 1). Maxed, it shows only the total; Combo, Frag and Burn, on switches, have no value row. It shows no count of copies. Then the upgrade's text. Its top edge is in the category's colour. It shows while the pointer is on a node; after a key is pressed on the web (an arrow, Enter, Backspace) it follows the selection instead, until the pointer moves on a node again. It sits 12 px right of the node (past the key frame on a key node), flips to the left where the view's right edge is too near, and stays 4 px inside the view top to bottom. It takes no clicks, so the nodes under it can still be pointed at.
 - **Buying.** A click on a node buys its next copy and a right click undoes its last, each counting only if the pointer stays within 4 px of the press (more is a pan); Enter or Space buys on the selected node and Backspace or Delete undoes. A click on a maxed node does nothing; on a preview, or one the coins or keys don't cover, it plays the can't-afford cue. On touch a tap buys at once; a first tap that only shows the card waits for a touch build.
 - **The level dialog**, opened by PLAY: one picture per level, then BACK and PLAY. A click picks a level and a double click plays it; PLAY plays the picked one, with the focus on it when the dialog opens; BACK, Esc and a click on the dim close it. The arrows and Tab stay in the dialog. A locked level's picture shows at 30% under a padlock and can't be picked or focused; a won one has a tick. The hub plays the bed of the level picked, and a newly unlocked level is picked.
 

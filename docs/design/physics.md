@@ -16,7 +16,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [bricks.md](bricks
 - **Damage.** Each hit deals the ball's damage, and may crit and set off procs ([bricks.md](bricks.md#damage)). Pierce is cut: every hit bounces.
 - **Several balls.** Whatever adds balls (Multiball, Split, a Spare Ball), each one follows the same rules. The round ends when the last ball is lost, no ball waits on the paddle, no chain is still to land ([bricks.md](bricks.md#chains)) and the opening volley has no ball still to come; then a Spare Ball, if one is left, is held on the paddle instead ([overview.md](overview.md#level-phases)).
 - **Multiball.** The round's first launch, and a Spare Ball's, is followed by one more ball per copy of Multiball owned (`multiball`), 0.15 s apart (`multiball_gap`). Each starts at the point the first ball launched from and goes the same way, so the volley runs down one line.
-- **Split.** A ball whose hit splits it ([bricks.md](bricks.md#other-chances)) bounces as usual, and a copy of it leaves from the point it struck, at its speed, turned 30° off the bounced ball's way, toward the side away from the brick's face, and kept to the minimum angles. No split while 8 balls are in play.
+- **Split.** A ball whose hit splits it ([bricks.md](bricks.md#other-chances)) bounces as usual, and a copy of it leaves from the point it struck, at its speed, turned 30° off the bounced ball's way, toward the side away from the brick's face, and kept to the minimum angles. No split while 8 balls are in play. The copy starts with no static charge and no Frag charges: it has not touched the paddle.
 - **Carried balls.** A ball is never left inside a brick by the field moving. A Shove carries a ball that the field's way back overlaps back with it by the same distance, stopping short of the back wall; balls elsewhere stay put. A step of the advance waits for a ball in its way, and once it has waited 2 s it carries it a column toward the paddle ([levels.md](levels.md#the-advance)).
 
 ## Paddle
@@ -26,6 +26,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [bricks.md](bricks
 - **Keys** (W/S or the up/down arrows) move it at paddle speed.
 - **Mouse:** the paddle chases the cursor's vertical position at paddle speed. It doesn't jump to the cursor, so Paddle Speed matters with either control.
 - **Only its face bounces.** A ball moving left onto the paddle's face bounces; a ball moving right, such as one the Shield sent back, passes through the paddle from behind.
+- **It charges the ball.** A ball the paddle's face touches, or one waiting on it to launch, has its static charge put back to 0 and is loaded with Frag's charges ([bricks.md](bricks.md#procs)). A Shield bounce does neither.
 - Catch is cut: a ball that reaches the paddle always bounces.
 
 ## The Shield
