@@ -1,7 +1,7 @@
 extends RefCounted
 ## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd): O3's seed swelling on a fresh save
-## with coins (a strip, and again zoomed in), PLAY swelling after the first purchase and O9's key node with the
-## keys of levels 1 and 2 held. Checked in tests/cases/hints_hub.gd.
+## with coins (a strip, and again zoomed in) and PLAY swelling after the first purchase. O9's key node has no picture
+## while no upgrade costs keys (ticket 081; Chain Lightning's, 086, brings one). Checked in tests/cases/hints_hub.gd.
 
 
 func shots() -> Array[Dictionary]:
@@ -9,7 +9,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "o3_seed", "setup": _seed, "frames": 6, "every": 7},
 		{"name": "o3_seed_zoomed", "setup": _zoomed, "frames": 3, "every": 14},
 		{"name": "o3_bought", "setup": _bought, "settle": 30},
-		{"name": "o9_keys", "setup": _keys, "settle": 30},
 	]
 
 
@@ -30,14 +29,6 @@ func _bought(main: Main) -> void:
 	await main.get_tree().process_frame
 	var hub := _hub(main)
 	hub.buy((hub.get_node("Web") as HubWeb).seed_node())
-
-
-func _keys(main: Main) -> void:
-	HubWeb.own_named([&"PaddleSpeed", &"Combo", &"SpareBall"])  # next to the key node
-	Progress.unlocked = 3
-	Progress.coins = 40
-	Main.show_hub()
-	await main.get_tree().process_frame
 
 
 func _hub(main: Main) -> Control:

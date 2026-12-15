@@ -1,8 +1,8 @@
 extends RefCounted
 ## The later mechanics in the arena, on the zoomed level 1 (133%): Catch's lips and strip and its release, and a
-## ball piercing a column. The placed items' pictures (the Cannon, the Valve, the Black Hole) went with Setup
-## (ticket 031); their special bricks' tickets bring them back. Compare them with docs/art.md ("Level screen" and
-## "Effects") and the Arena items mockup.
+## ball piercing a column. The placed items' pictures went with Setup (ticket 031), and the special bricks that
+## made some of them with ticket 081. Compare them with docs/art.md ("Level screen" and "Effects") and the Arena
+## items mockup.
 
 
 func shots() -> Array[Dictionary]:

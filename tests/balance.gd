@@ -13,7 +13,7 @@ extends Node
 ##
 ## Keys (all optional):
 ##   level   a level number, or all. 0 is a test board: no bricks but one that cannot break, at the back (_board)
-##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,bumper:1 (applied left to right)
+##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,pierce:1 (applied left to right)
 ##   skill   clumsy, average, good, or all (a campaign then plays as average)
 ##   seeds   rounds per line in a batch
 ##   rounds  the campaign's round limit
@@ -30,8 +30,9 @@ extends Node
 ##           and fire the caught balls once none is left in play or the field is SPEND units from the loss line; off:
 ##           never catch
 ##   phase   with phases: only that stage, 1 to 3 (default: all three)
-##   key     black_hole (default): the key node the campaign's buyer takes first when the keys in hand cover
-##           more than one key node on offer
+##   key     an upgrade id: its key node is the one the campaign's buyer takes first when the keys in hand cover
+##           more than one key node on offer. None by default: no upgrade costs keys since the Black Hole went
+##           (ticket 081)
 ##
 ## Every number is seeded: the same arguments give the same report. A table is printed and the full results
 ## are written as JSON to tests/out/bot/<mode>.json. The save is tests/out/bot/save.json (Progress.use), never
@@ -39,7 +40,7 @@ extends Node
 ##
 ## THE PLAYER. A person watches the ball, sees a bounce a moment late, guesses where the ball will come back to
 ## the paddle's side, and puts the paddle there, not exactly. So the bot sees each ball as it was `reaction`
-## seconds ago, traces its straight line off the walls (not off bricks or items: nobody foresees those) to the
+## seconds ago, traces its straight line off the walls (not off bricks: nobody foresees those) to the
 ## paddle's face, and aims the paddle's centre there plus an error drawn from a normal curve of width `aim`
 ## units, drawn again every time it sees that ball turn. It follows the ball that will arrive first. Better
 ## players also `steer`: they catch the ball off centre so it leaves toward the middle of the bricks left.
@@ -74,7 +75,7 @@ const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
 const WEB_SCENE := HubWeb.SCENE
 
 var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"rounds": "400", "base": "0", "key": "black_hole",
+		"rounds": "400", "base": "0", "key": "",
 		"catch": "gather"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
@@ -131,7 +132,7 @@ class Player:
 	## How far from the ball's arrival to put the paddle's centre so that the ball leaves for the easiest aim
 	## cell: the shallowest line to one, straight or off the top or bottom wall once, that leaves from the
 	## paddle's middle 80%. NAN if none can be reached.
-	# ponytail: aims never switch off, and the line ignores bricks and items in the way. Give an aim a condition
+	# ponytail: aims never switch off, and the line ignores bricks in the way. Give an aim a condition
 	# (while bricks stand behind it, say) or trace the line if a level's aims start to cost the bot.
 	func _aim(round: Round, arrival_y: float) -> float:
 		var best := NAN
@@ -152,9 +153,8 @@ class Player:
 		var sum := Vector2.ZERO
 		var n := 0
 		for cell: Vector2i in round.board.bricks:
-			if not round.board.bricks[cell].placed:
-				sum += round.board.cell_rect(cell).get_center()
-				n += 1
+			sum += round.board.cell_rect(cell).get_center()
+			n += 1
 		var to := sum / n if n else round.board.size() * 0.5
 		var angle := rad_to_deg(atan2(to.y - arrival_y, to.x - round.paddle.x))
 		var where := clampf(angle / round.stats.paddle_max_angle, -0.8, 0.8)
@@ -283,7 +283,7 @@ func _set_ranks(spec: String) -> void:
 ## Plays one round to its end. Returns its line for the JSON.
 ## With `trace`, prints every bounce, hit and loss with the time, the ball and the paddle.
 func _play(level: int, stats: Balance, skill: String, seed: int, trace := false) -> Dictionary:
-	var round := Round.new(_board(level), Layout.new(), stats, seed)
+	var round := Round.new(_board(level), stats, seed)
 	round.hold()  # the game's launch, at once: off the centred paddle at a random point of the sway
 	round.launch()
 	var numbers: Dictionary = SKILLS[skill].duplicate()
@@ -326,10 +326,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])
 		round.step(STEP, target)
 		steps[0] += 1
-	var bricks := 0
-	for n: int in round.tally.broken.values():
-		bricks += n
-	return {"seed": seed, "bricks": bricks, "coins": round.coins, "time": steps[0] * STEP,
+	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "time": steps[0] * STEP,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,
 			"cleared": round.tally.cleared, "lost": lost[0], "hopeless": lost[1]}
 

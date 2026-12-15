@@ -1,7 +1,7 @@
 ---
 id: 081
 title: Cut the special bricks and their placement
-status: ready
+status: done
 kind: build
 parent: 078
 blocked_by: [080]
@@ -35,3 +35,7 @@ The 072 list drops the special bricks: Gold, Tough, Splitter, Booster, Knockback
 ## Feedback
 
 ## Notes
+- Cut src/kinds, data/kinds, Layout, Shot, the 16 upgrades (refunded in Progress.GONE), placement by count and chance, gate bricks, Black Holes, Cannons, Refresh, the ItemViews layer and nine cues; every brick is a plain Brick (`boss` flags the boss), Tally.broken is a count, Round.new(board, stats, seed). The web keeps 30 nodes, relinked (SpareBall2, Multiball, SpareBall3, Guide4 moved); Phases.ADDS rebuilt; level 3's painted gold tiles are plain.
+- Your call: fuses and CHAIN_DELAY are cut (procs set their own step in 085/089); knock_back and its carry stay, marked ponytail for Shove (091), and so does the knockback_brick cue, which audio.md keeps for Shove. Knockback Distance/Freeze go.
+- No key node is left (the Black Hole was the only one) until Chain Lightning (086): keys are still paid; the hub keys hint is dormant and the summary key hint points at nothing, both marked ponytail.
+- test, boot, bot check and the touched shot lists pass. Clips that use the cut API (most through tests/clips/_kit.gd) are broken, not fixed: _kit and so every clip on it, black_hole_hold, black_hole_release, booster, cannon, splitter, gold_break, wormhole, mechanic, setup_brick, setup_drag, l3_chaos, cash_out_l3, combo_peak, first_clear, fresh_l2, hand, retry, level_columns, level_checkerboard, tb_b1b_tens, tb_b1d_l1/l2/l3, tb_b2b_one_take, tb_b5b_climb, tb_b6b_hole, tb_b6b_volley, web_key, web_fill.

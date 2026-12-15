@@ -4,9 +4,9 @@ extends RefCounted
 ## Everything here stays true once the lanes are done.
 ##
 ## ACROSS THE LANES (_across and what it calls): the things two or three lanes typed by hand and that fail
-## without a word in the game. A kind's cue that names no sound is silence, an upgrade whose stat is misspelt is
-## bought and does nothing, a kind no upgrade counts can never be placed. They are checked here against the
-## real files, on the real levels, through the real save.
+## without a word in the game. A cue that names no sound is silence, and an upgrade whose stat is misspelt is
+## bought and does nothing. They are checked here against the real files, on the real levels, through the real
+## save.
 
 
 func run(t: Node) -> void:
@@ -41,13 +41,11 @@ func _numbers(t: Node) -> void:
 		t.check(base.base(stat) > 0.0, "balance.tres gives %s a value" % stat)
 	t.check(base.combo_breaks_per_step > 0, "balance.tres gives combo_breaks_per_step a value")
 	t.check(base.combo_rank == 0.0, "combos start off")
-	t.check(base.count(&"bumper") == 0, "a kind with no count has a count of 0")
 
 	var copy := base.copy()
-	copy.put(&"bumper_count", 2.0)
 	copy.put(&"ball_speed", 1.0)
-	t.check(copy.count(&"bumper") == 2 and copy.ball_speed == 1.0, "Balance.put sets a count and a property by name")
-	t.check(base.count(&"bumper") == 0 and base.ball_speed > 1.0, "Balance.copy shares nothing with the original")
+	t.check(copy.ball_speed == 1.0, "Balance.put sets a property by name")
+	t.check(base.ball_speed > 1.0, "Balance.copy shares nothing with the original")
 
 	t.check(Progress.coins == 0 and Progress.unlocked == 1, "a fresh save has 0 coins and level 1 unlocked")
 	t.check(Progress.is_unlocked(1) and not Progress.is_unlocked(2), "a fresh save can play level 1 only")
@@ -82,24 +80,14 @@ func _geometry(t: Node) -> void:
 func _round(t: Node) -> void:
 	var board := Board.new(18)
 	board.bricks[Vector2i(10, 4)] = Brick.new(3)
-	var placed := Brick.new()
-	placed.placed = true
-	board.bricks[Vector2i(11, 4)] = placed
-	t.check(board.remaining() == 1, "a placed brick does not count toward a clear")
+	t.check(board.remaining() == 1, "every brick counts toward a clear")
 
 	var stats := Progress.snapshot()
-	var round := Round.new(board, null, stats, 7)
+	var round := Round.new(board, stats, 7)
 	for i in 240:
 		round.step(1.0 / 120.0, 0.0)
 	t.check(round.board != board and round.board.brick(Vector2i(10, 4)) != board.brick(Vector2i(10, 4)), "a round plays on its own copy of the board")
-	t.check(round.stats == stats and round.layout != null and round.paddle != null and round.combo != null and round.tally != null, "a round holds its stats, layout, paddle, combo and tally")
-	t.check(Kinds.of(&"") == null and Kinds.of(&"no_such_kind") == null, "an unknown kind id gives null")
-	var kind := BrickKind.new()
-	kind.id = &"made_in_a_test"
-	Kinds.add(kind)
-	t.check(Kinds.of(&"made_in_a_test") == kind and kind in Kinds.bricks(), "Kinds.add makes a kind findable")
-	Kinds.reset()
-	t.check(Kinds.of(&"made_in_a_test") == null, "Kinds.reset forgets a kind that has no file")
+	t.check(round.stats == stats and round.paddle != null and round.combo != null and round.tally != null, "a round holds its stats, paddle, combo and tally")
 
 
 func _palette(t: Node) -> void:
@@ -110,13 +98,14 @@ func _palette(t: Node) -> void:
 		var l := Palette.lit(Palette.of(meaning)).srgb_to_linear()
 		t.check(maxf(l.r, maxf(l.g, l.b)) > 0.75, "lit %s is over the bloom threshold" % meaning)
 	t.check(Palette.lit(Palette.COINS, 1.0).is_equal_approx(Palette.COINS), "a boost of 1 leaves a colour as it is")
-	t.check(Palette.brick(Brick.new(1)) == Palette.BRICK and Palette.brick(Brick.new(4)) == Palette.BRICK, "a plain brick's colour is its kind's, whatever its HP")
-	var tough := Brick.new(3, &"tough")
-	var steps := [Palette.brick(tough), Palette.kind(Kinds.of(&"tough")), Palette.brick(Brick.new(500, &"boss"))]
-	tough.hp = 1
-	steps.append(Palette.brick(tough))
-	t.check(steps == [Palette.TOUGH, Palette.TOUGH, Palette.TOUGH, Palette.TOUGH], "the tough brick and the boss are deep violet, hit or not")
-	t.check(tough.max_hp == 3 and tough.copy().max_hp == 3, "a brick keeps the HP it had whole, which its hole is measured against")
+	t.check(Palette.brick(Brick.new(1)) == Palette.BRICK and Palette.brick(Brick.new(4)) == Palette.BRICK, "a level brick is one colour, whatever its HP")
+	var boss := Brick.new(500)
+	boss.boss = true
+	var steps := [Palette.brick(boss)]
+	boss.hp = 1
+	steps.append(Palette.brick(boss))
+	t.check(steps == [Palette.TOUGH, Palette.TOUGH], "the boss is deep violet, hit or not")
+	t.check(boss.max_hp == 500 and boss.copy().max_hp == 500 and boss.copy().boss, "a brick keeps the HP it had whole, which its hole is measured against")
 
 
 ## The game can be walked from the menu to a level and back through Main's navigation.
@@ -235,44 +224,23 @@ func _across(t: Node) -> void:
 	await _levels(t)
 
 
-## Ids and names one lane wrote and another reads: cues (kinds -> Sfx), colours (kinds -> Palette), stats
-## (upgrades -> Balance and the kinds).
+## Ids and names one lane wrote and another reads: cues (Sfx -> its wav files), colours (upgrades -> Palette),
+## stats (upgrades -> Balance).
 func _names(t: Node) -> void:
-	var cues: Array[StringName] = []
 	var constants := (Sfx.get_script() as GDScript).get_script_constant_map()
 	for constant: String in constants:
 		if constants[constant] is StringName and constant != "QUIET":
-			cues.append(constants[constant])
 			t.check(ResourceLoader.exists(Sfx.DIR.path_join("%s.wav" % constants[constant])), "Sfx.%s has a wav file" % constant)
-	t.check(not Kinds.bricks().is_empty() and not Kinds.placeables().is_empty(), "data/kinds holds special bricks and placeables")
-	for kind in Kinds.all():
-		t.check(kind.cue == &"" or kind.cue in cues, "the %s kind's cue, \"%s\", is a cue Sfx has" % [kind.id, kind.cue])
-		t.check(Palette.MEANINGS.has(kind.colour) or kind is BrickKind and kind.colour == &"", "the %s kind's colour, \"%s\", is a Palette meaning, or none for a brick drawn in the HP steps" % [kind.id, kind.colour])
-		t.check(kind.title != "", "the %s kind has a title" % kind.id)
 
-	var counted: Array[StringName] = []
 	t.check(not Progress.upgrades().is_empty(), "data/upgrades holds upgrades")
 	for u in Progress.upgrades():
 		t.check(Palette.MEANINGS.has(u.meaning()), "the %s upgrade's category has a Palette meaning" % u.id)
-		if Progress.balance.get(u.stat) is float:
-			continue
-		var kind_id := StringName(String(u.stat).trim_suffix("_count").trim_suffix("_chance"))
-		t.check((String(u.stat).ends_with("_count") and Kinds.of(kind_id) != null) or (String(u.stat).ends_with("_chance") and Kinds.of(kind_id) is BrickKind),
-				"the %s upgrade's stat, \"%s\", is a Balance property, the count of a kind or the chance of a special brick that exists" % [u.id, u.stat])
-		counted.append(kind_id)
-	for kind in Kinds.all():
-		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
-		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, never placed.
-		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh", &"hole", &"turret"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
+		t.check(Progress.balance.get(u.stat) is float, "the %s upgrade's stat, \"%s\", is a Balance property" % [u.id, u.stat])
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
-const NEEDS := {
-	&"booster_speed": &"booster", &"splitter_spread": &"splitter", &"splitter_health": &"splitter",
-	&"knockback_distance": &"knockback_brick", &"knockback_freeze": &"knockback_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
-	&"black_hole_speed": &"black_hole", &"wormhole": &"black_hole",
-}
+const NEEDS := {&"combo_window": &"combo", &"guide_bounces": &"guide"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,
@@ -344,12 +312,12 @@ func _web(t: Node) -> void:
 	var admin := Admin.new()
 	t.add_child(admin)
 	admin._apply(Admin.presets["Level 3.1"])
-	var splitter := Progress.upgrade(&"splitter")
-	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != splitter)
-	admin._set_rank(2, splitter)
-	var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == splitter).slice(0, 2)
-	t.check(Progress.rank(splitter) == 2 and copies.all(web.owns) and before.all(func(n: StringName) -> bool: return n in Progress.owned)
-			and Progress.owned.size() == before.size() + 2, "the admin's Splitter count of 2 owns its first two nodes and keeps the others")
+	var pierce := Progress.upgrade(&"pierce")
+	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != pierce)
+	admin._set_rank(2, pierce)
+	var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == pierce).slice(0, 2)
+	t.check(Progress.rank(pierce) == 2 and copies.all(web.owns) and before.all(func(n: StringName) -> bool: return n in Progress.owned)
+			and Progress.owned.size() == before.size() + 2, "the admin's Pierce count of 2 owns its first two nodes and keeps the others")
 	admin.free()
 	Progress.reset()
 	web.free()
@@ -389,8 +357,9 @@ func _key_rule(t: Node) -> void:
 	var keyed := {}
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
 		keyed[u.id] = u.keys
-	# ponytail: the Black Hole is the one key option left until Chain Lightning and Frag come (upgrades.md, "Keys").
-	t.check(keyed == {&"black_hole": 2}, "the key option is the Black Hole, for 2 keys: %s" % keyed)
+	# ponytail: no key option since the Black Hole went (ticket 081), until Chain Lightning's (086); the state case
+	# makes one of its own to check the key rules.
+	t.check(keyed.is_empty(), "there is no key option: %s" % keyed)
 	var paid := 0
 	var cost := 0
 	for k in range(2, n + 1):
@@ -408,15 +377,10 @@ func _snapshot(t: Node) -> void:
 	for u in Progress.upgrades():
 		t.check(signf(stats.base(u.stat) - Progress.balance.base(u.stat)) == signf(u.amount) and is_equal_approx(stats.base(u.stat), Progress.stat(u.stat)),
 				"owning %s moves %s in the snapshot the way its amount says" % [u.id, u.stat])
-	var round := Round.new(Levels.read(1).board, null, stats, 4)  # a seed whose roll shows every chance-only kind
+	var round := Round.new(Levels.read(1).board, stats, 4)
 	t.check(round.paddle.length == stats.paddle_size
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle and ball speed from the snapshot")
-	for kind in Kinds.bricks():
-		var n := round.board.bricks.values().filter(func(b: Brick) -> bool: return b.kind == kind.id).size() + round.ahead.values().count(kind.id)
-		var want := kind.count(stats)
-		t.check(n > 0 and n >= want and (n == want or stats.chance(kind.id) > 0.0),
-				"a round picks as many %s bricks as the snapshot's count asks, more only by its chance (%d, and %d picked)" % [kind.id, want, n])
-	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
 	round.hit_brick(plain[0], Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and round.combo.window > Progress.balance.combo_window, "the snapshot turns combos on and widens the window")
 	Progress.reset()
@@ -436,10 +400,10 @@ func _levels(t: Node) -> void:
 		for cell: Vector2i in level.board.bricks:
 			if level.board.cell_rect(cell).intersects(path):
 				t.check(false, "level %d has no brick where the ball rests or between it and the paddle (%s)" % [n, cell])
-		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, null, fresh, n), false)
+		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, fresh, n), false)
 
 		_own_everything()
-		await _play(t, "level %d with every upgrade" % n, Round.new(level.board, null, Progress.snapshot(), n), true)
+		await _play(t, "level %d with every upgrade" % n, Round.new(level.board, Progress.snapshot(), n), true)
 		Progress.reset()
 		Progress.save()
 
@@ -478,11 +442,9 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 	if sound:
 		await t.tree().create_timer(0.15).timeout  # the voices Sfx queued have started by now
 		Sfx.played.disconnect(listen)
-		# Not always the paddle: the first free cell for the Splitter can be right in front of the resting ball.
 		t.check(Sfx.ROUND_START in heard and (Sfx.PADDLE_HIT in heard or Sfx.WALL_BOUNCE in heard) and (Sfx.BRICK_HIT in heard or Sfx.BRICK_BREAK in heard),
 				"%s: Sfx plays the round: its start, a bounce and a brick (heard %s)" % [what, heard])
-	var broken: int = round.tally.broken.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
-	print("   contracts: %s: %s after %.1f s, %d bricks broken, %d coins" % [what, Round.End.find_key(round.reason), steps / 120.0, broken, round.coins])
+	print("   contracts: %s: %s after %.1f s, %d bricks broken, %d coins" % [what, Round.End.find_key(round.reason), steps / 120.0, round.tally.broken, round.coins])
 
 
 ## Every upgrade at its top rank, saved.

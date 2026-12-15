@@ -1,6 +1,6 @@
 extends RefCounted
 ## An attack on the ball and the sweep (src/sim/round.gd, src/sim/collide.gd): whole rounds on random boards with
-## random legal layouts, random upgrade ranks, random seeds and random paddle input, every step checked against
+## random upgrade ranks, random seeds and random paddle input, every step checked against
 ## the rules with geometry of its own. Run with: tests/run.sh test fuzz_physics
 ## FUZZ_ROUNDS=<n> FUZZ_FROM=<seed> hunts with n rounds from that seed instead of the fixed few the suite runs.
 
@@ -14,135 +14,13 @@ var _stats_base: Balance
 
 func run(p_t: Node) -> void:
 	t = p_t
-	t.wall()
 	_stats_base = Progress.snapshot()
 	var n := int(OS.get_environment("FUZZ_ROUNDS")) if OS.has_environment("FUZZ_ROUNDS") else 0
 	var from := int(OS.get_environment("FUZZ_FROM")) if OS.has_environment("FUZZ_FROM") else 1
 	if n > 0:
 		_hunt(from, n)
 		return
-	_launch()
-	_shuttle()
 	_hunt(1, 18)
-
-
-# --- findings, cut to the smallest board -----------------------------------------------------------------------
-
-## The first surface the launch bounces off, on `board` with `item` placed. -1 if it bounces off nothing.
-func _first_bounce(board: Board, stats: Balance, item: Layout.Item) -> int:
-	var layout := Layout.new()
-	layout.add(item)
-	var round := Round.new(board, layout, stats, 1)  # the round drops the item if it does not fit
-	var first := [-1]
-	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void:
-		if first[0] == -1:
-			first[0] = hit.surface)
-	for i in 120:  # up to 1 s, so the ball reaches the paddle at any base speed
-		if first[0] != -1:
-			break
-		round.step(1.0 / 120.0, round.paddle.y)
-	_drop(round)
-	return first[0]
-
-
-## physics.md, Ball: "On Start the ball travels straight left into the paddle, so the player's first touch sets
-## the first angle" and "The first launch always lands on the centre unless the paddle has moved." Two findings,
-## one cause: Layout.fits kept items off the ball at rest but not off its way to the paddle.
-##   - An upright wall at (10, 256) fitted, and took the launch's first bounce.
-##   - A wall turned 15 degrees and slid against the ball at rest fitted with an overlap just under Collide.SKIN
-##     by fits' arithmetic and just over it by the sweep's, so the sweep took the ball for one already inside the
-##     wall and let it out through it. (Seed 201 on 14 rows; here cut to 16 rows.)
-## fits now refuses anything on Round.launch_path, with Layout.CLEAR to spare above and below. So both of those
-## are refused, and whatever does fit, slid as close to the path as fits allows, leaves the launch to the paddle.
-func _launch() -> void:
-	var wall: PlaceableKind = Kinds.of(&"wall")
-	var stats := _stats_base.copy()
-	stats.put(&"wall_count", 1)
-	stats.put(&"bumper_count", 1)
-	stats.paddle_size = 512.0
-	var wrong := []
-	var tried := 0
-	for rows: int in [14, 16]:
-		var board := Board.new(rows)
-		board.bricks[Vector2i(board.cols - 1, 0)] = Brick.new(1000000)
-		var rest := Round.ball_start(board, stats)
-		var item := Layout.Item.new()
-		if rows == 16:
-			item.kind = wall
-			for c: Array in [[Vector2(10, 256), 0.0, "across the way to the paddle"], [Vector2(29.210062, 218.74), 15.0, "slid against the ball at rest"]]:
-				item.pos = c[0]
-				item.rot = c[1]
-				t.check(not Layout.new().fits(item, board, stats), "launch: a wall %s does not fit" % c[2])
-				t.check(_first_bounce(board, stats, item) == Hit.Surface.PADDLE, "launch: with a wall %s in the layout the first bounce is still the paddle" % c[2])
-		# [kind, rot] slid along `d` from `from` until fits() says no: down and up onto the path, and left onto the ball.
-		var slides := []
-		for x: float in [60.0, rest.x - 20.0, rest.x, rest.x + 9.0]:
-			slides.append([Vector2(x, rest.y - 150.0), Vector2.DOWN])
-			slides.append([Vector2(x, rest.y + 150.0), Vector2.UP])
-		for y: float in [-40.0, -5.5, 0.0, 30.0]:
-			slides.append([Vector2(rest.x + 200.0, rest.y + y), Vector2.LEFT])
-		for shape: Array in [[wall, 0.0], [wall, 2.0], [wall, 5.0], [wall, 10.0], [wall, 15.0], [wall, 45.0], [wall, 90.0], [wall, 100.0], [wall, 165.0], [Kinds.of(&"bumper"), 0.0]]:
-			item.kind = shape[0]
-			item.rot = shape[1]
-			for s: Array in slides:
-				item.pos = s[0]
-				if not Layout.new().fits(item, board, stats):
-					continue
-				var lo := 0.0
-				var hi := 200.0
-				for k in 40:
-					var mid := (lo + hi) * 0.5
-					item.pos = s[0] + s[1] * mid
-					if Layout.new().fits(item, board, stats):
-						lo = mid
-					else:
-						hi = mid
-				item.pos = s[0] + s[1] * lo
-				tried += 1
-				var first := _first_bounce(board, stats, item)
-				if first != Hit.Surface.PADDLE:
-					wrong.append("%d rows: %s rot %s at %s, first bounce is surface %d" % [rows, item.kind.id, item.rot, item.pos, first])
-	t.check(wrong.is_empty() and tried > 150, "launch: with an item slid as close as it fits, the first ball still travels straight left into the paddle (%d tried): %s" % [tried, wrong.slice(0, 5)])
-
-
-## physics.md, Minimum angles: "After any bounce or throw the direction is nudged so it is never within a small
-## angle of vertical ... or of horizontal (it would go back and forth along one line)." Round._legal turns a
-## direction that is too steep or too shallow to the minimum angle on the side the surface's normal points. Two
-## surfaces that face each other with normals tilted to opposite sides each turned the ball straight back along
-## the line it came in on, so it went back and forth along one line until the round ended:
-##   - Two walls turned 105 degrees (seven 15-degree turns), 60 apart: back and forth at exactly 70 degrees.
-## Each bounce moves the ball more than Collide.SKIN, so the WEDGED way out never fires. Round fixes it by turning
-## every second such ball to the other side (round.gd, ONE BOUNCE).
-## Each case is 4 s at 60 steps a second; the check fails if its last 40 bounces are only two points.
-## A case is [rows, kind, where its items are, their rotation, the ball's start and heading or null for the launch].
-func _shuttle() -> void:
-	for c: Array in [
-			[16, &"wall", [Vector2(400, 200), Vector2(400, 260)], 105.0, Vector2(400, 230), Vector2.from_angle(deg_to_rad(-70.0))]]:
-		var stats := _stats_base.copy()
-		stats.put(Balance.count_stat(c[1]), 2)
-		var board := Board.new(c[0])
-		stats.paddle_size = board.size().y  # so the ball is never lost
-		board.bricks[Vector2i(board.cols - 1, 0)] = Brick.new(1000000)
-		var layout := Layout.new()
-		for pos: Vector2 in c[2]:
-			var item := Layout.Item.new()
-			item.kind = Kinds.of(c[1])
-			item.pos = pos
-			item.rot = c[3]
-			t.check(layout.fits(item, board, stats), "shuttle: %s at %s fits" % [c[1], pos])
-			layout.add(item)
-		var round := Round.new(board, layout, stats, 1)
-		if c[4] != null:
-			round.balls[0].put(c[4], c[5])
-		var points := []
-		round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: points.append(hit.point))
-		for i in 240:
-			round.step(1.0 / 60.0, round.paddle.y)
-		_drop(round)
-		var last := {}
-		for p: Vector2 in points.slice(-40):
-			last[p] = true
-		t.check(last.size() > 2, "shuttle: a ball among %s at %s, from %s heading %s, does not go back and forth along one line (%d bounces in 4 s, the last 40 only between %s)" % [c[1], c[2], c[4] if c[4] != null else "the launch", c[5], points.size(), last.keys()])
 
 
 # --- the hunt --------------------------------------------------------------------------------------------------
@@ -159,7 +37,6 @@ func _hunt(from: int, n: int) -> void:
 			_fence(s, wrong, seen)
 			continue
 		_attack(s, wrong, seen)
-		_vtrap(s, wrong, seen)
 		if s % 3 == 0:
 			_rates(s, wrong)
 	for what: String in wrong:
@@ -177,17 +54,12 @@ func _say(wrong: Dictionary, what: String, detail: String) -> void:
 		wrong[what].append(detail)
 
 
-## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot. Black Holes only with `holes`:
-## their pull bends a ball's path between contacts, so the straight-line checks of _attack can't hold (rules.gd
-## checks the pull, and _rates its tick rate).
-func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
+## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot.
+func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	for u: Upgrade in Progress.upgrades():
 		Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()
 	Progress.ranks.clear()
-	if holes:  # placed, so they stand all round: a spawned one goes at a step end, which the tick rate moves
-		s.put(&"hole_count", s.count(&"black_hole"))
-	s.put(&"black_hole_count", 0)
 	return s
 
 
@@ -204,143 +76,8 @@ func _random_board(rng: RandomNumberGenerator) -> Board:
 	return board
 
 
-## Random items at their counts. Positions are often snapped to whole or half units and to brick edges, so items
-## touch bricks and each other exactly.
-func _random_layout(rng: RandomNumberGenerator, board: Board, stats: Balance) -> Layout:
-	var layout := Layout.new()
-	for i in 200:
-		var kind: PlaceableKind = Kinds.placeables()[rng.randi() % Kinds.placeables().size()]
-		var item := Layout.Item.new()
-		item.kind = kind
-		var p := Vector2(rng.randf(), rng.randf()) * board.size()
-		match rng.randi() % 3:
-			1:
-				p = p.snapped(Vector2(0.5, 0.5))
-			2:  # against a brick edge
-				var c := board.cell_at(p)
-				var half: float = kind.size.x * 0.5 if rng.randf() < 0.5 else kind.size.y * 0.5
-				p = Vector2(c) * Board.BRICK + [Vector2(-half, rng.randf() * 64), Vector2(16 + half, rng.randf() * 64), Vector2(rng.randf() * 16, -half), Vector2(rng.randf() * 16, 64 + half)][rng.randi() % 4]
-		item.pos = p
-		item.cell = board.cell_at(p)
-		if kind.rotatable:
-			item.rot = rng.randf_range(0.0, 360.0) if rng.randf() < 0.5 else rng.randi() % 24 * 15.0
-		if layout.fits(item, board, stats):
-			layout.add(item)
-	return layout
-
-
-## Items slid until they touch a brick, a wall or each other, so the board is full of corners and narrow gaps.
-## Returns [layout, contacts]: the points where each item touched what stopped it.
-func _snug_layout(rng: RandomNumberGenerator, board: Board, stats: Balance) -> Array:
-	var layout := Layout.new()
-	var contacts: Array[Vector2] = []
-	for i in 60:
-		var kind: PlaceableKind = Kinds.placeables()[rng.randi() % Kinds.placeables().size()]
-		var item := Layout.Item.new()
-		item.kind = kind
-		if kind.placement != PlaceableKind.Placement.FREE:
-			item.cell = Vector2i(rng.randi_range(0, board.cols - 1), rng.randi_range(0, board.rows / 2 - 1))
-			if layout.fits(item, board, stats):
-				layout.add(item)
-			continue
-		if kind.rotatable:
-			item.rot = rng.randf_range(0.0, 360.0) if rng.randf() < 0.5 else rng.randi() % 24 * 15.0
-		var ok := false
-		for attempt in 30:
-			item.pos = Vector2(rng.randf(), rng.randf()) * board.size()
-			if layout.fits(item, board, stats):
-				ok = true
-				break
-		if not ok:
-			continue
-		var start := item.pos
-		var d: Vector2 = Vector2.from_angle(rng.randf_range(0, TAU)) if rng.randf() < 0.5 else [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN][rng.randi() % 4]
-		var lo := 0.0
-		var hi := 2.0
-		while hi < 1500.0:
-			item.pos = start + d * hi
-			if not layout.fits(item, board, stats):
-				break
-			lo = hi
-			hi *= 2.0
-		if hi >= 1500.0:
-			item.pos = start + d * lo
-		else:
-			for k in 30:
-				var mid := (lo + hi) * 0.5
-				item.pos = start + d * mid
-				if layout.fits(item, board, stats):
-					lo = mid
-				else:
-					hi = mid
-			item.pos = start + d * lo
-		if not layout.fits(item, board, stats):
-			continue
-		layout.add(item)
-		var tip := item.pos
-		for p in item.outline():
-			if (p - item.pos).dot(d) > (tip - item.pos).dot(d):
-				tip = p
-		contacts.append(tip)
-	return [layout, contacts]
-
-
-## A narrow V: walls slid in along two lines that meet at an apex, until each touches what is there (a
-## brick at the apex, the other wall, the top wall). The ball starts in the mouth, aimed into it, at any boost.
-func _vtrap(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = p_seed + 5000
-	var board := Board.new([14, 16, 20][rng.randi() % 3])
-	var stats := _random_stats(rng)
-	stats.put(&"wall_count", 4)
-	stats.paddle_size = board.size().y
-	var apex := Vector2(rng.randf_range(250, board.size().x - 150), rng.randf_range(80, board.size().y - 80))
-	match rng.randi() % 3:
-		0:  # a brick at the apex
-			var c := board.cell_at(apex)
-			board.bricks[c] = Brick.new(1000000)
-			apex = board.cell_rect(c).get_center()
-		1:  # against the top wall
-			apex.y = 0.0
-	var half := deg_to_rad(rng.randf_range(2.0, 35.0))
-	var axis := Vector2.from_angle(rng.randf_range(0, TAU))
-	if apex.y == 0.0:
-		axis = Vector2.from_angle(rng.randf_range(0.2, PI - 0.2))
-	var layout := Layout.new()
-	for arm: Vector2 in [axis.rotated(half), axis.rotated(-half)]:
-		var item := Layout.Item.new()
-		item.kind = Kinds.of(&"wall")
-		item.rot = rad_to_deg(arm.angle()) - 90.0 + (rng.randf_range(-3, 3) if rng.randf() < 0.3 else 0.0)
-		var lo := 400.0  # slide in from far along the arm, to the nearest place it fits
-		var hi := 0.0
-		item.pos = apex + arm * lo
-		if not layout.fits(item, board, stats):
-			continue
-		for k in 40:
-			var mid := (lo + hi) * 0.5
-			item.pos = apex + arm * mid
-			if layout.fits(item, board, stats):
-				lo = mid
-			else:
-				hi = mid
-		item.pos = apex + arm * lo
-		layout.add(item)
-	var boost := 1.0 + rng.randf() * 2.0
-	for attempt in 20:
-		var p := apex + axis.rotated(rng.randf_range(-half, half)) * rng.randf_range(60, 200)
-		var d := (apex - p).normalized().rotated(rng.randf_range(-0.05, 0.05))
-		if _angle(d) < stats.min_angle_horizontal or _angle(d) > 90.0 - stats.min_angle_vertical:
-			continue
-		var probe := Round.new(board, layout, stats, p_seed)
-		if _inside(p, stats.ball_size * 0.5 + 0.5, probe, true) or not board.field().grow(-20).has_point(p):
-			continue
-		_attack(p_seed, wrong, seen, {"board": board, "stats": stats, "layout": layout, "pos": p, "dir": d, "boost": boost, "style": 2, "name": "vtrap",
-				"dt": [1.0 / 240.0, 1.0 / 60.0, 0.1][rng.randi() % 3]})
-		return
-
-
 ## What a ball centred on `point` is inside of, by more than SLACK, or "" for nothing. A brick in `grown` is not
-## counted: it came back (a Splitter rebuilt) after the ball had passed, at the end of the step being checked.
+## counted: a moving level moved it there after the ball had passed, at the end of the step being checked.
 func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {}) -> String:
 	var board := round.board
 	var size := board.size()
@@ -354,13 +91,8 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
 			var brick: Brick = board.bricks.get(Vector2i(column, row))
-			if brick and not Kinds.gate(brick.kind) and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
+			if brick and not grown.has(Vector2i(column, row)):
 				return "brick %s" % Vector2i(column, row)
-	for item: Layout.Item in round.layout.items:
-		if item.kind.placement != PlaceableKind.Placement.FREE or grown.has(item) or point.distance_to(item.pos) > 90.0:
-			continue
-		if not Geometry2D.intersect_polygons(Collide.box(square), item.outline()).is_empty():
-			return String(item.kind.id)
 	return ""
 
 
@@ -382,7 +114,7 @@ func _bad_number(v: Variant) -> bool:
 func _events(round: Round) -> Array[String]:
 	var log: Array[String] = []
 	round.brick_hit.connect(func(cell: Vector2i, hp: int, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [cell, hp, cause]))
-	round.brick_broken.connect(func(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s '%s' %d %s %d" % [cell, brick.kind, cause, var_to_str(dir), coins]))
+	round.brick_broken.connect(func(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %s %d %s %d" % [cell, brick.boss, cause, var_to_str(dir), coins]))
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void: log.append("bounce %d %d %s %s" % [ball.id, hit.surface, var_to_str(hit.point), var_to_str(ball.dir)]))
 	round.ball_added.connect(func(ball: Ball) -> void: log.append("added %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.ball_lost.connect(func(ball: Ball) -> void: log.append("lost %d %s" % [ball.id, var_to_str(ball.pos)]))
@@ -415,7 +147,7 @@ func _target(rng: RandomNumberGenerator, round: Round, step: int, style: int) ->
 
 
 ## One whole random round, checked after every step and at every contact.
-## `cfg` may set any of: board, stats, layout, dt, pos and dir (the first ball's start), style (paddle input), name.
+## `cfg` may set any of: board, stats, dt, pos and dir (the first ball's start), style (paddle input), name.
 func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed
@@ -424,19 +156,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	if not cfg.has("stats") and rng.randf() < 0.5:
 		stats.paddle_size = board.size().y  # sealed
 	var targets: Array[Vector2] = []
-	var layout: Layout
-	if cfg.has("layout"):
-		layout = cfg.layout
-	elif rng.randf() < 0.5:
-		var snug := _snug_layout(rng, board, stats)
-		layout = snug[0]
-		targets = snug[1]
-	else:
-		layout = _random_layout(rng, board, stats)
-	for corner_i in 30:  # brick corners too
+	for corner_i in 30:  # brick corners
 		targets.append(Vector2(rng.randi_range(0, board.cols), rng.randi_range(0, board.rows / 2)) * Board.BRICK)
 	var dt: float = cfg.dt if cfg.has("dt") else [1.0 / 240.0, 1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0, 0.1][rng.randi() % 6]
-	var round := Round.new(board, layout, stats, p_seed)
+	var round := Round.new(board, stats, p_seed)
 	var rest := round.balls[0].pos
 	var rng_c := RandomNumberGenerator.new()  # its own, so the draws above stay as they were for older seeds
 	rng_c.seed = p_seed + 77
@@ -447,7 +170,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var cap := maxf(stats.boost_cap, 1.0)
 	# Per ball id: the last tested point, the time its path took this step (each piece at the boost it was run at),
 	# the boost and dir last seen, and whether this step's time is not comparable (an explosion, a ball made).
-	# A boost only changes at a contact (a Booster brick, the paddle) and before that contact's signal, so the piece
+	# A boost only changes at a contact (the Rear Paddle, the paddle) and before that contact's signal, so the piece
 	# that ends at a contact was run at the boost seen at the contact before. Throws are the exception: skipped.
 	var at := {}
 	var used := {}
@@ -458,10 +181,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
-	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact; and Cannons falling as it began
-	# The balls seen so far, the Splitter breaks owed a ball, and the opening volley: [balls still to come, from,
-	# way, clock at the launch, balls come].
-	var tally := {"split": 0}
+	var grown := {}  # cells a moving level moved onto at the end of this step (Round, ONE STEP), after every contact
+	# The balls seen so far, and the opening volley: [balls still to come, from, way, clock at the launch, balls come].
 	var known := {round.balls[0].id: true}
 	var volley := [0, Vector2.ZERO, Vector2.ZERO, 0.0, 0]
 	var me := self
@@ -514,10 +235,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		# times where it landed (-1 at the top end, 1 at the bottom), then the minimum angles.
 		if hit.surface == Hit.Surface.WALL and legal and ball.dir != was.bounce(hit.normal):
 			me._say(wrong, "a wall bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, hit.normal, ball.dir])
-		if hit.surface == Hit.Surface.ITEM and not thrown:
-			var m := was.bounce(hit.normal).normalized()
-			if legal and me._legal_dir(m, stats) and was.dot(hit.normal) < 0.0 and not ball.dir.is_equal_approx(m):
-				me._say(wrong, "an item bounce is not a mirror", "%s: ball %d %s off %s (normal %s) gave %s, not %s" % [tag, ball.id, was, hit.item.kind.id, hit.normal, ball.dir, m])
 		if hit.surface != Hit.Surface.PADDLE and not thrown and still.get(ball.id, 0) < Round.WEDGED - 2 and ball.dir.dot(hit.normal) <= 0.0:
 			me._say(wrong, "a ball leaves a bounce heading into the surface", "%s: ball %d surface %d normal %s, was %s, now %s" % [tag, ball.id, hit.surface, hit.normal, was, ball.dir])
 		if hit.surface == Hit.Surface.PADDLE:
@@ -527,8 +244,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if not ball.dir.is_equal_approx(want):
 				me._say(wrong, "a paddle bounce leaves at the wrong angle", "%s: ball %d at %s (where %f) left along %s, not %s" % [tag, ball.id, ball.pos, where, ball.dir, want])
 		follow.call("bounce %d" % hit.surface)
-		if hit.surface == Hit.Surface.PADDLE and ball.boost != ball.kept:
-			me._say(wrong, "the paddle does not reset the boost to the kept part", "%s: %f" % [tag, ball.boost])
+		if hit.surface == Hit.Surface.PADDLE and ball.boost != 1.0:
+			me._say(wrong, "the paddle does not reset the boost", "%s: %f" % [tag, ball.boost])
 		pass)
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
 	# brick next to it covers. The face is read from the axis the bounce flipped.
@@ -548,44 +265,33 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, cell, ball.dir])
 			var n := Vector2i(int(signf(ball.dir.x)), 0) if flip_x else Vector2i(0, int(signf(ball.dir.y)))
 			var cover := round.board.brick(cell + n)
-			if cover and not Kinds.gate(cover.kind):  # a ball in a Booster may bounce off the brick behind it
+			if cover:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
 	round.brick_hit.connect(func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
-		if round.board.brick(c).kind == &"splitter" and cause == Round.Cause.BALL:  # a Splitter splits at every hit
-			tally.split += 1
 		seam.call(c, cause)
 		follow.call("brick hit"))
-	round.brick_broken.connect(func(c: Vector2i, b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
-		if b.kind == &"splitter":  # a ball breaking it splits; anything else lets one out (at once or as its fuse goes off)
-			tally.split += 1
+	round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
 		seam.call(c, cause)
 		follow.call("brick broken"))
 	round.ball_added.connect(func(b: Ball) -> void:
 		known[b.id] = true
-		if tally.split > 0:
-			tally.split -= 1
-		else:
-			# Round, launch(): the opening volley, int(multiball) balls multiball_gap s apart, from where the first left
-			# and the same way. Its k-th ball comes in the step that passes k * multiball_gap s after the launch.
-			volley[4] += 1
-			var gone: float = round.clock + dt - volley[3]
-			var due: float = volley[4] * stats.multiball_gap
-			if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 1.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
-				me._say(wrong, "a ball is added that is neither a Splitter's nor the opening volley's", "%s: ball %d at %s along %s; volley %s, %.4f s after the launch" % [tag, b.id, b.pos, b.dir, volley, gone])
-			volley[0] -= 1
-			launched[b.id] = b.dir  # the first ball's line, flat too after a flat Guide launch
-			seen.volley = seen.get(&"volley", 0) + 1
+		# Round, launch(): the opening volley, int(multiball) balls multiball_gap s apart, from where the first left
+		# and the same way. Its k-th ball comes in the step that passes k * multiball_gap s after the launch.
+		volley[4] += 1
+		var gone: float = round.clock + dt - volley[3]
+		var due: float = volley[4] * stats.multiball_gap
+		if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 1.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
+			me._say(wrong, "a ball is added that is not the opening volley's", "%s: ball %d at %s along %s; volley %s, %.4f s after the launch" % [tag, b.id, b.pos, b.dir, volley, gone])
+		volley[0] -= 1
+		launched[b.id] = b.dir  # the first ball's line, flat too after a flat Guide launch
+		seen.volley = seen.get(&"volley", 0) + 1
 		follow.call("added"))
 	round.ended.connect(func(why: Round.End) -> void:
 		if why == Round.End.BALL_LOST and (round.waiting or volley[0] > 0):
 			me._say(wrong, "the round ends BALL_LOST with a ball waiting or a volley ball left", "%s: waiting %s, %d to come" % [tag, round.waiting, volley[0]]))
-	round.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], _columns: int) -> void:
+	round.shifted.connect(func(cells: Array[Vector2i], _columns: int) -> void:
 		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
 			grown[c] = true)
-	round.restored.connect(func(cell: Vector2i, cells: Array[Vector2i]) -> void:
-		if cells.has(cell):  # a Splitter rebuilt, in step 4
-			for c in cells:
-				grown[c] = true)
 	round.ball_lost.connect(func(ball: Ball) -> void:
 		if absf(ball.pos.x - (-board.lane() - h)) > 0.05:
 			me._say(wrong, "a ball is lost somewhere other than wholly past the open side", "%s: %s" % [tag, ball.pos])
@@ -643,7 +349,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			round.launch()
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it
-			boost[sent.id] = sent.boost  # likewise its first Booster
+			boost[sent.id] = sent.boost  # likewise its first Rear Paddle
 		var target := _target(rng, round, step, style)
 		# Which balls will the paddle be on after it moves and takes the combo's length (Combo Reach): replay step 1 here.
 		var py := clampf(move_toward(round.paddle.y, target, stats.paddle_speed * dt), 0.0, board.size().y)
@@ -658,8 +364,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		for ball in balls:
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - Collide.SKIN).intersects(pr):  # as deep as the sweep lets a ball out
 				inside_paddle[ball.id] = true
-		for item: Layout.Item in round.falling:  # a Cannon set up this step stands where balls went before it (Round, SHOTS)
-			grown[item] = true
 		round.step(dt, target)
 		step += 1
 		lasted += dt
@@ -709,7 +413,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	if p_seed % 4 == 0:
 		var logs := []
 		for again in 2:
-			var r2 := Round.new(board, layout, stats, p_seed)
+			var r2 := Round.new(board, stats, p_seed)
 			r2.balls[0].put(start_pos, start_dir)
 			var rng2 := RandomNumberGenerator.new()
 			rng2.seed = p_seed * 7
@@ -724,25 +428,20 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			_say(wrong, "the same round twice gives other events", tag)
 
 
-## Tick rates: one ball (no Splitter), a paddle that stays put. The same bricks must be hit and broken in the same
+## Tick rates: one ball, a paddle that stays put. The same bricks must be hit and broken in the same
 ## order at 60, 120 and 240 steps a second.
 func _rates(p_seed: int, wrong: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed + 1000
 	var board := _random_board(rng)
-	var stats := _random_stats(rng, true)
-	stats.put(&"splitter_count", 0)
+	var stats := _random_stats(rng)
 	stats.put(&"multiball", 0)  # one ball: no volley
-	# and no shots: they are more balls, which Round's TICK RATE leaves tied to the step (its ponytail)
-	stats.put(&"cannon_count", 0)
-	stats.put(&"wormhole", minf(stats.wormhole, 1.0))  # and no Wormhole copies: one ball, one hole to the next
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
-	var layout := _random_layout(rng, board, stats)
 	var start := Vector2.ZERO
 	var dir := Vector2.ZERO
 	if rng.randf() < 0.7:
-		var probe := Round.new(board, layout, stats, p_seed)
+		var probe := Round.new(board, stats, p_seed)
 		for attempt in 50:
 			var p := Vector2(rng.randf_range(10, board.size().x - 10), rng.randf_range(10, board.size().y - 10))
 			if _inside(p, 6.5, probe, true):
@@ -756,7 +455,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 			break
 	var logs := []
 	for rate: int in [60, 120, 240]:
-		var round := Round.new(board, layout, stats, p_seed)
+		var round := Round.new(board, stats, p_seed)
 		if dir != Vector2.ZERO:
 			round.balls[0].put(start, dir)
 		var log := _events(round)
@@ -776,8 +475,8 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 					logs[0][n] if n < logs[0].size() else "-", logs[k][n] if n < logs[k].size() else "-"])
 
 
-## Fenced in: a ring of bricks no ball can break (or the walls where the ring meets them), with free items and
-## soft bricks inside and the ball loose among them. Every step is checked as in _attack. The paddle never comes
+## Fenced in: a ring of bricks no ball can break (or the walls where the ring meets them), with soft
+## bricks inside and the ball loose among them. Every step is checked as in _attack. The paddle never comes
 ## into it, so by Round's TICK RATE ("its bounces fall in the same places whatever the step size") every bounce
 ## and every brick hit must be the same, in the same places, at 60, 120 and 240 steps a second.
 func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
@@ -785,8 +484,6 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	rng.seed = p_seed + 9000
 	var board := Board.new([14, 16, 18, 20][rng.randi() % 4])
 	var stats := _random_stats(rng)
-	stats.put(&"splitter_count", 0)
-	stats.put(&"booster_count", 0)  # no gap in the ring
 	var play := 4.0 if rng.randf() < 0.3 else PLAY
 	var c0 := rng.randi_range(8, board.cols - 12)  # clear of the ball at rest, 8 bricks out
 	var c1 := mini(c0 + rng.randi_range(6, 24), board.cols - 1 if rng.randf() < 0.3 else board.cols - 2)
@@ -810,19 +507,7 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 				board.bricks[cell] = Brick.new(1000000)
 			elif rng.randf() < 0.12:
 				board.bricks[cell] = Brick.new([1, 2, 3][rng.randi() % 3])
-	var layout := Layout.new()
-	for i in 300:
-		var kind: PlaceableKind = [Kinds.of(&"wall"), Kinds.of(&"bumper")][rng.randi() % 2]
-		var item := Layout.Item.new()
-		item.kind = kind
-		item.pos = inner.position + Vector2(rng.randf(), rng.randf()) * inner.size
-		if rng.randf() < 0.5:
-			item.pos = item.pos.snapped(Vector2(0.5, 0.5))
-		if kind.rotatable:
-			item.rot = rng.randf_range(0.0, 360.0) if rng.randf() < 0.5 else rng.randi() % 24 * 15.0
-		if layout.fits(item, board, stats):
-			layout.add(item)
-	var probe := Round.new(board, layout, stats, p_seed)
+	var probe := Round.new(board, stats, p_seed)
 	var start := Vector2.ZERO
 	for attempt in 200:
 		var p := inner.position + Vector2(rng.randf(), rng.randf()) * inner.size
@@ -835,11 +520,11 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	var dir := Vector2.from_angle(rng.randf_range(0, TAU))
 	if not _legal_dir(dir, stats):
 		dir = Vector2(0.8, 0.6) * Vector2(signf(dir.x) if dir.x else 1.0, signf(dir.y) if dir.y else 1.0)
-	_attack(p_seed, wrong, seen, {"board": board, "stats": stats, "layout": layout, "pos": start, "dir": dir, "style": 0, "name": "fence",
+	_attack(p_seed, wrong, seen, {"board": board, "stats": stats, "pos": start, "dir": dir, "style": 0, "name": "fence",
 			"dt": [1.0 / 240.0, 1.0 / 60.0, 1.0 / 30.0, 0.1][rng.randi() % 4], "seconds": play})
 	var logs := []
 	for rate: int in [60, 120, 240]:
-		var round := Round.new(board, layout, stats, p_seed)
+		var round := Round.new(board, stats, p_seed)
 		round.balls[0].put(start, dir)
 		var log := _events(round)
 		var i := 0

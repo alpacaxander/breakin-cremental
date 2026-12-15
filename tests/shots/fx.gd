@@ -63,10 +63,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_top", "save": "maxed", "crt": false, "setup": _blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
-		# The special bricks as the round sets them off (gold, knockback).
-		{"name": "specials", "save": "maxed", "crt": false, "setup": _specials.bind(1)},
-		# Knockback Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
-		{"name": "fuses", "save": "maxed", "crt": false, "setup": _fuses, "every": 2},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
@@ -116,12 +112,12 @@ func _combo(round: Round, count: int) -> void:
 	round.combo_changed.emit(count, round.combo.multiplier)
 
 
-## The standard bricks of the board with `hp`, top to bottom from the paddle side.
+## The level bricks of the board with `hp` (not the boss), top to bottom from the paddle side.
 func _plain(round: Round, hp: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
 		var brick := round.board.brick(cell)
-		if brick.kind == &"" and brick.hp == hp:
+		if not brick.boss and brick.hp == hp:
 			out.append(cell)
 	out.sort()
 	return out
@@ -147,25 +143,6 @@ func _blast(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
 	round.blast(Vector2i(48, 3), Board.BRICK.y)
 
-
-func _specials(main: Main, number: int) -> void:
-	var round := await _start(main, number, 6)
-	var soft := _plain(round, 1)  # the specials are rolled per round, so two plain bricks are made them
-	round.board.brick(soft[0]).kind = &"gold"
-	round.board.brick(soft[-1]).kind = &"knockback"
-	round.hit_brick(soft[0], Round.Cause.BALL, Vector2.RIGHT)
-	round.hit_brick(soft[-1], Round.Cause.BALL, Vector2(1, 1).normalized())
-
-
-## A blast over Knockback Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it goes off.
-func _fuses(main: Main) -> void:
-	var round := await _start(main, 1, 6)
-	var soft := _plain(round, 1)
-	var cell := soft[soft.size() / 2]
-	for c in round.board.bricks_in(round.board.cell_rect(cell).grow(Board.BRICK.y)):
-		round.board.brick(c).kind = &"knockback"
-	round.launch()  # the round stands still until then
-	round.blast(cell, Board.BRICK.y)
 
 
 ## Two balls side by side, the lower one at three times the speed.
@@ -240,15 +217,14 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)
 	round.launch()
-	var soft: Array[Vector2i] = []  # the specials seed 7 rolls leave too few plain bricks, so four on screen are made plain
+	var soft: Array[Vector2i] = []  # four bricks on screen, made 1 HP
 	for cell: Vector2i in round.board.bricks:
-		if cell.x < round.board.cols and round.board.brick(cell).kind != &"boss":
+		if cell.x < round.board.cols and not round.board.brick(cell).boss:
 			soft.append(cell)
 	soft.sort()
 	soft = [soft[0], soft[2], soft[4], soft[-1]]
 	for cell in soft:
 		var brick := round.board.brick(cell)
-		brick.kind = &""
 		brick.hp = 1
 		brick.max_hp = 1
 	for i in 3:
@@ -272,8 +248,6 @@ func _cleared(main: Main) -> void:
 	var round := await _start(main, 1, 20)
 	var cells := round.board.bricks.keys()
 	cells.sort()
-	for cell: Vector2i in cells:  # plain bricks, so no blast takes the last one early
-		round.board.brick(cell).kind = &""
 	for i in cells.size():
 		if i == cells.size() - 1:
 			for j in 60:
@@ -294,7 +268,6 @@ static func worst(round: Round) -> void:
 	for cell: Vector2i in round.board.bricks:
 		var brick := round.board.brick(cell)
 		brick.hp = 1
-		brick.kind = &""
 	for cell: Vector2i in [Vector2i(47, 0), Vector2i(38, 3), Vector2i(57, 3), Vector2i(47, 7)]:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
 		round.blast(cell, Board.BRICK.y * 3.0)  # 3 squares, the most a blast reached before the cut

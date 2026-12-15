@@ -5,7 +5,7 @@ extends Control
 ##
 ## It owns the clock and the phase and nothing of the rules: it builds a Round, steps it on the physics tick,
 ## and hands it to the nodes that show it.
-##   Arena     arena.gd      the board, the paddle, the balls, the placed items; and Fx, last
+##   Arena     arena.gd      the board, the paddle, the balls; and Fx, last
 ##   Hud       hud.gd        the top bar: combo, coins (and this screen's pause button, left)
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
@@ -74,9 +74,7 @@ func start(with_seed := -1) -> void:
 	_summary.close()
 	phase = Phase.PLAY
 	Sfx.music(level, &"play")
-	# ponytail: a new seed, not a check that the special bricks moved. With one special brick among level 1's 20
-	# bricks, 1 retry in 20 shows it where it was; compare and roll again if anyone notices.
-	round = Round.new(_data.board, Layout.new(), _stats, randi() if with_seed == -1 else with_seed)
+	round = Round.new(_data.board, _stats, randi() if with_seed == -1 else with_seed)
 	round.hold()
 	_arena.show_round(round)
 	_hud.show_round(round)
@@ -206,7 +204,7 @@ func _quit() -> void:
 	_leave()
 
 
-## The Summary's Retry: a new round, with the special bricks rolled again.
+## The Summary's Retry: a new round.
 func _on_retry() -> void:
 	if not _ending():
 		start()

@@ -13,8 +13,8 @@ extends RefCounted
 ##        open side          |                                    back wall
 ##          :                |                                       |
 ##          :   paddle lane  |  grid: cols x rows cells of 16 x 32   |     y = 0         top wall
-##          :   (no bricks,  |  bricks sit in brick cells of 16 x 64 |
-##          :    no items)   |                                       |     y = size().y  bottom wall
+##          :   (no bricks)  |  bricks sit in brick cells of 16 x 64 |
+##          :                |                                       |     y = size().y  bottom wall
 ##
 ## The walls are lines with no thickness, at y = 0, y = size().y and x = size().x. The open side is the line
 ## x = -lane(); a ball that is wholly past it is lost. field() is the rectangle between those four lines. In a round
@@ -96,7 +96,7 @@ func field() -> Rect2:
 	return Rect2(-lane(), 0.0, lane() + size().x, size().y)
 
 
-## The grid area: where bricks and placed items can be.
+## The grid area: where bricks can be.
 func grid() -> Rect2:
 	return Rect2(Vector2.ZERO, size())
 
@@ -137,13 +137,9 @@ func bricks_in(area: Rect2) -> Array[Vector2i]:
 	return cells
 
 
-## Bricks still to break before the level counts as cleared. Bricks the player placed are not counted.
+## Bricks still to break before the level counts as cleared.
 func remaining() -> int:
-	var n := 0
-	for b: Brick in bricks.values():
-		if not b.placed:
-			n += 1
-	return n
+	return bricks.size()
 
 
 ## The column, as painted, at and past which a repeating pattern makes no copy: length, less the moat before a boss.

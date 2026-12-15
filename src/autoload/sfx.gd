@@ -48,21 +48,13 @@ const BALL_LOST := &"ball_lost"
 const PIERCE := &"pierce"
 const BALL_CATCH := &"ball_catch"
 const CATCH_RELEASE := &"catch_release"
-const CANNON_FIRE := &"cannon_fire"
-const SHOT_PIERCE := &"shot_pierce"
 const BOOSTER_SHOT_BLAST := &"booster_shot_blast"
+const SPLITTER := &"splitter"
 # Bricks
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
-const GOLD_BRICK := &"gold_brick"
+# ponytail: nothing plays it since the Knockback Brick went (ticket 081); Shove (ticket 091) will, with knock_back.
 const KNOCKBACK_BRICK := &"knockback_brick"
-# Placeables
-const BUMPER := &"bumper"
-const BOOSTER := &"booster"
-const SPLITTER := &"splitter"
-const BLACK_HOLE_CAPTURE := &"black_hole_capture"
-const BLACK_HOLE_LAUNCH := &"black_hole_launch"
-const WORMHOLE := &"wormhole"
 # Blasts
 const EXPLOSION := &"explosion"
 # Round
@@ -85,7 +77,7 @@ const VOICES := 4
 const STAGGER := 0.015
 ## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a pierce through a row of
 ## bricks is one sound, not a stutter).
-const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05}
+const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -257,25 +249,17 @@ static func combo_pitch(count: int) -> float:
 
 ## Wires a round to its sounds and plays ROUND_START. The level screen calls it once, on the round it is about
 ## to step, when Play starts. Connections end with the round; a new round needs a new call.
-##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT. ITEM: hit.item.kind.cue
+##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT
 ##   brick_hit      BRICK_HIT; on the boss BOOSTER_SHOT_BLAST, pitched up by BOSS_PITCH as its HP falls
-##   pierced        PIERCE, SHOT_PIERCE for a shot, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
-##   fired          CANNON_FIRE, at most once per GAP: a Cannon fired. A ball off the Cannon makes no bounce sound of its own
-##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
-##   hole_captured  BLACK_HOLE_CAPTURE: a Black Hole caught a ball
-##   hole_launched  BLACK_HOLE_LAUNCH for a ball out of the hole it went into; WORMHOLE for one out of another hole and
-##                  for each Wormhole copy, in place of SPLITTER (a copy has no ball_added)
+##   pierced        PIERCE, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
 ##   released       CATCH_RELEASE, once per ball leaving the face in a release
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
-##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK. The boss:
-##                  EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
-##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
-##                  blast breaks lets its ball out as its fuse goes off, so its kind has no cue and the
-##                  sound follows the signal. The first ball is not added, so its launch is silent
+##                  The boss: EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
+##   ball_added     SPLITTER: a new ball in play, one of the Multiball volley's. The first ball is not added, so its
+##                  launch is silent
 ##   exploded       EXPLOSION
 ##   ball_lost      BALL_LOST
-##   restored       the cue of the block that brought bricks back (Refresh: PLACE_ITEM, the thunk of a brick put down).
 ##   ended         CLEARED: LEVEL_CLEARED
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
 func connect_round(p_round: Round) -> void:
@@ -288,21 +272,15 @@ func connect_round(p_round: Round) -> void:
 		else:
 			play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
-	p_round.pierced.connect(func(ball: Ball, _cell: Vector2i) -> void: play(SHOT_PIERCE if ball is Shot else PIERCE))
-	p_round.fired.connect(func(_item: Layout.Item, _shot: Shot) -> void: play(CANNON_FIRE))
-	p_round.shot_blasted.connect(func(_pos: Vector2, _cells: Array[Vector2i]) -> void: play(BOOSTER_SHOT_BLAST))
-	p_round.hole_captured.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(BLACK_HOLE_CAPTURE))
-	p_round.hole_launched.connect(func(_ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
-			play(WORMHOLE if copy or exit != entry else BLACK_HOLE_LAUNCH))
+	p_round.pierced.connect(func(_ball: Ball, _cell: Vector2i) -> void: play(PIERCE))
 	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
 	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
-	p_round.restored.connect(_on_block.bind(p_round.board).unbind(1))
 	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE).
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	p_round.shifted.connect(func(_cells: Array[Vector2i], _items: Array[Layout.Item], _columns: int) -> void:
+	p_round.shifted.connect(func(_cells: Array[Vector2i], _columns: int) -> void:
 		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
 			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)
@@ -316,31 +294,15 @@ func _on_ended(reason: Round.End) -> void:
 		play(LEVEL_CLEARED)
 
 
-## A placed brick acted (Refresh bringing bricks back): its kind's cue, if it has one.
-func _on_block(cell: Vector2i, board: Board) -> void:
-	var kind: Kind = Kinds.of(board.brick(cell).kind) if board.brick(cell) else null
-	if kind:
-		play(kind.cue)
-
-
 func _on_ball_bounced(_ball: Ball, hit: Hit) -> void:
-	match hit.surface:
-		Hit.Surface.WALL:
-			play(WALL_BOUNCE)
-		Hit.Surface.PADDLE:
-			play(PADDLE_HIT)
-		Hit.Surface.ITEM:
-			play(hit.item.kind.cue)
+	play(PADDLE_HIT if hit.surface == Hit.Surface.PADDLE else WALL_BOUNCE)
 
 
 func _on_brick_broken(_cell: Vector2i, brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int,
 		combo: Combo) -> void:
 	play(BRICK_BREAK, combo_pitch(combo.count))
-	if brick.kind == &"boss" and _stream(EXPLOSION):  # loaded here: _process starts it without play()
+	if brick.boss and _stream(EXPLOSION):  # loaded here: _process starts it without play()
 		_queue.append([_now() + Fx.KILL_SLOW, EXPLOSION, KILL_PITCH])
-	var kind := Kinds.of(brick.kind)
-	if kind:
-		play(kind.cue)
 
 
 ## Every button clicks when pressed. node_added fires again when a button re-enters the tree, hence the check.

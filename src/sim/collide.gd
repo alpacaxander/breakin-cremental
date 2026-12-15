@@ -1,10 +1,9 @@
 class_name Collide
-## Swept collision for a ball (docs/design/physics.md, "Collision"), and the overlap test Layout.fits uses.
-## Only Round and Layout call it; nothing outside the rules depends on its shape.
+## Swept collision for a ball (docs/design/physics.md, "Collision"), and the overlap test a moving level uses.
+## Only Round calls it; nothing outside the rules depends on its shape.
 ##
 ## HOW THE SWEEP WORKS. The ball is a square that never turns, so it is treated as its centre point and every
-## solid is grown by half the ball: a wall, a brick and the paddle by a plain margin, an item by the square
-## itself (its outline with the ball's square added on, which is still a convex polygon). The ball's line is then
+## solid is grown by half the ball: a wall, a brick and the paddle by a plain margin. The ball's line is then
 ## a ray against those shapes and the nearest entry wins. Nothing is tested by overlap after a move, so no speed
 ## and no step size passes through anything.
 ##
@@ -16,8 +15,6 @@ class_name Collide
 ##   - A brick is hit on the face the ray enters through: one of LEFT, RIGHT, UP, DOWN. An exact corner takes
 ##     the side face. When the ball lands across two bricks at once, the one more of the ball is on takes the
 ##     hit, so a seam inside a wall of bricks is never an edge.
-##   - An item (Bumper) bounces the ball off its faces. Where a corner of the item meets a flat
-##     side of the ball, the normal is that side's.
 ##   - The paddle is solid on every side, so its ends save a ball too. If the paddle moves onto a ball that is
 ##     heading out, the ball bounces where it is and is then let out of the paddle.
 ##   - A ball that is already inside something by more than SKIN is let out of it, never pushed.
@@ -26,17 +23,7 @@ class_name Collide
 ## anything deeper means the thing moved onto the ball. Also the least overlap that counts for overlap().
 const SKIN := 0.01
 
-## A free-form item as the sweep sees it. Round makes one per FREE item when it is built.
-class Solid:
-	extends RefCounted
-	var item: Layout.Item
-	## Its bounds, already grown, for a quick miss.
-	var box: Rect2
-	## A point on each face of the grown outline, and that face's outward normal.
-	var points := PackedVector2Array()
-	var normals := PackedVector2Array()
-
-# What the last _slab or _poly that found a hit also found: the surface normal, and for a face that
+# What the last _slab that found a hit also found: the surface normal, and for a face that
 # lies along an axis the coordinate the ball's centre has on it (else NAN). Kept here so a miss allocates nothing.
 static var _normal: Vector2
 static var _plane: float
@@ -57,7 +44,6 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	var plane := NAN
 	var surface := Hit.Surface.WALL
 	var cell := Vector2i.ZERO
-	var item: Layout.Item = null
 
 	# The walls are lines, so a ball that is somehow past one is brought back to it.
 	if d.y < 0.0:
@@ -80,12 +66,9 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	var p := a + d * gone
 	var q := a + d * far
 
-	var shot := ball is Shot  # the paddle never touches a shot (Round, SHOTS)
 	var pad := round.paddle.rect(round.board.size().y).grow(h)
 	var e := _slab(pad.position.x, pad.position.y, pad.end.x, pad.end.y, a, d, gone)
-	if shot:
-		e = INF
-	elif e == INF and d.x < 0.0 and pad.grow(-SKIN).has_point(p):
+	if e == INF and d.x < 0.0 and pad.grow(-SKIN).has_point(p):
 		e = gone  # the paddle moved onto a ball that is heading out
 		_plane = NAN
 		_normal = Vector2.RIGHT if p.x >= round.paddle.x else (Vector2.UP if p.y < pad.get_center().y else Vector2.DOWN)
@@ -107,7 +90,7 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
 			var c := Vector2i(cx, cy)
-			if not bricks.has(c) or c in ball.through:  # a gate brick it went into (Round, GATE BRICKS)
+			if not bricks.has(c):
 				continue
 			e = _slab(cx * bw - h, cy * bh - h, cx * bw + bw + h, cy * bh + bh + h, a, d, gone)
 			if e == INF or e > t:
@@ -123,18 +106,6 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 				surface = Hit.Surface.BRICK
 				cell = c
 
-	var path := Rect2(p, Vector2.ZERO).expand(q)
-	for s: Solid in round._shot_solids if shot else round._solids:
-		if not s.box.intersects(path, true):
-			continue
-		e = _poly(s, a, d, gone)
-		if e < t:
-			t = e
-			normal = _normal
-			plane = _plane
-			surface = Hit.Surface.ITEM
-			item = s.item
-
 	if t > limit:
 		return null
 	var hit := Hit.new()
@@ -149,7 +120,6 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 			hit.point.y = plane
 	if surface == Hit.Surface.BRICK:
 		hit.cell = cell
-	hit.item = item
 	return hit
 
 
@@ -191,55 +161,6 @@ static func _slab(l: float, t: float, r: float, b: float, a: Vector2, d: Vector2
 		_normal = Vector2.UP if d.y > 0.0 else Vector2.DOWN
 		_plane = t if d.y > 0.0 else b
 	return maxf(enter, gone)
-
-
-## The same for an item's grown outline: the ray is clipped against each face in turn.
-static func _poly(s: Solid, a: Vector2, d: Vector2, gone: float) -> float:
-	var enter := -INF
-	var leave := INF
-	var face := Vector2.ZERO
-	for i in s.points.size():
-		var n := s.normals[i]
-		var toward := d.dot(n)
-		var off := (s.points[i] - a).dot(n)
-		if toward < 0.0:
-			if off / toward > enter:
-				enter = off / toward
-				face = n
-		elif toward > 0.0:
-			leave = minf(leave, off / toward)
-		elif off <= 0.0:  # along this face, on its outside
-			return INF
-	if face == Vector2.ZERO or enter >= leave or leave <= gone or (gone - enter) * -d.dot(face) > SKIN:
-		return INF
-	_normal = face
-	_plane = NAN
-	return maxf(enter, gone)
-
-
-## A FREE item as the sweep needs it, for balls of side `ball_size`.
-static func solid(item: Layout.Item, ball_size: float) -> Solid:
-	var s := Solid.new()
-	s.item = item
-	var h := ball_size * 0.5
-	# The outline with the ball's square added on: every corner of one plus every corner of the other, and the
-	# hull of those.
-	var sums := PackedVector2Array()
-	for corner in item.outline():
-		for off in box(Rect2(-h, -h, ball_size, ball_size)):
-			sums.append(corner + off)
-	var hull := Geometry2D.convex_hull(sums)
-	s.box = Rect2(hull[0], Vector2.ZERO)
-	for i in hull.size() - 1:  # the hull is closed: its last point is its first again
-		var edge := hull[i + 1] - hull[i]
-		if edge.length() < SKIN:
-			continue
-		# Rounded, so a wall turned 90 degrees has a normal of exactly (0, 1) and bounces like a brick's face.
-		var n := edge.orthogonal().snapped(Vector2.ONE * 1e-6).normalized()
-		s.points.append(hull[i])
-		s.normals.append(n if n.dot(hull[i] - item.pos) > 0.0 else -n)
-		s.box = s.box.expand(hull[i])
-	return s
 
 
 ## The four corners of a rectangle, as a polygon.

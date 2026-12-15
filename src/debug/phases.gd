@@ -7,32 +7,27 @@ class_name Phases
 ## once the ones before it are owned, and a key node only while the levels cleared pay for it (contracts.gd checks
 ## both through the presets).
 
-## Level -> its three stages' new nodes. Stage 1 is arrival: the level before's band with its key option (level 2's
-## band and the Black Hole on level 3; level 2 has none since the powers went, ticket 080). Stage 2 adds some of the
-## level's new mechanics, stage 3 most of the rest of its band.
+## Level -> its three stages' new nodes. Stage 1 is arrival: the level before's band with its key option, when it has
+## one (none since the Black Hole went, ticket 081). Stage 2 adds some of the level's new mechanics, stage 3 most of
+## the rest of its band.
 # ponytail: picked by hand from the web, not measured. `bot phases` measures them; move nodes between stages if a
 # stage plays wrong.
 const ADDS := {
 	1: [
 		[],
-		[&"PaddleSpeed", &"Combo", &"Booster"],
+		[&"PaddleSpeed", &"Combo"],
 		[&"PaddleSize", &"SpareBall"],
 	],
 	2: [
 		[&"ComboWindow"],
-		[&"Booster2", &"Splitter", &"KnockbackBrick", &"Guide", &"Multiball"],
-		[&"PaddleSize2", &"PaddleSpeed2", &"Splitter2", &"RearPaddle", &"PaddleSize3", &"SpareBall2",
-				&"Guide2", &"GuideBounces", &"BoosterSpeed", &"SplitterHealth", &"ComboWindow2", &"Splitter3",
-				&"KnockbackFreeze", &"KnockbackBrick2"],
+		[&"Guide", &"Multiball"],
+		[&"PaddleSize2", &"PaddleSpeed2", &"RearPaddle", &"PaddleSize3", &"SpareBall2", &"Guide2", &"GuideBounces",
+				&"ComboWindow2"],
 	],
 	3: [
-		[&"BlackHole", &"KnockbackDistance"],
-		[&"BlackHole2", &"PaddleSize4", &"Multiball2", &"ToughBrick", &"Pierce", &"GoldBrick", &"Wormhole",
-				&"SplitterSpread", &"Catch"],
-		[&"Guide3", &"Splitter4", &"BlackHole3", &"BlackHoleSpeed", &"RearPaddle2", &"BoosterSpeed2",
-				&"Cannon", &"SplitterHealth2", &"ToughBrick2", &"KnockbackFreeze2", &"SpareBall3",
-				&"CannonPierce", &"BlackHoleSpeed2", &"Pierce2", &"GoldBrick2", &"SplitterSpread2", &"PaddleSize5",
-				&"Wormhole2", &"BoosterShot", &"KnockbackDistance2"],
+		[],
+		[&"PaddleSize4", &"Multiball2", &"Pierce", &"Catch"],
+		[&"Guide3", &"RearPaddle2", &"SpareBall3", &"Pierce2", &"PaddleSize5"],
 	],
 }
 

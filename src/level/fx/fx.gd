@@ -13,7 +13,7 @@ extends Node2D
 ##   3. On a physics tick where `frozen` is true it does not call Round.step.
 ##   4. Every frame it sets Arena's position to LevelArena.ORIGIN + shake.
 ##   5. It keeps what it draws inside Arena at these z_index values, so Fx can put its own children between
-##      them: the backdrop grid at 0, bricks, placed items and the paddle at 10, balls at 20. Arena and the Fx
+##      them: the backdrop grid at 0, bricks and the paddle at 10, balls at 20. Arena and the Fx
 ##      node themselves stay at z_index 0.
 ##   6. It gives Hud and Summary a z_index of 100. z_index sorts across the whole canvas layer, not
 ##      inside a parent, so without this anything in Arena above 0 would draw over the Summary.
@@ -35,12 +35,10 @@ extends Node2D
 ## WHAT IS IN HERE. One script and five layers, each drawn from a plain list. There is no scene per effect.
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
-##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, the outline
-##             closing on a brick a Refresh brought back,
-##             the red bar where a ball left, the plus that flares on a multiplier step
-##   marks     the same, but small and many: the flash of a brick a ball hit or a
-##             Refresh brought back, and the combo's mark with its doublings. Kept apart, so a run of them never
-##             pushes a shockwave out
+##   shapes    a rectangle that grows and fades: a shockwave, the red bar where a ball left, the plus that
+##             flares on a multiplier step
+##   marks     the same, but small and many: the flash of a brick a ball hit, and the combo's mark with its
+##             doublings. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion
 ##   pops      "+12" and "+5s", and the arena's hint ("CLICK TO FIRE")
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
@@ -98,7 +96,6 @@ const BREAK_SIZE := Vector2(3, 5)  ## Smallest and biggest square, in units
 const BREAK_THROW := Vector2(14, 80)  ## Nearest and farthest a square lands, in units
 const HIT_SPARKS := 6.0  ## A brick that was hit and held: chips off the face the ball hit
 const HIT_THROW := Vector2(14, 60)
-const SPECIAL_SPARKS := 2.0  ## A special or placed brick throws this many times a plain brick's squares
 const BREAK_POP := 8.0  ## A brick a ball broke is filled once more, growing by this as it goes, in units
 const BREAK_POP_TIME := 0.08  ## Short: any longer and the brick still looks whole
 const HIT_POP := 6.0  ## The same for a brick that held: its flash
@@ -150,30 +147,14 @@ const MILESTONE_RING_TIME := 0.75
 const SHAPES := 48  ## The most shapes at once, and the most marks
 const RING_START := 0.35  ## A shockwave starts at this share of its peak size
 const RING_BOOST := 8.0  ## Palette.lit's boost for outlines: a thin line shows no halo at the 4 of a filled shape
-const SPECIAL_RING := 72.0  ## The ring from a gold brick, a new ball, a lost ball, the line crossed
+const SPECIAL_RING := 72.0  ## The ring from a new ball, a lost ball, the line crossed
 const SPECIAL_TIME := 0.3
-const ITEM_RING := 18.0  ## A placed item's outline grows by this when a ball bounces off it
-const ITEM_TIME := 0.25
-const ITEM_SPARKS := 4.0
-const BOOST_SPARKS := 8.0  ## More of them off an item while the ball is boosted
 const PADDLE_RING := 34.0
+const PADDLE_TIME := 0.25
 const PADDLE_SPARKS := 5.0
-const MUZZLE_RING := Vector2(8, 32)  ## A Cannon's ring at its muzzle as it fires, from and to, in units
-const MUZZLE_TIME := 0.15
-const MUZZLE_SPARKS := 3.0  ## thrown down range
-const SHOT_RING := Vector2(8, 24)  ## Where a shot ends, in a brick or at the back wall
-const SHOT_RING_TIME := 0.2
-const SHOT_SPARKS := 3.0  ## thrown back the way it came
-const SHOT_BLAST := Vector2(16, 32)  ## Booster Shot's square: its border from and to, in units
-const SHOT_BLAST_GROW := 0.08  ## The border's life: it has reached its full size by then
-const SHOT_BLAST_TIME := 0.25  ## The fill's: the square is gone by then
-const SHOT_BLAST_FILL := 0.25  ## The fill's alpha
 const HOLD_RING := Vector2(34.0, 12.0)  ## A ball caught (Catch): a ring closing from this size to this onto it
 const HOLD_TIME := 0.15
-const CAPTURE_RING := Vector2(72.0, 24.0)  ## A Black Hole's capture: a ring closing from this size onto its frame
-const SWALLOW_RING := 24.0  ## and as the ball leaves another hole, the entry's ring closing from this to nothing
-const HOLE_SPARKS := 8.0  ## Squares thrown along the ball's way as a Black Hole sends it out
-const GROW_TIME := 0.5  ## Bricks brought back (Refresh): outlines and the bricks flashing
+const GROW_TIME := 0.5  ## A brick coming into view on a moving level flashes over this
 
 # The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
 const BLAST_RINGS: Array[float] = [96.0, 160.0]  ## Peak sizes
@@ -236,8 +217,7 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"ball_caught", &"released", &"exploded", &"restored", &"shifted", &"combo_changed",
-		&"fired", &"shot_ended", &"shot_blasted", &"hole_captured", &"hole_launched", &"ended"]
+		&"ball_caught", &"released", &"exploded", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -340,8 +320,6 @@ var _pools: Array[Shape] = []
 var _pops: Array[Pop] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
-var _swallow: Shape  ## The last launch's swallow ring, taken back if a copy leaves the same hole
-var _swallow_at: Layout.Item
 
 var _strength := 0.0  ## The shake's, 0 to 1
 var _hold := 0.0  ## Seconds of freeze left
@@ -600,9 +578,7 @@ func _on_brick_hit(cell: Vector2i, hp_left: int, cause: Round.Cause) -> void:
 		_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
 		_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
 	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
-	# the face that was hit. Not on a placed brick: its hits do not grow the combo.
-	if _round.board.brick(cell).placed:
-		return
+	# the face that was hit.
 	if heat > 0.0:
 		_mark(Rect2(at, Vector2.ZERO), at.direction_to(ball.pos), HOT_HOLD)
 
@@ -616,7 +592,6 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		return
 	var colour := Palette.brick(brick)
 	_last = rect.get_center()
-	var kind := Kinds.of(brick.kind)
 	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
 	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
 	var by_ball := cause == Round.Cause.BALL
@@ -625,7 +600,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	var from: Rect2 = _pierced.get(cell, rect)
 	_pierced.erase(cell)
 	_ask(from, colour, dir if through or not by_ball else -dir,
-			BREAK_SPARKS * (SPECIAL_SPARKS if kind else 1.0) * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat),
+			BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat),
 			SPREAD * (0.5 if through else 1.0))
 	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
 	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
@@ -639,9 +614,6 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(from, dir if through else -dir, 1.0)
-	# A brick worth more than one (gold) rings as it pays.
-	if kind is BrickKind and (kind as BrickKind).worth > 1:
-		_ring(_last, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
 	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
 	if coins > 0 and _round.combo.count == 0:
 		# ponytail: one pop-up for everything a frame pays, where its first brick broke, so a blast reads "+12"
@@ -683,19 +655,9 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 		_square(Rect2(pos, Vector2.ZERO), colour, Vector2.ZERO, BLAST_THROW * grow, BLAST_SIZE)
 
 
-## Bricks brought back (Refresh): an outline closing in on each, in the Placeables blue, as it flashes in, and the
-## block that brought them flashing too.
-func _on_restored(cell: Vector2i, cells: Array[Vector2i]) -> void:
-	_pulse(_round.board.cell_rect(cell).grow(-1.0), Palette.PLACEABLE, HIT_POP, GROW_TIME)
-	for c in cells:
-		var rect := _round.board.cell_rect(c).grow(-1.0)
-		_shape(_shapes, rect.get_center(), rect.size + Vector2.ONE * HIT_POP * 2.0, rect.size, Palette.PLACEABLE, 2.0, GROW_TIME)
-		_pulse(rect, Palette.brick(_round.board.brick(c)), HIT_POP, GROW_TIME)
-
-
 ## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
 ## it lands then, in _land.
-func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void:
+func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
 	for cell in cells:  # added to: groups that move in the same step land together
 		_landing[cell] = cell.x + columns >= _round.board.cols
 	_landing_at = _round.clock + SHIFT_SLIDE
@@ -703,7 +665,6 @@ func _on_shifted(cells: Array[Vector2i], _items: Array[Layout.Item], columns: in
 
 ## The thump of a moving level landing: a small shake, squares off the paddle-side face of every moved brick still
 ## standing, in its colour, and a flash on each brick that has just come into view.
-# ponytail: a pushed free-form item lands with no effect of its own; give it its bounce pulse if it reads dead.
 func _land() -> void:
 	_landing_at = INF
 	_strength = maxf(_strength, SHIFT_SHAKE)
@@ -714,34 +675,19 @@ func _land() -> void:
 			continue
 		var rect := board.cell_rect(cell).grow(-1.0)
 		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
-		if _landing[cell] and not brick.placed:
+		if _landing[cell]:
 			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
 	_landing.clear()
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
-	match hit.surface:
-		Hit.Surface.PADDLE:
-			_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
-		Hit.Surface.ITEM:
-			_item_hit(ball, hit)
+	if hit.surface == Hit.Surface.PADDLE:
+		_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 
 
-## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper), and squares off
-## where it hit.
-func _item_hit(ball: Ball, hit: Hit) -> void:
-	var kind := hit.item.kind
-	var colour := Palette.of(kind.colour)
-	var size := hit.item.kind.size
-	_shape(_shapes, hit.item.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME, 0.0,
-			deg_to_rad(kind.turn + hit.item.rot))
-	_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
-			BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
-
-
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:
-	_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, ITEM_TIME)
+	_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
 	_ask(Rect2(at, Vector2.ZERO), Palette.PLAYER, dir, PADDLE_SPARKS, HIT_THROW * 1.5)
 
 
@@ -756,33 +702,9 @@ func _on_released(ball: Ball) -> void:
 	_paddle_hit(ball.pos - Vector2(ball.size * 0.5, 0.0), ball.dir)
 
 
-## A Splitter made a ball, or the Multiball volley sent one.
+## The Multiball volley sent a ball, or add_ball made one.
 func _on_ball_added(ball: Ball) -> void:
 	_ring(ball.pos, SPECIAL_RING, 2.0, Palette.PLACEABLE, SPECIAL_TIME)
-
-
-## A Black Hole caught a ball: a ring closing onto its frame. The ball's trail ends there.
-func _on_hole_captured(item: Layout.Item, ball: Ball) -> void:
-	_paths.erase(ball.id)
-	_shape(_shapes, item.pos, Vector2.ONE * CAPTURE_RING.x, Vector2.ONE * CAPTURE_RING.y, Palette.of(item.kind.colour), 2.0, HOLD_TIME)
-
-
-## A Black Hole sent a ball, or a copy of it (Wormhole), out of `exit`: the item's outline grows and squares fly along
-## the ball's way; an entry that is no exit swallows it with a closing ring; a copy also gets the new ball's ring.
-func _on_hole_launched(ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
-	_paths.erase(ball.id)  # its trail starts again at the exit
-	var colour := Palette.of(exit.kind.colour)
-	var size := exit.kind.size
-	_shape(_shapes, exit.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME)
-	_ask(Rect2(exit.pos, Vector2.ZERO), colour, ball.dir, HOLE_SPARKS, BREAK_THROW)
-	if not copy:
-		_swallow = _shape(_shapes, entry.pos, Vector2.ONE * SWALLOW_RING, Vector2.ZERO, colour, 2.0, HOLD_TIME) if exit != entry else null
-		_swallow_at = entry
-		return
-	if exit == _swallow_at and _swallow:  # the entry is an exit after all
-		_shapes.erase(_swallow)
-		_swallow = null
-	_ring(ball.pos, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
 
 
 func _on_ball_lost(ball: Ball) -> void:
@@ -796,32 +718,6 @@ func _on_ball_lost(ball: Ball) -> void:
 		var bar := Vector2(LOST_BAR, _field.size.y)
 		_shape(_shapes, Vector2(_field.position.x + LOST_BAR * 0.5, _field.get_center().y), bar, bar, Palette.DANGER, 0.0, LOST_TIME).boost = Palette.LIT
 	_shake(LOST_SHAKE)
-
-
-## A Cannon fired: a ring at its muzzle and squares down range. The arena kicks the bar. No shake: it fires on
-## every touch.
-func _on_fired(item: Layout.Item, shot: Shot) -> void:
-	var muzzle := item.pos + shot.dir * item.kind.size.x * 0.5
-	_shape(_shapes, muzzle, Vector2.ONE * MUZZLE_RING.x, Vector2.ONE * MUZZLE_RING.y, Palette.PLACEABLE, 2.0, MUZZLE_TIME)
-	_ask(Rect2(muzzle, Vector2.ZERO), Palette.PLACEABLE, shot.dir, MUZZLE_SPARKS, HIT_THROW)
-
-
-## A shot ended. In a brick or at the back wall a ring and squares thrown back the way it came; `out` (the open
-## side, or its lifetime) shows nothing.
-func _on_shot_ended(shot: Shot, out: bool) -> void:
-	if out:
-		return
-	_shape(_shapes, shot.pos, Vector2.ONE * SHOT_RING.x, Vector2.ONE * SHOT_RING.y, Palette.PLACEABLE, 2.0, SHOT_RING_TIME)
-	_ask(Rect2(shot.pos, Vector2.ZERO), Palette.PLACEABLE, -shot.dir, SHOT_SPARKS, HIT_THROW)
-
-
-## Booster Shot went off at `pos`: a blue square, its border growing to full size and holding, over a faint fill.
-## The bricks' own hits and breaks show a blast's picture (brick_hit, brick_broken).
-func _on_shot_blasted(pos: Vector2, _cells: Array[Vector2i]) -> void:
-	var full := Vector2.ONE * SHOT_BLAST.y
-	_shape(_shapes, pos, Vector2.ONE * SHOT_BLAST.x, full, Palette.PLACEABLE, 2.0, SHOT_BLAST_GROW)
-	_shape(_shapes, pos, full, full, Palette.PLACEABLE, 2.0, SHOT_BLAST_TIME - SHOT_BLAST_GROW, SHOT_BLAST_GROW)
-	_shape(_shapes, pos, full, full, Palette.PLACEABLE, 0.0, SHOT_BLAST_TIME).boost = SHOT_BLAST_FILL
 
 
 func _on_combo_changed(count: int, multiplier: int) -> void:
@@ -999,10 +895,10 @@ func _pulse(rect: Rect2, colour: Color, grow: float, life: float) -> void:
 
 
 ## The ball nearest to `point`, or null when there is none. Round.brick_hit does not say which ball it was, but
-## that ball is on the brick's face as the signal arrives. A Cannon's shot counts as a ball.
+## that ball is on the brick's face as the signal arrives.
 func _nearest(point: Vector2) -> Ball:
 	var best: Ball = null
-	for ball: Ball in _round.balls + _round.shots:
+	for ball: Ball in _round.balls:
 		if best == null or ball.pos.distance_squared_to(point) < best.pos.distance_squared_to(point):
 			best = ball
 	return best

@@ -11,7 +11,7 @@ Rings and shapes keep the game's curve, by the owner's decision. Every ring and 
 ## What exists today
 
 - A ball's break in a combo (count 2 and up) rings and throws gold squares: a ring of 40 to 120 with a line of 2 to 5 (`HOT_RING`, `HOT_WIDTH`), up to 10 squares (`HOT_SPARKS`) thrown 1.6 times as far (`HOT_THROW`). A hit the brick survives has none of it (`_on_brick_hit`, fx.gd:384).
-- A multiplier step draws the 72 px special ring at the brick (`SPECIAL_RING`, fx.gd:341), the ring a gold brick, a new ball, a lost ball and the line crossed also draw (an hourglass brick and time running out once did too), and a small flash (`STEP_FLASH`).
+- A multiplier step draws the 72 px special ring at the brick (`SPECIAL_RING`, fx.gd:341), the ring a new ball, a lost ball and the line crossed also draw (an hourglass brick and time running out once did too), and a small flash (`STEP_FLASH`).
 - Every break adds `BREAK_SHAKE` (0.07) to the shake, and `_shake` multiplies everything by 1 + `MORE_SHAKE` × heat, so at full heat a stream of breaks shakes twice as hard and soon pins the shake at its top.
 - The HUD's big number is the count (84 px, 93 rendered); the "×3" is 36 px to its right, shown above ×1 and pulsing by `STEP_PULSE` (1.5) on a step. At no combo the count is a dim 0. The window bar under it is 160 × 6 px, gold over `8a4836`.
 - Coins are paid as the hits come: `Round.coins` already includes the running combo's bonus (`Coins.bonus`: its points × (multiplier − 1)), and `coins_per_brick` is 1.0, so the round's score and coins are the same number.

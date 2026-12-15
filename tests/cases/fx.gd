@@ -4,7 +4,7 @@ extends RefCounted
 ## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, and that a
 ## watched round plays exactly like one nobody watches. How they look is tests/shots/fx.gd.
 ##
-## Every upgrade is owned, so combos are on and the round has its special bricks. Fx's own clock is driven by
+## Every upgrade is owned, so combos are on. Fx's own clock is driven by
 ## hand (fx._process(seconds)) wherever a check needs an exact time.
 
 ## The script time one frame may cost at the worst burst, in microseconds.
@@ -23,8 +23,6 @@ func run(p_t: Node) -> void:
 	Progress.unlocked = Levels.count()
 	for u in Progress.upgrades():
 		Progress.ranks[u.id] = u.max_rank
-	# No tough bricks: a hit that breaks nothing pays without a pop-up, and the checks add up what pop-ups carry.
-	Progress.ranks[&"tough_brick"] = 0
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	await _seam_and_clear()
@@ -104,7 +102,7 @@ func _seam_and_clear() -> void:
 	t.check(_count(fx) == 0 and not fx.frozen, "a cleared Fx shows nothing of a round it no longer watches")
 
 	# A round nobody else holds is freed the moment Fx lets go of it.
-	var lone := Round.new(Levels.read(1).board, null, Progress.snapshot(), 7)
+	var lone := Round.new(Levels.read(1).board, Progress.snapshot(), 7)
 	var held: WeakRef = weakref(lone)
 	fx.watch(lone)
 	lone.blast(Vector2i(38, 3), 64.0)
@@ -159,7 +157,7 @@ func _bloom() -> void:
 	await _play(2)
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == &"":
+		if not round.board.brick(cell).boss:
 			plain.append(cell)
 	plain.sort()
 	_combo(round, 11)
@@ -218,7 +216,7 @@ func _combo_marks() -> void:
 	await _play(2)
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == &"":
+		if not round.board.brick(cell).boss:
 			plain.append(cell)
 	plain.sort()
 	var rings := func() -> Array[Fx.Shape]: return fx._marks.filter(func(s: Fx.Shape) -> bool: return s.width > 0.0)
@@ -354,7 +352,7 @@ func _burns_above(grid: ComboFire.Grid) -> int:
 func _soft(of: Round) -> Vector2i:
 	for cell: Vector2i in of.board.bricks:
 		var brick := of.board.brick(cell)
-		if brick.kind == &"" and brick.hp == 1:
+		if not brick.boss and brick.hp == 1:
 			return cell
 	return Vector2i(-1, -1)
 
@@ -373,7 +371,7 @@ func _milestones() -> void:
 	for calm: bool in [false, true]:
 		Settings.reduce_flashing = calm
 		await _play(1)
-		var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+		var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
 		round.board.brick(cell).hp = 3
 		_combo(round, 8)
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
@@ -406,7 +404,7 @@ func _milestones() -> void:
 	Settings.reduce_flashing = false
 
 	await _play(1)
-	var brick: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+	var brick: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
 	round.board.brick(brick).hp = 3
 	_combo(round, 199)
 	fx._process(1.0)
@@ -426,7 +424,7 @@ func _milestones() -> void:
 func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
-	var broke := [0]  # what the breaks paid: a brick the blast only dents (a Splitter with Splitter Health) pops nothing
+	var broke := [0]  # what the breaks paid: a brick the blast only dents pops nothing
 	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: broke[0] += n)
 	round.blast(Vector2i(46, 4), 64.0)
 	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)
@@ -437,7 +435,7 @@ func _pop_ups() -> void:
 	round.stats.combo_rank = 0.0
 	var plain: Array[Vector2i] = []
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == &"":
+		if not round.board.brick(cell).boss:
 			plain.append(cell)
 	plain.sort()
 	var first: Vector2i = plain.filter(func(c: Vector2i) -> bool: return c + Vector2i(3, 0) in plain and c.y > 1)[0]
@@ -562,8 +560,8 @@ func _same_round() -> void:
 	t.add_child(watcher)
 	var board := Levels.read(2).board
 	var stats := Progress.snapshot()
-	var watched := Round.new(board, null, stats, 11)
-	var bare := Round.new(board, null, stats, 11)
+	var watched := Round.new(board, stats, 11)
+	var bare := Round.new(board, stats, 11)
 	watcher.watch(watched)
 	for i in 1500:
 		for one: Round in [watched, bare]:
@@ -603,8 +601,8 @@ func _cost() -> void:
 				draws.call()
 				spent[0] += Time.get_ticks_usec() - from
 				spent[1] += 1)
-		var watched := Round.new(board, null, stats, 7)
-		var alone := Round.new(board, null, stats, 7)
+		var watched := Round.new(board, stats, 7)
+		var alone := Round.new(board, stats, 7)
 		watcher.watch(watched)
 		_combo(watched, Fx.COMBO_TOP)
 		_combo(alone, Fx.COMBO_TOP)

@@ -38,25 +38,25 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 6. *Cut with the powers (ticket 080).*
 7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 2.
 8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and kill the boss to test the key payout.
-9. **Click a brick to set its HP, break it or bring it back.** For testing chains, Splitter Spread and the advance.
-10. **Special bricks by hand.** Set any special brick's count or chance for the next round, without the upgrades.
+9. **Click a brick to set its HP, break it or bring it back.** For testing the advance.
+10. *Cut with the special bricks (ticket 081).*
 
 ## Live tuning
 
-11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
+11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Rear Paddle and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
 12. **Effects sliders.** `COMBO_TOP`, shake, freeze length, bloom strength and trail length, with a button that prints the current values to paste back into `src/level/fx/fx.gd`.
 13. **Fire an effect or audio cue on demand.** One button per effect and per cue. Nobody has listened to the audio yet.
 
 ## Seeing what the rules are doing
 
-14. **Round readout overlay.** Live hits, breaks by kind, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
+14. **Round readout overlay.** Live hits, breaks, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
 15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the loss line.
-16. **What keeps the round alive.** A ball caught or held in a Black Hole, a brick waiting to go off or a volley pending, for when a round fails to end.
+16. **What keeps the round alive.** A ball caught or a volley pending, for when a round fails to end.
 
 ## Bot and save
 
 17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why a round pays what it does.
-18. **Replay a seed.** Play the round the bot played on a given seed, with its special bricks where they fell.
+18. **Replay a seed.** Play the round the bot played on a given seed.
 19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
 20. **Presets for the other skills.** The clumsy and good players' campaigns beside the average one.
 
@@ -68,7 +68,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Level editors
 
-24. **Pattern editor.** Paint a phase 1 pattern, its bricks, HP and painted special kinds, set the row count, the end distance, the boss's HP and lump sum, and save to `levels/level_N.tscn`.
+24. **Pattern editor.** Paint a phase 1 pattern, its bricks and HP, set the row count, the end distance, the boss's HP and lump sum, and save to `levels/level_N.tscn`.
 25. **Play from the editor.** One key to start a round on the level as painted and generated, and one to come back to where you were painting.
 26. **Level readout.** Bricks up to the end distance, total hits, the highest possible score and the boss's lump sum as a share of it, when the boss comes into view and reaches the line, updated as you paint.
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.

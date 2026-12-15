@@ -1,11 +1,11 @@
 extends RefCounted
 ## The layer rules of docs/architecture.md, checked on the files themselves.
-##   - Rules (src/sim/, src/kinds/) are plain objects: no script there extends Node, names an autoload, or names a
+##   - Rules (src/sim/) are plain objects: no script there extends Node, names an autoload, or names a
 ##     screen-side class.
 ##   - Colours are defined in src/ui/palette.gd only: no other script, scene, resource or settings file holds a
 ##     colour literal.
 
-const RULES := ["res://src/sim", "res://src/kinds"]
+const RULES := ["res://src/sim"]
 ## Where the screen side lives. Every class_name under these is a name no rule may use, so a new screen class is
 ## covered without a change here.
 const SCREENS := ["res://src/level/", "res://src/hub/", "res://src/menu/", "res://src/ui/", "res://src/main.gd", "res://src/play.gd"]

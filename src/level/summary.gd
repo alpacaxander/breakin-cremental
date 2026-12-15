@@ -103,18 +103,12 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		grids.append(g)
 	var grid := grids[0]
 	var right := grids[1]
-	# One row for each kind of brick broken, standard bricks first, in the order the kinds are listed in.
+	# The bricks broken.
+	# ponytail: each row's coins are rounded on their own, so with a coins_per_brick that is not whole the rows can
+	# add up to a little less than the total. Show the points instead if so.
 	var rows: Array[Array] = []
-	var ids: Array[StringName] = [&""]
-	for kind in Kinds.bricks():
-		ids.append(kind.id)
-	for id in ids:
-		if round.tally.broken.get(id, 0) > 0:
-			var kind := Kinds.of(id)
-			# ponytail: each row's coins are rounded on their own, so with a coins_per_brick that is not whole the
-			# rows can add up to a little less than the total. Show the points instead if so.
-			rows.append(_row(grid, Palette.kind(kind) if kind else Palette.BRICK, kind.title if kind else "Bricks", str(round.tally.broken[id]),
-					_price(Coins.pay(round.tally.broken[id] * Coins.worth(id), round.stats))))
+	if round.tally.broken:
+		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(Coins.pay(round.tally.broken, round.stats))))
 	# The hits that left a level brick standing, 1 point each, in the plain brick's colour.
 	if round.tally.dents:
 		rows.append(_row(grid, Palette.BRICK, "Hits", str(round.tally.dents), _price(Coins.pay(round.tally.dents, round.stats))))

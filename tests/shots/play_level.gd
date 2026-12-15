@@ -77,10 +77,10 @@ func _white(main: Main) -> void:
 	var brick: Color
 	var top := 0
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).kind == &"":
+		if not round.board.brick(cell).boss:
 			top = maxi(top, round.board.brick(cell).hp)
 	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).hp == top and round.board.brick(cell).kind == &"":
+		if round.board.brick(cell).hp == top and not round.board.brick(cell).boss:
 			var r := round.board.cell_rect(cell)
 			brick = _brightest(image, Rect2(LevelArena.ORIGIN + r.position * zoom, r.size * zoom).grow(-2))
 			break

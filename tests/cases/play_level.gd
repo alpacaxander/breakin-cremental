@@ -36,7 +36,7 @@ func run(p_t: Node) -> void:
 func _own_one_of_each() -> void:
 	Progress.unlocked = 1
 	for u in Progress.upgrades():
-		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
+		Progress.ranks[u.id] = 1  # one rank of each
 	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Summary offers Retry and Next as well as Upgrades
 	Progress.save()
 
@@ -253,11 +253,9 @@ func _check_summary(title: String) -> void:
 			rows[name_text] = [int((grid.get_child(i + 2) as Label).text), (last as UiPrice).amount if last is UiPrice else (last as Label).text if last is Label else ""]
 		for price in grid.get_children():
 			if price is UiPrice:
-				sum += (price as UiPrice).amount  # the kinds, the hits and the combos
-	for id: StringName in round.tally.broken:
-		var kind := Kinds.of(id)
-		var row: Array = rows.get(kind.title if kind else "Bricks", [])
-		t.check(row.size() == 2 and row[0] == round.tally.broken[id], "a %s row counts %d" % [kind.title if kind else "Bricks", round.tally.broken[id]])
+				sum += (price as UiPrice).amount  # the bricks, the hits and the combos
+	var row: Array = rows.get("Bricks", [])
+	t.check(row.size() == 2 and row[0] == round.tally.broken or not round.tally.broken and row.is_empty(), "the Bricks row counts %d" % round.tally.broken)
 	t.check(rows.keys().all(func(k: String) -> bool: return rows[k][1] is int), "every row pays: no row is a bare stat (%s)" % [rows.keys()])
 	var total := summary.find_children("*", "UiPrice", true, false).filter(func(p: UiPrice) -> bool: return p.style == &"HudNumber")
 	var gain := summary.find_child("Gain", true, false) as UiPrice

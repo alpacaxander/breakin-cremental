@@ -69,7 +69,7 @@ func _cash(main: Main, count: int, at: float, again := false) -> void:
 	await main.get_tree().process_frame
 	var hud: LevelHud = level.get_node("Hud")
 	var fx: Fx = level.get("fx")
-	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"")[0]
+	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
 	round.board.brick(cell).hp = 100000
 	for i in count:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)

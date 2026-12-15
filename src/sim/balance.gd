@@ -21,27 +21,12 @@ extends Resource
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var combo_reach: float  ## The share of paddle_size the paddle grows by for each point of a running combo (Round._reach)
 @export var explosion_damage: float  ## Hits an explosion gives each brick in it
-@export var knockback_distance: float  ## Columns a Knockback Brick pushes the field back on top of its kind's own
-@export var knockback_freeze: float  ## Seconds the advance pauses after a knockback (Round, KNOCKBACK)
-@export var booster_speed: float  ## Added to every Booster's boost
-@export var splitter_health: float  ## HP a Splitter has on top of its kind's own (Round.special_hp)
-@export var splitter_spread: float  ## Each copy gives a broken Splitter its kind's `spread` chance to turn a neighbour into one
 @export var rear_paddle: float  ## 0: off. Above 0: a paddle on the back wall adds this to Ball.boost on a hit
-@export var refresh_size: float  ## How many broken level bricks a Refresh block brings back
 @export var guide: float  ## 0: off. Above 0: a line this many units long shows where the held ball would go (Round.guide)
 @export var guide_bounces: float  ## 0: the Guide's line ends at the first thing the ball would touch. 1: it bounces on
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var pierce: float  ## Level-brick HP a ball goes through before it next touches the paddle (Round, PIERCE)
 @export var catch: float  ## 1 or more: a ball that touches the paddle while Round.catching is caught (Round, CATCH)
-@export var shot_pierce: float  ## Level-brick HP a Cannon's shot goes through before it is spent (Round, SHOTS)
-@export var booster_shot: float  ## 1 or more: a shot that has passed through a Booster blasts every brick it hits (Round, SHOTS)
-@export var black_hole_boost: float  ## Added to Ball.boost of a ball a Black Hole sends out (Round, BLACK HOLES)
-@export var wormhole: float  ## 1 or more: a held ball leaves from another Black Hole, and each above 1 sends a copy (Round, BLACK HOLES)
-## Stats that have no property of their own, by name. The per-kind counts live here: `<kind id>_count` is how many
-## of that kind the player may place (a placeable) or how many are put on the board (a special brick), and a special
-## brick's `<kind id>_chance` is how likely each standard brick left after the counts is to become one. A name
-## that is missing is 0, so the shipped file leaves this empty. An entry here is a free item before any upgrade.
-@export var extra: Dictionary[StringName, float] = {}
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square
@@ -51,16 +36,6 @@ extends Resource
 @export var boost_cap: float  ## The highest Ball.boost: 2 is twice the base speed
 @export var launch_sway: float  ## Seconds the held ball's aim takes to sway from the top to the bottom and back
 @export var multiball_gap: float  ## Seconds between the balls of the opening volley (stats.multiball)
-
-@export_group("Shots")
-@export var drop_speed: float  ## Units per second a falling Cannon moves left (Round, SHOTS)
-@export var shot_size: float  ## The side of a Cannon shot's square
-@export var shot_life: float  ## Seconds a shot lasts at most (Round, SHOTS)
-
-@export_group("Black Hole")
-@export var black_hole_reach: float  ## How far from its centre a Black Hole pulls a ball
-@export var black_hole_pull: float  ## Radians a ball turns per unit it moves, at the centre, fading to 0 at the reach (Round, BLACK HOLES)
-@export var black_hole_hold: float  ## Seconds a Black Hole holds a ball
 
 @export_group("Paddle")
 @export var paddle_thickness: float
@@ -81,43 +56,17 @@ extends Resource
 @export var coins_per_brick: float  ## See Coins.total()
 
 
-## The value of a stat by name: its property, or its entry in `extra`, or 0.
+## The value of a stat by name: its property, or 0 for a name with none.
 func base(stat: StringName) -> float:
 	var v: Variant = get(stat)
-	return v if v is float else extra.get(stat, 0.0)
+	return v if v is float else 0.0
 
 
-## Sets a stat by name: its property if it has one, else its entry in `extra`.
+## Sets a stat by name.
 func put(stat: StringName, value: float) -> void:
-	if get(stat) is float:
-		set(stat, value)
-	else:
-		extra[stat] = value
+	set(stat, value)
 
 
-## How many of a kind this snapshot allows: the stat `<kind id>_count`, as a whole number.
-func count(kind_id: StringName) -> int:
-	return int(base(count_stat(kind_id)))
-
-
-## How likely each standard brick left after the counts is to become this special brick: the stat `<kind id>_chance`.
-func chance(kind_id: StringName) -> float:
-	return base(StringName(String(kind_id) + "_chance"))
-
-
-## HP a special brick of this kind has on top of its kind's own: the stat `<kind id>_health`, as a whole number.
-## ponytail: only the Splitter has one (splitter_health); it reads 0 for the rest.
-func health(kind_id: StringName) -> int:
-	return int(base(StringName(String(kind_id) + "_health")))
-
-
-## The name of the stat that counts a kind: &"bumper" gives &"bumper_count".
-static func count_stat(kind_id: StringName) -> StringName:
-	return StringName(String(kind_id) + "_count")
-
-
-## A copy that shares nothing with this one. Use this, not duplicate(), which leaves `extra` shared.
+## A copy that shares nothing with this one.
 func copy() -> Balance:
-	var b: Balance = duplicate()
-	b.extra = extra.duplicate()
-	return b
+	return duplicate() as Balance

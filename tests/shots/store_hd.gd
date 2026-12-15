@@ -21,7 +21,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "l2_busy", "save": "maxed", "size": HD, "setup": _store._play.bind(2, 480), "settle": 0, "frames": 8, "every": 10},
 		{"name": "l3_busy", "save": "maxed", "size": HD, "setup": _store._play.bind(3, 360), "settle": 0, "frames": 8, "every": 10},
 		{"name": "web_late", "size": HD, "setup": _store._web.bind("Level 3.3", 0.6), "settle": 30},
-		{"name": "web_detail", "size": HD, "setup": _detail.bind("Level 3.2", &"BlackHole3"), "settle": 30},
+		{"name": "web_detail", "size": HD, "setup": _detail.bind("Level 3.2", &"PaddleSize4"), "settle": 30},
 		{"name": "summary", "save": "maxed", "size": HD, "setup": _summary, "settle": 110 + CASH_WAIT, "frames": 3, "every": 30},
 		{"name": "end", "save": "maxed", "size": HD, "setup": func(_main: Main) -> void: Main.show_end()},
 	]

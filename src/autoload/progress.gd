@@ -6,7 +6,7 @@ extends Node
 ##       "version": 3,
 ##       "coins": 142,
 ##       "ranks": {"paddle_speed": 2, "bumper": 1},
-##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Bumper"],
+##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Combo"],
 ##       "unlocked": 2,
 ##       "hints": {"target": 1, "launch": 3}
 ##     }
@@ -45,13 +45,19 @@ const VERSION := 3
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
 ## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is 0: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
-## Ticket 080, the cut of the powers, added those from power_brick on.
+## Ticket 080, the cut of the powers, added those from power_brick to multiply; ticket 081, the cut of the special
+## bricks, those after it.
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
 		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
 		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
 		&"blast": [0], &"blast_size": [3000, 12000], &"explosion_damage": [4500, 18000], &"shockwave": [7500],
 		&"valve": [0, 3000], &"valve_duration": [3000, 9000], &"valve_kick": [3000, 9000], &"volley": [500],
-		&"multiply": [6000]}
+		&"multiply": [6000], &"booster": [5, 250], &"booster_speed": [550, 1815], &"booster_shot": [12000],
+		&"knockback_brick": [225, 900, 3600], &"knockback_distance": [700, 3500], &"knockback_freeze": [700, 2520],
+		&"black_hole": [0, 3000, 7500], &"black_hole_speed": [3000, 9000], &"wormhole": [4000, 12000, 36000],
+		&"tough_brick": [3000, 7500, 18750], &"gold_brick": [4000, 10000, 25000], &"cannon": [6000],
+		&"cannon_pierce": [7500, 22500], &"splitter": [250, 450, 810, 1458, 2624], &"splitter_health": [550, 1815],
+		&"splitter_spread": [4000, 10000, 25000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 
@@ -208,7 +214,7 @@ func undo(u: Upgrade, node := &"") -> bool:
 
 ## The value of a stat: its base value from balance.tres plus, for every upgrade that changes it, its amount
 ## times the ranks owned. A percent amount is a share of the base value, so a 10% upgrade at rank 3 is
-## base + base * 0.1 * 3. Stat names are Balance's "Stats" properties and the counts, `<kind id>_count`.
+## base + base * 0.1 * 3. Stat names are Balance's "Stats" properties.
 func stat(stat_name: StringName) -> float:
 	var base := balance.base(stat_name)
 	var value := base

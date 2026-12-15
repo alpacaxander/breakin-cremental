@@ -50,7 +50,7 @@ extends Node
 ## Each showing saves (Progress.save), so a moment that shows nothing writes nothing.
 ##
 ## SEEN COUNTS are Progress.hints (id -> times shown), saved with everything else, so Progress.reset() or a new
-## save brings every hint back. Nothing in src/sim or src/kinds reads this.
+## save brings every hint back. Nothing in src/sim reads this.
 
 ## What shows at `place` changed: read text(place) again.
 signal changed(place: StringName)
@@ -78,6 +78,7 @@ var rows: Array[Dictionary] = [
 			"when": func(c: Dictionary) -> bool: return not c.cleared and c.reason == Round.End.BALL_LOST},
 	{"id": &"keep_coins", "on": SUMMARY, "at": &"summary", "text": "You keep the coins. Spend them in Upgrades.",
 			"when": func(c: Dictionary) -> bool: return not c.cleared and seen(&"lost") == 0},  # O2
+	# ponytail: points at a key node, of which there is none from ticket 081 until Chain Lightning (086).
 	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend keys on a framed node in Upgrades",
 			"when": func(c: Dictionary) -> bool: return c.first_clear},  # O9
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.
@@ -99,7 +100,8 @@ var rows: Array[Dictionary] = [
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
 	# Upgrades): the first visit after it that can buy a key node.
-	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["BlackHole"], "times": 999,
+	# ponytail: no key node since the Black Hole went (ticket 081), so this waits for Chain Lightning's (086).
+	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": [], "times": 999,
 			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
 
 	# Arena

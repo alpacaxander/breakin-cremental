@@ -2,7 +2,7 @@ extends RefCounted
 ## The level screen, driven through the real scene under the real Main: the seam with the effects, the
 ## paddle, the abilities, the three ends, the Summary, Retry and the ways back.
 ##
-## Every upgrade is owned, so special bricks are rolled and both abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
+## Every upgrade is owned, so both abilities are unlocked. The CRT is off, so a mouse position pushed here is the position the screen gets.
 
 const ORIGIN := LevelArena.ORIGIN
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
@@ -19,7 +19,7 @@ func run(p_t: Node) -> void:
 	t = p_t
 	Settings.crt = false
 	for u in Progress.upgrades():
-		Progress.ranks[u.id] = 1  # one rank of each: the checks count one of every item and special brick
+		Progress.ranks[u.id] = 1  # one rank of each
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
 	Progress.ranks[&"spare_ball"] = 0  # so losing the last ball ends the round (_ends)
@@ -56,11 +56,6 @@ func _seam() -> void:
 	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + round.board.boss_size().x * round.board.boss_size().y, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
-	var rolled: int = Kinds.bricks().reduce(func(n: int, k: BrickKind) -> int: return n + k.count(round.stats), 25)  # 25 painted gold on top of the counts
-	var specials := _specials(round).size()
-	var chances := Kinds.bricks().any(func(k: BrickKind) -> bool: return round.stats.chance(k.id) > 0.0)
-	t.check(rolled > 4 and (specials == rolled or (chances and specials > rolled)),
-			"the round has this attempt's special bricks: the painted ones, the counts, and more by chance (%d of %d)" % [specials, rolled])
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
 	level.fx.shake = Vector2(3, -2)
 	arena._process(0.0)
@@ -75,11 +70,9 @@ func _paddle() -> void:
 	t.check(first.ball_bounced.is_connected(Sfx._on_ball_bounced) and first.ended.get_connections().size() >= 2,
 			"the level's round is complete when it opens: the sound and the screen are listening")
 	level.start(3)
-	var shown := _specials(level.round)
-	level.start(3)
 	var round: Round = level.round
-	t.check(level.phase == PLAY and round != first and round.held and _specials(round) == shown and not shown.is_empty(),
-			"start(seed) builds a new round on that seed: the same special bricks, the ball held on the paddle")
+	t.check(level.phase == PLAY and round != first and round.held and round.rng.seed == 3,
+			"start(seed) builds a new round on that seed, the ball held on the paddle")
 	var speed := round.stats.paddle_speed
 	var y := round.paddle.y
 
@@ -241,8 +234,8 @@ func _ends() -> void:
 	var round: Round = level.round
 	var coins := Progress.coins
 	paid[0] = 0
-	for row in 6:  # column 42 is 1 HP; one that is still a standard brick
-		if round.board.brick(Vector2i(42, row)).kind == &"":
+	for row in 6:  # column 42 is 1 HP; the first brick in it
+		if round.board.brick(Vector2i(42, row)):
 			round.hit_brick(Vector2i(42, row), Round.Cause.BALL, Vector2.RIGHT)
 			break
 	# Only the first ball is left: Multiball's volley balls go, those still to come too, unannounced, and nothing
@@ -271,12 +264,12 @@ func _ends() -> void:
 	arena._process(0.0)
 	t.check(arena._stepped[0] > stepped, "in the Summary the backdrop's motif steps on its own, though the bricks stand still")
 
-	# Retry: a new round at once, the special bricks rolled again.
+	# Retry: a new round at once, on a new seed.
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()
 	await t.tree().process_frame
 	t.check(level.phase == PLAY and level.round != round and not level.round.over and level.round.held, "Retry starts a new round at once, its ball on the paddle")
 	t.check(Progress.coins > 0 and hud._coins.amount == Progress.coins, "the new round's counter starts at the balance")
-	t.check(level.round.rng.seed != round.rng.seed, "Retry rolls the special bricks again, on a new seed")
+	t.check(level.round.rng.seed != round.rng.seed, "Retry plays on a new seed")
 	t.check(not summary.visible, "the Summary goes")
 
 	# The field crossing the loss line.
@@ -329,7 +322,9 @@ func _ends() -> void:
 	t.check(play != null and play._hub.visible and not is_instance_valid(was), "Esc in the Summary goes to the hub, and no further")
 	t.check(is_equal_approx(main.env.glow_intensity, Main.GLOW), "leaving puts the bloom back to rest")
 
-	# Next: clear level 1 again, and Next opens level 2.
+	# Next: clear level 1 again, and Next opens level 2. A node owned, or a Summary that can buy one offers only
+	# Upgrades (O2): this round's coins cover the seed's next copy.
+	Progress.owned.assign([&"PaddleSpeed"])
 	await _open(1)
 	round = level.round
 	for cell: Vector2i in round.board.bricks.keys():
@@ -368,7 +363,7 @@ func _cash_out() -> void:
 	var fx: Fx = level.fx
 	var smashes := [0]
 	hud.smashed.connect(func(_bloom: float, _shake: float) -> void: smashes[0] += 1)
-	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
 	var hit := func(cell: Vector2i) -> void:
 		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
 		plain.erase(cell)
@@ -378,14 +373,8 @@ func _cash_out() -> void:
 	var ok := func() -> bool:  # the counter never shows more than the round has, nor less than it holds back
 		return hud._coins.amount == round.coins - hud.held() and hud._coins.amount <= round.coins
 
-	# A combo with a gold brick and a placed one in it, taken past ×2.
-	var gold: Vector2i = plain[0]
-	round.board.brick(gold).kind = &"gold"
-	var placed: Vector2i = plain[1]
-	round.board.brick(placed).placed = true
-	hit.call(gold)
-	hit.call(placed)
-	var worth := Coins.worth(&"gold")
+	# A combo taken past ×2.
+	var worth := 0
 	var held := true
 	while round.combo.multiplier < 3:
 		worth += 1
@@ -397,7 +386,7 @@ func _cash_out() -> void:
 	t.check(held and round.coins == expected and fx._pops.is_empty(),
 			"while a combo runs the counter holds back its coins (0 of %d), and no coin pops up over its bricks" % round.coins)
 	t.check(run.worth == worth and LevelHud.pay(run, round.stats) == expected,
-			"the combo's pay is its points at its multiplier: a gold brick %d, a placed brick 0 (%d at ×%d)" % [Coins.worth(&"gold"), expected, run.multiplier])
+			"the combo's pay is its points at its multiplier: a point a brick (%d at ×%d)" % [expected, run.multiplier])
 	var count := round.combo.count
 	end.call()
 
@@ -553,7 +542,7 @@ func _cash_out() -> void:
 	level.start(7)
 	level.round.launch()
 	round = level.round
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)  # not `hit`: it holds the last round
 	await t.tree().process_frame  # the HUD sees the combo running before the round ends
 	round._end(Round.End.LINE)
@@ -567,7 +556,7 @@ func _cash_out() -> void:
 	level.start(7)
 	level.round.launch()
 	round = level.round
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
 	while round.combo.multiplier < 2:
 		round.hit_brick(plain.pop_back(), Round.Cause.BALL, Vector2.RIGHT)
 	paid[0] = 0
@@ -588,7 +577,7 @@ func _cash_out() -> void:
 	level.start(7)
 	round = level.round
 	hud = level.get_node("Hud")
-	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
+	plain = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
 	for i in 8:  # not `hit`: it holds the first level's round
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(0.0)
@@ -622,15 +611,6 @@ func _until_summary() -> void:
 func _screen(units: Vector2) -> Vector2:
 	return ORIGIN + units * level.round.board.zoom()
 
-
-## The special bricks of a round as built: brick cell -> kind id, with the copies not made yet (Round.ahead).
-func _specials(round: Round) -> Dictionary:
-	var out := round.ahead.duplicate()
-	for cell: Vector2i in round.board.bricks:
-		var brick := round.board.bricks[cell]
-		if brick.kind and not brick.placed and brick != round.boss:
-			out[cell] = brick.kind
-	return out
 
 
 func _texts(under: Node) -> Array:

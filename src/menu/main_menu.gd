@@ -73,11 +73,11 @@ func _new_round() -> void:
 			var brick := Brick.new(COLUMNS[c])
 			brick.group = 0
 			board.bricks[Vector2i(board.cols - COLUMNS.size() + c, r)] = brick
-	round = Round.new(board, null, Progress.balance.copy(), randi())
+	round = Round.new(board, Progress.balance.copy(), randi())
 	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_on_brick_broken)
 	round.ball_bounced.connect(_on_ball_bounced)
-	round.shifted.connect(func(_cells: Array[Vector2i], _items: Array[Layout.Item], columns: int) -> void:
+	round.shifted.connect(func(_cells: Array[Vector2i], columns: int) -> void:
 		_shift += columns * Board.BRICK.x)
 	_target = round.paddle.y
 	_target_speed = 0.0

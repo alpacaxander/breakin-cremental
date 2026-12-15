@@ -69,9 +69,17 @@ func _o3() -> void:
 	t.check(Progress.owned.is_empty() and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
+## ponytail: no upgrade costs keys and the keys hint pulses nothing since the Black Hole went (ticket 081), so Pierce
+## is made a key upgrade of 2 keys and the hint is pointed at its key node while this runs. Chain Lightning's (086)
+## replaces both.
 func _o9() -> void:
-	# The coin node next to the key node owned: Spare Ball, by the Black Hole.
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall"]
+	var key := Progress.upgrade(&"pierce")
+	key.keys = 2
+	var row: Dictionary = Hints.rows.filter(func(r: Dictionary) -> bool: return r.id == &"keys")[0]
+	var pulse: Array = row.pulse
+	row.pulse = ["Pierce"]
+	# The coin node next to the key node owned: Paddle Size 4, by Pierce.
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall", &"PaddleSize4"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)
@@ -79,7 +87,7 @@ func _o9() -> void:
 	var web: HubWeb = _hub().get_node("Web")
 	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
 	t.check(Progress.keys() == 1 and cheap.is_empty() and _swelling().is_empty(),
-			"O9: with level 1's key alone the Black Hole, at 2 keys, does not pulse (%s)" % [_swelling()])
+			"O9: with level 1's key alone the key node, at 2 keys, does not pulse (%s)" % [_swelling()])
 	# With level 2's keys too, the key node on offer pulses: the visit after level 2's first clear.
 	Progress.reset()
 	Progress.unlocked = 3
@@ -88,16 +96,16 @@ func _o9() -> void:
 	await _open_hub()
 	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	var hole: HubNode = web.get_node("BlackHole")
-	t.check(Progress.keys() == 4 and on_offer == [hole] and _swelling() == on_offer, "O9: with 4 keys, the Black Hole on offer pulses (%s)" % [on_offer])
+	var hole: HubNode = web.get_node("Pierce")
+	t.check(Progress.keys() == 4 and on_offer == [hole] and _swelling() == on_offer, "O9: with 4 keys, the key node on offer pulses (%s)" % [on_offer])
 	_hub().buy(hole)
 	await t.tree().process_frame
 	t.check(web.owns(hole) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(),
-			"the Black Hole bought, the pulse stops (%s)" % [_swelling()])
+			"the key node bought, the pulse stops (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
-	# Level 3's first clear, with the Black Hole undone: the next visit pulses the key nodes its keys can buy, once more.
-	Progress.undo(hole.upgrade, &"BlackHole")
+	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
+	Progress.undo(hole.upgrade, &"Pierce")
 	Progress.unlocked = Progress.level_count + 1
 	await _open_hub()
 	web = _hub().get_node("Web")
@@ -105,6 +113,8 @@ func _o9() -> void:
 	t.check(Hints.seen(&"keys") == 3 and not on_offer.is_empty() and _swelling() == on_offer, "O9: each first clear's next visit pulses the key nodes (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(_swelling().is_empty(), "and once only")
+	row.pulse = pulse
+	key.keys = 0
 
 
 ## Owns exactly the nodes named, with no coins, and saves.

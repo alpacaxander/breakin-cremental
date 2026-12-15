@@ -13,15 +13,8 @@ const P := {
 	&"ball": [4, 4, 8, 8,  0, 7, 2, 2],
 	&"guide": [1, 10, 4, 4,  5, 7, 3, 3,  9, 4, 3, 3,  13, 2, 2, 2],
 	&"combo": [0, 5, 2, 2,  4, 5, 2, 2,  2, 7, 2, 2,  0, 9, 2, 2,  4, 9, 2, 2,  8, 3, 7, 2,  13, 5, 2, 3,  8, 7, 7, 2,  8, 9, 2, 2,  8, 11, 7, 2],
-	&"booster": [7, 0, 2, 5,  7, 11, 2, 5,  1, 7, 12, 2,  11, 5, 2, 2,  11, 9, 2, 2,  13, 7, 2, 2],
-	&"splitter": [7, 2, 2, 12,  2, 5, 4, 4,  10, 5, 4, 4],
-	&"tough": [5, 1, 6, 3,  5, 5, 6, 3,  5, 9, 6, 6],
-	&"gold": [5, 1, 6, 1,  5, 2, 1, 4,  10, 2, 1, 4,  7, 3, 2, 2,  5, 6, 6, 9],
-	&"knockback": [1, 3, 2, 2,  3, 5, 2, 2,  5, 7, 2, 2,  3, 9, 2, 2,  1, 11, 2, 2,  6, 3, 2, 2,  8, 5, 2, 2,  10, 7, 2, 2,  8, 9, 2, 2,  6, 11, 2, 2,  13, 1, 2, 14],
 	&"pierce": [3, 1, 3, 5,  3, 10, 3, 5,  8, 1, 3, 5,  8, 10, 3, 5,  0, 7, 12, 2,  12, 6, 4, 4],
 	&"catch": [1, 1, 3, 14,  4, 1, 5, 2,  4, 13, 5, 2,  5, 6, 4, 4],
-	&"cannon": [0, 5, 10, 4,  11, 6, 2, 2,  14, 6, 2, 2,  3, 9, 4, 3,  1, 12, 8, 2],
-	&"black_hole": [13, 1, 2, 10,  1, 1, 12, 2,  1, 3, 2, 12,  3, 13, 8, 2,  9, 4, 2, 9,  4, 4, 5, 2,  4, 6, 2, 5,  6, 9, 2, 2],
 	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick.
 	&"lock": [4, 1, 8, 2,  3, 3, 2, 5,  11, 3, 2, 5,  2, 8, 12, 7],
 	&"tick": [1, 6, 2, 4,  3, 8, 2, 4,  5, 10, 2, 4,  7, 8, 2, 4,  9, 6, 2, 4,  11, 4, 2, 4,  13, 2, 2, 4],
@@ -32,14 +25,9 @@ const S := {
 	&"fast": [2, 0, 1, 1,  3, 1, 1, 1,  0, 2, 5, 1,  3, 3, 1, 1,  2, 4, 1, 1],
 	&"grow": [2, 0, 3, 1,  3, 1, 2, 1,  0, 2, 1, 1,  2, 2, 1, 1,  4, 2, 1, 1,  0, 3, 2, 1,  0, 4, 3, 1],
 	&"clock": [0, 0, 5, 1,  0, 4, 5, 1,  0, 1, 1, 3,  4, 1, 1, 3,  2, 1, 1, 2],
-	&"hp": [0, 0, 5, 1,  0, 2, 5, 1,  0, 4, 5, 1],
 	&"bounce": [0, 1, 1, 1,  1, 2, 1, 1,  2, 3, 1, 1,  3, 2, 1, 1,  4, 1, 1, 1],
 	&"loop": [1, 0, 4, 1,  0, 1, 1, 3,  4, 1, 1, 3,  0, 4, 4, 1],
-	&"freeze": [0, 0, 2, 5,  3, 0, 2, 5],
-	&"pierce": [1, 0, 1, 5,  0, 2, 5, 1,  3, 1, 1, 1,  3, 3, 1, 1],
 	&"pair": [0, 1, 2, 2,  3, 1, 2, 2,  0, 4, 5, 1],
-	&"warp": [0, 0, 2, 2,  3, 3, 2, 2],
-	&"burst": [0, 0, 1, 1,  4, 0, 1, 1,  0, 4, 1, 1,  4, 4, 1, 1,  1, 1, 3, 1,  1, 3, 3, 1,  1, 2, 1, 1,  3, 2, 1, 1],
 }
 ## Upgrade id -> [primary, badge]. A primary's own id (such as &"seed") draws it with no badge.
 const ICON := {
@@ -55,22 +43,6 @@ const ICON := {
 	&"spare_ball": [&"ball", &"loop"],
 	&"pierce": [&"pierce", &"plus"],
 	&"catch": [&"catch"],
-	&"booster": [&"booster", &"plus"],
-	&"booster_speed": [&"booster", &"fast"],
-	&"cannon": [&"cannon"],
-	&"cannon_pierce": [&"cannon", &"pierce"],
-	&"booster_shot": [&"cannon", &"burst"],
-	&"black_hole": [&"black_hole", &"plus"],
-	&"black_hole_speed": [&"black_hole", &"fast"],
-	&"wormhole": [&"black_hole", &"warp"],
-	&"splitter": [&"splitter", &"plus"],
-	&"splitter_health": [&"splitter", &"hp"],
-	&"splitter_spread": [&"splitter", &"grow"],
-	&"tough_brick": [&"tough", &"plus"],
-	&"gold_brick": [&"gold", &"plus"],
-	&"knockback_brick": [&"knockback", &"plus"],
-	&"knockback_distance": [&"knockback", &"grow"],
-	&"knockback_freeze": [&"knockback", &"freeze"],
 }
 
 

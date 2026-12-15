@@ -29,7 +29,7 @@ func _chart(main: Main) -> void:
 		child.free()
 	var chart := Control.new()
 	main.screen.add_child(chart)
-	var lit: Array[Color] = [Palette.PLAYER, Palette.PLACEABLE, Palette.COINS, Palette.KNOCKBACK, Palette.ABILITY, Palette.DANGER]
+	var lit: Array[Color] = [Palette.PLAYER, Palette.PLACEABLE, Palette.COINS, Palette.ABILITY, Palette.DANGER]
 	lit.append_array([Palette.BRICK, Palette.TOUGH])
 	for i in lit.size():
 		_rect(chart, Vector2(120 + i * 104, 120), Vector2(14, 62), Palette.lit(lit[i]))
@@ -43,8 +43,8 @@ func _chart(main: Main) -> void:
 	_text(chart, Vector2(536, 480), "plain text", Palette.TEXT)
 
 
-## White belongs to the ball (docs/palette.md): on level `number`, with every upgrade owned so the special bricks
-## are there, no brick's pixel may come near the ball's white, at rest or at the top of the bloom.
+## White belongs to the ball (docs/palette.md): on level `number`, with every upgrade owned, no brick's pixel may
+## come near the ball's white, at rest or at the top of the bloom.
 ## The picture shows every lit colour with its strongest channel at full, so what sets the ball apart is its
 ## weakest channel: how much white a pixel holds. That is what is measured, on the picture as the player gets
 ## it, with the CRT off so no scanline darkens a pixel. The picture kept is the one at the top of the bloom.

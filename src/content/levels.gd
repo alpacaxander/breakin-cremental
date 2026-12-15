@@ -9,9 +9,7 @@ class_name Levels
 ## `rows` (a multiple of 4; columns are always rows x 3.75). Its tile set is levels/bricks.tres, whose tiles are one brick cell
 ## (16 x 64), so a map cell is a Board brick cell, Vector2i(column, brick row), and one tile is one brick. A
 ## tile's HP is its custom data `hp`; each tile shows its HP as a digit and, in the editor, in the game's HP
-## colour. A tile's custom data `kind` is "" for a standard brick, which every demo level's bricks are, or the id
-## of a special brick painted into the level (the lemon alternative of the 1 HP tile is a Power Brick); those
-## are there every round, on top of the ones the round rolls. No brick read is placed. A tile outside the grid is
+## colour. A tile outside the grid is
 ## an error and is left out, except right of it on a moving level (`moves`), where it waits off screen. Each
 ## level brick takes the first move whose cells hold it (Brick.group); `repeat` carries the pattern on (Board).
 ##
@@ -70,7 +68,7 @@ static func read(number: int) -> LevelData:
 		elif hp == 0:
 			level.aims.append(cell)
 		else:
-			var brick := Brick.new(hp, StringName(tile.get_custom_data(&"kind")))
+			var brick := Brick.new(hp)
 			for i in layer.moves.size():
 				if layer.moves[i].holds(cell):
 					brick.group = i

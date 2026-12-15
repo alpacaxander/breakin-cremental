@@ -11,12 +11,9 @@ var dir: Vector2
 ## The side of its square, in units (Balance.ball_size).
 var size: float
 ## Speed as a multiple of the base speed: 1 is no boost. The ball's speed is always stats.ball_speed * boost
-## (see Round.speed_of). Boosts raise it through Round.set_boost, which caps it at stats.boost_cap. When the ball
-## next touches the paddle it drops back to `kept`.
+## (see Round.speed_of). The Rear Paddle raises it through Round.set_boost, which caps it at stats.boost_cap. When
+## the ball next touches the paddle it drops back to 1.
 var boost := 1.0
-## The part of the boost the paddle leaves alone (1: none): all of it but the Rear Paddle's (Round.add_kept_boost).
-## Capped like boost.
-var kept := 1.0
 ## Rules only: the straight line the ball is on. It began at `from` and the ball is `gone` units along it, so
 ## pos is always from + dir * gone. The sweep measures every contact from `from`, never from pos, so where a
 ## ball bounces next does not depend on how the time was cut into steps.
@@ -24,18 +21,9 @@ var from: Vector2
 var gone := 0.0
 ## Level-brick HP it can still go through before it next touches the paddle (Round, PIERCE).
 var pierce := 0
-## Rules only: the gate bricks the ball went into since it last turned (Round, GATE BRICKS), so the sweep does not
-## meet one again on the face it went in by. put() clears it.
-var through: Array[Vector2i] = []
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false
-## Rules only: the Black Hole that last sent this ball out. It does not pull the ball until the ball is out of its
-## reach (Round, BLACK HOLES). Null for none.
-var out_of: Layout.Item
-## Rules only: a Wormhole made this ball as a copy of a held one. A Black Hole makes no copies of it (Round, BLACK
-## HOLES).
-var copy := false
 
 
 ## Puts the ball at a point, heading along a unit vector, and starts its line there. The round aims a ball with
@@ -45,7 +33,6 @@ func put(p_pos: Vector2, p_dir: Vector2) -> void:
 	dir = p_dir
 	from = p_pos
 	gone = 0.0
-	through.clear()
 
 
 ## The ball's square, in units.

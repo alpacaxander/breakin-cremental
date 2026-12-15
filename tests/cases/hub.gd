@@ -3,12 +3,17 @@ extends RefCounted
 ## buying by click and by Enter (coins, keys, copies, sounds), undo (the rule, the refund, a key back, right click
 ## against right drag, Backspace), the key counter, the arrows, pan and zoom, the level dialog and Esc. The web
 ## scene's own shape is checked in contracts.gd.
+##
+## ponytail: no upgrade costs keys since the Black Hole went (ticket 081), so Pierce is made a key upgrade of 2 keys
+## while this runs (its first node, behind Paddle Size 4, is then the key node). Chain Lightning's (086) replaces it.
 
 var _heard: Array[StringName] = []
 
 
 func run(t: Node) -> void:
 	Settings.crt = false  # clicks land where they are pushed
+	var key_option := Progress.upgrade(&"pierce")
+	key_option.keys = 2
 	var main: Main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	Sfx.played.connect(_listen)
@@ -36,9 +41,9 @@ func run(t: Node) -> void:
 	# owned for this, so every node is shown; the hub opens again on a fresh save below.
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
-	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"ToughBrick3", KEY_RIGHT, &"Multiball3"], [&"GoldBrick3", KEY_LEFT, &"Pierce2"],
-			[&"Booster2", KEY_DOWN, &"SpareBall"], [&"ComboWindow", KEY_UP, &"Guide3"], [&"Booster", KEY_RIGHT, &"ComboWindow2"], [&"CannonPierce2", KEY_DOWN, &"SplitterSpread3"],
-			[&"Splitter4", KEY_UP, &"Splitter3"], [&"Pierce", KEY_UP, &"Catch"], [&"KnockbackBrick", KEY_DOWN, &"Multiball"]]:
+	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"SpareBall", KEY_RIGHT, &"PaddleSize4"], [&"Pierce", KEY_LEFT, &"Guide4"],
+			[&"Combo", KEY_DOWN, &"ComboWindow2"], [&"ComboWindow", KEY_UP, &"Guide3"], [&"SpareBall3", KEY_RIGHT, &"Pierce"], [&"PaddleSize4", KEY_DOWN, &"Multiball3"],
+			[&"Guide2", KEY_LEFT, &"GuideBounces"], [&"Pierce", KEY_UP, &"Catch"], [&"PaddleSize5", KEY_RIGHT, &"Pierce2"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
@@ -50,17 +55,17 @@ func run(t: Node) -> void:
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.kin == (n.upgrade == at.call(&"PaddleSpeed").upgrade and n.name != &"PaddleSpeed")),
 			"the selected node's other copies, and only they, are its kin")
 	Progress.rank_changed.emit(web.seed_node().upgrade)  # redraws the seed as it was
-	# The web is 25 steps tall and the view shows about 9 at zoom 1: a drag reaches the bottom row, and the arrows reach every shown
+	# The web is 15 steps tall and the view shows about 9 at zoom 1: a drag reaches the top row, and the arrows reach every shown
 	# node and bring each into view. Then the same walk part of the way through the web, where some nodes are hidden.
-	var bottom: HubNode = at.call(&"SplitterSpread3")
+	var top: HubNode = at.call(&"ComboReach3")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
-	var rows := func() -> bool: return bottom.global_position.y >= web.global_position.y and bottom.get_global_rect().end.y <= web.get_global_rect().end.y
-	t.check(not rows.call(), "at first the bottom row (SplitterSpread3) is below the view")
-	web.move(Vector2(0, -99999))
-	t.check(rows.call(), "a drag up brings the bottom row (SplitterSpread3) into the view's rows")
+	var rows := func() -> bool: return top.global_position.y >= web.global_position.y and top.get_global_rect().end.y <= web.get_global_rect().end.y
+	t.check(not rows.call(), "at first the top row (ComboReach3) is above the view")
+	web.move(Vector2(0, 99999))
+	t.check(rows.call(), "a drag down brings the top row (ComboReach3) into the view's rows")
 	_walk(t, web, "every node owned")
-	for count in [5, 20, 40]:
+	for count in [5, 12, 20]:
 		HubWeb.own_first(count)
 		Progress.rank_changed.emit(web.seed_node().upgrade)
 		_walk(t, web, "the first %d nodes owned" % count)
@@ -101,10 +106,12 @@ func run(t: Node) -> void:
 	web.move(web.size / 2 - bounds.get_center() * web.zoom - web.pan)
 	for n in web.nodes():
 		t.check(web.get_global_rect().encloses(n.get_global_rect()), "%s sits inside the view zoomed out" % n.name)
-	# The opening fit: every node shown is wider than the view at FIT_MIN, so it stops there, centred on them.
+	# The opening fit: every node shown is wider than the view at zoom 1, so it zooms out, centred on them, until
+	# they all fit.
 	web.fit()
-	t.check(web.zoom == HubWeb.FIT_MIN and (web.pan + bounds.get_center() * web.zoom).is_equal_approx(web.size / 2),
-			"with every node shown, fit() zooms to %.1f centred on the web (zoom %.2f)" % [HubWeb.FIT_MIN, web.zoom])
+	t.check(web.zoom < 1.0 and web.zoom >= HubWeb.FIT_MIN and (web.pan + bounds.get_center() * web.zoom).is_equal_approx(web.size / 2)
+			and web.nodes().all(func(n: HubNode) -> bool: return web.get_global_rect().encloses(n.get_global_rect())),
+			"with every node shown, fit() zooms out until the web fits, centred on it (zoom %.2f)" % web.zoom)
 	Progress.ranks.clear()
 	Progress.owned.clear()
 	Main.show_menu()
@@ -154,10 +161,10 @@ func run(t: Node) -> void:
 	t.check(card.visible and not card_price.visible, "an owned node's card shows no price")
 	var opened := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE).map(func(n: HubNode) -> String: return n.name)
 	opened.sort()
-	t.check(opened == ["Booster", "Combo", "PaddleSize"],
-			"buying the seed opens its three neighbours and nothing else (open: %s)" % [opened])
+	t.check(opened == ["Combo", "PaddleSize"],
+			"buying the seed opens its two neighbours and nothing else (open: %s)" % [opened])
 	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"ComboWindow")) == HubNode.State.PREVIEW
-			and web.state(at.call(&"ToughBrick")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
+			and web.state(at.call(&"SpareBall2")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")
 	# Copies share a price ladder: the other Paddle Speed node now asks the second rank's price.
 	t.check(at.call(&"PaddleSpeed2").cost() == seed.upgrade.cost(1), "the other copy asks %d, the next copy's price" % seed.upgrade.cost(1))
@@ -187,15 +194,15 @@ func run(t: Node) -> void:
 	combo_node.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var power: HubNode = at.call(&"Splitter")  # a preview: the Booster it hangs off is on offer
-	_point(t, power)
-	t.check(card.visible and (card.get_node("%Name") as Label).text == power.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
+	var preview: HubNode = at.call(&"Multiball")  # a preview: the Spare Ball it hangs off is on offer
+	_point(t, preview)
+	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
-	await _click(t, power)
+	await _click(t, preview)
 	await t.tree().create_timer(0.15).timeout
-	t.check(hub.selected == power and Progress.rank(power.upgrade) == 0 and Progress.coins == before_coins and not web.owns(power)
+	t.check(hub.selected == preview and Progress.rank(preview.upgrade) == 0 and Progress.coins == before_coins and not web.owns(preview)
 			and Sfx.CANT_AFFORD in _heard, "a click on a preview selects it, buys nothing and plays can't afford (heard %s)" % [_heard])
 
 	# Too poor: a click buys nothing and plays can't afford; with the coins, a click buys it.
@@ -248,12 +255,12 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
 	# hidden, even with the coin node next to the key node owned.
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall", &"PaddleSize4"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
 	t.check(not hub.get_node("Bar/Keys").visible and key_shown.is_empty()
-			and web.state(at.call(&"BlackHole2")) == HubNode.State.LOCKED, "no level cleared: no key counter or key node (%s)" % [key_shown])
+			and web.state(at.call(&"Catch")) == HubNode.State.LOCKED, "no level cleared: no key counter or key node (%s)" % [key_shown])
 	Progress.owned.clear()
 	Progress.ranks.clear()
 	Progress.rank_changed.emit(seed.upgrade)
@@ -278,21 +285,21 @@ func run(t: Node) -> void:
 	_key(t, KEY_ESCAPE)
 
 	# Keys: level 1 is cleared, so one is held. With the coin node next to it owned, the key node is on offer, and
-	# up to 3 links behind it is previewed; past that, and past another way in, is not.
+	# up to 3 links behind it is previewed.
 	var keys: UiPrice = hub.get_node("Bar/Keys")
 	t.check(Progress.keys() == 1 and keys.amount == 1 and not keys.dim and keys.key, "the top bar shows the key level 1 paid")
 	web.own(near)
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"BlackHole", HubNode.State.AVAILABLE], [&"PaddleSize4", HubNode.State.AVAILABLE], [&"BlackHole2", HubNode.State.PREVIEW],
-			[&"Wormhole", HubNode.State.PREVIEW], [&"BlackHoleSpeed", HubNode.State.PREVIEW], [&"BlackHoleSpeed2", HubNode.State.LOCKED],
-			[&"Splitter4", HubNode.State.LOCKED], [&"Catch", HubNode.State.LOCKED]]:
+	for pair: Array in [[&"Pierce", HubNode.State.AVAILABLE], [&"Multiball2", HubNode.State.AVAILABLE], [&"Catch", HubNode.State.PREVIEW],
+			[&"Pierce2", HubNode.State.PREVIEW], [&"Pierce3", HubNode.State.PREVIEW], [&"Guide2", HubNode.State.LOCKED],
+			[&"ComboReach", HubNode.State.LOCKED]]:
 		var n: HubNode = at.call(pair[0])
 		t.check(web.state(n) == pair[1] and n.visible == (pair[1] != HubNode.State.LOCKED),
 				"with the node next to the key node owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
-	var hole: HubNode = at.call(&"BlackHole")
+	var hole: HubNode = at.call(&"Pierce")
 	_point(t, hole)
-	t.check(card_price.key and card_price.text == "2 KEYS" and card_price.dim, "the Black Hole's card asks 2 KEYS, grey while level 1's one key is short of it")
+	t.check(card_price.key and card_price.text == "2 KEYS" and card_price.dim, "the key node's card asks 2 KEYS, grey while level 1's one key is short of it")
 	t.check(card.get_global_rect().position.x - hole.get_global_rect().end.x >= HubCard.GAP + HubNode.KEY_FRAME * web.zoom
 			or card.get_global_rect().end.x <= hole.get_global_rect().position.x - HubCard.GAP - HubNode.KEY_FRAME * web.zoom,
 			"a key node's card keeps clear of its frame")
@@ -303,12 +310,12 @@ func run(t: Node) -> void:
 	t.check(not web.owns(hole) and Sfx.CANT_AFFORD in _heard, "a click a key short buys nothing and plays can't afford (heard %s)" % [_heard])
 	Progress.finish_round(2, 0, true)  # level 2's first clear pays 3 more
 	hub.select(hole)
-	t.check(Progress.keys() == 4 and keys.amount == 4 and not card_price.dim, "with level 2's 3 keys more, 4 in all, the Black Hole's price is gold")
+	t.check(Progress.keys() == 4 and keys.amount == 4 and not card_price.dim, "with level 2's 3 keys more, 4 in all, the key node's price is gold")
 	_heard.clear()
 	await _click(t, hole)
 	await t.tree().create_timer(0.15).timeout
 	t.check(web.owns(hole) and Progress.coins == 0 and Progress.keys() == 2 and keys.amount == 2 and Sfx.BUY in _heard,
-			"a click owns the Black Hole, spends 2 keys and no coins (heard %s)" % [_heard])
+			"a click owns the key node, spends 2 keys and no coins (heard %s)" % [_heard])
 
 	# Undo. The rule: an owned node can be undone when every other owned node still reaches the seed through owned
 	# nodes without it. With the first 11 nodes owned, the leaves can and the nodes others hang off can't.
@@ -316,43 +323,42 @@ func run(t: Node) -> void:
 	Progress.unlocked = 1
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"Guide", true], [&"SpareBall", true], [&"Splitter", true], [&"ComboWindow", true], [&"PaddleSize", false],
-			[&"Booster", false], [&"PaddleSpeed", false], [&"Combo", false]]:
+	for pair: Array in [[&"SpareBall2", true], [&"PaddleSpeed2", true], [&"ComboWindow", true], [&"Guide", false], [&"SpareBall", false],
+			[&"PaddleSize", false], [&"PaddleSpeed", false], [&"Combo", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
-	# A loop: Knockback Freeze, Knockback Distance, Knockback Distance 2, Knockback Freeze 2.
-	var loop: Array[StringName] = [&"PaddleSpeed", &"Booster", &"Splitter", &"KnockbackBrick", &"KnockbackFreeze", &"KnockbackDistance",
-			&"KnockbackDistance2", &"KnockbackFreeze2"]
+	# A loop: Paddle Size, Guide, Paddle Size 2, Paddle Size 3.
+	var loop: Array[StringName] = [&"PaddleSpeed", &"PaddleSize", &"Guide", &"PaddleSize2", &"PaddleSize3"]
 	web.own(loop)
-	t.check(web.can_undo(at.call(&"KnockbackDistance")) and web.can_undo(at.call(&"KnockbackFreeze2")) and not web.can_undo(at.call(&"KnockbackFreeze")),
-			"with the loop owned, Knockback Distance and Knockback Freeze 2 on it can be undone and Knockback Freeze, where it hangs, can't")
-	web.own(loop.filter(func(s: StringName) -> bool: return s != &"KnockbackFreeze2"))
-	t.check(not web.can_undo(at.call(&"KnockbackDistance")), "without Knockback Freeze 2 the loop is open, and Knockback Distance holds up Knockback Distance 2")
+	t.check(web.can_undo(at.call(&"Guide")) and web.can_undo(at.call(&"PaddleSize3")) and not web.can_undo(at.call(&"PaddleSize")),
+			"with the loop owned, Guide and Paddle Size 3 on it can be undone and Paddle Size, where it hangs, can't")
+	web.own(loop.filter(func(s: StringName) -> bool: return s != &"PaddleSize3"))
+	t.check(not web.can_undo(at.call(&"Guide")), "without Paddle Size 3 the loop is open, and Guide holds up Paddle Size 2")
 	HubWeb.own_first(1)
 	t.check(web.can_undo(seed), "the seed can be undone when it is the only node owned")
 	HubWeb.own_first(0)
 	t.check(not web.can_undo(seed), "and nothing can be undone with nothing owned")
 
 
-	# A right click undoes a leaf: Paddle Size 3, the second copy bought, gives back the last price paid; the copies'
+	# A right click undoes a leaf: Paddle Size 3, of three copies owned, gives back the last price paid; the copies'
 	# prices fall back a step, the node is on offer again and stays selected, and what it alone opened is a preview.
-	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"Booster", &"PaddleSize", &"SpareBall", &"ComboWindow", &"PaddleSize3",
-			&"BlackHole"]  # the Black Hole among them, with the keys of levels 1 and 2
+	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"PaddleSize", &"SpareBall", &"ComboWindow", &"PaddleSize3", &"PaddleSize4",
+			&"Pierce"]  # the key node among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3
 	Progress.rank_changed.emit(seed.upgrade)
 	var size2: HubNode = at.call(&"PaddleSize3")
 	var size_u := size2.upgrade
 	hub.select(size2)
-	t.check(Progress.rank(size_u) == 2 and web.state(at.call(&"PaddleSize2")) == HubNode.State.AVAILABLE, "Paddle Size 3 is owned, the second copy, and Paddle Size 2 hangs off it")
+	t.check(Progress.rank(size_u) == 3 and web.state(at.call(&"PaddleSize2")) == HubNode.State.AVAILABLE, "Paddle Size 3 is owned, one of three copies, and Paddle Size 2 hangs off it")
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
 	await _drag(t, size2, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout
-	t.check(not web.owns(size2) and Progress.rank(size_u) == 1 and Progress.coins == size_u.cost(1) and hub.selected == size2
-			and web.state(size2) == HubNode.State.AVAILABLE, "a right click undoes it: one copy, %d coins back, on offer again and selected" % size_u.cost(1))
+	t.check(not web.owns(size2) and Progress.rank(size_u) == 2 and Progress.coins == size_u.cost(2) and hub.selected == size2
+			and web.state(size2) == HubNode.State.AVAILABLE, "a right click undoes it: two copies, %d coins back, on offer again and selected" % size_u.cost(2))
 	t.check(Sfx.PLACE_ITEM in _heard and not Sfx.CLICK in _heard, "an undo plays place item and no click (heard %s)" % [_heard])
-	t.check(size2.cost() == size_u.cost(1) and at.call(&"PaddleSize2").cost() == size_u.cost(1) and card.visible and card_price.visible
-			and card_price.amount == size_u.cost(1), "the copies ask %d again, and its card shows the price again" % size_u.cost(1))
+	t.check(size2.cost() == size_u.cost(2) and at.call(&"PaddleSize2").cost() == size_u.cost(2) and card.visible and card_price.visible
+			and card_price.amount == size_u.cost(2), "the copies ask %d again, and its card shows the price again" % size_u.cost(2))
 	t.check(web.state(at.call(&"PaddleSize2")) == HubNode.State.PREVIEW and web.state(at.call(&"PaddleSpeed2")) == HubNode.State.PREVIEW
 			and web.state(at.call(&"Guide2")) == HubNode.State.LOCKED and not at.call(&"Guide2").visible,
 			"what it alone opened is a preview again, and the ring past that hidden")
@@ -375,22 +381,22 @@ func run(t: Node) -> void:
 	_heard.clear()
 	await _drag(t, size2, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout
-	t.check(hub.selected == size2 and not web.owns(size2) and Progress.coins == size_u.cost(1) and _heard.is_empty(),
+	t.check(hub.selected == size2 and not web.owns(size2) and Progress.coins == size_u.cost(2) and _heard.is_empty(),
 			"a right click on a node on offer selects it and does nothing else (heard %s)" % [_heard])
 	hub.select(ladder)  # in view
 	await _click(t, ladder, true)
 	t.check(web.owns(ladder) and Progress.rank(ladder.upgrade) == 1, "a double click on an owned leaf undoes nothing")
-	# Keys come back: the Black Hole bought with 2 of the 4 keys of levels 1 and 2, then undone by keyboard, Backspace.
+	# Keys come back: the key node bought with 2 of the 4 keys of levels 1 and 2, then undone by keyboard, Backspace.
 	Progress.unlocked = 3
 	web.own(held)
 	Progress.rank_changed.emit(seed.upgrade)
-	var keyed: HubNode = at.call(&"BlackHole")
+	var keyed: HubNode = at.call(&"Pierce")
 	var coins_before := Progress.coins
-	t.check(Progress.keys() == 2, "the Black Hole owned: 2 of the 4 keys left")
+	t.check(Progress.keys() == 2, "the key node owned: 2 of the 4 keys left")
 	keyed.grab_focus()
 	_key(t, KEY_BACKSPACE)
 	t.check(not web.owns(keyed) and Progress.keys() == 4 and keys.amount == 4 and Progress.coins == coins_before and hub.selected == keyed
-			and web.state(keyed) == HubNode.State.AVAILABLE, "Backspace undoes the Black Hole: its keys are back in the top bar, no coins")
+			and web.state(keyed) == HubNode.State.AVAILABLE, "Backspace undoes the key node: its keys are back in the top bar, no coins")
 
 
 	# Esc goes to the main menu and is handled there.
@@ -403,6 +409,7 @@ func run(t: Node) -> void:
 
 	Sfx.played.disconnect(_listen)
 	main.free()
+	key_option.keys = 0
 
 
 func _listen(cue: StringName, _player: AudioStreamPlayer) -> void:

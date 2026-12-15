@@ -3,9 +3,8 @@ extends RefCounted
 ## below are what stands in for an ear (assets/audio/demo.html is where to judge them).
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
-const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"bumper", &"booster", &"splitter",
-		&"tally_tick", &"click", &"place_item", &"cannon_fire",
-		&"shot_pierce", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
+const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"splitter",
+		&"tally_tick", &"click", &"place_item", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
@@ -17,7 +16,6 @@ func run(t: Node) -> void:
 	Sfx.played.connect(_on_played)
 	_files(t)
 	await _round(t)
-	await _splitter(t)
 	await _blast(t)
 	_climb(t)
 	await _burst(t)
@@ -31,7 +29,6 @@ func run(t: Node) -> void:
 	for p: AudioStreamPlayer in Sfx.find_children("*", "AudioStreamPlayer", false, false):
 		t.check(p.volume_db == 0.0, "Sfx sets no volume (%s)" % p.stream.resource_path)
 	Sfx.played.disconnect(_on_played)
-	Kinds.reset()
 
 
 func _on_played(cue: StringName, player: AudioStreamPlayer) -> void:
@@ -63,7 +60,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 27, "there are the twenty-seven cue files left (has %d)" % files.size())
+	t.check(files.size() == 19, "there are the nineteen cue files left (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -108,15 +105,12 @@ func _numbers(t: Node, path: String) -> Dictionary:
 
 
 func _round(t: Node) -> void:
-	var r := Round.new(Board.new(), null, load("res://data/balance.tres"), 1)
+	var r := Round.new(Board.new(), load("res://data/balance.tres"), 1)
 	t.check(await _hear(t, func() -> void: Sfx.connect_round(r)) == [Sfx.ROUND_START], "connect_round plays ROUND_START")
 
-	for want: Array in [[Hit.Surface.WALL, Sfx.WALL_BOUNCE], [Hit.Surface.PADDLE, Sfx.PADDLE_HIT], [Hit.Surface.ITEM, Sfx.BUMPER]]:
+	for want: Array in [[Hit.Surface.WALL, Sfx.WALL_BOUNCE], [Hit.Surface.PADDLE, Sfx.PADDLE_HIT], [Hit.Surface.BRICK, Sfx.WALL_BOUNCE]]:
 		var hit := Hit.new()
 		hit.surface = want[0]
-		hit.item = Layout.Item.new()
-		hit.item.kind = PlaceableKind.new()
-		hit.item.kind.cue = Sfx.BUMPER
 		t.check(await _hear(t, func() -> void: r.ball_bounced.emit(Ball.new(), hit)) == [want[1]],
 				"a bounce off %s plays %s" % [Hit.Surface.find_key(want[0]), want[1]])
 
@@ -129,53 +123,13 @@ func _round(t: Node) -> void:
 			== [Sfx.BRICK_BREAK], "a plain brick breaking plays BRICK_BREAK alone")
 	t.check(is_equal_approx(heard[0][1], Sfx.combo_pitch(3)), "the break is pitched by round.combo.count")
 
-	var gold := BrickKind.new()
-	gold.id = &"test_gold"
-	gold.cue = Sfx.GOLD_BRICK
-	Kinds.add(gold)
-	brick.kind = gold.id
-	t.check(await _hear(t, func() -> void: r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BLAST, Vector2.LEFT, 5)) \
-			== [Sfx.BRICK_BREAK, Sfx.GOLD_BRICK], "a break plays BRICK_BREAK, then its kind's cue")
-	Kinds.reset()
-
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
 	t.check(await _hear(t, func() -> void: r.exploded.emit(Vector2.ZERO, 64.0, cells)) == [Sfx.EXPLOSION], "exploded plays EXPLOSION")
 	t.check(await _hear(t, func() -> void: r.ball_lost.emit(Ball.new())) == [Sfx.BALL_LOST], "ball_lost plays BALL_LOST")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.LINE)) == [], "crossing the loss line plays nothing")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.CLEARED)) == [Sfx.LEVEL_CLEARED], "a clear plays LEVEL_CLEARED")
-
-	# Black Holes: a capture, a launch out of the hole it went into, and a Wormhole's (another hole, and a copy).
-	var hole := Layout.Item.new()
-	hole.kind = Kinds.of(&"hole")
-	var other := Layout.Item.new()
-	other.kind = hole.kind
-	var got := await _hear(t, func() -> void: r.hole_captured.emit(hole, Ball.new()))
-	t.check(got == [Sfx.BLACK_HOLE_CAPTURE], "a capture plays BLACK_HOLE_CAPTURE (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, hole, false))
-	t.check(got == [Sfx.BLACK_HOLE_LAUNCH], "a ball out of the hole it went into plays BLACK_HOLE_LAUNCH (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, other, false))
-	t.check(got == [Sfx.WORMHOLE], "a ball out of another hole plays WORMHOLE (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.hole_launched.emit(Ball.new(), hole, hole, true))
-	t.check(got == [Sfx.WORMHOLE], "a Wormhole copy plays WORMHOLE, not SPLITTER (heard %s)" % [got])
-	r.over = true
-	await t.tree().process_frame
-
-
-## The Splitter's cue is the sound of a ball splitting, so it follows ball_added and not the break: a real round
-## with the real kind, one Splitter broken by a blast (its ball waits for the chain delay) and one by a ball.
-func _splitter(t: Node) -> void:
-	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	var board := Board.new()
-	for cell: Vector2i in [Vector2i(20, 2), Vector2i(30, 2)]:
-		board.bricks[cell] = Brick.new(1, &"splitter")
-	var r := Round.new(board, null, stats, 1)
-	await _hear(t, func() -> void: Sfx.connect_round(r))
-	var got := await _hear(t, func() -> void: r.hit_brick(Vector2i(20, 2), Round.Cause.BLAST, Vector2.RIGHT))
-	t.check(got == [Sfx.BRICK_BREAK] and r.balls.size() == 1, "a Splitter broken by a blast plays only the break: its ball and SPLITTER wait for the chain delay (heard %s)" % [got])
-	var into := Vector2(1, 1).normalized()  # the way the ball was moving when it hit
-	got = await _hear(t, func() -> void: r.hit_brick(Vector2i(30, 2), Round.Cause.BALL, into, r.balls[0]))
-	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.balls.size() == 2, "a Splitter broken by a ball splits it and plays SPLITTER once (heard %s)" % [got])
-	t.check(r.balls[1].dir.is_equal_approx(into) and r.balls[1].pos == r.balls[0].pos, "the new ball starts at the first and carries on the way it came in")
+	# The Splitter's cue went on as the sound of a ball added (Multiball, the volley).
+	t.check(await _hear(t, func() -> void: r.ball_added.emit(Ball.new())) == [Sfx.SPLITTER], "ball_added plays SPLITTER")
 	r.over = true
 	await t.tree().process_frame
 
@@ -183,7 +137,7 @@ func _splitter(t: Node) -> void:
 ## A blast in a real round on level 1 plays its cue once over a burst of breaks that the voice cap holds to VOICES.
 func _blast(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	var r := Round.new(Levels.read(1).board, null, stats, 1)
+	var r := Round.new(Levels.read(1).board, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
 	var cell: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
 	var got := await _hear(t, func() -> void: r.blast(cell, 128.0))
@@ -202,7 +156,7 @@ func _climb(t: Node) -> void:
 
 
 func _burst(t: Node) -> void:
-	var r := Round.new(Board.new(), null, load("res://data/balance.tres"), 1)
+	var r := Round.new(Board.new(), load("res://data/balance.tres"), 1)
 	Sfx.connect_round(r)
 	await t.tree().create_timer(0.12).timeout
 	var got := await _hear(t, func() -> void:

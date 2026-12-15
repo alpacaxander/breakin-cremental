@@ -7,11 +7,9 @@ extends Node2D
 ## its `draw` signal, and only when what it shows has changed.
 ##   Backdrop     0  the backdrop (BACKDROP), the walls, and    every frame
 ##                   the loss line as bricks near it
-##   BoardView   10  every brick, in one draw                  when a brick is hit, broken or brought back,
-##                                                             and when a Refresh block's cooldown ends, and every
-##                                                             frame a moving level glows or slides, the boss
-##                                                             is shoved or trembles (_boss)
-##   ItemViews   10  the free-form placed items                with the round, and every frame a moving level slides
+##   BoardView   10  every brick, in one draw                  when a brick is hit or broken, and every frame a
+##                                                             moving level glows or slides, the boss is shoved
+##                                                             or trembles (_boss)
 ##
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves in the rules at once; the picture catches up. For Fx.SHIFT_WARN s
 ## before a group's step its bricks' paddle-side faces glow brighter, holding while the step waits for a ball. On
@@ -48,31 +46,7 @@ const STRIPE := 4.0  ## The paddle's cyan stripe, in units
 const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
-const BLOCK_EDGE := 3.0  ## A block that never breaks (Refresh) is a frame this thick round base-colour panes, in units
-const GATE_LINE := 2.0  ## A gate brick (the Booster) is its dim colour with a dashed lit line this thick down its middle,
-const GATE_DASH := 8.0  ## in dashes this long
-const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
-const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
-const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
-## A Black Hole (Round, BLACK HOLES): a frame this thick round the base colour, a lit centre square this big, and its pull
-## as HOLE_RINGS square rings under the bricks, each falling from the reach to the frame over HOLE_FALL s. While it
-## holds a ball its frame is twice as wide and glows at HOLE_GLOW, and an exit grows a dashed line to HOLE_LINE.
-const HOLE_GLOW := 8.0  ## Palette.lit's boost on that frame (Palette.LIT, the item's own, under reduce flashing)
-const HOLE_FRAME := 3.0
-const HOLE_CORE := 4.0
-const HOLE_RINGS := 3
-const HOLE_FALL := 1.5
-const HOLE_LINE := 64.0
-const HOLE_BRICK := 10.0  ## A Black Hole Brick shows a Black Hole this big at its centre
-const CANNON_BRICK := Vector2(12, 5)  ## A Cannon Brick shows a Cannon this big at its centre
-const CANNON_FALL := 0.5  ## A falling Cannon is drawn at this share of its size
-const SHOT_TRAIL := 8.0  ## A shot's trail squares are this far apart, in units,
-const SHOT_TRAIL_SIZE := Vector2(5, 3)  ## from this big to this, in units,
-const SHOT_TRAIL_ALPHA := Vector2(0.4, 0.1)  ## and from this alpha to this
-const SHOT_FRAME := 1.0  ## A charged shot's frame (Booster Shot): this thick and this far out from the shot, in units
-const FUSE_FRAME := 2.0  ## A special brick waiting to go off (Round, CHAINS) is a frame this thick, in units, in its colour,
-const FUSE_GLOW := 8.0  ## glowing from Palette.LIT up to this as its time comes (Palette.LIT throughout under reduce flashing)
-const DASH := 6.0  ## The Guide line's and the exit line's dashes: this long
+const DASH := 6.0  ## The Guide line's dashes: this long
 ## The Guide's line (Round.guide): cyan dashes this thick, half see-through so it stays under the bloom.
 const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
@@ -106,11 +80,8 @@ var round: Round
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
-var _kicks: Dictionary = {}  # Layout.Item (a Cannon): the _time it last fired
-var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
-var _slid_items: Dictionary = {}  # Layout.Item: columns
 var _slid_at := -INF
 var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), and how far it moved then, in units
 var _wall_slid := 0.0
@@ -133,7 +104,6 @@ var _idle := false
 @onready var fx: Fx = $Fx
 @onready var _backdrop: Node2D = $Backdrop
 @onready var _bricks: Node2D = $BoardView
-@onready var _items: Node2D = $ItemViews
 @onready var _paddle: Node2D = $PaddleView
 @onready var _balls: Node2D = $BallViews
 
@@ -141,7 +111,6 @@ var _idle := false
 func _ready() -> void:
 	_backdrop.draw.connect(_draw_backdrop)
 	_bricks.draw.connect(_draw_bricks)
-	_items.draw.connect(_draw_items)
 	_paddle.draw.connect(_draw_paddle)
 	_balls.draw.connect(_draw_balls)
 
@@ -152,14 +121,10 @@ func show_round(p_round: Round) -> void:
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
-	round.restored.connect(_bricks.queue_redraw.unbind(2))
 	round.shifted.connect(_on_shifted)
 	round.ball_caught.connect(_on_ball_caught)
-	round.fired.connect(_on_fired)
 	_catches.clear()
-	_kicks.clear()
 	_slid_cells.clear()
-	_slid_items.clear()
 	_slid_at = -INF
 	_wall = round.back_wall()
 	_wall_slid = 0.0
@@ -173,7 +138,7 @@ func show_round(p_round: Round) -> void:
 	if _dust.is_empty():
 		_scatter()
 	remember()
-	for layer: Node2D in [_backdrop, _bricks, _items, _paddle, _balls]:
+	for layer: Node2D in [_backdrop, _bricks, _paddle, _balls]:
 		layer.queue_redraw()
 	_process(0.0)
 
@@ -183,7 +148,7 @@ func show_round(p_round: Round) -> void:
 func remember() -> void:
 	_was_paddle = round.paddle.y
 	_was.clear()
-	for ball: Ball in round.balls + round.caught_balls + round.shots:
+	for ball: Ball in round.balls + round.caught_balls:
 		_was[ball.id] = ball.pos
 
 
@@ -216,40 +181,21 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var cooling := 0  # a block's cooldown ends with no signal: redraw when the number cooling changes
-	for item in round.layout.items:
-		var brick := round.board.brick(item.cell)
-		if brick and brick.ready_at > round.clock:
-			cooling += 1
-	if cooling != _cooling:
-		_cooling = cooling
-		_bricks.queue_redraw()
 	var moving := _slide() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles()  # the boss's shove
-	for item: Layout.Item in _kicks.keys():  # one more redraw after the kick puts the Cannon home
-		if _time - _kicks[item] > CANNON_KICK_TIME:
-			_kicks.erase(item)
-		moving = true
-	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up
-	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty():
-		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
-		_items.queue_redraw()
 	_moving = moving
 
 
-func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int) -> void:
+func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
 	if round.clock != _slid_at:  # groups that move in the same step slide together
 		_slid_cells.clear()
-		_slid_items.clear()
 		_wall_slid = 0.0
 	if round.back_wall() != _wall:  # as a brick, the wall slides in from its last move only
 		_wall_slid = _wall - round.back_wall()
 	_wall = round.back_wall()
 	for c in cells:
 		_slid_cells[c] = columns
-	for item in items:
-		_slid_items[item] = columns
 	_slid_at = round.clock
 	for g in round.moved.size():
 		if round.moved[g] != _moved_was[g]:
@@ -257,7 +203,6 @@ func _on_shifted(cells: Array[Vector2i], items: Array[Layout.Item], columns: int
 			_moved_was[g] = round.moved[g]
 			_moved_at[g] = _time
 	_bricks.queue_redraw()
-	_items.queue_redraw()
 
 
 ## How much of its step what moved at the last step is still drawn back: 1 easing out to 0. Times the columns it
@@ -295,17 +240,6 @@ func _draw_backdrop() -> void:
 			var at := Vector2(p) * CLUSTER - Vector2.ONE * (CLUSTER * 0.5 - 1.0)  # centred on a 2-unit grid line
 			_backdrop.draw_rect(Rect2(at, Vector2(CLUSTER, CLUSTER)), Color(tint[2], pow(CLUSTER_SHARE * _thin(at.x), Fx.SCREEN_GAMMA)))
 	var px := 1.0 / round.board.zoom()
-	# A Black Hole's pull, under the bricks: rings falling in from its reach, faster as they go (the size drops with
-	# the square of the time), each showing half the pull's strength where it is, so the reach has no hard edge.
-	var reach := round.stats.black_hole_reach
-	for item in round.layout.items:
-		if item.kind.hole:
-			var rim := item.kind.size.x * 0.5
-			for i in HOLE_RINGS:
-				var u := fposmod(_time / HOLE_FALL + float(i) / HOLE_RINGS, 1.0)
-				var half := lerpf(reach, rim, u * u)
-				_backdrop.draw_rect(Rect2(item.pos - Vector2.ONE * half, Vector2.ONE * half * 2.0),
-						Color(Palette.PLACEABLE_DIM, pow(0.5 * (1.0 - half / reach), Fx.SCREEN_GAMMA)), false, px)
 	var near := 1.0 - round.line_gap() / LINE_NEAR  # the loss line
 	if near > 0.0:
 		_backdrop.draw_rect(Rect2(Round.loss_line(round.board, round.stats) - LINE_WIDTH * px * 0.5, 0.0, LINE_WIDTH * px, size.y),
@@ -445,31 +379,11 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
-		var special := Kinds.of(brick.kind)
-		var kind := special as PlaceableKind
-		var gate := Kinds.gate(brick.kind)
-		var cooling := brick.ready_at > round.clock  # a Refresh block waiting: dim
-		holed(_bricks, rect.grow(-1.0), 1.0 - float(brick.hp) / maxi(brick.max_hp, 1), px,
-				Palette.dim(special.colour) if cooling or gate else Palette.lit_brick(brick))
-		if gate:  # a dashed line down its middle, the way through, so it never reads as a wall
-			var x := rect.get_center().x
-			_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.lit_brick(brick),
-					GATE_LINE, GATE_DASH)
-		if brick.kind == &"black_hole":  # a small Black Hole in it, so it reads as what it spawns
-			black_hole(_bricks, rect.get_center(), HOLE_BRICK, HOLE_FRAME * 0.5, Palette.lit_brick(brick), Palette.BASE)
-		elif brick.kind == &"cannon":  # a small Cannon in it, firing right as the one it lets out will
-			cannon(_bricks, rect.get_center(), CANNON_BRICK, 0.0, Palette.BASE, Palette.lit_brick(brick))
-		if kind and kind.unbreakable:
-			panes(_bricks, rect.grow(-1.0 - BLOCK_EDGE), kind.panes, BLOCK_EDGE, Palette.BASE)
+		holed(_bricks, rect.grow(-1.0), 1.0 - float(brick.hp) / maxi(brick.max_hp, 1), px, Palette.lit_brick(brick))
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
-		if glow > 0.0 and not brick.placed:
+		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
-	for fuse in round.fuses:
-		if board.has_cell(fuse.cell):
-			var burnt := 1.0 - clampf((fuse.at - round.clock) / Round.CHAIN_DELAY, 0.0, 1.0)
-			var boost := Palette.LIT if Settings.reduce_flashing else lerpf(Palette.LIT, FUSE_GLOW, burnt)
-			_bricks.draw_rect(board.cell_rect(fuse.cell).grow(-1.0 - FUSE_FRAME * 0.5), Palette.lit(Palette.brick(fuse.brick), boost), false, FUSE_FRAME)
 	if boss.has_area():  # one big square with a square hole, as a brick's
 		_boss(boss, px)
 
@@ -526,53 +440,6 @@ static func _frame(on: CanvasItem, outer: Rect2, hole: Rect2, colour: Color) -> 
 	on.draw_rect(Rect2(hole.end.x, hole.position.y, outer.end.x - hole.end.x, hole.size.y), colour)
 
 
-## The inside of a block that never breaks: `count` panes of `colour` stacked in `inside`, `gap` apart, so the
-## frame drawn under them shows between.
-static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour: Color) -> void:
-	var tall := (inside.size.y - gap * (count - 1)) / count
-	for i in count:
-		on.draw_rect(Rect2(inside.position.x, inside.position.y + i * (tall + gap), inside.size.x, tall), colour)
-
-
-## A Cannon, `size` long by wide, centred on `at` and turned `angle` radians: a bar in `body` with a bore in
-## `bore` down the middle of its firing end (the +x end before it is turned), open at that end. The rails beside
-## the bore are the barrel, so the open end shows which way it fires.
-static func cannon(on: CanvasItem, at: Vector2, size: Vector2, angle: float, body: Color, bore: Color) -> void:
-	on.draw_set_transform(at, angle)
-	on.draw_rect(Rect2(-size * 0.5, size), body)
-	var long := size.x * CANNON_BORE.x
-	var wide := size.y * CANNON_BORE.y
-	on.draw_rect(Rect2(size.x * 0.5 - long, -wide * 0.5, long, wide), bore)
-	on.draw_set_transform(Vector2.ZERO)
-
-
-## A Black Hole, `size` square, centred on `at`: a `frame` thick `lit` frame round an `inside` square, and a lit
-## HOLE_CORE square at its centre.
-static func black_hole(on: CanvasItem, at: Vector2, size: float, frame: float, lit: Color, inside: Color) -> void:
-	on.draw_rect(Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), lit)
-	on.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 - frame), Vector2.ONE * (size - frame * 2.0)), inside)
-	on.draw_rect(Rect2(at - Vector2.ONE * HOLE_CORE * 0.5, Vector2.ONE * HOLE_CORE), lit)
-
-
-func _draw_items() -> void:
-	var slide := _slide()
-	for item in round.layout.items:
-		var shift := Vector2(slide * Board.BRICK.x * _slid_items.get(item, 0), 0.0)
-		_items.draw_set_transform(shift)
-		if item.kind.placement != PlaceableKind.Placement.FREE:
-			continue
-		if item.kind.id == &"turret":
-			var angle := deg_to_rad(item.kind.turn + item.rot)
-			# A Cannon that fired is kicked back along its length, easing home.
-			var u := clampf((_time - _kicks.get(item, -INF)) / CANNON_KICK_TIME, 0.0, 1.0)
-			var kick := -Vector2.RIGHT.rotated(angle) * CANNON_KICK * (1.0 - u) * (1.0 - u)
-			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
-		elif item.kind.hole:
-			_hole(item, item.pos + shift)
-		else:
-			_shape(_items, item, Palette.lit(Palette.of(item.kind.colour)))
-
-
 func _draw_paddle() -> void:
 	var p := round.paddle
 	var top := maxf(0.0, -_paddle.position.y)  # the part between the walls, in the paddle's own units
@@ -603,28 +470,6 @@ func _draw_balls() -> void:
 	for i in guide.size() - 1:
 		_balls.draw_dashed_line(guide[i], guide[i + 1], Color(Palette.PLAYER, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
 	var t := _between()
-	# Falling Cannons, small, over the bricks and items they pass through, under the balls. ponytail: drawn where they
-	# are, not eased between steps; at drop speed that is about 2 units a step. Ease them if they ever judder.
-	for item in round.falling:
-		cannon(_balls, item.pos, item.kind.size * CANNON_FALL, 0.0, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
-	# A Cannon's shots, lit blue and never white, over the bricks and under the balls, each with a trail of squares
-	# straight behind it; a charged one (Booster Shot) in a frame, the base colour in the gap, with a longer trail.
-	# ponytail: the trail is laid along the shot's way now, so it swings round at a bounce; keep a path as Fx does
-	# for the ball's if that reads wrong.
-	var lit := Palette.lit(Palette.PLACEABLE)
-	for shot in round.shots:
-		var at: Vector2 = _was.get(shot.id, shot.pos).lerp(shot.pos, t)
-		var trail := 5 if shot.charged else 3
-		for i in trail:
-			var u := float(i) / (trail - 1)
-			var side := lerpf(SHOT_TRAIL_SIZE.x, SHOT_TRAIL_SIZE.y, u)
-			_balls.draw_rect(Rect2(at - shot.dir * SHOT_TRAIL * (i + 1) - Vector2.ONE * side * 0.5, Vector2.ONE * side),
-					Color(lit, lerpf(SHOT_TRAIL_ALPHA.x, SHOT_TRAIL_ALPHA.y, u)))
-		var square := Rect2(at - Vector2.ONE * shot.size * 0.5, Vector2.ONE * shot.size)
-		if shot.charged:
-			_balls.draw_rect(square.grow(SHOT_FRAME * 2.0), lit)
-			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.BASE)
-		_balls.draw_rect(square, lit)
 	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest down
 	# the strip behind the paddle from the top wall. Each slides from where it was caught for CATCH_SLIDE.
 	var s := round.stats.ball_size
@@ -638,44 +483,11 @@ func _draw_balls() -> void:
 		at = caught[0].lerp(at, ease(clampf((_time - caught[1]) / CATCH_SLIDE, 0.0, 1.0), 0.5))
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
-	for hold in round.holds:  # a ball held in a Black Hole sits at its centre, over the frame
-		var square := Rect2(hold.ball.pos - Vector2.ONE * hold.ball.size * 0.5, Vector2.ONE * hold.ball.size)
-		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 
 
-## A placed Black Hole at `at`. While a ball is held, the hole holding it and every hole that will send it or a copy
-## out have the frame twice as wide, glowing at HOLE_GLOW (the item's own LIT under reduce flashing), and each exit
-## grows the dashed exit line, in the Guide line's look, from its frame to HOLE_LINE units over the hold.
-func _hole(item: Layout.Item, at: Vector2) -> void:
-	var colour := Palette.of(item.kind.colour)
-	var size := item.kind.size.x
-	var lit := Palette.lit(colour)
-	for hold in round.holds:
-		if hold.entry != item and item not in hold.exits:
-			continue
-		lit = Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else HOLE_GLOW)
-		_items.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 + HOLE_FRAME), Vector2.ONE * (size + HOLE_FRAME * 2.0)), lit)
-		if item in hold.exits:
-			var dir := round._legal(hold.dir)  # the way it will leave
-			var u := 1.0 - clampf((hold.until - round.clock) / maxf(round.stats.black_hole_hold, 0.001), 0.0, 1.0)
-			var start := at + dir * size * 0.5 / maxf(absf(dir.x), absf(dir.y))  # on the frame
-			_items.draw_dashed_line(start, start + dir * HOLE_LINE * u, Color(colour, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
-		break
-	black_hole(_items, at, size, HOLE_FRAME, lit, Palette.BASE)
-
-
-# A free-form item's shape, filled.
-func _shape(on: Node2D, item: Layout.Item, colour: Color) -> void:
-	on.draw_colored_polygon(item.outline(), colour)
-
-
 func _on_ball_caught(ball: Ball) -> void:
 	_catches[ball.id] = [ball.pos, _time]
-
-
-func _on_fired(item: Layout.Item, _shot: Shot) -> void:
-	_kicks[item] = _time

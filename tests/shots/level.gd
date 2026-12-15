@@ -1,5 +1,5 @@
 extends RefCounted
-## The level screen in each state that matters: Play early, mid-combo, with tough bricks
+## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
 ## hit, the boss part-way down (on levels 3 and 1) and late on with the back wall on its back, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
@@ -30,7 +30,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_guide", "save": "maxed", "setup": _guide},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
-		{"name": "play_tough", "save": "maxed", "crt": false, "setup": _tough},
+		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
 		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
@@ -67,14 +67,18 @@ func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
 	return level
 
 
-## Level 1 in Play with its three tough bricks hit 0, 1 and 2 times: their holes at 3, 2 and 1 HP.
-func _tough(main: Main) -> void:
+## Level 1 in Play with three of its bricks made 3 HP and hit 0, 1 and 2 times: their holes at 3, 2 and 1 HP.
+func _holes(main: Main) -> void:
 	var level := await _play(main, 1, 0, 0)
 	var round: Round = level.get("round")
-	var tough := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"tough")
-	for i in tough.size():
+	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.has_cell(c) and not round.board.brick(c).boss)
+	cells.sort()
+	for i in 3:
+		var brick := round.board.brick(cells[i * 4])
+		brick.hp = 3
+		brick.max_hp = 3
 		for j in i:
-			round.hit_brick(tough[i], Round.Cause.BLAST, Vector2.RIGHT)
+			round.hit_brick(cells[i * 4], Round.Cause.BLAST, Vector2.RIGHT)
 
 
 ## Level `n` in Play with its boss pulled into view at the back wall, 60% of its HP gone: its square hole.

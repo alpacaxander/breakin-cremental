@@ -20,12 +20,10 @@ const CLEAR := Color(0, 0, 0, 0)  ## No fill
 const BALL := Color("ffffff")  ## The ball and its trail, and nothing else
 const PLAYER := Color("0cf1ff")  ## Cyan: paddle stripe, cursor, selection, buttons, Arena upgrade nodes
 const PLAYER_DIM := Color("134c4c")
-const PLACEABLE := Color("0098dc")  ## Blue: every placeable and the special bricks drawn like them
+const PLACEABLE := Color("0098dc")  ## Blue: a new ball's ring
 const PLACEABLE_DIM := Color("00396d")
-const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, gold bricks, prices, and the cool end of HEAT
+const COINS := Color("ffc825")  ## Gold: coin counter, pop-ups, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
-const KNOCKBACK := Color("99e65f")  ## Green: Knockback Bricks
-const KNOCKBACK_DIM := Color("1e6f50")
 const ABILITY := Color("ffeb57")  ## Lemon: blasts and their effects, Powers upgrade nodes
 const ABILITY_DIM := Color("bf6f4a")  ## Rust-tan: Endesga 64 has no darker lemon readable under TEXT
 const DANGER := Color("ff0040")  ## Red: low-timer warning, ball-lost flash, "can't afford". Never for numbers
@@ -44,19 +42,18 @@ const HEAT: Array[Color] = [COINS, Color("ffa214"), Color("ed7614"), Color("ea32
 const HEAT_TEXT_LAG := 0.2
 const HEAT_TEXT := 0.44
 
-## A brick's colour is its kind; its HP shows as a hole (LevelArena.holed). These were the 1 HP and 4+ HP steps.
+## A brick's colour is BRICK, the boss's TOUGH; its HP shows as a hole (LevelArena.holed). These were the 1 HP and 4+ HP steps.
 ## Neither may be a pale colour. Lit, a colour shows at the full brightness of its hue, so a pale one shows
 ## almost white, and rows of it outshine the ball. tests/shots/contracts.gd measures it.
 const BRICK := Color("ca52c9")  ## Magenta: a plain brick
-const TOUGH := Color("7a09fa")  ## Deep violet: the tough brick and the boss, the kinds with no meaning of their own
+const TOUGH := Color("7a09fa")  ## Deep violet: the boss
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
-## The meaning names a kind's `colour` and Upgrade.meaning() use, each with its lit and dim colour.
+## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {
 	&"player": [PLAYER, PLAYER_DIM],
 	&"placeable": [PLACEABLE, PLACEABLE_DIM],
 	&"coins": [COINS, COINS_DIM],
-	&"knockback": [KNOCKBACK, KNOCKBACK_DIM],
 	&"ability": [ABILITY, ABILITY_DIM],
 	&"danger": [DANGER, DANGER_DIM],
 	&"bricks": [BRICKS, BRICKS_DIM],
@@ -84,7 +81,7 @@ const LIT_FILL := 2.0  ## A lit fill with dark text on it (the primary button). 
 ##
 ## Anything not passed through here keeps its palette value and does not glow. On screen a lit colour shows as
 ## the full-brightness version of its hue: exact for cyan, gold, lemon, red and white, brighter than the hex for
-## the others (HP 1 shows as ff6afe, blue as 00b1ff, green as aaff6a).
+## the others (HP 1 shows as ff6afe, blue as 00b1ff).
 static func lit(c: Color, boost := LIT) -> Color:
 	var l := c.srgb_to_linear() * boost
 	l.a = c.a
@@ -121,18 +118,10 @@ static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
-## The palette colour of a brick, by its kind, never its HP: its kind's meaning if it has one (a special brick),
-## TOUGH for a kind with none (the tough brick, the boss), BRICK for a plain brick. The board, the thumbnail, the
-## Summary and the break particles all use this, so they always agree.
+## The palette colour of a brick, never by its HP: TOUGH for the boss, BRICK for any other. The board, the
+## thumbnail, the Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
-	var kind := Kinds.of(b.kind)
-	return of(kind.colour) if kind and kind.colour else TOUGH if b.kind else BRICK
-
-
-## The palette colour a kind is listed in (a swatch in the Summary's list): its meaning, or TOUGH for a brick kind
-## with none (the tough brick).
-static func kind(k: Kind) -> Color:
-	return TOUGH if k is BrickKind and not k.colour else of(k.colour)
+	return TOUGH if b.boss else BRICK
 
 
 ## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as

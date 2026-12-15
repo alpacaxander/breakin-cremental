@@ -4,7 +4,7 @@ How the code is organised. This is meant to last through development, not only t
 
 ## Goal
 
-The game grows in four ways: more levels, more upgrades, more special bricks and more powers. Adding one of these should mean adding a file, not editing a central script.
+The game grows in two ways: more levels and more upgrades. Adding one of these should mean adding a file, not editing a central script.
 
 The purged build is the warning. Its `arena.gd` was 1,536 lines that held rules, drawing and effects together.
 
@@ -12,7 +12,7 @@ The purged build is the warning. Its `arena.gd` was 1,536 lines that held rules,
 
 | Layer | Where | What it is |
 |---|---|---|
-| **Rules** | `src/sim/`, `src/kinds/` | Plain GDScript objects. No nodes, no drawing, no sound, no autoloads |
+| **Rules** | `src/sim/` | Plain GDScript objects. No nodes, no drawing, no sound, no autoloads |
 | **Screens** | `src/level/`, `src/hub/`, `src/menu/`, `src/ui/`, `src/main.gd`, `src/play.gd` | Nodes that draw the state of the rules and send them input |
 | **Data** | `data/`, `levels/` | Godot resources and scenes, edited in the editor. Numbers live here, not in code |
 
@@ -22,32 +22,30 @@ Dependencies point one way: screens know the rules, and the rules know nothing a
 
 Because the rules have no nodes, a round runs headless. Tests check the physics without a window, and a bot can play a level to check its difficulty (see [Tests](#tests)).
 
-`tests/cases/layers.gd` holds two of these rules: nothing under `src/sim/` or `src/kinds/` extends Node or names an autoload or a screen class, and no file but `src/ui/palette.gd` contains a colour literal.
+`tests/cases/layers.gd` holds two of these rules: nothing under `src/sim/` extends Node or names an autoload or a screen class, and no file but `src/ui/palette.gd` contains a colour literal.
 
 ## The round
 
-`Round` (`src/sim/round.gd`) is one attempt at a level. It owns the board grid, the balls, the paddle, the items the rules put up (Black Holes, Cannons), the combo, the advance and the tally. Its doc comment gives the order of everything that happens when a round is built, in one step and on one brick hit.
+`Round` (`src/sim/round.gd`) is one attempt at a level. It owns the board grid, the balls, the paddle, the combo, the advance and the tally. Its doc comment gives the order of everything that happens when a round is built, in one step and on one brick hit.
 
-- **Inputs.** `Round.new(board, layout, stats, seed)`. A round is built from four things: the level's bricks (a `Board`), a `Layout`, a snapshot of the stats (a `Balance`), and a random seed. It reads nothing else, so the same four inputs and the same paddle input always give the same round. Nothing is placed by the player: the level screen passes an empty `Layout.new()` and the cross-lane tests `null`; only the rules tests build layouts by hand. `Layout` (items, `fits`, `fitted`, `to_data`) stays because the items the rules put up are `Layout.Item`s.
+- **Inputs.** `Round.new(board, stats, seed)`. A round is built from three things: the level's bricks (a `Board`), a snapshot of the stats (a `Balance`), and a random seed. It reads nothing else, so the same three inputs and the same paddle input always give the same round.
 - **Tick.** The level screen calls `round.step(delta, paddle_target)` from `_physics_process`, so the rules run on Godot's fixed tick, 120 a second. Collision is swept (see [physics.md](design/physics.md)) and a ball's path is measured from where it last turned (`Ball.from`), so nothing tunnels at any speed or step size. With one ball and a paddle that stays put the result doesn't depend on the tick rate at all. With a moving paddle or several balls a round is still deterministic but tied to the step: the paddle is where `step` last put it, and each ball finishes its step before the next one starts.
-- **Built once.** The round counts its level bricks when it is built, so after `Round.new` the board changes only through the round itself (`hit_brick`, `restore`, the advance and the pattern's copies). Prepare the `Board` first, then build. To place or aim a ball, use `ball.put(pos, dir)`.
+- **Built once.** The round counts its level bricks when it is built, so after `Round.new` the board changes only through the round itself (`hit_brick`, the advance and the pattern's copies). Prepare the `Board` first, then build. To place or aim a ball, use `ball.put(pos, dir)`.
 - **Paddle input.** `paddle_target` is where the paddle's centre should go, in round units. The round moves the paddle toward it at paddle speed. A held key passes `-INF` or `INF`.
 - **Freeze on big hits.** The level screen owns the clock. To freeze, it skips `step`. The effects ask for a freeze through `Fx.frozen` (see [Scene tree](#scene-tree)). The rules don't know about it. A round ends inside `step`, so a freeze on the last hit holds the end back by its length (0.05 s at most).
-- **Random.** The round has its own seeded `RandomNumberGenerator`. It picks the special bricks with it as it is built, and the Black Holes' spots and Wormhole exits as they come. The level screen takes a new seed for every round (Retry included); `start(seed)` fixes one, so a test or a shot gets the same special bricks every time.
+- **Random.** The round has its own seeded `RandomNumberGenerator`; the launch sway's start is drawn from it. The level screen takes a new seed for every round (Retry included); `start(seed)` fixes one, so a test or a shot gets the same round every time.
 
 ### The level as built
 
 A level scene is phase 1's pattern, painted; the round builds the rest when it starts, so every brick is known up front ([levels.md](design/levels.md)).
 
 - **Pattern and end distance.** `Board.repeat` is the pattern's width: the level bricks in its last `repeat` columns are copied every `repeat` columns further right, made off screen as the field moves. `Board.length` is the end distance, in columns as painted: the boss's column. The copies stop `Board.MOAT` (4) columns short of it, across the whole height (`Board.pattern_end()`), so nothing stands above, below or behind the boss.
-- **The boss.** With `Board.boss_hp` above 0 the round puts one level `Brick` of kind `&"boss"` (`Round.boss`) in `Board.boss_size()` brick cells from `length` (every brick row, and as wide as it is tall); every one of its cells holds the same brick. Every kind of damage hurts it once per hit, however many of its cells a blast or a Zap covers. When it breaks it pays `Board.boss_pay` as a lump sum in points (`tally.boss`), flat, never multiplied, and the round ends `CLEARED`. A board with no boss (the bot's and the tests' own) clears when every level brick is broken.
-- **Special bricks** are picked across the whole level as it is built: the bricks on the board, off screen included, and every copy the pattern will make before the end distance. First, for each `BrickKind` in `Kinds.bricks()` order, `kind.count(stats)` bricks are picked at pure random among the standard level bricks no earlier count took; then each brick left rolls each kind's `stats.chance(id)` in the same order and the first that lands wins, so one brick is never two kinds. The boss is never special, nor is a painted special changed. A copy not made yet keeps its kind in `Round.ahead` and takes it when it is made ([bricks.md](design/bricks.md#placing-special-bricks)).
-- **The advance.** Each level has one `LevelMove` (`Board.moves`, `src/sim/level_move.gd`): the whole field, boss included, steps one column toward the paddle every `every` s. A step waits while a ball is in its way (or while the back wall would move over one), and catches up after; once it has waited `Round.ADVANCE_WAIT` (2 s) it goes anyway, carrying the balls and shots in its way its step toward the paddle. While a ball waits on the paddle (`Round.held`) the field, the clock and the combo wait too. `round.next_shift()` says when the next step is due.
-- **The loss line** is on the first column boundary at least `Round.LOSS_LINE` (64 units, 4 brick widths) right of the paddle's face (`Round.loss_line()`), so a brick can stand on it. A level brick whose paddle-side face has moved past it ends the round `LINE`; placed bricks never cross it. `round.line_gap()` is how far the nearest level brick is from it, which the arena reads to fade the line in.
-- **The back wall** (`Round.back_wall()`) stays at the grid's edge until the boss's back face is nearer, then rides on it, the knockback included. A shot it moves over is gone at the wall, and a Black Hole it moves over closes.
-- **Knockback.** `round.knock_back(columns, pause)` (a Knockback Brick going off) pushes the field, boss and back wall with it, back at the end of the step, and puts the next step off by the pause. Knockbacks in the same step add up, as does each pause. A ball or shot the field's way back overlaps is carried back with it. Black Holes and Cannons (`PlaceableKind.still`) stay put: the advance and a knockback pass under them.
-- **Chains.** A special brick goes off (its kind's `on_broken`) whatever broke it. One a ball, a pierce or a cannon shot broke goes off at once; one a blast broke is lit instead: a `Round.Fuse` in `Round.fuses` goes off `Round.CHAIN_DELAY` (0.15 s) of the round's clock later, at the first step end past it, so the delay is a whole number of steps and the same every run. Only the effect waits: the break pays, grows the combo and emits `brick_broken` at once. A fuse moves with the field and keeps the round alive. Kinds whose break does nothing (gold, tough, the Booster) never wait ([bricks.md](design/bricks.md#chains)).
-- **Ending.** The round ends `CLEARED` when the boss dies, `LINE` when a level brick crosses the line, and `BALL_LOST` when no ball is left in play, caught or held in a Black Hole, no fuse burns and no ball of the opening volley is still to come. A falling Cannon does not keep it going. While a Spare Ball is left (`int(stats.spare_ball)`, less those used) one is held on the paddle instead (`hold()`), and its launch brings the opening volley again.
+- **The boss.** With `Board.boss_hp` above 0 the round puts one level `Brick` with `boss` set (`Round.boss`) in `Board.boss_size()` brick cells from `length` (every brick row, and as wide as it is tall); every one of its cells holds the same brick. Every kind of damage hurts it once per hit, however many of its cells a blast or a Zap covers. When it breaks it pays `Board.boss_pay` as a lump sum in points (`tally.boss`), flat, never multiplied, and the round ends `CLEARED`. A board with no boss (the bot's and the tests' own) clears when every level brick is broken.
+- **The advance.** Each level has one `LevelMove` (`Board.moves`, `src/sim/level_move.gd`): the whole field, boss included, steps one column toward the paddle every `every` s. A step waits while a ball is in its way (or while the back wall would move over one), and catches up after; once it has waited `Round.ADVANCE_WAIT` (2 s) it goes anyway, carrying the balls in its way its step toward the paddle. While a ball waits on the paddle (`Round.held`) the field, the clock and the combo wait too. `round.next_shift()` says when the next step is due.
+- **The loss line** is on the first column boundary at least `Round.LOSS_LINE` (64 units, 4 brick widths) right of the paddle's face (`Round.loss_line()`), so a brick can stand on it. A level brick whose paddle-side face has moved past it ends the round `LINE`. `round.line_gap()` is how far the nearest level brick is from it, which the arena reads to fade the line in.
+- **The back wall** (`Round.back_wall()`) stays at the grid's edge until the boss's back face is nearer, then rides on it, the knockback included.
+- **Knockback.** `round.knock_back(columns, pause)` pushes the field, boss and back wall with it, back at the end of the step, and puts the next step off by the pause. Knockbacks in the same step add up, as does each pause. A ball the field's way back overlaps is carried back with it. Nothing in play calls it since the Knockback Brick was cut; Shove (ticket 091) builds on it.
+- **Ending.** The round ends `CLEARED` when the boss dies, `LINE` when a level brick crosses the line, and `BALL_LOST` when no ball is left in play or caught and no ball of the opening volley is still to come. While a Spare Ball is left (`int(stats.spare_ball)`, less those used) one is held on the paddle instead (`hold()`), and its launch brings the opening volley again.
 
 ### Units and cells
 
@@ -60,7 +58,7 @@ A level scene is phase 1's pattern, painted; the round builds the rest when it s
 - **Smallest level.** The lane is the same on screen at every size, but the paddle and the ball keep their size in units. With the numbers in `balance.tres` a ball fits between the paddle's face and the grid from 12 rows up (see [levels.md](design/levels.md#arena-size)); `tests/cases/contracts.gd` checks it for every level.
 - **Launch.** `Level` calls `Round.hold()`, which keeps the first ball on the paddle's face (`Round.waiting`) until `Round.launch()` sends it off along `Round.launch_dir()`: an aim that sways within ±`Round.LAUNCH_ANGLE` (45°), or to the steepest legal angle with the Guide, from a random start. The sway runs all the time. `Round.guide()` traces that aim for the Guide's line with a ghost ball through `Collide.sweep`, turning it as `_bounce` would (`_turn`). The waiting ball stays in `balls`, and the round skips it when moving balls. `launch()` of the held ball also starts the opening volley: `int(stats.multiball)` more balls, `stats.multiball_gap` apart, from the same point and the same way. With Catch, caught balls (`Round.caught_balls`) ride the face after it (`Round.face()`). `Round.launch_path(board, stats)` is the rectangle the first ball covers between its rest and the paddle's face: a level must not paint a brick there, and `tests/cases/contracts.gd` checks that for every level. The ball at rest and its path stay for the rules tests, which build rounds without `hold()` (see the `ponytail:` comment on `hold()`).
 - **A blast** (`Round.blast(cell, reach)`) reaches `reach` units out from the edges of its cell, and hits every brick whose cell overlaps that rectangle `explosion_damage` times. At a reach of 64 that is 4 columns to each side and 1 brick row above and below. Nothing in play sets one off since the powers were cut; Explosion (ticket 085) builds on it.
-- **An area of bricks.** `board.bricks_in(area)` lists the brick cells that overlap a rectangle in units, by column and then row, with one cell for the boss. A blast, a shot's blast (Booster Shot) and a Splitter's new ball all use it.
+- **An area of bricks.** `board.bricks_in(area)` lists the brick cells that overlap a rectangle in units, by column and then row, with one cell for the boss. A blast uses it.
 
 ### Signals
 
@@ -69,20 +67,17 @@ There is no global event bus. A round's events are signals on the `Round` object
 | Signal | When |
 |---|---|
 | `brick_hit(cell, hp_left, cause)` | A brick took a hit and is still there. A level brick's hit has already scored its point in `coins` |
-| `brick_broken(cell, brick, cause, dir, coins)` | A brick broke. `brick` is the brick as it was (its kind and `placed`), `dir` is the direction for the debris, `coins` is what this break paid |
-| `ball_bounced(ball, hit)` | A ball bounced off a wall, the paddle or a free-form item (a Cannon). `hit` (`src/sim/hit.gd`) says which, where, and the surface normal |
-| `ball_added(ball)` / `ball_lost(ball)` | A Splitter made a ball (`round.add_ball`), or a ball of the opening volley (Multiball) set off; or a ball left through the open side. The ball a round starts with and a Spare Ball are not announced (read `waiting`) |
+| `brick_broken(cell, brick, cause, dir, coins)` | A brick broke. `brick` is the brick as it was (`boss` for the boss), `dir` is the direction for the debris, `coins` is what this break paid |
+| `ball_bounced(ball, hit)` | A ball bounced off a wall or the paddle. `hit` (`src/sim/hit.gd`) says which, where, and the surface normal |
+| `ball_added(ball)` / `ball_lost(ball)` | A ball of the opening volley (Multiball) set off, or `round.add_ball` made one (nothing in play does yet); or a ball left through the open side. The ball a round starts with and a Spare Ball are not announced (read `waiting`) |
 | `exploded(pos, reach, cells)` | A Blast went off (`round.blast`). `cells` are the bricks it is about to hit, still on the board |
-| `restored(cell, cells)` | Broken level bricks came back (`round.restore`): `cells` are the cells now holding a plain 1 HP level brick, nearest first; `cell` is the Refresh block that brought them. Not emitted when none came. Nothing puts up a Refresh block now, so only the rules tests see it |
-| `shifted(cells, items, columns)` | The field stepped `columns` columns toward the paddle (the advance), or back for a knockback (`columns` negative): `cells` are where every brick that moved now is, off-grid ones too, `items` the pushed free-form items. Copies the pattern made are not in it. The arena slides them in from `columns` back, Fx lands them with a shake and squares, Sfx plays place item pitched down as they land. `round.next_shift()` is when the next step is due; the arena's glow before it reads that |
+| `shifted(cells, columns)` | The field stepped `columns` columns toward the paddle (the advance), or back for a knockback (`columns` negative): `cells` are where every brick that moved now is, off-grid ones too. Copies the pattern made are not in it. The arena slides them in from `columns` back, Fx lands them with a shake and squares, Sfx plays place item pitched down as they land. `round.next_shift()` is when the next step is due; the arena's glow before it reads that |
 | `pierced(ball, cell)` | A ball goes through the level brick at `cell` on its pierce (Pierce). Emitted before the hits land; the pierce is already spent |
 | `ball_caught(ball)` / `released(ball)` | The paddle caught a ball (Catch; in place of `ball_bounced`), or a caught ball left the paddle |
-| `fired(item, shot)` / `shot_ended(shot, out)` / `shot_blasted(pos, cells)` | A Cannon fired a shot (`src/sim/shot.gd`, in `round.shots`), a shot is gone (`out`: through the open side or out of `shot_life`), or a charged shot (Booster Shot) set off its blast |
-| `hole_captured(item, ball)` / `hole_launched(ball, entry, exit, copy)` | A Black Hole took a ball into `holds`, or a ball left one; `copy` is a Wormhole's extra ball, which has no `ball_added` |
 | `combo_changed(count, multiplier)` | The combo grew or reset |
 | `ended(reason)` | The round is over, once. `reason` is a `Round.End`: `CLEARED` (the boss died), `LINE` (a level brick crossed the loss line) or `BALL_LOST` (see [Ending](#the-level-as-built)) |
 
-The cause of a hit is `Round.Cause.BALL` (a shot's too) or `BLAST`. Screens read continuous state, such as ball positions, the combo's window, `line_gap()`, `fuses` and the boss's HP, straight from the round each frame.
+The cause of a hit is `Round.Cause.BALL` or `BLAST`. Screens read continuous state, such as ball positions, the combo's window, `line_gap()` and the boss's HP, straight from the round each frame.
 
 ## How content plugs in
 
@@ -90,42 +85,6 @@ The cause of a hit is `Round.Cause.BALL` (a shot's too) or `BLAST`. Screens read
 |---|---|---|
 | A level | The next scene in `levels/`, `level_<n>.tscn` | `Levels.read(n)` (`src/content/levels.gd`) turns the scene into a `LevelData`: number, title, keys, tint, motif, a `Board`, and the cells marked for the bot to aim at. The level screen, the hub's level dialog, the tests and the bot all go through it. The scene is only how phase 1's pattern is written down; it is not shown in the game (see [The level as built](#the-level-as-built)) |
 | An upgrade | One `.tres` in `data/upgrades/`, and `max_rank` nodes in the web scene, one per copy | The file name is the upgrade's id. Game code asks for a stat value, never for a rank (see [Stats](#stats)) |
-| A special brick | One script in `src/kinds/` and one `.tres` in `data/kinds/` | The file name is the kind's id, and `Kinds` (`src/kinds/kinds.gd`) finds it. The round calls the kind's hooks and has no branches per kind; the views draw it from its fields; `Sfx` plays its cue. Its upgrade raises `<id>_count` or `<id>_chance` |
-
-### Kinds
-
-A kind is a `Resource`. `Kind` is the base, with the id, the title, the colour meaning, the cue, `order` and the hooks. Each kind extends one of two bases, and its `.tres` holds its numbers:
-
-- **`BrickKind`**: a special brick. Standard level bricks are picked to become one as the round is built, by its count and then its chance ([The level as built](#the-level-as-built)). Its fields: `hp` (what the brick gets), `worth` (bricks it counts as in the coins), `most` (a cap on its count, -1 for none) and `gate` (balls and shots pass through it).
-- **`PlaceableKind`**: an item on the round's `Layout`, FREE (a rectangle anywhere on the grid) or BRICK (a brick cell). Nothing places one: the rules put up the two in use (`hole`, `turret`).
-
-| Hook | Called when | Example |
-|---|---|---|
-| `on_ball_hit(round, ball, hit)` | A ball has bounced off a free-form item, or is going into a gate brick (`gate`: no bounce) | The Booster adds a boost; a Cannon fires |
-| `on_shot_hit(round, shot, hit)` | A Cannon's shot has bounced off a free-form item, or is going into a gate brick; no `ball_bounced` follows | The Booster charges the shot (Booster Shot) |
-| `on_hit(round, cell, brick, cause, dir, ball)` | The brick took a hit and still stands | The Splitter splits a ball that hits it (with more than 1 HP) |
-| `on_broken(round, cell, brick, cause, dir, ball)` | The brick broke and goes off: at once for a ball, a pierce or a shot, `CHAIN_DELAY` later for a blast (`ball` is then null) | The Splitter lets out a ball and may spread; the Knockback Brick calls `round.knock_back`; the Black Hole Brick `round.spawn_holes`; the Cannon Brick `round.drop_cannon` |
-
-A hook changes the round through the round's own functions (`hit_brick`, `blast`, `add_ball`, `set_boost`, `add_kept_boost`, `make_special`, `knock_back`, `spawn_holes`, `drop_cannon`, `fire_cannon`, `restore`), so a hit a hook asks for, such as a blast's, calls the hooks of the bricks it hits too. Everything chains: a blast through a Knockback Brick knocks the field back, and each step of the chain waits `CHAIN_DELAY` ([The level as built](#the-level-as-built)).
-
-The demo's kinds. The id is the file name in `data/kinds/`. A special brick is counted by `<id>_count` and rolled by `<id>_chance` ([Stats](#stats)); what each does is in [bricks.md](design/bricks.md#special-bricks):
-
-| Id | Base | Shape and size (units) | Colour | Cue | Its own numbers |
-|---|---|---|---|---|---|
-| `gold` | BrickKind (no hook) | 1 HP, worth 20 | `coins` | `gold_brick` | Placed by `gold_chance` |
-| `knockback` | BrickKind | 1 HP | `knockback` | `knockback_brick` | `columns` 2, plus `knockback_distance`; then the advance pauses `knockback_freeze` s |
-| `splitter` | BrickKind | 1 HP, plus `splitter_health` (`round.special_hp`) | `placeable` | none (`ball_added` has its own) | `spread` 0.1: each Splitter Spread copy gives that chance a plain neighbour becomes a Splitter (`round.make_special`) |
-| `tough` | BrickKind (no script of its own) | 3 HP | none: drawn deep violet (`Palette.TOUGH`), as the boss | none (the brick sounds) | Placed by `tough_chance` |
-| `booster` | BrickKind, `gate` | 3 HP, passed through, a hit a pass | `placeable` | `booster` | `boost` 0.1 on each pass, plus `booster_speed`; it lasts the round |
-| `black_hole` | BrickKind, `most` 1 | 1 HP | `placeable` | `black_hole_capture` | Spawns `holes` (2) `hole`s per copy of its upgrade, each lasting `seconds` (6) s and at least `apart` (128) units from the others (`round.spawn_holes`) |
-| `cannon` | BrickKind | 1 HP | `placeable` | `cannon_fire` | Lets out a `turret` that falls toward the paddle and sets up just right of the loss line (`round.drop_cannon`) |
-| `hole` | PlaceableKind, FREE, `hole`, `still` (no script of its own) | RECT 24 × 24, not solid | `placeable` | none (Sfx plays `black_hole_capture`, `black_hole_launch` and `wormhole` on its signals) | The round pulls balls within `black_hole_reach`, holds one for `black_hole_hold` s and sends it out `black_hole_boost` faster, from another hole with `wormhole` (Round, BLACK HOLES) |
-| `turret` (the Cannon) | PlaceableKind, FREE, `still` | RECT 64 × 12 | `placeable` | none (Sfx plays `cannon_fire` on `fired`) | `hp` 5: each ball hit fires a shot along it (`round.fire_cannon`) and takes one. A shot pierces `shot_pierce` HP of bricks and lasts at most `shot_life` s |
-| `bumper`, `refresh` | PlaceableKind | A 30 × 30 diamond; a block that never breaks | `placeable` | `bumper`; `place_item` | In the code, but no upgrade counts them and nothing puts them up |
-
-`order` sorts the kinds within each base, ties by id: it is the order special bricks are picked and rolled in (gold, knockback, splitter, tough, booster, then black hole and cannon) and the order lists show them in. A kind with no hook, such as `tough`, uses `src/kinds/brick_kind.gd` itself as its script, so it is one file. A brick's colour is its kind's, never its HP (`Palette.brick`): a plain brick is `Palette.BRICK`, a kind with no colour (the tough brick, the boss) `Palette.TOUGH`. HP shows as a hole in the brick ([art.md](art.md)).
-
-A placeable brick with `unbreakable` set (Refresh, the only one) is a block: a ball bounces off it, and a hit calls its `on_hit` and emits `brick_hit` but takes no HP. It pays nothing and does not grow the combo, as any placed brick. Bricks come back only through `round.restore(cell, cells)`, onto cells in `round.level_cells` that are empty and clear of every ball (`round.restorable`); `round.broken_near(cell, count)` picks the nearest such cells. Both stay for Refresh and its rules tests.
 
 ### Stats
 
@@ -135,9 +94,8 @@ Every upgrade changes one named stat. Game code only reads stats.
 - **The base value** of each stat is in `data/balance.tres` (script `src/sim/balance.gd`, class `Balance`), as a typed property.
 - **`Progress.stat(name)`** returns the base value plus the amount for every rank owned. A percent amount is a share of the base value.
 - **`Progress.snapshot()`** returns a `Balance`: a copy of `balance.tres` with every stat replaced by `stat()`. The level screen takes one when a round starts and passes it to the round, so rules code reads `stats.ball_speed` and gets the upgraded value.
-- **Counts and chances** have no property. Every special brick has both: `<kind id>_count`, how many bricks are picked to be it (read with `stats.count(kind_id)`, which a kind's `count()` caps at `most`), and `<kind id>_chance`, how likely each brick left after the counts is to become it (`stats.chance(kind_id)`). They live in `Balance.extra` and are 0 when missing, so a new kind needs no change to `Balance`. An upgrade's `stat` names the one it adds to: Gold Brick and Tough Brick add a chance, every other special brick's upgrade a count.
 
-The demo's 28 upgrades. The id is the file name in `data/upgrades/`:
+The demo's 12 upgrades. The id is the file name in `data/upgrades/`:
 
 | Id | Stat | Amount per rank |
 |---|---|---|
@@ -147,21 +105,12 @@ The demo's 28 upgrades. The id is the file name in `data/upgrades/`:
 | `guide`, `guide_bounces` | `guide`, `guide_bounces` | 250, 1 |
 | `rear_paddle` | `rear_paddle` | 0.2 |
 | `multiball`, `spare_ball`, `pierce`, `catch` | `multiball`, `spare_ball`, `pierce`, `catch` | 1 |
-| `splitter`, `booster`, `cannon` | `<id>_count` | 2 |
-| `black_hole` | `black_hole_count` (one brick at most; each copy spawns 2 more holes) | 1 |
-| `knockback_brick` | `knockback_count` | 1 |
-| `gold_brick`, `tough_brick` | `gold_chance`, `tough_chance` | 0.05 |
-| `splitter_health`, `splitter_spread` | `splitter_health`, `splitter_spread` | 1, 1 |
-| `booster_speed` | `booster_speed` | 0.2 |
-| `cannon_pierce`, `booster_shot` | `shot_pierce`, `booster_shot` | 2, 1 |
-| `knockback_distance`, `knockback_freeze` | `knockback_distance`, `knockback_freeze` | 1, 1 |
-| `black_hole_speed`, `wormhole` | `black_hole_boost`, `wormhole` | 0.1, 1 |
 
-The web scene (`src/hub/web.tscn`) holds only layout: where each node sits (`cell`, with the seed at (0, 0) in the middle of the view), which `.tres` it shows, and which nodes it connects to. There is one node per purchase, 69 in all: an upgrade with three ranks has three nodes, its copies, which share its price ladder, so the next copy bought costs the next rank's price whichever node it is. A node is bought once, and the save records its name in `Progress.owned`. Whether a node can be reached yet, and whether the web still hangs together after an undo, is the hub's question; `Progress.buy` checks only the price (coins, or keys) and the maximum rank, and `Progress.undo` only that a copy is owned.
+The web scene (`src/hub/web.tscn`) holds only layout: where each node sits (`cell`, with the seed at (0, 0) in the middle of the view), which `.tres` it shows, and which nodes it connects to. There is one node per purchase, 30 in all: an upgrade with three ranks has three nodes, its copies, which share its price ladder, so the next copy bought costs the next rank's price whichever node it is. A node is bought once, and the save records its name in `Progress.owned`. Whether a node can be reached yet, and whether the web still hangs together after an undo, is the hub's question; `Progress.buy` checks only the price (coins, or keys) and the maximum rank, and `Progress.undo` only that a copy is owned.
 
 ### Other numbers
 
-- `data/balance.tres` also holds the numbers that are not stats: ball and paddle sizes, the launch gap, the minimum angles, the paddle's steepest angle, the boost cap, the launch sway, the combo numbers, coins per brick, the gap between the opening volley's balls (`multiball_gap`), a falling Cannon's speed (`drop_speed`), a shot's size and life (`shot_size`, `shot_life`) and a Black Hole's reach, pull and hold (`black_hole_reach`, `black_hole_pull`, `black_hole_hold`). The defaults in `balance.gd` are 0, so a number can only come from the file. A kind's own amounts are in its `.tres`. A level's own numbers (the step's beat, the end distance, the boss's HP and pay) are in its scene. The rules' fixed numbers are constants on `Round` (`LOSS_LINE`, `CHAIN_DELAY`, `ADVANCE_WAIT` ...) and `Board` (`MOAT`, `SCALE`).
+- `data/balance.tres` also holds the numbers that are not stats: ball and paddle sizes, the launch gap, the minimum angles, the paddle's steepest angle, the boost cap, the launch sway, the combo numbers, coins per brick, the gap between the opening volley's balls (`multiball_gap`). The defaults in `balance.gd` are 0, so a number can only come from the file. A level's own numbers (the step's beat, the end distance, the boss's HP and pay) are in its scene. The rules' fixed numbers are constants on `Round` (`LOSS_LINE`, `ADVANCE_WAIT` ...) and `Board` (`MOAT`, `SCALE`).
 - The coin formula is one function, `Coins.total(tally, stats)` in `src/sim/coins.gd`. It turns a tally into coins, the boss's lump sum (`tally.boss`) added flat.
 - Colours are constants in `src/ui/palette.gd`, copied from [palette.md](palette.md). No other file contains a colour value, scenes and resources included: a script assigns the colour.
 
@@ -182,7 +131,6 @@ Main                         never unloaded (src/main.tscn)
 │   │           ├─ Arena     arena.gd, at (110, 94) plus the effects' shake, scaled by the level's zoom
 │   │           │   ├─ Backdrop      the tint, motif, dust, the walls and the loss line
 │   │           │   ├─ BoardView     every brick, in one draw
-│   │           │   ├─ ItemViews     the Cannons and Black Holes
 │   │           │   ├─ PaddleView
 │   │           │   ├─ BallViews     the Guide's line, the balls
 │   │           │   └─ Fx            particles, shockwaves, trails, pop-ups (src/level/fx/fx.gd)
@@ -259,7 +207,7 @@ A render spike settled this in Godot 4.7.2 before any screen was built.
 - `Progress` saves after every purchase and undo and after every round. An older file's `layouts` (from when items were placed) is ignored on load and dropped at the next save, with no version bump.
 - `Progress.use(path)` and `Settings.use(path)` switch to another file. Tests and the screenshot harness call them, so they never touch the player's files.
 - Audio buses (`default_bus_layout.tres`): `Music` and `Sfx` feed `Master`, which has a limiter.
-- Nothing in `src/sim/` or `src/kinds/` touches an autoload.
+- Nothing in `src/sim/` touches an autoload.
 
 ## Hints
 
@@ -299,9 +247,8 @@ src/
   main.tscn  main.gd      the render chain and navigation
   play.tscn  play.gd      the Hub and Level switch
   autoload/   progress.gd  hints.gd  settings.gd  sfx.gd
-  sim/        round.gd  board.gd  brick.gd  level_move.gd  ball.gd  shot.gd  paddle.gd  hit.gd  collide.gd
-              combo.gd  tally.gd  coins.gd  layout.gd  balance.gd
-  kinds/      kind.gd  brick_kind.gd  placeable_kind.gd  kinds.gd  and one script per kind that has a hook
+  sim/        round.gd  board.gd  brick.gd  level_move.gd  ball.gd  paddle.gd  hit.gd  collide.gd
+              combo.gd  tally.gd  coins.gd  balance.gd
   content/    levels.gd  level_data.gd  upgrade.gd
   level/      level.tscn  level.gd  arena.gd  hud.gd  summary.gd  play_log.gd
               fx/fx.gd  fx/fire.gd
@@ -314,7 +261,6 @@ src/
 data/
   balance.tres
   upgrades/   one .tres per upgrade
-  kinds/      one .tres per kind
 levels/       level_1.tscn  level_2.tscn  level_3.tscn    phase 1's pattern of each level (Columns, Pairs, Checkerboard)
               level.gd  bricks.tres  bricks.png    the root script and the tile set every level shares
 assets/
@@ -355,7 +301,7 @@ A level scene's root is a `TileMapLayer` with `levels/level.gd` and the tile set
 | `keys` | The keys the boss's first kill pays, read alone by `Levels.keys(n)` | 1, 3, 5 |
 | `tint`, `motif` | The screen's colours (`Palette.TINTS`) and the backdrop's faint pattern | |
 
-A tile is one brick cell. Its custom data `hp` is the brick's HP, and `kind` the id of a special brick painted into the level (none of the demo's are). The tile with `hp` 0 is no brick but a cell the bot aims at (`LevelData.aims`; no level marks one now). The tile picture is white with the HP as a digit, and `level.gd` tints it in the editor (`Palette.BRICK` for 1 HP, `TOUGH` above, `ABILITY` for a painted special, `PLAYER` for an aim mark), so no colour is stored in `levels/`.
+A tile is one brick cell. Its custom data `hp` is the brick's HP. The tile with `hp` 0 is no brick but a cell the bot aims at (`LevelData.aims`; no level marks one now). The tile picture is white with the HP as a digit, and `level.gd` tints it in the editor (`Palette.BRICK` for 1 HP, `TOUGH` above, `PLAYER` for an aim mark), so no colour is stored in `levels/`.
 
 Godot's generated `.import` and `.uid` files are committed. `.godot/` is not.
 
@@ -372,7 +318,7 @@ Everything runs through `tests/run.sh`, which moves `user://` inside the checkou
 | `tests/run.sh bot [mode] [key=value…]` | `tests/balance.tscn`: a bot plays the rules headless with a paddle that stands in for a person (it sees the ball late and aims with an error; better players aim at the cells a level marks), as a clumsy, average or good player. With Catch it gathers balls while two or more are in play and fires them once none is left in play or the field is within `SPEND` (32) units of the loss line (`catch=gather`, or `off`). With no arguments it reports every level on a fresh save and with every upgrade owned, then one campaign from a fresh save that buys the cheapest node the web offers (a key node costs no coins, so it goes first while the keys cover it; `key` names it, the Black Hole by default) and ends by saying how many of the web's nodes it bought and which key node it took first. The campaign also probes each level it has reached, before every round, with its good and clumsy players, and prints where each level's three stages end against the goals in [design.md](design.md#progression). One campaign is noise: its level 3 clear moves by about 6 rounds from one seed offset to the next. `campaign bases=N` plays N campaigns one after another, at `base`, `base` + 100, + 200 ..., with no stage probes, and prints each one's first clears and the progression table: for each level's first round and first clear, the campaign's round, the rounds played on the level, the coins earned and the nodes owned, each as min, quartiles, max and mean, with the goal from the stages (the average player's clear inside stage 2, summed over the levels for the round) and a ! where the median misses it (each campaign takes about 3.5 minutes, so 20 take about an hour; `merge files=a.json,b.json` joins runs played at the same time in separate checkouts with their own `base`). `phases` plays each phase of a level as the phase table has it (`src/debug/phases.gd`, the one source the Admin presets read too; `phase=1`, 2 or 3 plays one stage alone) and prints, per phase and skill, the nodes owned, the coins a round pays, the clear rate and the rounds a clear takes at that rate. `batch`, `campaign`, `check` (the bot's own self-check: lost balls by skill on a test board) and `trace` run one part; the keys are listed at the top of `tests/balance.gd`. It plays every round with nothing placed. Results also go to `tests/out/bot/` as JSON. It is the tool for the difficulty risk in [design.md](design.md#risks). Its figures in the docs were measured before the redesign and have not been measured again |
 | `tests/run.sh export [linux\|windows\|web\|all]` | Release builds from `export_presets.cfg` into `build/<platform>/` (all by default), with the official export templates the dev shell names, and beside each the licence texts a distributed build must carry: the engine's, written by `licences/godot.gd`, and each font's `OFL.txt`. Scripts are exported as compressed binary tokens (no comments), text resources become binary (behind `.remap` files, which `ResourceLoader.list_directory` sees through, so `Kinds` and `Progress` still find every file) and `tests/`, `docs/`, `src/debug/` and `licences/` are left out. It then runs the Linux build headless for 5 seconds and fails on any error: a release build ignores `-s`, so an `override.cfg` beside a copy of it adds `tests/export.gd` as an autoload, which checks that every kind and upgrade loads and that neither `src/debug/` nor a debug build (the Admin panel) got in. On NixOS the copy is pointed at the shell's glibc with patchelf. This check runs only on `export linux` or `export all`. The Web build, `build/web/index.html`, is for itch.io. It is single-threaded with no GDExtension, so the host needs no cross-origin isolation (SharedArrayBuffer), and it always runs the Compatibility renderer (see [Rendering](#rendering)). Nothing checks it automatically. To check it, serve `build/web/` (`nix shell nixpkgs#python3 -c python3 -m http.server`) and open it in a browser. The build saves to the browser's IndexedDB. Its AudioContext starts suspended and resumes on the first click |
 
-A lane adds its own `tests/cases/<lane>.gd` and `tests/shots/<lane>.gd` and never edits another's. All the cases run in one process, so the runner gives each a fresh save, the default settings and only the kinds that have files (`Kinds.reset()`), whatever the case before it did. The cases cover the physics rules (constant speed, minimum angles, no tunnelling), the brick and hit counts of each level against [levels.md](design/levels.md), upgrade costs, the coin formula, a save round trip, the layer rules, the onboarding hints (see [Hints](#hints)), and each screen through the real `Main` with pushed input events.
+A lane adds its own `tests/cases/<lane>.gd` and `tests/shots/<lane>.gd` and never edits another's. All the cases run in one process, so the runner gives each a fresh save and the default settings, whatever the case before it did. The cases cover the physics rules (constant speed, minimum angles, no tunnelling), the brick and hit counts of each level against [levels.md](design/levels.md), upgrade costs, the coin formula, a save round trip, the layer rules, the onboarding hints (see [Hints](#hints)), and each screen through the real `Main` with pushed input events.
 
 `tests/cases/loop.gd` walks the whole game in one go, with the CRT on and through input events alone (only the coins for its purchases are handed to it): the menu, Play into level 1's round, the pause panel to the hub on a fresh save, a round to its end, the Summary, purchases, the level again, Retry, the way back out, and the CRT toggle in Settings. After each step it checks the screen and the save file, and after Retry that the round just played has been freed. It belongs to no lane; it is the check that the lanes still fit together.
 

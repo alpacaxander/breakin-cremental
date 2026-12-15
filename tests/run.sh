@@ -120,16 +120,16 @@ case "$cmd" in
 		done
 		[[ ${1:-all} =~ ^(linux|all)$ && -f $root/build/linux/breakin-cremental.x86_64 ]] || exit 0  # the web build is checked by hand (docs/architecture.md)
 		# Runs the Linux build for 5 seconds, failing on any error, with tests/export.gd added as an autoload by an
-		# override.cfg beside it: it checks every kind and upgrade loads and that src/debug/ and the Admin panel are out.
+		# override.cfg beside it: it checks every upgrade loads and that src/debug/ and the Admin panel are out.
 		# ponytail: NixOS runs no generic Linux binary, so this runs a copy pointed at the shell's glibc, headless; on
 		# another distro the build runs as it is. A window under xvfb would also need the X11 and GL libraries found.
 		run=$(mktemp -d)
 		cp "$root/build/linux/breakin-cremental.x86_64" "$run/" && ln -s "$root/build/linux/breakin-cremental.pck" "$run/"
 		patchelf --set-interpreter "$(cat "$NIX_CC/nix-support/dynamic-linker")" "$run/breakin-cremental.x86_64"
 		printf '[autoload]\n\nExportCheck="*%s/tests/export.gd"\n' "$root" >"$run/override.cfg"
-		kinds=$(ls "$root"/data/kinds/*.tres | wc -l) upgrades=$(ls "$root"/data/upgrades/*.tres | wc -l)
+		upgrades=$(ls "$root"/data/upgrades/*.tres | wc -l)
 		status=0
-		clean "$run/breakin-cremental.x86_64" --headless --max-fps 60 --quit-after 300 -- "$kinds" "$upgrades" >"$run/log" || status=1
+		clean "$run/breakin-cremental.x86_64" --headless --max-fps 60 --quit-after 300 -- "$upgrades" >"$run/log" || status=1
 		cat "$run/log"
 		grep -qx ok "$run/log" || { echo "run.sh: the release check failed or did not run" >&2; status=1; }
 		rm -rf "$run"

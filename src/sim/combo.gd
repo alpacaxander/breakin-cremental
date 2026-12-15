@@ -3,7 +3,7 @@ extends RefCounted
 ## The combo of one round. The round owns it and changes it; screens read it.
 ##
 ## Combos are off until the Combo upgrade is bought (stats.combo_rank 0): count stays 0 and multiplier stays 1.
-## With combos on, every hit on a level brick, broken or not, and every placed brick broken adds 1 to count and
+## With combos on, every hit on a level brick, broken or not, adds 1 to count and
 ## restarts the window, starting a combo if none is running. When the window runs out the combo resets.
 ## The numbers and the two formulas are in Balance, under "Combo".
 
