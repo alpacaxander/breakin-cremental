@@ -995,9 +995,7 @@ func _procs() -> void:
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
 			round.step(TICK, round.paddle.y)
-		var fanned := fan.size() == 3
-		for i in fan.size():
-			fanned = fanned and absf(fan[i] - (i - 1) * Round.SHARD_FAN) <= Round.SHARD_TURN
+		var fanned := fan.size() == 3 and range(3).all(func(i: int) -> bool: return absf(fan[i] - (i - 1) * Round.SHARD_FAN) <= Round.SHARD_TURN)
 		if hp == 1:
 			t.check(fanned and shot == [[30, 1.5], [30, 1.5], [30, 1.5]] and round.over and ticks[0] * TICK > 152.0 / Round.SHARD_SPEED,
 					"a broken brick's 3 shards fan out 30° apart and each hits the first brick it meets for its damage, the round waiting for them (%s, %s)" % [fan, shot])

@@ -543,9 +543,13 @@ func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		var dir := away.normalized() if away else Vector2.RIGHT
-		hit_brick(c, Cause.BLAST, dir, damage)
-		_roll(c, damage, stats.cascade, false, dir)
+		_proc_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage)
+
+
+## A proc's hit on `cell` going along `dir` (PROCS AND CHAINS), and the roll of its procs through Cascade.
+func _proc_hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float) -> void:
+	hit_brick(cell, cause, dir, damage)
+	_roll(cell, damage, stats.cascade, false, dir)
 
 
 ## A hit on `cell` going along `dir` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that
@@ -555,20 +559,22 @@ func _roll(cell: Vector2i, damage: float, share: float, now: bool, dir: Vector2)
 	var broke := board.brick(cell) == null  # by the hit, before an Explosion of this roll can break it
 	var chance := stats.explosion_chance * share
 	if chance > 0.0 and rng.randf() < chance:
-		if now:
-			blast(cell, stats.explosion_reach, damage)
-		else:
-			_chain.append([clock + CHAIN_DELAY, blast.bind(cell, stats.explosion_reach, damage)])  # clock only grows, so the list stays soonest first
+		_go(now, blast.bind(cell, stats.explosion_reach, damage))
 	chance = stats.lightning_chance * share
 	if chance > 0.0 and rng.randf() < chance:
 		var struck: Array[Brick] = [board.brick(cell)]
-		_chain.append([clock + CHAIN_DELAY, _arc.bind(cell, struck, int(stats.arc_jumps), damage)])
+		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), damage))
 	chance = stats.frag_chance * share
 	if broke and chance > 0.0 and rng.randf() < chance:
-		if now:
-			_frag(cell, dir, damage)
-		else:
-			_chain.append([clock + CHAIN_DELAY, _frag.bind(cell, dir, damage)])
+		_go(now, _frag.bind(cell, dir, damage))
+
+
+## Calls `proc` now, or if not `now` puts it in `_chain` to go off CHAIN_DELAY s later.
+func _go(now: bool, proc: Callable) -> void:
+	if now:
+		proc.call()
+	else:
+		_chain.append([clock + CHAIN_DELAY, proc])  # clock only grows, so the list stays soonest first
 
 
 ## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
@@ -589,18 +595,18 @@ func _arc(cell: Vector2i, struck: Array[Brick], left: int, damage: float) -> voi
 	var at := board.cell_rect(to).get_center()
 	struck.append(board.brick(to))
 	arced.emit(from, at, struck.size() == 2)
-	hit_brick(to, Cause.ARC, from.direction_to(at), damage)
-	_roll(to, damage, stats.cascade, false, from.direction_to(at))
+	_proc_hit(to, Cause.ARC, from.direction_to(at), damage)
 	if left > 1:
-		_chain.append([clock + CHAIN_DELAY, _arc.bind(to, struck, left - 1, damage)])
+		_go(false, _arc.bind(to, struck, left - 1, damage))
 
 
 ## Frag from the brick cell `cell` (PROCS AND CHAINS): its shards, fanned about `dir`, into `shards`.
 func _frag(cell: Vector2i, dir: Vector2, damage: float) -> void:
 	var n := int(stats.frag_shards)
+	var from := board.cell_rect(cell).get_center()
 	for i in n:
 		var shard := Shard.new()
-		shard.pos = board.cell_rect(cell).get_center()
+		shard.pos = from
 		shard.dir = dir.rotated(deg_to_rad((i - (n - 1) * 0.5) * SHARD_FAN + rng.randf_range(-SHARD_TURN, SHARD_TURN)))
 		shard.left = SHARD_REACH
 		shard.damage = damage
@@ -610,14 +616,16 @@ func _frag(cell: Vector2i, dir: Vector2, damage: float) -> void:
 ## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A
 ## brick the field moved onto it is the first it meets.
 func _fly(shard: Shard, delta: float) -> void:
+	var here := board.cell_at(shard.pos)
+	if board.has_cell(here) and board.bricks.has(here):
+		_land(shard, here)
+		return
 	var go := minf(SHARD_SPEED * delta, shard.left)
 	shard.left -= go
-	var size := board.size()
+	var bottom := board.size().y
+	var back := back_wall()
+	var side := -board.lane()
 	while true:
-		var here := board.cell_at(shard.pos)
-		if board.has_cell(here) and board.bricks.has(here):
-			_land(shard, here)
-			return
 		var d := shard.dir
 		var to := shard.pos + d * go
 		# The nearest brick it enters, of the cells the move crosses.
@@ -634,8 +642,8 @@ func _fly(shard: Shard, delta: float) -> void:
 					if e < t:
 						t = e
 						cell = c
-		var wall := INF if d.y == 0.0 else ((0.0 if d.y < 0.0 else size.y) - shard.pos.y) / d.y
-		var out := INF if d.x == 0.0 else ((back_wall() if d.x > 0.0 else -board.lane()) - shard.pos.x) / d.x
+		var wall := INF if d.y == 0.0 else ((0.0 if d.y < 0.0 else bottom) - shard.pos.y) / d.y
+		var out := INF if d.x == 0.0 else ((back if d.x > 0.0 else side) - shard.pos.x) / d.x
 		if t <= minf(go, minf(wall, out)):
 			shard.pos += d * t
 			_land(shard, cell)
@@ -645,20 +653,20 @@ func _fly(shard: Shard, delta: float) -> void:
 			return
 		if wall > go:
 			shard.pos = to
-			break
-		shard.pos = Vector2(shard.pos.x + d.x * wall, 0.0 if d.y < 0.0 else size.y)  # off the top or bottom wall
+			if shard.left <= 0.0:
+				shards.erase(shard)
+			return
+		shard.pos = Vector2(shard.pos.x + d.x * wall, 0.0 if d.y < 0.0 else bottom)  # off the top or bottom wall
 		shard.dir.y = -d.y
 		go -= wall
-	if shard.left <= 0.0:
-		shards.erase(shard)
 
 
-## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit, `shard_hit`, and the roll of its procs.
+## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit and the roll of its procs, then `shard_hit`
+## (the roll only queues, so nothing lands in between).
 func _land(shard: Shard, cell: Vector2i) -> void:
 	shards.erase(shard)
-	hit_brick(cell, Cause.SHARD, shard.dir, shard.damage)
+	_proc_hit(cell, Cause.SHARD, shard.dir, shard.damage)
 	shard_hit.emit(cell, shard.pos, shard.dir)
-	_roll(cell, shard.damage, stats.cascade, false, shard.dir)
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away

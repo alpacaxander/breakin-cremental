@@ -748,14 +748,16 @@ func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
 ## A shard struck a brick (073's Frag C): SHARD_CHIPS blue squares fly back the way it came, and a brick that held
 ## throws its chips that way too and swells (the boss's swell is its shove, LevelArena's). No shake.
 func _on_shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2) -> void:
+	var at := Rect2(pos, Vector2.ZERO)
 	for i in SHARD_CHIPS:
-		_square(Rect2(pos, Vector2.ZERO), Palette.PLAYER, -dir, SHARD_THROW, SHARD_CHIP_SIZE)
+		_square(at, Palette.PLAYER, -dir, SHARD_THROW, SHARD_CHIP_SIZE)
 	var brick := _round.board.brick(cell)
 	if brick == null:  # it broke: _on_brick_broken has its picture
 		return
-	_ask(Rect2(pos, Vector2.ZERO), Palette.brick(brick), -dir, HIT_SPARKS * 0.5, HIT_THROW)
+	var colour := Palette.brick(brick)
+	_ask(at, colour, -dir, HIT_SPARKS * 0.5, HIT_THROW)
 	if brick != _round.boss:
-		_pulse(_round.board.cell_rect(cell).grow(-1.0), Palette.brick(brick), SHARD_SWELL, SHARD_SWELL_TIME)
+		_pulse(_round.board.cell_rect(cell).grow(-1.0), colour, SHARD_SWELL, SHARD_SWELL_TIME)
 
 
 ## A bolt's zigzag, new: ARC_KINKS runs whose bends swing to alternate sides, and a branch at each bend at ARC_FORK.
@@ -1118,10 +1120,13 @@ func _draw_sparks() -> void:
 		# wall; keep each shard's last positions, as the ball's trail does, if that shows.
 		var boost := 1.0 if Settings.reduce_flashing else RING_BOOST
 		var grow := 1.0 + MORE_SIZE * heat
+		var lit := _lit(Palette.PLAYER, boost)
 		for shard: Round.Shard in _round.shards:
+			_sparks.draw_set_transform(shard.pos, shard.dir.angle())  # needles along its way, centred on x
 			for tail in SHARD_TAIL:
-				_needle(shard.pos - shard.dir * tail.x, shard.dir, Vector2(tail.y, SHARD.y) * grow, _lit(Palette.PLAYER, boost * tail.z))
-			_needle(shard.pos, shard.dir, SHARD * grow, _lit(Palette.PLAYER, boost))
+				var size := Vector2(tail.y, SHARD.y) * grow
+				_sparks.draw_rect(Rect2(Vector2(-tail.x, 0.0) - size * 0.5, size), _lit(Palette.PLAYER, boost * tail.z))
+			_sparks.draw_rect(Rect2(-SHARD * grow * 0.5, SHARD * grow), lit)
 		_sparks.draw_set_transform(Vector2.ZERO)
 	if _kill < KILL_SLOW:  # the dead boss swelling, its frame thickening and lighting, before it explodes
 		var u := _kill / KILL_SLOW
@@ -1146,12 +1151,6 @@ func _draw_sparks() -> void:
 			# A dark rim: a brick's squares fly over bricks of their own colour.
 			_sparks.draw_rect(square.grow(RIM), Color(Palette.BASE, colour.a))
 			_sparks.draw_rect(square, colour)
-
-
-## A needle of `size` (length, width) centred on `at`, turned along `dir`. Leaves the transform set.
-func _needle(at: Vector2, dir: Vector2, size: Vector2, colour: Color) -> void:
-	_sparks.draw_set_transform(at, dir.angle())
-	_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 
 
 ## A bolt's run of `width` drawn as squares (073's pixel): a side of the width plus a unit, a side apart, each
