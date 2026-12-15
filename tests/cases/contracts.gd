@@ -80,7 +80,6 @@ func _geometry(t: Node) -> void:
 func _round(t: Node) -> void:
 	var board := Board.new(18)
 	board.bricks[Vector2i(10, 4)] = Brick.new(3)
-	t.check(board.remaining() == 1, "every brick counts toward a clear")
 
 	var stats := Progress.snapshot()
 	var round := Round.new(board, stats, 7)

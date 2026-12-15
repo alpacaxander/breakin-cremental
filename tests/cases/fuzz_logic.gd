@@ -492,7 +492,7 @@ func _fuzz_round(sd: int) -> void:
 					"the round ends once, cleared before the line before ball lost, and `ended` is the last signal; a ball waiting or a volley ball to come is not a lost ball (upgrades.md)")
 		else:
 			_fail(m.left > 0 and playing and not crossed, "the round goes on while level bricks, none past the loss line, and a ball in play, on the paddle or still to come are left")
-		_fail(spy.board.remaining() == m.left, "the level bricks left are the ones not yet broken")
+		_fail(spy.board.bricks.size() == m.left, "the level bricks left are the ones not yet broken")
 	# Nothing after the end (a round still going at the cap has none).
 	var at := spy.balls.map(func(b: Ball) -> Vector2: return b.pos)
 	for i in 20 if spy.over else 0:

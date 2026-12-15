@@ -163,27 +163,7 @@ static func _slab(l: float, t: float, r: float, b: float, a: Vector2, d: Vector2
 	return maxf(enter, gone)
 
 
-## The four corners of a rectangle, as a polygon.
-static func box(rect: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-
-
-## True if two convex polygons share area. Touching does not count, and neither does an overlap under SKIN.
-static func overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for poly: PackedVector2Array in [a, b]:
-		for i in poly.size():
-			# Apart if some face of either has the other wholly beyond it.
-			var axis := (poly[(i + 1) % poly.size()] - poly[i]).orthogonal().normalized()
-			var a_lo := INF
-			var a_hi := -INF
-			for point in a:
-				a_lo = minf(a_lo, point.dot(axis))
-				a_hi = maxf(a_hi, point.dot(axis))
-			var b_lo := INF
-			var b_hi := -INF
-			for point in b:
-				b_lo = minf(b_lo, point.dot(axis))
-				b_hi = maxf(b_hi, point.dot(axis))
-			if a_hi - b_lo < SKIN or b_hi - a_lo < SKIN:
-				return false
-	return true
+## True if two rectangles share area. Touching does not count, and neither does an overlap under SKIN.
+static func overlap(a: Rect2, b: Rect2) -> bool:
+	return minf(a.end.x, b.end.x) - maxf(a.position.x, b.position.x) >= SKIN \
+			and minf(a.end.y, b.end.y) - maxf(a.position.y, b.position.y) >= SKIN

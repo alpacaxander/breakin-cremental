@@ -37,7 +37,7 @@ var id: StringName:
 
 ## The coins the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
 ## whole coin. Paddle Size (20, 3.8) costs 20, 76, 289 ... A key upgrade's first copy costs 0 and the ladder
-## starts on its second: one of 2 keys and (3000, 2.5) costs 2 keys, then 3000, 7500.
+## starts on its second: one of 2 keys at (3000, 2.5) costs 2 keys, then 3000, 7500.
 func cost(owned: int) -> int:
 	if keys:
 		return 0 if owned == 0 else roundi(first_cost * pow(growth, owned - 1))

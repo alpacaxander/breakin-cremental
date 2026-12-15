@@ -18,7 +18,6 @@ extends RefCounted
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
-## A round counts its bricks as it is built: after that, change the board only through hit_brick.
 ##
 ## ONE STEP, in this order:
 ##   1. The paddle takes the length the combo gives it (_reach) and moves toward paddle_target at stats.paddle_speed.
@@ -147,7 +146,7 @@ enum Cause {
 enum End {
 	LINE,  ## A level brick crossed the loss line (THE LOSS LINE)
 	BALL_LOST,  ## The last ball left through the open side
-	CLEARED,  ## The boss died, or on a board with no boss, every brick that counts is broken: the level is cleared
+	CLEARED,  ## The boss died, or on a board with no boss, every brick is broken: the level is cleared
 }
 
 ## The most contacts one ball resolves in one step, so that no step can run for ever.
@@ -263,10 +262,6 @@ var moved: Array[int] = []
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
 var sway := 0.0
 
-# Level bricks still to break: board.remaining(), kept as a count because walking 512 bricks every step makes a
-# round ten times slower.
-# ponytail: so a brick put on or taken off round.board by hand is not seen. Count again there if that is needed.
-var _left := 0
 var _next_id := 0
 # The opening volley (launch): balls still to come, seconds to the next, and the line they all start on.
 var _volley := 0
@@ -301,7 +296,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		for cell in board.bricks:
 			if cell.x > last - board.repeat:
 				_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
-		_repeat(-1)  # as if painted: _left is counted again below
+		_repeat(-1)  # as if painted
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp)
 		boss.boss = true
@@ -310,7 +305,6 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		for x in size.x:
 			for y in size.y:
 				board.bricks[Vector2i(board.length + x, y)] = boss
-	_left = board.remaining()
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
@@ -519,7 +513,7 @@ func step(delta: float, paddle_target: float) -> void:
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g, board.moves[g].by):
 				_shift_at[g] += board.moves[g].every
 				shifted = true
-	if _left == 0 or (boss and boss.hp <= 0):
+	if board.bricks.is_empty() or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
@@ -581,12 +575,10 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2) -> void:
 		for c in board.bricks.keys():
 			if board.bricks[c] == boss:
 				board.bricks.erase(c)
-				_left -= 1
 		tally.dent(combo)
 		tally.boss = board.boss_pay
 	else:
 		board.bricks.erase(cell)
-		_left -= 1
 		tally.add(combo)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
@@ -617,25 +609,25 @@ func _shift(g: int, columns: int) -> bool:
 	var step := Vector2i(-columns, 0)
 	var by := Vector2(step) * Board.BRICK.x
 	var carry := columns < 0 or clock - _shift_at[g] >= ADVANCE_WAIT  # a move back, or a step that has waited long enough
-	var moving: Array[PackedVector2Array] = []  # everything that moves, over the whole way it goes
+	var moving: Array[Rect2] = []  # everything that moves, over the whole way it goes
 	for cell in board.bricks:
 		var brick := board.bricks[cell]
 		if brick.group == g:
 			var under := board.brick(cell + step)
 			if under and under.group != g:
 				return false  # another group's brick is in the way
-			moving.append(Collide.box(board.cell_rect(cell).merge(board.cell_rect(cell + step))))
+			moving.append(board.cell_rect(cell).merge(board.cell_rect(cell + step)))
 	var wall := back_wall()
 	var wall_to := minf(wall, back_wall(by.x)) if boss and boss.group == g else wall
 	if wall_to < wall:  # the back wall riding on the boss sweeps the whole height
-		moving.append(Collide.box(Rect2(wall_to, 0.0, wall - wall_to, board.size().y)))
-	for shape in moving:
-		for point in shape:
-			if point.x < -Collide.SKIN:
-				_shift_at[g] = INF  # the group has reached the paddle lane
-				return false
+		moving.append(Rect2(wall_to, 0.0, wall - wall_to, board.size().y))
+	for rect in moving:
+		if rect.position.x < -Collide.SKIN:
+			_shift_at[g] = INF  # the group has reached the paddle lane
+			return false
+		if not carry:
 			for ball in balls:
-				if not carry and Collide.overlap(shape, Collide.box(ball.rect())):
+				if Collide.overlap(rect, ball.rect()):
 					return false
 	var bricks: Dictionary[Vector2i, Brick] = {}
 	var landed: Array[Vector2i] = []  # where every brick that moved is now
@@ -652,8 +644,8 @@ func _shift(g: int, columns: int) -> bool:
 			seed[0] += step
 	if carry:  # carries what is in its way
 		for ball in balls:
-			var box := Collide.box(ball.rect())
-			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(box, s)):
+			var box := ball.rect()
+			if moving.any(func(r: Rect2) -> bool: return Collide.overlap(box, r)):
 				var move := minf(by.x, board.size().x - ball.size * 0.5 - ball.pos.x)  # never through the back wall
 				ball.pos.x += move
 				ball.from.x += move
@@ -678,7 +670,6 @@ func _repeat(g: int) -> void:
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
 			if not board.bricks.has(seed[0]):  # never into the boss
 				board.bricks[seed[0]] = brick.copy()
-				_left += 1
 			seed[0] += Vector2i(board.repeat, 0)
 
 
@@ -699,6 +690,7 @@ func knock_back(columns: int, pause: float) -> void:
 
 
 ## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added.
+# ponytail: nothing in play calls it since the Splitter went (ticket 081); Split (ticket 091) builds on it.
 func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 	var ball := _spawn(pos, _legal(dir), boost)
 	ball_added.emit(ball)

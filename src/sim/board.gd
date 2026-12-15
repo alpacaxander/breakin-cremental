@@ -30,7 +30,7 @@ extends RefCounted
 ## BRICK CELLS. A brick is 1 column by 2 rows and always starts on an even row, so bricks are addressed by brick
 ## cell: Vector2i(column, brick row), with column in 0 ..< cols and brick row in 0 ..< rows / 2. Brick row r
 ## covers grid rows 2r and 2r + 1 (docs/design/levels.md counts grid rows: its "rows 8-9" is brick row 4).
-## Every `cell` in the rules, in signals and in a saved layout is a brick cell. cell_rect() gives its rectangle.
+## Every `cell` in the rules and in signals is a brick cell. cell_rect() gives its rectangle.
 
 const CELL := Vector2(16, 32)  ## One grid cell, in units
 const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is BRICK.y on each side
@@ -135,11 +135,6 @@ func bricks_in(area: Rect2) -> Array[Vector2i]:
 				seen[bricks[c]] = true
 				cells.append(c)
 	return cells
-
-
-## Bricks still to break before the level counts as cleared.
-func remaining() -> int:
-	return bricks.size()
 
 
 ## The column, as painted, at and past which a repeating pattern makes no copy: length, less the moat before a boss.

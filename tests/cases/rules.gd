@@ -1133,7 +1133,7 @@ func _repeating() -> void:
 	for cell in b.bricks:
 		row.append(cell.x)
 	row.sort()
-	t.check(row == [32, 36, 40, 44, 48, 52, 56, 60] and round._left == 8,
+	t.check(row == [32, 36, 40, 44, 48, 52, 56, 60] and b.bricks.size() == 8,
 			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
 	t.check(b.brick(Vector2i(56, 1)).group == 0 and b.brick(Vector2i(56, 1)).hp == 1, "a copy is a brick like the one it copies, in its group")
 	board.length = 68
@@ -1143,7 +1143,7 @@ func _repeating() -> void:
 	for cell in round.board.bricks:
 		row.append(cell.x)
 	row.sort()
-	t.check(row == [32, 36, 40, 44] and round._left == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
+	t.check(row == [32, 36, 40, 44] and round.board.bricks.size() == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
 	# With a boss at 76, copies go on at 64 and 68 and stop Board.MOAT columns short of it (none at 72).
 	board.length = 76
 	board.boss_hp = 10

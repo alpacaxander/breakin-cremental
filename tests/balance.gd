@@ -108,8 +108,6 @@ class Player:
 			if ball == round.waiting:  # the ball held on the paddle: nothing to chase
 				continue
 			now.append([ball.id, ball.pos, ball.dir, round.speed_of(ball)])
-		# ponytail: a ball is followed along a straight line, so a Black Hole's pull is not foreseen; the plan is made
-		# again from what each step shows. Fit an arc if the bot loses many balls a Black Hole bent.
 		_seen.append(now)
 		if _seen.size() > reaction_steps + 1:
 			_seen.pop_front()

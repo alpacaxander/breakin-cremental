@@ -5,7 +5,7 @@ extends Node
 ##     {
 ##       "version": 3,
 ##       "coins": 142,
-##       "ranks": {"paddle_speed": 2, "bumper": 1},
+##       "ranks": {"paddle_speed": 2, "combo": 1},
 ##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Combo"],
 ##       "unlocked": 2,
 ##       "hints": {"target": 1, "launch": 3}

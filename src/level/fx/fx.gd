@@ -270,7 +270,6 @@ class Shape:
 	var colour: Color  ## A palette colour
 	var boost := RING_BOOST  ## Its strength as it starts (see _lit)
 	var width := 0.0  ## The outline's width; 0 fills it
-	var turn := 0.0
 	var life := 0.3
 	var age := 0.0  ## Below 0 it has not started
 
@@ -815,7 +814,7 @@ func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vec
 
 ## A rectangle in `colour` (a palette colour), added to `list` (_shapes, _marks or _pools), that grows from `from`
 ## to `to` and fades over `life`. It starts at RING_BOOST; set `boost` on what comes back for another strength.
-func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour: Color, width: float, life: float, delay := 0.0, turn := 0.0) -> Shape:
+func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour: Color, width: float, life: float, delay := 0.0) -> Shape:
 	var shape := Shape.new()
 	shape.at = at
 	shape.from = from
@@ -824,7 +823,6 @@ func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour:
 	shape.width = width
 	shape.life = life
 	shape.age = -delay
-	shape.turn = turn
 	list.append(shape)
 	if list.size() > SHAPES:
 		list.pop_front()
@@ -989,7 +987,7 @@ func _draw_sparks() -> void:
 		var t := shape.age / shape.life
 		var size := shape.from.lerp(shape.to, 1.0 - (1.0 - t) * (1.0 - t))  # fast out, then easing
 		var colour := _lit(shape.colour, shape.boost * pow(1.0 - t, FADE))
-		_sparks.draw_set_transform(shape.at, shape.turn)
+		_sparks.draw_set_transform(shape.at)
 		if shape.width > 0.0:
 			_sparks.draw_rect(Rect2(-size * 0.5, size), colour, false, shape.width)
 		else:

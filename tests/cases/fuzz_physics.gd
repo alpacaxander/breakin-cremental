@@ -303,7 +303,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	# Sometimes the ball starts somewhere else, aimed exactly at a corner of a brick or of the grid.
 	if cfg.has("pos"):
 		round.balls[0].put(cfg.pos, cfg.dir)
-		round.set_boost(round.balls[0], cfg.get("boost", 1.0))
 		boost[round.balls[0].id] = round.balls[0].boost
 	elif rng.randf() < 0.5:
 		for attempt in 50:

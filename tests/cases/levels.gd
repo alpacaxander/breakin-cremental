@@ -79,7 +79,7 @@ func run(t: Node) -> void:
 		var moves := board.moves.map(func(m: LevelMove) -> Array: return [m.by, m.first, m.every])
 		t.check(moves == want.moves and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.boss_pay == want.pay,
 				"level %d moves as %s (by, first, every) and repeats every %d columns up to column %d, where a boss of %d HP worth %d comes in" % [n, want.moves, want.repeat, want.length, want.boss, want.pay])
-		t.check(board.bricks.size() == want.bricks and board.remaining() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
+		t.check(board.bricks.size() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])
 		t.check(level.aims == Array(AIMS[n], TYPE_VECTOR2I, "", null), "level %d marks %s for the bot to aim at" % [n, AIMS[n]])
