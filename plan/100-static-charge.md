@@ -1,7 +1,7 @@
 ---
 id: 100
 title: Chain Lightning builds a static charge away from the paddle
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [099]
