@@ -1,7 +1,7 @@
 ---
 id: 084
 title: Crit, Crit Damage and Combo Damage
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [083, 074]
