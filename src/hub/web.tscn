@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/explosion.tres" id="explosion"]
 [ext_resource type="Resource" path="res://data/upgrades/explosion_size.tres" id="explosion_size"]
 [ext_resource type="Resource" path="res://data/upgrades/proc_damage.tres" id="proc_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/chain_lightning.tres" id="chain_lightning"]
+[ext_resource type="Resource" path="res://data/upgrades/arcs.tres" id="arcs"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -303,3 +305,38 @@ links = Array[NodePath]([NodePath("../ProcDamage2")])
 upgrade = ExtResource("proc_damage")
 cell = Vector2i(-8, 10)
 links = Array[NodePath]([NodePath("../ProcDamage3")])
+
+[node name="ChainLightning" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("chain_lightning")
+cell = Vector2i(-6, 4)
+links = Array[NodePath]([NodePath("../Explosion2")])
+
+[node name="ChainLightning2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("chain_lightning")
+cell = Vector2i(-6, 6)
+links = Array[NodePath]([NodePath("../ChainLightning")])
+
+[node name="ChainLightning3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("chain_lightning")
+cell = Vector2i(-6, 8)
+links = Array[NodePath]([NodePath("../ChainLightning2")])
+
+[node name="ChainLightning4" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("chain_lightning")
+cell = Vector2i(-6, 10)
+links = Array[NodePath]([NodePath("../ChainLightning3")])
+
+[node name="ChainLightning5" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("chain_lightning")
+cell = Vector2i(-6, 12)
+links = Array[NodePath]([NodePath("../ChainLightning4")])
+
+[node name="Arcs" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arcs")
+cell = Vector2i(-4, 8)
+links = Array[NodePath]([NodePath("../ChainLightning3")])
+
+[node name="Arcs2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arcs")
+cell = Vector2i(-4, 10)
+links = Array[NodePath]([NodePath("../Arcs")])

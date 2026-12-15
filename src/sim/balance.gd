@@ -26,6 +26,8 @@ extends Resource
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var explosion_chance: float  ## The chance a hit sets off an Explosion: 0.04 is 4% (Round, PROCS AND CHAINS)
 @export var explosion_reach: float  ## How far an Explosion reaches out from the cell edges of the brick hit, in units
+@export var lightning_chance: float  ## The chance a hit sets off Chain Lightning (Round, PROCS AND CHAINS)
+@export var arc_jumps: float  ## How many jumps an arc of Chain Lightning makes at most
 @export var proc_damage: float  ## A proc deals this share of the damage of the ball's hit that started its chain
 @export var cascade: float  ## A proc's hit rolls the procs at this share of their chance: 0 is never. Cascade (ticket 089) raises it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)

@@ -63,6 +63,11 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_top", "save": "maxed", "crt": false, "setup": _blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
+		# Chain Lightning (073 round 3), five jumps a CHAIN_DELAY apart.
+		{"name": "arc_x0", "crt": false, "setup": _arc.bind(1, 0), "settle": 0, "frames": 8, "every": 6},
+		{"name": "arc_top", "save": "maxed", "crt": false, "setup": _arc.bind(1, Fx.COMBO_TOP), "settle": 0, "frames": 8, "every": 6},
+		{"name": "arc_x0_calm", "crt": false, "calm": true, "setup": _arc.bind(1, 0), "settle": 0, "frames": 8, "every": 6},
+		{"name": "l3_arc_x12_crt", "save": "maxed", "setup": _arc.bind(3, 12), "settle": 0, "frames": 8, "every": 6},
 		# A crit (073's A) beside a plain hit, both on bricks that hold.
 		{"name": "crit", "crt": false, "setup": _crit},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
@@ -149,6 +154,15 @@ func _breaks(main: Main, number: int, combo: int, launched := false) -> void:
 		if not hard.is_empty():
 			round.hit_brick(hard[hard.size() / 3], Round.Cause.BALL, Vector2.RIGHT)
 	_combo(round, round.combo.count)  # a window that outlasts the strip: past x100 it is 0.1 s
+
+
+## Chain Lightning of 5 jumps from the front column's fourth brick, as a ball's hit on it sets one off.
+func _arc(main: Main, number: int, combo: int) -> void:
+	var round := await _start(main, number, combo)
+	round.stats.lightning_chance = 1.0
+	round.stats.arc_jumps = 5.0
+	round.launch()  # the round's clock, which the jumps keep, stands still while the ball waits
+	round._roll(_plain(round, 1)[3], 1.0, 1.0, true)
 
 
 func _blast(main: Main, number: int, combo: int) -> void:

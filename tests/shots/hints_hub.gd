@@ -1,7 +1,7 @@
 extends RefCounted
 ## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd): O3's seed swelling on a fresh save
-## with coins (a strip, and again zoomed in) and PLAY swelling after the first purchase. O9's key node has no picture
-## while no upgrade costs keys (ticket 081; Chain Lightning's, 086, brings one). Checked in tests/cases/hints_hub.gd.
+## with coins (a strip, and again zoomed in) and PLAY swelling after the first purchase. O9's key node (Chain
+## Lightning's) has no picture yet. Checked in tests/cases/hints_hub.gd.
 
 
 func shots() -> Array[Dictionary]:

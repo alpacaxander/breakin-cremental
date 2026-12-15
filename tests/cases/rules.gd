@@ -17,6 +17,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
+	&"lightning_chance": 0.0, &"arc_jumps": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
 }
@@ -944,6 +945,34 @@ func _procs() -> void:
 			"a chain sets off each step CHAIN_DELAY after the one before and runs down the row (blasts at %s s)" % [at])
 	t.check(round.over and round.reason == Round.End.BALL_LOST and alive * TICK > steps.max() * Round.CHAIN_DELAY - 1e-4,
 			"with no ball left the round waits for its chain to land, then ends (after %d steps)" % alive)
+
+	# Chain Lightning: bricks 8 columns (128 units) apart, so each jump has one brick in reach that it has not
+	# struck. Three jumps a CHAIN_DELAY apart, the first a CHAIN_DELAY after the hit; Arcs' 2 more run out of bricks.
+	for jumps: float in [3.0, 5.0]:
+		var line := {Vector2i(59, 7): SOLID}
+		for c in [20, 28, 36, 44, 52]:
+			line[Vector2i(c, 0)] = SOLID
+		round = Round.new(_board(line), _stats({&"lightning_chance": 1.0, &"arc_jumps": jumps}), 1)
+		var arcs := []
+		ticks[0] = 0
+		round.arced.connect(func(from: Vector2, to: Vector2, first: bool) -> void: arcs.append([from.distance_to(to), first]))
+		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: arcs.append([cause, c, SOLID - left, ticks[0] * TICK]))
+		round._roll(Vector2i(20, 0), 1.5, 1.0, true)  # as a ball's hit on (20, 0) does
+		round.balls.clear()
+		while not round.over and ticks[0] < 600:
+			ticks[0] += 1
+			round.step(TICK, round.paddle.y)
+		var want := []
+		var reach := 4 if jumps > 3.0 else 3
+		for j in reach:
+			want.append([128.0, j == 0])
+			want.append([Round.Cause.ARC, Vector2i(28 + 8 * j, 0), 1.5, Round.CHAIN_DELAY * (j + 1)])
+		var same := arcs.size() == want.size()
+		for i in mini(arcs.size(), want.size()):
+			same = same and arcs[i].size() == want[i].size() and arcs[i].slice(0, 3) == want[i].slice(0, 3) \
+					and (arcs[i].size() < 4 or absf(arcs[i][3] - want[i][3]) < TICK * 0.5)
+		t.check(same and round.over and round.reason == Round.End.BALL_LOST and ticks[0] * TICK > (reach - 0.5) * Round.CHAIN_DELAY,
+				"with %d jumps an arc hits %d bricks down the row for its damage, a CHAIN_DELAY apart, the round waiting for it (%s)" % [jumps, reach, arcs])
 
 # --- how a round ends ------------------------------------------------------------------------------------------
 

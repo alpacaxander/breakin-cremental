@@ -98,7 +98,12 @@ extends RefCounted
 ##
 ## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). A hit rolls each proc owned (_roll), in this
 ## order, one rng draw each, and none for a chance of 0:
-##   Explosion   stats.explosion_chance: blast(cell, stats.explosion_reach, damage)
+##   Explosion        stats.explosion_chance: blast(cell, stats.explosion_reach, damage)
+##   Chain Lightning  stats.lightning_chance: an arc of int(stats.arc_jumps) jumps (_arc), the first CHAIN_DELAY s
+##                    after the hit and each next one CHAIN_DELAY s after the last, whether a ball's hit or a proc's
+##                    set it off. A jump goes from the brick the arc struck last (at first the brick hit) to a
+##                    random brick on the grid ARC_REACH from it, centre to centre, that the arc has not struck,
+##                    and gives it a proc hit with Cause.ARC; with none in reach the arc ends. `arced` comes first.
 ## A ball's hit rolls at the full chance, and what lands goes off at once. Its proc damage is stats.proc_damage
 ## times the hit's damage, its crit included, and every proc of the chain it starts deals that: no decay.
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause, and rolls the procs
@@ -141,6 +146,7 @@ extends RefCounted
 enum Cause {
 	BALL,
 	BLAST,  ## An explosion
+	ARC,  ## A jump of Chain Lightning
 }
 
 ## Why the round ended.
@@ -174,6 +180,8 @@ const LAUNCH_ANGLE := 45.0
 const ADVANCE_WAIT := 2.0
 ## Seconds from a proc's hit to what it sets off through Cascade (PROCS AND CHAINS).
 const CHAIN_DELAY := 0.15
+## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
+const ARC_REACH := Vector2(90.0, 200.0)
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored the HP it took: `coins` includes it.
@@ -208,6 +216,10 @@ signal ball_lost(ball: Ball)
 ##   reach  how far the blast reaches out from that cell's edges, in units
 ##   cells  every brick cell the blast is about to hit, by column from the paddle side and then down
 signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
+
+## An arc jumped (PROCS AND CHAINS): from the centre of the brick cell it struck last to the centre of the one it
+## is about to hit, in units. `first` on its first jump, from the brick hit. Emitted before that hit lands.
+signal arced(from: Vector2, to: Vector2, first: bool)
 
 ## A group of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS). `cells`: where every
 ## brick that moved now is, off-grid ones too. The arena slides them in from `columns` back (LevelArena,
@@ -504,7 +516,8 @@ func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 
 
 ## A hit on `cell` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that lands deals
-## `damage`, at once or, if not `now`, CHAIN_DELAY s later. A new proc is a branch here.
+## `damage`, at once or, if not `now`, CHAIN_DELAY s later; an arc's first jump always comes CHAIN_DELAY s later.
+## A new proc is a branch here.
 func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
 	var chance := stats.explosion_chance * share
 	if chance > 0.0 and rng.randf() < chance:
@@ -512,6 +525,34 @@ func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
 			blast(cell, stats.explosion_reach, damage)
 		else:
 			_chain.append([clock + CHAIN_DELAY, blast.bind(cell, stats.explosion_reach, damage)])  # clock only grows, so the list stays soonest first
+	chance = stats.lightning_chance * share
+	if chance > 0.0 and rng.randf() < chance:
+		var struck: Array[Brick] = [board.brick(cell)]
+		_chain.append([clock + CHAIN_DELAY, _arc.bind(cell, struck, int(stats.arc_jumps), damage)])
+
+
+## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
+## `struck` the bricks it has struck. A brick of many cells (the boss) is in reach if one of its cells is.
+# ponytail: `cell` is where the brick struck last was as it was struck, so a step of the field in between starts
+# the jump up to a column off. Keep the Brick and look its cell up if that is ever seen.
+func _arc(cell: Vector2i, struck: Array[Brick], left: int, damage: float) -> void:
+	var from := board.cell_rect(cell).get_center()
+	var near := {}  # brick -> its first cell in reach
+	for c: Vector2i in board.bricks:
+		var brick: Brick = board.bricks[c]
+		var way := from.distance_to(board.cell_rect(c).get_center())
+		if way >= ARC_REACH.x and way <= ARC_REACH.y and board.has_cell(c) and not near.has(brick) and not struck.has(brick):
+			near[brick] = c
+	if near.is_empty():
+		return
+	var to: Vector2i = near.values()[rng.randi_range(0, near.size() - 1)]
+	var at := board.cell_rect(to).get_center()
+	struck.append(board.brick(to))
+	arced.emit(from, at, struck.size() == 2)
+	hit_brick(to, Cause.ARC, from.direction_to(at), damage)
+	_roll(to, damage, stats.cascade, false)
+	if left > 1:
+		_chain.append([clock + CHAIN_DELAY, _arc.bind(to, struck, left - 1, damage)])
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away

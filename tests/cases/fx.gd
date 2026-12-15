@@ -27,6 +27,7 @@ func run(p_t: Node) -> void:
 	t.add_child(main)
 	await _seam_and_clear()
 	await _freeze()
+	await _arcs()
 	await _bloom()
 	await _combo_marks()
 	await _fire()
@@ -155,6 +156,23 @@ func _freeze() -> void:
 	fx._process(1.0)
 	t.check(fx.frozen, "also when a freeze of Fx's own ends while it is held")
 	fx.frozen = false
+
+
+## Chain Lightning (073 round 3's pick): a bolt a jump with a node at each end of the first, a shake under the procs'
+## cap and no freeze; it re-jags while it flickers and is gone after ARC_LIFE.
+func _arcs() -> void:
+	await _play(1)
+	var marks := fx._marks.size()
+	round.arced.emit(Vector2(400, 100), Vector2(528, 100), true)
+	var bolt: Fx.Bolt = fx._bolts[0]
+	var line := bolt.runs[0]
+	t.check(fx._bolts.size() == 1 and line.size() == Fx.ARC_KINKS + 1 and line[0] == Vector2(400, 100) and line[-1] == Vector2(528, 100)
+			and fx._marks.size() == marks + 2 and not fx.frozen and fx._strength > 0.0 and fx._strength <= Fx.PROC_SHAKE_TOP,
+			"a jump draws a bolt from end to end, the first a node at each, and shakes under the procs' cap (%.2f)" % fx._strength)
+	fx._process(Fx.ARC_FLICKER * 1.5)
+	t.check(bolt.runs[0] != line, "the bolt re-jags while it flickers")
+	fx._process(Fx.ARC_LIFE)
+	t.check(fx._bolts.is_empty(), "and is gone after ARC_LIFE")
 
 
 func _bloom() -> void:

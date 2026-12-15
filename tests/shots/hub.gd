@@ -1,8 +1,8 @@
 extends RefCounted
 ## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html): fresh, mid (the first half of the web bought) and
 ## maxed saves, with and without the CRT, and small. The card at a node the pointer is on: owned (no price), on offer
-## and affordable, one the coins don't cover, a preview, and at the right edge, where it flips left (no key node's:
-## there is none since the Black Hole went, ticket 081, until Chain Lightning's, 086). The card after an arrow key,
+## and affordable, one the coins don't cover, a preview, and at the right edge, where it flips left (no key
+## node's yet: Chain Lightning's, ticket 086, sits behind Explosion2). The card after an arrow key,
 ## on the selection. The web zoomed fully out and in. The level dialog on a fresh save (level 1 alone open), a mid
 ## one (1 cleared, 2 picked, 3 locked) and a maxed one (all cleared), with and without the CRT.
 

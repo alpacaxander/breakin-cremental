@@ -39,6 +39,7 @@ extends Node2D
 ##   marks     the same, but small and many: the flash of a brick a ball hit, and the combo's mark with its
 ##             doublings. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion
+##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
 ##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -55,7 +56,7 @@ extends Node2D
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with a crit (_on_crit, which also
-## swells the ball: Arena draws it at ball_size); an explosion only shakes, and procs share a cap on it (PROC_SHAKE_TOP);
+## swells the ball: Arena draws it at ball_size); an explosion and an arc only shake, and procs share a cap on it (PROC_SHAKE_TOP);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -171,6 +172,25 @@ const POOL_TIME := 0.5
 const POOLS := 4
 const POOL_SIDES := 16  ## Round: it is light, not a shape. As a square it showed its edges and its diagonals
 
+# Chain Lightning (docs/art.md: 073 round 3's pick). A bolt a jump, centre to centre, drawn as squares on ARC_GRID.
+const ARC_WIDTH := 2.0  ## Units as it starts; it thins to nothing (plus ARC_THIN) as it fades, and grows with the heat
+const ARC_THIN := 0.5
+const ARC_LIFE := 0.3
+const ARC_GRID := 2.0
+const ARC_KINKS := 3  ## Straight runs a bolt, as 073 counts its kinks; the bends between swing to alternate sides
+const ARC_SWING := 16.0  ## Units, at most; at least 0.4 of it
+const ARC_FLICKER := 0.035  ## Seconds between re-jags, through the first ARC_FLICKER_UNTIL of its life
+const ARC_FLICKER_UNTIL := 0.75
+const ARC_FORK := 0.6  ## The chance of a branch at each bend: ARC_FORK_STEPS runs that end in the air
+const ARC_FORK_STEPS := 3
+const ARC_FORK_RUN := Vector2(5, 12)  ## Units a run
+const ARC_FORK_WIDTH := 0.6  ## of the bolt's
+const ARC_FORK_ALPHA := 0.8
+const ARC_NODE := 8.0  ## A square at each brick struck
+const ARC_NODE_TIME := 0.25
+const ARC_SHAKE := 0.12  ## A jump
+const ARCS := 32  ## The most bolts at once
+
 # The ball's trail (docs/art.md): 7 squares at the base speed, and more behind a boosted ball.
 const TRAIL := 7
 const TRAIL_GAP := 13.0
@@ -226,7 +246,7 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"shifted", &"combo_changed", &"ended"]
+		&"exploded", &"arced", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -291,6 +311,15 @@ class Pop:
 	var age := 0.0
 
 
+## A bolt of Chain Lightning: its zigzag and its branches, re-jagged while it flickers.
+class Bolt:
+	var from: Vector2
+	var to: Vector2
+	var runs: Array[PackedVector2Array] = []  ## The zigzag first, then each branch
+	var age := 0.0
+	var jagged := 0.0  ## Its age at the last re-jag
+
+
 ## True while the game should stand still: during the brief freeze on a big hit, which Fx counts down itself,
 ## or because someone set it (a test holds the round still with it). Fx never writes it but in clear().
 var frozen := false:
@@ -327,6 +356,7 @@ var _shapes: Array[Shape] = []
 var _marks: Array[Shape] = []  ## The small ones, kept apart so that a run of them never pushes a shockwave out
 var _pools: Array[Shape] = []
 var _pops: Array[Pop] = []
+var _bolts: Array[Bolt] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
 
@@ -405,6 +435,7 @@ func clear() -> void:
 	_marks.clear()
 	_pools.clear()
 	_pops.clear()
+	_bolts.clear()
 	_paid = null
 	_paths.clear()
 	_fire.stop()
@@ -571,6 +602,14 @@ func _process(delta: float) -> void:
 		_pops[i].age += delta
 		if _pops[i].age >= POP_TIME:
 			_pops.remove_at(i)
+	for i in range(_bolts.size() - 1, -1, -1):
+		var bolt := _bolts[i]
+		bolt.age += delta
+		if bolt.age >= ARC_LIFE:
+			_bolts.remove_at(i)
+		elif not Settings.reduce_flashing and bolt.age - bolt.jagged > ARC_FLICKER and bolt.age < ARC_LIFE * ARC_FLICKER_UNTIL:
+			bolt.jagged = bolt.age
+			_jag(bolt)
 	_redraw()
 
 
@@ -676,6 +715,40 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 		var colour := Palette.PLAYER if i % 3 != 0 or cells.is_empty() else Palette.brick(board.brick(cells.pick_random()))
 		var way := randf_range(BLAST_THROW.x, BLAST_THROW.y)
 		_square(Rect2(pos, Vector2.ZERO), colour.darkened((1.0 - BLAST_FAR) * way / BLAST_THROW.y), Vector2.ZERO, Vector2.ONE * way * grow, BLAST_SIZE)
+
+
+## An arc jumped (073 round 3's Chain Lightning): a bolt from `from` to `to`, a node at the brick struck (and at
+## the brick hit, on its first jump), and a shake under PROC_SHAKE_TOP.
+func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
+	var bolt := Bolt.new()
+	bolt.from = from
+	bolt.to = to
+	_jag(bolt)
+	_bolts.append(bolt)
+	if _bolts.size() > ARCS:
+		_bolts.pop_front()
+	for at: Vector2 in ([from, to] if first else [to]):
+		_shape(_marks, at, Vector2.ONE * ARC_NODE, Vector2.ONE * ARC_NODE, Palette.PLAYER, 0.0, ARC_NODE_TIME).boost = 1.0 if Settings.reduce_flashing else RING_BOOST
+	_shake(ARC_SHAKE, PROC_SHAKE_TOP)
+
+
+## A bolt's zigzag, new: ARC_KINKS runs whose bends swing to alternate sides, and a branch at each bend at ARC_FORK.
+func _jag(bolt: Bolt) -> void:
+	var way := bolt.to - bolt.from
+	var side := way.orthogonal().normalized()
+	var line := PackedVector2Array([bolt.from])
+	for i in range(1, ARC_KINKS):
+		line.append(bolt.from + way * i / ARC_KINKS + side * (1 if i % 2 else -1) * ARC_SWING * randf_range(0.4, 1.0))
+	line.append(bolt.to)
+	bolt.runs = [line]
+	for i in range(1, line.size() - 1):
+		if randf() >= ARC_FORK:
+			continue
+		var heading := (line[i] - line[i - 1]).angle() + (-1 if randf() < 0.5 else 1) * randf_range(0.5, 1.1)
+		var fork := PackedVector2Array([line[i]])
+		for k in ARC_FORK_STEPS:
+			fork.append(fork[k] + Vector2.from_angle(heading + randf_range(-0.7, 0.7)) * randf_range(ARC_FORK_RUN.x, ARC_FORK_RUN.y))
+		bolt.runs.append(fork)
 
 
 ## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
@@ -1008,6 +1081,12 @@ func _draw_sparks() -> void:
 		else:
 			_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 	_sparks.draw_set_transform(Vector2.ZERO)
+	for bolt in _bolts:  # thinning as it fades, its branches thinner and dimmer; unlit with reduce flashing
+		var u := bolt.age / ARC_LIFE
+		var width := (ARC_WIDTH * (1.0 - u) + ARC_THIN) * (1.0 + MORE_SIZE * heat)
+		var strength := (1.0 if Settings.reduce_flashing else RING_BOOST) * (1.0 - u * u)
+		for r in bolt.runs.size():
+			_pixel_run(bolt.runs[r], width * (ARC_FORK_WIDTH if r else 1.0), _lit(Palette.PLAYER, strength * (ARC_FORK_ALPHA if r else 1.0)))
 	if _kill < KILL_SLOW:  # the dead boss swelling, its frame thickening and lighting, before it explodes
 		var u := _kill / KILL_SLOW
 		var width := lerpf(_px, KILL_FRAME, u)
@@ -1031,6 +1110,17 @@ func _draw_sparks() -> void:
 			# A dark rim: a brick's squares fly over bricks of their own colour.
 			_sparks.draw_rect(square.grow(RIM), Color(Palette.BASE, colour.a))
 			_sparks.draw_rect(square, colour)
+
+
+## A bolt's run of `width` drawn as squares (073's pixel): a side of the width plus a unit, a side apart, each
+## snapped to ARC_GRID.
+func _pixel_run(run: PackedVector2Array, width: float, colour: Color) -> void:
+	var side := maxf(ARC_GRID, roundf(width + 1.0))
+	for i in range(1, run.size()):
+		var steps := maxi(1, ceili(run[i - 1].distance_to(run[i]) / side))
+		for k in steps:
+			var at := (run[i - 1].lerp(run[i], float(k) / steps) / ARC_GRID).round() * ARC_GRID
+			_sparks.draw_rect(Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), colour)
 
 
 func _draw_trail() -> void:

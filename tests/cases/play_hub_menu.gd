@@ -30,6 +30,8 @@ const TABLE := {
 	&"explosion": ["Explosion", Upgrade.Category.POWERS, 5, "+4% chance a hit blasts the bricks around it", 80, 3.4],
 	&"explosion_size": ["Explosion Size", Upgrade.Category.POWERS, 2, "Blasts reach one square further", 30000, 5.0],
 	&"proc_damage": ["Proc Damage", Upgrade.Category.POWERS, 4, "Procs do 25% more damage", 2000, 4.0],
+	&"chain_lightning": ["Chain Lightning", Upgrade.Category.POWERS, 5, "+4% chance a hit arcs to 3 more bricks", 1000, 3.2],
+	&"arcs": ["Arcs", Upgrade.Category.POWERS, 2, "Lightning jumps 2 bricks further", 40000, 5.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -62,7 +64,11 @@ const DRAWN := {
 	&"Explosion5": [Vector2i(-12, 2), &"Explosion4"],
 	&"ExplosionSize": [Vector2i(-4, 4), &"Explosion"], &"ExplosionSize2": [Vector2i(-4, 6), &"ExplosionSize"],
 	&"ProcDamage": [Vector2i(-8, 4), &"Explosion3"], &"ProcDamage2": [Vector2i(-8, 6), &"ProcDamage"],
-	&"ProcDamage3": [Vector2i(-8, 8), &"ProcDamage2"], &"ProcDamage4": [Vector2i(-8, 10), &"ProcDamage3"]
+	&"ProcDamage3": [Vector2i(-8, 8), &"ProcDamage2"], &"ProcDamage4": [Vector2i(-8, 10), &"ProcDamage3"],
+	&"ChainLightning": [Vector2i(-6, 4), &"Explosion2"], &"ChainLightning2": [Vector2i(-6, 6), &"ChainLightning"],
+	&"ChainLightning3": [Vector2i(-6, 8), &"ChainLightning2"], &"ChainLightning4": [Vector2i(-6, 10), &"ChainLightning3"],
+	&"ChainLightning5": [Vector2i(-6, 12), &"ChainLightning4"],
+	&"Arcs": [Vector2i(-4, 8), &"ChainLightning3"], &"Arcs2": [Vector2i(-4, 10), &"Arcs"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

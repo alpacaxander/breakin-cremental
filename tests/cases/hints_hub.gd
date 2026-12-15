@@ -69,9 +69,8 @@ func _o3() -> void:
 	t.check(Progress.owned.is_empty() and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
-## ponytail: no upgrade costs keys and the keys hint pulses nothing since the Black Hole went (ticket 081), so Multiball
-## is made a key upgrade of 2 keys and the hint is pointed at its key node while this runs. Chain Lightning's (086)
-## replaces both.
+## ponytail: Multiball is made a key upgrade of 2 keys and the hint is pointed at its key node while this runs, so
+## one key can be short of it (Chain Lightning's 1 key never is). Move it to Chain Lightning's node if that matters.
 func _o9() -> void:
 	var key := Progress.upgrade(&"multiball")
 	key.keys = 2

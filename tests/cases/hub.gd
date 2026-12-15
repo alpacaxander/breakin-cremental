@@ -4,9 +4,9 @@ extends RefCounted
 ## against right drag, Backspace), the key counter, the arrows, pan and zoom, the level dialog and Esc. The web
 ## scene's own shape is checked in contracts.gd.
 ##
-## ponytail: no upgrade costs keys since the Black Hole went (ticket 081), so Multiball is made a key upgrade of 2 keys
-## while this runs (its first node, off Spare Ball, is then the key node). It is a leaf, so what a key node previews
-## behind it goes unchecked here until Chain Lightning's (086) replaces it.
+## ponytail: Multiball is made a key upgrade of 2 keys while this runs (its first node, off Spare Ball, is then the
+## key node), so one key can be short of it; Chain Lightning's 1 key never is. It is a leaf, so what a key node
+## previews behind it goes unchecked here. Move this to Chain Lightning's node (off Explosion2) if that matters.
 
 var _heard: Array[StringName] = []
 
