@@ -103,15 +103,12 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		grids.append(g)
 	var grid := grids[0]
 	var right := grids[1]
-	# The bricks broken.
+	# The bricks broken, and what the HP taken off level bricks paid.
 	# ponytail: each row's coins are rounded on their own, so with a coins_per_brick that is not whole the rows can
 	# add up to a little less than the total. Show the points instead if so.
 	var rows: Array[Array] = []
-	if round.tally.broken:
-		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(Coins.pay(round.tally.broken, round.stats))))
-	# The hits that left a level brick standing, 1 point each, in the plain brick's colour.
-	if round.tally.dents:
-		rows.append(_row(grid, Palette.BRICK, "Hits", str(round.tally.dents), _price(Coins.pay(round.tally.dents, round.stats))))
+	if round.tally.taken:
+		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(Coins.pay(round.tally.taken, round.stats))))
 	# The boss's lump sum, in its body's colour, as the arena draws it.
 	if round.tally.boss:
 		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))
@@ -121,7 +118,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var top := runs.duplicate()
 	top.sort_custom(func(a: Tally.Run, b: Tally.Run) -> bool: return Coins.bonus(a) > Coins.bonus(b))
 	top.resize(mini(top.size(), COMBO_ROWS if runs.size() <= COMBO_ROWS else COMBO_ROWS - 1))
-	var rest := 0
+	var rest := 0.0
 	for run: Tally.Run in runs:
 		if run in top:
 			rows.append(_row(right, Palette.COINS, "Combo ×%d" % run.multiplier, str(run.count), _price(Coins.pay(Coins.bonus(run), round.stats))))

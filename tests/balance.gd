@@ -286,7 +286,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		var say := func(what: String, ball: Ball) -> void:
 			print("%6.2f %-22s %s" % [steps[0] * STEP, what, "ball %s dir %s paddle %.0f" % [ball.pos.round(), ball.dir.snappedf(0.01), paddle.y] if ball else ""])
 		round.ball_bounced.connect(func(b: Ball, h: Hit) -> void: say.call(Hit.Surface.find_key(h.surface), b))
-		round.brick_hit.connect(func(c: Vector2i, hp: int, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c, hp], null))
+		round.brick_hit.connect(func(c: Vector2i, hp: float, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c, hp], null))
 		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: say.call("broke %s" % c, null))
 		round.ball_lost.connect(func(b: Ball) -> void: say.call("LOST", b))
 	# A lost ball is hopeless if, from the ball's last turn, the paddle at full speed could not have got to where it

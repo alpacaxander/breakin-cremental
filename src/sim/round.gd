@@ -14,7 +14,7 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied, and phase 2 brings in the boss (THE BOSS).
+##   1. The board is copied, its level bricks take their column's HP (BRICK HP), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
@@ -66,6 +66,11 @@ extends RefCounted
 ## forward waits for it.
 ## Knockbacks in the same step add up, and so does each pause. `shifted` is emitted with -columns.
 ##
+## BRICK HP. Each level brick's HP is its painted HP times Board.depth_hp of its column as painted, for a pattern
+## from the leftmost level brick's column to the last before Board.pattern_end() (on a board with no length, the
+## rightmost brick's). The pattern's copies take their own column's. A board with front_hp and back_hp 1 keeps its
+## painted HP.
+##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, put in
 ## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
 ## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
@@ -73,14 +78,15 @@ extends RefCounted
 ## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
 ## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
 ## brick.
-## When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
+## When it breaks, all its cells go, its HP pays nothing, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses 1 hp.
+##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken.
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
-##   If it has hp left: it scores 1 point (Tally.dent, into the running combo's worth too) and `coins` is updated.
+##   Every point of HP taken off a level brick scores 1 point (Tally, into the running combo's worth too); the boss's
+##   scores none. If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
@@ -153,8 +159,8 @@ const LAUNCH_ANGLE := 45.0
 const ADVANCE_WAIT := 2.0
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
-## A level brick's hit has already scored its point: `coins` includes it.
-signal brick_hit(cell: Vector2i, hp_left: int, cause: Cause)
+## A level brick's hit has already scored the HP it took: `coins` includes it.
+signal brick_hit(cell: Vector2i, hp_left: float, cause: Cause)
 
 ## A brick broke. It is already off the board.
 ##   brick  the brick that broke, with hp 0.
@@ -237,6 +243,9 @@ var _shift_at: Array[float] = []
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
+# The pattern's front and last columns as painted (BRICK HP).
+var _first := 1 << 30
+var _last := 0
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -246,13 +255,18 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	for move in board.moves:
 		_shift_at.append(move.first)
 		moved.append(0)
+	var last := -1  # the rightmost level brick's column
+	for cell in board.bricks:
+		_first = mini(_first, cell.x)
+		last = maxi(last, cell.x)
+	_last = board.pattern_end() - 1 if board.length > 0 else last
 	if board.repeat > 0:
-		var last := -1  # the rightmost level brick's column
-		for cell in board.bricks:
-			last = maxi(last, cell.x)
 		for cell in board.bricks:
 			if cell.x > last - board.repeat:
 				_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
+	for cell in board.bricks:
+		_toughen(board.bricks[cell], cell.x)
+	if board.repeat > 0:
 		_repeat(-1)  # as if painted
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp)
@@ -413,18 +427,26 @@ func speed_of(ball: Ball) -> float:
 	return stats.ball_speed * ball.boost
 
 
-## Gives the brick at `cell` one hit, as described at the top. Does nothing if the cell is empty.
+## The damage of a ball's hit: stats.damage times 1 + stats.damage_percent (docs/design/bricks.md, "Damage").
+func ball_damage() -> float:
+	return stats.damage * (1.0 + stats.damage_percent)
+
+
+## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2) -> void:
+func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> void:
 	var brick := board.brick(cell)
 	if brick == null:
 		return
-	brick.hp -= 1
+	var taken := minf(damage, brick.hp)
+	brick.hp -= taken
+	if brick == boss:
+		taken = 0.0  # the boss's HP pays nothing
 	if stats.combo_rank >= 1.0:
 		combo.add(stats)
 		combo_changed.emit(combo.count, combo.multiplier)
 	if brick.hp > 0:
-		tally.dent(combo)
+		tally.dent(combo, taken)
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(cell, brick.hp, cause)
 		return
@@ -432,11 +454,11 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2) -> void:
 		for c in board.bricks.keys():
 			if board.bricks[c] == boss:
 				board.bricks.erase(c)
-		tally.dent(combo)
+		tally.dent(combo, 0.0)
 		tally.boss = board.boss_pay
 	else:
 		board.bricks.erase(cell)
-		tally.add(combo)
+		tally.add(combo, taken)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
@@ -446,7 +468,7 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2) -> void:
 ## the blast is the rectangle board.cell_rect(cell).grow(reach). A brick is hit if its cell rectangle overlaps
 ## that rectangle; touching edges do not count. At a reach of 64 that is 4 columns to each side and 1 brick row
 ## above and below; every 32 more adds 2 columns, and brick rows are added whole as soon as the blast enters them.
-## Emits `exploded`, then hits each of those bricks stats.explosion_damage times with Cause.BLAST. `cell` itself
+## Emits `exploded`, then hits each of those bricks once for stats.explosion_damage with Cause.BLAST. `cell` itself
 ## may be empty; if it still stands, it is in the blast too.
 # ponytail: nothing in play calls it since the powers went (ticket 080); Explosion (ticket 085) builds on it.
 func blast(cell: Vector2i, reach: float) -> void:
@@ -456,8 +478,7 @@ func blast(cell: Vector2i, reach: float) -> void:
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		for i in int(stats.explosion_damage):
-			hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT)
+		hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, stats.explosion_damage)
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away
@@ -526,8 +547,15 @@ func _repeat(g: int) -> void:
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
 			if not board.bricks.has(seed[0]):  # never into the boss
-				board.bricks[seed[0]] = brick.copy()
+				board.bricks[seed[0]] = _toughen(brick.copy(), seed[0].x + painted)
 			seed[0] += Vector2i(board.repeat, 0)
+
+
+# Multiplies `brick`'s painted HP by its column's (BRICK HP), `column` as painted. Returns it.
+func _toughen(brick: Brick, column: int) -> Brick:
+	brick.hp *= board.depth_hp(column, _first, _last)
+	brick.max_hp = brick.hp
+	return brick
 
 
 ## The clock the next move of group `g` (Board.moves) is due at, or with -1 the soonest of any group: in the past
@@ -637,7 +665,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
-		hit_brick(hit.cell, Cause.BALL, was)
+		hit_brick(hit.cell, Cause.BALL, was, ball_damage())
 		return
 	ball_bounced.emit(ball, hit)
 

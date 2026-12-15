@@ -14,6 +14,10 @@ extends TileMapLayer
 @export var boss_hp := 0
 ## The lump sum in points killing the boss pays, once and never multiplied (Board.boss_pay, Coins).
 @export var boss_pay := 0
+## Brick HP at the pattern's front column and at its last column, before the moat; a painted brick's HP is
+## multiplied by its column's (Board.depth_hp, docs/design/bricks.md "Brick HP"). Paint 1 HP bricks.
+@export var front_hp := 1.0
+@export var back_hp := 1.0
 ## The keys its first clear pays (Progress.keys).
 @export var keys := 1
 ## A moving level's groups of bricks and when each steps toward the paddle (Board.moves, LevelMove); none stands

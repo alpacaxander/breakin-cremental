@@ -91,7 +91,7 @@ func _boss(main: Main, n: int) -> void:
 		board.bricks.erase(c)
 	for c: Vector2i in cells:
 		board.bricks[c + shift] = round.boss
-	round.boss.hp = roundi(round.boss.max_hp * 0.4) + 1
+	round.hit_brick(cells[0] + shift, Round.Cause.BLAST, Vector2.RIGHT, round.boss.hp - roundi(round.boss.max_hp * 0.4) - 1)  # through the rules, so Fx sees the HP it had
 	round.hit_brick(cells[0] + shift, Round.Cause.BLAST, Vector2.RIGHT)
 
 

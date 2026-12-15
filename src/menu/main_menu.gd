@@ -121,7 +121,7 @@ func _meet() -> float:
 
 # The game's pictures, as Fx._on_brick_hit, _on_brick_broken and _on_ball_bounced draw a plain brick a ball hit and
 # the paddle's return, with no combo running.
-func _on_brick_hit(cell: Vector2i, _hp_left: int, _cause: Round.Cause) -> void:
+func _on_brick_hit(cell: Vector2i, _hp_left: float, _cause: Round.Cause) -> void:
 	var rect := round.board.cell_rect(cell).grow(-1)
 	var colour := Palette.brick(round.board.brick(cell))
 	var at := round.balls[0].pos.clamp(rect.position, rect.end)  # chips off the face it hit, and the brick's flash
@@ -153,7 +153,7 @@ func _draw_arena() -> void:
 		rect = rect.intersection(Rect2(field.position, Vector2(back - field.position.x, field.size.y)))
 		if rect.has_area():
 			var brick: Brick = round.board.bricks[cell]
-			LevelArena.holed(_arena, rect, 1.0 - float(brick.hp) / brick.max_hp, 1.0, Palette.lit_brick(brick))
+			LevelArena.holed(_arena, rect, 1.0 - brick.hp / brick.max_hp, 1.0, Palette.lit_brick(brick))
 	var p := round.paddle
 	var paddle := Rect2(p.x - p.thickness, p.y - p.length / 2, p.thickness, p.length)
 	_arena.draw_rect(paddle, Palette.PADDLE)

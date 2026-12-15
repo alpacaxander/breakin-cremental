@@ -162,8 +162,8 @@ func run(t: Node) -> void:
 	t.check(card.visible and not card_price.visible, "an owned node's card shows no price")
 	var opened := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE).map(func(n: HubNode) -> String: return n.name)
 	opened.sort()
-	t.check(opened == ["Combo", "PaddleSize"],
-			"buying the seed opens its two neighbours and nothing else (open: %s)" % [opened])
+	t.check(opened == ["Combo", "Damage", "PaddleSize"],
+			"buying the seed opens its three neighbours and nothing else (open: %s)" % [opened])
 	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"ComboWindow")) == HubNode.State.PREVIEW
 			and web.state(at.call(&"SpareBall2")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")

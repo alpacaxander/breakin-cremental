@@ -367,7 +367,7 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
-		holed(_bricks, rect.grow(-1.0), 1.0 - float(brick.hp) / maxi(brick.max_hp, 1), px, lit)
+		holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, lit)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
 		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
@@ -389,7 +389,7 @@ func _boss(cells: Rect2, px: float) -> void:
 	outer.position.x += fx.boss_knock() + tremble
 	var boost := Palette.LIT if Settings.reduce_flashing else maxf(Palette.LIT, Fx.RING_BOOST * pow(flash, Fx.FADE))
 	var punch := Fx.BOSS_PUNCH * maxf(1.0 - age / Fx.BOSS_PUNCH_TIME, 0.0)  # as a share of HP: units over the half width
-	var lost := 1.0 - float(boss.hp) / boss.max_hp + punch / (minf(outer.size.x, outer.size.y) * 0.5)
+	var lost := 1.0 - boss.hp / boss.max_hp + punch / (minf(outer.size.x, outer.size.y) * 0.5)
 	holed(_bricks, outer, lost, px, Palette.lit(Palette.brick(boss), boost))
 	var strip := 1.0 - age / Fx.BOSS_STRIP_TIME
 	if strip > 0.0:

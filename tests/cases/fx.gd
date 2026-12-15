@@ -40,13 +40,18 @@ func run(p_t: Node) -> void:
 	main.free()
 
 
-## Level `number` in Play, with seed 7.
+## Level `number` in Play, with seed 7, its level bricks made 1 HP whatever their column's (Round, BRICK HP), so a
+## hit breaks one.
 func _play(number: int) -> void:
 	Main.show_hub()
 	level = Main.show_level(number)
 	level.start(7)
 	fx = level.fx
 	round = level.round
+	for brick: Brick in round.board.bricks.values():
+		if not brick.boss:
+			brick.hp = 1.0
+			brick.max_hp = 1.0
 	round.launch()
 	await t.tree().process_frame
 

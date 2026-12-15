@@ -17,7 +17,7 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_damage": 1.0,
+	&"multiball_gap": 0.15, &"explosion_damage": 1.0, &"damage": 1.0, &"damage_percent": 0.0,
 }
 
 var t: Node
@@ -35,10 +35,10 @@ class Spy:
 	var frames: Array[Dictionary] = []  # the calls running now, outermost first
 	var boosts := {}  # ball id -> its boost when last seen, kept by the case's signals
 
-	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2) -> void:
+	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, damage := 1.0) -> void:
 		var b := board.brick(cell)
-		frames.append({"cell": cell, "cause": cause, "dir": dir, "pre": b.copy() if b else null})
-		super(cell, cause, dir)
+		frames.append({"cell": cell, "cause": cause, "dir": dir, "damage": damage, "pre": b.copy() if b else null})
+		super(cell, cause, dir, damage)
 		frames.pop_back()
 
 
@@ -128,7 +128,7 @@ func _blast_reach() -> void:
 			for column in cols:
 				for row in rows / 2:
 					var hits: Array[Vector2i] = []
-					var on_hit := func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
+					var on_hit := func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:
 						if cause == Round.Cause.BLAST:
 							hits.append(c)
 					round.brick_hit.connect(on_hit)
@@ -334,7 +334,7 @@ func _fuzz_round(sd: int) -> void:
 				hp[c] = spy.board.brick(c).hp
 				m.left += 1)
 
-	spy.brick_hit.connect(func(c: Vector2i, hp_left: int, cause: Round.Cause) -> void:
+	spy.brick_hit.connect(func(c: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		if m.ended:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
@@ -513,10 +513,8 @@ func _fuzz_round(sd: int) -> void:
 			"the same board, stats, seed and inputs give the same round (Round INPUTS)")
 	# Round 2: the inputs are not changed by playing, and the order the board lists its bricks in is not an input.
 	_fail(_r2_inputs(board, stats) == inputs, "a round changes neither the board nor the stats it was built from (Round INPUTS: 'The round copies it; the caller's board is not changed')")
-	var listed := Board.new(board.rows)
-	listed.moves = board.moves
-	listed.repeat = board.repeat
-	listed.length = board.length
+	var listed := board.copy()
+	listed.bricks.clear()
 	var keys := board.bricks.keys()
 	keys.reverse()
 	for c: Vector2i in keys:

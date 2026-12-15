@@ -416,7 +416,7 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 		Sfx.played.connect(listen)
 		Sfx.connect_round(round)
 	var touched := [0]
-	round.brick_hit.connect(func(_cell: Vector2i, _hp: int, _cause: Round.Cause) -> void: touched[0] += 1)
+	round.brick_hit.connect(func(_cell: Vector2i, _hp: float, _cause: Round.Cause) -> void: touched[0] += 1)
 	round.brick_broken.connect(func(_cell: Vector2i, _brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: touched[0] += 1)
 	var steps := 0
 	while not round.over and steps < 120 * 180:  # three minutes: the field reaches the line, or its pattern ends, well before

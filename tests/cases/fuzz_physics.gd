@@ -113,7 +113,7 @@ func _bad_number(v: Variant) -> bool:
 ## Everything a round emits, as text, in order.
 func _events(round: Round) -> Array[String]:
 	var log: Array[String] = []
-	round.brick_hit.connect(func(cell: Vector2i, hp: int, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [cell, hp, cause]))
+	round.brick_hit.connect(func(cell: Vector2i, hp: float, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [cell, hp, cause]))
 	round.brick_broken.connect(func(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %s %d %s %d" % [cell, brick.boss, cause, var_to_str(dir), coins]))
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void: log.append("bounce %d %d %s %s" % [ball.id, hit.surface, var_to_str(hit.point), var_to_str(ball.dir)]))
 	round.ball_added.connect(func(ball: Ball) -> void: log.append("added %d %s" % [ball.id, var_to_str(ball.pos)]))
@@ -267,7 +267,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			var cover := round.board.brick(cell + n)
 			if cover:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
-	round.brick_hit.connect(func(c: Vector2i, _hp: int, cause: Round.Cause) -> void:
+	round.brick_hit.connect(func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:
 		seam.call(c, cause)
 		follow.call("brick hit"))
 	round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:

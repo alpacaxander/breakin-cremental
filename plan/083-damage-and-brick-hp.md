@@ -1,7 +1,7 @@
 ---
 id: 083
 title: The ball deals damage, and brick HP grows with depth and level
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [082]
@@ -40,3 +40,7 @@ The core of the ball build: a ball's hit deals its damage instead of 1, brick HP
 ## Feedback
 
 ## Notes
+- Brick HP is a float (damage is not rounded). `Round.hit_brick` takes a `damage` (default 1); a ball's contact passes `Round.ball_damage()` = `damage × (1 + damage_percent)`, two new Balance stats moved by the new Damage and Damage % upgrades (072's prices), whose 17 nodes hang off the seed below it (a stand-in for 093). Tally counts `taken` (HP off level bricks, 1 point each) in place of `dents`; the boss's HP pays nothing, its kill pays `boss_pay`. The Summary's Bricks row pays `taken`; the Hits row is gone. A blast now hits once for `explosion_damage`.
+- Your call: each level scene exports `front_hp` and `back_hp` (and 072's boss HP and pay); the round computes HP as it builds the board and as it makes each copy (`Board.depth_hp`, `Round._toughen`), the pattern running from the leftmost painted column to the one before the moat. The painted HP is multiplied by it, so the scenes keep painting 1 HP bricks.
+- Fx tracks the boss's lost share itself for the lit strip, since a hit no longer takes 1. Damage has a new burst glyph (`UpgradeIcon`) and the BRICKS category until 093 picks colours.
+- Tests and fx shots that count a point a brick make the round's level bricks 1 HP first. Verified: `test`, `boot` and `bot check` pass; `shots fx level play_level` run clean. The bot's phases and presets buy no Damage yet (095), so levels 2 and 3 are now far out of their reach.
