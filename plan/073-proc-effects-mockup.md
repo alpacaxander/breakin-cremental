@@ -1,7 +1,7 @@
 ---
 id: 073
 title: Mockup of the on-hit procs
-status: ready
+status: needs-input
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -68,3 +68,22 @@ Questions:
 6. Crit: Heavy, Slash or Lock? Heavy breaks no colour rule, but it grows the ball itself.
 7. Echo: Ghost or Double?
 8. Next round: show them together in a crowded late field, to check they still read apart when they overlap?
+
+Round 2 (`plan/mockups-ball/r/073-2-lightning.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-2
+
+Chain Lightning only: 15 panels of round 1's C, a jagged zigzag in blue (`0098dc`), in the same field and switches as round 1. Every panel uses one seed, so the bolts take the same path in each and only the look differs. The kinks now swing to alternate sides, so each bolt zigzags rather than wanders. C2 is round 1's C to these numbers: 4 jumps, 0.06 s a jump, 2 units wide, 5 kinks swinging up to 9 units, an 8-unit node, fading over 0.3 s.
+
+- **Intensity.** C1 Faint: 1.25 wide, 3 jumps, a 4-unit node, 0.2 s, no shake. C2 Round 1's C. C3 Bright: 3 wide on a dim blue (`00396d`) band, more bloom, a 10-unit node, more shake. C4 Heavy: 4.5 wide on the band, 5 jumps, with the Zap's 0.035 s freeze and a flash on the first jump. No lit colour is paler than blue, because a pale core would show as white, and white is the ball's.
+- **Shape.** C5 Fine kinks: 9 kinks swinging 5 units. C6 Wide kinks: 3 kinks swinging 16 units. C7 Pixel: the zigzag drawn as squares on a 2-unit grid. C8 Edge to edge: each bolt runs from brick edge to brick edge, so it never crosses a brick's face (it shows only in the gaps).
+- **Motion.** C9 Flicker: each bolt re-jags every 0.035 s while it lives. C10 Forked: short branches that end in the air off its kinks. C11 Linger: the whole chain stays lit and fades as one 0.35 s after its last jump.
+- **Chain.** C12 Storm: each jump splits to 2 bricks, 3 generations, with some forks (up to 14 bricks). C13 At the chain's beat: 0.15 s a jump (round 1's question 3). C14 From the ball: the first bolt leaps from the ball where it struck, not from the brick it hit. C15 Long reach: jumps to bricks 90 to 200 units away, not 40 to 120.
+
+The knobs mix freely (Bright with Flicker and Linger, say); the panels show one change each, apart from Heavy and Storm.
+
+Questions:
+1. Which intensity is the base look: C1, C2, C3 or C4? Or should it grow with the upgrade's rank (Faint at rank 1, up to Heavy at the top)?
+2. Which shape: plain (C2), fine kinks, wide kinks, pixel or edge to edge?
+3. Which of Flicker, Forked and Linger, if any, go on top?
+4. A jump every 0.06 s (C2) or every 0.15 s like the rest of the chain (C13)?
+5. Does the first bolt leave from the brick hit (C2) or from the ball (C14)? And how far does it reach: 40 to 120 units (C2) or 90 to 200 (C15)?
+6. Is Storm (splitting) a late node of its own, or not wanted?

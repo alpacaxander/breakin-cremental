@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procs, round 2: Chain Lightning</title>
+<meta name="claude:search" content="Animated mockups of a chain lightning effect for a horizontal breakout game: a jagged blue zigzag bolt jumping brick to brick, at varying intensity (faint to heavy) and in variations of shape, motion and chain. Each in a slice of the brick field at game zoom. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1312px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:24px 0 8px;color:var(--gold)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+figure{margin:0}
+.st{position:relative;aspect-ratio:400/304;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+figcaption{font:400 24px/1 "Jersey 10",monospace;margin-top:6px;color:var(--ink)}
+figcaption b{color:var(--cyan);font-weight:400;margin-right:8px}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Chain Lightning, round 2</h1>
+<div class="ctl">
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<div id="brick"><button data-v="mag">Magenta</button><button data-v="coral">Coral</button></div>
+</div>
+<main id="main"></main>
+<script>
+{
+// Everything inside the field is in units, drawn at the level-2 zoom (16 rows): 1.1875 screen px a unit.
+// A panel is a 400 x 304 px slice of the arena: 21 columns by 4 brick rows. Bloom is faked: lit shapes are also
+// drawn to a glow layer that is blurred and added on top.
+const Z = 1.1875, R = 2, CW = 400, CH = 304, V = 560;
+const C = {lemon: '#ffeb57', lemonDim: '#bf6f4a', blue: '#0098dc', blueDim: '#00396d', orange: '#ed7614', green: '#99e65f', base: '#0e071b'};
+const st = {speed: 1, brick: 'mag'};
+const brickCol = () => st.brick === 'coral' ? '#ff6b75' : '#ff6afe';
+const col = c => c === 'B' ? brickCol() : c;
+const ease = u => 1 - (1 - u) ** 3;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+class Panel {
+  // three stacked canvases: two blurred copies of the lit shapes (the bloom) under the shapes themselves
+  constructor(el, sc) {
+    const [gb, ga, cv] = el.querySelectorAll('canvas');
+    this.el = el; this.cv = cv; cv.width = CW * R; cv.height = CH * R;
+    this.m = cv.getContext('2d');
+    this.ga = ga; this.gb = gb; ga.width = gb.width = CW; ga.height = gb.height = CH;
+    this.g = ga.getContext('2d'); this.gbx = gb.getContext('2d');
+    this.sc = sc; this.reset();
+  }
+  reset() {
+    const sc = this.sc;
+    this.rng = mulberry(sc.seed || 11);
+    Object.assign(this, {clock: 0, freezeLeft: 0, lastFreeze: -9, shake: 0, flash: 0, fx: [], ev: [], balls: [], bricks: []});
+    for (let c = 4; c < 21; c++) for (let r = 0; r < 4; r++) {
+      if (this.rng() < (sc.gap ?? .1)) continue;
+      const max = 6, hp = max;
+      this.bricks.push({c, r, hp, max, x: c * 16 + 1, y: r * 64 + 1, cx: c * 16 + 8, cy: r * 64 + 32, alive: true});
+    }
+    for (const [c, r] of sc.clear || []) { const b = this.at2(c, r); if (b) b.alive = false; }
+    sc.run(this, sc.v);
+  }
+  at2(c, r) { return this.bricks.find(b => b.c === c && b.r === r && b.alive); }
+  set(c, r, hp, max = 6) {
+    let b = this.bricks.find(b => b.c === c && b.r === r);
+    if (!b) { b = {c, r, x: c * 16 + 1, y: r * 64 + 1, cx: c * 16 + 8, cy: r * 64 + 32}; this.bricks.push(b); }
+    return Object.assign(b, {hp, max, alive: true});
+  }
+  at(t, f) { this.ev.push({t, f}); }
+  later(dt, f) { this.at(this.clock + dt, f); }
+  add(o) { o.t0 = this.clock; this.fx.push(o); return o; }
+  freeze(s) { if (this.clock - this.lastFreeze < .4) return; this.freezeLeft = s; this.lastFreeze = this.clock; }
+  kick(s, cap = 9) { this.shake = Math.max(this.shake, Math.min(cap, this.shake + s)); }
+
+  step(dt) {
+    this.shake = Math.max(0, this.shake - dt / .4); this.flash = Math.max(0, this.flash - dt / .15);
+    if (this.freezeLeft > 0) { this.freezeLeft -= dt; return; }
+    this.clock += dt;
+    const due = this.ev.filter(e => e.t <= this.clock); this.ev = this.ev.filter(e => e.t > this.clock);
+    due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+    this.fx = this.fx.filter(o => (!o.step || o.step(dt) !== false) && this.clock - o.t0 < o.life);
+    if (this.clock > this.sc.len) this.reset();
+  }
+
+  // drawing, in units; lit shapes also go to the glow layer
+  rect(x, y, w, h, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) { k.globalAlpha = a; k.fillStyle = col(c); k.fillRect(x, y, w, h); }
+  }
+  box(cx, cy, s, w, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) { k.globalAlpha = a; k.strokeStyle = col(c); k.lineWidth = w; k.lineJoin = 'miter'; k.strokeRect(cx - s / 2, cy - s / 2, s, s); }
+  }
+  line(pts, w, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) {
+      k.globalAlpha = a; k.strokeStyle = col(c); k.lineWidth = w; k.lineJoin = 'miter'; k.lineCap = 'square';
+      k.beginPath(); pts.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y)); k.stroke();
+    }
+  }
+  rot(cx, cy, w, h, ang, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) {
+      k.save(); k.translate(cx, cy); k.rotate(ang); k.globalAlpha = a; k.fillStyle = col(c); k.fillRect(-w / 2, -h / 2, w, h); k.restore();
+    }
+  }
+
+  draw() {
+    const m = this.m, g = this.g, s = this.shake ** 2 * 8;
+    const ox = Math.round((Math.random() * 2 - 1) * s), oy = Math.round((Math.random() * 2 - 1) * s);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, CW * R, CH * R);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CW, CH);
+    m.setTransform(Z * R, 0, 0, Z * R, ox * R, oy * R); g.setTransform(Z, 0, 0, Z, ox, oy);
+    for (let x = 0; x < CW / Z; x += 64) this.rect(x, 0, 16, 256, '#2a2f4e', .28, false);
+    const now = this.clock;
+    for (const o of this.fx) if (o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.bricks) if (b.alive) drawBrick(this, b);
+    for (const o of this.fx) if (!o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.balls) drawBall(this, b);
+    m.globalAlpha = 1; g.globalAlpha = 1;
+    const x = this.gbx; x.globalAlpha = 1; x.clearRect(0, 0, CW, CH); x.drawImage(this.ga, 0, 0);
+    // the flash: a kick to the bloom with no colour of its own
+    const f = `brightness(${(1 + this.flash * 3).toFixed(2)})`;
+    if (f !== this.lastF) { this.lastF = f; this.ga.style.filter = `blur(2.5px) ${f}`; this.gb.style.filter = `blur(8px) ${f}`; }
+  }
+}
+
+// ---- bricks: colour is the kind, HP lost is a hole inset the same on every side
+function drawBrick(p, b) {
+  p.rect(b.x, b.y, 14, 62, 'B');
+  const f = 1 - b.hp / b.max;
+  const w = 1 + 11 * f, h = 49 + 11 * f;
+  if (f > 0) p.rect(b.cx - w / 2, b.cy - h / 2, w, h, C.base, 1, false);
+}
+function swell(p, b, grow, life, c = 'B') {
+  p.add({life, draw(u) { const e = grow * ease(u); p.rect(b.x - e, b.y - e, 14 + 2 * e, 62 + 2 * e, c, (1 - u) * .9); }});
+}
+// a square thrown from (x, y) at angle ang, landing d out
+function spark(p, x, y, ang, d, size, c, life, o = {}) {
+  p.add({life, under: o.under, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e - (o.rise || 0) * u;
+    const a = (u < .5 ? 1 : 1 - (u - .5) * 2) * (o.a ?? 1);
+    if (o.rim) p.rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    p.rect(px - size / 2, py - size / 2, size, size, c, a, o.lit ?? true);
+  }});
+}
+function burst(p, x, y, n, ang, spread, d, s, c, life, o) {
+  for (let i = 0; i < n; i++) spark(p, x, y, ang + (p.rng() * 2 - 1) * spread, d[0] + p.rng() * (d[1] - d[0]), s[0] + p.rng() * (s[1] - s[0]), typeof c === 'function' ? c(i) : c, life, o);
+}
+
+// damage. src: {kind: 'ball' | 'any', x, y, ang}. Returns true when the brick broke
+function hit(p, b, dmg, src = {kind: 'any'}) {
+  if (!b.alive) return false;
+  b.hp -= dmg;
+  if (b.hp <= 0) {
+    b.alive = false; b.burn = null;
+    const away = src.kind === 'ball' ? Math.PI : src.ang ?? Math.atan2(b.cy - src.y, b.cx - src.x);
+    if (src.kind === 'ball') swell(p, b, 8, .08);
+    burst(p, b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], 'B', .45, {rim: true});
+    p.kick(.07, Math.max(p.shake, .3));
+    return true;
+  }
+  if (src.kind === 'ball') { swell(p, b, 6, .15); burst(p, b.x, src.y, 6, Math.PI, 1, [14, 60], [2, 4], 'B', .35, {rim: true}); }
+  else if (!src.quiet) { swell(p, b, 4, .12); burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 40], [2, 4], 'B', .3, {rim: true}); }
+  return false;
+}
+
+// ---- the ball: a path of straight runs at constant speed, white, with its trail
+function shoot(p, tHit, b, hy, fromY, toY, onHit) {
+  const hx = b.x - 6, A = [-40, fromY], H = [hx, hy], B = [-40, toY];
+  const d1 = Math.hypot(H[0] - A[0], H[1] - A[1]), d2 = Math.hypot(B[0] - H[0], B[1] - H[1]);
+  const ball = {pts: [[tHit - d1 / V, ...A], [tHit, ...H], [tHit + d2 / V, ...B]]};
+  // clear the ball's way: no brick stands on its path but the one it hits
+  for (const [P, Q] of [[A, H], [H, B]]) for (let u = 0; u <= 1; u += .02) {
+    const x = P[0] + (Q[0] - P[0]) * u, y = P[1] + (Q[1] - P[1]) * u;
+    for (const o of p.bricks) if (o !== b && o.alive && x + 6 > o.x - 1 && x - 6 < o.x + 15 && y + 6 > o.y - 1 && y - 6 < o.y + 63) o.alive = false;
+  }
+  p.balls.push(ball);
+  p.at(tHit, () => onHit(ball, H));
+  return ball;
+}
+function ballAt(ball, t) {
+  const q = ball.pts;
+  if (t < q[0][0] || t > q[q.length - 1][0]) return null;
+  for (let i = 1; i < q.length; i++) if (t <= q[i][0]) {
+    const [t0, x0, y0] = q[i - 1], [t1, x1, y1] = q[i], u = (t - t0) / (t1 - t0);
+    return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+  }
+}
+function drawBall(p, ball) {
+  const t = p.clock;
+  for (let k = 7; k >= 1; k--) {
+    const q = ballAt(ball, t - k * 13 / V); if (!q) continue;
+    const s = 11 - (k - 1), a = .44 - (k - 1) * .06;
+    p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff', a);
+  }
+  const q = ballAt(ball, t); if (!q) return;
+  let s = 12;
+  if (ball.swell) { const u = (t - ball.swell.t) / ball.swell.life; if (u >= 0 && u < 1) s = 12 + (ball.swell.s - 12) * (1 - ease(u)); }
+  p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff');
+  p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff');
+}
+
+// ---- Chain Lightning: round 1's C (a jagged zigzag in blue) at several intensities and in variations.
+// v: jumps, gap (s a jump), w (line width), life (s), node (square at each brick, 0 for none), n and amp (kinks
+// a bolt and how far they swing), halo (a dim wide band under the bolt, and more bloom), flicker (re-jag while
+// it lives), fork (chance of a dead-end branch at each kink), linger (the whole chain fades as one), split
+// (targets a jump), edge (bolts run edge to edge, not centre to centre), pixel (drawn as squares), ball (the
+// first bolt leaps from the ball), shake (a jump), freeze and flash (on the first jump), a (alpha), lit
+function jagPts(a, b, n, amp, rnd = Math.random) {
+  const [x0, y0] = a, [x1, y1] = b, dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, pts = [a];
+  // kinks swing to alternate sides, so it zigzags rather than wanders
+  for (let i = 1; i < n; i++) { const o = (i % 2 ? 1 : -1) * amp * (.4 + .6 * rnd()); pts.push([x0 + dx * i / n + nx * o, y0 + dy * i / n + ny * o]); }
+  return [...pts, b];
+}
+function forks(pts, chance, rnd = Math.random) {
+  const out = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (rnd() > chance) continue;
+    const [px, py] = pts[i - 1], [x, y] = pts[i], base = Math.atan2(y - py, x - px) + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6);
+    const f = [[x, y]]; let cx = x, cy = y;
+    for (let k = 0; k < 3; k++) { const ang = base + (rnd() * 2 - 1) * .7, l = 5 + rnd() * 7; cx += Math.cos(ang) * l; cy += Math.sin(ang) * l; f.push([cx, cy]); }
+    out.push(f);
+  }
+  return out;
+}
+const nearestOn = (o, x, y) => [Math.max(o.x, Math.min(o.x + 14, x)), Math.max(o.y, Math.min(o.y + 62, y))];
+function drawBolt(p, pts, w, v, a) {
+  if (v.halo) {
+    p.line(pts, w * 3.5, C.blueDim, a * .8, false);
+    { const k = p.g; k.globalAlpha = a; k.strokeStyle = C.blue; k.lineWidth = w * 3; k.lineJoin = 'miter'; k.beginPath(); pts.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y)); k.stroke(); }
+  }
+  if (!v.pixel) return p.line(pts, w, C.blue, a, v.lit ?? true);
+  // pixel: squares along the zigzag, snapped to a 2 unit grid
+  const s = Math.max(2, Math.round(w + 1));
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / s));
+    for (let k = 0; k < n; k++) { const x = Math.round((x0 + (x1 - x0) * k / n) / 2) * 2, y = Math.round((y0 + (y1 - y0) * k / n) / 2) * 2; p.rect(x - s / 2, y - s / 2, s, s, C.blue, a, v.lit ?? true); }
+  }
+}
+function bolt(p, from, to, v, life) {
+  const n = v.n ?? 5, amp = v.amp ?? 9;
+  const o = {pts: jagPts(from, to, n, amp, p.rng), last: p.clock};
+  o.fk = v.fork ? forks(o.pts, v.fork, p.rng) : [];
+  p.add({life, draw(u) {
+    if (v.flicker && p.clock - o.last > v.flicker && u < .75) { o.pts = jagPts(from, to, n, amp); o.fk = v.fork ? forks(o.pts, v.fork) : []; o.last = p.clock; }
+    // linger holds full until its last .35 s, then fades; the rest thin and fade over their life
+    const rem = (1 - u) * life, k = v.linger ? Math.min(1, rem / .35) : 1 - u;
+    const w = (v.w ?? 2) * (v.linger ? .4 + .6 * k : k) + .5, a = (v.a ?? 1) * (v.linger ? k : 1 - u * u);
+    drawBolt(p, o.pts, w, v, a);
+    for (const f of o.fk) drawBolt(p, f, w * .6, v, a * .8);
+  }});
+}
+function lightning(p, src, v, from, left = v.jumps ?? 4, done = new Set([src]), first = true) {
+  const sz = v.node ?? 8, node = (x, y) => sz && p.add({life: .25, draw(u) { p.rect(x - sz / 2, y - sz / 2, sz, sz, C.blue, (1 - u) * (v.a ?? 1), v.lit ?? true); }});
+  if (first && !v.ball) node(src.cx, src.cy);
+  if (!left) return;
+  const d = o => Math.hypot(o.cx - src.cx, o.cy - src.cy);
+  const near = p.bricks.filter(o => o.alive && !done.has(o) && d(o) > (v.reach?.[0] ?? 40) && d(o) < (v.reach?.[1] ?? 120)).sort((m, n) => d(m) - d(n)).slice(0, 5);
+  const picks = [];
+  for (let i = 0; i < (v.split ?? 1) && near.length; i++) picks.push(near.splice(Math.floor(p.rng() * near.length), 1)[0]);
+  const gap = v.gap ?? .06;
+  p.later(gap, () => {
+    picks.forEach((next, i) => {
+      if (done.has(next)) return;
+      done.add(next);
+      const a = first && v.ball ? from : v.edge ? nearestOn(src, next.cx, next.cy) : [src.cx, src.cy];
+      const b = v.edge ? nearestOn(next, a[0], a[1]) : [next.cx, next.cy];
+      bolt(p, a, b, v, v.linger ? (left - 1) * gap + .45 : v.life ?? .3);
+      node(...(v.edge ? b : [next.cx, next.cy]));
+      hit(p, next, 1, {kind: 'any', x: src.cx, y: src.cy});
+      if (i === 0) {
+        p.kick(v.shake ?? .12);
+        if (first && v.freeze) p.freeze(v.freeze);
+        if (v.flash) p.flash = Math.max(p.flash, first ? v.flash : v.flash * .5);
+      }
+      // a split chain spends one jump a generation, so Storm's tree stays a few generations deep
+      lightning(p, next, v, null, left - 1, done, false);
+    });
+  });
+}
+
+// ---- the scene: the ball hits a brick, and the lightning leaves from it
+const ZAP = (p, v) => {
+  const b = p.set(5, 1, 6);
+  shoot(p, .6, b, 110, 30, 220, (ball, H) => { hit(p, b, 1, {kind: 'ball', y: H[1]}); lightning(p, b, v, [H[0] + 6, H[1]]); });
+};
+
+const S = [
+  ['Intensity', [
+    ['C1', 'Faint', {w: 1.25, life: .2, node: 4, jumps: 3, amp: 6, a: .85, shake: 0}],
+    ['C2', 'Round 1\'s C', {}],
+    ['C3', 'Bright', {w: 3, life: .35, node: 10, halo: true, amp: 10, shake: .18}],
+    ['C4', 'Heavy', {w: 4.5, life: .4, node: 12, halo: true, amp: 12, jumps: 5, shake: .3, freeze: .035, flash: .25}]]],
+  ['Shape', [
+    ['C5', 'Fine kinks', {n: 9, amp: 5}],
+    ['C6', 'Wide kinks', {n: 3, amp: 16}],
+    ['C7', 'Pixel', {w: 2.5, pixel: true, n: 5, amp: 9}],
+    ['C8', 'Edge to edge', {edge: true, node: 4}]]],
+  ['Motion', [
+    ['C9', 'Flicker', {flicker: .035, life: .35}],
+    ['C10', 'Forked', {fork: .6, w: 2.5}],
+    ['C11', 'Linger', {linger: true, w: 2.5}, 2.4]]],
+  ['Chain', [
+    ['C12', 'Storm', {split: 2, jumps: 3, w: 2.5, fork: .3, shake: .08}, 2.2],
+    ['C13', 'At the chain\'s beat', {gap: .15}, 2.4],
+    ['C14', 'From the ball', {ball: true}],
+    ['C15', 'Long reach', {reach: [90, 200], w: 2.5}]]],
+];
+
+const main = document.getElementById('main'), panels = [];
+for (const [name, vs] of S) {
+  main.insertAdjacentHTML('beforeend', `<h2>${name}</h2><div class="row"></div>`);
+  const row = main.lastElementChild;
+  for (const [k, label, v, len = 1.8] of vs) {
+    row.insertAdjacentHTML('beforeend', `<figure><div class="st" role="img" aria-label="Chain Lightning ${k}, ${label}"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div><figcaption><b>${k}</b>${label}</figcaption></figure>`);
+    const p = new Panel(row.lastElementChild.querySelector('.st'), {run: ZAP, v, len, seed: 23});
+    p.seen = false; panels.push(p);
+  }
+}
+const io = new IntersectionObserver(es => es.forEach(e => panels.find(p => p.el === e.target).seen = e.isIntersecting));
+panels.forEach(p => io.observe(p.el));
+
+// ?t=0.7 stills every panel at that time (for checking frames)
+const still = +new URLSearchParams(location.search).get('t');
+if (still) { for (const p of panels) { for (let t = 0; t < still; t += 1 / 60) p.step(1 / 60); p.draw(); } }
+let last = performance.now();
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed; last = now;
+  for (const p of panels) if (p.seen) { p.step(dt); p.draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, parse = x => x) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = parse(b.dataset.v); sync(); });
+  sync();
+}
+pick('speed', 'speed', Number); pick('brick', 'brick');
+}
+</script>
+</body>
+</html>
