@@ -1,7 +1,7 @@
 ---
 id: 073
 title: Mockup of the on-hit procs
-status: ready
+status: needs-input
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -93,3 +93,20 @@ Questions:
 4. A jump every 0.06 s (C2) or every 0.15 s like the rest of the chain (C13)?
 5. Does the first bolt leave from the brick hit (C2) or from the ball (C14)? And how far does it reach: 40 to 120 units (C2) or 90 to 200 (C15)?
 6. Is Storm (splitting) a late node of its own, or not wanted?
+
+Round 3 (`plan/mockups-ball/r/073-3-lightning-toggles.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-3
+
+Two panels, A and B, side by side, in round 2's field and seed, so both bolts take the same path and only the look differs. Each has its own knobs, and every knob mixes with every other; a change restarts that panel's loop at once, and a line under each panel spells out its mix (quote it back as your pick). A starts at round 2's C2; B at Bright with Flicker and Linger, the mix round 2's notes named. The page switches are speed, brick hue and Game size (the slice at the game's own pixels, the default) or Large (stretched to the column, to look closely).
+
+The knobs, all round 2's numbers:
+- **Intensity:** Faint, Round 1, Bright, Heavy. It sets width, life, node size, the dim band, shake, and Heavy's freeze and flash. It no longer sets the jump count (its own knob now), and it scales the kinks' swing (0.7× Faint, 1.1× Bright, 1.3× Heavy) on top of the Kinks knob.
+- **Kinks:** Plain (5 swinging 9), Fine (9 swinging 5), Wide (3 swinging 16).
+- **Drawn:** Lines or Pixel; **Ends:** Centre or Edge to edge (with edge, the node shrinks to 4 units at most). Round 2 made Pixel and Edge to edge shapes of their own; here they stack on any kinks.
+- **Flicker, Forked, Linger:** each on or off.
+- **A jump:** 0.06 s or 0.15 s. **From:** the brick hit or the ball. **Reach:** 40 to 120 or 90 to 200 units.
+- **Jumps:** 3, 4 or 5. **Storm:** on splits each jump to 2 bricks. Round 2's Storm also set 3 jumps, forks and a wider line; here those are the other knobs. With 5 jumps it can reach every brick in range.
+
+Questions: the same as round 2's, answered by a mix:
+1. Which mix is the base look? Paste the line under the panel.
+2. Should the look grow with the upgrade's rank (say Faint at rank 1 to Heavy at the top), and if so which knobs change with rank?
+3. Is Storm a late node of its own, or not wanted?
