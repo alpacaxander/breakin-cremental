@@ -1,7 +1,7 @@
 ---
 id: 085
 title: The Explosion proc, Explosion Size and Proc Damage
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [084]
