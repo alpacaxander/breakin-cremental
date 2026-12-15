@@ -1,7 +1,7 @@
 ---
 id: 073
 title: Mockup of the on-hit procs
-status: needs-input
+status: ready
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -38,6 +38,12 @@ Each proc of the ball build (070's Intent) needs a look that reads as its own th
 > 73: Explosion C; Chain lightning Show me more versions of C with varying levels of intensity and different variations; Frag C; Burn C; Crit A; Scrap Echo.
 
 Round 2: Chain Lightning only, more versions of C (the jagged zigzag in blue) at varying intensity and with different variations. The other procs are settled: Explosion C, Frag C, Burn C, Crit A; Echo is scrapped.
+
+
+On round 2:
+> Can you update the mockup to alloy toggling / interchanging these variables?
+
+Round 3: one Chain Lightning panel (or a few side by side) where each of round 2's variables can be set and combined freely: intensity, shape, motion add-ons, jump timing (0.06 s or 0.15 s), where the first bolt starts and how far it reaches, and Storm on or off.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/073-1-procs.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-1
