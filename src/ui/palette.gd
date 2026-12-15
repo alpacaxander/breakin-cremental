@@ -46,6 +46,7 @@ const BRICK := Color("ca52c9")  ## Magenta: a plain brick
 const BRICK_DIM := Color("622461")
 const TOUGH := Color("7a09fa")  ## Deep violet: the boss
 const EXPLOSIVE := Color("c64524")  ## Brick red: an explosive brick (Explosion), apart from DANGER's pinker red
+const BURN := HEAT[1]  ## Orange, the heat's: a burning brick's glowing hole edge and its sparks (Burn; docs/palette.md)
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.

@@ -35,6 +35,9 @@ extends Resource
 @export var frag_charges: float  ## How many Frag charges the paddle loads a ball with (Round, PROCS AND CHAINS)
 @export var frag_shards: float  ## How many shards a Frag throws
 @export var frag_damage: float  ## A shard deals this share of the damage of the ball's hit that threw it
+@export var burn: float  ## 1 with Burn owned: a ball's hit while the combo is high sets the brick burning (Round, PROCS AND CHAINS)
+@export var burn_threshold: float  ## The combo's multiplier from which a ball's hit sets the brick burning
+@export var burn_damage: float  ## A burn deals this share of the damage of the ball's hit that started its chain, a tick Round.BURN_SHARE of it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 
 @export_group("Ball")

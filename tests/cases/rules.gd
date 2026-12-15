@@ -1078,6 +1078,44 @@ func _procs() -> void:
 		var reach := Round.SHARD_REACH / Round.SHARD_SPEED
 		t.check(flown >= reach - 1e-6 and flown < reach + dt, "a shard that meets nothing is gone after SHARD_REACH (%.3f s)" % flown)
 
+	# Burn: at the threshold a ball's hit of 4 sets the brick burning (below it, nothing), and a burning brick does
+	# not catch again. Its 3 ticks, BURN_GAP apart, deal 4 x 0.5 x BURN_SHARE = 1 each and break its 3 HP; it spreads
+	# to the bricks sharing its edges, which catch CHAIN_DELAY later whatever the combo, burn their 3 ticks and stop.
+	# The round waits for them.
+	var cross := {Vector2i(20, 3): 3, Vector2i(19, 3): SOLID, Vector2i(21, 3): SOLID, Vector2i(20, 2): SOLID, Vector2i(22, 3): SOLID}
+	round = Round.new(_board(cross), _stats({&"burn": 1.0, &"burn_threshold": 3.0, &"burn_damage": 0.5}), 1)
+	ball = round.balls[0]
+	round.combo.multiplier = 2
+	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
+	var cold := round._chain.is_empty()
+	round.combo.multiplier = 3
+	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
+	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
+	var once := round._chain.size() == 1 and round.board.brick(Vector2i(20, 3)).burn == 4.0
+	round.combo.multiplier = 1
+	round.balls.clear()
+	var burnt := []
+	ticks[0] = 0
+	round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void:
+		if cause == Round.Cause.BURN:
+			burnt.append([c, left, ticks[0] * TICK]))
+	round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void:
+		if cause == Round.Cause.BURN:
+			burnt.append([c, 0.0, ticks[0] * TICK]))
+	while not round.over and ticks[0] < 1200:
+		ticks[0] += 1
+		round.step(TICK, round.paddle.y)
+	var want := [[Vector2i(20, 3), 2.0, 0.5], [Vector2i(20, 3), 1.0, 1.0], [Vector2i(20, 3), 0.0, 1.5]]
+	for i in 3:
+		for c in [Vector2i(19, 3), Vector2i(21, 3), Vector2i(20, 2)]:
+			want.append([c, SOLID - 1.0 - i, 1.5 + Round.CHAIN_DELAY + Round.BURN_GAP * (i + 1)])
+	var same := burnt.size() == want.size()
+	for i in mini(burnt.size(), want.size()):
+		same = same and burnt[i][0] == want[i][0] and burnt[i][1] == want[i][1] and absf(burnt[i][2] - want[i][2]) < TICK * 0.5
+	var out := round.board.bricks.values().all(func(b: Brick) -> bool: return b.burn == 0.0)
+	t.check(cold and once and same and out and round.over and round.reason == Round.End.BALL_LOST,
+			"under the threshold nothing catches; at it the brick burns once, 3 ticks that break it, and spreads to the bricks by it, which burn 3 ticks and go out, the round waiting (%s)" % [burnt])
+
 # --- how a round ends ------------------------------------------------------------------------------------------
 
 func _ends() -> void:

@@ -39,6 +39,9 @@ const TABLE := {
 	&"magazine": ["Magazine", Upgrade.Category.POWERS, 3, "The paddle loads one charge more", 30000, 3.0],
 	&"shards": ["Shards", Upgrade.Category.POWERS, 2, "A frag throws 2 shards more", 40000, 4.0],
 	&"frag_damage": ["Frag Damage", Upgrade.Category.POWERS, 3, "Shards do +25% of the hit's damage", 20000, 4.0],
+	&"burn": ["Burn", Upgrade.Category.POWERS, 1, "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it", 60000, 1.8],
+	&"kindling": ["Kindling", Upgrade.Category.POWERS, 2, "Burn starts 2 combo steps sooner", 50000, 3.0],
+	&"burn_damage": ["Burn Damage", Upgrade.Category.POWERS, 3, "Burns do +25% of the hit's damage", 40000, 3.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -84,7 +87,10 @@ const DRAWN := {
 	&"FragDamage": [Vector2i(-12, 4), &"Frag"], &"FragDamage2": [Vector2i(-12, 6), &"FragDamage"],
 	&"FragDamage3": [Vector2i(-12, 8), &"FragDamage2"], &"Magazine": [Vector2i(-10, 6), &"Frag"],
 	&"Magazine2": [Vector2i(-10, 8), &"Magazine"], &"Magazine3": [Vector2i(-10, 10), &"Magazine2"],
-	&"Shards": [Vector2i(-14, 4), &"FragDamage"], &"Shards2": [Vector2i(-14, 6), &"Shards"]
+	&"Shards": [Vector2i(-14, 4), &"FragDamage"], &"Shards2": [Vector2i(-14, 6), &"Shards"],
+	&"Burn": [Vector2i(9, 3), &"Multiball"], &"Kindling": [Vector2i(11, 3), &"Burn"], &"Kindling2": [Vector2i(13, 3), &"Kindling"],
+	&"BurnDamage": [Vector2i(11, 5), &"Burn"], &"BurnDamage2": [Vector2i(11, 7), &"BurnDamage"],
+	&"BurnDamage3": [Vector2i(11, 9), &"BurnDamage2"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

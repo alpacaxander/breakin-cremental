@@ -25,6 +25,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/shards.tres" id="shards"]
 [ext_resource type="Resource" path="res://data/upgrades/magazine.tres" id="magazine"]
 [ext_resource type="Resource" path="res://data/upgrades/frag_damage.tres" id="frag_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/burn.tres" id="burn"]
+[ext_resource type="Resource" path="res://data/upgrades/kindling.tres" id="kindling"]
+[ext_resource type="Resource" path="res://data/upgrades/burn_damage.tres" id="burn_damage"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -422,3 +425,33 @@ links = Array[NodePath]([NodePath("../FragDamage")])
 upgrade = ExtResource("shards")
 cell = Vector2i(-14, 6)
 links = Array[NodePath]([NodePath("../Shards")])
+
+[node name="Burn" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn")
+cell = Vector2i(9, 3)
+links = Array[NodePath]([NodePath("../Multiball")])
+
+[node name="Kindling" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("kindling")
+cell = Vector2i(11, 3)
+links = Array[NodePath]([NodePath("../Burn")])
+
+[node name="Kindling2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("kindling")
+cell = Vector2i(13, 3)
+links = Array[NodePath]([NodePath("../Kindling")])
+
+[node name="BurnDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn_damage")
+cell = Vector2i(11, 5)
+links = Array[NodePath]([NodePath("../Burn")])
+
+[node name="BurnDamage2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn_damage")
+cell = Vector2i(11, 7)
+links = Array[NodePath]([NodePath("../BurnDamage")])
+
+[node name="BurnDamage3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn_damage")
+cell = Vector2i(11, 9)
+links = Array[NodePath]([NodePath("../BurnDamage2")])

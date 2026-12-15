@@ -75,6 +75,7 @@ var _slid_at := -INF
 var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), and how far it moved then, in units
 var _wall_slid := 0.0
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
+var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
 ## The level being shown, for its tint and motif; null draws violet with no motif.
 var level: LevelData
 var _time := 0.0  # the backdrop's clock (BACKDROP), the screen's
@@ -110,6 +111,7 @@ func show_round(p_round: Round) -> void:
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
+	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
 	_slid_cells.clear()
 	_slid_at = -INF
@@ -168,7 +170,7 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var moving := _slide() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles()  # the boss's shove
+	var moving := _slide() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns  # the boss's shove, a burn's flicker
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -355,6 +357,7 @@ func _draw_bricks() -> void:
 	var px := 1.0 / board.zoom()
 	var lit := Palette.lit(Palette.BRICK)  # every brick but the boss, lit once a draw
 	var hot := Palette.lit(Palette.EXPLOSIVE)
+	_burns = false
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
 			continue  # waiting off screen on a moving level
@@ -369,6 +372,8 @@ func _draw_bricks() -> void:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
 		holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, hot if brick.explosive else lit)
+		if brick.burn > 0.0:
+			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, cell.x + cell.y)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
 		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
@@ -392,10 +397,22 @@ func _boss(cells: Rect2, px: float) -> void:
 	var punch := Fx.BOSS_PUNCH * maxf(1.0 - age / Fx.BOSS_PUNCH_TIME, 0.0)  # as a share of HP: units over the half width
 	var lost := 1.0 - boss.hp / boss.max_hp + punch / (minf(outer.size.x, outer.size.y) * 0.5)
 	holed(_bricks, outer, lost, px, Palette.lit(Palette.brick(boss), boost))
+	if boss.burn > 0.0:
+		_smoulder(outer, lost, px, 0.0)
 	var strip := 1.0 - age / Fx.BOSS_STRIP_TIME
 	if strip > 0.0:
 		_frame(_bricks, hole_in(outer, lost, px), hole_in(outer, fx.boss_was, px),
 				Color(Palette.lit(Palette.brick(boss).lerp(Palette.TEXT, Fx.BOSS_STRIP_PALE), Palette.LIT), strip))
+
+
+## A burning brick, `outer`, with `lost` of its HP gone (Fx, the BURN_ constants; 073's Burn C): an orange line
+## round its hole, or on a whole brick round the slit its first hole will open, flickering by `phase`; steady
+## under reduce flashing.
+func _smoulder(outer: Rect2, lost: float, px: float, phase: float) -> void:
+	_burns = true
+	var hole := hole_in(outer, maxf(lost, 1e-6), px)
+	var flicker := 1.0 if Settings.reduce_flashing else lerpf(Fx.BURN_FLICKER, 1.0, 0.5 + 0.5 * sin(_time * Fx.BURN_RATE + phase))
+	_frame(_bricks, hole.grow(Fx.BURN_EDGE).intersection(outer), hole, Palette.lit(Palette.BURN, Palette.LIT * flicker))
 
 
 ## True while the boss is alive at Fx.BOSS_NEAR of its HP or less.

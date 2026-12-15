@@ -73,6 +73,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "frag_top", "save": "maxed", "crt": false, "setup": _frag.bind(1, Fx.COMBO_TOP), "every": 3},
 		{"name": "frag_x0_calm", "crt": false, "calm": true, "setup": _frag.bind(1, 0), "every": 3},
 		{"name": "l3_frag_x12_crt", "save": "maxed", "setup": _frag.bind(3, 12), "every": 3},
+		# Burn (073's C): a whole brick and a holed one smoulder, and a third breaks and spreads, through a tick.
+		{"name": "burn_x0", "crt": false, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
+		{"name": "burn_x0_calm", "crt": false, "calm": true, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
+		{"name": "l3_burn_x12_crt", "save": "maxed", "setup": _burn.bind(3, 12), "settle": 0, "frames": 12, "every": 3},
 		# A crit (073's A) beside a plain hit, both on bricks that hold.
 		{"name": "crit", "crt": false, "setup": _crit},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
@@ -182,6 +186,20 @@ func _frag(main: Main, number: int, combo: int) -> void:
 	var cell: Vector2i = _plain(round, 1)[3]
 	round.hit_brick(cell, Round.Cause.BALL, Vector2.LEFT)
 	round._roll(round.balls[0], cell, 2.0, Vector2.LEFT)  # a ball's hit of 2: shards of 1
+
+
+## Burn on three plain bricks of the front columns: a whole one, one at half its HP, and one in the middle that a
+## ball's hit breaks as it burns, so it spreads to the bricks beside it. Their ticks come 0.5 s on.
+func _burn(main: Main, number: int, combo: int) -> void:
+	var round := await _start(main, number, combo)
+	round.stats.burn_damage = 0.5
+	round.launch()  # the round's clock, which the burn keeps, stands still while the ball waits
+	var soft := _plain(round, 1)
+	var holed := round.board.brick(soft[4])
+	holed.hp = holed.max_hp * 0.5
+	for cell: Vector2i in [soft[1], soft[4], soft[soft.size() / 2]]:
+		round._ignite(round.board.brick(cell), 1.0)
+	round._hit(soft[soft.size() / 2], Round.Cause.BALL, Vector2.LEFT, 1.0, 0.0, true)
 
 
 func _blast(main: Main, number: int, combo: int) -> void:

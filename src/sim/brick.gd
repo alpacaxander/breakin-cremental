@@ -12,6 +12,9 @@ var boss := false
 ## True for an explosive brick (Explosion): it blasts the bricks around it when it breaks (Round, PROCS AND CHAINS), and
 ## is drawn red (Palette.brick).
 var explosive := false
+## Burning (Burn): the damage of the ball's hit that started its chain, which its ticks deal a share of (Round,
+## PROCS AND CHAINS); 0 while it is not burning.
+var burn := 0.0
 ## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
 var group := -1
 

@@ -41,6 +41,7 @@ extends Node2D
 ##   pools     the light under an explosion
 ##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
 ##   shards    Frag's, read from round.shards every frame (_draw_sparks)
+##   cinders   Burn's spread: squares arcing from a burning brick that broke to the ones beside it (_draw_sparks)
 ##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -203,6 +204,22 @@ const SHARD_CHIPS := 3  ## Blue squares where it lands, flying back the way it c
 const SHARD_CHIP_SIZE := Vector2(2, 3)
 const SHARD_THROW := Vector2(8, 30)
 
+# Burn (docs/art.md: 073's C, smoulder). LevelArena draws the glowing hole edge; Fx a tick and the spread.
+const BURN_EDGE := 1.5  ## Units: the orange line round the hole
+const BURN_FLICKER := 0.55  ## Its strength flickers between this share and full
+const BURN_RATE := 40.0  ## Radians a second
+const BURN_SWELL := 2.0  ## A tick swells the brick by this in units over BURN_SWELL_TIME
+const BURN_SWELL_TIME := 0.1
+const BURN_SPARKS := 3.0  ## and spits these out of its hole, every way
+const BURN_SPARK := Vector2(2, 3)
+const BURN_THROW := Vector2(10, 26)
+const BURN_SPARK_LIFE := 0.35
+const BURN_CINDERS := 3  ## Squares a spread sends to each brick beside the one that broke, arcing over
+const BURN_CINDER := 3.0  ## Units: their side
+const BURN_LIFT := 10.0  ## Units the first arcs up at its highest; each next one BURN_LIFT_STEP more
+const BURN_LIFT_STEP := 5.0
+const BURN_CINDER_LAG := 0.02  ## The first takes Round.CHAIN_DELAY, landing as the brick catches; each next one this longer
+
 # Chain Lightning's static (docs/art.md, the ball): blue squares a charged ball sheds, more often as it charges.
 const STATIC_EVERY := Vector2(0.3, 0.05)  ## Seconds between squares, just charged and at the cap
 const STATIC_THROW := Vector2(6, 14)
@@ -264,7 +281,7 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"shard_hit", &"shifted", &"combo_changed", &"ended"]
+		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -338,6 +355,15 @@ class Bolt:
 	var jagged := 0.0  ## Its age at the last re-jag
 
 
+## A square of Burn's spread, arcing from a burning brick that broke to one beside it.
+class Cinder:
+	var from: Vector2
+	var to: Vector2
+	var lift: float  ## Units over the straight line at its highest, halfway
+	var life: float
+	var age := 0.0
+
+
 ## True while the game should stand still: during the brief freeze on a big hit, which Fx counts down itself,
 ## or because someone set it (a test holds the round still with it). Fx never writes it but in clear().
 var frozen := false:
@@ -375,6 +401,7 @@ var _marks: Array[Shape] = []  ## The small ones, kept apart so that a run of th
 var _pools: Array[Shape] = []
 var _pops: Array[Pop] = []
 var _bolts: Array[Bolt] = []
+var _cinders: Array[Cinder] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
 var _static: Dictionary[int, float] = {}  ## Seconds to each charged ball's next static square
@@ -455,6 +482,7 @@ func clear() -> void:
 	_pools.clear()
 	_pops.clear()
 	_bolts.clear()
+	_cinders.clear()
 	_paid = null
 	_paths.clear()
 	_static.clear()
@@ -638,6 +666,10 @@ func _process(delta: float) -> void:
 		elif not Settings.reduce_flashing and bolt.age - bolt.jagged > ARC_FLICKER and bolt.age < ARC_LIFE * ARC_FLICKER_UNTIL:
 			bolt.jagged = bolt.age
 			_jag(bolt)
+	for i in range(_cinders.size() - 1, -1, -1):
+		_cinders[i].age += delta
+		if _cinders[i].age >= _cinders[i].life:
+			_cinders.remove_at(i)
 	_redraw()
 
 
@@ -657,6 +689,12 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		_knock_from = boss_knock()
 		boss_hit = 0.0
 		_boss_hit(rect, ball)
+	if cause == Round.Cause.BURN:  # 073's Burn C: a tick swells the brick in orange and spits sparks out of its hole
+		if not boss:
+			_pulse(rect, Palette.BURN, BURN_SWELL, BURN_SWELL_TIME)
+		for i in int(BURN_SPARKS * (1.0 + MORE_SPARKS * heat)):
+			_square(Rect2(rect.get_center(), Vector2.ZERO), Palette.BURN, Vector2.ZERO, BURN_THROW, BURN_SPARK, SPREAD, BURN_SPARK_LIFE)
+		return
 	if ball == null:  # a proc, which has its own picture: a few chips, every way (a shard's are _on_shard_hit's)
 		if cause != Round.Cause.SHARD:
 			_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
@@ -774,6 +812,20 @@ func _on_shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2) -> void:
 	_ask(at, colour, -dir, HIT_SPARKS * 0.5, HIT_THROW)
 	if brick != _round.boss:
 		_pulse(_round.board.cell_rect(cell).grow(-1.0), colour, SHARD_SWELL, SHARD_SWELL_TIME)
+
+
+## A burning brick broke (073's Burn C): BURN_CINDERS orange squares arc from it to each brick in `cells`, the first
+## landing as that brick catches.
+func _on_spread(cell: Vector2i, cells: Array[Vector2i]) -> void:
+	var from := _round.board.cell_rect(cell).get_center()
+	for c in cells:
+		for i in BURN_CINDERS:
+			var cinder := Cinder.new()
+			cinder.from = from
+			cinder.to = _round.board.cell_rect(c).get_center()
+			cinder.lift = BURN_LIFT + BURN_LIFT_STEP * i
+			cinder.life = Round.CHAIN_DELAY + BURN_CINDER_LAG * i
+			_cinders.append(cinder)
 
 
 ## A bolt's zigzag, new: ARC_KINKS runs whose bends swing to alternate sides, and a branch at each bend at ARC_FORK.
@@ -1132,6 +1184,11 @@ func _draw_sparks() -> void:
 		var strength := (1.0 if Settings.reduce_flashing else RING_BOOST) * (1.0 - u * u)
 		for r in bolt.runs.size():
 			_pixel_run(bolt.runs[r], width * (ARC_FORK_WIDTH if r else 1.0), _lit(Palette.PLAYER, strength * (ARC_FORK_ALPHA if r else 1.0)))
+	var cinder_lit := Palette.lit(Palette.BURN)
+	for cinder in _cinders:  # arcing up and over to the brick beside
+		var u := cinder.age / cinder.life
+		var at := cinder.from.lerp(cinder.to, u) + Vector2.UP * sin(u * PI) * cinder.lift
+		_sparks.draw_rect(Rect2(at - Vector2.ONE * BURN_CINDER * 0.5, Vector2.ONE * BURN_CINDER), cinder_lit)
 	if _round:  # shards, their tails first; unlit with reduce flashing
 		# ponytail: the tail lies straight behind the needle, so it swings round at once as a shard bounces off a
 		# wall; keep each shard's last positions, as the ball's trail does, if that shows.

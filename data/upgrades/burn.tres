@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Burn"
+category = 2
+text = "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it"
+first_cost = 60000
+max_rank = 1
+stat = &"burn"
+amount = 1.0

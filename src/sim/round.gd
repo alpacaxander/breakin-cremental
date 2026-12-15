@@ -124,10 +124,17 @@ extends RefCounted
 ##                    gone at the back wall or the open side; the first brick it meets other than the one that threw
 ##                    it takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
 ##                    `shard_hit`.
+##   Burn             no draw: with Burn owned (stats.burn > 0) and the combo's multiplier at stats.burn_threshold or
+##                    more after the hit, the brick hit, if it held and is not burning, catches (_ignite; `caught`):
+##                    Brick.burn holds the base, and BURN_TICKS ticks follow, BURN_GAP s apart, the first BURN_GAP s
+##                    after it catches. Each is a proc hit of base * stats.burn_damage * BURN_SHARE with Cause.BURN
+##                    (_tick); after the last the brick stops burning and can catch again. A burning brick that
+##                    breaks, whatever broke it, spreads (_spread; `spread`): each brick in view sharing an edge
+##                    with its cell catches CHAIN_DELAY s later, whatever the combo, burning for the same base.
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause. It rolls nothing; it
-## only sets off an explosive brick it breaks. What a proc's hit sets off is due
+## only sets off an explosive brick it breaks and spreads a burning one's fire. What a proc's hit sets off is due
 ## CHAIN_DELAY s of `clock` later and goes off at the end of the first step whose clock reaches it (ONE STEP, 4), so
-## it is the same every run. A chain still to land keeps the round from ending BALL_LOST.
+## it is the same every run. A chain still to land, a burn's ticks included, keeps the round from ending BALL_LOST.
 ##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
@@ -167,6 +174,7 @@ enum Cause {
 	BLAST,  ## An explosion
 	ARC,  ## A jump of Chain Lightning
 	SHARD,  ## A shard of Frag
+	BURN,  ## A tick of Burn
 }
 
 ## Why the round ended.
@@ -208,6 +216,10 @@ const SHARD_SPEED := 450.0
 const SHARD_REACH := 260.0
 const SHARD_FAN := 30.0
 const SHARD_TURN := 8.0
+## Burn (PROCS AND CHAINS): ticks a burn, seconds between them, and the share of Burn's damage a tick deals.
+const BURN_TICKS := 3
+const BURN_GAP := 0.5
+const BURN_SHARE := 0.5
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -260,6 +272,14 @@ signal arced(from: Vector2, to: Vector2, first: bool)
 ## A shard of Frag struck the brick at `cell` (PROCS AND CHAINS) at `pos`, flying along `dir`, in units. Emitted
 ## after its hit, so the brick may be gone.
 signal shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2)
+
+## The brick at `cell` caught fire (PROCS AND CHAINS): Brick.burn is set. A ball's hit's catch comes after its
+## brick_hit.
+signal caught(cell: Vector2i)
+
+## A burning brick at `cell` broke (PROCS AND CHAINS): the bricks at `cells`, beside it, catch CHAIN_DELAY s later.
+## Emitted after its brick_broken.
+signal spread(cell: Vector2i, cells: Array[Vector2i])
 
 ## A group of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS). `cells`: where every
 ## brick that moved now is, off-grid ones too. The arena slides them in from `columns` back (LevelArena,
@@ -566,12 +586,14 @@ func blast_area(cell: Vector2i, reach: float) -> Rect2:
 
 
 ## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
-## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later.
+## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
 func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
 	var brick := board.brick(cell)
 	hit_brick(cell, cause, dir, damage)
 	if brick and brick.explosive and brick.hp <= 0.0:
 		_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
+	if brick and brick.burn > 0.0 and brick.hp <= 0.0:
+		_spread(cell, brick.burn)
 
 
 ## True at chance `p`: one rng draw, none for a chance of 0.
@@ -579,8 +601,8 @@ func _rolls(p: float) -> bool:
 	return p > 0.0 and rng.randf() < p
 
 
-## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
-## An arc's first jump and the shards come CHAIN_DELAY s later.
+## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag, then Burn (PROCS AND
+## CHAINS). An arc's first jump and the shards come CHAIN_DELAY s later.
 func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
 	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
 		var struck: Array[Brick] = [board.brick(cell)]
@@ -588,14 +610,53 @@ func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
 		_go(false, _frag.bind(cell, board.brick(cell), dir, base))
+	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold and board.brick(cell):
+		_ignite(board.brick(cell), base)
 
 
-## Calls `proc` now, or if not `now` puts it in `_chain` to go off CHAIN_DELAY s later.
-func _go(now: bool, proc: Callable) -> void:
+## Calls `proc` now, or if not `now` puts it in `_chain` to go off `delay` s later.
+func _go(now: bool, proc: Callable, delay := CHAIN_DELAY) -> void:
 	if now:
 		proc.call()
+	else:  # after any due by then, so the list stays soonest first and in order
+		var due := [clock + delay, proc]
+		_chain.insert(_chain.bsearch_custom(due, func(a: Array, b: Array) -> bool: return a[0] <= b[0]), due)
+
+
+## `brick` catches fire for `base`, the damage of the ball's hit that started its chain (PROCS AND CHAINS), unless it
+## is gone or already burning.
+func _ignite(brick: Brick, base: float) -> void:
+	var cell: Variant = board.bricks.find_key(brick)
+	if cell == null or brick.burn > 0.0:
+		return
+	brick.burn = base
+	caught.emit(cell)
+	_go(false, _tick.bind(brick, BURN_TICKS), BURN_GAP)
+
+
+## A tick of the burn on `brick`, with `left` to go, this one included (PROCS AND CHAINS). Found by the Brick, not
+## its cell, since the field moves while it burns.
+func _tick(brick: Brick, left: int) -> void:
+	var cell: Variant = board.bricks.find_key(brick)
+	if cell == null:
+		return  # it broke, and spread as it did
+	_hit(cell, Cause.BURN, Vector2.UP, brick.burn * stats.burn_damage * BURN_SHARE, brick.burn * stats.explosion_damage)
+	if left > 1 and brick.hp > 0.0:
+		_go(false, _tick.bind(brick, left - 1), BURN_GAP)
 	else:
-		_chain.append([clock + CHAIN_DELAY, proc])  # clock only grows, so the list stays soonest first
+		brick.burn = 0.0
+
+
+## The burning brick at `cell` broke (PROCS AND CHAINS): each brick in view sharing an edge with it catches
+## CHAIN_DELAY s later, for `base`.
+func _spread(cell: Vector2i, base: float) -> void:
+	var cells: Array[Vector2i] = []
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var c := cell + side
+		if board.has_cell(c) and board.bricks.has(c):
+			cells.append(c)
+			_go(false, _ignite.bind(board.bricks[c], base))
+	spread.emit(cell, cells)
 
 
 ## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
