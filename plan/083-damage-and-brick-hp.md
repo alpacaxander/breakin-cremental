@@ -1,7 +1,7 @@
 ---
 id: 083
 title: The ball deals damage, and brick HP grows with depth and level
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [082]

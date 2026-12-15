@@ -1,7 +1,7 @@
 ---
 id: 097
 title: The player goes blue
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [082]
