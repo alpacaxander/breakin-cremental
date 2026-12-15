@@ -17,7 +17,7 @@ const NUMBERS := {
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
 	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
-	&"lightning_chance": 0.0, &"arc_jumps": 3.0, &"frag_chance": 0.0, &"frag_shards": 3.0,
+	&"lightning_chance": 0.0, &"static_growth": 0.02, &"static_cap": 0.1, &"arc_jumps": 3.0, &"frag_chance": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
 }
@@ -963,7 +963,7 @@ func _procs() -> void:
 		ticks[0] = 0
 		round.arced.connect(func(from: Vector2, to: Vector2, first: bool) -> void: arcs.append([from.distance_to(to), first]))
 		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: arcs.append([cause, c, SOLID - left, ticks[0] * TICK]))
-		round._roll(Vector2i(20, 0), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 on (20, 0) does
+		round._roll(round.balls[0], Vector2i(20, 0), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 on (20, 0) does
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
@@ -980,6 +980,33 @@ func _procs() -> void:
 		t.check(same and round.over and round.reason == Round.End.BALL_LOST and ticks[0] * TICK > (reach - 0.5) * Round.CHAIN_DELAY,
 				"with %d jumps an arc hits %d bricks down the row for its damage, a CHAIN_DELAY apart, the round waiting for it (%s)" % [jumps, reach, arcs])
 
+	# Static: a ball in play gains static_growth a second up to static_cap, and the paddle puts it back to 0. With
+	# no Chain Lightning owned it draws no number; owned, it adds to the chance.
+	round = Round.new(_board({FAR: SOLID}), _sealed(_board(), {&"static_growth": 0.02, &"static_cap": 0.05}), 1)
+	var ball := round.balls[0]
+	ball.put(Vector2(900, 256), Vector2.UP)  # the walls turn it 20° off upright: 3 s takes it under 600 units across
+	_run(round, 2.0)
+	var grown := ball.static_charge
+	_run(round, 1.0)
+	var capped := ball.static_charge
+	var on_paddle := []
+	round.ball_bounced.connect(func(b: Ball, hit: Hit) -> void:
+		if hit.surface == Hit.Surface.PADDLE:
+			on_paddle.append(b.static_charge))
+	ball.put(ball.pos, Vector2.LEFT)
+	_run(round, 2.0)
+	t.check(absf(grown - 0.04) < 1e-4 and absf(capped - 0.05) < 1e-4 and on_paddle and on_paddle[0] == 0.0,
+			"static grows 2%% a second to its cap of 5%% (%.4f after 2 s, %.4f after 3), and the paddle puts it back to 0 (%s)" % [grown, capped, on_paddle])
+	ball.static_charge = 0.1
+	var state := round.rng.state
+	round._roll(ball, Vector2i(59, 0), 1.0, Vector2.RIGHT)
+	t.check(round.rng.state == state and round._chain.is_empty(), "with no Chain Lightning, static draws no number and sets off no arc")
+	round.stats.lightning_chance = 0.01
+	round.stats.static_cap = 1.0
+	ball.static_charge = 0.99
+	round._roll(ball, Vector2i(59, 0), 1.0, Vector2.RIGHT)
+	t.check(round._chain.size() == 1, "owned, Chain Lightning's chance is its own plus the ball's static: 1% + 99% arcs")
+
 	# Frag: a brick the hit breaks throws 3 shards fanned about the hit's way, at a wall of bricks 10 columns on
 	# (152 units from its centre): each is its first brick's proc hit. A brick that holds throws none and draws no
 	# number. The round waits for the shards.
@@ -995,7 +1022,7 @@ func _procs() -> void:
 				shot.append([c.x, SOLID - left]))
 		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
 		var draws := round.rng.state
-		round._roll(Vector2i(20, 3), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 does
+		round._roll(round.balls[0], Vector2i(20, 3), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 does
 		var fan := round.shards.map(func(s: Round.Shard) -> float: return rad_to_deg(s.dir.angle()))
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:

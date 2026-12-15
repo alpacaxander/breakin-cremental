@@ -203,6 +203,12 @@ const SHARD_CHIPS := 3  ## Blue squares where it lands, flying back the way it c
 const SHARD_CHIP_SIZE := Vector2(2, 3)
 const SHARD_THROW := Vector2(8, 30)
 
+# Chain Lightning's static (docs/art.md, the ball): blue squares a charged ball sheds, more often as it charges.
+const STATIC_EVERY := Vector2(0.3, 0.05)  ## Seconds between squares, just charged and at the cap
+const STATIC_THROW := Vector2(6, 14)
+const STATIC_SIZE := Vector2(2, 2)
+const STATIC_LIFE := 0.2
+
 # The ball's trail (docs/art.md): 7 squares at the base speed, and more behind a boosted ball.
 const TRAIL := 7
 const TRAIL_GAP := 13.0
@@ -371,6 +377,7 @@ var _pops: Array[Pop] = []
 var _bolts: Array[Bolt] = []
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
+var _static: Dictionary[int, float] = {}  ## Seconds to each charged ball's next static square
 
 var _strength := 0.0  ## The shake's, 0 to 1
 var _hold := 0.0  ## Seconds of freeze left
@@ -450,6 +457,7 @@ func clear() -> void:
 	_bolts.clear()
 	_paid = null
 	_paths.clear()
+	_static.clear()
 	_fire.stop()
 	frozen = false
 	shake = Vector2.ZERO
@@ -526,7 +534,7 @@ func ball_size(ball: Ball) -> float:
 	return lerpf(CRIT_BALL, ball.size, 1.0 - pow(1.0 - _swells[ball.id] / CRIT_BALL_TIME, 3.0))
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _round == null:
 		return
 	# Every tick, a frozen one too: the trail is what the ball left behind, so it catches up with a ball that
@@ -537,6 +545,14 @@ func _physics_process(_delta: float) -> void:
 		if path.size() > TRAIL_SAMPLES:
 			path.resize(TRAIL_SAMPLES)
 		_paths[ball.id] = path
+		if ball.static_charge <= 0.0 or _round.stats.lightning_chance <= 0.0:
+			_static.erase(ball.id)
+			continue
+		var wait: float = _static.get(ball.id, 0.0) - delta
+		if wait <= 0.0:
+			_square(ball.rect(), Palette.PLAYER, Vector2.ZERO, STATIC_THROW, STATIC_SIZE, SPREAD, STATIC_LIFE)
+			wait += lerpf(STATIC_EVERY.x, STATIC_EVERY.y, ball.static_charge / _round.stats.static_cap)
+		_static[ball.id] = wait
 
 
 func _process(delta: float) -> void:
@@ -822,6 +838,7 @@ func _on_ball_added(ball: Ball) -> void:
 
 func _on_ball_lost(ball: Ball) -> void:
 	_paths.erase(ball.id)
+	_static.erase(ball.id)
 	# The ball is past the open side, outside the field, so its mark goes on the edge it left through.
 	var at := Vector2(_field.position.x, ball.pos.y)
 	_ring(at, SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
@@ -914,7 +931,7 @@ func _ask(area: Rect2, colour: Color, dir: Vector2, n: float, throw: Vector2) ->
 
 
 ## One square in `colour` (a palette colour), now. It takes the place of the oldest when PARTICLES are out.
-func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vector2, spread := SPREAD) -> void:
+func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vector2, spread := SPREAD, life := LIFE) -> void:
 	var i := _next
 	_next = (i + 1) % PARTICLES
 	var way := dir.rotated(randf_range(-spread, spread)) if dir else Vector2.from_angle(randf() * TAU)
@@ -925,7 +942,7 @@ func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vec
 	if _age[i] >= _life[i]:  # the place was free
 		_live += 1
 	_age[i] = 0.0
-	_life[i] = LIFE * randf_range(0.6, 1.0)
+	_life[i] = life * randf_range(0.6, 1.0)
 
 
 ## A rectangle in `colour` (a palette colour), added to `list` (_shapes, _marks or _pools), that grows from `from`

@@ -236,7 +236,8 @@ func _names(t: Node) -> void:
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
 const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
-		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"shards": &"frag"}
+		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"static": &"chain_lightning", &"capacitor": &"chain_lightning",
+		&"lightning_damage": &"chain_lightning", &"shards": &"frag"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,

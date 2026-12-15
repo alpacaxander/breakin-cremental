@@ -1,7 +1,7 @@
 ---
 id: 100
 title: Chain Lightning builds a static charge away from the paddle
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [099]
@@ -41,3 +41,6 @@ Chain Lightning starts at a low chance, and its chance grows the longer a ball g
 ## Feedback
 
 ## Notes
+- Each ball holds `Ball.static_charge`: `Round._move` grows it by `static_growth` (0.02/s) up to `static_cap` (0.1), and a paddle bounce zeroes it. With Chain Lightning owned, a ball's hit rolls `lightning_chance + static_charge`; unowned it draws nothing. Chain Lightning is now 3 copies of +2%. New upgrades Static, Capacitor and Lightning Damage hang off ChainLightning3 (Capacitor off LightningDamage, Arcs moved off LightningDamage2), 73 purchases on the web. A new rules check covers growth, cap, reset and the chance.
+- A charged ball sheds blue static squares (art.md) from `Fx._physics_process`. Nobody has seen it in motion: there is no shot of it. The new Capacitor badge (a battery) is new too.
+- Verified: `tests/run.sh test`, `boot`, `bot check` and `shots hub` (the web's new branch reads fine zoomed out). The card's value row (art.md) is not built yet, so Capacitor's "10% → 20%" isn't shown.

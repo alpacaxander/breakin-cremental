@@ -29,6 +29,7 @@ const S := {
 	&"loop": [1, 0, 4, 1,  0, 1, 1, 3,  4, 1, 1, 3,  0, 4, 4, 1],
 	&"pair": [0, 1, 2, 2,  3, 1, 2, 2,  0, 4, 5, 1],
 	&"hit": [1, 1, 3, 3,  0, 0, 1, 1,  4, 0, 1, 1,  0, 4, 1, 1,  4, 4, 1, 1],  # the damage glyph, small
+	&"cell": [1, 0, 3, 1,  0, 1, 5, 1,  0, 4, 5, 1,  0, 2, 1, 2,  4, 2, 1, 2,  2, 2, 1, 2],  # a battery, charged
 }
 ## Upgrade id -> [primary, badge]. A primary's own id (such as &"seed") draws it with no badge.
 const ICON := {
@@ -47,6 +48,9 @@ const ICON := {
 	&"explosion_size": [&"blast", &"grow"],
 	&"explosion_damage": [&"blast", &"hit"],
 	&"chain_lightning": [&"zap", &"plus"],
+	&"static": [&"zap", &"fast"],
+	&"capacitor": [&"zap", &"cell"],
+	&"lightning_damage": [&"zap", &"hit"],
 	&"arcs": [&"zap", &"grow"],
 	&"frag": [&"frag", &"plus"],
 	&"shards": [&"frag", &"grow"],

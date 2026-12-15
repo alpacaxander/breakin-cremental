@@ -107,8 +107,11 @@ extends RefCounted
 ##                    broke it, CHAIN_DELAY s later if a proc's did (_hit). A blast's hit that breaks an explosive
 ##                    brick sets it off for the same damage.
 ## A ball's hit then rolls the other procs (_roll), in this order, one rng draw each, and none for a chance of 0:
-##   Chain Lightning  stats.lightning_chance: an arc of int(stats.arc_jumps) jumps (_arc), the first CHAIN_DELAY s
-##                    after the hit and each next one CHAIN_DELAY s after the last. A jump goes from the brick the arc
+##   Chain Lightning  with Chain Lightning owned (lightning_chance > 0), lightning_chance plus the ball's static
+##                    charge (Ball.static_charge: it grows stats.static_growth a second in _move, up to
+##                    stats.static_cap, and a paddle bounce puts it back to 0): an arc of int(stats.arc_jumps)
+##                    jumps (_arc), the first CHAIN_DELAY s after the hit and each next one CHAIN_DELAY s after the
+##                    last. A jump goes from the brick the arc
 ##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, centre to
 ##                    centre, that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
 ##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first.
@@ -570,10 +573,10 @@ func _rolls(p: float) -> bool:
 	return p > 0.0 and rng.randf() < p
 
 
-## A ball's hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
+## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
 ## An arc's first jump comes CHAIN_DELAY s later; the shards are thrown at once.
-func _roll(cell: Vector2i, base: float, dir: Vector2) -> void:
-	if _rolls(stats.lightning_chance):
+func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
+	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
 		var struck: Array[Brick] = [board.brick(cell)]
 		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
 	if board.brick(cell) == null and _rolls(stats.frag_chance):
@@ -810,6 +813,8 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 func _move(ball: Ball, time: float) -> void:
 	if ball.pos != ball.from + ball.dir * ball.gone:  # someone set pos or dir by hand
 		ball.put(ball.pos, ball.dir)
+	# ponytail: static grows for the whole move, a paddle bounce in it then zeroes it; at most one step off.
+	ball.static_charge = minf(ball.static_charge + stats.static_growth * time, stats.static_cap)
 	var still := 0  # contacts in a row that did not move the ball
 	var last := Vector2.ZERO  # the normal of the contact before
 	for i in MAX_CONTACTS:
@@ -848,7 +853,8 @@ func _move(ball: Ball, time: float) -> void:
 		last = hit.normal
 
 
-## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its boost.
+## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its boost
+## and its static charge.
 func _bounce(ball: Ball, hit: Hit) -> void:
 	var was := ball.dir
 	var n := hit.normal
@@ -856,6 +862,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
 		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
 		set_boost(ball, 1.0)
+		ball.static_charge = 0.0
 	elif was.dot(n) < 0.0:
 		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
 		# unit vector again or the speed would creep.
@@ -876,7 +883,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
 		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
-		_roll(hit.cell, damage, was)
+		_roll(ball, hit.cell, damage, was)
 		return
 	ball_bounced.emit(ball, hit)
 

@@ -27,7 +27,9 @@ extends Resource
 @export var explosion_chance: float  ## The chance each level brick is explosive, rolled as it is made: 0.01 is 1% (Round, PROCS AND CHAINS)
 @export var explosion_reach: float  ## How far an explosive brick's blast reaches from its centre on every side, in units: a square
 @export var explosion_damage: float  ## A blast deals this share of the damage of the ball's hit that started its chain
-@export var lightning_chance: float  ## The chance a hit sets off Chain Lightning (Round, PROCS AND CHAINS)
+@export var lightning_chance: float  ## The chance a ball's hit sets off Chain Lightning, before static (Round, PROCS AND CHAINS)
+@export var static_growth: float  ## A ball's static charge grows this much a second in play (Ball.static_charge)
+@export var static_cap: float  ## A ball's static charge grows to this at most
 @export var arc_jumps: float  ## How many jumps an arc of Chain Lightning makes at most
 @export var lightning_damage: float  ## An arc's jump deals this share of the damage of the ball's hit that started it
 @export var frag_chance: float  ## The chance a hit that breaks its brick sets off Frag (Round, PROCS AND CHAINS)
