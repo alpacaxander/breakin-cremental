@@ -58,6 +58,6 @@ Two upgrades extend every proc: **Proc Damage** (above) and **Cascade** (below).
 - **No decay.** Every proc in a chain deals the proc damage of the ball's hit that started the chain.
 - **Nothing caps a chain.** The field runs out first.
 - **A chain still to land keeps the round alive:** an arc with jumps left, a shard in flight, a burning brick and a proc waiting its 0.15 s ([overview.md](overview.md#level-phases)).
-- **How a cascade looks** at full heat is open: ticket 074's mockup is still to be judged.
+- **How a cascade looks** (074, decided in 078): a proc's hit counts as any hit for the combo's effects, with no thinning for hits that come from procs; the procs' effects grow with the combo's heat as every effect does ([art.md](../art.md#effects)); and procs share a cap on the shake, as breaks do.
 
 The numbers are in `data/balance.tres` and each upgrade's file in `data/upgrades/`.

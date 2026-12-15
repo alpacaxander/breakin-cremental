@@ -54,8 +54,8 @@ extends Node2D
 ## and the bloom all grow with it, and a ball's hit in a combo gets the combo's mark (_mark), a ring and squares in
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
-## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion and a crit (_on_crit, which also
-## swells the ball: Arena draws it at ball_size);
+## A freeze, a shake and a flash (a kick on top of the bloom) come with a crit (_on_crit, which also
+## swells the ball: Arena draws it at ball_size); an explosion only shakes, and procs share a cap on it (_proc_shake);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -70,7 +70,7 @@ extends Node2D
 # The combo.
 const COMBO_TOP := 160  ## The combo count at which the effects are at their biggest
 const COMBO_CURVE := 0.5  ## heat = (share of the way to COMBO_TOP) to this power. Under 1 rises fast, then eases
-## The share of set_bloom's range the heat alone reaches. The rest is left to the flashes, so that a blast at the
+## The share of set_bloom's range the heat alone reaches. The rest is left to the flashes, so that a crit at the
 ## top of a combo still lights the screen.
 const HEAT_BLOOM := 0.7
 const BLOOM_RISE := 6.0  ## How fast the bloom follows the heat up, in set_bloom's 0..1 a second
@@ -154,16 +154,18 @@ const PADDLE_TIME := 0.25
 const PADDLE_SPARKS := 5.0
 const GROW_TIME := 0.5  ## A brick coming into view on a moving level flashes over this
 
-# The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
+# The explosion (docs/art.md: 073's C, a light blast in blue, since the proc fires often). Sizes are for the base
+# blast (a reach of one square) and grow with the reach.
 const BLAST_RINGS: Array[float] = [96.0, 160.0]  ## Peak sizes
 const BLAST_WIDTHS: Array[float] = [3.0, 2.0]
 const BLAST_TIMES: Array[float] = [0.3, 0.45]
 const BLAST_OUTER := 0.4  ## The outer shockwave's strength: an unlit echo of the inner one
-const BLAST_SPARKS := 24.0
+const BLAST_SPARKS := 14.0  ## They fade with the way they fly: one at the far end of BLAST_THROW shows at BLAST_FAR
 const BLAST_SIZE := Vector2(3, 6)
 const BLAST_THROW := Vector2(24, 120)
+const BLAST_FAR := 0.25
 const POOL := 360.0  ## The light pool's width at the base blast. It grows by what the reach grows
-const POOL_ALPHA := 0.24  ## at its centre
+const POOL_ALPHA := 0.12  ## at its centre
 const POOL_FADE := 0.68  ## The share of its radius at which it has faded to nothing
 const POOL_TIME := 0.5
 const POOLS := 4
@@ -194,12 +196,11 @@ const SHAKE_TIME := 0.4  ## Seconds for full strength to die away
 const SHAKE_CALM := 0.5  ## With reduce flashing on
 const BREAK_SHAKE := 0.07  ## One break cannot be felt (0.07 squared); many at once can
 const BREAK_SHAKE_TOP := 0.3  ## but breaks alone never take the shake past this, and the heat does not grow theirs
-const BLAST_SHAKE := 0.55
+const BLAST_SHAKE := 0.25
+const PROC_SHAKE_TOP := 0.5  ## Procs alone never take the shake past this, so a cascade hums: they share a cap, as breaks do
 const LOST_SHAKE := 0.8
 const CLEAR_SHAKE := 1.0
-const BLAST_FREEZE := 0.05  ## Seconds
 const FREEZE_GAP := 0.4  ## The least time from the end of one freeze to the start of the next
-const BLAST_FLASH := 0.3  ## Added to the bloom, in set_bloom's 0..1
 const STEP_FLASH := 0.15  ## The multiplier went up
 const CLEAR_FLASH := 0.6
 
@@ -658,7 +659,8 @@ func _on_crit(ball: Ball, cell: Vector2i) -> void:
 	_flash(CRIT_FLASH)
 
 
-## A blast went off. Each gets its whole picture; PARTICLES caps their squares however many there are.
+## A blast went off (073's Explosion C): no freeze and no flash, since the proc fires often, and a shake under
+## PROC_SHAKE_TOP. Each gets its whole picture; PARTICLES caps their squares however many there are.
 func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	var grow := reach / Board.BRICK.y * (1.0 + MORE_SIZE * heat)
 	_ring(pos, BLAST_RINGS[0] * grow, BLAST_WIDTHS[0], Palette.PLAYER, BLAST_TIMES[0])
@@ -667,14 +669,13 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * (POOL + 2.0 * (reach - Board.BRICK.y)), Palette.PLAYER, 0.0, POOL_TIME)
 		if _pools.size() > POOLS:
 			_pools.pop_front()
-	_flash(BLAST_FLASH)
-	_shake(BLAST_SHAKE)
-	_freeze(BLAST_FREEZE)
-	# Two thirds blue, a third in the colours of the bricks it is about to hit.
+	_proc_shake(BLAST_SHAKE)
+	# Two thirds blue, a third in the colours of the bricks it is about to hit, dimmer the further they fly.
 	var board := _round.board
 	for i in int(BLAST_SPARKS * (1.0 + MORE_SPARKS * heat)):
 		var colour := Palette.PLAYER if i % 3 != 0 or cells.is_empty() else Palette.brick(board.brick(cells.pick_random()))
-		_square(Rect2(pos, Vector2.ZERO), colour, Vector2.ZERO, BLAST_THROW * grow, BLAST_SIZE)
+		var way := randf_range(BLAST_THROW.x, BLAST_THROW.y)
+		_square(Rect2(pos, Vector2.ZERO), colour.darkened((1.0 - BLAST_FAR) * way / BLAST_THROW.y), Vector2.ZERO, Vector2.ONE * way * grow, BLAST_SIZE)
 
 
 ## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
@@ -761,6 +762,12 @@ func _on_ended(reason: Round.End) -> void:
 
 func _shake(strength: float) -> void:
 	_strength = minf(_strength + strength * (1.0 + MORE_SHAKE * heat), 1.0)
+
+
+## A proc's shake: grown with the heat as _shake's, but procs alone stop at PROC_SHAKE_TOP, so a cascade hums.
+func _proc_shake(strength: float) -> void:
+	if _strength < PROC_SHAKE_TOP:
+		_strength = minf(_strength + strength * (1.0 + MORE_SHAKE * heat), PROC_SHAKE_TOP)
 
 
 ## Stands the game still for `seconds`, unless a freeze is running or one ended less than FREEZE_GAP ago.

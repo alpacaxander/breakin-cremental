@@ -13,6 +13,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/crit.tres" id="crit"]
 [ext_resource type="Resource" path="res://data/upgrades/crit_damage.tres" id="crit_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/combo_damage.tres" id="combo_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/explosion.tres" id="explosion"]
+[ext_resource type="Resource" path="res://data/upgrades/explosion_size.tres" id="explosion_size"]
+[ext_resource type="Resource" path="res://data/upgrades/proc_damage.tres" id="proc_damage"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -245,3 +248,58 @@ links = Array[NodePath]([NodePath("../Multiball")])
 upgrade = ExtResource("combo_damage")
 cell = Vector2i(9, 5)
 links = Array[NodePath]([NodePath("../ComboDamage")])
+
+[node name="Explosion" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-4, 2)
+links = Array[NodePath]([NodePath("../Crit")])
+
+[node name="Explosion2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-6, 2)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="Explosion3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-8, 2)
+links = Array[NodePath]([NodePath("../Explosion2")])
+
+[node name="Explosion4" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-10, 2)
+links = Array[NodePath]([NodePath("../Explosion3")])
+
+[node name="Explosion5" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-12, 2)
+links = Array[NodePath]([NodePath("../Explosion4")])
+
+[node name="ExplosionSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion_size")
+cell = Vector2i(-4, 4)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="ExplosionSize2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion_size")
+cell = Vector2i(-4, 6)
+links = Array[NodePath]([NodePath("../ExplosionSize")])
+
+[node name="ProcDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("proc_damage")
+cell = Vector2i(-8, 4)
+links = Array[NodePath]([NodePath("../Explosion3")])
+
+[node name="ProcDamage2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("proc_damage")
+cell = Vector2i(-8, 6)
+links = Array[NodePath]([NodePath("../ProcDamage")])
+
+[node name="ProcDamage3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("proc_damage")
+cell = Vector2i(-8, 8)
+links = Array[NodePath]([NodePath("../ProcDamage2")])
+
+[node name="ProcDamage4" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("proc_damage")
+cell = Vector2i(-8, 10)
+links = Array[NodePath]([NodePath("../ProcDamage3")])

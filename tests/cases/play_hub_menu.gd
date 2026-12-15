@@ -27,6 +27,9 @@ const TABLE := {
 	&"crit": ["Crit", Upgrade.Category.BRICKS, 6, "+5% chance a hit crits, for double damage", 60, 3.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.BRICKS, 4, "A crit does +50% damage more", 2500, 4.0],
 	&"combo_damage": ["Combo Damage", Upgrade.Category.BRICKS, 2, "Damage grows by 10% of the combo's multiplier above ×1", 100000, 3.0],
+	&"explosion": ["Explosion", Upgrade.Category.POWERS, 5, "+4% chance a hit blasts the bricks around it", 80, 3.4],
+	&"explosion_size": ["Explosion Size", Upgrade.Category.POWERS, 2, "Blasts reach one square further", 30000, 5.0],
+	&"proc_damage": ["Proc Damage", Upgrade.Category.POWERS, 4, "Procs do 25% more damage", 2000, 4.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -53,7 +56,13 @@ const DRAWN := {
 	&"Crit5": [Vector2i(-12, 0), &"Crit4"], &"Crit6": [Vector2i(-14, 0), &"Crit5"],
 	&"CritDamage": [Vector2i(-4, -2), &"Crit"], &"CritDamage2": [Vector2i(-6, -2), &"CritDamage"],
 	&"CritDamage3": [Vector2i(-8, -2), &"CritDamage2"], &"CritDamage4": [Vector2i(-10, -2), &"CritDamage3"],
-	&"ComboDamage": [Vector2i(7, 5), &"Multiball"], &"ComboDamage2": [Vector2i(9, 5), &"ComboDamage"]
+	&"ComboDamage": [Vector2i(7, 5), &"Multiball"], &"ComboDamage2": [Vector2i(9, 5), &"ComboDamage"],
+	&"Explosion": [Vector2i(-4, 2), &"Crit"], &"Explosion2": [Vector2i(-6, 2), &"Explosion"],
+	&"Explosion3": [Vector2i(-8, 2), &"Explosion2"], &"Explosion4": [Vector2i(-10, 2), &"Explosion3"],
+	&"Explosion5": [Vector2i(-12, 2), &"Explosion4"],
+	&"ExplosionSize": [Vector2i(-4, 4), &"Explosion"], &"ExplosionSize2": [Vector2i(-4, 6), &"ExplosionSize"],
+	&"ProcDamage": [Vector2i(-8, 4), &"Explosion3"], &"ProcDamage2": [Vector2i(-8, 6), &"ProcDamage"],
+	&"ProcDamage3": [Vector2i(-8, 8), &"ProcDamage2"], &"ProcDamage4": [Vector2i(-8, 10), &"ProcDamage3"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

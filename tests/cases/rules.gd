@@ -16,7 +16,8 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_damage": 1.0, &"damage": 1.0, &"damage_percent": 0.0,
+	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
+	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
 }
 
@@ -45,6 +46,7 @@ func run(p_t: Node) -> void:
 	_combo()
 	_coins()
 	_damage()
+	_procs()
 	_ends()
 	_boss()
 	_timing()
@@ -901,6 +903,48 @@ func _damage() -> void:
 		t.check(hits == (["crit", 5.0] if chance else [2.0]) and (chance or round.rng.state == draws),
 				"with a %d%% crit chance the first hit is %s (%s)" % [chance * 100, "a crit, then 2 x 2.5" if chance else "2 and draws no number", hits])
 
+
+## Round, PROCS AND CHAINS: a ball's hit sets off its Explosion at once, for proc_damage times the hit; through
+## Cascade a proc's hit sets off the next CHAIN_DELAY later, and a chain still to land keeps the round going.
+func _procs() -> void:
+	for chance: float in [1.0, 0.0]:
+		var wall := {}
+		for r in 8:
+			wall[Vector2i(20, r)] = SOLID
+		var round := Round.new(_board(wall), _stats({&"damage": 2.0, &"explosion_chance": chance}), 1)
+		var hits := []
+		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: hits.append([cause, c, SOLID - left]))
+		var draws := round.rng.state
+		for i in 1200:
+			if hits:
+				break
+			round.step(TICK, round.paddle.y)
+		var cell: Vector2i = hits[0][1]
+		var want := [[Round.Cause.BALL, cell, 2.0]]
+		for r in range(maxi(cell.y - 1, 0), mini(cell.y + 2, 8)):  # a blast reaching 64 takes a brick row each way
+			want.append([Round.Cause.BLAST, Vector2i(20, r), 3.0 if r == cell.y else 1.0])
+		t.check(hits == (want if chance else want.slice(0, 1)) and (chance or round.rng.state == draws),
+				"with a %d%% Explosion chance a ball's hit of 2 %s (%s)" % [chance * 100, "blasts its brick and the ones by it for 1 at once" if chance else "sets off nothing and draws no number", hits])
+
+	var row := {Vector2i(59, 7): SOLID}
+	for c in range(30, 45):
+		row[Vector2i(c, 0)] = 1
+	var round := Round.new(_board(row), _stats({&"explosion_chance": 1.0, &"cascade": 1.0}), 1)
+	var at := []
+	var ticks := [0]  # steps taken; the round's clock is that many TICKs (not read from the round: no cycle through it)
+	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: at.append(ticks[0] * TICK))
+	round.blast(Vector2i(30, 0), 64.0)  # breaks 30 to 34, and each of them sets off a blast
+	round.balls.clear()
+	while not round.over and ticks[0] < 600:
+		ticks[0] += 1
+		round.step(TICK, round.paddle.y)
+	var alive: int = ticks[0]
+	var steps := at.map(func(c: float) -> float: return c / Round.CHAIN_DELAY)
+	t.check(steps.all(func(s: float) -> bool: return absf(s - roundf(s)) < 1e-4) and steps.max() > 1.5 and round.board.brick(Vector2i(44, 0)) == null,
+			"a chain sets off each step CHAIN_DELAY after the one before and runs down the row (blasts at %s s)" % [at])
+	t.check(round.over and round.reason == Round.End.BALL_LOST and alive * TICK > steps.max() * Round.CHAIN_DELAY - 1e-4,
+			"with no ball left the round waits for its chain to land, then ends (after %d steps)" % alive)
+
 # --- how a round ends ------------------------------------------------------------------------------------------
 
 func _ends() -> void:
@@ -1159,15 +1203,15 @@ func _boss() -> void:
 	board.length = 20
 	board.boss_hp = 10
 	board.boss_pay = 7
-	var stats := _sealed(board, {&"explosion_damage": 2.0})
+	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
 	var boss := round.boss
 	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.bricks[c] == boss)
 	t.check(boss and boss.boss and boss.hp == 10 and cells.size() == 256 and cells.min() == Vector2i(20, 0) and cells.max() == Vector2i(51, 7),
 			"the boss is one brick of boss_hp in 32 x 8 brick cells from column `length`, every brick row (%s .. %s)" % [cells.min(), cells.max()])
-	round.blast(Vector2i(22, 3), 64.0)
-	t.check(boss.hp == 8, "a blast over many of its cells hurts it by explosion_damage, once (%d)" % boss.hp)
+	round.blast(Vector2i(22, 3), 64.0, 2.0)
+	t.check(boss.hp == 8, "a blast over many of its cells hurts it by its damage, once (%d)" % boss.hp)
 	var coins := round.coins
 	while boss.hp > 0:
 		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)

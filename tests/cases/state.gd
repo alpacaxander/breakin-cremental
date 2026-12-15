@@ -3,6 +3,7 @@ extends RefCounted
 
 const A := Upgrade.Category.ARENA
 const B := Upgrade.Category.BRICKS
+const C := Upgrade.Category.POWERS
 ## The sketched web (docs/design/upgrades.md): id -> [category, ranks, first cost, stat, amount, percent]. Every
 ## node's ranks and prices are first values, set with the balance bot.
 const TABLE := {
@@ -17,6 +18,9 @@ const TABLE := {
 	&"crit": [B, 6, 60, &"crit_chance", 0.05, false],
 	&"crit_damage": [B, 4, 2500, &"crit_damage", 0.5, false],
 	&"combo_damage": [B, 2, 100000, &"combo_damage", 0.1, false],
+	&"explosion": [C, 5, 80, &"explosion_chance", 0.04, false],
+	&"explosion_size": [C, 2, 30000, &"explosion_reach", 64.0, false],
+	&"proc_damage": [C, 4, 2000, &"proc_damage", 0.25, true],
 }
 ## The key upgrades and their key prices. A key upgrade's first copy costs the keys and no coins, and its later
 ## copies coins. ponytail: none since the Black Hole went (ticket 081); Chain Lightning (086) brings one back.
@@ -46,7 +50,7 @@ func _upgrades(t: Node) -> void:
 	var ids := all.map(func(u: Upgrade) -> StringName: return u.id)
 	var sorted := TABLE.keys()
 	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	t.check(ids == sorted, "there are the web's 11 upgrades, sorted by id: %s" % [ids])
+	t.check(ids == sorted, "there are the web's 14 upgrades, sorted by id: %s" % [ids])
 	var purchases := 0
 	for u in all:
 		var row: Array = TABLE.get(u.id, [])
@@ -59,7 +63,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 45, "the web holds 45 purchases, not %d" % purchases)
+	t.check(purchases == 56, "the web holds 56 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

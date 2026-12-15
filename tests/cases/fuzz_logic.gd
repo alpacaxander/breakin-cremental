@@ -17,7 +17,8 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_damage": 1.0, &"damage": 1.0, &"damage_percent": 0.0,
+	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"proc_damage": 0.5, &"cascade": 0.0,
+	&"damage": 1.0, &"damage_percent": 0.0,
 }
 
 var t: Node

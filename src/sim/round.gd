@@ -28,11 +28,11 @@ extends RefCounted
 ##      that is due is made at the launch point and ball_added is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
-##      of the opening volley is still to come (BALL_LOST). But while a Spare Ball
+##      of the opening volley is still to come and no chain is still to land (BALL_LOST). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
@@ -94,6 +94,17 @@ extends RefCounted
 ##
 ## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit. With stats.crit_chance > 0
 ## it rolls a crit (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick.
+## After its hit_brick it rolls the procs (PROCS AND CHAINS).
+##
+## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). A hit rolls each proc owned (_roll), in this
+## order, one rng draw each, and none for a chance of 0:
+##   Explosion   stats.explosion_chance: blast(cell, stats.explosion_reach, damage)
+## A ball's hit rolls at the full chance, and what lands goes off at once. Its proc damage is stats.proc_damage
+## times the hit's damage, its crit included, and every proc of the chain it starts deals that: no decay.
+## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause, and rolls the procs
+## again at stats.cascade times their chance (0 without Cascade: nothing chains). What it sets off is due
+## CHAIN_DELAY s of `clock` later and goes off at the end of the first step whose clock reaches it (ONE STEP, 4), so
+## it is the same every run. A chain still to land keeps the round from ending BALL_LOST.
 ##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
@@ -161,6 +172,8 @@ const LOSS_LINE := 64.0
 const LAUNCH_ANGLE := 45.0
 ## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
 const ADVANCE_WAIT := 2.0
+## Seconds from a proc's hit to what it sets off through Cascade (PROCS AND CHAINS).
+const CHAIN_DELAY := 0.15
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
 ## A level brick's hit has already scored the HP it took: `coins` includes it.
@@ -254,6 +267,8 @@ var _seeds: Array[Array] = []
 # The pattern's front and last columns as painted (BRICK HP).
 var _first := 0
 var _last := 0
+# The chain still to land (PROCS AND CHAINS): [the clock it is due at, the proc], soonest first.
+var _chain: Array[Array] = []
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -399,6 +414,8 @@ func step(delta: float, paddle_target: float) -> void:
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		clock += delta
+		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
+			_chain.pop_front()[1].call()
 		if _knock > 0:
 			for g in _shift_at.size():
 				_shift(g, -_knock)
@@ -411,7 +428,7 @@ func step(delta: float, paddle_target: float) -> void:
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
-	elif balls.is_empty() and _volley == 0:
+	elif balls.is_empty() and _volley == 0 and _chain.is_empty():
 		if _spared < int(stats.spare_ball):
 			_spared += 1
 			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -473,17 +490,29 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 ## the blast is the rectangle board.cell_rect(cell).grow(reach). A brick is hit if its cell rectangle overlaps
 ## that rectangle; touching edges do not count. At a reach of 64 that is 4 columns to each side and 1 brick row
 ## above and below; every 32 more adds 2 columns, and brick rows are added whole as soon as the blast enters them.
-## Emits `exploded`, then hits each of those bricks once for stats.explosion_damage with Cause.BLAST. `cell` itself
-## may be empty; if it still stands, it is in the blast too.
-# ponytail: nothing in play calls it since the powers went (ticket 080); Explosion (ticket 085) builds on it.
-func blast(cell: Vector2i, reach: float) -> void:
+## Emits `exploded`, then gives each of those bricks a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS).
+## `cell` itself may be empty; if it still stands, it is in the blast too. The Explosion proc sets one off.
+func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 	var area := board.cell_rect(cell).grow(reach)
 	var centre := area.get_center()
 	var cells := board.bricks_in(area)
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
-		hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, stats.explosion_damage)
+		hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage)
+		_roll(c, damage, stats.cascade, false)
+
+
+## A hit on `cell` rolls each proc owned at `share` of its chance (PROCS AND CHAINS); each that lands deals
+## `damage`, at once or, if not `now`, CHAIN_DELAY s later. A new proc is a branch here.
+func _roll(cell: Vector2i, damage: float, share: float, now: bool) -> void:
+	var chance := stats.explosion_chance * share
+	if chance > 0.0 and rng.randf() < chance:
+		var go := blast.bind(cell, stats.explosion_reach, damage)
+		if now:
+			go.call()
+		else:
+			_chain.append([clock + CHAIN_DELAY, go])  # clock only grows, so the list stays soonest first
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away
@@ -676,6 +705,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
 		hit_brick(hit.cell, Cause.BALL, was, damage)
+		_roll(hit.cell, damage * stats.proc_damage, 1.0, true)
 		return
 	ball_bounced.emit(ball, hit)
 

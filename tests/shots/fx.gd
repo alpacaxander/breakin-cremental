@@ -153,7 +153,7 @@ func _breaks(main: Main, number: int, combo: int, launched := false) -> void:
 
 func _blast(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
-	round.blast(Vector2i(48, 3), Board.BRICK.y)
+	round.blast(_plain(round, 1)[3], Board.BRICK.y)  # the front column's fourth brick
 
 
 

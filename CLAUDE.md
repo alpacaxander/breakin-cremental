@@ -10,7 +10,7 @@ BreakIn cremental: a horizontal breakout incremental game in Godot 4.7 (GDScript
 
 - **Balance:** the ball build's numbers are 072's arithmetic model (`plan/mockups-ball/r/072-1-upgrade-list.html`; design.md, "Where it stands"), not measured; ticket 096 measures them, and the owner rebalances after playing.
 - **Unseen:** nobody has played it by hand or seen the redesign or the effects in motion; the audio has not been heard in Godot, and the music only in the browser demo. No build has run on Windows, on a Linux other than NixOS or in a real browser.
-- **Open issues:** the logic fuzz models no boss; a 300-seed rates hunt (`FUZZ_ONLY=rates FUZZ_ROUNDS=300`) failed on 7 seeds before the redesign, traced to the advance (a step that waits for a ball retries on step boundaries), and has not been run since; the bot's skills barely differed on levels 2 and 3 before the redesign, since no level marks aim cells; the store copy still pitches the old placement hook. Open looks: the web's category colours (Procs blue; Damage's open, 093), the coins' amber (060), the cascade at full heat (074).
+- **Open issues:** the logic fuzz models no boss; a 300-seed rates hunt (`FUZZ_ONLY=rates FUZZ_ROUNDS=300`) failed on 7 seeds before the redesign, traced to the advance (a step that waits for a ball retries on step boundaries), and has not been run since; the bot's skills barely differed on levels 2 and 3 before the redesign, since no level marks aim cells; the store copy still pitches the old placement hook. Open looks: the web's category colours (Procs blue; Damage's open, 093), the coins' amber (060).
 
 ## Commands
 

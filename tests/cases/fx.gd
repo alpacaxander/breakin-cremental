@@ -77,7 +77,8 @@ func _seam_and_clear() -> void:
 
 	_combo(round, 20)
 	round.blast(Vector2i(46, 4), 64.0)
-	t.check(fx.frozen and fx._strength > 0.0 and fx.heat > 0.0, "a blast freezes and shakes, and the combo heats up")
+	t.check(not fx.frozen and fx._strength > 0.0 and fx.heat > 0.0, "a blast shakes and does not freeze, and the combo heats up")
+	_crit(_soft(round))  # so there is a freeze for clear() to end
 	for i in 3:
 		await t.tree().physics_frame
 	await t.tree().process_frame
@@ -116,33 +117,41 @@ func _seam_and_clear() -> void:
 	t.check(held.get_ref() == null, "clear() lets go of the round: it is freed")
 
 
+## A crit, as a ball's hit on `cell` gives one. It freezes the game; an explosion no longer does.
+func _crit(cell: Vector2i) -> void:
+	round.crit.emit(round.balls[0], cell)
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+
+
 func _freeze() -> void:
 	await _play(1)
 	round.blast(Vector2i(38, 3), 64.0)
-	t.check(fx.frozen, "an explosion freezes the game")
+	t.check(not fx.frozen, "an explosion does not freeze the game")
+	_crit(_soft(round))
+	t.check(fx.frozen, "a crit does")
 	var left := round.clock
 	await t.tree().create_timer(0.3).timeout
 	t.check(not fx.frozen and round.clock > left, "the freeze ends by itself, well inside the second the level case waits")
 
 	await _play(1)
-	round.blast(Vector2i(38, 3), 64.0)
-	fx._process(Fx.BLAST_FREEZE * 0.5)
-	t.check(fx.frozen, "a freeze lasts BLAST_FREEZE")
-	fx._process(Fx.BLAST_FREEZE)
+	_crit(_soft(round))
+	fx._process(Fx.CRIT_FREEZE * 0.5)
+	t.check(fx.frozen, "a freeze lasts CRIT_FREEZE")
+	fx._process(Fx.CRIT_FREEZE)
 	t.check(not fx.frozen, "and no longer")
-	round.blast(Vector2i(38, 5), 64.0)
+	_crit(_soft(round))
 	fx._process(Fx.FREEZE_GAP * 0.5)
-	round.blast(Vector2i(38, 1), 64.0)
+	_crit(_soft(round))
 	t.check(not fx.frozen, "a second and a third big hit inside FREEZE_GAP do not freeze again")
 	fx._process(Fx.FREEZE_GAP)
-	round.blast(Vector2i(46, 5), 64.0)
+	_crit(_soft(round))
 	t.check(fx.frozen, "after FREEZE_GAP the next one does")
 	fx.frozen = false
 	fx._hold = 0.0
 	fx.frozen = true
 	fx._process(1.0)
 	t.check(fx.frozen, "a freeze somebody else holds is left alone")
-	round.blast(Vector2i(32, 2), 64.0)
+	_crit(_soft(round))
 	fx._process(1.0)
 	t.check(fx.frozen, "also when a freeze of Fx's own ends while it is held")
 	fx.frozen = false
@@ -172,9 +181,9 @@ func _bloom() -> void:
 	round.hit_brick(plain[1], Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(1.0)
 	t.check(is_equal_approx(main._bloom, Fx.HEAT_BLOOM) and main._bloom > at_12, "at COMBO_TOP the bloom is as high as the heat takes it")
-	round.blast(plain[2], 64.0)
+	_crit(plain[2])
 	fx._process(0.0)
-	t.check(main._bloom > Fx.HEAT_BLOOM, "and a blast still flashes on top of that (%.2f)" % main._bloom)
+	t.check(main._bloom > Fx.HEAT_BLOOM, "and a crit still flashes on top of that (%.2f)" % main._bloom)
 	fx._process(1.0)
 
 	# The combo runs out: the round says so, and the bloom comes down over half a second, not at once.
@@ -274,7 +283,8 @@ func _combo_marks() -> void:
 			"a row's arm, a column's arm %.1f of it, and a square shrinking to nothing" % Fx.FLARE_TALL)
 	t.check(not fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to.x == Fx.SPECIAL_RING) and fx._kick > 0.0, "no special ring, and the flash stays")
 
-	# Fix 5: at full heat a break adds BREAK_SHAKE, no more, and breaks stop at BREAK_SHAKE_TOP; a blast does not.
+	# Fix 5: at full heat a break adds BREAK_SHAKE, no more, and breaks stop at BREAK_SHAKE_TOP; a blast goes past it,
+	# heat and all, but procs alone stop at PROC_SHAKE_TOP; a crit goes past that.
 	_combo(round, Fx.COMBO_TOP)
 	fx._strength = 0.0
 	round.hit_brick(plain[14], Round.Cause.BALL, Vector2.RIGHT)
@@ -283,7 +293,13 @@ func _combo_marks() -> void:
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(is_equal_approx(fx._strength, Fx.BREAK_SHAKE_TOP), "breaks alone stop at %.1f (%.2f)" % [Fx.BREAK_SHAKE_TOP, fx._strength])
 	round.blast(plain[40], 64.0)
-	t.check(fx._strength > Fx.BREAK_SHAKE_TOP + Fx.BLAST_SHAKE, "a blast still shakes past it, heat and all (%.2f)" % fx._strength)
+	var one := fx._strength
+	for i in 4:
+		round.blast(plain[41 + i], 64.0)
+	t.check(one > Fx.BREAK_SHAKE_TOP and is_equal_approx(fx._strength, Fx.PROC_SHAKE_TOP),
+			"a blast shakes past it, and blasts alone stop at %.1f (%.2f, then %.2f)" % [Fx.PROC_SHAKE_TOP, one, fx._strength])
+	_crit(_soft(round))
+	t.check(fx._strength > Fx.PROC_SHAKE_TOP, "a crit still shakes past that (%.2f)" % fx._strength)
 
 
 ## How far toward `colour` (unlit) a thing drawn at `alpha` over the backdrop shows on screen, on the red channel:
@@ -465,7 +481,7 @@ func _calm() -> void:
 	round.stats.combo_rank = 0.0  # so the coins pop up (G2)
 	round.blast(Vector2i(46, 4), 64.0)
 	fx._process(1.0 / 60.0)
-	t.check(fx._pools.is_empty() and fx._kick == 0.0, "reduce flashing: no light pool and no flash")
+	t.check(fx._pools.is_empty(), "reduce flashing: no light pool")
 	var tagged := round.board.bricks.keys()[0] as Vector2i
 	round.board.brick(tagged).hp = 2
 	round.hit_brick(tagged, Round.Cause.BALL, Vector2.RIGHT)
@@ -482,7 +498,7 @@ func _calm() -> void:
 	t.check(fx._shapes.size() == shapes + 2, "without it the bar is there")
 	round.blast(Vector2i(38, 5), 64.0)
 	fx._process(1.0 / 60.0)
-	t.check(fx._pools.size() == 1 and fx._kick > 0.0, "and so are the pool and the flash, the moment the setting changes")
+	t.check(fx._pools.size() == 1, "and so is the pool, the moment the setting changes")
 	var wild := _widest_shake()
 	t.check(calm <= Fx.SHAKE * Fx.SHAKE_CALM and wild > Fx.SHAKE * Fx.SHAKE_CALM and wild <= Fx.SHAKE,
 			"reduce flashing halves the shake (%.0f px against %.0f)" % [calm, wild])
