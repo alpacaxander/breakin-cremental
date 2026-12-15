@@ -4,7 +4,7 @@ title: The upgrade web and card for the ball build
 status: ready
 kind: build
 parent: 078
-blocked_by: [092, 102, 077]
+blocked_by: [092, 102, 104, 077]
 cleanup: simplify
 ---
 
