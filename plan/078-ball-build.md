@@ -60,7 +60,15 @@ The game moves from upgrades that change the field (special bricks placed by cou
 - **Shield:** 076's option C, three layers, placed just behind the paddle as a failsafe; move the paddle and the loss line right if needed.
 - **Proc looks** (073): Explosion C (lighter, in blue), Frag C (blue needles with a tail), Burn C (smoulder, orange), Crit A (Heavy). Chain Lightning (073 round 3): round 1's intensity, wide kinks, pixel, centre ends, flicker on, forked on, linger off, 0.15 s a jump, starting from the brick hit, reach 90 to 200 units; the number of jumps is an upgrade (Arcs). Storm is not built now; it could be an upgrade later.
 - **Palette** (060): the player goes blue (060's B: blue is both the player and "a positive effect for the player", so cyan goes); plain bricks stay magenta; violet is the boss and keys, which match the boss; the combo's amber, orange and red and danger red stay; gold is gone.
-- **The cascade** (074): a proc's hit counts as any hit for the combo's effects (no thinning when hits come from procs). Heat A: the procs' effects grow with the combo's heat as every effect does in art.md. Procs share a cap on the shake, as breaks do. The user follows the ball fine through a long cascade. Cascade's two copies are in 089.
+- **The cascade** (074): a proc's hit counts as any hit for the combo's effects (no thinning when hits come from procs). Heat A: the procs' effects grow with the combo's heat as every effect does in art.md. Procs share a cap on the shake, as breaks do. The user follows the ball fine through a long cascade.
+- **Proc triggers** (2026-12-15; the user's ask in 098, the defaults below accepted as "Defaults are good"): each proc has its own trigger, not a shared chance on a hit.
+  - **Explosion:** explosive bricks. As each column enters from the back, each of its bricks rolls the spawn chance (per Explosion copy) to be explosive. An explosive brick blasts when it breaks; a blast that breaks another explosive brick sets it off too. Explosion Size stays.
+  - **Chain Lightning:** a low base chance on a ball's hit, raised by a static charge. Each ball holds its own charge; it grows each second the ball is away from the paddle and resets when the paddle touches it. One upgrade raises its growth, one its cap. Arcs stays.
+  - **Burn:** while the combo is past a threshold, every hit sets the brick burning. An upgrade lowers the threshold.
+  - **Frag:** the paddle loads a ball with charges (1 to start); each of its next hits on a brick, break or not, spends one and fires the shards 0.15 s later. Only a ball's hits spend charges. Upgrades: Shards (more shards), and one for more charges.
+  - **Damage:** each proc has its own damage upgrade; Proc Damage is cut.
+  - **Cascade is cut:** the triggers chain on their own (explosive bricks set each other off, proc hits grow the combo that keeps Burn on, burning bricks spread).
+  - Keys still gate Chain Lightning and Frag.
 - **The web** (077): one node per upgrade holding its ranks (option B); the categories mix across the web, as today's does; Procs nodes are blue; the card shows no count of copies (no "4/10"); prices and order are a best guess, rebalanced later by the user.
 
 ## Standing rules for every child

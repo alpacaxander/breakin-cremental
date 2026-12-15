@@ -1,7 +1,7 @@
 ---
 id: 089
 title: Cascade, procs that roll procs
-status: ready
+status: cancelled
 kind: build
 parent: 078
 blocked_by: [092]
@@ -40,5 +40,8 @@ Cascade, the late upgrade where procs set off more procs, each step 0.15 s after
 - `src/sim/round.gd`: the proc roll from 085.
 
 ## Feedback
+> Defaults are good, write the tickets and mark them as ready.
+
+Cancelled on 2026-12-15: the procs got their own triggers (078, "Proc triggers"), and the default the user accepted cuts Cascade. Its math check moved to 099.
 
 ## Notes
