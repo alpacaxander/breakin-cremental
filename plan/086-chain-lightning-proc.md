@@ -1,7 +1,7 @@
 ---
 id: 086
 title: The Chain Lightning proc and Arcs
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [085]
