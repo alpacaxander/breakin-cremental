@@ -1,7 +1,7 @@
 ---
 id: 070
 title: Mockups of the ball build
-status: ready
+status: done
 kind: group
 ---
 

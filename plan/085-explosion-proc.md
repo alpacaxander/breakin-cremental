@@ -18,7 +18,8 @@ The first proc: a hit has a chance to set off an explosion around the brick it h
 ## Done when
 - A hit rolls the Explosion's chance; an explosion damages the bricks in its reach, and a brick it breaks can set off the next step 0.15 s later, as `docs/` says.
 - Explosion, Explosion Size and Proc Damage work with 072's numbers and are on the web.
-- It looks like 073's Explosion C.
+- It looks like 073's Explosion C, growing with the combo's heat (heat A), and its shake shares the procs' cap.
+- `docs/art.md`, `docs/design/bricks.md` ("How a cascade looks") and CLAUDE.md's "Open looks" no longer list the cascade at full heat (074) as open, and say what 078's "The cascade" decided.
 - The standing rules in 078 hold.
 
 ## Decided

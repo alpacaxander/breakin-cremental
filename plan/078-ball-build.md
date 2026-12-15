@@ -60,6 +60,7 @@ The game moves from upgrades that change the field (special bricks placed by cou
 - **Shield:** 076's option C, three layers, placed just behind the paddle as a failsafe; move the paddle and the loss line right if needed.
 - **Proc looks** (073): Explosion C (lighter, in blue), Frag C (blue needles with a tail), Burn C (smoulder, orange), Crit A (Heavy). Chain Lightning (073 round 3): round 1's intensity, wide kinks, pixel, centre ends, flicker on, forked on, linger off, 0.15 s a jump, starting from the brick hit, reach 90 to 200 units; the number of jumps is an upgrade (Arcs). Storm is not built now; it could be an upgrade later.
 - **Palette** (060): the player goes blue (060's B: blue is both the player and "a positive effect for the player", so cyan goes); plain bricks stay magenta; violet is the boss and keys, which match the boss; the combo's amber, orange and red and danger red stay; gold is gone.
+- **The cascade** (074): a proc's hit counts as any hit for the combo's effects (no thinning when hits come from procs). Heat A: the procs' effects grow with the combo's heat as every effect does in art.md. Procs share a cap on the shake, as breaks do. The user follows the ball fine through a long cascade. Cascade's two copies are in 089.
 - **The web** (077): one node per upgrade holding its ranks (option B); the categories mix across the web, as today's does; Procs nodes are blue; the card shows no count of copies (no "4/10"); prices and order are a best guess, rebalanced later by the user.
 
 ## Standing rules for every child

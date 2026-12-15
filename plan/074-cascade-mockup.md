@@ -1,7 +1,7 @@
 ---
 id: 074
 title: Mockup of a full proc cascade at full heat
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071, 073]
@@ -45,6 +45,15 @@ The ball build's hook is one hit setting off a cascade, procs rolling procs, tha
 
 Answered 2, 4 and 5 on 2026-12-15; 1 and 3 explained back, waiting on the answer.
 
+> 1. The cascade upgrades should look like: 
+> - 1: Procs have a chance to trigger a single secondary proc. (secondary procs cannot trigger more procs)
+> - 2. Procs have a chance to trigger more procs recursively.
+>
+> As a balance test we want proc chance to be low enough that the chaining is possible but doesn't go on forever. This should just be math checks. 
+>
+> 3. A, yes
+
+Closed on 2026-12-15. The Cascade rules went to 089; heat A, the shared shake cap and "proc hits count as any hit" went to 078's Decided.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/074-1-cascade.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m074-1
