@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast ball, Return Lane and overkill, round 1</title>
+<meta name="claude:search" content="A playable slice of a horizontal breakout game at 1280 by 720: the paddle follows the mouse, the ball's speed can be raised in steps, a Return Lane by the paddle slows the ball in three looks, and overkill damage carries through bricks. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px}
+.g{display:flex;gap:4px;align-items:center}
+.g>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);background:var(--cyan);color:var(--bg)}
+.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid var(--dim);outline-offset:3px}
+.ctl label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.ctl label output{font-family:"Jersey 10",monospace;font-size:22px;min-width:3.2ch;color:var(--cyan)}
+.ctl input[type=range]{accent-color:var(--cyan);width:130px}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;outline:2px solid var(--line);cursor:none}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<h1>Fast ball, round 1</h1>
+<div class="ctl" id="ctl"></div>
+<div class="fr"><canvas id="cv"></canvas></div>
+<script>
+{
+// Units are arena units: 1018 × 512 for a 16-row level, drawn at 1.1875 px a unit.
+const Z = 1.1875, AW = 1018, AH = 512, AX = 1256 - (AW * Z + 6), AY = 94;
+const BASE = 500, BALL = 12, FACE = 30, PAD_H = 96, LOSS = 94, RAMP = 32;
+const MAG = '#ff6afe', BG = '#0e071b', CYAN = '#0cf1ff', INK = '#c7cfdd';
+// pairs of brick columns (counted from the loss line), 8 rows; HP grows with depth
+const COLS = [4, 5, 10, 11, 16, 17, 22, 23, 28, 29, 34, 35, 40, 41, 46, 47];
+const hpAt = c => 1 + Math.floor(c / 4);
+
+const st = {mult: 1, pad: 600, dmg: 4, look: 'A', width: 80, mode: 'X', cap: 1, cut: 50, entry: 'step', dir: 'both', ok: 'A'};
+let bricks, ball, padY = AH / 2, aimY = AH / 2, fx = [], coins = 0, lost = false;
+
+function newRound() {
+  bricks = new Map();
+  for (const c of COLS) for (let r = 0; r < 8; r++) bricks.set(c * 100 + r, {c, r, max: hpAt(c), hp: hpAt(c), back: 0, flash: 0});
+  ball = {x: FACE + BALL / 2, y: padY, vx: 0, vy: 0, carry: 0, held: true, hist: []};
+  fx = []; coins = 0; lost = false;
+}
+
+// the lane: how much of the ball's upgraded speed it keeps at x
+function laneK(x, vx) {
+  if (st.look === 'off' || (st.dir === 'in' && vx > 0)) return 1;
+  const d = st.width - x;
+  if (d <= 0) return 1;
+  const t = st.entry === 'step' ? 1 : (u => u * u * (3 - 2 * u))(Math.min(1, d / RAMP));
+  const target = st.mode === 'X' ? Math.min(1, st.cap / st.mult) : 1 - st.cut / 100;
+  return 1 - (1 - target) * t;
+}
+const speed = () => BASE * st.mult * laneK(ball.x, ball.vx);
+
+const live = () => [...bricks.values()].filter(b => !b.back);
+function touching(x, y) {
+  const out = [];
+  for (const b of live()) {
+    const bx = LOSS + b.c * 16, by = b.r * 64;
+    if (x + 6 > bx && x - 6 < bx + 16 && y + 6 > by && y - 6 < by + 64) out.push(b);
+  }
+  return out;
+}
+
+function burst(x, y, dx, dy, n, col, spread) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.atan2(dy, dx) + (Math.random() - .5) * spread, v = 80 + Math.random() * 220;
+    fx.push({k: 'sq', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 3 + Math.random() * 2, t: 0, life: .35 + Math.random() * .2, col});
+  }
+}
+
+// one brick takes the ball's hit; returns true when the ball bounces off it
+function hit(b) {
+  const dmg = ball.carry || st.dmg, cx = LOSS + b.c * 16 + 8, cy = b.r * 64 + 32;
+  const dealt = Math.min(dmg, b.hp);
+  if (st.ok === 'B') fx.push({k: 'num', x: cx, y: cy, n: dealt, t: 0, life: .55});
+  if (dmg < b.hp) {
+    b.hp -= dmg; b.flash = .15;
+    burst(cx - 8 * Math.sign(ball.vx), cy, -ball.vx, -ball.vy, 6, MAG, 1.6);
+    ball.carry = 0; return true;
+  }
+  const left = dmg - b.hp;
+  b.hp = 0; b.back = 3; coins += b.max;
+  if (st.ok !== 'off' && left > 0) {
+    ball.carry = left;
+    burst(cx, cy, ball.vx, ball.vy, 8, MAG, .9);   // punched through: thrown on, out of the far face
+    if (st.ok === 'B') fx.push({k: 'slash', x: cx, y: cy, vx: ball.vx, vy: ball.vy, t: 0, life: .25});
+    return false;
+  }
+  burst(cx, cy, -ball.vx, -ball.vy, 8, MAG, 1.4);
+  ball.carry = 0; return true;
+}
+
+function moveAxis(ax, d) {
+  const px = ball.x, py = ball.y;
+  if (ax === 'x') ball.x += ball.vx * d; else ball.y += ball.vy * d;
+  // walls
+  if (ax === 'y' && (ball.y < 6 || ball.y > AH - 6)) { ball.y = ball.y < 6 ? 6 : AH - 6; ball.vy = -ball.vy; ball.carry = 0; return; }
+  if (ax === 'x' && ball.x > AW - 6) { ball.x = AW - 6; ball.vx = -ball.vx; ball.carry = 0; return; }
+  // paddle face
+  if (ax === 'x' && ball.vx < 0 && px - 6 >= FACE && ball.x - 6 < FACE && Math.abs(ball.y - padY) <= PAD_H / 2 + 6) {
+    const a = Math.max(-1, Math.min(1, (ball.y - padY) / (PAD_H / 2 + 6))) * Math.PI / 4;
+    ball.x = FACE + 6; ball.vx = Math.cos(a); ball.vy = Math.sin(a); ball.carry = 0;
+    fx.push({k: 'ring', x: FACE, y: ball.y, t: 0, life: .2});
+    return;
+  }
+  if (ball.x < -6) { lost = true; fx.push({k: 'lost', t: 0, life: .4}); return; }
+  const hs = touching(ball.x, ball.y).sort((a, b) => ax === 'x' ? (a.c - b.c) * Math.sign(ball.vx) : (a.r - b.r) * Math.sign(ball.vy));
+  for (const b of hs) if (hit(b)) {
+    if (ax === 'x') { ball.x = px; ball.vx = -ball.vx; } else { ball.y = py; ball.vy = -ball.vy; }
+    return;
+  }
+}
+
+function step(dt) {
+  padY = Math.max(0, Math.min(AH, padY + Math.sign(aimY - padY) * Math.min(Math.abs(aimY - padY), st.pad * dt)));
+  for (const b of bricks.values()) { b.flash = Math.max(0, b.flash - dt); if (b.back && (b.back -= dt) <= 0) { b.back = 0; b.hp = b.max; b.flash = .3; } }
+  for (const f of fx) { f.t += dt; if (f.k === 'sq') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .9; f.vy *= .9; } }
+  fx = fx.filter(f => f.t < f.life);
+  if (lost) return;
+  if (ball.held) { ball.y = padY; ball.x = FACE + 6; ball.hist = []; return; }
+  const n = Math.ceil(speed() * dt / 3);
+  for (let i = 0; i < n && !lost; i++) {
+    const d = speed() * dt / n;
+    moveAxis('x', d); if (!lost) moveAxis('y', d);
+    ball.hist.push([ball.x, ball.y]);
+  }
+  if (ball.hist.length > 3000) ball.hist.splice(0, 1000);
+}
+
+// ---- drawing
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+function lit(col, blur, f) { g.shadowColor = col; g.shadowBlur = blur; f(); g.shadowBlur = 0; }
+
+function drawLane() {
+  const W = st.width;
+  if (st.look === 'A') {
+    const gr = g.createLinearGradient(W, 0, W - (st.entry === 'step' ? 0.01 : RAMP), 0);
+    gr.addColorStop(0, 'rgba(19,76,76,0)'); gr.addColorStop(1, 'rgba(19,76,76,.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, AH);
+  } else if (st.look === 'B') {
+    g.fillStyle = '#134c4c';
+    for (let y = 0; y < AH; y += 16) g.fillRect(W - 2, y + 4, 2, 8);
+  }
+}
+
+function drawTrail() {
+  const k = speed() / BASE, n = Math.max(3, Math.round(7 * k));
+  const h = ball.hist; let i = h.length - 1, px = ball.x, py = ball.y, acc = 0;
+  for (let j = 1; j <= n && i >= 0; j++) {
+    const want = j * 13;
+    while (i >= 0) {
+      const [qx, qy] = h[i], seg = Math.hypot(px - qx, py - qy);
+      if (acc + seg >= want) {
+        const u = (want - acc) / seg, x = px + (qx - px) * u, y = py + (qy - py) * u, f = (j - 1) / Math.max(1, n - 1);
+        const s = 11 - 6 * f;
+        g.fillStyle = `rgba(255,255,255,${.44 - .36 * f})`; g.fillRect(x - s / 2, y - s / 2, s, s);
+        acc = want; px = x; py = y; break;
+      }
+      acc += seg; px = qx; py = qy; i--;
+    }
+  }
+}
+
+function draw() {
+  const w = cv.clientWidth, dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * 9 / 16); }
+  const s = cv.width / 1280;
+  g.setTransform(s, 0, 0, s, 0, 0);
+  g.fillStyle = BG; g.fillRect(0, 0, 1280, 720);
+  // top bar: pause, coins
+  g.strokeStyle = CYAN; g.lineWidth = 2; g.strokeRect(25, 21, 42, 42);
+  g.fillStyle = CYAN; g.fillRect(36, 32, 6, 20); g.fillRect(50, 32, 6, 20);
+  g.font = '40px "Jersey 10"'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  lit('#ffc825', 10, () => { g.fillStyle = '#ffc825'; g.fillText(coins.toLocaleString(), 1256, 44);
+    const tw = g.measureText(coins.toLocaleString()).width; g.save(); g.translate(1256 - tw - 16, 42); g.rotate(Math.PI / 4); g.fillRect(-5.5, -5.5, 11, 11); g.restore(); });
+  // walls
+  g.fillStyle = '#2a2f4e';
+  g.fillRect(AX, AY - 6, AW * Z + 6, 6); g.fillRect(AX, AY + AH * Z, AW * Z + 6, 6); g.fillRect(AX + AW * Z, AY, 6, AH * Z);
+  g.save(); g.beginPath(); g.rect(AX, AY, AW * Z, AH * Z); g.clip();
+  g.translate(AX, AY); g.scale(Z, Z);
+  g.fillStyle = 'rgba(42,47,78,.28)';
+  for (let x = 0; x < AW; x += 64) g.fillRect(x, 0, 16, AH);
+  drawLane();
+  // bricks: lit magenta, HP as a hole by the share lost
+  for (const b of bricks.values()) {
+    if (b.back) continue;
+    const x = LOSS + b.c * 16, y = b.r * 64, sw = b.flash > 0 ? 3 : 0;
+    lit(MAG, 9, () => { g.fillStyle = b.flash > 0 ? '#ffb8ff' : MAG; g.fillRect(x + 1 - sw, y + 1 - sw, 14 + 2 * sw, 62 + 2 * sw); });
+    const gone = 1 - b.hp / b.max;
+    if (gone > 0) { const q = Math.sqrt(gone); g.fillStyle = BG; g.fillRect(x + 8 - 6 * q, y + 32 - 30 * q, 12 * q, 60 * q); }
+  }
+  for (const f of fx) {
+    const u = f.t / f.life;
+    if (f.k === 'sq') { g.fillStyle = BG; g.fillRect(f.x - f.s / 2 - 1, f.y - f.s / 2 - 1, f.s + 2, f.s + 2); g.globalAlpha = 1 - u; g.fillStyle = f.col; g.fillRect(f.x - f.s / 2, f.y - f.s / 2, f.s, f.s); g.globalAlpha = 1; }
+    if (f.k === 'slash') lit(MAG, 8, () => { g.globalAlpha = 1 - u; g.strokeStyle = '#ffb8ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(f.x - f.vx * 24, f.y - f.vy * 24); g.lineTo(f.x + f.vx * 24, f.y + f.vy * 24); g.stroke(); g.globalAlpha = 1; });
+    if (f.k === 'ring') { const r = 8 + 20 * u; g.globalAlpha = 1 - u; g.strokeStyle = CYAN; g.lineWidth = 2; g.strokeRect(f.x - r, f.y - r, 2 * r, 2 * r); g.globalAlpha = 1; }
+  }
+  // paddle
+  g.fillStyle = '#657392'; g.fillRect(18, padY - PAD_H / 2, 8, PAD_H);
+  lit(CYAN, 8, () => { g.fillStyle = CYAN; g.fillRect(26, padY - PAD_H / 2, 4, PAD_H); });
+  // trail and ball, on top
+  if (!lost) { drawTrail(); lit('#fff', 16, () => { g.fillStyle = '#fff'; g.fillRect(ball.x - 6, ball.y - 6, BALL, BALL); }); }
+  g.restore();
+  // pop-ups and end text, in screen pixels
+  g.textAlign = 'center'; g.font = '24px "Jersey 10"';
+  for (const f of fx) if (f.k === 'num') {
+    const x = AX + f.x * Z, y = AY + (f.y - 20 * f.t / f.life) * Z;
+    g.globalAlpha = Math.min(1, 2 * (1 - f.t / f.life)); g.lineWidth = 3; g.strokeStyle = BG; g.strokeText(f.n, x, y); g.fillStyle = INK; g.fillText(f.n, x, y); g.globalAlpha = 1;
+  }
+  const lb = fx.find(f => f.k === 'lost');
+  if (lb) lit('#ff0040', 12, () => { g.fillStyle = '#ff0040'; g.fillRect(AX, AY, 10, AH * Z); });
+  if (lost) { g.font = '56px "Jersey 10"'; g.fillStyle = INK; g.fillText('BALL LOST', AX + AW * Z / 2, AY + AH * Z / 2); }
+}
+
+let last = performance.now();
+function frame(now) { step(Math.min(1 / 30, (now - last) / 1000)); last = now; draw(); requestAnimationFrame(frame); }
+
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); aimY = ((e.clientY - r.top) * 720 / r.height - AY) / Z; });
+cv.addEventListener('pointerdown', () => {
+  if (lost) { newRound(); return; }
+  if (ball.held) { ball.held = false; ball.vx = Math.cos(-Math.PI / 6); ball.vy = Math.sin(-Math.PI / 6); }
+});
+
+// ---- controls
+const ctl = document.getElementById('ctl');
+function group(label, key, opts) {
+  const d = document.createElement('div'); d.className = 'g';
+  d.innerHTML = `<span>${label}</span>` + opts.map(([v, t]) => `<button data-k="${key}" data-v="${v}">${t}</button>`).join('');
+  ctl.append(d);
+}
+function slider(label, key, min, max, stepv) {
+  const l = document.createElement('label');
+  l.innerHTML = `${label} <input type="range" min="${min}" max="${max}" step="${stepv}" data-k="${key}"><output></output>`;
+  ctl.append(l);
+}
+group('Speed', 'mult', [[1, '×1'], [1.5, '×1.5'], [2, '×2'], [3, '×3'], [4, '×4']]);
+slider('Paddle', 'pad', 600, 1800, 100);
+slider('Damage', 'dmg', 1, 12, 1);
+group('Lane', 'look', [['off', 'Off'], ['A', 'A band'], ['B', 'B edge'], ['C', 'C none']]);
+slider('Width', 'width', 32, 240, 8);
+group('Slows', 'mode', [['X', 'X to a cap'], ['Y', 'Y by a share']]);
+slider('Cap ×', 'cap', .5, 2, .25);
+slider('Cut %', 'cut', 0, 80, 5);
+group('Edge', 'entry', [['step', 'Step'], ['eased', 'Eased']]);
+group('Way', 'dir', [['both', 'Both'], ['in', 'Inbound']]);
+group('Overkill', 'ok', [['off', 'Off'], ['A', 'A punch'], ['B', 'B numbers']]);
+const nb = document.createElement('button'); nb.textContent = 'New round'; nb.onclick = newRound; ctl.append(nb);
+
+function sync() {
+  for (const b of ctl.querySelectorAll('button[data-k]')) b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v);
+  for (const i of ctl.querySelectorAll('input')) { i.value = st[i.dataset.k]; i.nextElementSibling.value = st[i.dataset.k]; }
+  ctl.querySelector('[data-k=cap]').parentElement.style.display = st.mode === 'X' ? '' : 'none';
+  ctl.querySelector('[data-k=cut]').parentElement.style.display = st.mode === 'Y' ? '' : 'none';
+}
+ctl.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const v = b.dataset.v; st[b.dataset.k] = isNaN(+v) ? v : +v; sync(); });
+ctl.addEventListener('input', e => { st[e.target.dataset.k] = +e.target.value; sync(); });
+
+newRound(); sync();
+document.fonts.load('40px "Jersey 10"').finally(() => requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>
