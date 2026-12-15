@@ -1,7 +1,7 @@
 ---
 id: 082
 title: Cut Catch, the Guide, the Rear Paddle, Combo Reach and Pierce
-status: ready
+status: done
 kind: build
 parent: 078
 blocked_by: [081]
@@ -37,3 +37,7 @@ The rest of what the 072 list drops: Catch, Guide and Guide Bounces, the Rear Pa
 ## Feedback
 
 ## Notes
+- Cut the five from the rules, Balance, the web (14 nodes; PaddleSize2, PaddleSpeed2 and PaddleSize5 relinked or moved so every old save still reaches the seed), icons, arena, effects, cues (3 wavs and their generator lines), hints (the arena place, LAUNCHED and connect_round with them), the `catch` input, the bot, the tests and the docs. Ball.boost stays, marked ponytail, for a speed proc or the Return Lane. Key node stand-in in the tests is now Multiball.
+- Your call: an old save's cut ranks are refunded at their per-copy prices through `Progress.GONE`, and its cut nodes are dropped like any missing node; state.gd checks a save holding all five.
+- The bot now launches a held Spare Ball (it hung before, cut or not). Not fixed, out of scope: `bot batch` dies on a round that ends `line` (`ends` in `_batches` has no `line` key), as at HEAD.
+- Broken by the cut, not fixed: clips `catch`, `pierce`, `rear_paddle`, `mechanic` and `tb_b6b_volley`; shots `items` and `play_guide` deleted.

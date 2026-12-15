@@ -170,13 +170,13 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var cap := maxf(stats.boost_cap, 1.0)
 	# Per ball id: the last tested point, the time its path took this step (each piece at the boost it was run at),
 	# the boost and dir last seen, and whether this step's time is not comparable (an explosion, a ball made).
-	# A boost only changes at a contact (the Rear Paddle, the paddle) and before that contact's signal, so the piece
+	# A boost only changes at a contact (the paddle) and before that contact's signal, so the piece
 	# that ends at a contact was run at the boost seen at the contact before. Throws are the exception: skipped.
 	var at := {}
 	var used := {}
 	var boost := {}
 	var dirs := {}
-	var launched := {}  # ball id -> a line it may take at any angle until it turns: its launch (with the Guide that may be flat), the volley's, a wedge exit's
+	var launched := {}  # ball id -> a line it may take at any angle until it turns: its launch, the volley's, a wedge exit's
 	var skip := {}
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
 	var contacts := [0]
@@ -283,7 +283,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 1.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
 			me._say(wrong, "a ball is added that is not the opening volley's", "%s: ball %d at %s along %s; volley %s, %.4f s after the launch" % [tag, b.id, b.pos, b.dir, volley, gone])
 		volley[0] -= 1
-		launched[b.id] = b.dir  # the first ball's line, flat too after a flat Guide launch
+		launched[b.id] = b.dir  # the first ball's line
 		seen.volley = seen.get(&"volley", 0) + 1
 		follow.call("added"))
 	round.ended.connect(func(why: Round.End) -> void:
@@ -348,17 +348,14 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			round.launch()
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it
-			boost[sent.id] = sent.boost  # likewise its first Rear Paddle
+			boost[sent.id] = sent.boost  # likewise its boost
 		var target := _target(rng, round, step, style)
-		# Which balls will the paddle be on after it moves and takes the combo's length (Combo Reach): replay step 1 here.
+		# Which balls will the paddle be on after it moves: replay step 1 here.
 		var py := clampf(move_toward(round.paddle.y, target, stats.paddle_speed * dt), 0.0, board.size().y)
 		var was_y := round.paddle.y
-		var was_length := round.paddle.length
-		round._reach()
 		round.paddle.y = py
 		var pr := round.paddle.rect(board.size().y)
 		round.paddle.y = was_y
-		round.paddle.length = was_length
 		inside_paddle.clear()
 		for ball in balls:
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - Collide.SKIN).intersects(pr):  # as deep as the sweep lets a ball out

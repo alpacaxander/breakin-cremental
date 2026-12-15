@@ -43,7 +43,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Live tuning
 
-11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Rear Paddle and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
+11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, ball speed and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
 12. **Effects sliders.** `COMBO_TOP`, shake, freeze length, bloom strength and trail length, with a button that prints the current values to paste back into `src/level/fx/fx.gd`.
 13. **Fire an effect or audio cue on demand.** One button per effect and per cue. Nobody has listened to the audio yet.
 
@@ -51,7 +51,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 14. **Round readout overlay.** Live hits, breaks, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
 15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the loss line.
-16. **What keeps the round alive.** A ball caught or a volley pending, for when a round fails to end.
+16. **What keeps the round alive.** A volley pending or a Spare Ball left, for when a round fails to end.
 
 ## Bot and save
 

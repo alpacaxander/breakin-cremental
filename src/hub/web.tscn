@@ -4,16 +4,10 @@
 [ext_resource type="PackedScene" path="res://src/hub/upgrade_node.tscn" id="node"]
 [ext_resource type="Resource" path="res://data/upgrades/combo.tres" id="combo"]
 [ext_resource type="Resource" path="res://data/upgrades/combo_window.tres" id="combo_window"]
-[ext_resource type="Resource" path="res://data/upgrades/combo_reach.tres" id="combo_reach"]
-[ext_resource type="Resource" path="res://data/upgrades/guide.tres" id="guide"]
-[ext_resource type="Resource" path="res://data/upgrades/guide_bounces.tres" id="guide_bounces"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size.tres" id="paddle_size"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed.tres" id="paddle_speed"]
-[ext_resource type="Resource" path="res://data/upgrades/rear_paddle.tres" id="rear_paddle"]
 [ext_resource type="Resource" path="res://data/upgrades/spare_ball.tres" id="spare_ball"]
 [ext_resource type="Resource" path="res://data/upgrades/multiball.tres" id="multiball"]
-[ext_resource type="Resource" path="res://data/upgrades/pierce.tres" id="pierce"]
-[ext_resource type="Resource" path="res://data/upgrades/catch.tres" id="catch"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -52,11 +46,6 @@ upgrade = ExtResource("spare_ball")
 cell = Vector2i(5, 0)
 links = Array[NodePath]([NodePath("../Combo")])
 
-[node name="Guide" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("guide")
-cell = Vector2i(-2, -3)
-links = Array[NodePath]([NodePath("../PaddleSize")])
-
 [node name="PaddleSize3" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
 cell = Vector2i(0, -5)
@@ -70,66 +59,31 @@ links = Array[NodePath]([NodePath("../SpareBall")])
 [node name="PaddleSize2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
 cell = Vector2i(-2, -5)
-links = Array[NodePath]([NodePath("../Guide"), NodePath("../PaddleSize3")])
+links = Array[NodePath]([NodePath("../PaddleSize"), NodePath("../PaddleSize3")])
 
 [node name="PaddleSpeed2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_speed")
-cell = Vector2i(-4, -3)
-links = Array[NodePath]([NodePath("../Guide")])
-
-[node name="Guide3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("guide")
-cell = Vector2i(3, -5)
-links = Array[NodePath]([NodePath("../PaddleSize3")])
+cell = Vector2i(-2, -3)
+links = Array[NodePath]([NodePath("../PaddleSize")])
 
 [node name="Multiball" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(5, 3)
 links = Array[NodePath]([NodePath("../SpareBall")])
 
-[node name="Guide2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("guide")
-cell = Vector2i(-2, -7)
-links = Array[NodePath]([NodePath("../PaddleSize2")])
-
-[node name="RearPaddle" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("rear_paddle")
-cell = Vector2i(-6, -3)
-links = Array[NodePath]([NodePath("../PaddleSpeed2")])
-
-[node name="RearPaddle2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("rear_paddle")
-cell = Vector2i(3, -7)
-links = Array[NodePath]([NodePath("../Guide3")])
-
 [node name="PaddleSize4" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
 cell = Vector2i(16, 0)
 links = Array[NodePath]([NodePath("../SpareBall")])
 
-[node name="GuideBounces" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("guide_bounces")
-cell = Vector2i(-4, -7)
-links = Array[NodePath]([NodePath("../Guide2")])
-
 [node name="PaddleSize5" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
-cell = Vector2i(3, -9)
-links = Array[NodePath]([NodePath("../RearPaddle2")])
-
-[node name="Guide4" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("guide")
-cell = Vector2i(5, -5)
-links = Array[NodePath]([NodePath("../Guide3")])
+cell = Vector2i(3, -5)
+links = Array[NodePath]([NodePath("../PaddleSize3")])
 
 [node name="Multiball2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(18, 0)
-links = Array[NodePath]([NodePath("../PaddleSize4")])
-
-[node name="Pierce" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("pierce")
-cell = Vector2i(14, -5)
 links = Array[NodePath]([NodePath("../PaddleSize4")])
 
 [node name="SpareBall3" parent="." instance=ExtResource("node")]
@@ -141,33 +95,3 @@ links = Array[NodePath]([NodePath("../SpareBall2")])
 upgrade = ExtResource("multiball")
 cell = Vector2i(18, 2)
 links = Array[NodePath]([NodePath("../Multiball2")])
-
-[node name="Catch" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("catch")
-cell = Vector2i(14, -7)
-links = Array[NodePath]([NodePath("../Pierce")])
-
-[node name="Pierce2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("pierce")
-cell = Vector2i(14, -9)
-links = Array[NodePath]([NodePath("../Catch")])
-
-[node name="Pierce3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("pierce")
-cell = Vector2i(16, -11)
-links = Array[NodePath]([NodePath("../Pierce2")])
-
-[node name="ComboReach" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo_reach")
-cell = Vector2i(0, -7)
-links = Array[NodePath]([NodePath("../PaddleSize3")])
-
-[node name="ComboReach2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo_reach")
-cell = Vector2i(0, -9)
-links = Array[NodePath]([NodePath("../ComboReach")])
-
-[node name="ComboReach3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo_reach")
-cell = Vector2i(0, -11)
-links = Array[NodePath]([NodePath("../ComboReach2")])

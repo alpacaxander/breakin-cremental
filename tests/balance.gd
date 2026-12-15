@@ -13,7 +13,7 @@ extends Node
 ##
 ## Keys (all optional):
 ##   level   a level number, or all. 0 is a test board: no bricks but one that cannot break, at the back (_board)
-##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,pierce:1 (applied left to right)
+##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,spare_ball:1 (applied left to right)
 ##   skill   clumsy, average, good, or all (a campaign then plays as average)
 ##   seeds   rounds per line in a batch
 ##   rounds  the campaign's round limit
@@ -26,9 +26,6 @@ extends Node
 ##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. They run one after
 ##           another
 ##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
-##   catch   gather (default): with Catch owned, hold it while two or more balls are in play or some are caught,
-##           and fire the caught balls once none is left in play or the field is SPEND units from the loss line; off:
-##           never catch
 ##   phase   with phases: only that stage, 1 to 3 (default: all three)
 ##   key     an upgrade id: its key node is the one the campaign's buyer takes first when the keys in hand cover
 ##           more than one key node on offer. None by default: no upgrade costs keys since the Black Hole went
@@ -54,9 +51,6 @@ extends Node
 ## # are any.
 
 const STEP := 1.0 / 120.0
-## With catch=gather, how near the loss line (Round.line_gap, units) the field is when the bot fires the balls it
-## caught: insurance that was not needed is spent before the round ends, as a person would. Two columns.
-const SPEND := 32.0
 ## The self-check's boards stand still, so the field never reaches the line: their rounds stop after this many
 ## seconds, the old timer's length, so the lost rates' bounds still hold.
 const CHECK_TIME := 20.0
@@ -75,8 +69,7 @@ const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
 const WEB_SCENE := HubWeb.SCENE
 
 var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"rounds": "400", "base": "0", "key": "",
-		"catch": "gather"}
+		"rounds": "400", "base": "0", "key": ""}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
 var _web: HubWeb  # WEB_SCENE, instanced for the length of a campaign and never put on screen
@@ -311,18 +304,12 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		for ball in round.balls:
 			if turned.get(ball.id, [null])[0] != ball.from:
 				turned[ball.id] = [ball.from, steps[0], round.paddle.y]
-		# Catch (catch=gather): hold it while two or more balls are in play, or some are caught already, and fire
-		# what was caught once no ball is left in play, or the field SPEND units from the loss line, all down one line.
-		# ponytail: one fixed policy, never timed for a combo or a line; measure it against catch=off.
-		if _args.catch != "off":
-			var moving := round.balls.size() - int(round.waiting != null)
-			round.catching = moving >= 2 or not round.caught_balls.is_empty()
-			if round.waiting == null and round.face() and (moving == 0 or round.line_gap() <= SPEND):
-				round.launch()
 		var target := player.target(round)
 		if trace and steps[0] % 12 == 0:
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])
 		round.step(STEP, target)
+		if round.waiting:  # a Spare Ball held on the paddle: the game's launch, at once
+			round.launch()
 		steps[0] += 1
 	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "time": steps[0] * STEP,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,

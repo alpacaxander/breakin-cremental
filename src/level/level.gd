@@ -10,8 +10,8 @@ extends Control
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
 ## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
-## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Later a
-## click or Space fires the caught balls, if any wait on the paddle (Round, CATCH). Esc, the pause button at the top bar's left, or the window losing focus, pauses it
+## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Esc, the
+## pause button at the top bar's left, or the window losing focus, pauses it
 ## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
 ## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
@@ -82,7 +82,6 @@ func start(with_seed := -1) -> void:
 	round.ended.connect(_on_ended)
 	fx.watch(round)
 	Sfx.connect_round(round)
-	Hints.connect_round(round)
 	Hints.moment(Hints.WAITING, _hint_ctx())
 	_by_mouse = false
 	_mouse_rest = _mouse_y
@@ -91,7 +90,6 @@ func start(with_seed := -1) -> void:
 func _physics_process(delta: float) -> void:
 	_arena.remember()
 	if phase == Phase.PLAY and not fx.frozen and not paused:
-		round.catching = Input.is_action_pressed(&"catch")
 		round.step(delta, _paddle_target())
 
 
@@ -109,7 +107,6 @@ func _input(event: InputEvent) -> void:
 			and get_viewport().gui_get_hovered_control() != _pause_button:
 		get_viewport().set_input_as_handled()
 		round.launch()
-		Hints.moment(Hints.LAUNCHED)
 		Hints.moment(Hints.CLICKED)
 
 
@@ -122,7 +119,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.can_launch() and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
-		Hints.moment(Hints.LAUNCHED)
 
 
 func _notification(what: int) -> void:

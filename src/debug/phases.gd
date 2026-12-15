@@ -20,14 +20,13 @@ const ADDS := {
 	],
 	2: [
 		[&"ComboWindow"],
-		[&"Guide", &"Multiball"],
-		[&"PaddleSize2", &"PaddleSpeed2", &"RearPaddle", &"PaddleSize3", &"SpareBall2", &"Guide2", &"GuideBounces",
-				&"ComboWindow2"],
+		[&"Multiball"],
+		[&"PaddleSpeed2", &"PaddleSize3", &"PaddleSize2", &"SpareBall2", &"ComboWindow2"],
 	],
 	3: [
 		[],
-		[&"PaddleSize4", &"Multiball2", &"Pierce", &"Catch"],
-		[&"Guide3", &"RearPaddle2", &"SpareBall3", &"Pierce2", &"PaddleSize5"],
+		[&"PaddleSize4", &"Multiball2"],
+		[&"SpareBall3", &"PaddleSize5"],
 	],
 }
 

@@ -19,20 +19,14 @@ extends Resource
 @export var ball_speed: float  ## A ball's speed with no boost
 @export var spare_ball: float  ## Balls that launch from the paddle, one at a time, as the last ball is lost (Round, ONE STEP 6)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
-@export var combo_reach: float  ## The share of paddle_size the paddle grows by for each point of a running combo (Round._reach)
 @export var explosion_damage: float  ## Hits an explosion gives each brick in it
-@export var rear_paddle: float  ## 0: off. Above 0: a paddle on the back wall adds this to Ball.boost on a hit
-@export var guide: float  ## 0: off. Above 0: a line this many units long shows where the held ball would go (Round.guide)
-@export var guide_bounces: float  ## 0: the Guide's line ends at the first thing the ball would touch. 1: it bounces on
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
-@export var pierce: float  ## Level-brick HP a ball goes through before it next touches the paddle (Round, PIERCE)
-@export var catch: float  ## 1 or more: a ball that touches the paddle while Round.catching is caught (Round, CATCH)
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square
 @export var launch_gap: float  ## At rest, the gap between the paddle's face and the ball's near edge
 @export var min_angle_vertical: float  ## After a bounce or a throw, the direction is at least this far from straight up or down
-@export var min_angle_horizontal: float  ## ...and at least this far from straight left or right. A launch with the Guide is exempt
+@export var min_angle_horizontal: float  ## ...and at least this far from straight left or right
 @export var boost_cap: float  ## The highest Ball.boost: 2 is twice the base speed
 @export var launch_sway: float  ## Seconds the held ball's aim takes to sway from the top to the bottom and back
 @export var multiball_gap: float  ## Seconds between the balls of the opening volley (stats.multiball)

@@ -28,7 +28,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(8.6, 3), "settle": 0, "frames": 6, "every": 3},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
-		{"name": "play_guide", "save": "maxed", "setup": _guide},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
@@ -159,14 +158,6 @@ func _mouse(main: Main, at: Vector2, press := false) -> void:
 	event.position = at
 	event.global_position = at
 	main.view.push_input(event, true)
-
-
-## Level 1 in Play with the ball still on the paddle: the Guide's line (the maxed save owns Guide Bounces too)
-## from the ball, aimed steeply up, off the walls.
-func _guide(main: Main) -> void:
-	var level := await _play(main, 1, 0, 0)
-	var round: Round = level.get("round")
-	round.sway = 1.2
 
 
 ## Level 1 in Play with the ball still on the paddle and the paddle at the top wall: its centre stops on the wall,

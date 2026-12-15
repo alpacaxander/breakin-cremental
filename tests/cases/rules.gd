@@ -36,7 +36,6 @@ func run(p_t: Node) -> void:
 	_determinism()
 	_brick_hits()
 	_blasts()
-	_rear_paddle()
 	_moving()
 	_moving_groups()
 	_knockback()
@@ -49,12 +48,10 @@ func run(p_t: Node) -> void:
 	_timing()
 	_launch()
 	_multiball()
-	_pierce()
-	_catch()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
-## LAUNCH_ANGLE of level (further with the Guide), the same way for the same seed; and the Guide's line.
+## LAUNCH_ANGLE of level, the same way for the same seed.
 func _launch() -> void:
 	var stats := _stats()
 	var round := Round.new(_board(), stats, 1)
@@ -79,51 +76,30 @@ func _launch() -> void:
 		r.launch()
 		dirs.append(r.balls[0].dir)
 	t.check(dirs[0] == dirs[1], "the same seed launches the same way")
-	var aim := func(guide: float, sway: float) -> float:
-		var r := Round.new(_board(), _stats({&"guide": guide}), 1)
+	var aim := func(sway: float) -> float:
+		var r := Round.new(_board(), stats, 1)
 		r.hold()
 		r.sway = sway
 		return rad_to_deg(r.launch_dir().angle())
-	t.check(is_equal_approx(aim.call(0.0, 0.5), 45.0) and is_equal_approx(aim.call(0.0, 1.5), -45.0)
-			and is_equal_approx(aim.call(1.0, 0.5), 90.0 - stats.min_angle_vertical) and is_equal_approx(aim.call(0.0, 0.0), stats.min_angle_horizontal)
-			and is_zero_approx(aim.call(1.0, 0.0)) and is_equal_approx(aim.call(1.0, 0.05), 70.0 * sin(TAU * 0.025)),
-			"the aim sways to 45 degrees either way, to the steepest legal angle with the Guide, and skips the minimum angle at level only without it")
+	t.check(is_equal_approx(aim.call(0.5), 45.0) and is_equal_approx(aim.call(1.5), -45.0) and is_equal_approx(aim.call(0.0), stats.min_angle_horizontal),
+			"the aim sways to 45 degrees either way and skips the minimum angle at level")
 	round = Round.new(_board({FAR: 1}), stats, 1)  # a brick, so the round does not end on its first step
 	round.hold()
 	round.sway = 0.5
 	var down := round.launch_dir()
 	round.step(1.0, round.paddle.y)
 	t.check(down.y > 0.0 and round.launch_dir().y < 0.0 and round.held, "holding the ball sways its aim")
-	var length := func(points: PackedVector2Array) -> float:
-		var sum := 0.0
-		for i in points.size() - 1:
-			sum += points[i].distance_to(points[i + 1])
-		return sum
-	var guided := func(guide: float, bounces: float) -> PackedVector2Array:
-		var r := Round.new(_board(), _stats({&"guide": guide, &"guide_bounces": bounces}), 1)
-		r.hold()
-		r.sway = 0.4
-		return r.guide()
-	t.check(guided.call(0.0, 1.0).is_empty(), "no Guide, no line")
-	var short: PackedVector2Array = guided.call(100.0, 0.0)
-	t.check(short.size() == 2 and is_equal_approx(length.call(short), 100.0), "a short Guide is a straight line its length long")
-	var one: PackedVector2Array = guided.call(5000.0, 0.0)
-	var many: PackedVector2Array = guided.call(5000.0, 1.0)
-	t.check(one.size() == 2 and length.call(one) < 5000.0 and many.size() > 3 and many[1].is_equal_approx(one[1]) and length.call(many) <= 5000.001,
-			"without Guide Bounces the line ends at the first contact; with it, it bounces on, no longer than the Guide")
 
 
 ## Multiball: the first launch is followed by int(stats.multiball) more balls, multiball_gap s apart, each from
 ## where the first left and the same way, announced by ball_added.
 func _multiball() -> void:
 	var board := _board({FAR: SOLID})
-	var stats := _sealed(board, {&"multiball": 2.0, &"guide": 100.0})  # the Guide: a launch may be flat
+	var stats := _sealed(board, {&"multiball": 2.0})
 	var round := Round.new(board, stats, 3)
 	round.hold()
-	round.sway = 0.0  # mid-swing: dead level
 	var from := round.waiting.pos
 	var dir := round.launch_dir()
-	t.check(dir == Vector2.RIGHT, "with the Guide the launch can be dead level")
 	round.launch()
 	var added := []
 	var steps := [0]
@@ -132,7 +108,7 @@ func _multiball() -> void:
 		steps[0] += 1
 		round.step(TICK, round.paddle.y)
 	t.check(added == [[18, from, dir, 1.0], [36, from, dir, 1.0]] and round.balls.size() == 3,
-			"two more balls follow the first, 0.15 s apart, from where it left and the same way, flat too (%s)" % [added])
+			"two more balls follow the first, 0.15 s apart, from where it left and the same way (%s)" % [added])
 	var first := round.balls[0]
 	var third := round.balls[2]
 	t.check(third.pos.is_equal_approx(from + dir * stats.ball_speed * 24 * TICK) and first.dir == dir, "each starts moving on the next step, on the first ball's line")
@@ -156,7 +132,7 @@ func _multiball() -> void:
 
 # --- helpers ---------------------------------------------------------------------------------------------------
 
-## NUMBERS as a stats snapshot a check may change, with `stats` set on top: {&"pierce": 2.0}.
+## NUMBERS as a stats snapshot a check may change, with `stats` set on top: {&"multiball": 2.0}.
 func _stats(stats := {}) -> Balance:
 	var s := Balance.new()
 	for stat: StringName in NUMBERS:
@@ -733,24 +709,6 @@ func _blasts() -> void:
 	t.check(log.filter(func(line: String) -> bool: return line.begins_with("exploded")).size() == 1, "a blast sets off no other blast")
 
 
-## The Rear Paddle's boost (Round, ONE BOUNCE): the back wall facing the paddle adds stats.rear_paddle, and the ball
-## loses it when it touches the paddle or is caught (CATCH).
-func _rear_paddle() -> void:
-	var board := _board({FAR: SOLID})
-	var stats := _sealed(board, {&"rear_paddle": 0.4, &"catch": 1.0})
-	for catching: bool in [false, true]:
-		var round := Round.new(board, stats, 1)
-		var ball := round.balls[0]
-		ball.put(Vector2(1000, 256), Vector2(0.8, 0.6))
-		_run(round, 0.05)
-		t.check(ball.dir.x < 0.0 and is_equal_approx(ball.boost, 1.4), "the Rear Paddle adds its 0.4 (%f)" % ball.boost)
-		round.catching = catching
-		ball.put(Vector2(round.paddle.x + 40.0, round.paddle.y), Vector2.LEFT)
-		_run(round, 0.2)
-		t.check(round.caught_balls.has(ball) == catching and ball.boost == 1.0,
-				"%s, the ball loses the Rear Paddle's boost (%f)" % ["caught" if catching else "off the paddle", ball.boost])
-
-
 # --- several balls ---------------------------------------------------------------------------------------------
 
 func _balls() -> void:
@@ -824,21 +782,6 @@ func _combo() -> void:
 	round = Round.new(board, _stats({&"combo_rank": 3}), 1)
 	break_next.call(round, 1)
 	t.check(is_equal_approx(round.combo.window, round.stats.combo_window + 2.0 * round.stats.combo_window_per_rank), "each combo rank above 1 widens the window")
-
-	# Combo Reach: 1% of the paddle (Paddle Size included) per point of combo per copy, not compounding, no cap of
-	# its own, at most twice the board's height, and back to its length when the combo ends.
-	stats = _stats({&"combo_rank": 1, &"combo_reach": 0.03, &"paddle_size": 96.0 * 1.4, &"ball_speed": 1.0})
-	round = Round.new(board, stats, 1)
-	break_next.call(round, 20)
-	round.move_paddle(0.0, round.paddle.y)  # the paddle takes its length in step 1
-	t.check(is_equal_approx(round.paddle.length, stats.paddle_size * 1.6), "3 copies of Combo Reach at combo 20 make the paddle 160%% of its size (is %s)" % round.paddle.length)
-	_run(round, 2.0)
-	round.move_paddle(0.0, round.paddle.y)
-	t.check(round.combo.count == 0 and round.paddle.length == stats.paddle_size, "when the combo ends the paddle is back to its size")
-	stats.combo_reach = 1.0
-	break_next.call(round, 10)
-	round.move_paddle(0.0, round.paddle.y)
-	t.check(round.paddle.length == board.size().y * 2.0, "past twice the board's height the paddle stops growing: it covers the lane")
 
 
 # --- the tally and coins ---------------------------------------------------------------------------------------
@@ -1151,107 +1094,6 @@ func _repeating() -> void:
 	_run(round, 5.01)
 	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
 	t.check(made.size() == 5, "copies stop at the moat before the boss and never write over it (%d)" % made.size())
-
-
-## Pierce (Round, PIERCE): a ball goes through level bricks whose hp its pierce left covers, spending it, and the
-## paddle fills it again.
-func _pierce() -> void:
-	# Along brick row 3: a 2 HP brick, a 1 HP one, then a 2 HP one, in one step. Pierce 3 covers the first two.
-	var board := _board({FAR: SOLID, Vector2i(20, 3): 2, Vector2i(22, 3): 1, Vector2i(24, 3): 2})
-	var stats := _sealed(board, {&"pierce": 3.0, &"combo_rank": 1.0})
-	var round := Round.new(board, stats, 1)
-	var ball := round.balls[0]
-	t.check(ball.pierce == 3, "a ball starts with int(stats.pierce) pierce")
-	var log := _events(round)
-	var seen := []
-	var live := round.board
-	round.pierced.connect(func(b: Ball, c: Vector2i) -> void: seen.append([c, b.pierce, live.brick(c).hp if live.brick(c) else 0]))
-	ball.put(Vector2(264, 224), Vector2.RIGHT)
-	round.step(0.25, round.paddle.y)
-	var hits := log.filter(func(e: String) -> bool: return e.begins_with("hit") or e.begins_with("broke"))
-	t.check(seen == [[Vector2i(20, 3), 1, 2], [Vector2i(22, 3), 0, 1]], "pierced comes before the hits land, with the pierce already spent (%s)" % [seen])
-	t.check(hits.size() == 4 and hits[0] == "hit (20, 3) 1 0" and hits[1].begins_with("broke (20, 3)") and hits[2].begins_with("broke (22, 3)") and hits[3] == "hit (24, 3) 1 0",
-			"the ball goes through the bricks its pierce covers, dealing all their hp, and bounces off the next with one hit (%s)" % [hits])
-	t.check(ball.dir.x < 0.0 and ball.pierce == 0 and round.board.brick(Vector2i(24, 3)).hp == 1, "it turns only at the brick it could not pierce, all in one step")
-	t.check(round.combo.count == 4, "every hit of a pierce grows the combo (%d)" % round.combo.count)
-	ball.put(Vector2(round.paddle.x + 40.0, round.paddle.y), Vector2.LEFT)
-	_run(round, 0.2)
-	t.check(ball.dir.x > 0.0 and ball.pierce == 3, "touching the paddle fills the pierce again")
-
-	# A brick more than the pierce left is bounced off and leaves the pierce alone.
-	board = _board({FAR: SOLID, Vector2i(20, 3): 4})
-	round = Round.new(board, stats, 1)
-	ball = round.balls[0]
-	ball.put(Vector2(264, 224), Vector2.RIGHT)
-	round.step(0.1, round.paddle.y)
-	t.check(ball.dir.x < 0.0 and ball.pierce == 3 and round.board.brick(Vector2i(20, 3)).hp == 3, "a brick with more hp than the pierce left is bounced off with one hit")
-
-	# Every ball made starts full: an added one, the volley's.
-	stats = _sealed(board, {&"pierce": 2.0, &"multiball": 1.0})
-	round = Round.new(_board({FAR: SOLID}), stats, 1)
-	t.check(round.add_ball(Vector2(100, 100), Vector2.RIGHT, 1.0).pierce == 2, "an added ball starts with full pierce")
-	round.hold()
-	round.launch()
-	_run(round, 0.2)
-	t.check(round.balls.size() == 3 and round.balls[2].pierce == 2, "a volley ball starts with full pierce")
-
-
-## Catch (Round, CATCH): while `catching`, the paddle catches balls; launch() fires them down one line.
-func _catch() -> void:
-	var board := _board({FAR: SOLID})
-	var stats := _sealed(board, {&"catch": 1.0, &"pierce": 2.0, &"guide": 100.0})
-	var round := Round.new(board, stats, 1)
-	round.hold()
-	round.launch()
-	var ball := round.balls[0]
-	var log := _events(round)
-	var caught := []
-	var released := []
-	var steps := [0]
-	round.ball_caught.connect(func(b: Ball) -> void: caught.append(b.id))
-	round.released.connect(func(b: Ball) -> void: released.append([steps[0], b.id, b.pos, b.dir]))
-	var at_paddle := Vector2(round.paddle.x + 40.0, round.paddle.y)
-	ball.put(at_paddle, Vector2.LEFT)
-	_run(round, 0.2)
-	t.check(ball.dir.x > 0.0 and caught.is_empty(), "without the hold a ball bounces off the paddle")
-	round.catching = true
-	ball.pierce = 0
-	ball.put(at_paddle, Vector2.LEFT)
-	log.clear()
-	var left := round.clock
-	_run(round, 0.2)
-	t.check(caught == [ball.id] and round.caught_balls.size() == 1 and round.caught_balls[0] == ball and round.balls.is_empty()
-			and not log.any(func(e: String) -> bool: return e.begins_with("bounce")),
-			"holding the catch, a ball that touches the paddle is caught: out of balls into caught_balls, ball_caught and no bounce (%s)" % [log])
-	t.check(not round.over and round.clock > left and ball.pierce == 2, "with only a caught ball the round goes on and the clock runs; its pierce fills")
-	t.check(round.face() == ball and ball.pos == Vector2(round.paddle.x + ball.size * 0.5, round.paddle.y) and round.guide().size() >= 2,
-			"the first caught ball rides on the face, and the Guide shows its way")
-	var b1 := round.add_ball(at_paddle + Vector2(0, -20), Vector2.LEFT, 1.0)
-	var b2 := round.add_ball(at_paddle + Vector2(0, 20), Vector2.LEFT, 1.0)
-	_run(round, 0.3)
-	t.check(caught == [ball.id, b1.id, b2.id] and round.face() == ball, "there is no cap; they queue in the order caught (%s)" % [caught])
-	round.catching = false
-	var from := ball.pos
-	var dir := round.launch_dir()
-	round.launch()
-	t.check(released == [[0, ball.id, from, dir]] and round.face() == null, "launch() fires the first caught ball at once")
-	round.launch()
-	t.check(released.size() == 1 and round.caught_balls.size() == 2, "a launch while the release runs does nothing")
-	for i in 40:
-		steps[0] += 1
-		round.step(TICK, round.paddle.y)
-	t.check(released == [[0, ball.id, from, dir], [18, b1.id, from, dir], [36, b2.id, from, dir]] and round.balls.size() == 3,
-			"the rest follow multiball_gap apart, in the order caught, from the same point the same way (%s)" % [released])
-
-
-	# No catch without Catch.
-	round = Round.new(board, _sealed(board), 1)
-	round.hold()
-	round.launch()
-	round.catching = true
-	round.balls[0].put(at_paddle, Vector2.LEFT)
-	_run(round, 0.2)
-	t.check(round.caught_balls.is_empty() and round.balls[0].dir.x > 0.0, "holding the catch without Catch bounces the ball")
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------

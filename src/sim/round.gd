@@ -20,20 +20,18 @@ extends RefCounted
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
 ##
 ## ONE STEP, in this order:
-##   1. The paddle takes the length the combo gives it (_reach) and moves toward paddle_target at stats.paddle_speed.
+##   1. The paddle moves toward paddle_target at stats.paddle_speed.
 ##   2. Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
-##      passed through (a brick a ball pierces is gone through on purpose: see PIERCE). Every contact is resolved where it happens and its signals are emitted then. A ball made
+##      passed through. Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then, while the opening volley has balls to come (launch), its countdown runs and a ball
-##      that is due is made at the launch point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
-##      leaves and `released` is emitted.
-##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
-##      step's 1) and combo_changed(0, 1) is emitted.
+##      that is due is made at the launch point and ball_added is emitted.
+##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta. Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
-##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught and no ball
+##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come (BALL_LOST). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
@@ -78,26 +76,9 @@ extends RefCounted
 ## When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
-## PIERCE. A ball has pierce left (Ball.pierce): int(stats.pierce) when it is made (_spawn: the first ball, the
-## volley's, add_ball's) and again each time it touches the paddle. A ball that meets a brick whose hp is no more than its pierce left goes through it: `pierced` is emitted, its pierce drops by
-## that hp, and the brick takes that many hits (ONE BRICK HIT, Cause.BALL, the ball's dir), so it breaks. The ball
-## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
-## does not count toward being wedged. Any other brick it bounces off as usual, with one hit, keeping its pierce.
-##
-## CATCH. With Catch (stats.catch >= 1), a ball that touches the paddle while `catching` is true (the player's
-## hold: the level screen sets it each step, as it passes the paddle's target) does not bounce: it leaves `balls`
-## for `caught_balls`, its boost goes back to 1 and its pierce fills, as at a bounce, and ball_caught is emitted
-## in place of ball_bounced. There is no cap. Caught balls keep the round alive (6) while the clock and the combo
-## run on. The face of the paddle holds `waiting` if a ball waits, else the first caught ball, which rides and sways
-## as a waiting ball does (face()); the others wait behind it. launch() then fires every caught ball from the face
-## along launch_dir(), the first now and the rest stats.multiball_gap s apart, from the same point and the same way
-## (the release, as the opening volley); each is announced by `released`. A ball
-## caught while the release runs waits for the next launch. While a release runs, launch() does nothing.
-##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses 1 hp.
-##   If combos are on (stats.combo_rank >= 1), the combo grows (and the paddle with it, from the next step's 1) and
-##   combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
+##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   If it has hp left: it scores 1 point (Tally.dent, into the running combo's worth too) and `coins` is updated.
 ##   Then brick_hit is emitted.
@@ -107,8 +88,7 @@ extends RefCounted
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
-##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1 (the
-##                 Rear Paddle's is the only one), and its pierce fills again.
+##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -160,15 +140,14 @@ const WEDGED := 8
 ## Units. A contact closer than this to the one before barely moved the ball (WEDGED). A slot wide enough that
 ## its bounces are further apart lets a ball out in at most a few dozen contacts a step.
 const WEDGE_TRAVEL := 0.5
-## Seconds left on a countdown (the combo window, the volley, the release) that count as none: a step such as 1/120 s
+## Seconds left on a countdown (the combo window, the volley) that count as none: a step such as 1/120 s
 ## is not an exact number, so counting down by it ends a hair off 0, and a hair above 0 would be one more whole step
 ## at some rates and not at others. Far above what rounding leaves behind (3e-9 after
 ## two minutes at 10000 steps a second, 1e-11 in a real round) and far below any step.
 const TIME_SLOP := 1e-6
 ## Units from the paddle's face to the loss line at least (THE LOSS LINE): 4 brick widths, the same on every level.
 const LOSS_LINE := 64.0
-## Without the Guide the launch sways at most this many degrees above or below level: a 90 degree spread. With
-## it, the sway goes as steep as the minimum angles allow (see launch_dir).
+## The launch sways at most this many degrees above or below level: a 90 degree spread (see launch_dir).
 const LAUNCH_ANGLE := 45.0
 ## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
 const ADVANCE_WAIT := 2.0
@@ -183,25 +162,12 @@ signal brick_hit(cell: Vector2i, hp_left: int, cause: Cause)
 ##          blast's centre (BLAST).
 ##   coins  what this break added to `coins`.
 ## combo.count and combo.multiplier already include this break. For a BALL the ball has already bounced: it
-## is on the brick's face (ball.pos) with its new dir. A ball that pierced it is on the face it went in by, its dir
-## unchanged.
+## is on the brick's face (ball.pos) with its new dir.
 signal brick_broken(cell: Vector2i, brick: Brick, cause: Cause, dir: Vector2, coins: int)
-
-## A ball goes through the level brick at `cell` on its pierce (PIERCE). Emitted before the brick's hits land, so it
-## is still on the board with the hp the ball is about to deal; ball.pierce is already spent.
-signal pierced(ball: Ball, cell: Vector2i)
 
 ## A ball bounced off a wall or the paddle. Not emitted for bricks: those give brick_hit or brick_broken. ball.dir
 ## is the new direction.
 signal ball_bounced(ball: Ball, hit: Hit)
-
-## The paddle caught a ball (CATCH) where it touched: ball.pos is there. It is already out of `balls` and last in
-## `caught_balls`. Emitted in place of ball_bounced.
-signal ball_caught(ball: Ball)
-
-## A ball left the paddle: a caught ball in a release (CATCH). It is in `balls`,
-## on the face with its launch dir.
-signal released(ball: Ball)
 
 ## A ball was made during play: the opening volley's, or add_ball's. It is already in `balls`. The ball a round
 ## starts with is not announced.
@@ -235,10 +201,6 @@ var balls: Array[Ball] = []
 ## The ball riding the paddle until launch(): the first one while `held`. Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
-## Balls the paddle caught (CATCH), first caught first. They are not in `balls`.
-var caught_balls: Array[Ball] = []
-## The player is holding the catch (CATCH): the level screen and the bot set it before each step.
-var catching := false
 var paddle := Paddle.new()
 var combo := Combo.new()
 var tally := Tally.new()
@@ -269,11 +231,6 @@ var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
 var _spared := 0  # Spare Balls used (ONE STEP, 6)
-# The release (CATCH): caught balls still to go, seconds to the next, and the line
-var _release := 0
-var _release_wait := 0.0
-var _release_from: Vector2
-var _release_dir: Vector2
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
 # Columns of knockback due at the end of the step (KNOCKBACK).
@@ -372,99 +329,38 @@ func hold() -> void:
 	_glue()
 
 
-## Sends the ball on the paddle's face (face()) off along launch_dir(). The held ball starts the opening volley:
-## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s,
-## each from where it left and the same way, announced by ball_added (ONE STEP, 2). Caught balls start a release
-## (CATCH). Does nothing with no ball on the face.
+## Sends the `waiting` ball off along launch_dir() and starts the opening volley: int(stats.multiball) more
+## balls, the first stats.multiball_gap s later and then one every multiball_gap s, each from where it left and the
+## same way, announced by ball_added (ONE STEP, 2). Does nothing with no ball waiting.
 func launch() -> void:
-	var ball := face()
+	var ball := waiting
 	if ball == null:
 		return
 	var dir := launch_dir()
-	var was_held := held
-	if was_held:
-		_volley = int(stats.multiball)
-		_volley_wait = stats.multiball_gap
-		_volley_from = ball.pos
-		_volley_dir = dir
-	else:
-		caught_balls.pop_front()
-		balls.append(ball)
-		_release = caught_balls.size()
-	_release_wait = stats.multiball_gap
-	_release_from = ball.pos
-	_release_dir = dir
+	_volley = int(stats.multiball)
+	_volley_wait = stats.multiball_gap
+	_volley_from = ball.pos
+	_volley_dir = dir
 	waiting = null
 	ball.put(ball.pos, dir)
-	if not was_held:  # a caught ball
-		released.emit(ball)
 
 
-## The ball launch() would send now: `waiting`, else the first caught ball (CATCH). Null for none, and while a
-## release runs.
-func face() -> Ball:
-	if _release > 0:
-		return null
-	if waiting:
-		return waiting
-	return caught_balls[0] if caught_balls else null
-
-
-## Whether launch() would do something now: a ball on the face.
+## Whether launch() would do something now: a ball waiting.
 func can_launch() -> bool:
-	return face() != null
+	return held
 
 
-## Where the waiting ball would leave if launched now. It sways from the highest angle to the lowest and back once
-## every stats.launch_sway seconds, slowing at each end. The highest is LAUNCH_ANGLE, or with the Guide
-## (stats.guide > 0) as steep as the minimum angles allow. Without the Guide the minimum angles then apply, so the
-## aim skips the few degrees around level; with it the line shows a flat launch, so every angle between is allowed.
+## Where the waiting ball would leave if launched now. It sways from LAUNCH_ANGLE above level to as far below and
+## back once every stats.launch_sway seconds, slowing at each end. The minimum angles then apply, so the aim skips
+## the few degrees around level.
 func launch_dir() -> Vector2:
-	var top := 90.0 - stats.min_angle_vertical if stats.guide > 0.0 else LAUNCH_ANGLE
-	var dir := Vector2.RIGHT.rotated(deg_to_rad(top * sin(TAU * sway / stats.launch_sway)))
-	return dir if stats.guide > 0.0 else _legal(dir, Vector2.RIGHT)
+	return _legal(Vector2.RIGHT.rotated(deg_to_rad(LAUNCH_ANGLE * sin(TAU * sway / stats.launch_sway))), Vector2.RIGHT)
 
 
-## The Guide: the waiting ball's way if launched now, as the ball's centre where it starts, at each bounce and
-## where the line ends. The line is stats.guide units long, bounces included. Without stats.guide_bounces it ends
-## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
-## on the player. Empty with no Guide or no ball on the face (face()).
-## It is the way with nothing else changing: no blast or pierce is foreseen.
-func guide() -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var ball := face()
-	if ball == null or stats.guide <= 0.0:
-		return points
-	var ghost := Ball.new()
-	ghost.size = ball.size
-	ghost.put(ball.pos, launch_dir())
-	points.append(ghost.pos)
-	var left := stats.guide
-	for i in MAX_CONTACTS:
-		var hit := Collide.sweep(self, ghost, left)
-		var go := hit.travel if hit else left
-		if ghost.dir.x < 0.0:  # the open side, as in _move
-			go = minf(go, maxf((-board.lane() - ghost.size * 0.5 - ghost.from.x) / ghost.dir.x - ghost.gone, 0.0))
-		points.append(ghost.from + ghost.dir * (ghost.gone + go))
-		left -= go
-		if hit == null or go < hit.travel or left <= 0.0 or stats.guide_bounces < 1.0 or hit.surface == Hit.Surface.PADDLE:
-			break
-		ghost.pos = hit.point
-		_turn(ghost, hit)
-	return points
-
-
-# Puts the ball on the face (`waiting`, else the first caught one) on the paddle. The next ball of a release waits
-# where the release leaves from.
-# ponytail: so it stays there if the paddle moves in the multiball_gap before it goes, which is the line it goes on.
+# Puts the `waiting` ball on the paddle's face.
 func _glue() -> void:
-	var ball := waiting if waiting else (caught_balls[0] if caught_balls else null)
-	if ball == null:
-		return
-	if waiting == null and _release > 0:
-		ball.put(_release_from, Vector2.RIGHT)
-		return
-	ball.put(_face_point(ball.size), Vector2.RIGHT)
+	if waiting:
+		waiting.put(_face_point(waiting.size), Vector2.RIGHT)
 
 
 # Where a ball of `size` sits on the paddle's face: the paddle's centre can reach a wall; the ball stays clear of it.
@@ -491,17 +387,7 @@ func step(delta: float, paddle_target: float) -> void:
 			if _volley_wait < TIME_SLOP:
 				_volley -= 1
 				_volley_wait += stats.multiball_gap
-				# ponytail: not add_ball, whose _legal would bend a flat Guide launch; the first ball was not bent.
 				ball_added.emit(_spawn(_volley_from, _volley_dir, 1.0))
-		if _release > 0:
-			_release_wait -= delta
-			if _release_wait < TIME_SLOP:
-				_release -= 1
-				_release_wait += stats.multiball_gap
-				var ball: Ball = caught_balls.pop_front()
-				balls.append(ball)
-				ball.put(_release_from, _release_dir)
-				released.emit(ball)
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		clock += delta
@@ -517,7 +403,7 @@ func step(delta: float, paddle_target: float) -> void:
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
 		_end(End.LINE)
-	elif balls.is_empty() and caught_balls.is_empty() and _volley == 0:
+	elif balls.is_empty() and _volley == 0:
 		if _spared < int(stats.spare_ball):
 			_spared += 1
 			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
@@ -526,29 +412,11 @@ func step(delta: float, paddle_target: float) -> void:
 			_end(End.BALL_LOST)
 
 
-## Step 1 of step() alone: the paddle takes its length (_reach) and moves toward `paddle_target` at stats.paddle_speed,
-## and nothing else moves.
+## Step 1 of step() alone: the paddle moves toward `paddle_target` at stats.paddle_speed, and nothing else moves.
 func move_paddle(delta: float, paddle_target: float) -> void:
-	_reach()
 	# Only the centre stays on the board: half the paddle can go past a wall, so the edges are easy to aim at.
 	paddle.y = clampf(move_toward(paddle.y, paddle_target, stats.paddle_speed * delta), 0.0, board.size().y)
 	_glue()
-
-
-## Sets paddle.length from the combo (Combo Reach): stats.paddle_size, Paddle Size included, plus
-## stats.combo_reach of it for every point of the running combo. It counts on paddle_size, so it does not compound.
-## The upgrade has no ceiling, but the arena does: past twice the board's height the paddle covers the lane wherever
-## its centre is, so it stops there. It runs in step 1 with the move, never mid-step, so where the grown ends land on a
-## ball it is the paddle moving onto it (Collide) and the ball is let out.
-func _reach() -> void:
-	paddle.length = minf(stats.paddle_size * (1.0 + stats.combo_reach * combo.count), board.size().y * 2.0)
-
-
-## True if the Rear Paddle is on (stats.rear_paddle > 0) and `y` is within it. It is not a solid of its own: it is
-## the stretch of back wall facing the paddle, so it follows paddle.y and has paddle.length.
-# ponytail: a wall stretch, not a body; give it its own collision if it ever moves on its own or sticks out.
-func on_rear_paddle(y: float) -> bool:
-	return stats.rear_paddle > 0.0 and absf(y - paddle.y) <= paddle.length * 0.5
 
 
 ## A ball's speed in units per second: stats.ball_speed * ball.boost.
@@ -697,8 +565,9 @@ func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 	return ball
 
 
-## Sets a ball's boost, kept between 1 and stats.boost_cap. The Rear Paddle calls
-## set_boost(ball, ball.boost + its amount); the paddle resets it to 1.
+## Sets a ball's boost, kept between 1 and stats.boost_cap; the paddle resets it to 1.
+# ponytail: nothing in play boosts a ball since the Rear Paddle went (ticket 082); it stays as the rules' one way to
+# change a ball's speed, for a speed proc or the Return Lane. Cut Ball.boost and boost_cap if neither uses it.
 func set_boost(ball: Ball, boost: float) -> void:
 	ball.boost = clampf(boost, 1.0, maxf(stats.boost_cap, 1.0))
 
@@ -708,7 +577,6 @@ func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
 	ball.id = _next_id
 	_next_id += 1
 	ball.size = stats.ball_size
-	ball.pierce = int(stats.pierce)
 	ball.put(pos, dir)
 	set_boost(ball, boost)
 	balls.append(ball)
@@ -740,11 +608,6 @@ func _move(ball: Ball, time: float) -> void:
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
 		ball.pos = hit.point
-		if _pierce(ball, hit):
-			continue
-		if hit.surface == Hit.Surface.PADDLE and catching and stats.catch >= 1.0:
-			_catch(ball)
-			return
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
 		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever), or in a
@@ -767,37 +630,11 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	if hit.surface == Hit.Surface.BRICK:
 		hit_brick(hit.cell, Cause.BALL, was)
 		return
-	if hit.surface == Hit.Surface.WALL and hit.normal == Vector2.LEFT and on_rear_paddle(ball.pos.y):
-		set_boost(ball, ball.boost + stats.rear_paddle)
 	ball_bounced.emit(ball, hit)
 
 
-## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.
-func _pierce(ball: Ball, hit: Hit) -> bool:
-	var brick := board.brick(hit.cell) if hit.surface == Hit.Surface.BRICK else null
-	if brick == null or brick.hp > ball.pierce:
-		return false
-	var hits := brick.hp
-	ball.pierce -= hits
-	ball.gone += hit.travel  # on along the same line, so the step size still does not matter (TICK RATE)
-	ball.pos = ball.from + ball.dir * ball.gone
-	pierced.emit(ball, hit.cell)
-	for i in hits:
-		hit_brick(hit.cell, Cause.BALL, ball.dir)
-	return true
-
-
-## The paddle catches a ball that touched it (CATCH).
-func _catch(ball: Ball) -> void:
-	balls.erase(ball)
-	set_boost(ball, 1.0)
-	ball.pierce = int(stats.pierce)
-	caught_balls.append(ball)
-	ball_caught.emit(ball)
-
-
-## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost and
-## fills its pierce again. Returns the direction it had. The Guide turns its ghost ball with this too.
+## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost. Returns the direction
+## it had.
 func _turn(ball: Ball, hit: Hit) -> Vector2:
 	var was := ball.dir
 	var n := hit.normal
@@ -805,7 +642,6 @@ func _turn(ball: Ball, hit: Hit) -> Vector2:
 		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
 		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
 		set_boost(ball, 1.0)
-		ball.pierce = int(stats.pierce)
 	elif was.dot(n) < 0.0:
 		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
 		# unit vector again or the speed would creep.

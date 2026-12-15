@@ -13,40 +13,27 @@ extends RefCounted
 ##
 ## A double click here is what the OS reports: a second press marked `double_click` (_double_click_at).
 
-## The demo's upgrades before the ball build, less the powers and the special bricks (tickets 080 and 081), by upgrade id: name, category, ranks (its nodes on the web), "Each rank", first
+## The demo's upgrades before the ball build, less what tickets 080 to 082 cut, by upgrade id: name, category, ranks (its nodes on the web), "Each rank", first
 ## cost, growth. Every upgrade's ranks and prices are first values, set with the balance bot.
 const TABLE := {
 	&"paddle_speed": ["Paddle Speed", Upgrade.Category.ARENA, 2, "+100% paddle speed", 5, 30.0],
 	&"paddle_size": ["Paddle Size", Upgrade.Category.ARENA, 5, "+40% paddle length", 20, 3.8],
 	&"combo": ["Combo", Upgrade.Category.ARENA, 1, "Turns combos on", 4, 1.0],
 	&"combo_window": ["Combo Window", Upgrade.Category.ARENA, 2, "Combos last longer", 40, 15.0],
-	&"combo_reach": ["Combo Reach", Upgrade.Category.ARENA, 3, "While a combo runs, the paddle grows 1%", 300, 5.0],
-	&"rear_paddle": ["Rear Paddle", Upgrade.Category.ARENA, 2, "+20% speed off the Rear Paddle", 450, 3.4],
-	&"guide": ["Guide", Upgrade.Category.ARENA, 4, "+250 guide length", 250, 2.2],
-	&"guide_bounces": ["Guide Bounces", Upgrade.Category.ARENA, 1, "The guide line bounces", 400, 1.0],
 	&"multiball": ["Multiball", Upgrade.Category.ARENA, 3, "One more ball", 450, 2.5],
 	&"spare_ball": ["Spare Ball", Upgrade.Category.ARENA, 3, "One more ball when the last is lost", 40, 10.0],
-	&"pierce": ["Pierce", Upgrade.Category.ARENA, 3, "A ball goes through 1 more HP of bricks", 4000, 2.5],
-	&"catch": ["Catch", Upgrade.Category.ARENA, 1, "Hold right click or Shift to catch every ball", 4500, 1.0],
 }
-## The demo's web before the ball build (upgrades.md draws the one to come), less the powers and the special bricks tickets 080 and 081 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
+## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
 	&"PaddleSpeed": [Vector2i(0, 0)], &"Combo": [Vector2i(3, 0), &"PaddleSpeed"],
 	&"PaddleSize": [Vector2i(0, -3), &"PaddleSpeed"], &"ComboWindow": [Vector2i(3, -2), &"Combo"],
 	&"ComboWindow2": [Vector2i(3, 2), &"Combo"], &"SpareBall": [Vector2i(5, 0), &"Combo"],
-	&"Guide": [Vector2i(-2, -3), &"PaddleSize"], &"PaddleSize3": [Vector2i(0, -5), &"PaddleSize"],
-	&"SpareBall2": [Vector2i(5, -3), &"SpareBall"], &"PaddleSize2": [Vector2i(-2, -5), &"Guide", &"PaddleSize3"],
-	&"PaddleSpeed2": [Vector2i(-4, -3), &"Guide"], &"Guide3": [Vector2i(3, -5), &"PaddleSize3"],
-	&"Multiball": [Vector2i(5, 3), &"SpareBall"], &"Guide2": [Vector2i(-2, -7), &"PaddleSize2"],
-	&"RearPaddle": [Vector2i(-6, -3), &"PaddleSpeed2"], &"RearPaddle2": [Vector2i(3, -7), &"Guide3"],
-	&"PaddleSize4": [Vector2i(16, 0), &"SpareBall"], &"GuideBounces": [Vector2i(-4, -7), &"Guide2"],
-	&"PaddleSize5": [Vector2i(3, -9), &"RearPaddle2"], &"Guide4": [Vector2i(5, -5), &"Guide3"],
-	&"Multiball2": [Vector2i(18, 0), &"PaddleSize4"], &"Pierce": [Vector2i(14, -5), &"PaddleSize4"],
-	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"],
-	&"Catch": [Vector2i(14, -7), &"Pierce"], &"Pierce2": [Vector2i(14, -9), &"Catch"],
-	&"Pierce3": [Vector2i(16, -11), &"Pierce2"], &"ComboReach": [Vector2i(0, -7), &"PaddleSize3"],
-	&"ComboReach2": [Vector2i(0, -9), &"ComboReach"], &"ComboReach3": [Vector2i(0, -11), &"ComboReach2"]
+	&"PaddleSize3": [Vector2i(0, -5), &"PaddleSize"], &"SpareBall2": [Vector2i(5, -3), &"SpareBall"],
+	&"PaddleSize2": [Vector2i(-2, -5), &"PaddleSize", &"PaddleSize3"], &"PaddleSpeed2": [Vector2i(-2, -3), &"PaddleSize"],
+	&"Multiball": [Vector2i(5, 3), &"SpareBall"], &"PaddleSize4": [Vector2i(16, 0), &"SpareBall"],
+	&"PaddleSize5": [Vector2i(3, -5), &"PaddleSize3"], &"Multiball2": [Vector2i(18, 0), &"PaddleSize4"],
+	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: cyan, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.BRICKS, Palette.ABILITY]

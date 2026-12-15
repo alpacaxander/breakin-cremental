@@ -194,7 +194,7 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 - **O11. Leaving a round pays nothing.** On the pause panel, always: a line under Retry and Upgrades. *Cut* with the other always-on explanatory lines: the pause panel shows none.
 - **O12. The web moves.** "Drag to pan, wheel to zoom", until the player had done either. *Cut* with the hub's other text hints: the upgrade screen shows none.
 
-Beside these, the hint line tells Pierce ("The ball goes through bricks with Pierce. It refills at the paddle.") and Catch ("Hold right click or Shift to catch balls. Click to fire them.") before the first round that has them, and the arena shows "CLICK TO FIRE" over caught balls the first three times.
+Beside these, the hint line told Pierce and Catch before the first round that had them, and the arena showed "CLICK TO FIRE" over caught balls the first three times. *Cut* with Pierce and Catch (ticket 082).
 
 ### Priority 3: quiet, and only on request
 

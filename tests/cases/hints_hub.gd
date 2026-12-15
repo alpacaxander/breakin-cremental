@@ -69,17 +69,17 @@ func _o3() -> void:
 	t.check(Progress.owned.is_empty() and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
-## ponytail: no upgrade costs keys and the keys hint pulses nothing since the Black Hole went (ticket 081), so Pierce
+## ponytail: no upgrade costs keys and the keys hint pulses nothing since the Black Hole went (ticket 081), so Multiball
 ## is made a key upgrade of 2 keys and the hint is pointed at its key node while this runs. Chain Lightning's (086)
 ## replaces both.
 func _o9() -> void:
-	var key := Progress.upgrade(&"pierce")
+	var key := Progress.upgrade(&"multiball")
 	key.keys = 2
 	var row: Dictionary = Hints.rows.filter(func(r: Dictionary) -> bool: return r.id == &"keys")[0]
 	var pulse: Array = row.pulse
-	row.pulse = ["Pierce"]
-	# The coin node next to the key node owned: Paddle Size 4, by Pierce.
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall", &"PaddleSize4"]
+	row.pulse = ["Multiball"]
+	# The coin node next to the key node owned: Spare Ball, by Multiball.
+	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)
@@ -96,7 +96,7 @@ func _o9() -> void:
 	await _open_hub()
 	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	var hole: HubNode = web.get_node("Pierce")
+	var hole: HubNode = web.get_node("Multiball")
 	t.check(Progress.keys() == 4 and on_offer == [hole] and _swelling() == on_offer, "O9: with 4 keys, the key node on offer pulses (%s)" % [on_offer])
 	_hub().buy(hole)
 	await t.tree().process_frame
@@ -105,7 +105,7 @@ func _o9() -> void:
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
-	Progress.undo(hole.upgrade, &"Pierce")
+	Progress.undo(hole.upgrade, &"Multiball")
 	Progress.unlocked = Progress.level_count + 1
 	await _open_hub()
 	web = _hub().get_node("Web")

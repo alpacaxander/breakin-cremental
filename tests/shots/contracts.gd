@@ -61,12 +61,8 @@ func _white(main: Main, number: int) -> void:
 		var image := main.get_viewport().get_texture().get_image()
 		var ball := _whitest(image, Rect2(LevelArena.ORIGIN + (round.balls[0].pos - Vector2.ONE * round.balls[0].size * 0.5) * zoom, Vector2.ONE * round.balls[0].size * zoom))
 		var brick := Palette.BASE
-		# The Rear Paddle is drawn over the last column: its grey body there, lit by a lemon brick's bloom, is a
-		# paddle's pixel, not a brick's, so the cells stop short of it.
-		var rear := round.board.size().x - round.paddle.thickness if round.stats.rear_paddle > 0.0 else INF
 		for cell: Vector2i in round.board.bricks:
-			var rect := round.board.cell_rect(cell).grow(-1.0)
-			rect.end.x = minf(rect.end.x, rear)
+			var rect := round.board.cell_rect(cell).grow(-1.0).intersection(round.board.grid())  # bricks waiting off the grid are not drawn
 			var found := _whitest(image, Rect2(LevelArena.ORIGIN + rect.position * zoom, rect.size * zoom))
 			if _white_in(found) > _white_in(brick):
 				brick = found

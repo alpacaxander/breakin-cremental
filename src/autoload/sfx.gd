@@ -45,9 +45,6 @@ const QUIET := &"quiet"
 const PADDLE_HIT := &"paddle_hit"
 const WALL_BOUNCE := &"wall_bounce"
 const BALL_LOST := &"ball_lost"
-const PIERCE := &"pierce"
-const BALL_CATCH := &"ball_catch"
-const CATCH_RELEASE := &"catch_release"
 const BOOSTER_SHOT_BLAST := &"booster_shot_blast"
 const SPLITTER := &"splitter"
 # Bricks
@@ -75,9 +72,9 @@ const MUSIC_DIR := "res://assets/audio/music"
 const VOICES := 4
 ## Seconds between the voices of one cue that are played together.
 const STAGGER := 0.015
-## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a pierce through a row of
-## bricks is one sound, not a stutter).
-const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05}
+## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a stream of hits on the boss
+## is one sound, not a stutter).
+const GAP: Dictionary[StringName, float] = {BOOSTER_SHOT_BLAST: 0.05}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -251,9 +248,6 @@ static func combo_pitch(count: int) -> float:
 ## to step, when Play starts. Connections end with the round; a new round needs a new call.
 ##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT
 ##   brick_hit      BRICK_HIT; on the boss BOOSTER_SHOT_BLAST, pitched up by BOSS_PITCH as its HP falls
-##   pierced        PIERCE, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
-##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
-##   released       CATCH_RELEASE, once per ball leaving the face in a release
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
 ##                  The boss: EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
 ##   ball_added     SPLITTER: a new ball in play, one of the Multiball volley's. The first ball is not added, so its
@@ -272,9 +266,6 @@ func connect_round(p_round: Round) -> void:
 		else:
 			play(BRICK_HIT))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
-	p_round.pierced.connect(func(_ball: Ball, _cell: Vector2i) -> void: play(PIERCE))
-	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
-	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))

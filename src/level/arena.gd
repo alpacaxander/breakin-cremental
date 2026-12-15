@@ -17,8 +17,7 @@ extends Node2D
 ## the round's clock: the picture lags the rules, so a ball can meet a face drawn a little behind, never pass
 ## through a drawn brick. Fx lands it.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
-##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
-##                   balls
+##   BallViews   20  the balls                                 every frame of Play
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
@@ -43,15 +42,6 @@ const GRID := Vector2(1140, 608)  ## The grid on screen at every level size (Boa
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const FRAME := Rect2(ORIGIN - Vector2(Board.LANE_PX, WALL), GRID + Vector2(Board.LANE_PX + WALL, WALL * 2.0))
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
-const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
-const LIP_WIDTH := 2.0  ## and its width, in screen pixels
-const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
-const DASH := 6.0  ## The Guide line's dashes: this long
-## The Guide's line (Round.guide): cyan dashes this thick, half see-through so it stays under the bloom.
-const GUIDE_WIDTH := 2.0
-const GUIDE_ALPHA := 0.5
-## Caught balls (Catch) are stacked this many ball sizes apart.
-const CATCH_PITCH := 1.5
 ## The backdrop (BACKDROP). A share is how far toward its colour a thing shows on screen; it is drawn at alpha
 ## share ^ Fx.SCREEN_GAMMA. Sizes and speeds are in units, so they zoom with the level.
 const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom
@@ -79,7 +69,6 @@ var round: Round
 ## Where each ball (by id) and the paddle were one step ago.
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
-var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
 var _slid_at := -INF
@@ -122,8 +111,6 @@ func show_round(p_round: Round) -> void:
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
 	round.shifted.connect(_on_shifted)
-	round.ball_caught.connect(_on_ball_caught)
-	_catches.clear()
 	_slid_cells.clear()
 	_slid_at = -INF
 	_wall = round.back_wall()
@@ -148,7 +135,7 @@ func show_round(p_round: Round) -> void:
 func remember() -> void:
 	_was_paddle = round.paddle.y
 	_was.clear()
-	for ball: Ball in round.balls + round.caught_balls:
+	for ball: Ball in round.balls:
 		_was[ball.id] = ball.pos
 
 
@@ -447,48 +434,11 @@ func _draw_paddle() -> void:
 	var span := minf(p.length, round.board.size().y - _paddle.position.y) - top
 	_paddle.draw_rect(Rect2(0, top, p.thickness, span), Palette.PADDLE)
 	_paddle.draw_rect(Rect2(p.thickness - STRIPE, top, STRIPE, span), Palette.lit(Palette.PLAYER))
-	var grown := (p.length - round.stats.paddle_size) * 0.5  # Combo Reach's length, at each end in the combo's colours
-	if grown > 0.0:
-		var fire := Palette.lit(Palette.fire(Fx.heat_of(round.combo.count)))
-		for y: float in [0.0, p.length - grown]:
-			var a := maxf(y, top)
-			var b := minf(y + grown, top + span)
-			if b > a:
-				_paddle.draw_rect(Rect2(0, a, p.thickness, b - a), Palette.COINS_DIM)
-				_paddle.draw_rect(Rect2(p.thickness - STRIPE, a, STRIPE, b - a), fire)
-	if round.stats.rear_paddle > 0.0:  # Round.on_rear_paddle: the back wall's stretch facing this paddle
-		var rear := _back() - p.x
-		_paddle.draw_rect(Rect2(rear, top, p.thickness, span), Palette.PADDLE)
-		_paddle.draw_rect(Rect2(rear, top, STRIPE, span), Palette.lit(Palette.PLAYER))
-	if round.catching and round.stats.catch >= 1.0:  # a cup: a lip out of each end of the face
-		var w := LIP_WIDTH / round.board.zoom()
-		for y: float in [top, top + span - w]:
-			_paddle.draw_rect(Rect2(p.thickness, y, LIP, w), Palette.lit(Palette.PLAYER))
 
 
 func _draw_balls() -> void:
-	var guide := round.guide()  # empty unless a ball waits on the paddle and the Guide is owned
-	for i in guide.size() - 1:
-		_balls.draw_dashed_line(guide[i], guide[i + 1], Color(Palette.PLAYER, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
 	var t := _between()
-	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest down
-	# the strip behind the paddle from the top wall. Each slides from where it was caught for CATCH_SLIDE.
-	var s := round.stats.ball_size
-	var face_free := round.waiting == null
-	for i in round.caught_balls.size():
-		var ball := round.caught_balls[i]
-		var on_face := face_free and i == 0
-		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t) if on_face else \
-				Vector2(-round.board.lane() + round.stats.paddle_inset * 0.5, ((i - int(face_free)) * CATCH_PITCH + 1.0) * s)
-		var caught: Array = _catches.get(ball.id, [at, -INF])
-		at = caught[0].lerp(at, ease(clampf((_time - caught[1]) / CATCH_SLIDE, 0.0, 1.0), 0.5))
-		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
-		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
-
-
-func _on_ball_caught(ball: Ball) -> void:
-	_catches[ball.id] = [ball.pos, _time]

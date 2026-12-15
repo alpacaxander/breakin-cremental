@@ -1,6 +1,6 @@
 extends RefCounted
 ## The Level bucket of the hints (src/autoload/hints.gd, "# Level") on the real level screen: O8's combo line
-## while the ball waits, the pierce and catch lines, and the Summary's score bar (O1), its line (O2, O10, O9), the key
+## while the ball waits, and the Summary's score bar (O1), its line (O2, O10, O9), the key
 ## a first clear pays (O9) and Upgrades first while a node can be bought (O2). The pictures are in
 ## tests/shots/hints_level.gd.
 
@@ -8,8 +8,6 @@ const COMBO := "Keep hitting bricks to hold the combo. It multiplies every point
 const KEEP := "You keep the coins. Spend them in Upgrades."
 const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
 const KEY := "Spend keys on a framed node in Upgrades"
-const PIERCE := "The ball goes through bricks with Pierce. It refills at the paddle."
-const HOLD := "Hold right click or Shift to catch balls. Click to fire them."
 
 var t: Node
 var level: Control
@@ -22,8 +20,6 @@ func run(p_t: Node) -> void:
 	t.add_child(main)
 	await t.tree().process_frame
 	await _o8()
-	await _pierce()
-	await _catch()
 	await _o1_o2_o10()
 	await _o9()
 	main.free()
@@ -50,50 +46,6 @@ func _o8() -> void:
 	level._retry()
 	t.check(not hud._lead.visible and Hints.seen(&"combo") == 1, "and shows once")
 
-
-
-## The pierce line: the first round after Pierce is bought, after the combo line, once.
-func _pierce() -> void:
-	Progress.reset()
-	Progress.ranks[&"combo"] = 1
-	Progress.ranks[&"pierce"] = 1
-	Progress.hints[&"launch"] = 3
-	Progress.hints[&"target"] = 1
-	Progress.save()
-	await _open(1)
-	var hud: LevelHud = level.get_node("Hud")
-	t.check(Hints.showing(&"hud") == &"combo" and Hints.seen(&"pierce") == 0, "the combo line comes before the pierce line")
-	level._retry()
-	var font := hud._lead.get_theme_font(&"font")
-	var width := font.get_string_size(PIERCE, HORIZONTAL_ALIGNMENT_LEFT, -1, hud._lead.get_theme_font_size(&"font_size")).x
-	t.check(hud._lead.visible and hud._lead.text == PIERCE and width <= hud._lead.size.x, "the next round says the pierce, on one line (%s, %d of %d px)" % [hud._lead.text, width, hud._lead.size.x])
-	level._retry()
-	t.check(not hud._lead.visible and Hints.seen(&"pierce") == 1, "and shows once")
-
-
-## The catch: the hold is told while the first ball waits, once; the release in the arena at the first catch, until
-## a click or Space fires the caught balls.
-func _catch() -> void:
-	Progress.reset()
-	Progress.ranks[&"catch"] = 1
-	Progress.hints[&"launch"] = 3
-	Progress.hints[&"target"] = 1
-	Progress.save()
-	await _open(1)
-	var hud: LevelHud = level.get_node("Hud")
-	var font := hud._lead.get_theme_font(&"font")
-	var width := font.get_string_size(HOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, hud._lead.get_theme_font_size(&"font_size")).x
-	t.check(hud._lead.visible and hud._lead.text == HOLD and width <= hud._lead.size.x, "the first round after Catch is bought says the hold, on one line (%s, %d of %d px)" % [hud._lead.text, width, hud._lead.size.x])
-	_key(KEY_SPACE)
-	var r: Round = level.round
-	r._catch(r.balls[0])
-	t.check(Hints.showing(&"arena") == &"release", "the first ball caught says how to fire it (%s)" % Hints.showing(&"arena"))
-	_key(KEY_SPACE)
-	t.check(Hints.showing(&"arena") == &"" and r.caught_balls.is_empty(), "Space fires it, and the line goes")
-	r._catch(r.balls[0])
-	t.check(Hints.showing(&"arena") == &"", "and it is not told again once done (%s)" % Hints.showing(&"arena"))
-	level._retry()
-	t.check(not hud._lead.visible and Hints.seen(&"hold") == 1, "the hold shows once")
 
 
 ## O1, O2 and O10 on short Summaries.

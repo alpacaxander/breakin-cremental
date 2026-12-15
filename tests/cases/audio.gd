@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"splitter",
-		&"tally_tick", &"click", &"place_item", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
+		&"tally_tick", &"click", &"place_item", &"booster_shot_blast"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
@@ -60,7 +60,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 19, "there are the nineteen cue files left (has %d)" % files.size())
+	t.check(files.size() == 16, "there are the sixteen cue files left (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -169,16 +169,12 @@ func _burst(t: Node) -> void:
 	var players := Sfx.find_children("*", "AudioStreamPlayer", false, false).filter(func(p: AudioStreamPlayer) -> bool:
 		return p.stream.resource_path.ends_with("brick_break.wav"))
 	t.check(players.size() <= Sfx.VOICES, "one cue never has more than %d players" % Sfx.VOICES)
-	# A cue with a GAP: a pierce through eight bricks in one frame is one sound, and the next after the gap sounds.
+	# A cue with a GAP: eight hits on the boss in one frame are one sound, and the next after the gap sounds.
 	for n in 2:
 		got = await _hear(t, func() -> void:
 			for i in 8:
-				r.pierced.emit(Ball.new(), Vector2i(i, 0)))
-		t.check(got == [Sfx.PIERCE], "eight pierces in one frame play PIERCE once, and again after its gap (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.ball_caught.emit(Ball.new()))
-	t.check(got == [Sfx.BALL_CATCH], "a ball caught plays BALL_CATCH (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.released.emit(Ball.new()))
-	t.check(got == [Sfx.CATCH_RELEASE], "a ball released plays CATCH_RELEASE (heard %s)" % [got])
+				Sfx.play(Sfx.BOOSTER_SHOT_BLAST))
+		t.check(got == [Sfx.BOOSTER_SHOT_BLAST], "eight boss hits in one frame play BOOSTER_SHOT_BLAST once, and again after its gap (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

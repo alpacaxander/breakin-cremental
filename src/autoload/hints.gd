@@ -17,36 +17,30 @@ extends Node
 ##   times  how many times it may show, 1 if left out. Each showing counts, so it shows on its first `times`
 ##          moments that meet `when`, fewer if `until` comes.
 ##
-## MOMENTS. A screen calls moment(m, ctx); connect_round and Progress.rank_changed send the rest by themselves.
+## MOMENTS. A screen calls moment(m, ctx); Progress.rank_changed sends the rest by itself.
 ##   WAITING   level.gd, a round has begun and the first ball waits on the paddle. ctx: level, stats (the round's
 ##             Balance). The stats and not the round: a place keeps its ctx while its hint shows, and that outlasts
 ##             the level screen when the player leaves.
-##   LAUNCHED  level.gd, a ball left the paddle (click or Space)
-##   CLICKED   level.gd, it left by a click (after LAUNCHED)
+##   CLICKED   level.gd, a ball left the paddle by a click
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, stats, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
 ##   HUB       the hub, each time it comes on screen. ctx: seed (the seed can be bought now), keys (a key node can
 ##             be bought now)
 ##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
-##   GRABBED   connect_round: the paddle caught a ball (Catch), while the arena shows no hint. ctx: ball
 ## On a moment, first every showing row whose `until` it is retires. Then each place that has a row `on` it is
 ## decided again: what showed there goes, and the first row in the table that is `on` it, meets `when` and has
 ## times to spare shows. A row that is due while another wins its place waits for its moment's next time.
-## A round's start and its end (connect_round) clear the arena.
 ##
 ## PLACES, and who presents them:
 ##   &"hud"      the level HUD's hint line (hud.gd): the hint in primary over the screen's own text
 ##   &"summary"  a line on the Summary (summary.gd)
-##   &"arena"    a label in the arena (src/level/fx)
 ##   any other   no text, only a pulse (a row with `pulse` and no presenter)
 ## A presenter reads text(place) when it draws and again on `changed`. That is all hosting a hint takes:
 ##     Hints.changed.connect(_on_hints)  # a method, not a lambda: the connection goes when the screen is freed
 ##     func _on_hints(place: StringName) -> void:
 ##         if place == &"summary": _line.text = Hints.text(&"summary")
-## Pulses need no presenter. A screen without hints needs nothing. The arena is the one place drawn every frame
-## rather than on `changed`: Fx.hint() reads text(&"arena") each frame and places the label by
-## the ball on the paddle.
+## Pulses need no presenter. A screen without hints needs nothing.
 ## Each showing saves (Progress.save), so a moment that shows nothing writes nothing.
 ##
 ## SEEN COUNTS are Progress.hints (id -> times shown), saved with everything else, so Progress.reset() or a new
@@ -56,12 +50,10 @@ extends Node
 signal changed(place: StringName)
 
 const WAITING := &"waiting"
-const LAUNCHED := &"launched"
 const CLICKED := &"clicked"
 const SUMMARY := &"summary"
 const HUB := &"hub"
 const BOUGHT := &"bought"
-const GRABBED := &"grabbed"
 
 var rows: Array[Dictionary] = [
 	# Core
@@ -84,13 +76,6 @@ var rows: Array[Dictionary] = [
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.
 	{"id": &"combo", "on": WAITING, "at": &"hud", "text": "Keep hitting bricks to hold the combo. It multiplies every point.",
 			"when": func(c: Dictionary) -> bool: return c.stats.combo_rank >= 1.0},
-	# After the combo line, so a round due both says the combo first. The HUD's line shows only while a ball waits
-	# on the paddle, so the pierce is told before the round, not at the first pierce, which no one would see.
-	{"id": &"pierce", "on": WAITING, "at": &"hud", "text": "The ball goes through bricks with Pierce. It refills at the paddle.",
-			"when": func(c: Dictionary) -> bool: return c.stats.pierce >= 1.0},
-	# After the pierce line, and told before the round as it is. The release is told in the arena (below).
-	{"id": &"hold", "on": WAITING, "at": &"hud", "text": "Hold right click or Shift to catch balls. Click to fire them.",
-			"when": func(c: Dictionary) -> bool: return c.stats.catch >= 1.0},
 
 	# Hub. Pulses are web node names (web.tscn) and the top bar's PLAY (PlayLevel). hub.gd stills a pulse on a web node that
 	# can't be bought now. The hub shows no text hints (054: no control hints or explanations in the UI).
@@ -103,10 +88,6 @@ var rows: Array[Dictionary] = [
 	# ponytail: no key node since the Black Hole went (ticket 081), so this waits for Chain Lightning's (086).
 	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": [], "times": 999,
 			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
-
-	# Arena
-	# Fx draws it (_draw_hint). Caught balls (Catch) wait on the paddle until a click: up to three catches, until the player fires them.
-	{"id": &"release", "on": GRABBED, "at": &"arena", "text": "CLICK TO FIRE", "until": LAUNCHED, "times": 3},
 ]
 
 ## Place -> the row showing there.
@@ -160,16 +141,6 @@ func showing(place: StringName) -> StringName:
 ## How many times the row `id` has shown (Progress.hints).
 func seen(id: StringName) -> int:
 	return Progress.hints.get(id, 0)
-
-
-## Sends a round's catches as moments and clears the arena when it ends, as Sfx.connect_round does for
-## its cues. Call it once per round that is played.
-func connect_round(round: Round) -> void:
-	_end(&"arena")  # a round left from the pause panel never ended: its label must not wait for this one's launch
-	# Lambdas that capture no round: the round holds them, so one would hold the round in turn.
-	# Only while the arena shows nothing: a moment takes down what shows there and counts a showing.
-	round.ball_caught.connect(func(b: Ball) -> void: if showing(&"arena") == &"": moment(GRABBED, {ball = b}))
-	round.ended.connect(func(_r: Round.End) -> void: _end(&"arena"))
 
 
 ## Takes down whatever shows at `place`, without retiring it.

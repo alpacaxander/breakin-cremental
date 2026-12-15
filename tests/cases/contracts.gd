@@ -188,11 +188,6 @@ func _input(t: Node, main: Main) -> void:
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	t.check(wheel.is_action(&"rotate_cw"), "the wheel rotates too")
-	var shift := InputEventKey.new()
-	shift.physical_keycode = KEY_SHIFT
-	var right := InputEventMouseButton.new()
-	right.button_index = MOUSE_BUTTON_RIGHT
-	t.check(shift.is_action(&"catch") and right.is_action(&"catch"), "Shift and right click are catch")
 	# Back (see main.gd): Esc reaches a screen's _unhandled_input, and a handled Esc stops at the first screen.
 	var behind := EscListener.new()
 	var front := EscListener.new()
@@ -239,7 +234,7 @@ func _names(t: Node) -> void:
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
 ## seed without passing through a node of the second.
-const NEEDS := {&"combo_window": &"combo", &"guide_bounces": &"guide"}
+const NEEDS := {&"combo_window": &"combo"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,
@@ -311,12 +306,12 @@ func _web(t: Node) -> void:
 	var admin := Admin.new()
 	t.add_child(admin)
 	admin._apply(Admin.presets["Level 3.1"])
-	var pierce := Progress.upgrade(&"pierce")
-	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != pierce)
-	admin._set_rank(2, pierce)
-	var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == pierce).slice(0, 2)
-	t.check(Progress.rank(pierce) == 2 and copies.all(web.owns) and before.all(func(n: StringName) -> bool: return n in Progress.owned)
-			and Progress.owned.size() == before.size() + 2, "the admin's Pierce count of 2 owns its first two nodes and keeps the others")
+	var multiball := Progress.upgrade(&"multiball")
+	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != multiball)
+	admin._set_rank(2, multiball)
+	var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == multiball).slice(0, 2)
+	t.check(Progress.rank(multiball) == 2 and copies.all(web.owns) and before.all(func(n: StringName) -> bool: return n in Progress.owned)
+			and Progress.owned.size() == before.size() + 2, "the admin's Multiball count of 2 owns its first two nodes and keeps the others")
 	admin.free()
 	Progress.reset()
 	web.free()

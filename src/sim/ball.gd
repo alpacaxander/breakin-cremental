@@ -11,7 +11,7 @@ var dir: Vector2
 ## The side of its square, in units (Balance.ball_size).
 var size: float
 ## Speed as a multiple of the base speed: 1 is no boost. The ball's speed is always stats.ball_speed * boost
-## (see Round.speed_of). The Rear Paddle raises it through Round.set_boost, which caps it at stats.boost_cap. When
+## (see Round.speed_of). Round.set_boost sets it, capped at stats.boost_cap. When
 ## the ball next touches the paddle it drops back to 1.
 var boost := 1.0
 ## Rules only: the straight line the ball is on. It began at `from` and the ball is `gone` units along it, so
@@ -19,8 +19,6 @@ var boost := 1.0
 ## ball bounces next does not depend on how the time was cut into steps.
 var from: Vector2
 var gone := 0.0
-## Level-brick HP it can still go through before it next touches the paddle (Round, PIERCE).
-var pierce := 0
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false

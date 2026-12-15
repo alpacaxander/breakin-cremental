@@ -27,8 +27,7 @@ extends Node2D
 ## pop-ups and 19 for the trail. So no
 ## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
 ## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
-## Fx also calls Main.set_bloom as the combo climbs, reads Settings.reduce_flashing, and presents the hints' arena
-## place (Hints.text(&"arena"), see hint()), which it redraws every frame anyway. It never changes the round,
+## Fx also calls Main.set_bloom as the combo climbs and reads Settings.reduce_flashing. It never changes the round,
 ## the HUD or anything else the level screen draws. The HUD's cash-out (G2) draws its own effects and asks Fx
 ## only for a bloom and a shake, through kick(), which the level screen connects to LevelHud.smashed.
 ##
@@ -40,7 +39,7 @@ extends Node2D
 ##   marks     the same, but small and many: the flash of a brick a ball hit, and the combo's mark with its
 ##             doublings. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion
-##   pops      "+12" and "+5s", and the arena's hint ("CLICK TO FIRE")
+##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
 ## Every layer is clipped to the inside of the walls. Which signal sets off what is in the _on_ functions below;
@@ -152,8 +151,6 @@ const SPECIAL_TIME := 0.3
 const PADDLE_RING := 34.0
 const PADDLE_TIME := 0.25
 const PADDLE_SPARKS := 5.0
-const HOLD_RING := Vector2(34.0, 12.0)  ## A ball caught (Catch): a ring closing from this size to this onto it
-const HOLD_TIME := 0.15
 const GROW_TIME := 0.5  ## A brick coming into view on a moving level flashes over this
 
 # The explosion (docs/art.md). Sizes are for the base blast (a reach of one square) and grow with the reach.
@@ -186,11 +183,9 @@ const POP_STRENGTHS: Array[float] = [Palette.LIT, 0.6, 0.35]
 const POP_TIME := 0.9
 const POP_RISE := 40.0  ## Screen pixels
 const POP_ABOVE := 6.0  ## Screen pixels between the brick and its pop-up
-const POP_TALL := 20.0  ## Screen pixels from a pop-up's baseline to the top of its digits
 const POP_RIM := 6  ## Screen pixels of dark rim around the text (3 on each side), so it reads on a brick of any colour
 const POP_JOIN := 0.3  ## A coin pop-up younger than this, in seconds,
 const POP_NEAR := 60.0  ## and this near, in screen pixels, takes the next coins: no new pop-up on top of it
-const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the ball it is about
 
 # Shake, freeze, flash.
 const SHAKE := 8.0  ## Screen pixels at full strength. Strength adds up, and the shake goes with its square
@@ -216,8 +211,8 @@ const CLEAR_TIME := 0.6
 const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
-const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"ball_caught", &"released", &"exploded", &"shifted", &"combo_changed", &"ended"]
+const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"ball_bounced", &"ball_added", &"ball_lost",
+		&"exploded", &"shifted", &"combo_changed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -330,9 +325,6 @@ var _multiplier := 1
 var _count := 0  ## The combo count
 var _stepped := false  ## The multiplier went up this frame
 var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
-## Cell -> the far face (a Rect2 with no width or no height) of a brick a ball is going through on its pierce,
-## from `pierced` until the brick breaks a moment later: its hits draw nothing, its break is a punch through.
-var _pierced := {}
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
 var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
@@ -393,7 +385,6 @@ func clear() -> void:
 	_asked.clear()
 	_asked_n = 0.0
 	_shapes.clear()
-	_pierced.clear()
 	_marks.clear()
 	_pools.clear()
 	_pops.clear()
@@ -555,8 +546,6 @@ func _process(delta: float) -> void:
 # --- What sets off what. ---
 
 func _on_brick_hit(cell: Vector2i, hp_left: int, cause: Round.Cause) -> void:
-	if _pierced.has(cell):  # one picture for the whole pierce, at the break
-		return
 	var rect := _round.board.cell_rect(cell).grow(-1.0)
 	_last = rect.get_center()
 	var colour := Palette.brick(_round.board.brick(cell))
@@ -594,13 +583,8 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
 	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
 	var by_ball := cause == Round.Cause.BALL
-	# A pierce's fly on through, out of the far face, in half the spread: a punch through.
-	var through := _pierced.has(cell)
-	var from: Rect2 = _pierced.get(cell, rect)
-	_pierced.erase(cell)
-	_ask(from, colour, dir if through or not by_ball else -dir,
-			BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat),
-			SPREAD * (0.5 if through else 1.0))
+	_ask(rect, colour, -dir if by_ball else dir,
+			BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
 	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
 	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
 	if _strength < BREAK_SHAKE_TOP:
@@ -612,7 +596,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	if by_ball:
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
-		_mark(from, dir if through else -dir, 1.0)
+		_mark(rect, -dir, 1.0)
 	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
 	if coins > 0 and _round.combo.count == 0:
 		# ponytail: one pop-up for everything a frame pays, where its first brick broke, so a blast reads "+12"
@@ -622,17 +606,6 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 			_paid = _pop(Vector2(_last.x, rect.position.y - POP_ABOVE * _px))
 		_paid.coins += coins
 		_paid.text = "+%d" % _paid.coins
-
-
-## A ball is going through the brick at `cell` on its pierce. It is still on the board; the ball is on the face it
-## went in by, so the far face is the opposite one.
-func _on_pierced(ball: Ball, cell: Vector2i) -> void:
-	var rect := _round.board.cell_rect(cell).grow(-1.0)
-	var off := (ball.pos - rect.get_center()) / rect.size
-	if absf(off.x) > absf(off.y):
-		_pierced[cell] = Rect2(rect.position.x + (0.0 if off.x > 0.0 else rect.size.x), rect.position.y, 0.0, rect.size.y)
-	else:
-		_pierced[cell] = Rect2(rect.position.x, rect.position.y + (0.0 if off.y > 0.0 else rect.size.y), rect.size.x, 0.0)
 
 
 ## A blast went off. Each gets its whole picture; PARTICLES caps their squares however many there are.
@@ -688,17 +661,6 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:
 	_ring(at, PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
 	_ask(Rect2(at, Vector2.ZERO), Palette.PLAYER, dir, PADDLE_SPARKS, HIT_THROW * 1.5)
-
-
-## The paddle caught a ball (Catch): a ring closing onto it, in place of the paddle hit. Its trail ends there.
-func _on_ball_caught(ball: Ball) -> void:
-	_paths.erase(ball.id)
-	_shape(_shapes, ball.pos, Vector2.ONE * HOLD_RING.x, Vector2.ONE * HOLD_RING.y, Palette.PLAYER, 2.0, HOLD_TIME)
-
-
-## A caught ball left the face: the paddle hit, from the face.
-func _on_released(ball: Ball) -> void:
-	_paddle_hit(ball.pos - Vector2(ball.size * 0.5, 0.0), ball.dir)
 
 
 ## The Multiball volley sent a ball, or add_ball made one.
@@ -1062,29 +1024,3 @@ func _draw_pops() -> void:
 		# A dark rim: on level 3 a pop-up is always over bricks.
 		_text.draw_string_outline(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, POP_RIM, Color(Palette.BASE, colour.a))
 		_text.draw_string(font, at, pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
-	var label := hint()
-	if label:
-		_text.draw_string_outline(font, label[1], label[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, POP_RIM, Palette.BASE)
-		_text.draw_string(font, label[1], label[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, _lit(Palette.ABILITY, Palette.LIT))
-
-
-## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
-## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
-## stays lit. It sits above the caught ball on the face, from it out, or under it when there is
-## no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
-## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be.
-func hint() -> Array:
-	var text := Hints.text(&"arena")
-	if _round == null or text == "":
-		return []
-	var face := _round.face()
-	if face == null or _round.held:
-		return []
-	var on := face.rect()  # what it is about, in units
-	var box := Rect2(on.position / _px, on.size / _px)
-	var field := Rect2(_field.position / _px, _field.size / _px).grow(-POP_RIM)
-	var width := UiTheme.numbers().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.number_size(POP_SIZE)).x
-	var at := Vector2(box.end.x + HINT_GAP, box.position.y - HINT_GAP)
-	if at.y - POP_TALL < field.position.y:
-		at.y = box.end.y + HINT_GAP + POP_TALL
-	return [text, Vector2(clampf(at.x, field.position.x, field.end.x - width), at.y).round()]
