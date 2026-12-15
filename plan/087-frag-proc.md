@@ -1,7 +1,7 @@
 ---
 id: 087
 title: The Frag proc and Shards
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [086]
