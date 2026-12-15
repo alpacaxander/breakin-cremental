@@ -26,8 +26,10 @@ const TABLE := {
 	&"capacitor": [C, 3, 3000, &"static_cap", 0.1, false],
 	&"lightning_damage": [C, 4, 2000, &"lightning_damage", 0.25, false],
 	&"arcs": [C, 2, 40000, &"arc_jumps", 2.0, false],
-	&"frag": [C, 3, 30000, &"frag_chance", 0.04, false],
-	&"shards": [C, 1, 100000, &"frag_shards", 2.0, false],
+	&"frag": [C, 1, 30000, &"frag_charges", 1.0, false],
+	&"magazine": [C, 3, 30000, &"frag_charges", 1.0, false],
+	&"shards": [C, 2, 40000, &"frag_shards", 2.0, false],
+	&"frag_damage": [C, 3, 20000, &"frag_damage", 0.25, false],
 }
 ## The key upgrades and their key prices. A key upgrade's first copy costs the keys and no coins, and its later
 ## copies coins.
@@ -70,7 +72,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 73, "the web holds 73 purchases, not %d" % purchases)
+	t.check(purchases == 78, "the web holds 78 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

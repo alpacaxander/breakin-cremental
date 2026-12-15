@@ -115,12 +115,14 @@ extends RefCounted
 ##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, centre to
 ##                    centre, that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
 ##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first.
-##   Frag             stats.frag_chance, rolled only if the hit broke its brick: int(stats.frag_shards) shards
-##                    (_frag) from the brick's centre, SHARD_FAN degrees apart about the way the hit was going, each
-##                    turned up to SHARD_TURN at random (one rng draw a shard), put in `shards` at once. A shard is a
-##                    point that flies SHARD_SPEED for up to SHARD_REACH units (_fly), off the top and bottom walls and
-##                    through balls and the paddle, and is gone at the back wall or the open side; the first brick it
-##                    meets takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
+##   Frag             no draw: a ball with Frag charges left (Ball.frag_charges: the paddle's face and launch() load
+##                    int(stats.frag_charges), a load filling it up) spends one on the hit, break or not, and
+##                    CHAIN_DELAY s later int(stats.frag_shards) shards (_frag) leave the brick cell's centre,
+##                    SHARD_FAN degrees apart about the way the hit was going, each turned up to SHARD_TURN at random
+##                    (one rng draw a shard), into `shards`. A shard is a point that flies SHARD_SPEED for up to
+##                    SHARD_REACH units (_fly), off the top and bottom walls and through balls and the paddle, and is
+##                    gone at the back wall or the open side; the first brick it meets other than the one that threw
+##                    it takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
 ##                    `shard_hit`.
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause. It rolls nothing; it
 ## only sets off an explosive brick it breaks. What a proc's hit sets off is due
@@ -130,7 +132,8 @@ extends RefCounted
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
-##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1.
+##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1 and its
+##                 static charge to 0, and it is loaded with Frag charges.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -213,6 +216,7 @@ class Shard:
 	var dir: Vector2  ## A unit vector
 	var left: float  ## Units it may still fly
 	var base: float  ## The damage of the ball's hit that threw it
+	var thrower: Brick  ## The brick that threw it, which it flies through; null if that hit broke it
 
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
@@ -415,7 +419,8 @@ func hold() -> void:
 
 ## Sends the `waiting` ball off along launch_dir() and starts the opening volley: int(stats.multiball) more
 ## balls, the first stats.multiball_gap s later and then one every multiball_gap s, each from where it left and the
-## same way, announced by ball_added (ONE STEP, 2). Does nothing with no ball waiting.
+## same way, announced by ball_added (ONE STEP, 2). The ball leaves loaded with Frag charges. Does nothing with no
+## ball waiting.
 func launch() -> void:
 	var ball := waiting
 	if ball == null:
@@ -426,6 +431,7 @@ func launch() -> void:
 	_volley_from = ball.pos
 	_volley_dir = dir
 	waiting = null
+	ball.frag_charges = int(stats.frag_charges)
 	ball.put(ball.pos, dir)
 
 
@@ -574,13 +580,14 @@ func _rolls(p: float) -> bool:
 
 
 ## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag (PROCS AND CHAINS).
-## An arc's first jump comes CHAIN_DELAY s later; the shards are thrown at once.
+## An arc's first jump and the shards come CHAIN_DELAY s later.
 func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
 	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
 		var struck: Array[Brick] = [board.brick(cell)]
 		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
-	if board.brick(cell) == null and _rolls(stats.frag_chance):
-		_frag(cell, dir, base)
+	if ball.frag_charges > 0:
+		ball.frag_charges -= 1
+		_go(false, _frag.bind(cell, board.brick(cell), dir, base))
 
 
 ## Calls `proc` now, or if not `now` puts it in `_chain` to go off CHAIN_DELAY s later.
@@ -615,9 +622,10 @@ func _arc(cell: Vector2i, struck: Array[Brick], left: int, base: float) -> void:
 		_go(false, _arc.bind(to, struck, left - 1, base))
 
 
-## Frag from the brick cell `cell` (PROCS AND CHAINS) for a ball's hit of `base`: its shards, fanned about `dir`, into
-## `shards`.
-func _frag(cell: Vector2i, dir: Vector2, base: float) -> void:
+## Frag from the brick cell `cell` (PROCS AND CHAINS) for a ball's hit of `base` on `thrower` (null if it broke):
+## its shards, fanned about `dir`, into `shards`.
+# ponytail: as in _arc, `cell` is where the brick was hit, so a field step in the CHAIN_DELAY throws from a column off.
+func _frag(cell: Vector2i, thrower: Brick, dir: Vector2, base: float) -> void:
 	var n := int(stats.frag_shards)
 	var from := board.cell_rect(cell).get_center()
 	for i in n:
@@ -626,6 +634,7 @@ func _frag(cell: Vector2i, dir: Vector2, base: float) -> void:
 		shard.dir = dir.rotated(deg_to_rad((i - (n - 1) * 0.5) * SHARD_FAN + rng.randf_range(-SHARD_TURN, SHARD_TURN)))
 		shard.left = SHARD_REACH
 		shard.base = base
+		shard.thrower = thrower
 		shards.append(shard)
 
 
@@ -633,7 +642,7 @@ func _frag(cell: Vector2i, dir: Vector2, base: float) -> void:
 ## brick the field moved onto it is the first it meets.
 func _fly(shard: Shard, delta: float) -> void:
 	var here := board.cell_at(shard.pos)
-	if board.has_cell(here) and board.bricks.has(here):
+	if board.has_cell(here) and board.bricks.has(here) and board.bricks[here] != shard.thrower:
 		_land(shard, here)
 		return
 	var go := minf(SHARD_SPEED * delta, shard.left)
@@ -652,7 +661,7 @@ func _fly(shard: Shard, delta: float) -> void:
 		for x in range(first.x, last.x + 1):
 			for y in range(first.y, last.y + 1):
 				var c := Vector2i(x, y)
-				if board.bricks.has(c):
+				if board.bricks.has(c) and board.bricks[c] != shard.thrower:
 					var r := board.cell_rect(c)
 					var e := Collide._slab(r.position.x, r.position.y, r.end.x, r.end.y, shard.pos, d, 0.0)
 					if e < t:
@@ -854,7 +863,7 @@ func _move(ball: Ball, time: float) -> void:
 
 
 ## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its boost
-## and its static charge.
+## and its static charge, and loads its Frag charges.
 func _bounce(ball: Ball, hit: Hit) -> void:
 	var was := ball.dir
 	var n := hit.normal
@@ -863,6 +872,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
 		set_boost(ball, 1.0)
 		ball.static_charge = 0.0
+		ball.frag_charges = int(stats.frag_charges)
 	elif was.dot(n) < 0.0:
 		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
 		# unit vector again or the speed would creep.

@@ -1,7 +1,7 @@
 ---
 id: 101
 title: Frag fires from charges the paddle refills
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [100]
@@ -41,3 +41,7 @@ Frag stops being a chance on a break: the paddle loads a ball with charges, and 
 ## Feedback
 
 ## Notes
+- Built: `Ball.frag_charges`, loaded to `int(stats.frag_charges)` by `launch()` and the paddle's face; `_roll` spends one on a ball's brick hit and queues `_frag` for `CHAIN_DELAY`; shards fly through their thrower (`Shard.thrower`). `frag_chance` became `frag_charges` (Frag 1, Magazine +1 ×3), Shards is 40,000 ×4 (2), Frag Damage 20,000 ×4 (3); Frag is one key node. Saves with Frag2/Frag3 drop and refund them by the existing rule.
+- Web: Frag Damage (-12, 4..8) and Magazine (-10, 6..10) off Frag, Shards (-14, 4..6) off Frag Damage. Icons: Magazine is Frag's needles with Capacitor's battery badge, Frag Damage with the hit badge.
+- Read literally: the opening volley's extra balls start uncharged (they neither touched the paddle nor waited on it). As with arcs, the shards leave the hit cell's centre even if the field stepped in the 0.15 s (ponytail).
+- Checked: `tests/run.sh test`, `boot`, `bot check` pass; `shots fx` shows the frag fan 0.15 s after the hit. art.md's Frag row and architecture.md's procs paragraph updated.

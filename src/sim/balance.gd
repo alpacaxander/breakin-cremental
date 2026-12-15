@@ -32,7 +32,7 @@ extends Resource
 @export var static_cap: float  ## A ball's static charge grows to this at most
 @export var arc_jumps: float  ## How many jumps an arc of Chain Lightning makes at most
 @export var lightning_damage: float  ## An arc's jump deals this share of the damage of the ball's hit that started it
-@export var frag_chance: float  ## The chance a hit that breaks its brick sets off Frag (Round, PROCS AND CHAINS)
+@export var frag_charges: float  ## How many Frag charges the paddle loads a ball with (Round, PROCS AND CHAINS)
 @export var frag_shards: float  ## How many shards a Frag throws
 @export var frag_damage: float  ## A shard deals this share of the damage of the ball's hit that threw it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)

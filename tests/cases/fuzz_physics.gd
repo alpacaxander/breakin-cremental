@@ -434,7 +434,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	# An arc and a blast a proc's hit sets off land at the end of a step, and a shard moves before the balls do (Round,
 	# PROCS AND CHAINS): the rate moves them.
 	stats.put(&"lightning_chance", 0)
-	stats.put(&"frag_chance", 0)
+	stats.put(&"frag_charges", 0)
 	stats.put(&"explosion_chance", 0)
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y

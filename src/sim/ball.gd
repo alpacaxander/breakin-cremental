@@ -16,6 +16,8 @@ var size: float
 var boost := 1.0
 ## Chain Lightning's static charge, added to its chance on this ball's hits (Round, PROCS AND CHAINS). 0 at the start.
 var static_charge := 0.0
+## Frag's charges left: each of this ball's next brick hits spends one (Round, PROCS AND CHAINS). 0 at the start.
+var frag_charges := 0
 ## Rules only: the straight line the ball is on. It began at `from` and the ball is `gone` units along it, so
 ## pos is always from + dir * gone. The sweep measures every contact from `from`, never from pos, so where a
 ## ball bounces next does not depend on how the time was cut into steps.

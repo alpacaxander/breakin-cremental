@@ -54,6 +54,8 @@ const ICON := {
 	&"arcs": [&"zap", &"grow"],
 	&"frag": [&"frag", &"plus"],
 	&"shards": [&"frag", &"grow"],
+	&"magazine": [&"frag", &"cell"],
+	&"frag_damage": [&"frag", &"hit"],
 }
 
 

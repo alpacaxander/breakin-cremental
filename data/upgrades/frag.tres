@@ -6,10 +6,9 @@
 script = ExtResource("1")
 title = "Frag"
 category = 2
-text = "+4% chance a break throws 3 shards"
+text = "The paddle loads the ball with a charge: its next brick hit throws 3 shards"
 first_cost = 30000
 keys = 3
-growth = 3.0
-max_rank = 3
-stat = &"frag_chance"
-amount = 0.04
+max_rank = 1
+stat = &"frag_charges"
+amount = 1.0

@@ -170,15 +170,15 @@ func _arc(main: Main, number: int, combo: int) -> void:
 	round._roll(round.balls[0], _plain(round, 1)[3], 2.0, Vector2.RIGHT)  # a ball's hit of 2: jumps of 1
 
 
-## Frag of 5 shards from the front column's fourth brick, broken as a ball's hit going left breaks it, and no
-## other proc.
+## Frag of 5 shards from the front column's fourth brick, broken as a ball's hit going left that spends a Frag charge
+## breaks it, and no other proc.
 func _frag(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
 	round.stats.explosion_chance = 0.0
 	round.stats.lightning_chance = 0.0
-	round.stats.frag_chance = 1.0
 	round.stats.frag_shards = 5.0
 	round.launch()  # the shards move only while the ball is in play
+	round.balls[0].frag_charges = 1
 	var cell: Vector2i = _plain(round, 1)[3]
 	round.hit_brick(cell, Round.Cause.BALL, Vector2.LEFT)
 	round._roll(round.balls[0], cell, 2.0, Vector2.LEFT)  # a ball's hit of 2: shards of 1

@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/lightning_damage.tres" id="lightning_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/frag.tres" id="frag"]
 [ext_resource type="Resource" path="res://data/upgrades/shards.tres" id="shards"]
+[ext_resource type="Resource" path="res://data/upgrades/magazine.tres" id="magazine"]
+[ext_resource type="Resource" path="res://data/upgrades/frag_damage.tres" id="frag_damage"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -381,17 +383,42 @@ upgrade = ExtResource("frag")
 cell = Vector2i(-10, 4)
 links = Array[NodePath]([NodePath("../Explosion3")])
 
-[node name="Frag2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("frag")
+[node name="FragDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag_damage")
+cell = Vector2i(-12, 4)
+links = Array[NodePath]([NodePath("../Frag")])
+
+[node name="FragDamage2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag_damage")
+cell = Vector2i(-12, 6)
+links = Array[NodePath]([NodePath("../FragDamage")])
+
+[node name="FragDamage3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag_damage")
+cell = Vector2i(-12, 8)
+links = Array[NodePath]([NodePath("../FragDamage2")])
+
+[node name="Magazine" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("magazine")
 cell = Vector2i(-10, 6)
 links = Array[NodePath]([NodePath("../Frag")])
 
-[node name="Frag3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("frag")
+[node name="Magazine2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("magazine")
 cell = Vector2i(-10, 8)
-links = Array[NodePath]([NodePath("../Frag2")])
+links = Array[NodePath]([NodePath("../Magazine")])
+
+[node name="Magazine3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("magazine")
+cell = Vector2i(-10, 10)
+links = Array[NodePath]([NodePath("../Magazine2")])
 
 [node name="Shards" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("shards")
-cell = Vector2i(-12, 8)
-links = Array[NodePath]([NodePath("../Frag3")])
+cell = Vector2i(-14, 4)
+links = Array[NodePath]([NodePath("../FragDamage")])
+
+[node name="Shards2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shards")
+cell = Vector2i(-14, 6)
+links = Array[NodePath]([NodePath("../Shards")])

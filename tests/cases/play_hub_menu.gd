@@ -35,8 +35,10 @@ const TABLE := {
 	&"capacitor": ["Capacitor", Upgrade.Category.POWERS, 3, "Static charge holds 10% more", 3000, 4.0],
 	&"lightning_damage": ["Lightning Damage", Upgrade.Category.POWERS, 4, "Lightning does +25% of the hit's damage", 2000, 4.0],
 	&"arcs": ["Arcs", Upgrade.Category.POWERS, 2, "Lightning jumps 2 bricks further", 40000, 5.0],
-	&"frag": ["Frag", Upgrade.Category.POWERS, 3, "+4% chance a break throws 3 shards", 30000, 3.0],
-	&"shards": ["Shards", Upgrade.Category.POWERS, 1, "A frag throws 2 shards more", 100000, 1.8],
+	&"frag": ["Frag", Upgrade.Category.POWERS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 30000, 1.8],
+	&"magazine": ["Magazine", Upgrade.Category.POWERS, 3, "The paddle loads one charge more", 30000, 3.0],
+	&"shards": ["Shards", Upgrade.Category.POWERS, 2, "A frag throws 2 shards more", 40000, 4.0],
+	&"frag_damage": ["Frag Damage", Upgrade.Category.POWERS, 3, "Shards do +25% of the hit's damage", 20000, 4.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -78,8 +80,11 @@ const DRAWN := {
 	&"Capacitor": [Vector2i(-8, 12), &"LightningDamage"], &"Capacitor2": [Vector2i(-8, 14), &"Capacitor"],
 	&"Capacitor3": [Vector2i(-8, 16), &"Capacitor2"],
 	&"Arcs": [Vector2i(-4, 14), &"LightningDamage2"], &"Arcs2": [Vector2i(-4, 16), &"Arcs"],
-	&"Frag": [Vector2i(-10, 4), &"Explosion3"], &"Frag2": [Vector2i(-10, 6), &"Frag"],
-	&"Frag3": [Vector2i(-10, 8), &"Frag2"], &"Shards": [Vector2i(-12, 8), &"Frag3"]
+	&"Frag": [Vector2i(-10, 4), &"Explosion3"],
+	&"FragDamage": [Vector2i(-12, 4), &"Frag"], &"FragDamage2": [Vector2i(-12, 6), &"FragDamage"],
+	&"FragDamage3": [Vector2i(-12, 8), &"FragDamage2"], &"Magazine": [Vector2i(-10, 6), &"Frag"],
+	&"Magazine2": [Vector2i(-10, 8), &"Magazine"], &"Magazine3": [Vector2i(-10, 10), &"Magazine2"],
+	&"Shards": [Vector2i(-14, 4), &"FragDamage"], &"Shards2": [Vector2i(-14, 6), &"Shards"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]
