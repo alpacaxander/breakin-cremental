@@ -94,7 +94,7 @@ A panel 880 px wide, centred over the arena, which stays as the round left it. I
 
 - a tag with the level's number and name
 - how the round ended in 56 px Jersey 10: LEVEL CLEARED in lit cyan when the boss died, otherwise LINE CROSSED or BALL LOST in primary text
-- on a clear, a hint line: the level that was just unlocked, or "Boss defeated". On a round that fell short, the line is an onboarding hint in the Lead style (16 px Chakra Petch semibold, primary text) when one is due, and otherwise there is none
+- on a round that fell short, an onboarding hint in the Lead style (16 px Chakra Petch semibold, primary text) when one is due, and otherwise there is none
 - at the right of the head, beside the title: on a round that fell short, a BOSS tag over the boss's HP left as "<left> / <full>" in the 36 px number style, over a 240 × 6 bar filled to the share left. The bar is primary text over the walls' slate (`2a2f4e`), not a hue: the palette gives HP left no meaning of its own. On a level's first clear, the keys it paid ("+3 KEYS") in the 36 px number style with the key glyph, violet, the count in primary text, and the first time an onboarding hint under it, right-aligned in the Lead style
 - the tally, in two columns 32 px apart. The left column has one row for each kind of brick broken: a 6 × 18 swatch, the name, the count, and what the row paid as a small gold price. Then, if any hit left a level brick standing, a "Hits" row with the plain brick's swatch, their count and the points they scored, and on a kill a "Boss" row in the boss's colour with its lump sum. The right column starts with one row per combo that reached ×2 or more, in order: "Combo ×<multiplier>", the bricks in it, and the bonus it added on top of the other rows as a small gold price. At most 3 such rows: past 3, the two with the biggest bonus keep their rows and the rest share an "<n> more combos" row with no count. There are no other rows, and none without a price (see [overview.md](design/overview.md#coins)). The prices add up to the round's gain. Rows appear one by one, each with a tally tick
 - COINS, then the round's gain ("+<coins>") in the 36 px number style, gold, then the balance in 68 px gold, counting up by the gain from what it was before the round
@@ -104,7 +104,7 @@ The back button sits where the pause button was and does what Upgrades does.
 
 ### Pause
 
-During Play, Esc, the pause button or the window losing focus pauses the round. The arena and its effects hold still under a panel 480 px wide, centred over the arena: PAUSED in the title style, then Resume, Retry and Upgrades as a selection that starts on Resume. Esc resumes too. Retry and Upgrades drop the round and pay nothing, and a line under the buttons says so: "Retry or Upgrades ends the round with nothing paid", centred, in 14 px Chakra Petch, secondary text. There is no mockup.
+During Play, Esc, the pause button or the window losing focus pauses the round. The arena and its effects hold still under a panel 480 px wide, centred over the arena: PAUSED in the title style, then Resume, Retry and Upgrades as a selection that starts on Resume. Esc resumes too. Retry and Upgrades drop the round and pay nothing. There is no mockup.
 
 ## Arena zoom
 
@@ -259,8 +259,8 @@ No mockup of the screen; the logo is the owner's [Bust the Brick logo canvas](ht
 
 No mockup. The top bar with the title SETTINGS, and a panel 640 px wide centred from y 104 with 24 px of extra padding at the sides for the focus cursor:
 
-- a DISPLAY tag over three toggles, "CRT filter", "Reduce flashing" and "Fullscreen", each with a hint at the right end of its row. Fullscreen is off by default; Alt+Enter turns it over on any screen, and the toggle follows
-- a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%, and under them a "Mute in background" toggle (on by default) with its hint, which mutes Master while the window is out of focus
+- a DISPLAY tag over three toggles, "CRT filter", "Reduce flashing" and "Fullscreen". Fullscreen is off by default; Alt+Enter turns it over on any screen, and the toggle follows
+- a VOLUME tag over two sliders, Music and Sound, each with its name on the left and its percentage in 36 px Jersey 10, unlit, on the right. A slider moves in steps of 5%, and under them a "Mute in background" toggle (on by default), which mutes Master while the window is out of focus
 - 12 px lower, CREDITS and RESET SAVE sharing one row, 16 px apart
 
 The eight controls are a selection (see "UI pieces"), shown by the focus cursor. Every control applies and saves as it changes; only Reset save asks first. The back button and Esc go to the main menu.
@@ -273,7 +273,6 @@ The eight controls are a selection (see "UI pieces"), shown by the focus cursor.
 No mockup. Shown once, when the player leaves the Summary that won the demo (see [overview.md](design/overview.md#flow)). The back button where the top bar has it, and on the plain backdrop a panel 640 px wide centred on the screen, rows 12 px apart:
 
 - a DEMO COMPLETE tag over THANK YOU FOR PLAYING in the 56 px title style, lit cyan as a clear is
-- "That was every level in the demo." in body text, then a line in 14 px secondary text saying the save is kept and the web can still be finished
 - the buttons, full width and 12 px apart, as a selection: WISHLIST THE GAME, SEND FEEDBACK and KEEP PLAYING. The two links are hidden while their URLs are empty (`src/ui/links.gd`). The selection starts on the first one shown, so the wishlist is the filled button when there is one
 
 Keep Playing, the back button and Esc go to the upgrade screen.

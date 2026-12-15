@@ -25,8 +25,6 @@ enum Phase { PLAY, SUMMARY }
 
 ## How far the mouse has to move up or down, in screen pixels, to take the paddle back from the keys.
 const MOUSE_WAKES := 4.0
-## The pause panel's line under its buttons, always (O11).
-const UNPAID := "Retry or Upgrades ends the round with nothing paid"
 
 ## Play sets this before the scene enters the tree (see play.gd for these four members).
 var level := 1
@@ -193,12 +191,6 @@ func _build_pause() -> void:
 		button.pressed.connect(b[1])
 		buttons.add_child(button)
 	UiTheme.selection(buttons.get_children())
-	var unpaid := Label.new()  # O11: the one rule here that costs coins if it is learned late
-	unpaid.name = "Unpaid"
-	unpaid.theme_type_variation = &"Hint"
-	unpaid.text = UNPAID
-	unpaid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(unpaid)
 
 
 ## The pause panel's Retry: the round is dropped, unpaid, and a new one starts.

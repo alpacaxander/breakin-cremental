@@ -50,14 +50,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "CRT filter"
 
-[node name="Hint" type="Label" parent="Panel/Margin/Rows/CrtRow"]
-layout_mode = 2
-theme_type_variation = &"Hint"
-size_flags_horizontal = 3
-text = "Scanlines and a curved screen"
-horizontal_alignment = 2
-vertical_alignment = 1
-
 [node name="CalmRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
 layout_mode = 2
 
@@ -66,14 +58,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Reduce flashing"
 
-[node name="Hint" type="Label" parent="Panel/Margin/Rows/CalmRow"]
-layout_mode = 2
-theme_type_variation = &"Hint"
-size_flags_horizontal = 3
-text = "No flashes, a softer glow, less shake"
-horizontal_alignment = 2
-vertical_alignment = 1
-
 [node name="FullRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
 layout_mode = 2
 
@@ -81,14 +65,6 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 text = "Fullscreen"
-
-[node name="Hint" type="Label" parent="Panel/Margin/Rows/FullRow"]
-layout_mode = 2
-theme_type_variation = &"Hint"
-size_flags_horizontal = 3
-text = "Alt+Enter, on any screen"
-horizontal_alignment = 2
-vertical_alignment = 1
 
 [node name="Gap" type="Control" parent="Panel/Margin/Rows"]
 custom_minimum_size = Vector2(0, 12)
@@ -156,14 +132,6 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 text = "Mute in background"
-
-[node name="Hint" type="Label" parent="Panel/Margin/Rows/MuteRow"]
-layout_mode = 2
-theme_type_variation = &"Hint"
-size_flags_horizontal = 3
-text = "Silent while the window is out of focus"
-horizontal_alignment = 2
-vertical_alignment = 1
 
 [node name="Gap2" type="Control" parent="Panel/Margin/Rows"]
 custom_minimum_size = Vector2(0, 12)

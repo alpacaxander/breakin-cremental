@@ -353,7 +353,7 @@ func _ends() -> void:
 			"the boss's key and lump sum are still to land: the counters hold them back")
 	await t.tree().create_timer(hud.boss_end() + 0.2).timeout  # the Summary waits for the kill and its drop
 	t.check(hud._keys.amount == hud._key_base + 1 and hud._coins.amount == hud._base + round.coins, "the key lands on the key counter, and the lump sum on the coins")
-	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED") and _texts(level.get_node("Summary")).has("Level 2 unlocked"), "the Summary says the level was cleared and what it unlocked")
+	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED"), "the Summary says the level was cleared")
 	var upgrades := level.get_node("Summary").find_child("Upgrades", true, false) as Button
 	t.check(upgrades.has_focus() and upgrades.get_parent().get_child_count() == 1, "a first clear, which pays keys, offers only Upgrades, focused")
 	var was: Control = level

@@ -33,7 +33,6 @@ var _ticked := 0.0
 ## Shows the result of `round`, which is over. `first_clear` is true if it was the level's first clear: it paid a
 ## key, and unlocked the next level if there is one.
 func open(round: Round, data: LevelData, first_clear: bool) -> void:
-	var unlocked := first_clear and data.number < Progress.level_count
 	Sfx.music(data.number, &"summary")
 	close()
 	show()
@@ -67,7 +66,6 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var title := _text(head, &"Title", "LEVEL CLEARED" if cleared else "LINE CROSSED" if round.reason == Round.End.LINE else "BALL LOST")
 	if cleared:
 		UiTheme.light(title, Palette.PLAYER)
-		_text(head, &"Hint", "Level %d unlocked" % (data.number + 1) if unlocked else "Boss defeated")
 	elif hint:
 		_text(head, &"Lead", hint).name = "Line"
 	var side := VBoxContainer.new()

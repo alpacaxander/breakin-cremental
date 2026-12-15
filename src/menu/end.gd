@@ -3,7 +3,7 @@ extends Control
 ## The end of the demo (docs/demo-release.md, item 8): once, after the Summary of the round that won it, the level
 ## screen hands over to this one (Level._ending) in place of wherever the player was going next. It says the demo
 ## is over, thanks the player, offers the wishlist (first, so it starts selected) and the feedback link (Links;
-## either is hidden while its URL is empty) and says the game goes on. Keep Playing, the back button and Esc go to
+## either is hidden while its URL is empty). Keep Playing, the back button and Esc go to
 ## the upgrade screen. It never stops a round: a round is over before its Summary.
 
 ## Its count in Progress.hints, beside the onboarding hints', so Progress.reset() brings it back.

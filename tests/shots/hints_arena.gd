@@ -1,7 +1,7 @@
 extends RefCounted
 ## The arena's hints (Fx.hint) on a fresh save with Zap owned: O6's "CATCH IT" riding over the first drop, O7's
 ## "CLICK TO FIRE ZAP" by the power queue behind the paddle, both again on level 3's 80% zoom (the label keeps its pixel size),
-## the drop's label under it by the top wall, and O11, the pause panel's line under its buttons (with O7 still up).
+## the drop's label under it by the top wall, and O7 still up under the pause panel.
 ## The checks are in tests/cases/hints_arena.gd.
 
 
@@ -12,7 +12,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "o7_fire", "setup": func(main: Main) -> void: await _charge(main, 1)},
 		{"name": "o6_catch_level3", "setup": func(main: Main) -> void: await _drop(main, 3, Vector2i(70, 9))},
 		{"name": "o7_fire_level3", "setup": func(main: Main) -> void: await _charge(main, 3)},
-		{"name": "o11_paused", "setup": func(main: Main) -> void: (await _charge(main, 1)).call("pause", true)},
+		{"name": "o7_paused", "setup": func(main: Main) -> void: (await _charge(main, 1)).call("pause", true)},
 	]
 
 

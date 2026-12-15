@@ -39,17 +39,6 @@ layout_mode = 2
 theme_type_variation = &"Title"
 text = "THANK YOU FOR PLAYING"
 
-[node name="Over" type="Label" parent="Centre/Panel/Rows"]
-layout_mode = 2
-text = "That was every level in the demo."
-autowrap_mode = 3
-
-[node name="PlayOn" type="Label" parent="Centre/Panel/Rows"]
-layout_mode = 2
-theme_type_variation = &"Hint"
-text = "Your save is kept: play on to buy the rest of the web and beat your best rounds."
-autowrap_mode = 3
-
 [node name="Buttons" type="VBoxContainer" parent="Centre/Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2

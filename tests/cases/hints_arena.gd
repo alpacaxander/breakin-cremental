@@ -1,7 +1,7 @@
 extends RefCounted
 ## The arena's hints on the real level screen: O6's "CATCH IT" over a drop (missed, two at once, caught), O7's
 ## "CLICK TO FIRE ZAP" by the power queue (knocked down by a new drop, fired, after a round left from the pause
-## panel), the label inside the walls on level 3's zoom, and O11's line on the pause panel. The
+## panel) and the label inside the walls on level 3's zoom. The
 ## pictures are in tests/shots/hints_arena.gd.
 
 var t: Node
@@ -77,12 +77,6 @@ func _fire() -> void:
 	await _until(func() -> bool: return Hints.showing(&"arena") == &"fire")
 	level.pause(true)
 	t.check(fx.hint() and fx.hint()[0] == "CLICK TO FIRE BLAST", "paused, the label stays, naming the queue's first")
-	var unpaid: Label = level.get_node("Pause").find_child("Unpaid", true, false)
-	var retry: Control = level.get_node("Pause").find_child("Retry", true, false)
-	await t.tree().process_frame  # the panel lays out
-	t.check(unpaid and unpaid.is_visible_in_tree() and unpaid.text.contains("nothing paid") and unpaid.theme_type_variation == &"Hint"
-			and unpaid.get_global_rect().position.y >= retry.get_global_rect().end.y and unpaid.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-			"O11: the pause panel says, under its buttons, that leaving pays nothing")
 	level._retry()
 	level.start(7)
 	t.check(Hints.showing(&"arena") == &"" and fx.hint().is_empty(), "the next round starts with the arena clear")

@@ -1,7 +1,7 @@
 ---
 id: 066
 title: Explanatory lines are gone from pause, settings, end screen and summary
-status: ready
+status: done
 kind: build
 ---
 
@@ -44,3 +44,7 @@ Four screens lose their always-on lines of explanation, and nothing else about t
 ## Feedback
 
 ## Notes
+- Removed the pause panel's `Unpaid` label and `UNPAID`, the four settings `Hint` labels, the end screen's `Over` and `PlayOn`, and the Summary's clear line (and its now-unused `unlocked`). The tests' checks for these lines are gone; the LEVEL CLEARED checks and `Progress.unlocked == 2` stay. The `o11_paused` shot is renamed `o7_paused` (it still shows O7 under the pause panel).
+- O11 stays in `docs/demo-release.md` marked *Cut*, like O12; item 14 says so, and "What the game already says" loses its pause panel bullet.
+- Layout: nothing added to close the gaps. Each panel is a container sized to its contents, so it shrinks; the settings toggle rows keep just their checkbox. Checked in the menu, ending, level, hints_arena and hints_level shots.
+- `tests/run.sh test` passes.

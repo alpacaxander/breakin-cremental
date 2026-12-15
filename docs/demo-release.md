@@ -135,7 +135,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 The demo works without these, and is noticeably worse.
 
-- [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built but O12, which went with the hub's text hints; item 11 decides which stay.
+- [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built but O12, which went with the hub's text hints, and O11, cut since with the other always-on lines; item 11 decides which stay.
 - [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
 - [x] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do). Built (the refund rule in `src/autoload/progress.gd`: a dropped node refunds at today's price, a removed upgrade at its `Progress.GONE` prices); tested headless only. Whoever removes an upgrade adds its prices to `GONE`.
 - [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu and in the project ("Bust the Brick") should match what the page calls it. Partly built: drafts in `docs/business/store-kit.md`; screenshots, clips, trailers and capsules in `docs/business/media/` (item 27). The three sentences and the name are still to do, and the cover waits on the name.
@@ -164,8 +164,7 @@ Always on, in small secondary text:
 
 - **Waiting to launch:** in the top bar's middle, "Click, or press Space, to launch the ball" and how to move the paddle.
 - **Play:** no labels. The top bar holds the combo, the keys and the coins; the boss's HP shows only as the hole in it.
-- **Summary:** why the round ended (LEVEL CLEARED, LINE CROSSED or BALL LOST), the boss's HP left on a loss, "Boss defeated" or "Level 2 unlocked" on a clear.
-- **Pause panel:** that leaving a round pays nothing (O11).
+- **Summary:** why the round ended (LEVEL CLEARED, LINE CROSSED or BALL LOST) and the boss's HP left on a loss.
 - **Upgrade screen:** no text hints. A node's card, while the pointer is on it, says what the upgrade does and costs; a key node is framed, and a locked level shows a padlock in the level dialog.
 
 So the controls are covered. What is missing is the goal, the loop, and a few mechanics that do nothing unless the player knows to act.
@@ -192,7 +191,7 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 - **O8. The combo.** The first round after Combo is bought: "Keep hitting bricks to hold the combo. It multiplies every point." The counter and the multiplier are on the HUD, but nothing says the window closes.
 - **O9. The key.** A first clear pays keys. Its Summary says "Spend keys on a framed node in Upgrades", and the next visit to the upgrade screen that can buy one pulses the key nodes.
 - **O10. A lost ball still pays.** The first "BALL LOST" Summary: "Everything you hit still pays". It can share O2's line when both fall on the same round.
-- **O11. Leaving a round pays nothing.** On the pause panel, always: a line under Retry and Upgrades. Not a tutorial, but the one rule here that costs the player coins if it is learned late.
+- **O11. Leaving a round pays nothing.** On the pause panel, always: a line under Retry and Upgrades. *Cut* with the other always-on explanatory lines: the pause panel shows none.
 - **O12. The web moves.** "Drag to pan, wheel to zoom", until the player had done either. *Cut* with the hub's other text hints: the upgrade screen shows none.
 
 Beside these, the hint line tells Pierce ("The ball goes through bricks with Pierce. It refills at the paddle.") and Catch ("Hold right click or Shift to catch balls. Click to fire them.") before the first round that has them, and the arena shows "CLICK TO FIRE" over caught balls the first three times.
