@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"bumper", &"booster", &"splitter",
-		&"zap", &"tally_tick", &"click", &"place_item", &"valve_bounce", &"valve_pass", &"cannon_fire",
+		&"tally_tick", &"click", &"place_item", &"cannon_fire",
 		&"shot_pierce", &"booster_shot_blast", &"pierce", &"ball_catch", &"catch_release"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
@@ -18,7 +18,7 @@ func run(t: Node) -> void:
 	_files(t)
 	await _round(t)
 	await _splitter(t)
-	await _abilities(t)
+	await _blast(t)
 	_climb(t)
 	await _burst(t)
 	await _buttons(t)
@@ -63,7 +63,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 31, "there are the thirty-one cue files of audio.md (has %d)" % files.size())
+	t.check(files.size() == 27, "there are the twenty-seven cue files left (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -134,15 +134,12 @@ func _round(t: Node) -> void:
 	gold.cue = Sfx.GOLD_BRICK
 	Kinds.add(gold)
 	brick.kind = gold.id
-	t.check(await _hear(t, func() -> void: r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.ZAP, Vector2.LEFT, 5)) \
+	t.check(await _hear(t, func() -> void: r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BLAST, Vector2.LEFT, 5)) \
 			== [Sfx.BRICK_BREAK, Sfx.GOLD_BRICK], "a break plays BRICK_BREAK, then its kind's cue")
 	Kinds.reset()
 
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
 	t.check(await _hear(t, func() -> void: r.exploded.emit(Vector2.ZERO, 64.0, cells)) == [Sfx.EXPLOSION], "exploded plays EXPLOSION")
-	t.check(await _hear(t, func() -> void: r.zapped.emit(Vector2i.ZERO, cells)) == [Sfx.ZAP], "zapped plays ZAP")
-	t.check(await _hear(t, func() -> void: r.caught.emit(Drop.new())) == [Sfx.CATCH], "caught plays CATCH")
-	t.check(await _hear(t, func() -> void: r.dropped.emit(Drop.new())) == [], "a drop being made plays nothing")
 	t.check(await _hear(t, func() -> void: r.ball_lost.emit(Ball.new())) == [Sfx.BALL_LOST], "ball_lost plays BALL_LOST")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.LINE)) == [], "crossing the loss line plays nothing")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.CLEARED)) == [Sfx.LEVEL_CLEARED], "a clear plays LEVEL_CLEARED")
@@ -183,25 +180,14 @@ func _splitter(t: Node) -> void:
 	await t.tree().process_frame
 
 
-## The powers in a real round on level 1: a Zap Brick's break plays its kind's cue (SPLITTER), its
-## drop is caught with CATCH, and a whole-row Zap and a blast each play their cue once over a burst of breaks
-## that the voice cap holds to VOICES.
-func _abilities(t: Node) -> void:
+## A blast in a real round on level 1 plays its cue once over a burst of breaks that the voice cap holds to VOICES.
+func _blast(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
-	stats.zap_range = 64.0
 	var r := Round.new(Levels.read(1).board, null, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
-	var power: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
-	r.board.brick(power).kind = &"zap_brick"
-	var got := await _hear(t, func() -> void: r.hit_brick(power, Round.Cause.BALL, Vector2.RIGHT))
-	t.check(got == [Sfx.BRICK_BREAK, Sfx.SPLITTER] and r.drops.size() == 1, "a Zap Brick breaking plays its kind's cue, SPLITTER, and drops (heard %s)" % [got])
-	r.drops[0].pos = r.paddle.rect(r.board.size().y).get_center()
-	got = await _hear(t, func() -> void: r.step(1.0 / 120.0, r.paddle.y))
-	t.check(got.count(Sfx.CATCH) == 1 and r.drops.is_empty(), "the paddle catching it plays CATCH once (heard %s)" % [got])
-	got = await _hear(t, func() -> void: r.zap(power))
-	t.check(got.count(Sfx.ZAP) == 1 and got.count(Sfx.BRICK_BREAK) >= 1 and got.count(Sfx.BRICK_BREAK) <= Sfx.VOICES, "a whole-row Zap plays ZAP once, and its breaks at most %d voices (heard %s)" % [Sfx.VOICES, got])
-	got = await _hear(t, func() -> void: r.blast(power, 128.0))
-	t.check(got.count(Sfx.EXPLOSION) == 1 and got.count(Sfx.BRICK_BREAK) <= Sfx.VOICES, "a blast plays EXPLOSION once (heard %s)" % [got])
+	var cell: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
+	var got := await _hear(t, func() -> void: r.blast(cell, 128.0))
+	t.check(got.count(Sfx.EXPLOSION) == 1 and got.count(Sfx.BRICK_BREAK) >= 1 and got.count(Sfx.BRICK_BREAK) <= Sfx.VOICES, "a blast plays EXPLOSION once, and its breaks at most %d voices (heard %s)" % [Sfx.VOICES, got])
 	r.over = true
 	await t.tree().process_frame
 
@@ -221,7 +207,7 @@ func _burst(t: Node) -> void:
 	await t.tree().create_timer(0.12).timeout
 	var got := await _hear(t, func() -> void:
 		for i in 64:
-			r.brick_broken.emit(Vector2i(i, 0), Brick.new(0), Round.Cause.ZAP, Vector2.RIGHT, 1)
+			r.brick_broken.emit(Vector2i(i, 0), Brick.new(0), Round.Cause.BLAST, Vector2.RIGHT, 1)
 		t.check(heard.size() == 1, "the first of a burst sounds at once, the rest wait"))
 	t.check(got.size() == Sfx.VOICES, "64 breaks in one frame give %d voices, not %d" % [Sfx.VOICES, got.size()])
 	for i in range(1, heard.size()):
@@ -239,21 +225,6 @@ func _burst(t: Node) -> void:
 	t.check(got == [Sfx.BALL_CATCH], "a ball caught plays BALL_CATCH (heard %s)" % [got])
 	got = await _hear(t, func() -> void: r.released.emit(Ball.new()))
 	t.check(got == [Sfx.CATCH_RELEASE], "a ball released plays CATCH_RELEASE (heard %s)" % [got])
-	# The Valve: its bounce plays VALVE_BOUNCE, a shot's too, and not the item's cue (it has none); a pass has a GAP.
-	var valve := Layout.Item.new()
-	valve.kind = Kinds.of(&"valve_wall")
-	var off := Hit.new()
-	off.surface = Hit.Surface.ITEM
-	off.item = valve
-	got = await _hear(t, func() -> void:
-		r.ball_bounced.emit(Ball.new(), off)
-		r.valve_bounced.emit(valve, Shot.new(), off))
-	t.check(got == [Sfx.VALVE_BOUNCE], "a bounce off a Valve plays VALVE_BOUNCE once, from valve_bounced (heard %s)" % [got])
-	for n in 2:
-		got = await _hear(t, func() -> void:
-			for i in 4:
-				r.valve_passed.emit(valve, Ball.new()))
-		t.check(got == [Sfx.VALVE_PASS], "four passes in one frame play VALVE_PASS once, and again after its gap (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

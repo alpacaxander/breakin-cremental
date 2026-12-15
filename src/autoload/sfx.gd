@@ -60,14 +60,10 @@ const KNOCKBACK_BRICK := &"knockback_brick"
 const BUMPER := &"bumper"
 const BOOSTER := &"booster"
 const SPLITTER := &"splitter"
-const VALVE_BOUNCE := &"valve_bounce"
-const VALVE_PASS := &"valve_pass"
 const BLACK_HOLE_CAPTURE := &"black_hole_capture"
 const BLACK_HOLE_LAUNCH := &"black_hole_launch"
 const WORMHOLE := &"wormhole"
-# Abilities
-const CATCH := &"catch"
-const ZAP := &"zap"
+# Blasts
 const EXPLOSION := &"explosion"
 # Round
 const ROUND_START := &"round_start"
@@ -89,7 +85,7 @@ const VOICES := 4
 const STAGGER := 0.015
 ## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a pierce through a row of
 ## bricks is one sound, not a stutter).
-const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05, VALVE_PASS: 0.08}
+const GAP: Dictionary[StringName, float] = {PIERCE: 0.04, CANNON_FIRE: 0.06, SHOT_PIERCE: 0.04, BOOSTER_SHOT_BLAST: 0.05}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -266,22 +262,17 @@ static func combo_pitch(count: int) -> float:
 ##   pierced        PIERCE, SHOT_PIERCE for a shot, at most once per GAP (the brick's hits play BRICK_HIT and BRICK_BREAK as well)
 ##   fired          CANNON_FIRE, at most once per GAP: a Cannon fired. A ball off the Cannon makes no bounce sound of its own
 ##   shot_blasted   BOOSTER_SHOT_BLAST, at most once per GAP (Booster Shot)
-##   valve_bounced  VALVE_BOUNCE, a ball's or a shot's: the Valve's kind has no cue, so its ball_bounced plays nothing
-##   valve_passed   VALVE_PASS, at most once per GAP: through a Valve
 ##   hole_captured  BLACK_HOLE_CAPTURE: a Black Hole caught a ball
 ##   hole_launched  BLACK_HOLE_LAUNCH for a ball out of the hole it went into; WORMHOLE for one out of another hole and
 ##                  for each Wormhole copy, in place of SPLITTER (a copy has no ball_added)
 ##   ball_caught    BALL_CATCH, in place of PADDLE_HIT (Catch)
-##   released       CATCH_RELEASE, once per ball leaving the face in a release, and for a power's ball
+##   released       CATCH_RELEASE, once per ball leaving the face in a release
 ##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
-##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK, and
-##                  SPLITTER for a power brick (its drop leads to a new ball, as a Splitter's split does). The boss:
+##                  Then the cue of its kind, if it has one, whatever broke it: GOLD_BRICK, KNOCKBACK_BRICK. The boss:
 ##                  EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
 ##   ball_added     SPLITTER: a new ball in play, a Splitter's or one of the Multiball volley's. A Splitter that a
-##                  blast or a Zap breaks lets its ball out as its fuse goes off, so its kind has no cue and the
+##                  blast breaks lets its ball out as its fuse goes off, so its kind has no cue and the
 ##                  sound follows the signal. The first ball is not added, so its launch is silent
-##   caught         CATCH: the paddle caught a drop. A drop made or missed is silent
-##   zapped         ZAP
 ##   exploded       EXPLOSION
 ##   ball_lost      BALL_LOST
 ##   restored       the cue of the block that brought bricks back (Refresh: PLACE_ITEM, the thunk of a brick put down).
@@ -300,16 +291,12 @@ func connect_round(p_round: Round) -> void:
 	p_round.pierced.connect(func(ball: Ball, _cell: Vector2i) -> void: play(SHOT_PIERCE if ball is Shot else PIERCE))
 	p_round.fired.connect(func(_item: Layout.Item, _shot: Shot) -> void: play(CANNON_FIRE))
 	p_round.shot_blasted.connect(func(_pos: Vector2, _cells: Array[Vector2i]) -> void: play(BOOSTER_SHOT_BLAST))
-	p_round.valve_bounced.connect(func(_item: Layout.Item, _ball: Ball, _hit: Hit) -> void: play(VALVE_BOUNCE))
-	p_round.valve_passed.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(VALVE_PASS))
 	p_round.hole_captured.connect(func(_item: Layout.Item, _ball: Ball) -> void: play(BLACK_HOLE_CAPTURE))
 	p_round.hole_launched.connect(func(_ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
 			play(WORMHOLE if copy or exit != entry else BLACK_HOLE_LAUNCH))
 	p_round.ball_caught.connect(func(_ball: Ball) -> void: play(BALL_CATCH))
 	p_round.released.connect(func(_ball: Ball) -> void: play(CATCH_RELEASE))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
-	p_round.caught.connect(func(_drop: Drop) -> void: play(CATCH))
-	p_round.zapped.connect(func(_cell: Vector2i, _cells: Array[Vector2i]) -> void: play(ZAP))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
 	p_round.restored.connect(_on_block.bind(p_round.board).unbind(1))

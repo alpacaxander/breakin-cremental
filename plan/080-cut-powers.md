@@ -1,7 +1,7 @@
 ---
 id: 080
 title: Cut the powers, the drops and the queue
-status: ready
+status: done
 kind: build
 parent: 078
 blocked_by: [079]
@@ -33,3 +33,7 @@ The 072 list drops the powers: their bricks, the drops the paddle catches, the q
 ## Feedback
 
 ## Notes
+- Cut: power bricks, drops, the queue, charges, Zap, Volley, Multiply, the Valve (its wall and VALVES rules), Shockwave, their 13 upgrades (refunded at old prices through `Progress.GONE`), 23 web nodes (69 left, relinked: Booster2 and PaddleSize4 to SpareBall, ToughBrick to Splitter3, Pierce to PaddleSize4, Pierce3 to Pierce2), 4 cues, the O6/O7 hints with `hints_arena` (case and shots), the Admin's Max powers, and the bot's drop chasing and `charges`.
+- Your call: `Round.blast` stays for Explosion (085), trimmed of Shockwave and marked `ponytail:` since nothing calls it in play; `Round.zap` is cut, since Chain Lightning's jumping arc is another rule. The Black Hole is now the only key option (2 keys), so level 1's key buys nothing until Chain Lightning; contracts checks at most one key option per level.
+- Docs: architecture.md, devtools.md and CLAUDE.md fixed to the code. Shots run clean for level, hub, play_hub_menu, hints_hub, fx and items; not seen in motion.
+- Broken, not fixed: clips `_kit.gd` (so likely every clip), `ability_pick`, `mechanic`, `shockwave`, `valve`, `web_buy`, `tb_b1d_l2`, and the render `tb_ecc`.

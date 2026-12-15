@@ -1,7 +1,7 @@
 extends RefCounted
 ## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd): O3's seed swelling on a fresh save
-## with coins (a strip, and again zoomed in), PLAY swelling after the first purchase and O9's key nodes with a key
-## held. Checked in tests/cases/hints_hub.gd.
+## with coins (a strip, and again zoomed in), PLAY swelling after the first purchase and O9's key node with the
+## keys of levels 1 and 2 held. Checked in tests/cases/hints_hub.gd.
 
 
 func shots() -> Array[Dictionary]:
@@ -33,8 +33,8 @@ func _bought(main: Main) -> void:
 
 
 func _keys(main: Main) -> void:
-	HubWeb.own_named([&"PaddleSpeed", &"Combo", &"SpareBall", &"PowerBrick", &"PowerBrick2"])  # next to all four key nodes
-	Progress.unlocked = 2
+	HubWeb.own_named([&"PaddleSpeed", &"Combo", &"SpareBall"])  # next to the key node
+	Progress.unlocked = 3
 	Progress.coins = 40
 	Main.show_hub()
 	await main.get_tree().process_frame

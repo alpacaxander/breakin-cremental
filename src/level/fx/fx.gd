@@ -36,13 +36,13 @@ extends Node2D
 ##   squares   every particle, in fixed arrays of PARTICLES that are written round and round, so there are
 ##             never more. What a frame's breaks ask for is thinned evenly to DEBRIS (see _process).
 ##   shapes    a rectangle that grows and fades: a shockwave, an item's pulse, the outline
-##             closing on a brick a Refresh brought back, the Zap's bolt, the ring where the paddle caught a drop,
+##             closing on a brick a Refresh brought back,
 ##             the red bar where a ball left, the plus that flares on a multiplier step
 ##   marks     the same, but small and many: the flash of a brick a ball hit or a
 ##             Refresh brought back, and the combo's mark with its doublings. Kept apart, so a run of them never
 ##             pushes a shockwave out
 ##   pools     the light under an explosion
-##   pops      "+12" and "+5s", and the arena's hint ("CATCH IT")
+##   pops      "+12" and "+5s", and the arena's hint ("CLICK TO FIRE")
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
 ## Every layer is clipped to the inside of the walls. Which signal sets off what is in the _on_ functions below;
@@ -57,20 +57,17 @@ extends Node2D
 ## and the bloom all grow with it, and a ball's hit in a combo gets the combo's mark (_mark), a ring and squares in
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
-## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion; a Zap freezes and shakes;
+## A freeze, a shake and a flash (a kick on top of the bloom) come with an explosion;
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
-## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game: a caught
-## drop is a reward, not a hit, so it has a ring and squares and no shake.
-## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws the Zap's
-## bolt and a hit brick's flash no brighter than a brick. Shockwaves, squares, pop-ups and the trail stay.
+## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
+## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
+## flash no brighter than a brick. Shockwaves, squares, pop-ups and the trail stay.
 ## A moving level's step lands with a small shake and squares off its bricks' paddle-side faces (_land); the glow
 ## before it and the slide are LevelArena's, timed by the SHIFT_ constants here.
 ## A hit on the boss shoves it (LevelArena draws the shove, squash, punch and lit strip from boss_hit, by the BOSS_
 ## constants here), with big chips and a shake; its kill slows everything here to KILL_PACE as it swells, then it
 ## explodes, in place of the clear's rings.
-## Left without an effect: a wall bounce (the wall is slate, and white is the ball's), the Shockwave upgrade
-## (the ball it throws leaves with a longer trail, as any boosted ball does), and a drop made or missed (the
-## arena draws the drop).
+## Left without an effect: a wall bounce (the wall is slate, and white is the ball's).
 
 # The combo.
 const COMBO_TOP := 160  ## The combo count at which the effects are at their biggest
@@ -159,10 +156,6 @@ const ITEM_RING := 18.0  ## A placed item's outline grows by this when a ball bo
 const ITEM_TIME := 0.25
 const ITEM_SPARKS := 4.0
 const BOOST_SPARKS := 8.0  ## More of them off an item while the ball is boosted
-const BOLT := 10.0  ## The Zap's bolt along the stretch of row it reached: this thick at first, in units
-const BOLT_TIME := 0.3
-const CATCH_RING := 48.0  ## The ring where the paddle caught a drop
-const CATCH_SPARKS := 6.0  ## and its squares, thrown out into the open
 const PADDLE_RING := 34.0
 const PADDLE_SPARKS := 5.0
 const MUZZLE_RING := Vector2(8, 32)  ## A Cannon's ring at its muzzle as it fires, from and to, in units
@@ -216,7 +209,7 @@ const POP_TALL := 20.0  ## Screen pixels from a pop-up's baseline to the top of 
 const POP_RIM := 6  ## Screen pixels of dark rim around the text (3 on each side), so it reads on a brick of any colour
 const POP_JOIN := 0.3  ## A coin pop-up younger than this, in seconds,
 const POP_NEAR := 60.0  ## and this near, in screen pixels, takes the next coins: no new pop-up on top of it
-const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the drop, power or ball it is about
+const HINT_GAP := 10.0  ## Screen pixels between the arena's hint and the ball it is about
 
 # Shake, freeze, flash.
 const SHAKE := 8.0  ## Screen pixels at full strength. Strength adds up, and the shake goes with its square
@@ -225,11 +218,9 @@ const SHAKE_CALM := 0.5  ## With reduce flashing on
 const BREAK_SHAKE := 0.07  ## One break cannot be felt (0.07 squared); many at once can
 const BREAK_SHAKE_TOP := 0.3  ## but breaks alone never take the shake past this, and the heat does not grow theirs
 const BLAST_SHAKE := 0.55
-const ZAP_SHAKE := 0.4
 const LOST_SHAKE := 0.8
 const CLEAR_SHAKE := 1.0
 const BLAST_FREEZE := 0.05  ## Seconds
-const ZAP_FREEZE := 0.035
 const FREEZE_GAP := 0.4  ## The least time from the end of one freeze to the start of the next
 const BLAST_FLASH := 0.3  ## Added to the bloom, in set_bloom's 0..1
 const STEP_FLASH := 0.15  ## The multiplier went up
@@ -245,8 +236,8 @@ const CLEAR_GAP := 0.07  ## Seconds between its rings
 const CLEAR_SPARKS := 40
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"pierced", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"caught", &"ball_caught", &"released", &"exploded", &"zapped", &"restored", &"shifted", &"combo_changed",
-		&"fired", &"shot_ended", &"shot_blasted", &"valve_bounced", &"hole_captured", &"hole_launched", &"ended"]
+		&"ball_caught", &"released", &"exploded", &"restored", &"shifted", &"combo_changed",
+		&"fired", &"shot_ended", &"shot_blasted", &"hole_captured", &"hole_launched", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -546,7 +537,7 @@ func _process(delta: float) -> void:
 		_land()
 	_fire.process(delta, heat)
 
-	# A Zap breaks a row of bricks in one step and a big blast a hundred, so what the frame asked for is dealt out
+	# A big blast breaks a hundred bricks in one step, so what the frame asked for is dealt out
 	# here: every break gets the same share of DEBRIS, and a row that broke at once sparkles evenly along its length.
 	var share := minf(1.0, DEBRIS / maxf(_asked_n, 1.0))
 	var owed := randf()
@@ -599,7 +590,7 @@ func _on_brick_hit(cell: Vector2i, hp_left: int, cause: Round.Cause) -> void:
 		_knock_from = boss_knock()
 		boss_hit = 0.0
 		_boss_hit(rect, ball)
-	if ball == null:  # a blast or a Zap, which has its own picture: a few chips, every way
+	if ball == null:  # a blast, which has its own picture: a few chips, every way
 		_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
 		return
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
@@ -641,15 +632,14 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 	if _strength < BREAK_SHAKE_TOP:
 		_strength = minf(_strength + BREAK_SHAKE, BREAK_SHAKE_TOP)
 	if by_ball:
-		# The brick flashes as it goes. Not for a blast or a Zap: they have a shockwave or a bolt, and the hole
-		# they leave is the picture.
+		# The brick flashes as it goes. Not for a blast: it has a shockwave, and the hole it leaves is the
+		# picture.
 		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
 	if by_ball:
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(from, dir if through else -dir, 1.0)
-	# A brick worth more than one (gold) rings as it pays. A power brick's drop is the
-	# arena's to draw.
+	# A brick worth more than one (gold) rings as it pays.
 	if kind is BrickKind and (kind as BrickKind).worth > 1:
 		_ring(_last, SPECIAL_RING, 2.0, colour, SPECIAL_TIME)
 	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
@@ -674,9 +664,7 @@ func _on_pierced(ball: Ball, cell: Vector2i) -> void:
 		_pierced[cell] = Rect2(rect.position.x, rect.position.y + (0.0 if off.y > 0.0 else rect.size.y), rect.size.x, 0.0)
 
 
-## A Blast went off. Only a charged ball sets one off and nothing chains, so the blasts of one frame are one per
-## charged ball, in different places: a handful at most (a round has no more charges than power bricks), and each
-## gets its whole picture. PARTICLES caps their squares however many there are.
+## A blast went off. Each gets its whole picture; PARTICLES caps their squares however many there are.
 func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	var grow := reach / Board.BRICK.y * (1.0 + MORE_SIZE * heat)
 	_ring(pos, BLAST_RINGS[0] * grow, BLAST_WIDTHS[0], Palette.ABILITY, BLAST_TIMES[0])
@@ -693,29 +681,6 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	for i in int(BLAST_SPARKS * (1.0 + MORE_SPARKS * heat)):
 		var colour := Palette.ABILITY if i % 3 != 0 or cells.is_empty() else Palette.brick(board.brick(cells.pick_random()))
 		_square(Rect2(pos, Vector2.ZERO), colour, Vector2.ZERO, BLAST_THROW * grow, BLAST_SIZE)
-
-
-## A Zap went off: a lemon bolt along the stretch of row it reached, from the furthest brick it is about to hit
-## on one side of the hit brick to the furthest on the other, thinning out. With reduce flashing it is unlit: a
-## lit bar across the board is a flash. The bricks' own squares come from brick_broken, along the row.
-func _on_zapped(cell: Vector2i, cells: Array[Vector2i]) -> void:
-	var left := cell.x
-	var right := cell.x
-	for c in cells:
-		left = mini(left, c.x)
-		right = maxi(right, c.x)
-	var row := _round.board.cell_rect(Vector2i(left, cell.y)).merge(_round.board.cell_rect(Vector2i(right, cell.y)))
-	_shape(_shapes, row.get_center(), Vector2(row.size.x, BOLT), Vector2(row.size.x, 1.0), Palette.ABILITY, 0.0, BOLT_TIME).boost = \
-			1.0 if Settings.reduce_flashing else Palette.LIT
-	_shake(ZAP_SHAKE)
-	_freeze(ZAP_FREEZE)
-
-
-## The paddle caught a drop: a lemon ring where it landed and a few lemon squares thrown out into the open.
-## No shake and no freeze: it is a reward, not a hit.
-func _on_caught(drop: Drop) -> void:
-	_ring(drop.pos, CATCH_RING, 2.0, Palette.ABILITY, SPECIAL_TIME)
-	_ask(Rect2(drop.pos, Vector2.ZERO), Palette.ABILITY, Vector2.RIGHT, CATCH_SPARKS, HIT_THROW)
 
 
 ## Bricks brought back (Refresh): an outline closing in on each, in the Placeables blue, as it flashes in, and the
@@ -759,13 +724,12 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 		Hit.Surface.PADDLE:
 			_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
 		Hit.Surface.ITEM:
-			if not hit.item.kind.one_way:  # a Valve's, a shot's too, is valve_bounced's
-				_item_hit(ball, hit)
+			_item_hit(ball, hit)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 
 
-## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper, the Valve's whole
-## wall), and squares off where it hit.
+## A ball bounced off a placed item: the item's own outline, growing (a diamond off the Bumper), and squares off
+## where it hit.
 func _item_hit(ball: Ball, hit: Hit) -> void:
 	var kind := hit.item.kind
 	var colour := Palette.of(kind.colour)
@@ -774,11 +738,6 @@ func _item_hit(ball: Ball, hit: Hit) -> void:
 			deg_to_rad(kind.turn + hit.item.rot))
 	_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
 			BOOST_SPARKS * ball.boost if ball.boost > 1.0 else ITEM_SPARKS, BREAK_THROW)
-
-
-## A ball or a shot bounced off a Valve's face: the item's bounce.
-func _on_valve_bounced(_item: Layout.Item, ball: Ball, hit: Hit) -> void:
-	_item_hit(ball, hit)
 
 
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:
@@ -792,7 +751,7 @@ func _on_ball_caught(ball: Ball) -> void:
 	_shape(_shapes, ball.pos, Vector2.ONE * HOLD_RING.x, Vector2.ONE * HOLD_RING.y, Palette.PLAYER, 2.0, HOLD_TIME)
 
 
-## A caught ball or a power's ball left the face: the paddle hit, from the face.
+## A caught ball left the face: the paddle hit, from the face.
 func _on_released(ball: Ball) -> void:
 	_paddle_hit(ball.pos - Vector2(ball.size * 0.5, 0.0), ball.dir)
 
@@ -1217,36 +1176,21 @@ func _draw_pops() -> void:
 
 ## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
 ## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
-## stays lit, in the lemon of what it is about. "catch" (O6) rides above its drop while the drop falls, and is
-## gone once it is caught or past the paddle. "fire" (O7) sits above the queue's next power behind the paddle, from
-## the paddle's face out, and names that power. Under
-## the thing when there is no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
-## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be. "release" (Catch) sits as
-## "fire" does, by the caught ball on the face.
+## stays lit. "release" (Catch) sits above the caught ball on the face, from it out, or under it when there is
+## no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
+## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be.
 func hint() -> Array:
 	var text := Hints.text(&"arena")
 	if _round == null or text == "":
 		return []
-	var shown := Hints.showing(&"arena")
-	var fire := shown != &"catch"  # "fire" and "release" start right of what they are about
-	var drop: Drop = Hints.context(&"arena").get("drop")
-	var on: Rect2  # what it is about, in units
 	var face := _round.face()
-	if shown == &"fire" and not _round.queue.is_empty():
-		var kind := Kinds.of(_round.queue[0])
-		text = text.format({"ability": kind.title.to_upper()})
-		on = LevelArena.queue_slot(_round, 0, _round.paddle.y)
-		on.end.x = _round.paddle.x  # out from the paddle's face, clear of it
-	elif shown == &"release" and face and not _round.held:
-		on = Rect2(face.pos - Vector2.ONE * face.size * 0.5, Vector2.ONE * face.size)
-	elif not fire and drop in _round.drops:
-		on = drop.rect()
-	else:
+	if Hints.showing(&"arena") != &"release" or face == null or _round.held:
 		return []
+	var on := Rect2(face.pos - Vector2.ONE * face.size * 0.5, Vector2.ONE * face.size)  # what it is about, in units
 	var box := Rect2(on.position / _px, on.size / _px)
 	var field := Rect2(_field.position / _px, _field.size / _px).grow(-POP_RIM)
 	var width := UiTheme.numbers().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.number_size(POP_SIZE)).x
-	var at := Vector2(box.end.x + HINT_GAP if fire else box.get_center().x - width * 0.5, box.position.y - HINT_GAP)
+	var at := Vector2(box.end.x + HINT_GAP, box.position.y - HINT_GAP)
 	if at.y - POP_TALL < field.position.y:
 		at.y = box.end.y + HINT_GAP + POP_TALL
 	return [text, Vector2(clampf(at.x, field.position.x, field.end.x - width), at.y).round()]

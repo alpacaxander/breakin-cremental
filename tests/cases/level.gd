@@ -31,7 +31,6 @@ func run(p_t: Node) -> void:
 	Progress.coins_changed.connect(on_paid)
 	await _seam()
 	await _paddle()
-	await _powers()
 	_heat()
 	_punch()
 	await _ends()
@@ -152,39 +151,6 @@ func _paddle() -> void:
 	t.check(round.clock > left, "and steps again after it")
 
 
-## Play's powers, through real input where input is the point: a drop is drawn and caught, its power joins the
-## queue behind the paddle, and a click fires the first one caught, a new ball carrying it.
-func _powers() -> void:
-	var round: Round = level.round
-	var arena: LevelArena = level.get_node("Arena")
-	t.check(round.queue.is_empty() and not round.held and round.waiting == null and not round.can_launch(),
-			"Play starts with no power queued, so a click has nothing to fire")
-
-	# A drop put in the paddle's way, driven by the round: catching it is the paddle's part, not the player's.
-	var caught: Array[Drop] = []
-	round.caught.connect(func(d: Drop) -> void: caught.append(d))
-	var drop := round.drop(Vector2i(0, 0), &"blast")
-	drop.pos = Vector2(40.0, round.paddle.y)
-	await _steps(2)  # the tree signals a physics frame before the level steps in it
-	t.check(round.drops.has(drop) and arena._was_drops.has(drop.id), "a drop in flight is drawn, between steps as the balls are")
-	for i in 60:
-		if not caught.is_empty():
-			break
-		await _steps(1)
-	t.check(caught.size() == 1 and caught[0] == drop and round.drops.is_empty() and round.queue == ([&"blast"] as Array[StringName])
-			and round.waiting == null, "the paddle catches it and its power joins the queue; no ball comes onto the paddle")
-	var slot := LevelArena.queue_slot(round, 0, round.paddle.y)
-	t.check(slot.end.x <= round.paddle.x - round.paddle.thickness and slot.position.y <= round.paddle.y and slot.end.y >= round.paddle.y,
-			"its icon sits behind the paddle, level with it (%s)" % slot)
-	round.queue.append(&"zap")
-	var before := round.balls.size()
-	_mouse(_screen(Vector2(500, 200)), MOUSE_BUTTON_LEFT, true)
-	_mouse(_screen(Vector2(500, 200)), MOUSE_BUTTON_LEFT, false)
-	var fired: Ball = round.balls.back()
-	t.check(round.balls.size() == before + 1 and fired.charge == &"blast" and fired.dir.x > 0.0 and round.queue == ([&"zap"] as Array[StringName]),
-			"a click fires the first power caught, a new ball toward the board carrying it, and the next waits its turn")
-
-
 ## The combo's fire on the HUD: the count and the ×N in fire_text, which runs behind the fire and stops short of
 ## orange, and the window's bar in the whole ramp, over the dim of gold.
 func _heat() -> void:
@@ -279,11 +245,11 @@ func _ends() -> void:
 		if round.board.brick(Vector2i(42, row)).kind == &"":
 			round.hit_brick(Vector2i(42, row), Round.Cause.BALL, Vector2.RIGHT)
 			break
-	# Only the first ball is left: Multiball's volley ball and the power _powers fired go, unannounced, and
-	# nothing is held that would keep the round alive. The power still queued does not.
+	# Only the first ball is left: Multiball's volley balls go, those still to come too, unannounced, and nothing
+	# is held that would keep the round alive.
 	round.balls.resize(1)
 	round.waiting = null
-	round.drops.clear()
+	round._volley = 0
 	round.balls[0].put(Vector2(-20.0, 20.0 if round.paddle.y > 192.0 else 364.0), Vector2.LEFT)
 	await _until_summary()
 	t.check(level.phase == SUMMARY and round.reason == Round.End.BALL_LOST, "losing the last ball ends the round in the Summary")

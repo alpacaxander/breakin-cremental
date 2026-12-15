@@ -11,8 +11,7 @@ extends Control
 ##
 ## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
 ## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Later a
-## click or Space fires the next power in the queue, or the caught balls first if any wait on the paddle (Round,
-## POWERS and CATCH). Esc, the pause button at the top bar's left, or the window losing focus, pauses it
+## click or Space fires the caught balls, if any wait on the paddle (Round, CATCH). Esc, the pause button at the top bar's left, or the window losing focus, pauses it
 ## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
 ## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it

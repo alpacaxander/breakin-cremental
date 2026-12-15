@@ -21,7 +21,7 @@ extends Node
 ##   WAITING   level.gd, a round has begun and the first ball waits on the paddle. ctx: level, stats (the round's
 ##             Balance). The stats and not the round: a place keeps its ctx while its hint shows, and that outlasts
 ##             the level screen when the player leaves.
-##   LAUNCHED  level.gd, a ball or charge left the paddle (click or Space)
+##   LAUNCHED  level.gd, a ball left the paddle (click or Space)
 ##   CLICKED   level.gd, it left by a click (after LAUNCHED)
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, stats, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
@@ -29,8 +29,6 @@ extends Node
 ##   HUB       the hub, each time it comes on screen. ctx: seed (the seed can be bought now), keys (a key node can
 ##             be bought now)
 ##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
-##   DROPPED   connect_round: a power brick made a drop. ctx: drop (the Drop)
-##   CAUGHT    connect_round: the paddle caught one. ctx: drop
 ##   GRABBED   connect_round: the paddle caught a ball (Catch), while the arena shows no hint. ctx: ball
 ## On a moment, first every showing row whose `until` it is retires. Then each place that has a row `on` it is
 ## decided again: what showed there goes, and the first row in the table that is `on` it, meets `when` and has
@@ -40,15 +38,15 @@ extends Node
 ## PLACES, and who presents them:
 ##   &"hud"      the level HUD's hint line (hud.gd): the hint in primary over the screen's own text
 ##   &"summary"  a line on the Summary (summary.gd)
-##   &"arena"    a label in the arena (src/level/fx): it may travel with context(&"arena").drop
+##   &"arena"    a label in the arena (src/level/fx)
 ##   any other   no text, only a pulse (a row with `pulse` and no presenter)
 ## A presenter reads text(place) when it draws and again on `changed`. That is all hosting a hint takes:
 ##     Hints.changed.connect(_on_hints)  # a method, not a lambda: the connection goes when the screen is freed
 ##     func _on_hints(place: StringName) -> void:
 ##         if place == &"summary": _line.text = Hints.text(&"summary")
 ## Pulses need no presenter. A screen without hints needs nothing. The arena is the one place drawn every frame
-## rather than on `changed`: Fx.hint() reads text(&"arena") and showing(&"arena") each frame, fills "{ability}" with
-## the queue's next power, and places the label by context(&"arena").drop, the queue or the ball on the paddle.
+## rather than on `changed`: Fx.hint() reads text(&"arena") and showing(&"arena") each frame and places the label by
+## the ball on the paddle.
 ## Each showing saves (Progress.save), so a moment that shows nothing writes nothing.
 ##
 ## SEEN COUNTS are Progress.hints (id -> times shown), saved with everything else, so Progress.reset() or a new
@@ -63,8 +61,6 @@ const CLICKED := &"clicked"
 const SUMMARY := &"summary"
 const HUB := &"hub"
 const BOUGHT := &"bought"
-const DROPPED := &"dropped"
-const CAUGHT := &"caught"
 const GRABBED := &"grabbed"
 
 var rows: Array[Dictionary] = [
@@ -103,16 +99,11 @@ var rows: Array[Dictionary] = [
 			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
 	# Upgrades): the first visit after it that can buy a key node.
-	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["Valve", "BlackHole", "Zap", "Blast"], "times": 999,
+	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["BlackHole"], "times": 999,
 			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
 
 	# Arena
-	# Fx draws both (_draw_hint). A drop missed, or a power whose label a new drop took down, is not the thing
-	# done: each shows again on its next moment, up to three times (as O5), until the player catches or fires one.
-	# "fire" is the queue's hint, the first times powers come in: Fx puts it by the queue behind the paddle.
-	{"id": &"catch", "on": DROPPED, "at": &"arena", "text": "CATCH IT", "until": CAUGHT, "times": 3},  # O6
-	{"id": &"fire", "on": CAUGHT, "at": &"arena", "text": "CLICK TO FIRE {ability}", "until": LAUNCHED, "times": 3},  # O7: Fx fills {ability}
-	# Caught balls (Catch) wait on the paddle until a click: up to three catches, until the player fires them.
+	# Fx draws it (_draw_hint). Caught balls (Catch) wait on the paddle until a click: up to three catches, until the player fires them.
 	{"id": &"release", "on": GRABBED, "at": &"arena", "text": "CLICK TO FIRE", "until": LAUNCHED, "times": 3},
 ]
 
@@ -164,7 +155,7 @@ func showing(place: StringName) -> StringName:
 	return _showing[place].id if _showing.has(place) else &""
 
 
-## The ctx of the moment that showed the hint at `place`: the arena's drop, say. Empty for none.
+## The ctx of the moment that showed the hint at `place`: the arena's caught ball, say. Empty for none.
 func context(place: StringName) -> Dictionary:
 	return _ctx.get(place, {})
 
@@ -174,14 +165,12 @@ func seen(id: StringName) -> int:
 	return Progress.hints.get(id, 0)
 
 
-## Sends a round's drops and catches as moments and clears the arena when it ends, as Sfx.connect_round does for
+## Sends a round's catches as moments and clears the arena when it ends, as Sfx.connect_round does for
 ## its cues. Call it once per round that is played.
 func connect_round(round: Round) -> void:
 	_end(&"arena")  # a round left from the pause panel never ended: its label must not wait for this one's launch
 	# Lambdas that capture no round: the round holds them, so one would hold the round in turn.
-	round.dropped.connect(func(d: Drop) -> void: moment(DROPPED, {drop = d}))
-	round.caught.connect(func(d: Drop) -> void: moment(CAUGHT, {drop = d}))
-	# Only while the arena shows nothing: a moment takes down what shows there (a drop's CATCH IT) and counts a showing.
+	# Only while the arena shows nothing: a moment takes down what shows there and counts a showing.
 	round.ball_caught.connect(func(b: Ball) -> void: if showing(&"arena") == &"": moment(GRABBED, {ball = b}))
 	round.ended.connect(func(_r: Round.End) -> void: _end(&"arena"))
 

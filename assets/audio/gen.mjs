@@ -79,19 +79,15 @@ const CUES = {
 	// --- Placeables ---
 	bumper: { g: "Placeables", d: "ball bounces off a Bumper", gen: () => layer([tone({ f: 330, f1: 250, dur: 0.06, duty: 0.3 })], [noise({ dur: 0.03, lp: 2500 }), 0, 0.4], [tone({ f: 90, dur: 0.05, wave: "sin" }), 0, 0.8]) },
 	booster: { g: "Placeables", d: "ball passes a Booster and speeds up", gen: () => layer([tone({ f: 300, f1: 1200, dur: 0.12, duty: 0.25, k: 12 })], [noise({ dur: 0.12, lp: 800, lp1: 6000, hp: 300, a: 0.03 }), 0, 0.3]) },
-	valve_bounce: { g: "Placeables", d: "ball bounces off a Valve's closed side: a latch snapping shut", gen: () => layer([click(2400, 0.006)], [tone({ f: 523, f1: 392, dur: 0.05, duty: 0.125 }), 0.004], [tone({ f: 131, f1: 98, dur: 0.04, wave: "sin" }), 0.004, 0.7]) },
-	valve_pass: { g: "Placeables", d: "ball passes a Valve the open way: a soft swish (quiet)", gen: () => layer([noise({ dur: 0.05, lp: 3000, lp1: 9000, hp: 2000, a: 0.015 })], [tone({ f: 1568, f1: 2093, dur: 0.05, wave: "tri", a: 0.015 }), 0, 0.25]), gain: 0.55 },
 	black_hole_capture: { g: "Placeables", d: "a Black Hole takes a ball and holds it: a sinking gulp", gen: () => layer([tone({ f: 880, f1: 110, dur: 0.26, wave: "tri", vib: 0.06, vibf: 22, k: 8 })], [tone({ f: 220, f1: 55, dur: 0.22, wave: "sin", a: 0.01 }), 0, 0.8], [noise({ dur: 0.2, lp: 4000, lp1: 200, a: 0.01 }), 0, 0.3]) },
 	black_hole_launch: { g: "Placeables", d: "a Black Hole sends its ball out faster: a heavier booster", gen: () => layer([tone({ f: 110, f1: 880, dur: 0.16, wave: "saw", k: 10 }), 0, 0.6], [tone({ f: 220, f1: 1760, dur: 0.14, duty: 0.25, k: 14 }), 0.01, 0.5], [noise({ dur: 0.16, lp: 500, lp1: 7000, hp: 200, a: 0.02 }), 0, 0.35], [tone({ f: 80, f1: 50, dur: 0.08, wave: "sin" }), 0, 0.8]) },
 	wormhole: { g: "Placeables", d: "a ball, or a Wormhole's copy of it, comes out of another Black Hole: a warp", gen: () => layer([tone({ f: 1500, f1: 300, dur: 0.12, wave: "tri", vib: 0.1, vibf: 35, k: 6 })], [tone({ f: 300, f1: 1200, dur: 0.14, wave: "tri", vib: 0.1, vibf: 28, k: 10 }), 0.1], [tone({ f: 450, f1: 1800, dur: 0.12, duty: 0.25, k: 16 }), 0.11, 0.3]) },
 	cannon_fire: { g: "Placeables", d: "a hit on a Cannon fires a shot: a short pew, made for repetition", gen: () => layer([tone({ f: 1400, f1: 350, dur: 0.05, duty: 0.25, k: 70 })], [noise({ dur: 0.015, lp: 8000, hp: 2000 }), 0, 0.35]), gain: 0.6 },
 	shot_pierce: { g: "Placeables", d: "a Cannon's shot passes through a brick: a light tick over the brick's own cue", gen: () => layer([noise({ dur: 0.025, lp: 12000, hp: 5000 })], [tone({ f: 2637, f1: 3136, dur: 0.02, duty: 0.25 }), 0, 0.3]), gain: 0.5 },
 	booster_shot_blast: { g: "Placeables", d: "a boosted shot's small blast on a brick: the explosion's little cousin", gen: () => layer([noise({ dur: 0.12, lp: 5000, lp1: 300 })], [tone({ f: 330, f1: 110, dur: 0.08 }), 0, 0.35], [tone({ f: 120, f1: 50, dur: 0.1, wave: "sin" }), 0, 0.8]), gain: 0.8 },
-	splitter: { g: "Placeables", d: "a new ball: a Splitter's or the Multiball volley's; also a Power Brick breaking", gen: () => notes([[990, 0.04], [660, 0.04], [990, 0.06]]) },
+	splitter: { g: "Placeables", d: "a new ball: a Splitter's or the Multiball volley's", gen: () => notes([[990, 0.04], [660, 0.04], [990, 0.06]]) },
 	// --- Abilities ---
-	catch: { g: "Abilities", d: "the paddle catches a drop: one more charge", gen: () => layer([tone({ f: 660, f1: 1320, dur: 0.05, duty: 0.25, k: 10 })], [tone({ f: 1320, f1: 1760, dur: 0.1, duty: 0.125, k: 24 }), 0.045], [noise({ dur: 0.03, lp: 12000, hp: 4000 }), 0.045, 0.3]) },
-	zap: { g: "Abilities", d: "a Zap goes off along its row", gen: () => layer([tone({ f: 2000, f1: 200, dur: 0.14, trem: 0.8, tremf: 90 })], [noise({ dur: 0.1, lp: 9000, hp: 1500 }), 0, 0.5]) },
-	explosion: { g: "Abilities", d: "a Blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
+	explosion: { g: "Abilities", d: "a blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
 	// --- Round ---
 	round_start: { g: "Round", d: "Start is pressed, the ball launches", gen: () => notes([[392, 0.06], [523, 0.06], [784, 0.16]], { duty: 0.25, k: 14 }) },
 	level_cleared: { g: "Round", d: "every brick is broken (big)", gen: () => layer([notes([[523, 0.08], [659, 0.08], [784, 0.08], [1047, 0.32]], { k: 9 })], [notes([[131, 0.24], [196, 0.32]], { wave: "tri", k: 6 }), 0, 0.5], [punch(130, 0.3), 0.24, 0.9]) },
@@ -150,7 +146,7 @@ button:hover{background:#4a4e62}
 const M=${JSON.stringify(meta)}, CLIMB=${JSON.stringify(climb)}, VOICES=4, STAGGER=15;
 function play(n,rate=1){const a=new Audio('wav/'+n+'.wav');a.preservesPitch=false;a.playbackRate=rate;a.play();return a}
 function combo(){CLIMB.concat([CLIMB[10],CLIMB[10]]).forEach((r,i)=>setTimeout(()=>play('brick_break',r),i*140))}
-function burst(){play('zap');for(let i=0;i<VOICES;i++)setTimeout(()=>play('brick_break'),i*STAGGER)}
+function burst(){play('explosion');for(let i=0;i<VOICES;i++)setTimeout(()=>play('brick_break'),i*STAGGER)}
 function cannon(){for(let i=0;i<12;i++){setTimeout(()=>play("cannon_fire"),i*80);setTimeout(()=>{play("brick_break",CLIMB[Math.min(i,10)]);play("shot_pierce")},i*80+40)}}
 function volley(){for(let i=0;i<3;i++)setTimeout(()=>play("catch_release"),i*150)}
 const list=document.getElementById('list');let g='';

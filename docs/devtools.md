@@ -11,8 +11,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
 - apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear;
 - show every web node in the hub, locked ones as previews;
-- set how many copies of each upgrade are owned, with Max all and Clear all;
-- own every power upgrade (Max powers).
+- set how many copies of each upgrade are owned, with Max all and Clear all.
 
 Nothing in it acts on a round in progress.
 
@@ -36,7 +35,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Cheats inside a round
 
-6. **Queue a power or spawn a drop.** Test every power on any level, without its brick.
+6. *Cut with the powers (ticket 080).*
 7. **Spawn a ball at the cursor, and drag the ball.** Aim it at a spot such as a gap between two pairs on level 2.
 8. **Set the combo and the score.** See the bloom at combo 160 or 300 without earning it, and kill the boss to test the key payout.
 9. **Click a brick to set its HP, break it or bring it back.** For testing chains, Splitter Spread and the advance.
@@ -44,7 +43,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Live tuning
 
-11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed, Zap range, Blast size, Valve duration and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
+11. **Stat overrides.** Sliders for the values the upgrades feed (paddle size and speed, combo window, Booster speed and so on), applied to the next round without buying anything. Needs a hook where stats are read from `Progress`; the most costly item here.
 12. **Effects sliders.** `COMBO_TOP`, shake, freeze length, bloom strength and trail length, with a button that prints the current values to paste back into `src/level/fx/fx.gd`.
 13. **Fire an effect or audio cue on demand.** One button per effect and per cue. Nobody has listened to the audio yet.
 
@@ -81,7 +80,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
 31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
 32. **Economy table.** Every upgrade in one table with prices by band and the totals (6 keys; the coin total is to be counted again after the redesign), editable in place.
-33. **Kind editor.** Each brick and power kind's HP, worth, size, count and chance, with its colour picked from the palette.
+33. **Kind editor.** Each brick kind's HP, worth, size, count and chance, with its colour picked from the palette.
 
 ## Other editors
 

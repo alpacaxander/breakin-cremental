@@ -31,7 +31,6 @@ extends RefCounted
 ## cell: Vector2i(column, brick row), with column in 0 ..< cols and brick row in 0 ..< rows / 2. Brick row r
 ## covers grid rows 2r and 2r + 1 (docs/design/levels.md counts grid rows: its "rows 8-9" is brick row 4).
 ## Every `cell` in the rules, in signals and in a saved layout is a brick cell. cell_rect() gives its rectangle.
-## "A row" for a Zap is every brick cell with the same brick row.
 
 const CELL := Vector2(16, 32)  ## One grid cell, in units
 const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is BRICK.y on each side

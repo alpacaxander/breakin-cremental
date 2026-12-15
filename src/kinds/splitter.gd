@@ -1,8 +1,8 @@
 extends BrickKind
 ## The Splitter: a special brick (redesign.md, "Special bricks"). Every time a ball hits it, that ball splits in two:
 ## it bounces back off it as usual, and a new ball goes on the way it came in, out of the Splitter's far side. It
-## has hp + stats.splitter_health HP (Round.special_hp) and pays like a level brick; a charged ball spends its charge
-## on it. Broken with no ball (a blast, a Zap, a cannon shot), it lets out one new ball from its cell, along the hit.
+## has hp + stats.splitter_health HP (Round.special_hp) and pays like a level brick.
+## Broken with no ball (a blast, a cannon shot), it lets out one new ball from its cell, along the hit.
 ## Splitter Spread: when one breaks, each copy of stats.splitter_spread gives `spread` chance that a plain level
 ## brick round it (the 8 cells about it) becomes a Splitter. No cap: the chance keeps the chain short.
 

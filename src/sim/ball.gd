@@ -17,9 +17,6 @@ var boost := 1.0
 ## The part of the boost the paddle leaves alone (1: none): all of it but the Rear Paddle's (Round.add_kept_boost).
 ## Capped like boost.
 var kept := 1.0
-## The power this ball carries (an AbilityKind's id), &"" for none: a power fired off the queue
-## (Round.fire_charge). Its first hit on a level brick spends it (Round, ABILITIES).
-var charge: StringName = &""
 ## Rules only: the straight line the ball is on. It began at `from` and the ball is `gone` units along it, so
 ## pos is always from + dir * gone. The sweep measures every contact from `from`, never from pos, so where a
 ## ball bounces next does not depend on how the time was cut into steps.

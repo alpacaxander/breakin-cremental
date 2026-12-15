@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with tough bricks
-## hit, the boss part-way down (on levels 3 and 1) and late on with the back wall on its back, with a drop falling and powers queued behind the paddle and then one fired, a Valve standing, on the zoomed level 3
+## hit, the boss part-way down (on levels 3 and 1) and late on with the back wall on its back, on the zoomed level 3
 ## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -34,10 +34,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
 		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
-		{"name": "play_charged", "save": "maxed", "crt": false, "setup": _charged.bind(false)},
-		{"name": "play_charged_crt", "save": "maxed", "setup": _charged.bind(false)},
-		{"name": "play_charge_fired", "save": "maxed", "crt": false, "setup": _charged.bind(true), "settle": 0, "frames": 3, "every": 6},
-		{"name": "play_valve", "save": "maxed", "setup": _valve},
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, 60, 0), "settle": 0, "frames": 4, "every": 2},
 		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
 		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
@@ -108,35 +104,6 @@ func _boss_wall(main: Main) -> void:
 				board.bricks.erase(c)
 		if not round.call("_shift", 0, 1):
 			break
-
-
-## Level 1 in Play, the first ball out: a drop falling toward the paddle and three powers queued behind it, the
-## next lit. `fire` clicks, so the frames show the first one's ball leaving with the lemon rim.
-func _charged(main: Main, fire: bool) -> void:
-	var level := await _play(main, 1, 0, 0)
-	var round: Round = level.get("round")
-	round.launch()
-	for i in 40:
-		await main.get_tree().physics_frame
-	round.queue.assign([&"blast", &"zap", &"zap"])
-	round.drop(Vector2i(34, 5), &"zap")
-	await main.get_tree().physics_frame
-	await main.get_tree().physics_frame
-	if fire:
-		_mouse(main, LevelArena.ORIGIN + Vector2(0.0, round.paddle.y) * round.board.zoom(), true)
-
-
-## Level 1 in Play with a Valve fired 2 s ago: its wall on the loss line, its face a third shrunk.
-func _valve(main: Main) -> void:
-	var level := await _play(main, 1, 0, 0)
-	var round: Round = level.get("round")
-	round.launch()
-	round.queue.assign([&"valve", &"zap"])
-	for i in 20:
-		await main.get_tree().physics_frame
-	round.launch()
-	for i in 120:
-		await main.get_tree().physics_frame
 
 
 ## Level 2 in Play, paused: the pause panel over the arena, Resume selected.

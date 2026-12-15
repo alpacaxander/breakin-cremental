@@ -167,8 +167,7 @@ func _hunt(from: int, n: int) -> void:
 		t.check(false, "%s: %d times, first %s" % [what, list.size(), list.slice(0, 3)])
 	print("   fuzz_physics: ", seen)
 	if n >= 18 and only == "":
-		t.check([&"drops", &"caught", &"charged", &"volley"].all(func(k: StringName) -> bool: return seen.get(k, 0) > 0),
-				"the hunt reaches drops, catches, charged balls and the opening volley: %s" % [seen])
+		t.check(seen.get(&"volley", 0) > 0, "the hunt reaches the opening volley: %s" % [seen])
 
 
 func _say(wrong: Dictionary, what: String, detail: String) -> void:
@@ -189,12 +188,6 @@ func _random_stats(rng: RandomNumberGenerator, holes := false) -> Balance:
 	if holes:  # placed, so they stand all round: a spawned one goes at a step end, which the tick rate moves
 		s.put(&"hole_count", s.count(&"black_hole"))
 	s.put(&"black_hole_count", 0)
-	# The Valve's wall placed, short and turned at random like any item, for its one-way bounces; its power, which
-	# fires no ball, is left out: the fuzz follows each launch's ball.
-	s.put(&"valve_wall_count", s.count(&"valve_brick"))
-	s.put(&"valve_brick_count", 0)
-	s.put(&"volley_brick_count", 0)  # nor the Volley's: several balls at once
-	s.put(&"multiply_brick_count", 0)  # nor Multiply's
 	return s
 
 
@@ -364,7 +357,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 			if brick and not Kinds.gate(brick.kind) and not grown.has(Vector2i(column, row)):  # a ball goes through a Booster (Round, GATE BRICKS)
 				return "brick %s" % Vector2i(column, row)
 	for item: Layout.Item in round.layout.items:
-		if item.kind.placement != PlaceableKind.Placement.FREE or item.kind.one_way or grown.has(item) or point.distance_to(item.pos) > 90.0:
+		if item.kind.placement != PlaceableKind.Placement.FREE or grown.has(item) or point.distance_to(item.pos) > 90.0:
 			continue
 		if not Geometry2D.intersect_polygons(Collide.box(square), item.outline()).is_empty():
 			return String(item.kind.id)
@@ -394,9 +387,6 @@ func _events(round: Round) -> Array[String]:
 	round.ball_added.connect(func(ball: Ball) -> void: log.append("added %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.ball_lost.connect(func(ball: Ball) -> void: log.append("lost %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.exploded.connect(func(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void: log.append("exploded %s %s %d" % [pos, reach, cells.size()]))
-	round.zapped.connect(func(cell: Vector2i, cells: Array[Vector2i]) -> void: log.append("zapped %s %d" % [cell, cells.size()]))
-	round.dropped.connect(func(d: Drop) -> void: log.append("dropped %d %s" % [d.id, var_to_str(d.pos)]))
-	round.caught.connect(func(d: Drop) -> void: log.append("caught %d %s" % [d.id, var_to_str(d.pos)]))
 	round.ended.connect(func(reason: Round.End) -> void: log.append("ended %d" % reason))
 	return log
 
@@ -469,14 +459,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var contacts := [0]
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
 	var grown := {}  # cells a rebuilt Splitter came back on, or a moving level moved onto, at the end of this step (Round, ONE STEP), after every contact; and Cannons falling as it began
-	var charge := {}  # ball id -> the power it carried when last seen
-	# Drops and powers (Round, POWERS): where each drop was before this step, the drops caught this step, how many
-	# were caught and how many powers were fired off the queue, the balls seen so far, the Splitter breaks owed a ball,
-	# and the opening volley: [balls still to come, from, way, clock at the launch, balls come].
-	var drop_was := {}
-	var clock_was := [0.0]  # the clock as the step began: a drop made by a fuse comes after the drops move (Round, ONE STEP 4)
-	var caught := {}
-	var tally := {"caught": 0, "fired": 0, "split": 0}
+	# The balls seen so far, the Splitter breaks owed a ball, and the opening volley: [balls still to come, from,
+	# way, clock at the launch, balls come].
+	var tally := {"split": 0}
 	var known := {round.balls[0].id: true}
 	var volley := [0, Vector2.ZERO, Vector2.ZERO, 0.0, 0]
 	var me := self
@@ -486,9 +471,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if ball == round.waiting:  # the held first ball riding the paddle: checked from its launch, as a new ball
 				at.erase(ball.id)
 				continue
-			if ball.charge != &"" and charge.get(ball.id, &"") != ball.charge:
-				me._say(wrong, "a ball's charge changes other than from an ability to none", "%s: ball %d %s -> %s, after %s" % [tag, ball.id, charge.get(ball.id, &""), ball.charge, why])
-			charge[ball.id] = ball.charge
 			if not at.has(ball.id):
 				at[ball.id] = ball.pos
 				used[ball.id] = 0.0
@@ -594,18 +576,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			launched[b.id] = b.dir  # the first ball's line, flat too after a flat Guide launch
 			seen.volley = seen.get(&"volley", 0) + 1
 		follow.call("added"))
-	round.dropped.connect(func(d: Drop) -> void:
-		if round.clock == clock_was[0]:  # made before the drops moved, so it moves this step
-			drop_was[d] = d.pos
-		seen.drops = seen.get(&"drops", 0) + 1)
-	round.caught.connect(func(d: Drop) -> void:
-		caught[d] = true
-		tally.caught += 1
-		seen.caught = seen.get(&"caught", 0) + 1
-		if not d.rect().intersects(round.paddle.rect(board.size().y)):
-			me._say(wrong, "a drop is caught that does not touch the paddle", "%s: drop %d at %s, paddle at %f" % [tag, d.id, d.pos, round.paddle.y]))
 	round.ended.connect(func(why: Round.End) -> void:
-		# A queued power or a falling drop does not keep the round going (Round, ONE STEP 6).
 		if why == Round.End.BALL_LOST and (round.waiting or volley[0] > 0):
 			me._say(wrong, "the round ends BALL_LOST with a ball waiting or a volley ball left", "%s: waiting %s, %d to come" % [tag, round.waiting, volley[0]]))
 	round.shifted.connect(func(cells: Array[Vector2i], _items: Array[Layout.Item], _columns: int) -> void:
@@ -661,36 +632,18 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			used[id] = 0.0
 		skip.clear()
 		contacts[0] = 0
-		if round.can_launch() and rng.randf() < 0.05:  # the held ball and queued powers go after a while, as a player sends them
+		if round.can_launch() and rng.randf() < 0.05:  # the held ball goes after a while, as a player sends it
 			var sent := round.waiting
-			var first := round.held
-			var power: StringName = &"" if sent else round.queue[0]
-			if first:
+			if round.held:
 				volley[0] = int(stats.multiball)
 				volley[1] = sent.pos
 				volley[2] = round.launch_dir()
 				volley[3] = round.clock
 				volley[4] = 0  # a Spare Ball's launch starts a new volley
-			var aim := round.launch_dir()
 			round.launch()
-			if sent == null:  # a power off the queue: a new ball off the face (Round.fire_charge), announced by released
-				sent = round.balls[-1]
-				known[sent.id] = true
-				tally.fired += 1
-				if sent.pos != Vector2(round.paddle.x + h, clampf(round.paddle.y, h, board.size().y - h)) or sent.dir != aim:
-					_say(wrong, "a power's ball does not leave the face along launch_dir()", "%s: ball %d at %s along %s, aim %s" % [tag, sent.id, sent.pos, sent.dir, aim])
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it
 			boost[sent.id] = sent.boost  # likewise its first Booster
-			charge[sent.id] = sent.charge
-			if sent.charge != &"":
-				seen.charged = seen.get(&"charged", 0) + 1
-			if sent.charge != power:
-				_say(wrong, "a launched ball carries the wrong power", "%s: ball %d %s, want %s" % [tag, sent.id, sent.charge, power])
-		drop_was.clear()
-		for d: Drop in round.drops:
-			drop_was[d] = d.pos
-		caught.clear()
 		var target := _target(rng, round, step, style)
 		# Which balls will the paddle be on after it moves and takes the combo's length (Combo Reach): replay step 1 here.
 		var py := clampf(move_toward(round.paddle.y, target, stats.paddle_speed * dt), 0.0, board.size().y)
@@ -707,7 +660,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				inside_paddle[ball.id] = true
 		for item: Layout.Item in round.falling:  # a Cannon set up this step stands where balls went before it (Round, SHOTS)
 			grown[item] = true
-		clock_was[0] = round.clock
 		round.step(dt, target)
 		step += 1
 		lasted += dt
@@ -716,14 +668,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seen.steps += 1
 		seen.contacts += contacts[0]
 		seen.balls = maxi(seen.balls, balls.size())
-		# Drops (Round, POWERS): straight left at drop_speed, y unchanged, until the paddle catches one or it is
-		# wholly past the open side; nothing else ends one. A held round (a Spare Ball waiting) stands still.
-		for d: Drop in drop_was:
-			var was: Vector2 = drop_was[d]
-			if not round.held and d.pos != Vector2(was.x - stats.drop_speed * dt, was.y):
-				_say(wrong, "a drop does not move left by drop_speed x delta", "%s: drop %d %s -> %s" % [tag, d.id, was, d.pos])
-			if round.drops.has(d) == (caught.has(d) or d.pos.x + d.size * 0.5 <= -board.lane()):
-				_say(wrong, "a drop ends other than caught or past the open side, or neither ends it", "%s: drop %d at %s, caught %s, in drops %s" % [tag, d.id, d.pos, caught.has(d), round.drops.has(d)])
 		var w := round.waiting
 		if w and not known.has(w.id):  # a Spare Ball
 			known[w.id] = true
@@ -733,10 +677,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if not known.has(ball.id):
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])
 				known[ball.id] = true
-		if tally.caught != round.queue.size() + tally.fired:
-			_say(wrong, "the powers caught are not those queued plus those fired",
-					"%s: caught %d, queued %d, fired %d" % [tag, tally.caught, round.queue.size(), tally.fired])
-		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 1.0 or w.charge != &""):
+		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 1.0):
 			_say(wrong, "a ball waiting on the paddle is not at rest on it", "%s: ball %d at %s along %s x%f, paddle at %f" % [tag, w.id, w.pos, w.dir, w.boost, round.paddle.y])
 		if _bad_number(round.paddle.y):
 			_say(wrong, "the paddle is NaN", tag)
@@ -791,9 +732,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	var board := _random_board(rng)
 	var stats := _random_stats(rng, true)
 	stats.put(&"splitter_count", 0)
-	stats.put(&"zap_brick_count", 0)  # one ball: no powers
-	stats.put(&"blast_brick_count", 0)
-	stats.put(&"multiball", 0)  # and no volley
+	stats.put(&"multiball", 0)  # one ball: no volley
 	# and no shots: they are more balls, which Round's TICK RATE leaves tied to the step (its ponytail)
 	stats.put(&"cannon_count", 0)
 	stats.put(&"wormhole", minf(stats.wormhole, 1.0))  # and no Wormhole copies: one ball, one hole to the next
@@ -847,9 +786,7 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 	var board := Board.new([14, 16, 18, 20][rng.randi() % 4])
 	var stats := _random_stats(rng)
 	stats.put(&"splitter_count", 0)
-	stats.put(&"zap_brick_count", 0)  # no drops, so no power brings a ball in from outside the ring
-	stats.put(&"blast_brick_count", 0)
-	stats.put(&"booster_count", 0)  # nor a gap in the ring
+	stats.put(&"booster_count", 0)  # no gap in the ring
 	var play := 4.0 if rng.randf() < 0.3 else PLAY
 	var c0 := rng.randi_range(8, board.cols - 12)  # clear of the ball at rest, 8 bricks out
 	var c1 := mini(c0 + rng.randi_range(6, 24), board.cols - 1 if rng.randf() < 0.3 else board.cols - 2)

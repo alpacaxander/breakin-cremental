@@ -30,7 +30,6 @@ extends RefCounted
 ##      afterwards.
 ##   4. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
-##      `queue` is empty: powers come only from caught drops.
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle. Nothing
 ## placed is in its way: Layout.fits keeps every item out of launch_path().
 ## A round counts its bricks as it is built: after that, change the board only through hit_brick and restore.
@@ -41,36 +40,21 @@ extends RefCounted
 ##      passed through (a brick a ball pierces is gone through on purpose: see PIERCE). Every contact is resolved where it happens and its signals are emitted then. A ball made
 ##      during this step (a Splitter) starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then each ball a Black Hole holds whose time has come is sent out, in the order they were caught, and moves
-##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS).
-##      Then the drops (see POWERS): each moves stats.drop_speed * delta LEFT; one that overlaps the paddle is
-##      caught (its power joins `queue`, then caught is emitted), one wholly past the open side is removed. Then the falling
+##      for what is left of the step (BLACK HOLES). Then the shots (SHOTS). Then the falling
 ##      Cannons (SHOTS). Then, while the opening volley has balls to come (launch), its countdown runs and a ball
 ##      that is due is made at the launch point and ball_added is emitted. Then the release (CATCH) runs the same way: a caught ball that is due
 ##      leaves and `released` is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets (the paddle is back to its size in the next
 ##      step's 1) and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES), and the Valve whose time is up (VALVES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta. Then each fuse that is due goes off (CHAINS). Then each spawned Black Hole whose time is up goes (BLACK HOLES). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left, none is caught or held in a Black Hole, no
-##      fuse is burning and no ball of the opening volley is still to come (BALL_LOST). A power in `queue` or a drop
-##      still falling does not keep it going (POWERS). But while a Spare Ball
+##      fuse is burning and no ball of the opening volley is still to come (BALL_LOST). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
-##
-## POWERS. A power brick (the Zap Brick, the Blast Brick, the Valve Brick, the Volley Brick) that breaks makes a drop of its power (drop()): a square
-## that moves straight LEFT at stats.drop_speed through bricks, items and balls. One that overlaps the solid part of
-## the paddle (paddle.rect) is caught and its power joins the end of `queue`, which has no limit; one wholly past the
-## open side is gone, with no signal.
-## # ponytail: a per-step overlap test, not swept. A drop moves about 2 units a step against a 12-unit paddle;
-## # sweep it if drops ever get fast or steps long.
-## launch() with nothing on the paddle's face (face()) and no release running takes the first power off `queue`
-## and uses it (AbilityKind.use): Zap and Blast fire a new ball off the face along launch_dir(), carrying the power
-## (fire_charge); the Volley fires several plain balls off the face at once, fanned (fire_charge's turn); the Valve
-## puts up its wall instead (raise_valve, VALVES). The player never picks which. Neither the queue nor a drop keeps
-## the round going (ONE STEP, 6).
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
 ## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
@@ -112,8 +96,7 @@ extends RefCounted
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick of kind &"boss" with that hp, `boss`, put in
 ## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
 ## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
-## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast or a Zap covers (the Zap's
-## own cell excluded). The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
+## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast covers. The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
 ## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
 ## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
 ## brick, a shot it moves over is gone at the wall, and a Black Hole it moves over closes.
@@ -122,24 +105,19 @@ extends RefCounted
 ## When it breaks, all its cells go, its hit scores 1 point as a dent, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ##
-## ABILITIES. A ball fired with a power (fire_charge) carries it in Ball.charge. Its first hit on a level brick (not
-## a placed one) lands as usual (ONE BRICK HIT), then the charge is spent (Ball.charge = &"") and the power's fire()
-## runs at that brick's cell: Zap calls zap(), Blast calls blast().
-##
 ## PIERCE. A ball has pierce left (Ball.pierce): int(stats.pierce) when it is made (_spawn: the first ball, the
-## volley's, a Splitter's, a power's) and again each time it touches the paddle. A ball that meets a level brick (not
+## volley's, a Splitter's) and again each time it touches the paddle. A ball that meets a level brick (not
 ## a placed one) whose hp is no more than its pierce left goes through it: `pierced` is emitted, its pierce drops by
 ## that hp, and the brick takes that many hits (ONE BRICK HIT, Cause.BALL, the ball's dir), so it breaks. The ball
 ## does not turn: it carries on along its line in the same step, as if the brick had not been there, and the contact
-## does not count toward being wedged. A charged ball's ability then goes off at that cell, as after a bounce. Any
-## other brick it bounces off as usual, with one hit, keeping its pierce.
+## does not count toward being wedged. Any other brick it bounces off as usual, with one hit, keeping its pierce.
 ##
 ## GATE BRICKS. A ball or a shot that meets a gate brick (BrickKind.gate: the Booster) goes through it, before PIERCE
 ## is looked at: the kind's on_ball_hit (on_shot_hit for a shot) runs with the hit, then the brick takes one hit
 ## (ONE BRICK HIT, Cause.BALL, the ball's dir), and the ball carries on along its line as through a pierced brick,
-## keeping its pierce. A charged ball's ability then goes off at that cell, as after a bounce. No ball_bounced is
+## keeping its pierce. No ball_bounced is
 ## emitted. Ball.through keeps the sweep from meeting the brick again on the face it went in by. Broken with no
-## ball (a blast, a Zap), a gate brick does nothing. The Guide's line goes through it too.
+## ball (a blast), a gate brick does nothing. The Guide's line goes through it too.
 ##
 ## CATCH. With Catch (stats.catch >= 1), a ball that touches the paddle while `catching` is true (the player's
 ## hold: the level screen sets it each step, as it passes the paddle's target) does not bounce: it leaves `balls`
@@ -148,14 +126,12 @@ extends RefCounted
 ## run on. The face of the paddle holds `waiting` if a ball waits, else the first caught ball, which rides and sways
 ## as a waiting ball does (face()); the others wait behind it. launch() then fires every caught ball from the face
 ## along launch_dir(), the first now and the rest stats.multiball_gap s apart, from the same point and the same way
-## (the release, as the opening volley); each is announced by `released`. Caught balls go before the power queue:
-## a click with a ball on the face sends the ball, and only one with nothing there fires a power (POWERS). A ball
-## caught while the release runs waits for the next launch. While a release runs, launch() does nothing. A caught
-## ball keeps a power it has not spent.
+## (the release, as the opening volley); each is announced by `released`. A ball
+## caught while the release runs waits for the next launch. While a release runs, launch() does nothing.
 ##
 ## SHOTS. A Cannon Brick that goes off lets out a Cannon (drop_cannon): a FREE item, in `falling` until it is set up,
 ## that starts at the brick's centre and moves straight LEFT at stats.drop_speed through everything, in step 2 after
-## the drops. Once its centre is CANNON_GAP plus half its length right of the loss line it stops and is set up there,
+## the shots. Once its centre is CANNON_GAP plus half its length right of the loss line it stops and is set up there,
 ## unturned, firing RIGHT: it joins `layout` and is solid from then on, with kind.hp hits in `cannon_hp`. One that
 ## would be set up on a standing Cannon's line (centres less than kind.size.y apart along y) adds its hits to that
 ## one's instead. One that would be set up over a ball waits there, still falling, until no ball overlaps it, so it
@@ -179,22 +155,8 @@ extends RefCounted
 ##   - does not keep the round alive (6), and is gone stats.shot_life s after it was fired.
 ## Each shot that is gone emits shot_ended once and leaves `shots`.
 ##
-## VALVES. A Valve (a FREE item whose kind is one_way) is a wall that lets things through one way: its pass
-## direction is +x turned by kind.turn + rot, the way its chevrons point. The sweep (Collide.sweep) skips it for a
-## ball or shot whose dir has a positive dot with that direction (lets()), so they go straight through as if it were
-## not there. Anything else bounces off it as off any FREE item (ONE BOUNCE), and a ball that does gets
-## stats.valve_kick on its boost (set_boost, as the Rear Paddle's: until it next touches the paddle). valve_bounced is
-## emitted on each bounce, a ball's or a shot's, after ball_bounced for a ball, and valve_passed each time a ball or
-## shot crosses its long centre line, either way. A ball already inside it is let out (Collide._poly).
-## The Valve power (raise_valve) puts one up, `valve`: unturned, passing RIGHT, the full height of the board, its face
-## (its right side) on the loss line, so no ball moving left gets past it to the paddle. It stays put
-## (PlaceableKind.still) and goes at the first step end stats.valve_duration s after it went up (ONE STEP, 4). One fired
-## while a Valve stands adds stats.valve_duration to that one's time instead.
-## # ponytail: a ball already between the line and the paddle, moving left, as it goes up can still be lost. Push such
-## # balls right of the line if players ever lose one that way.
-##
 ## BLACK HOLES. A Black Hole (a FREE item whose kind is a `hole`, listed in `holes`) is not solid: nothing bounces
-## off it. It acts on the balls in `balls` only: never on a shot, a drop, a ball waiting on the paddle or a caught one.
+## off it. It acts on the balls in `balls` only: never on a shot, a ball waiting on the paddle or a caught one.
 ##   Pull. A ball turns toward every Black Hole whose centre is less than stats.black_hole_reach from its centre, as
 ##   it moves: by stats.black_hole_pull x (1 - distance / reach) radians per unit, never past the hole's bearing.
 ##   The turn is made at turn points: every PULL_STEP units along the ball's line from where it last turned or
@@ -222,7 +184,7 @@ extends RefCounted
 ##   put at its first exit's centre heading the way it came in (the way it had as its centre reached the square),
 ##   turned to the minimum angles (_legal), and its boost goes up by stats.black_hole_boost for the rest of the
 ##   round, capped (add_kept_boost). Each other exit sends a new ball (_spawn: full
-##   pierce, no charge, Ball.copy) the same way at the same boost and kept. The ball keeps its pierce and charge.
+##   pierce, Ball.copy) the same way at the same boost and kept. The ball keeps its pierce.
 ##   hole_launched is emitted for each, the ball first (copy false), then the copies in exit order; a copy has no
 ##   ball_added. Each then moves for the rest of the step. A held ball keeps the round alive (ONE STEP, 6).
 ##   A Black Hole stays put: a moving level passes under it and never pushes it. A ball sent out of one that a brick
@@ -244,10 +206,10 @@ extends RefCounted
 ##   worth too) and `coins` is updated. Then brick_hit is emitted.
 ##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted. Then
 ##   its kind's on_broken hook runs: at once for Cause.BALL, else later (CHAINS).
-##   Hits a blast or a Zap gives go through hit_brick too.
+##   Hits a blast gives go through hit_brick too.
 ##
 ## CHAINS. A special brick goes off (its kind's on_broken) whatever broke it. One a ball or a shot broke goes off
-## at once. One a blast or a Zap broke is lit instead: a Fuse goes into `fuses` and the brick goes off CHAIN_DELAY s
+## at once. One a blast broke is lit instead: a Fuse goes into `fuses` and the brick goes off CHAIN_DELAY s
 ## of clock after the hit (now()), in step 4, with no ball, so each step of a chain lands that much after the one
 ## that set it off. Only kinds with an on_broken of their own get one (_goes_off). The break itself pays, grows the
 ## combo and emits brick_broken at once; only the effect waits. A fuse moves with its brick's group (MOVING LEVELS)
@@ -294,7 +256,6 @@ extends RefCounted
 enum Cause {
 	BALL,
 	BLAST,  ## An explosion
-	ZAP,  ## A Zap (zap())
 }
 
 ## Why the round ended.
@@ -304,7 +265,7 @@ enum End {
 	CLEARED,  ## The boss died, or on a board with no boss, every brick that counts is broken: the level is cleared
 }
 
-## A special brick a blast or a Zap broke, waiting to go off (CHAINS).
+## A special brick a blast broke, waiting to go off (CHAINS).
 class Fuse:
 	extends RefCounted
 	var cell: Vector2i
@@ -355,7 +316,7 @@ const CANNON_GAP := 4.0
 const PULL_STEP := 4.0
 ## Random points tried for each spawned Black Hole before it is left out (BLACK HOLES).
 const SPAWN_TRIES := 20
-## Seconds a special brick a blast or a Zap broke waits to go off (CHAINS).
+## Seconds a special brick a blast broke waits to go off (CHAINS).
 const CHAIN_DELAY := 0.15
 ## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
 const ADVANCE_WAIT := 2.0
@@ -368,7 +329,7 @@ signal brick_hit(cell: Vector2i, hp_left: int, cause: Cause)
 ##   brick  the brick that broke, with hp 0. Its kind and placed flag are as they were, so
 ##          Palette.brick(brick) is the colour it had (its kind's).
 ##   dir    a unit vector for the debris: the ball's direction of travel as it hit (BALL), away from the
-##          blast's centre (BLAST), or along the row away from the zapped brick, LEFT or RIGHT (ZAP).
+##          blast's centre (BLAST).
 ##   coins  what this break added to `coins`. 0 for a placed brick.
 ## combo.count and combo.multiplier already include this break. For a BALL the ball has already bounced: it
 ## is on the brick's face (ball.pos) with its new dir. A ball that pierced it is on the face it went in by, its dir
@@ -387,19 +348,13 @@ signal ball_bounced(ball: Ball, hit: Hit)
 ## `caught_balls`. Emitted in place of ball_bounced.
 signal ball_caught(ball: Ball)
 
-## A ball left the paddle: a caught ball in a release (CATCH), or a power's ball (fire_charge). It is in `balls`,
+## A ball left the paddle: a caught ball in a release (CATCH). It is in `balls`,
 ## on the face with its launch dir.
 signal released(ball: Ball)
 
 ## A ball was made during play (a Splitter). It is already in `balls`. The ball a round starts with is not
-## announced, and a power's ball is announced by `released`.
+## announced.
 signal ball_added(ball: Ball)
-
-## A power brick made a drop (drop()). It is already in `drops`.
-signal dropped(drop: Drop)
-
-## The paddle caught a drop. It is already out of `drops`, and its power is already last in `queue`.
-signal caught(drop: Drop)
 
 ## A ball left through the open side. It is already out of `balls`; ball.pos is where it left.
 signal ball_lost(ball: Ball)
@@ -409,11 +364,6 @@ signal ball_lost(ball: Ball)
 ##   reach  how far the blast reaches out from that cell's edges, in units
 ##   cells  every brick cell the blast is about to hit, by column from the paddle side and then down
 signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
-
-## A Zap went off (zap()). Emitted before its hits land, so every brick in `cells` is still on the board.
-##   cell   the brick the charged ball hit
-##   cells  every brick the Zap is about to hit, from the paddle side to the back wall
-signal zapped(cell: Vector2i, cells: Array[Vector2i])
 
 ## Broken bricks came back (restore: Refresh). Emitted after they are on the board, and only if one came.
 ##   cell   where they were brought back from: the Refresh block's brick cell
@@ -440,10 +390,6 @@ signal shot_ended(shot: Shot, out: bool)
 ##   pos    the centre of the blast: where the shot met the brick
 ##   cells  every level brick the blast is about to hit
 signal shot_blasted(pos: Vector2, cells: Array[Vector2i])
-## A ball or shot bounced off a Valve (VALVES).
-signal valve_bounced(item: Layout.Item, ball: Ball, hit: Hit)
-## A ball or shot crossed a Valve's long centre line (VALVES).
-signal valve_passed(item: Layout.Item, ball: Ball)
 ## A Black Hole caught a ball: it is out of `balls` and in `holds`, at the hole's centre (BLACK HOLES).
 signal hole_captured(item: Layout.Item, ball: Ball)
 ## A ball left a Black Hole: `entry` is the one it went into, `exit` the one it leaves from. `copy` is a Wormhole's new
@@ -463,8 +409,6 @@ var balls: Array[Ball] = []
 ## The ball riding the paddle until launch(): the first one while `held`. Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
-## The powers caught and not yet used, first caught first (POWERS): AbilityKind ids. launch() uses the first.
-var queue: Array[StringName] = []
 ## Balls the paddle caught (CATCH), first caught first. They are not in `balls`.
 var caught_balls: Array[Ball] = []
 ## The player is holding the catch (CATCH): the level screen and the bot set it before each step.
@@ -476,8 +420,6 @@ var falling: Array[Layout.Item] = []
 ## The hits left on each Cannon a Cannon Brick set up (SHOTS). A Cannon placed in the layout is not in it and never
 ## wears out.
 var cannon_hp: Dictionary[Layout.Item, int] = {}
-## Every drop in flight (see POWERS), oldest first.
-var drops: Array[Drop] = []
 ## Special bricks waiting to go off (CHAINS), oldest first.
 var fuses: Array[Fuse] = []
 var paddle := Paddle.new()
@@ -514,11 +456,6 @@ var sway := 0.0
 var _solids: Array[Collide.Solid] = []
 # The same, grown for a shot (stats.shot_size).
 var _shot_solids: Array[Collide.Solid] = []
-## The Valves (VALVES), which are in _solids too.
-var _valves: Array[Layout.Item] = []
-## The Valve the power put up, or null, and the clock it goes at (VALVES).
-var valve: Layout.Item
-var valve_until := 0.0
 ## The Black Holes, in layout order, and the balls they hold now, in the order they were caught (BLACK HOLES).
 var holes: Array[Layout.Item] = []
 var holds: Array[Hold] = []
@@ -529,7 +466,6 @@ var _hole_until: Dictionary[Layout.Item, float] = {}
 # ponytail: so a brick put on or taken off round.board by hand is not seen. Count again there if that is needed.
 var _left := 0
 var _next_id := 0
-var _next_drop := 0
 # The opening volley (launch): balls still to come, seconds to the next, and the line they all start on.
 var _volley := 0
 var _volley_wait := 0.0
@@ -660,15 +596,11 @@ func hold() -> void:
 ## Sends the ball on the paddle's face (face()) off along launch_dir(). The held ball starts the opening volley:
 ## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s,
 ## each from where it left and the same way, announced by ball_added (ONE STEP, 2). Caught balls start a release
-## (CATCH). With nothing on the face it uses the first power in `queue` instead (POWERS). Does nothing while a
-## release runs, or with nothing to send (can_launch()).
+## (CATCH). Does nothing while a release runs, or with nothing to send (can_launch()).
 func launch() -> void:
 	if not can_launch():
 		return
 	var ball := face()
-	if ball == null:
-		(Kinds.of(queue.pop_front()) as AbilityKind).use(self)
-		return
 	var dir := launch_dir()
 	var was_held := held
 	if was_held:
@@ -699,36 +631,9 @@ func face() -> Ball:
 	return caught_balls[0] if caught_balls else null
 
 
-## Whether launch() would do something now: a ball on the face, or a power queued and no release running.
+## Whether launch() would do something now: a ball on the face.
 func can_launch() -> bool:
-	return face() != null or (_release == 0 and not queue.is_empty())
-
-
-## Fires a new ball off the paddle's face along launch_dir(), carrying the power `id` (Ball.charge; ABILITIES; &""
-## for a plain ball), and emits released. Zap and Blast are used this way (AbilityKind.use). `turn` degrees turn its
-## way off launch_dir(), kept to the minimum angles (_legal): the Volley fans its balls so.
-func fire_charge(id: StringName, turn := 0.0) -> Ball:
-	var dir := launch_dir()
-	if turn:
-		dir = _legal(dir.rotated(deg_to_rad(turn)))
-	var ball := _spawn(_face_point(stats.ball_size), dir, 1.0)
-	ball.charge = id
-	released.emit(ball)
-	return ball
-
-
-## Makes a drop of the power `power` (an AbilityKind id) at the centre of brick cell `cell`, adds it to `drops` and
-## emits dropped. A power brick calls this as it breaks.
-func drop(cell: Vector2i, power: StringName) -> Drop:
-	var d := Drop.new()
-	d.id = _next_drop
-	_next_drop += 1
-	d.power = power
-	d.size = stats.drop_size
-	d.pos = board.cell_rect(cell).get_center()
-	drops.append(d)
-	dropped.emit(d)
-	return d
+	return face() != null
 
 
 ## Where the waiting ball would leave if launched now. It sways from the highest angle to the lowest and back once
@@ -745,7 +650,7 @@ func launch_dir() -> Vector2:
 ## where the line ends. The line is stats.guide units long, bounces included. Without stats.guide_bounces it ends
 ## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
 ## on the player. Empty with no Guide or no ball on the face (face()).
-## It is the way with nothing else changing: no blast, Shockwave, Splitter, pierce or brick brought back is foreseen.
+## It is the way with nothing else changing: no blast, Splitter, pierce or brick brought back is foreseen.
 ## It goes through a gate brick (GATE BRICKS).
 func guide() -> PackedVector2Array:
 	var points := PackedVector2Array()
@@ -801,7 +706,7 @@ func step(delta: float, paddle_target: float) -> void:
 	if over:
 		return
 	move_paddle(delta, paddle_target)
-	sway += delta  # always: a power fires along it too
+	sway += delta
 	var shifted := false
 	if not held:
 		_end_clock = clock + delta
@@ -820,7 +725,6 @@ func step(delta: float, paddle_target: float) -> void:
 				_end_shot(shot, true)
 			else:
 				_move(shot, delta)
-		_move_drops(delta)
 		_move_cannons(delta)
 		if _volley > 0:
 			_volley_wait -= delta
@@ -851,10 +755,6 @@ func step(delta: float, paddle_target: float) -> void:
 				_hole_until.erase(item)
 				holes.erase(item)
 				layout.items.erase(item)
-		if valve and valve_until <= clock + TIME_SLOP:
-			layout.items.erase(valve)
-			valve = null
-			_collect()
 		if _knock > 0:
 			for g in _shift_at.size():
 				_shift(g, -_knock)
@@ -874,19 +774,6 @@ func step(delta: float, paddle_target: float) -> void:
 			hold()
 		else:
 			_end(End.BALL_LOST)
-
-
-# The drops' part of a step (see POWERS).
-func _move_drops(delta: float) -> void:
-	var catcher := paddle.rect(board.size().y)
-	for d in drops.duplicate():  # a copy: a drop caught or gone leaves `drops`
-		d.pos.x -= stats.drop_speed * delta
-		if d.rect().intersects(catcher):
-			drops.erase(d)
-			queue.append(d.power)
-			caught.emit(d)
-		elif d.pos.x + d.size * 0.5 <= -board.lane():
-			drops.erase(d)
 
 
 # The falling Cannons' part of a step: each one there is set up, or adds its hits to the one on its line, or waits
@@ -919,17 +806,14 @@ func drop_cannon(cell: Vector2i, kind: PlaceableKind) -> void:
 	falling.append(item)
 
 
-# Rebuilds the sweep's FREE items (_solids, _shot_solids) and the Valves from `layout`, after its items change.
+# Rebuilds the sweep's FREE items (_solids, _shot_solids) from `layout`, after its items change.
 func _collect() -> void:
 	_solids.clear()
 	_shot_solids.clear()
-	_valves.clear()
 	for item in layout.items:
 		if item.kind.placement == PlaceableKind.Placement.FREE and not item.kind.hole:
 			_solids.append(Collide.solid(item, stats.ball_size))
 			_shot_solids.append(Collide.solid(item, stats.shot_size))
-			if item.kind.one_way:
-				_valves.append(item)
 
 
 ## Step 1 of step() alone: the paddle takes its length (_reach) and moves toward `paddle_target` at stats.paddle_speed,
@@ -1022,10 +906,8 @@ static func _goes_off(kind: Kind) -> bool:
 ## that rectangle; touching edges do not count. At a reach of 64 that is 4 columns to each side and 1 brick row
 ## above and below; every 32 more adds 2 columns, and brick rows are added whole as soon as the blast enters them.
 ## Emits `exploded`, then hits each of those bricks stats.explosion_damage times with Cause.BLAST. `cell` itself
-## may be empty (the brick a charged ball hit may be gone); if it still stands, it is in the blast too.
-## If stats.shockwave is 1 or more, every ball whose centre is inside the blast is thrown, after the hits: its dir
-## points straight away from the blast's centre (then the minimum angles apply) and its boost is multiplied by
-## stats.shockwave_boost. The whole rise lasts the round (add_kept_boost), even the part on a Rear Paddle's boost.
+## may be empty; if it still stands, it is in the blast too.
+# ponytail: nothing in play calls it since the powers went (ticket 080); Explosion (ticket 085) builds on it.
 func blast(cell: Vector2i, reach: float) -> void:
 	var area := board.cell_rect(cell).grow(reach)
 	var centre := area.get_center()
@@ -1035,26 +917,6 @@ func blast(cell: Vector2i, reach: float) -> void:
 		var away := board.cell_rect(c).get_center() - centre
 		for i in int(stats.explosion_damage):
 			hit_brick(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT)
-	if stats.shockwave >= 1.0:
-		for ball in balls:
-			if ball != waiting and area.has_point(ball.pos):
-				if ball.pos != centre:
-					ball.put(ball.pos, _legal((ball.pos - centre).normalized()))
-				add_kept_boost(ball, ball.boost * (stats.shockwave_boost - 1.0))
-
-
-## A Zap from the brick cell `cell` (the brick a charged ball hit): every other brick in its brick row within
-## stats.zap_range columns takes stats.zap_damage hits with Cause.ZAP, from the paddle side to the back wall, each
-## one's hits landing before the next brick's. Emits `zapped` first, with those cells.
-func zap(cell: Vector2i) -> void:
-	var reach := int(stats.zap_range)
-	var own := board.brick(cell)  # never itself, and the boss once (Board.bricks_in)
-	var row := board.cell_rect(Vector2i(cell.x - reach, cell.y)).merge(board.cell_rect(Vector2i(cell.x + reach, cell.y)))
-	var cells: Array[Vector2i] = board.bricks_in(row).filter(func(c: Vector2i) -> bool: return board.brick(c) != own)
-	zapped.emit(cell, cells)
-	for c in cells:
-		for i in int(stats.zap_damage):
-			hit_brick(c, Cause.ZAP, Vector2.LEFT if c.x < cell.x else Vector2.RIGHT)
 
 
 ## Brings broken level bricks back (Refresh). Each of `cells` that can take one (restorable()) gets a standard
@@ -1100,7 +962,7 @@ func _shift(g: int, columns: int) -> bool:
 	while more:
 		more = false
 		for item in layout.items:
-			if item in pushed or item.kind.still:  # a Black Hole, a Cannon or the Valve stays put (BLACK HOLES, SHOTS, VALVES)
+			if item in pushed or item.kind.still:  # a Black Hole or a Cannon stays put (BLACK HOLES, SHOTS)
 				continue
 			var shape := item.outline() if item.kind.placement == PlaceableKind.Placement.FREE else Collide.box(board.cell_rect(item.cell))
 			if moving.any(func(s: PackedVector2Array) -> bool: return Collide.overlap(shape, s)):
@@ -1295,7 +1157,7 @@ func set_boost(ball: Ball, boost: float) -> void:
 
 
 ## Adds to a ball's boost for the rest of the round: the same amount goes into ball.kept, so the paddle leaves it
-## alone. Every boost but the Rear Paddle's comes through here (Booster, Shockwave, Black Hole). Both are capped,
+## alone. Every boost but the Rear Paddle's comes through here (Booster, Black Hole). Both are capped,
 ## so at the cap it is the Rear Paddle's part that is cut.
 func add_kept_boost(ball: Ball, add: float) -> void:
 	set_boost(ball, ball.boost + add)
@@ -1413,12 +1275,10 @@ func _move(ball: Ball, time: float) -> void:
 				balls.erase(ball)
 				ball_lost.emit(ball)
 				return
-		var was := ball.pos
 		if cut <= reach and (hit == null or cut < hit.travel):
 			ball.gone += cut
 			ball.pos = ball.from + ball.dir * ball.gone
 			time = maxf(time - cut / speed, 0.0)
-			_cross(ball, was)
 			if into:
 				_capture(ball, into, time)
 				return
@@ -1430,12 +1290,10 @@ func _move(ball: Ball, time: float) -> void:
 		if hit == null:
 			ball.gone += reach
 			ball.pos = ball.from + ball.dir * ball.gone
-			_cross(ball, was)
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
 		_into = _end_clock - clock - time
 		ball.pos = hit.point
-		_cross(ball, was)
 		if _pass(ball, hit):
 			continue
 		if _pierce(ball, hit):
@@ -1464,14 +1322,6 @@ func _move(ball: Ball, time: float) -> void:
 			ball.put(ball.pos, nudged if nudged.dot(hit.normal) > 0.0 and nudged.dot(last) > 0.0 else between)
 			still = 0
 		last = hit.normal
-
-
-## Emits valve_passed for every Valve whose long centre line the ball crossed going from `was` to ball.pos (VALVES).
-func _cross(ball: Ball, was: Vector2) -> void:
-	for item in _valves:
-		var half := Vector2(0.0, item.size().y * 0.5).rotated(deg_to_rad(item.kind.turn + item.rot))
-		if Geometry2D.segment_intersects_segment(was, ball.pos, item.pos - half, item.pos + half) != null:
-			valve_passed.emit(item, ball)
 
 
 func _bounce(ball: Ball, hit: Hit) -> void:
@@ -1522,14 +1372,10 @@ func _gate_brick(hit: Hit) -> BrickKind:
 	return Kinds.of(brick.kind) as BrickKind if brick and Kinds.gate(brick.kind) else null
 
 
-# `hits` hits of the ball's on the brick at `cell`, coming along `dir`; a charged ball's ability then goes off
-# there if it is a level brick (ABILITIES). The charge is read before the hits land.
+# `hits` hits of the ball's on the brick at `cell`, coming along `dir`.
 func _strike(ball: Ball, cell: Vector2i, dir: Vector2, hits := 1) -> void:
-	var charged := ball.charge != &"" and not board.brick(cell).placed
 	for i in hits:
 		hit_brick(cell, Cause.BALL, dir, ball)
-	if charged:
-		_fire(ball, cell, dir)
 
 
 ## Goes through the brick `hit` met if the ball's pierce covers it (PIERCE). Returns false, changing nothing, if not.
@@ -1575,34 +1421,9 @@ func fire_cannon(item: Layout.Item) -> void:
 	fired.emit(item, shot)
 
 
-## True if the Valve `item` lets something moving along `dir` through: it goes the Valve's way (VALVES).
-func lets(item: Layout.Item, dir: Vector2) -> bool:
-	return dir.dot(Vector2.RIGHT.rotated(deg_to_rad(item.kind.turn + item.rot))) > 0.0
-
-
 ## The clock to the point of the step being run (TICK RATE): `clock` between steps.
 func now() -> float:
 	return clock + _into
-
-
-## A ball or shot bounced off the Valve `item` (the kind's hooks, which give a ball its kick first) (VALVES).
-func bounce_valve(item: Layout.Item, ball: Ball, hit: Hit) -> void:
-	valve_bounced.emit(item, ball, hit)
-
-
-## Puts up a Valve of `kind` on the loss line for stats.valve_duration s, or adds that to the one standing (VALVES).
-## The Valve power calls this.
-func raise_valve(kind: PlaceableKind) -> void:
-	if valve:
-		valve_until += stats.valve_duration
-		return
-	valve = Layout.Item.new()
-	valve.kind = kind
-	valve.grow = board.size().y - kind.size.y
-	valve.pos = Vector2(loss_line(board, stats) - kind.size.x * 0.5, board.size().y * 0.5)
-	valve_until = clock + stats.valve_duration
-	layout.add(valve)
-	_collect()
 
 
 func _end_shot(shot: Shot, out: bool) -> void:
@@ -1683,14 +1504,6 @@ func _let_go(hold: Hold) -> void:
 	for b in gone:
 		if balls.has(b):  # not already lost or caught again by an earlier one's move
 			_move(b, maxf(_end_clock - hold.until, 0.0))
-
-
-## Spends a charged ball's charge: its ability goes off at `cell` (ABILITIES).
-func _fire(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
-	var kind := Kinds.of(ball.charge) as AbilityKind
-	ball.charge = &""
-	if kind:
-		kind.fire(self, cell, dir, ball)
 
 
 ## A bounce's new direction (ONE BOUNCE), put on the ball; the paddle also resets its boost and

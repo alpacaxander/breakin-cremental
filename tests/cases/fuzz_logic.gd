@@ -1,5 +1,5 @@
 extends RefCounted
-## Round 1 attack on the rules (src/sim/, src/kinds/): everything that counts, every charge and what it sets off.
+## Round 1 attack on the rules (src/sim/, src/kinds/): everything that counts, every blast and what it sets off.
 ## The oracle is the docs (docs/design/*.md) and the contract headers, never the code. Hand-built boards and the
 ## shipped levels.
 ##
@@ -12,22 +12,19 @@ const SOLID := 1000000
 const FAR := Vector2i(59, 0)
 ## data/balance.tres as it was when this was written, so tuning moves no check here.
 const NUMBERS := {
-	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"spare_ball": 0.0, &"combo_rank": 0.0, &"blast_size": 1.0, &"shockwave": 0.0,
-	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0, &"shockwave_boost": 2.0,
+	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"spare_ball": 0.0, &"combo_rank": 0.0,
+	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0,
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"drop_speed": 250.0, &"drop_size": 16.0,
-	&"explosion_damage": 1.0, &"zap_range": 8.0, &"zap_damage": 1.0, &"splitter_spread": 0.0,
+	&"multiball_gap": 0.15, &"drop_speed": 250.0,
+	&"explosion_damage": 1.0, &"splitter_spread": 0.0,
 }
 const PLACEABLES: Array[StringName] = [&"bumper", &"wall", &"block"]
 ## Kinds.bricks() order, which is the order they are rolled in, and the HP each has (upgrades.md: "A special brick has
 ## 1 HP, a tough brick 3").
-## The Blast Brick rolls first (order 1, then by id), so with its count at 0 these are in roll order.
-const SPECIALS: Array[StringName] = [&"zap_brick", &"gold", &"knockback", &"tough"]
-const SPECIAL_HP := {&"zap_brick": 1, &"blast_brick": 1, &"gold": 1, &"knockback": 1, &"tough": 3}
-## The power bricks: each drops its power (Round, POWERS).
-const POWER_BRICKS: Array[StringName] = [&"zap_brick", &"blast_brick"]
+const SPECIALS: Array[StringName] = [&"gold", &"knockback", &"splitter", &"tough"]
+const SPECIAL_HP := {&"gold": 1, &"knockback": 1, &"splitter": 1, &"tough": 3}
 
 var t: Node
 ## Random failures: rule -> the first repro that broke it.
@@ -37,34 +34,21 @@ var _repro := ""
 var _seen := {}
 
 
-## A Round that records every hit_brick, blast and zap call as a tree, so each blast and each Zap can be checked
-## against the exact hits it made, and each against the charged hit that set it off. It changes nothing: every
-## call goes straight to Round's own.
+## A Round that records every hit_brick and blast call as a tree, so each blast can be checked against the exact
+## hits it made. It changes nothing: every call goes straight to Round's own.
 class Spy:
 	extends Round
 	var frames: Array[Dictionary] = []  # the calls running now, outermost first
 	var roots: Array[Dictionary] = []  # calls made from outside any other call, in the order they were made
-	var boosts := {}  # ball id -> its boost when last seen, kept by blasts and by the case's ball_bounced
+	var boosts := {}  # ball id -> its boost when last seen, kept by the case's signals
 
 	func _init(b: Board, l: Layout, s: Balance, sd: int) -> void:
 		exploded.connect(_told)  # methods, not lambdas: a lambda here holds the Spy, which then never frees itself
-		zapped.connect(_told_zap)
 		super(b, l, s, sd)
 
 	func _told(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 		if not frames.is_empty() and frames.back().type == "blast" and not frames.back().has("told"):
 			frames.back().told = [pos, reach, cells.duplicate()]
-
-	func _told_zap(cell: Vector2i, cells: Array[Vector2i]) -> void:
-		if not frames.is_empty() and frames.back().type == "zap" and not frames.back().has("told"):
-			frames.back().told = [cell, cells.duplicate()]
-
-	## Every ball's charge now, so a fire can be checked against the charge it spent.
-	func _charges() -> Dictionary:
-		var out := {}
-		for b in balls:
-			out[b] = b.charge
-		return out
 
 	func _push(rec: Dictionary) -> void:
 		if frames.is_empty():
@@ -75,16 +59,10 @@ class Spy:
 
 	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, ball: Ball = null) -> void:
 		var b := board.brick(cell)
-		var rec := {"type": "hit", "cell": cell, "cause": cause, "dir": dir, "ball": ball, "pre": b.copy() if b else null, "children": [],
-				"charge": ball.charge if ball else &""}
+		var rec := {"type": "hit", "cell": cell, "cause": cause, "dir": dir, "ball": ball, "pre": b.copy() if b else null, "children": []}
 		_push(rec)
 		super(cell, cause, dir, ball)
 		frames.pop_back()
-		if not frames.is_empty() and frames.back().type == "blast":
-			frames.back().before = _balls()  # what the blast's Shockwave starts from
-
-	func _balls() -> Array:
-		return balls.map(func(b: Ball) -> Array: return [b, b.pos, b.dir, b.boost, b == waiting])
 
 	func blast(cell: Vector2i, reach: float) -> void:
 		var area := board.cell_rect(cell).grow(reach)
@@ -96,24 +74,9 @@ class Spy:
 			if r.size.x > 0.0 and r.size.y > 0.0:
 				want.append(c)
 		want.sort()  # by column, then by row
-		var rec := {"type": "blast", "cell": cell, "reach": reach, "area": area, "want": want, "before": _balls(), "children": [], "charges": _charges()}
+		var rec := {"type": "blast", "cell": cell, "reach": reach, "area": area, "want": want, "children": []}
 		_push(rec)
 		super(cell, reach)
-		frames.pop_back()
-		rec.after = _balls()
-		for b in balls:
-			boosts[b.id] = b.boost
-
-	func zap(cell: Vector2i) -> void:
-		# upgrades.md: "Every other brick in that brick row within 8 columns of the cell, on both sides", 8 being
-		# zap_range; listed from the paddle side (Round.zapped).
-		var want: Array[Vector2i] = []
-		for x in range(cell.x - int(stats.zap_range), cell.x + int(stats.zap_range) + 1):
-			if x != cell.x and board.brick(Vector2i(x, cell.y)) and board.has_cell(Vector2i(x, cell.y)):  # never one off screen
-				want.append(Vector2i(x, cell.y))
-		var rec := {"type": "zap", "cell": cell, "want": want, "children": [], "charges": _charges()}
-		_push(rec)
-		super(cell)
 		frames.pop_back()
 
 
@@ -123,10 +86,7 @@ func run(p_t: Node) -> void:
 	t.block()
 	_blast_reach()
 	_chains()
-	_shockwave()
-	_zap()
-	_charged()
-	_drops()
+	_boosts()
 	_specials()
 	_fits()
 	_combo()
@@ -134,7 +94,6 @@ func run(p_t: Node) -> void:
 	# Round 2.
 	_r2_end_order()
 	_r2_chain_pay()
-	_r2_shockwave_charge()
 	_r2_painted()
 	_r2_fits_rest()
 	# Round 3.
@@ -149,10 +108,9 @@ func run(p_t: Node) -> void:
 		_fuzz_tick_rate(base * 3001 + i)
 	for rule: String in _broken:
 		t.check(false, "%s  [first seen: %s]" % [rule, _broken[rule]])
-	var want := ["blast", "zap", "split", "booster", "shockwave", "CLEARED", "BALL_LOST", "tick", "dropped", "caught", "charge",
-			"kept", "volley", "power by BALL", "power by BLAST", "power by ZAP"]
+	var want := ["split", "booster", "CLEARED", "BALL_LOST", "tick", "volley"]
 	var reached := want.filter(func(k: String) -> bool: return _seen.get(k, 0) > 0)
-	t.check(reached.size() == want.size(), "the random rounds reach blasts, Zaps, splits, Boosters, Shockwaves, drops, charges, volleys, and the ends but the line (_ends has it): missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
+	t.check(reached.size() == want.size(), "the random rounds reach splits, Boosters, volleys, and the ends but the line (_ends has it): missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------
@@ -238,9 +196,8 @@ func _blast_reach() -> void:
 		var round := Round.new(_board(bricks, rows), null, _stats(), 1)
 		for size: float in [1.0, 2.0, 3.0]:
 			var reach := size * 64.0
-			# docs/design/upgrades.md: "1 square (4 columns, or 1 brick height) out from the cell's edges in every
-			# direction, and each rank of Blast Size adds one more square, so it covers 26 brick cells around the
-			# cell, then 84, then 174. The brick that was hit is in it too, if it still stands."
+			# Round.blast: a reach of 1, 2 or 3 squares (4 columns, or 1 brick height, each) out from the cell's edges in
+			# every direction covers 26, 84 or 174 brick cells around the cell, and the cell's own brick if it stands.
 			var cols_out := int(reach / 16.0)
 			var rows_out := ceili(reach / 64.0)
 			var around: int = {1.0: 26, 2.0: 84, 3.0: 174}[size]
@@ -268,46 +225,42 @@ func _blast_reach() -> void:
 						counted += 1
 						if hits.size() != around + 1:
 							wrong += 1
-			t.check(wrong == 0 and counted > 0, "on %d rows at Blast Size %.0f every blast hits %d columns and %d brick rows to each side (%d cells around its own), clipped at the board's edges, each brick once, its own brick too (%d of %d cells wrong)" % [rows, size, cols_out, rows_out, around, wrong, cells_seen])
+			t.check(wrong == 0 and counted > 0, "on %d rows at a reach of %.0f squares every blast hits %d columns and %d brick rows to each side (%d cells around its own), clipped at the board's edges, each brick once, its own brick too (%d of %d cells wrong)" % [rows, size, cols_out, rows_out, around, wrong, cells_seen])
 
 
-# --- chains: what a blast or a Zap breaks goes off later ---------------------------------------------------------
+# --- chains: what a blast breaks goes off later -----------------------------------------------------------------
 
-## redesign.md, "Chains": a special brick goes off however it broke, and one a blast or a Zap broke goes off
-## CHAIN_DELAY later. A blast and a Zap over every kind of brick, with a charged ball inside the blast: each goes off
-## once and hits each brick it reaches once, the Zap and knockback bricks it breaks are lit and nothing drops yet,
-## then each Zap Brick drops once as its fuse goes off, and the charged ball keeps its charge.
+## redesign.md, "Chains": a special brick goes off however it broke, and one a blast broke goes off CHAIN_DELAY
+## later. A blast over every kind of brick: it goes off once and hits each brick it reaches once, the knockback
+## bricks and Splitters it breaks are lit and nothing has gone off yet, then each Splitter lets a ball out once as
+## its fuse goes off.
 func _chains() -> void:
 	var bricks := {FAR: SOLID}
 	for x in range(26, 35):
 		for y in range(2, 6):
 			bricks[Vector2i(x, y)] = 1
 	var board := _board(bricks)
-	var kinds: Array[StringName] = [&"zap_brick", &"gold", &"knockback", &""]
+	var kinds: Array[StringName] = [&"splitter", &"gold", &"knockback", &""]
 	for c: Vector2i in bricks:
 		board.bricks[c].kind = kinds[(c.x + c.y) % kinds.size()]  # every kind in every row and column; FAR stays plain
-	for fire: StringName in [&"blast", &"zap"]:
-		var spy := Spy.new(board, null, _stats({&"blast_size": 2.0}), 1)
-		var charged := spy.balls[0]
-		charged.put(Vector2(580, 350), Vector2(0.6, 0.8))  # inside the blast, on no brick
-		charged.charge = &"blast"
-		var told := [0, 0, 0]
-		spy.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: told[0] += 1)
-		spy.zapped.connect(func(_c: Vector2i, _cs: Array[Vector2i]) -> void: told[1] += 1)
-		spy.dropped.connect(func(_d: Drop) -> void: told[2] += 1)
-		_repro = "a %s over every kind of brick (_chains)" % fire
-		spy.hit_brick(Vector2i(30, 3), Round.Cause.BALL, Vector2.RIGHT)  # a gold brick
-		(Kinds.of(fire) as AbilityKind).fire(spy, Vector2i(30, 3), Vector2.RIGHT, null)
-		_check_tree(spy)
-		var powers: int = spy.tally.broken.get(&"zap_brick", 0)
-		var lit: bool = spy.fuses.size() == powers + int(spy.tally.broken.get(&"knockback", 0)) and told[2] == 0
-		_run(spy, Round.CHAIN_DELAY + TICK)
-		t.check(lit and spy.fuses.is_empty() and told == [1 if fire == &"blast" else 0, 1 if fire == &"zap" else 0, powers] and powers > 1 and charged.charge == &"blast",
-				"a %s over Zap, gold and knockback bricks goes off once: the Zap and knockback bricks it breaks are lit, each Zap Brick drops once CHAIN_DELAY later, and a charged ball in it keeps its charge (%s)" % [fire, told])
+	var spy := Spy.new(board, null, _stats(), 1)
+	spy.balls[0].put(Vector2(580, 350), Vector2(0.6, 0.8))  # on no brick
+	var told := [0, 0]
+	spy.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: told[0] += 1)
+	spy.ball_added.connect(func(_b: Ball) -> void: told[1] += 1)
+	_repro = "a blast over every kind of brick (_chains)"
+	spy.hit_brick(Vector2i(30, 3), Round.Cause.BALL, Vector2.RIGHT)  # a gold brick
+	spy.blast(Vector2i(30, 3), 128.0)
+	_check_tree(spy)
+	var splits: int = spy.tally.broken.get(&"splitter", 0)
+	var lit: bool = spy.fuses.size() == splits + int(spy.tally.broken.get(&"knockback", 0)) and told[1] == 0
+	_run(spy, Round.CHAIN_DELAY + TICK)
+	t.check(lit and spy.fuses.is_empty() and told == [1, splits] and splits > 1,
+			"a blast over Splitters, gold and knockback bricks goes off once: the Splitters and knockback bricks it breaks are lit, and each Splitter lets a ball out once CHAIN_DELAY later (%s)" % [told])
 
 
-## Checks a Spy's call tree against the docs: what each blast and each Zap hits, and that nothing a hit sets off
-## hits a brick at once (Round, CHAINS: what a blast or a Zap breaks goes off later).
+## Checks a Spy's call tree against the docs: what each blast hits, and that nothing a hit sets off hits a brick at
+## once (Round, CHAINS: what a blast breaks goes off later).
 func _check_tree(spy: Spy) -> void:
 	var stack := spy.roots.duplicate()
 	while not stack.is_empty():
@@ -316,10 +269,8 @@ func _check_tree(spy: Spy) -> void:
 		match rec.type:
 			"blast":
 				_check_blast(spy, rec)
-			"zap":
-				_check_zap(spy, rec)
 			_:
-				_fail(rec.children.is_empty(), "a hit sets off nothing that hits a brick at once: what a blast or a Zap breaks goes off later (Round, CHAINS)")
+				_fail(rec.children.is_empty(), "a hit sets off nothing that hits a brick at once: what a blast breaks goes off later (Round, CHAINS)")
 
 
 func _check_blast(spy: Spy, rec: Dictionary) -> void:
@@ -337,122 +288,16 @@ func _check_blast(spy: Spy, rec: Dictionary) -> void:
 	var told: Array = rec.get("told", [])
 	_fail(told.size() == 3 and told[0] == spy.board.cell_rect(rec.cell).get_center() and told[1] == rec.reach and told[2] == rec.want,
 			"exploded carries the brick's centre, the reach and every brick cell about to be hit (Round.exploded)")
-	var area: Rect2 = rec.area
-	var centre := area.get_center()
-	for k in mini(rec.before.size(), rec.after.size()):
-		var was: Array = rec.before[k]
-		var now: Array = rec.after[k]
-		var pos: Vector2 = was[1]
-		if was[0] != now[0] or not area.grow(0.01).has_point(pos):
-			continue
-		if was[4]:
-			_fail(now[1] == was[1] and now[2] == was[2] and now[3] == was[3], "a ball waiting on the paddle is not thrown (upgrades.md, Shockwave)")
-			continue
-		var inside := area.grow(-0.01).has_point(pos)
-		if not inside:
-			continue  # on the blast's edge: the docs do not say
-		var s := spy.stats
-		if s.shockwave < 1.0:
-			_fail(now[2] == was[2] and now[3] == was[3], "without Shockwave a blast leaves the balls alone")
-			continue
-		_seen.shockwave = _seen.get("shockwave", 0) + 1
-		var boost := minf(was[3] * s.shockwave_boost, s.boost_cap)
-		_fail(is_equal_approx(now[3], boost), "a Shockwave boosts each ball inside the blast, up to the cap (upgrades.md, physics.md)",
-				"ball at %s, boost %s -> %s" % [pos, was[3], now[3]])
-		if pos != centre:
-			_fail(_thrown_ok(pos - centre, now[2], s), "a Shockwave throws each ball inside the blast straight away from its centre, then the minimum angles (upgrades.md)",
-					"ball at %s, centre %s, dir %s -> %s" % [pos, centre, was[2], now[2]])
 
 
-func _check_zap(spy: Spy, rec: Dictionary) -> void:
-	_seen.zap = _seen.get("zap", 0) + 1
-	var hit_cells: Array[Vector2i] = []
-	var ok := true
-	for child: Dictionary in rec.children:
-		ok = ok and child.type == "hit" and child.cause == Round.Cause.ZAP
-		hit_cells.append(child.cell)
-	var want: Array[Vector2i] = []
-	for c: Vector2i in rec.want:
-		for i in int(spy.stats.zap_damage):
-			want.append(c)
-	_fail(ok and hit_cells == want, "a Zap hits every other brick in its brick row within zap_range columns on both sides, zap_damage times each, from the paddle side, and nothing else (upgrades.md)",
-			"zap at %s: %s, want %s" % [rec.cell, hit_cells, want])
-	var told: Array = rec.get("told", [])
-	_fail(told.size() == 2 and told[0] == rec.cell and told[1] == rec.want, "zapped carries the hit brick's cell and every brick about to be hit (Round.zapped)")
+# --- boosts ----------------------------------------------------------------------------------------------------
 
-
-## Checks every charge against the docs (upgrades.md, "Charges and abilities"): a charged ball's first hit on a level
-## brick lands, then the charge is spent and its ability goes off at that brick's cell, once; a hit on a placed brick
-## does not spend it; a blast or a Zap goes off in no other way, and a spent ball plays on as an ordinary one.
-func _check_fires(spy: Spy) -> void:
-	var roots := spy.roots
-	var carries := {}  # ball -> the charge its next hit must carry
-	for i in roots.size():
-		var rec: Dictionary = roots[i]
-		if rec.type != "hit":
-			var prev: Dictionary = roots[i - 1] if i > 0 else {}
-			_fail(not prev.is_empty() and prev.type == "hit" and prev.cause == Round.Cause.BALL and String(prev.charge) == rec.type and prev.pre != null
-					and not prev.pre.placed and prev.cell == rec.cell, "a blast or a Zap goes off only at the cell of a level brick a ball charged with it has just hit")
-			continue
-		if rec.cause != Round.Cause.BALL or rec.pre == null:
-			continue
-		if carries.has(rec.ball):
-			_fail(rec.charge == carries[rec.ball], "a hit on a placed brick keeps a ball's charge, a hit on a level brick spends it, and a spent ball plays on as an ordinary one (upgrades.md)",
-					"%s on %s, carrying %s, should carry %s" % [rec.ball, rec.cell, rec.charge, carries[rec.ball]])
-		var fires: bool = rec.charge != &"" and not rec.pre.placed
-		carries[rec.ball] = &"" if fires else rec.charge
-		if rec.charge != &"":
-			_seen.charge = _seen.get("charge", 0) + 1
-		if rec.charge != &"" and rec.pre.placed:
-			_seen.kept = _seen.get("kept", 0) + 1
-		if not fires:
-			continue
-		var next: Dictionary = roots[i + 1] if i + 1 < roots.size() else {}
-		_fail(not next.is_empty() and next.type == String(rec.charge) and next.cell == rec.cell,
-				"a charged ball's first hit on a level brick sets off its ability at that brick's cell, after the hit lands (upgrades.md)", "%s at %s" % [rec.charge, rec.cell])
-		if not next.is_empty() and next.type != "hit":
-			_fail(next.charges.get(rec.ball, &"?") == &"", "the charge is spent as its ability goes off (Round ABILITIES)")
-
-
-# --- Shockwave -------------------------------------------------------------------------------------------------
-
-func _shockwave() -> void:
+func _boosts() -> void:
 	var board := _board({FAR: SOLID})
-	var stats := _sealed(board, {&"shockwave": 1})
-	var centre := Vector2(488, 224)  # cell (30, 3); at reach 64 the blast is (416, 128) to (560, 320)
-	var wrong := []
-	var dirs := [Vector2(-0.6, 0.8), Vector2(0.6, -0.8), Vector2(0.8, 0.6)]
-	for off: Vector2 in [Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10), Vector2(30, 30), Vector2(-30, 30), Vector2(-60, -90), Vector2(71, 95),
-			Vector2(-71, -95), Vector2(5, 1), Vector2(1, 50)]:
-		for d: Vector2 in dirs:
-			var round := Round.new(board, null, stats, 1)
-			var ball := round.balls[0]
-			ball.put(centre + off, d.normalized())
-			round.blast(Vector2i(30, 3), 64.0)
-			if not (_thrown_ok(off, ball.dir, stats) and ball.boost == 2.0):
-				wrong.append("%s -> %s x%.2f" % [off, ball.dir, ball.boost])
-	t.check(wrong.is_empty(), "a Shockwave throws every ball inside the blast straight away from its centre, then the minimum angles, with its speed doubled (upgrades.md, physics.md): %s" % [wrong])
-
-	# The exact centre: no direction is away, but it is inside the blast, so it is boosted.
+	var stats := _sealed(board)
+	# A ball that touches the paddle loses its boost.
 	var round := Round.new(board, null, stats, 1)
 	var ball := round.balls[0]
-	ball.put(centre, Vector2(0.6, 0.8))
-	round.blast(Vector2i(30, 3), 64.0)
-	t.check(ball.boost == 2.0 and absf(ball.dir.length() - 1.0) < 1e-5 and _angle(ball.dir) >= 8.0 - 0.01 and _angle(ball.dir) <= 70.01, "a ball at the blast's exact centre is boosted and keeps a legal direction")
-
-	# Boost stacks and caps: 1.5 after a Booster, then x2 = 3, then capped.
-	round = Round.new(board, null, stats, 1)
-	ball = round.balls[0]
-	ball.put(centre + Vector2(20, 20), Vector2(0.6, 0.8))
-	round.set_boost(ball, 1.25)
-	round.blast(Vector2i(30, 3), 64.0)
-	t.check(ball.boost == 2.5, "a Shockwave doubles the ball's current speed, boost included (physics.md): 1.25 -> %s" % ball.boost)
-	round.blast(Vector2i(30, 3), 64.0)
-	t.check(ball.boost == 3.0, "boosts stack up to 3x the base speed (physics.md)")
-
-	# A ball that touches the paddle loses its boost.
-	round = Round.new(board, null, stats, 1)
-	ball = round.balls[0]
 	round.set_boost(ball, 2.0)
 	_run(round, 0.2)
 	t.check(ball.boost == 1.0 and ball.dir.x > 0.0, "a boosted ball drops back to base speed when it touches the paddle (physics.md)")
@@ -464,179 +309,6 @@ func _shockwave() -> void:
 	round.set_boost(ball, 2.0)
 	_run(round, 0.2)
 	t.check(given > 1.0 and ball.boost == given and ball.dir.x > 0.0, "the paddle leaves a Booster's boost (%s -> %s)" % [given, ball.boost])
-
-	# A ball waiting on the paddle is not thrown (upgrades.md), even inside the blast.
-	board = _board({FAR: SOLID, Vector2i(0, 3): 1})
-	round = Round.new(board, null, _sealed(board, {&"shockwave": 1}), 1)
-	round.hold()
-	round.move_paddle(1.0, 224.0)
-	ball = round.waiting
-	var was := [ball.pos, ball.dir, ball.boost]
-	var inside := board.cell_rect(Vector2i(0, 3)).grow(64.0).has_point(ball.pos)
-	round.blast(Vector2i(0, 3), 64.0)
-	t.check(inside and [ball.pos, ball.dir, ball.boost] == was, "a ball waiting on the paddle inside a blast is neither thrown nor boosted (upgrades.md, Shockwave)")
-
-
-# --- the Zap ---------------------------------------------------------------------------------------------------
-
-## upgrades.md: "Every other brick in that brick row within 8 columns of the cell, on both sides, takes 1 hit. Each
-## rank of Zap Range reaches 2 columns further each way, and each rank of Zap Damage adds 1 hit to every brick."
-func _zap() -> void:
-	for ranks: Array in [[0, 0], [1, 0], [2, 1], [0, 2]]:
-		var reach: int = 8 + 2 * ranks[0]
-		var hits: int = 1 + ranks[1]
-		for at: int in [2, 20, 57]:
-			var bricks := {FAR: SOLID, Vector2i(at, 3): 5, Vector2i(at, 4): 5, Vector2i(at, 5): 5}
-			for x in 60:
-				if x % 3 != 1:
-					bricks[Vector2i(x, 4)] = 5
-			var spy := Spy.new(_board(bricks), null, _stats({&"zap_range": float(reach), &"zap_damage": float(hits)}), 1)
-			_repro = "a Zap at column %d, range %d, damage %d (_zap)" % [at, reach, hits]
-			spy.hit_brick(Vector2i(at, 4), Round.Cause.BALL, Vector2.RIGHT)
-			(Kinds.of(&"zap") as AbilityKind).fire(spy, Vector2i(at, 4), Vector2.RIGHT, null)
-			_check_tree(spy)
-			var wrong := []
-			for c: Vector2i in bricks:
-				var want: int = bricks[c] - (1 if c == Vector2i(at, 4) else 0) - (hits if c.y == 4 and c.x != at and absi(c.x - at) <= reach else 0)
-				if spy.board.brick(c).hp != want:
-					wrong.append(c)
-			t.check(wrong.is_empty(), "a Zap at column %d with a reach of %d columns and %d hits: every other brick in its row within reach takes %d hits, the hit brick and the rows above and below none: wrong at %s" % [at, reach, hits, hits, wrong])
-
-
-# --- powers, fired as play fires them ----------------------------------------------------------------------------
-
-## Fires `power` the way play does: queued (as a caught drop leaves it), then a launch with nothing on the paddle
-## fires it as a new ball; then puts the ball just left of `cell`, on its way into the brick's left face.
-func _fire_at(round: Round, cell: Vector2i, power := &"zap") -> Ball:
-	round.queue.append(power)
-	round.launch()
-	var ball: Ball = round.balls.back()
-	_aim(ball, round.board, cell)
-	return ball
-
-
-func _aim(ball: Ball, board: Board, cell: Vector2i) -> void:
-	var r := board.cell_rect(cell)
-	ball.put(Vector2(r.position.x - 20.0, r.get_center().y), Vector2(0.8, 0.6))
-
-
-## A round whose first ball is out of the way: no brick, no paddle, nothing lost, for a long while.
-func _quiet(board: Board, layout: Layout, stats := {}) -> Spy:
-	var spy := Spy.new(board, layout, _sealed(board, stats), 1)
-	spy.balls[0].put(Vector2(900, 450), Vector2(0.6, 0.8))
-	return spy
-
-
-## redesign.md, "Powers", and upgrades.md, "What the abilities do": a power off the queue fires as a ball carrying
-## it; its first hit on a level brick lands, then the power goes off once at that brick's cell; a hit on a placed
-## brick does not spend it, a Splitter does.
-func _charged() -> void:
-	# A Zap charge on a 2 HP brick: the hit lands, then the Zap; a second hit by the same ball sets off nothing.
-	var bricks := {FAR: SOLID, Vector2i(30, 3): 2, Vector2i(25, 3): 1, Vector2i(38, 3): 1, Vector2i(39, 3): 1}
-	var spy := _quiet(_board(bricks), null)
-	var log := []
-	spy.brick_hit.connect(func(c: Vector2i, _hp: int, cause: Round.Cause) -> void: log.append(["hit", c, cause]))
-	spy.zapped.connect(func(c: Vector2i, _cs: Array[Vector2i]) -> void: log.append(["zapped", c]))
-	spy.exploded.connect(func(p: Vector2, _r: float, _cs: Array[Vector2i]) -> void: log.append(["exploded", p]))
-	var ball := _fire_at(spy, Vector2i(30, 3))
-	t.check(ball.charge == &"zap" and spy.queue.is_empty(), "a power off the queue leaves the paddle as a ball carrying it")
-	_run(spy, 0.05)
-	var b := spy.board
-	t.check(log.slice(0, 2) == [["hit", Vector2i(30, 3), Round.Cause.BALL], ["zapped", Vector2i(30, 3)]] and ball.charge == &""
-			and b.brick(Vector2i(30, 3)).hp == 1 and b.brick(Vector2i(25, 3)) == null and b.brick(Vector2i(38, 3)) == null and b.brick(Vector2i(39, 3)) != null,
-			"a Zap charge's first hit on a level brick lands, then the Zap goes off at it, 8 columns each way, and the charge is spent: %s" % [log])
-	_aim(ball, b, Vector2i(30, 3))
-	_run(spy, 0.05)
-	t.check(b.brick(Vector2i(30, 3)) == null and log.count(["zapped", Vector2i(30, 3)]) == 1 and b.brick(Vector2i(39, 3)) != null, "a spent ball's next hit sets off nothing")
-	_repro = "a Zap charge (_charged)"
-	_check_tree(spy)
-	_check_fires(spy)
-
-	# A placed brick does not spend a charge. A Splitter is a level brick, so it does, and still splits the ball; the
-	# Zap then breaks a Splitter in its row, which lets a ball out of its cell after the chain delay (redesign.md).
-	bricks = {FAR: SOLID, Vector2i(30, 5): 1, Vector2i(26, 5): 1, Vector2i(34, 5): 1}
-	var split := _board(bricks)
-	split.bricks[Vector2i(30, 5)].kind = &"splitter"
-	split.bricks[Vector2i(34, 5)].kind = &"splitter"
-	spy = _quiet(split, _layout([_item(&"block", Vector2i(30, 3))]), {&"block_count": 1})
-	var zaps := [0]
-	spy.zapped.connect(func(_c: Vector2i, _cs: Array[Vector2i]) -> void: zaps[0] += 1)
-	ball = _fire_at(spy, Vector2i(30, 3))
-	_run(spy, 0.05)
-	var before := spy.balls.size()
-	t.check(spy.board.brick(Vector2i(30, 3)) == null and ball.charge == &"zap" and zaps[0] == 0, "a charged ball that breaks a placed brick keeps its charge")
-	_aim(ball, spy.board, Vector2i(30, 5))
-	_run(spy, 0.05)
-	t.check(zaps[0] == 1 and ball.charge == &"" and spy.board.brick(Vector2i(26, 5)) == null and spy.board.brick(Vector2i(34, 5)) == null and spy.balls.size() == before + 1,
-			"its next hit, on a Splitter, splits the ball and sets the Zap off")
-	_run(spy, Round.CHAIN_DELAY)
-	t.check(spy.balls.size() == before + 2, "and the Splitter the Zap broke lets a ball out after the chain delay")
-	_repro = "a Zap charge past a Splitter (_charged)"
-	_check_tree(spy)
-	_check_fires(spy)
-
-	# A Blast charge: the hit brick is in the blast if it still stands.
-	for hp: int in [1, 2]:
-		bricks = {FAR: SOLID, Vector2i(30, 3): hp, Vector2i(28, 3): 1, Vector2i(30, 4): 1, Vector2i(35, 3): 1}
-		spy = _quiet(_board(bricks), null)
-		var cells := []
-		spy.exploded.connect(func(_p: Vector2, _r: float, cs: Array[Vector2i]) -> void: cells.append(Array(cs)))
-		ball = _fire_at(spy, Vector2i(30, 3), &"blast")
-		_run(spy, 0.05)
-		var want := [Vector2i(28, 3), Vector2i(30, 3), Vector2i(30, 4)] if hp == 2 else [Vector2i(28, 3), Vector2i(30, 4)]
-		t.check(cells == [want] and ball.charge == &"" and spy.board.brick(Vector2i(30, 3)) == null and spy.board.brick(Vector2i(35, 3)) != null,
-				"a Blast charge on a %d HP brick: the ball's hit lands, then the blast, %s: %s" % [hp, "the brick still in it" if hp == 2 else "the broken brick no longer in it", cells])
-		_repro = "a Blast charge on a %d HP brick (_charged)" % hp
-		_check_tree(spy)
-		_check_fires(spy)
-
-	# The queue goes in the order caught, and the held ball goes before it.
-	var board := _board({FAR: SOLID, Vector2i(30, 3): 1, Vector2i(26, 3): 1})
-	var held := Round.new(board, null, _stats(), 1)
-	held.hold()
-	held.queue.assign([&"blast", &"zap"])
-	var first := held.waiting
-	held.launch()
-	var fired := [held.balls.size()]
-	held.launch()
-	fired.append(held.balls.back().charge)
-	held.launch()
-	fired.append(held.balls.back().charge)
-	t.check(first.charge == &"" and fired == [1, &"blast", &"zap"] and held.queue.is_empty() and not held.can_launch(),
-			"the round's first ball carries no power and goes before the queue, which then fires in the order caught: %s" % [fired])
-
-
-# --- drops -----------------------------------------------------------------------------------------------------
-
-## redesign.md, "Powers": a power brick makes a drop of its power when it breaks, however it broke (a ball, a blast or
-## a Zap), one each, at its cell; a brick brought back (Refresh) comes back plain (placeables.md), so it drops only once.
-func _drops() -> void:
-	var powers: Array[Vector2i] = [Vector2i(31, 3), Vector2i(33, 3), Vector2i(40, 6), Vector2i(40, 3)]
-	var board := _board({FAR: SOLID, Vector2i(30, 3): 2})
-	for i in powers.size():
-		board.bricks[powers[i]] = Brick.new(1, POWER_BRICKS[i % 2])
-	var stats := _sealed(board, {&"ball_speed": 1.0})
-	var round := Round.new(board, null, stats, 1)
-	var made := []
-	round.dropped.connect(func(d: Drop) -> void: made.append([d.id, d.pos, d.power]))
-	round.hit_brick(Vector2i(31, 3), Round.Cause.BALL, Vector2.RIGHT)  # by a ball
-	round.blast(Vector2i(30, 3), 64.0)  # (33, 3) by a blast; (30, 3) down to 1 HP
-	round.zap(Vector2i(34, 6))  # (40, 6) by a Zap
-	round.zap(Vector2i(36, 3))  # (30, 3), plain, then (40, 3)
-	t.check(made.size() == 1 and round.fuses.size() == 3, "a power brick a ball breaks drops at once; one a blast or a Zap breaks is lit and waits (Round, CHAINS)")
-	_run(round, Round.CHAIN_DELAY - TICK)
-	t.check(made.size() == 1, "a lit power brick waits CHAIN_DELAY before it drops")
-	_run(round, TICK * 2.0)
-	var want := []
-	for i in powers.size():
-		want.append([i, board.cell_rect(powers[i]).get_center(), [&"zap", &"blast"][i % 2]])
-	t.check(made == want, "every power brick broken by a ball, a blast or a Zap makes one drop of its power, at its cell's centre, in the order they broke: %s" % [made])
-	round.restore(Vector2i(30, 3), powers)
-	var bricks := round.board
-	var back := powers.all(func(c: Vector2i) -> bool: return bricks.brick(c) != null and bricks.brick(c).kind == &"" and bricks.brick(c).hp == 1)
-	for c in powers:
-		round.hit_brick(c, Round.Cause.BALL, Vector2.RIGHT)
-	t.check(back and made.size() == powers.size(), "a power brick brought back is a plain 1 HP brick and drops nothing when it breaks again")
 
 
 # --- special bricks --------------------------------------------------------------------------------------------
@@ -813,12 +485,12 @@ func _ends() -> void:
 	b2.bricks[Vector2i(22, 3)].kind = &"knockback"
 	ways[Round.End.CLEARED] = Round.new(b2, _layout([_item(&"block", Vector2i(50, 3))]), _sealed(b2, {&"block_count": 1}), 1)
 	ways[Round.End.CLEARED].hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
-	(Kinds.of(&"blast") as AbilityKind).fire(ways[Round.End.CLEARED], Vector2i(20, 3), Vector2.RIGHT, null)
+	ways[Round.End.CLEARED].blast(Vector2i(20, 3), 64.0)
 	for why: Round.End in ways:
 		var round: Round = ways[why]
 		var log := []
-		for sig: Signal in [round.brick_hit, round.brick_broken, round.ball_bounced, round.ball_added, round.ball_lost, round.exploded, round.zapped, round.dropped,
-				round.caught, round.combo_changed, round.ended]:
+		for sig: Signal in [round.brick_hit, round.brick_broken, round.ball_bounced, round.ball_added, round.ball_lost, round.exploded,
+				round.combo_changed, round.ended]:
 			sig.connect(func(a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null) -> void: log.append([sig.get_name(), a]))
 		for i in 200:
 			round.step(1.0 / 60.0, round.paddle.y)
@@ -894,10 +566,10 @@ func _random_item(rng: RandomNumberGenerator, board: Board, layout: Layout) -> L
 
 
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
-	var s := _stats({&"combo_rank": rng.randi_range(0, 3), &"blast_size": [1.0, 2.0, 3.0][rng.randi_range(0, 2)], &"shockwave": rng.randi_range(0, 1),
-			&"zap_brick_count": rng.randi_range(0, 15), &"blast_brick_count": rng.randi_range(0, 15), &"gold_count": rng.randi_range(0, 3), &"knockback_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3), &"booster_count": rng.randi_range(0, 3),
+	var s := _stats({&"combo_rank": rng.randi_range(0, 3),
+			&"gold_count": rng.randi_range(0, 3), &"knockback_count": rng.randi_range(0, 3), &"tough_count": rng.randi_range(0, 3), &"splitter_count": rng.randi_range(0, 3), &"booster_count": rng.randi_range(0, 3),
 			&"multiball": rng.randi_range(0, 2), &"multiball_gap": [0.05, 0.15, 0.4][rng.randi_range(0, 2)],
-			&"zap_range": [8.0, 10.0, 12.0][rng.randi_range(0, 2)], &"zap_damage": rng.randi_range(1, 2), &"explosion_damage": rng.randi_range(1, 2)})
+			&"explosion_damage": rng.randi_range(1, 2)})
 	for k in PLACEABLES:
 		s.put(Balance.count_stat(k), rng.randi_range(0, 3))
 	s.ball_speed = 560.0 * rng.randf_range(1.0, 1.75)
@@ -906,11 +578,9 @@ func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	return s
 
 
-## One step's input: [paddle target, a power to queue (&"" for none), launch].
+## One step's input: [paddle target, launch].
 func _act(round: Round, act: Array, dt: float) -> void:
 	if act[1]:
-		round.queue.append(act[1])
-	if act[2]:
 		round.launch()
 	round.step(dt, act[0])
 
@@ -927,7 +597,6 @@ func _fuzz_round(sd: int) -> void:
 			layout.add(item)
 	var dt: float = [1.0 / 60.0, 1.0 / 120.0, 1.0 / 240.0][rng.randi_range(0, 2)]
 	var hold := rng.randf() < 0.5  # as the level screen does; else the ball at rest of the rules tests
-	var catcher := rng.randf() < 0.5  # a paddle that goes for drops
 	_repro = "random round %d" % sd
 	var inputs := _r2_inputs(board, layout, stats)
 	var spy := Spy.new(board, layout, stats, sd)
@@ -957,12 +626,12 @@ func _fuzz_round(sd: int) -> void:
 	for k: StringName in spy.ahead.values():
 		rolled[k] = rolled.get(k, 0) + 1
 	var plain_left := spy.board.bricks.values().any(func(b: Brick) -> bool: return b.kind == &"" and not b.placed)
-	for k: StringName in SPECIALS + [&"blast_brick"]:
+	for k: StringName in SPECIALS:
 		var got: int = rolled.get(k, 0) - painted.get(k, 0)
-		var want := (Kinds.of(k) as BrickKind).count(stats)  # the kind's own rule: a power brick adds power_bricks
+		var want := (Kinds.of(k) as BrickKind).count(stats)  # the kind's own rule
 		_fail(got == want or (got < want and not plain_left), "a count of N replaces N standard bricks across the whole level, or as many as are left (Round, BUILDING 2)")
 	var m := {"left": left, "base": 0, "run": 0, "done": 0, "was": 1, "broken": {}, "placed": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
-			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "cell": Vector2i.ZERO, "drops": 0, "fused": {&"power": [], &"splitter": 0}, "queue": [], "power": &"",
+			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "expect": "", "new": [], "fused": 0,
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
@@ -1088,60 +757,16 @@ func _fuzz_round(sd: int) -> void:
 				var parent: Dictionary = spy.frames[-2]
 				var away: Vector2 = spy.board.cell_rect(c).get_center() - (parent.area as Rect2).get_center()
 				_fail(parent.type == "blast" and dir.is_equal_approx(away.normalized() if away else Vector2.RIGHT), "a brick a blast breaks is thrown away from the blast's centre")
-			Round.Cause.ZAP:
-				var parent: Dictionary = spy.frames[-2]
-				_fail(parent.type == "zap" and dir == (Vector2.LEFT if c.x < parent.cell.x else Vector2.RIGHT), "a brick a Zap breaks is thrown along the row away from the brick the charged ball hit")
-		var kind := brick.kind
-		var power: StringName = Kinds.of(kind).get(&"power").id if kind in POWER_BRICKS else &""
-		if power:
-			_seen["power by " + Round.Cause.keys()[cause]] = 1
-		m.expect = "dropped" if power and cause == Round.Cause.BALL else "added" if kind == &"splitter" and cause == Round.Cause.BALL else ""
-		m.power = power
-		if cause != Round.Cause.BALL and power:
-			m.fused[&"power"].append(power)  # it drops as its fuse goes off (Round, CHAINS)
-		elif cause != Round.Cause.BALL and kind == &"splitter":
-			m.fused[kind] += 1  # it lets a ball out as its fuse goes off
-		m.cell = c
+		var splits := brick.kind == &"splitter"
+		m.expect = "added" if splits and cause == Round.Cause.BALL else ""
+		if splits and cause != Round.Cause.BALL:
+			m.fused += 1  # it lets a ball out as its fuse goes off (Round, CHAINS)
 		m.last = "broken")
 	spy.exploded.connect(func(_p: Vector2, _r: float, cells: Array[Vector2i]) -> void:
 		if m.ended:
 			m.after += 1
 		_fail(cells.all(func(c: Vector2i) -> bool: return spy.board.brick(c) != null), "every brick in exploded's cells is still on the board")
 		m.last = "exploded")
-	spy.zapped.connect(func(_c: Vector2i, cells: Array[Vector2i]) -> void:
-		if m.ended:
-			m.after += 1
-		_fail(cells.all(func(c: Vector2i) -> bool: return spy.board.brick(c) != null), "every brick in zapped's cells is still on the board")
-		m.last = "zapped")
-	spy.dropped.connect(func(d: Drop) -> void:
-		if m.ended:
-			m.after += 1
-		var at_once: bool = m.last == "broken" and m.expect == "dropped"
-		_fail(at_once or d.power in m.fused[&"power"], "a drop is made only when a power brick breaks: right after it when a ball broke it, else as its fuse goes off (Round, CHAINS)")
-		if not at_once:
-			m.fused[&"power"].erase(d.power)
-		_fail(d.id == m.drops and spy.drops.back() == d and (not at_once or (d.pos == spy.board.cell_rect(m.cell).get_center() and d.power == m.power)) and d.size == stats.drop_size,
-				"dropped gives the next drop, already in `drops`, of its brick's power at the brick's centre (Round.drop)")
-		m.drops += 1
-		m.expect = ""
-		_seen.dropped = _seen.get("dropped", 0) + 1
-		m.last = "dropped")
-	spy.caught.connect(func(d: Drop) -> void:
-		if m.ended:
-			m.after += 1
-		m.queue.append(d.power)
-		_fail(not spy.drops.has(d) and spy.queue == m.queue and d.rect().intersects(spy.paddle.rect(spy.board.size().y)),
-				"a drop the paddle touches is caught: out of `drops`, and its power is last in the queue (redesign.md, Powers)")
-		_seen.caught = _seen.get("caught", 0) + 1
-		m.last = "caught")
-	# A power fired off the queue: the next ball, carrying the first power queued, announced by released.
-	spy.released.connect(func(ball: Ball) -> void:
-		_fail(ball.id == m.next and spy.balls.has(ball) and not m.queue.is_empty() and ball.charge == m.queue.pop_front() and ball.boost == 1.0,
-				"a launch with nothing on the paddle fires the first power queued as the next ball, carrying it (Round, POWERS)")
-		m.balls[ball.id] = true
-		m.next += 1
-		spy.boosts[ball.id] = ball.boost
-		m.last = "released")
 	spy.ball_added.connect(func(ball: Ball) -> void:
 		if m.ended:
 			m.after += 1
@@ -1155,9 +780,9 @@ func _fuzz_round(sd: int) -> void:
 			_seen.volley = _seen.get("volley", 0) + 1
 		else:
 			var at_once: bool = (m.last == "broken" or m.last == "hit") and m.expect == "added"
-			_fail(at_once or m.fused[&"splitter"] > 0, "a ball is added only when a ball hits a Splitter, as a Splitter's fuse goes off (redesign.md) or by the opening volley")
+			_fail(at_once or m.fused > 0, "a ball is added only when a ball hits a Splitter, as a Splitter's fuse goes off (redesign.md) or by the opening volley")
 			if not at_once:
-				m.fused[&"splitter"] -= 1
+				m.fused -= 1
 			m.expect = ""
 			_seen.split = _seen.get("split", 0) + 1
 		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost >= 1.0 and ball.boost <= cap, "ball_added gives the next ball, already in `balls`")
@@ -1198,9 +823,7 @@ func _fuzz_round(sd: int) -> void:
 			if ball != spy.waiting and ball.dir.x < 0.0 and ball.pos.x < best:
 				best = ball.pos.x
 				target = ball.pos.y + rng.randf_range(-40, 40)
-		if catcher and not spy.drops.is_empty():
-			target = spy.drops[0].pos.y
-		var act := [target, [&"zap", &"blast"][rng.randi_range(0, 1)] if rng.randf() < 0.002 else &"", spy.can_launch() and rng.randf() < (0.1 if spy.held else 0.03)]
+		var act := [target, spy.can_launch() and rng.randf() < (0.1 if spy.held else 0.03)]
 		acts.append(act)
 		m.new = []
 		var was_y := spy.paddle.y
@@ -1209,18 +832,15 @@ func _fuzz_round(sd: int) -> void:
 		var from := fired.pos if fired else Vector2.ZERO
 		var way := spy.launch_dir()
 		var clock := spy.clock
-		if act[1]:
-			m.queue.append(act[1])
 		_act(spy, act, dt)
 		steps += 1
-		if act[2] and was_held:
-			_fail(fired.charge == &"" and fired != spy.waiting, "the round's first ball leaves the paddle carrying no power (upgrades.md)")
+		if act[1] and was_held:
+			_fail(fired != spy.waiting, "the round's first ball leaves the paddle (Round.launch)")
 			m.volley = int(stats.multiball)
 			m.from = from
 			m.way = way
 			m.launched = clock
-		_fail(spy.queue == m.queue and (spy.waiting != null) == spy.held, "the queue holds the powers caught or queued, in order, less those fired, and only the held ball waits on the paddle (Round, POWERS)",
-				"queue %s, want %s, waiting %s" % [spy.queue, m.queue, spy.waiting])
+		_fail((spy.waiting != null) == spy.held, "only the held ball waits on the paddle (Round.waiting)", "waiting %s" % [spy.waiting])
 		var paddle_y := clampf(move_toward(was_y, target, stats.paddle_speed * dt), 0.0, spy.board.size().y)
 		_fail(is_equal_approx(spy.paddle.y, paddle_y), "the paddle moves toward its target at paddle speed (Round.step 1)")
 		for pair: Array in m.new:
@@ -1235,10 +855,9 @@ func _fuzz_round(sd: int) -> void:
 			_fail(m.ended == 1 and m.last == "ended" and spy.reason == why,
 					"the round ends once, cleared before the line before ball lost, and `ended` is the last signal; a ball waiting, a fuse burning or a volley ball to come is not a lost ball (upgrades.md)")
 		else:
-			_fail(m.left > 0 and playing and not crossed, "the round goes on while level bricks, none past the loss line, and a ball in play, on the paddle, still to come or a fuse are left (a queued power or a drop is not)")
+			_fail(m.left > 0 and playing and not crossed, "the round goes on while level bricks, none past the loss line, and a ball in play, on the paddle, still to come or a fuse are left")
 		_fail(spy.board.remaining() == m.left, "the level bricks left are the ones not yet broken")
 	_check_tree(spy)
-	_check_fires(spy)
 	# Nothing after the end (a round still going at the cap has none).
 	var at := spy.balls.map(func(b: Ball) -> Vector2: return b.pos)
 	for i in 20 if spy.over else 0:
@@ -1256,7 +875,7 @@ func _fuzz_round(sd: int) -> void:
 	again.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log2.append([c, cause]))
 	for act: Array in acts:
 		_act(again, act, dt)
-	_fail(log2 == log and again.coins == spy.coins and again.reason == spy.reason and again.over == spy.over and again.clock == spy.clock and again.queue == spy.queue,
+	_fail(log2 == log and again.coins == spy.coins and again.reason == spy.reason and again.over == spy.over and again.clock == spy.clock,
 			"the same board, layout, stats, seed and inputs give the same round (Round INPUTS)")
 	# Round 2: the inputs are not changed by playing, and the order the board lists its bricks in is not an input.
 	_fail(_r2_inputs(board, layout, stats) == inputs, "a round changes neither the board, the layout nor the stats it was built from (Round INPUTS: 'The round copies it; the caller's board is not changed')")
@@ -1398,8 +1017,7 @@ func _fuzz_fits(sd: int) -> void:
 
 # --- round 2 ---------------------------------------------------------------------------------------------------
 # What round 1 left alone: the timer fix at many step rates, which end wins when two come in one step, what a
-# hit and a blast pay at each step of the combo, a Blast charge with Shockwave, special bricks the
-# level painted itself, items against the ball at rest on every level size,
+# hit and a blast pay at each step of the combo, special bricks the level painted itself, items against the ball at rest on every level size,
 # every ball_bounced payload, and that a round leaves its inputs alone.
 
 ## Everything a round is built from, as plain data, to see that playing it changes none of it.
@@ -1449,7 +1067,7 @@ func _r2_end_order() -> void:
 	t.check(log == [Round.End.CLEARED] and round.reason == Round.End.CLEARED, "the last brick broken and the last ball lost in one step: the round is CLEARED (Round ONE STEP 6): %s" % [log])
 
 
-## A hit that breaks a brick, then a Blast charge at its cell that breaks nine more: every brick in the combo is paid
+## A hit that breaks a brick, then a blast at its cell that breaks nine more: every brick in the combo is paid
 ## at the multiplier it has reached (Round ONE BRICK HIT, overview.md "Coins"), so a break that raises it pays the
 ## rise on the earlier ones too; gold is worth 20, the placed block nothing, though it still counts in the combo.
 func _r2_chain_pay() -> void:
@@ -1464,7 +1082,7 @@ func _r2_chain_pay() -> void:
 		var paid := []
 		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append([c, n]))
 		round.hit_brick(Vector2i(20, 4), Round.Cause.BALL, Vector2.RIGHT)
-		(Kinds.of(&"blast") as AbilityKind).fire(round, Vector2i(20, 4), Vector2.RIGHT, null)
+		round.blast(Vector2i(20, 4), 64.0)
 		var order := [Vector2i(20, 4), Vector2i(17, 4), Vector2i(18, 4), Vector2i(19, 4), Vector2i(20, 3), Vector2i(20, 5), Vector2i(21, 4), Vector2i(22, 4), Vector2i(23, 4), Vector2i(24, 4)]
 		var coins := [1, 1, 1, 5, 40, 0, 2, 28, 3, 3] if rank else [1, 1, 1, 1, 20, 0, 1, 1, 1, 1]
 		var want := []
@@ -1478,25 +1096,6 @@ func _r2_chain_pay() -> void:
 			t.check(round.combo.count == 10 and round.combo.multiplier == 3 and round.tally.best_combo == 10 and is_equal_approx(round.combo.window, 1.6 * 0.81),
 					"the hit and the blast leave a combo of 10 at x3 with a window of 1.296 s: %d x%d %s" % [round.combo.count, round.combo.multiplier, round.combo.window])
 		t.check(round.balls.size() == 1, "a placed block a blast breaks adds no ball")
-
-
-## A Blast charge with Shockwave, fired as play fires it (upgrades.md): the ball's hit lands, then the blast throws
-## every ball inside it straight away from its centre, the charged ball too, and boosts them; one outside is left alone.
-func _r2_shockwave_charge() -> void:
-	var board := _board({FAR: SOLID, Vector2i(30, 3): 2})
-	var spy := _quiet(board, null, {&"shockwave": 1.0})
-	var outside := spy.balls[0]  # at (900, 450)
-	var inside := spy.add_ball(Vector2(528, 260), Vector2(0.6, 0.8))  # the blast is x 416-560, y 128-320
-	var thrown: int = _seen.get("shockwave", 0)
-	_repro = "a Blast charge with Shockwave (_r2_shockwave_charge)"
-	var ball := _fire_at(spy, Vector2i(30, 3), &"blast")
-	_run(spy, 0.05)
-	_check_tree(spy)
-	_check_fires(spy)
-	var boost := minf(spy.stats.shockwave_boost, spy.stats.boost_cap)
-	t.check(spy.board.brick(Vector2i(30, 3)) == null and ball.charge == &"" and ball.boost == boost and inside.boost == boost and outside.boost == 1.0
-			and outside.dir == Vector2(0.6, 0.8) and _seen.get("shockwave", 0) - thrown == 2,
-			"a Blast charge with Shockwave throws and boosts the charged ball and the ball inside the blast, and leaves the one outside alone: %s %s %s" % [ball.boost, inside.boost, outside.boost])
 
 
 ## Special bricks the level painted itself are kept, and rank N still replaces N of the standard ones

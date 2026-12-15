@@ -63,13 +63,9 @@ func shots() -> Array[Dictionary]:
 		{"name": "blast_top", "save": "maxed", "crt": false, "setup": _blast.bind(1, Fx.COMBO_TOP)},
 		{"name": "blast_x12_calm", "save": "maxed", "crt": false, "calm": true, "setup": _blast.bind(1, 12)},
 		{"name": "blast_x12_crt", "save": "maxed", "setup": _blast.bind(1, 12)},
-		# The special bricks as the round sets them off (gold, knockback), a charged ball's Blast at the bought size,
-		# and a drop the paddle catches.
+		# The special bricks as the round sets them off (gold, knockback).
 		{"name": "specials", "save": "maxed", "crt": false, "setup": _specials.bind(1)},
-		{"name": "blast_charged_top", "save": "maxed", "crt": false, "setup": _charged_blast.bind(1, Fx.COMBO_TOP)},
-		{"name": "catch", "save": "maxed", "crt": false, "setup": _catch},
-		{"name": "catch_crt", "save": "maxed", "setup": _catch},
-		# Zap Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
+		# Knockback Bricks a blast broke, lit and waiting to go off (Round, CHAINS), two frames apart.
 		{"name": "fuses", "save": "maxed", "crt": false, "setup": _fuses, "every": 2},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
@@ -82,12 +78,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "boss_near", "save": "maxed", "crt": false, "setup": _boss.bind(0.08), "settle": 0, "frames": 4, "every": 3},
 		{"name": "boss_kill", "save": "maxed", "setup": _boss.bind(0.0), "settle": 0, "frames": 12, "every": 7},
 		{"name": "line_crossed", "setup": _line_crossed},
-		# Level 3: smaller, and bursts. A charged ball's Zap along a 2 HP row and along a 1 HP row, its Blast, and
-		# the worst burst there is: every brick at 1 HP, and a Zap and three Blasts in one step.
+		# Level 3: smaller, and bursts. A blast, and the worst burst there is: every brick at 1 HP, and four blasts
+		# in one step.
 		{"name": "l3_break_x12", "save": "maxed", "crt": false, "setup": _breaks.bind(3, 12)},
-		{"name": "l3_zap_hits", "save": "maxed", "crt": false, "setup": _zap.bind(4, 2)},
-		{"name": "l3_zap_breaks_crt", "save": "maxed", "setup": _zap.bind(0, 1)},
-		{"name": "l3_blast_x12", "save": "maxed", "crt": false, "setup": _charged_blast.bind(3, 12)},
+		{"name": "l3_blast_x12", "save": "maxed", "crt": false, "setup": _blast.bind(3, 12)},
 		{"name": "l3_worst", "save": "maxed", "crt": false, "setup": _worst},
 		{"name": "l3_worst_crt", "save": "maxed", "setup": _worst},
 		# Real play, a paddle following the ball.
@@ -154,28 +148,6 @@ func _blast(main: Main, number: int, combo: int) -> void:
 	round.blast(Vector2i(48, 3), Board.BRICK.y)
 
 
-## A ball charged with Blast hits a plain 1 HP brick in the middle of the wall.
-func _charged_blast(main: Main, number: int, combo: int) -> void:
-	var round := await _start(main, number, combo)
-	var soft := _plain(round, 1)
-	charged(round, soft[soft.size() / 2], &"blast")
-
-
-## A charged ball's first hit on a level brick at `cell`, as the round plays it: the ball's hit, then the ability
-## fired there (AbilityKind.fire). No ability reads the ball, so none is passed.
-static func charged(round: Round, cell: Vector2i, ability: StringName) -> void:
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
-	(Kinds.of(ability) as AbilityKind).fire(round, cell, Vector2.RIGHT, null)
-
-
-## A drop just in front of the paddle's face, caught a few frames into the strip.
-func _catch(main: Main) -> void:
-	var round := await _start(main, 1, 6)
-	round.launch()  # the round stands still until then
-	var face := round.paddle.rect(round.board.size().y)
-	round.drop(Vector2i(40, 5), &"zap").pos = Vector2(face.end.x + 40.0, face.get_center().y)
-
-
 func _specials(main: Main, number: int) -> void:
 	var round := await _start(main, number, 6)
 	var soft := _plain(round, 1)  # the specials are rolled per round, so two plain bricks are made them
@@ -185,13 +157,13 @@ func _specials(main: Main, number: int) -> void:
 	round.hit_brick(soft[-1], Round.Cause.BALL, Vector2(1, 1).normalized())
 
 
-## A blast over Zap Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it drops.
+## A blast over Knockback Bricks: each is lit, its frame flares for Round.CHAIN_DELAY, then it goes off.
 func _fuses(main: Main) -> void:
 	var round := await _start(main, 1, 6)
 	var soft := _plain(round, 1)
 	var cell := soft[soft.size() / 2]
 	for c in round.board.bricks_in(round.board.cell_rect(cell).grow(Board.BRICK.y)):
-		round.board.brick(c).kind = &"zap_brick"
+		round.board.brick(c).kind = &"knockback"
 	round.launch()  # the round stands still until then
 	round.blast(cell, Board.BRICK.y)
 
@@ -263,7 +235,7 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 	_combo(round, round.combo.count)
 
 
-## At the top of the curve: breaks in the fire and a blast in the abilities' lemon. (A lost ball's red bar is in
+## At the top of the curve: breaks in the fire and a blast in its lemon. (A lost ball's red bar is in
 ## paddle_lost.)
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)
@@ -281,7 +253,8 @@ func _hot_beside(main: Main) -> void:
 		brick.max_hp = 1
 	for i in 3:
 		round.hit_brick(soft[i], Round.Cause.BALL, Vector2(1, 0.4).normalized())
-	charged(round, soft[3], &"blast")
+	round.hit_brick(soft[3], Round.Cause.BALL, Vector2.RIGHT)
+	round.blast(soft[3], Board.BRICK.y)
 	_combo(round, round.combo.count)
 
 
@@ -309,37 +282,22 @@ func _cleared(main: Main) -> void:
 			round.hit_brick(cells[i], Round.Cause.BALL, Vector2.RIGHT)
 
 
-## A charged ball's Zap on brick row `row` of level 3, at the bought range and damage, with the row's bricks at `hp`
-## (the level has only 1 HP bricks, so the 2 HP row is set here). Column 48 holds a brick on the even rows.
-func _zap(main: Main, row: int, hp: int) -> void:
-	var round := await _start(main, 3, 12)
-	for at: Vector2i in round.board.bricks:
-		if at.y == row:
-			round.board.brick(at).hp = hp
-	var cell := Vector2i(48, row)
-	var brick := round.board.brick(cell)
-	brick.kind = &""
-	brick.hp = 1
-	charged(round, cell, &"zap")
-
-
-## The worst burst: every brick of level 3 at 1 HP, and a Zap and three Blasts in one step.
+## The worst burst: every brick of level 3 at 1 HP, and four blasts in one step.
 func _worst(main: Main) -> void:
 	var round := await _start(main, 3, Fx.COMBO_TOP)
 	worst(round)
 
 
-## Also what tests/cases/fx.gd measures. Nothing chains, so the most one step can hold is one ability per charged
-## ball, and a round has no more charges than power bricks: four charged balls landing at once, at the round's
-## own ranks (maxed, in every caller), is past anything play makes.
+## Also what tests/cases/fx.gd measures. Nothing chains, so four balls' hits each setting off a blast in one step
+## is past anything play makes.
 static func worst(round: Round) -> void:
 	for cell: Vector2i in round.board.bricks:
 		var brick := round.board.brick(cell)
 		brick.hp = 1
 		brick.kind = &""
-	charged(round, Vector2i(47, 0), &"zap")
-	for cell: Vector2i in [Vector2i(38, 3), Vector2i(57, 3), Vector2i(47, 7)]:
-		charged(round, cell, &"blast")
+	for cell: Vector2i in [Vector2i(47, 0), Vector2i(38, 3), Vector2i(57, 3), Vector2i(47, 7)]:
+		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.blast(cell, Board.BRICK.y * 3.0)  # 3 squares, the most a blast reached before the cut
 
 
 ## Starts level `number` and lets a paddle that follows the nearest incoming ball play it for `ticks` physics

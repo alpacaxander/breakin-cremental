@@ -3,7 +3,7 @@ extends RefCounted
 ## Main with real input events only. The CRT is on, as it is for a new player, so every click lands where the
 ## curved picture shows the control (_at, as in loop.gd).
 ##
-## The hub: every node's card read on fresh, mid and maxed saves against docs/design/upgrades.md's table and drawn web,
+## The hub: every node's card read on fresh, mid and maxed saves against TABLE and DRAWN below,
 ## every path out from the seed to a leaf bought and the open set compared with the drawn links, a node owned and
 ## its copy's price, then undone by a right click (a right drag only pans) and by Backspace, a click with too few coins,
 ## the level dialog with a locked level tried, and the hub after a real round on level 1 that clears it.
@@ -13,7 +13,7 @@ extends RefCounted
 ##
 ## A double click here is what the OS reports: a second press marked `double_click` (_double_click_at).
 
-## docs/design/upgrades.md's table, by upgrade id: name, category, ranks (its nodes on the web), "Each rank", first
+## The demo's upgrades before the ball build, less the powers, by upgrade id: name, category, ranks (its nodes on the web), "Each rank", first
 ## cost, growth. Every upgrade's ranks and prices are first values, set with the balance bot.
 const TABLE := {
 	&"paddle_speed": ["Paddle Speed", Upgrade.Category.ARENA, 2, "+100% paddle speed", 5, 30.0],
@@ -41,24 +41,11 @@ const TABLE := {
 	&"cannon": ["Cannon", Upgrade.Category.BRICKS, 1, "Two Cannon Bricks: each sets up a Cannon that fires", 6000, 1.0],
 	&"cannon_pierce": ["Cannon Pierce", Upgrade.Category.BRICKS, 2, "A Cannon's shot pierces 2 more HP", 7500, 3.0],
 	&"booster_shot": ["Booster Shot", Upgrade.Category.BRICKS, 1, "A Cannon's shot that has passed through a Booster blasts", 12000, 1.0],
-	&"valve": ["Valve", Upgrade.Category.POWERS, 2, "One more Valve Brick", 3000, 1.0],
-	&"valve_kick": ["Valve Kick", Upgrade.Category.POWERS, 2, "A ball that bounces off a Valve is 20% faster", 3000, 3.0],
-	&"valve_duration": ["Valve Duration", Upgrade.Category.POWERS, 2, "A Valve stands 3 s longer", 3000, 3.0],
 	&"black_hole": ["Black Hole", Upgrade.Category.BRICKS, 3, "2 more Black Holes when the Black Hole Brick breaks", 3000, 2.5],
 	&"black_hole_speed": ["Black Hole Speed", Upgrade.Category.BRICKS, 2, "A Black Hole sends a ball out 10% of base speed faster", 3000, 3.0],
 	&"wormhole": ["Wormhole", Upgrade.Category.BRICKS, 3, "A held ball leaves from another Black Hole", 4000, 3.0],
-	&"power_brick": ["Power Brick", Upgrade.Category.POWERS, 4, "One more brick each round for every power you have", 250, 2.0],
-	&"zap": ["Zap", Upgrade.Category.POWERS, 1, "Two Zap Bricks each round: catch a drop to fire a ball that hits its brick's row", 0, 1.0],
-	&"volley": ["Volley", Upgrade.Category.POWERS, 1, "Two Volley Bricks each round: catch a drop to fire three balls at once", 500, 1.0],
-	&"multiply": ["Multiply", Upgrade.Category.POWERS, 1, "A Multiply Brick each round: catch its drop to double every ball in play", 6000, 1.0],
-	&"zap_range": ["Zap Range", Upgrade.Category.POWERS, 2, "A Zap reaches 2 more bricks each way", 3000, 4.0],
-	&"zap_damage": ["Zap Damage", Upgrade.Category.POWERS, 2, "A Zap hits each brick once more", 4500, 4.0],
-	&"blast": ["Blast", Upgrade.Category.POWERS, 1, "Two Blast Bricks each round: catch a drop to fire a ball that sets off a blast", 0, 1.0],
-	&"blast_size": ["Blast Size", Upgrade.Category.POWERS, 2, "Blasts reach one square further", 3000, 4.0],
-	&"explosion_damage": ["Blast Damage", Upgrade.Category.POWERS, 2, "Blasts hit each brick once more", 4500, 4.0],
-	&"shockwave": ["Shockwave", Upgrade.Category.POWERS, 1, "Blasts throw balls", 7500, 1.0],
 }
-## The drawn web of upgrades.md, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
+## The demo's web before the ball build (upgrades.md draws the one to come), less the powers ticket 080 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
 	&"PaddleSpeed": [Vector2i(0, 0)], &"Booster": [Vector2i(0, 3), &"PaddleSpeed"],
@@ -69,53 +56,33 @@ const DRAWN := {
 	&"PaddleSize3": [Vector2i(0, -5), &"PaddleSize"], &"BoosterSpeed2": [Vector2i(-4, 3), &"BoosterSpeed"],
 	&"KnockbackBrick": [Vector2i(-2, 5), &"Splitter"], &"SpareBall2": [Vector2i(0, 7), &"Splitter"],
 	&"SplitterHealth": [Vector2i(2, 5), &"Splitter"], &"BlackHole": [Vector2i(5, -5), &"SpareBall"],
-	&"PowerBrick": [Vector2i(7, 0), &"SpareBall"], &"Valve": [Vector2i(5, 5), &"SpareBall"],
 	&"PaddleSize2": [Vector2i(-2, -5), &"Guide", &"PaddleSize3"], &"PaddleSpeed2": [Vector2i(-4, -3), &"Guide"],
-	&"Guide3": [Vector2i(3, -5), &"PaddleSize3", &"BlackHole"],
-	&"KnockbackFreeze": [Vector2i(-4, 5), &"KnockbackBrick"],
-	&"Multiball": [Vector2i(-2, 7), &"KnockbackBrick", &"SpareBall2"],
-	&"Splitter3": [Vector2i(5, 7), &"SpareBall2", &"Valve"], &"BlackHole2": [Vector2i(7, -5), &"BlackHole"],
-	&"GoldBrick": [Vector2i(5, -7), &"BlackHole"], &"Booster2": [Vector2i(7, -2), &"PowerBrick"],
-	&"PowerBrick2": [Vector2i(14, 0), &"PowerBrick"], &"Valve2": [Vector2i(7, 5), &"Valve"],
-	&"Guide2": [Vector2i(-2, -7), &"PaddleSize2"], &"Splitter2": [Vector2i(-4, -5), &"PaddleSize2", &"PaddleSpeed2"],
-	&"RearPaddle": [Vector2i(-6, -3), &"PaddleSpeed2"], &"RearPaddle2": [Vector2i(3, -7), &"Guide3", &"GoldBrick"],
-	&"KnockbackFreeze2": [Vector2i(-6, 5), &"KnockbackFreeze"],
-	&"KnockbackDistance": [Vector2i(-4, 7), &"KnockbackFreeze"], &"PowerBrick3": [Vector2i(7, 7), &"Splitter3"],
-	&"SplitterSpread": [Vector2i(5, 9), &"Splitter3"], &"BlackHole3": [Vector2i(9, -5), &"BlackHole2"],
-	&"Wormhole": [Vector2i(7, -7), &"BlackHole2"], &"GoldBrick2": [Vector2i(5, -9), &"GoldBrick"],
-	&"Blast": [Vector2i(14, 5), &"PowerBrick2"], &"PaddleSize4": [Vector2i(16, 0), &"PowerBrick2"],
-	&"Zap": [Vector2i(14, -3), &"PowerBrick2"], &"ValveDuration": [Vector2i(9, 5), &"Valve2"],
-	&"GuideBounces": [Vector2i(-4, -7), &"Guide2"],
-	&"KnockbackBrick2": [Vector2i(-6, -5), &"Splitter2", &"RearPaddle"],
-	&"PaddleSize5": [Vector2i(3, -9), &"RearPaddle2", &"GoldBrick2"],
-	&"KnockbackDistance2": [Vector2i(-6, 7), &"KnockbackFreeze2", &"KnockbackDistance"],
-	&"Splitter4": [Vector2i(7, 9), &"PowerBrick3", &"SplitterSpread"],
-	&"ToughBrick": [Vector2i(14, 7), &"PowerBrick3", &"Blast"],
-	&"SplitterSpread2": [Vector2i(5, 11), &"SplitterSpread"],
-	&"BlackHoleSpeed": [Vector2i(9, -7), &"BlackHole3", &"Wormhole"], &"Wormhole3": [Vector2i(11, -5), &"BlackHole3"],
-	&"Wormhole2": [Vector2i(7, -9), &"Wormhole"], &"Guide4": [Vector2i(5, -11), &"GoldBrick2"],
-	&"BlastSize": [Vector2i(16, 5), &"Blast"], &"KnockbackBrick3": [Vector2i(16, 2), &"PaddleSize4"],
-	&"Multiball2": [Vector2i(18, 0), &"PaddleSize4"], &"Pierce": [Vector2i(14, -5), &"Zap"],
-	&"ZapRange": [Vector2i(16, -3), &"Zap"], &"ValveKick": [Vector2i(11, 5), &"ValveDuration"],
-	&"ValveDuration2": [Vector2i(9, 3), &"ValveDuration"], &"SpareBall3": [Vector2i(9, 9), &"Splitter4"],
-	&"SplitterHealth2": [Vector2i(7, 11), &"Splitter4", &"SplitterSpread2"],
+	&"Guide3": [Vector2i(3, -5), &"PaddleSize3", &"BlackHole"], &"KnockbackFreeze": [Vector2i(-4, 5), &"KnockbackBrick"],
+	&"Multiball": [Vector2i(-2, 7), &"KnockbackBrick", &"SpareBall2"], &"Splitter3": [Vector2i(5, 7), &"SpareBall2"],
+	&"BlackHole2": [Vector2i(7, -5), &"BlackHole"], &"GoldBrick": [Vector2i(5, -7), &"BlackHole"],
+	&"Booster2": [Vector2i(7, -2), &"SpareBall"], &"Guide2": [Vector2i(-2, -7), &"PaddleSize2"],
+	&"Splitter2": [Vector2i(-4, -5), &"PaddleSize2", &"PaddleSpeed2"], &"RearPaddle": [Vector2i(-6, -3), &"PaddleSpeed2"],
+	&"RearPaddle2": [Vector2i(3, -7), &"Guide3", &"GoldBrick"], &"KnockbackFreeze2": [Vector2i(-6, 5), &"KnockbackFreeze"],
+	&"KnockbackDistance": [Vector2i(-4, 7), &"KnockbackFreeze"], &"SplitterSpread": [Vector2i(5, 9), &"Splitter3"],
+	&"BlackHole3": [Vector2i(9, -5), &"BlackHole2"], &"Wormhole": [Vector2i(7, -7), &"BlackHole2"],
+	&"GoldBrick2": [Vector2i(5, -9), &"GoldBrick"], &"PaddleSize4": [Vector2i(16, 0), &"SpareBall"],
+	&"GuideBounces": [Vector2i(-4, -7), &"Guide2"], &"KnockbackBrick2": [Vector2i(-6, -5), &"Splitter2", &"RearPaddle"],
+	&"PaddleSize5": [Vector2i(3, -9), &"RearPaddle2", &"GoldBrick2"], &"KnockbackDistance2": [Vector2i(-6, 7), &"KnockbackFreeze2", &"KnockbackDistance"],
+	&"Splitter4": [Vector2i(7, 9), &"SplitterSpread"], &"ToughBrick": [Vector2i(14, 7), &"Splitter3"],
+	&"SplitterSpread2": [Vector2i(5, 11), &"SplitterSpread"], &"BlackHoleSpeed": [Vector2i(9, -7), &"BlackHole3", &"Wormhole"],
+	&"Wormhole3": [Vector2i(11, -5), &"BlackHole3"], &"Wormhole2": [Vector2i(7, -9), &"Wormhole"],
+	&"Guide4": [Vector2i(5, -11), &"GoldBrick2"], &"KnockbackBrick3": [Vector2i(16, 2), &"PaddleSize4"],
+	&"Multiball2": [Vector2i(18, 0), &"PaddleSize4"], &"Pierce": [Vector2i(14, -5), &"PaddleSize4"],
+	&"SpareBall3": [Vector2i(9, 9), &"Splitter4"], &"SplitterHealth2": [Vector2i(7, 11), &"Splitter4", &"SplitterSpread2"],
 	&"Cannon": [Vector2i(14, 9), &"ToughBrick"], &"ToughBrick2": [Vector2i(16, 7), &"ToughBrick"],
-	&"BlackHoleSpeed2": [Vector2i(9, -9), &"BlackHoleSpeed", &"Wormhole2"],
-	&"PowerBrick4": [Vector2i(14, -11), &"Guide4"], &"BlastDamage": [Vector2i(18, 5), &"BlastSize"],
-	&"Multiball3": [Vector2i(18, 2), &"KnockbackBrick3", &"Multiball2"], &"Catch": [Vector2i(14, -7), &"Pierce"],
-	&"ZapDamage": [Vector2i(16, -5), &"ZapRange"], &"ZapRange2": [Vector2i(18, -3), &"ZapRange"],
-	&"ValveKick2": [Vector2i(11, 3), &"ValveKick", &"ValveDuration2"],
-	&"Splitter5": [Vector2i(9, 11), &"SpareBall3", &"SplitterHealth2"],
+	&"BlackHoleSpeed2": [Vector2i(9, -9), &"BlackHoleSpeed", &"Wormhole2"], &"Multiball3": [Vector2i(18, 2), &"KnockbackBrick3", &"Multiball2"],
+	&"Catch": [Vector2i(14, -7), &"Pierce"], &"Splitter5": [Vector2i(9, 11), &"SpareBall3", &"SplitterHealth2"],
 	&"SplitterSpread3": [Vector2i(7, 13), &"SplitterHealth2"], &"BoosterShot": [Vector2i(12, 9), &"Cannon"],
 	&"CannonPierce": [Vector2i(14, 11), &"Cannon"], &"ToughBrick3": [Vector2i(16, 9), &"Cannon", &"ToughBrick2"],
-	&"Pierce2": [Vector2i(14, -9), &"PowerBrick4", &"Catch"], &"Pierce3": [Vector2i(16, -11), &"PowerBrick4"],
-	&"BlastSize2": [Vector2i(18, 7), &"BlastDamage"], &"Shockwave": [Vector2i(20, 5), &"BlastDamage"],
-	&"ZapDamage2": [Vector2i(18, -5), &"ZapDamage", &"ZapRange2"],
-	&"CannonPierce2": [Vector2i(12, 11), &"BoosterShot", &"CannonPierce"],
-	&"GoldBrick3": [Vector2i(16, -9), &"Pierce2", &"Pierce3"],
-	&"BlastDamage2": [Vector2i(20, 7), &"BlastSize2", &"Shockwave"],
+	&"Pierce2": [Vector2i(14, -9), &"Catch"], &"Pierce3": [Vector2i(16, -11), &"Pierce2"],
+	&"CannonPierce2": [Vector2i(12, 11), &"BoosterShot", &"CannonPierce"], &"GoldBrick3": [Vector2i(16, -9), &"Pierce2", &"Pierce3"],
 	&"ComboReach": [Vector2i(0, -7), &"PaddleSize3"], &"ComboReach2": [Vector2i(0, -9), &"ComboReach"],
-	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"], &"Volley": [Vector2i(7, 2), &"PowerBrick"], &"Multiply": [Vector2i(12, -2), &"PowerBrick2"]
+	&"ComboReach3": [Vector2i(0, -11), &"ComboReach2"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: cyan, magenta, lemon.
 const HUE := [Palette.PLAYER, Palette.BRICKS, Palette.ABILITY]
@@ -195,7 +162,7 @@ func _details(save: String) -> void:
 	var web := _web()
 	var card: HubCard = _hub().get_node("Card")
 	var card_price: UiPrice = card.get_node("%Price")
-	t.check(web.nodes().map(func(n: HubNode) -> StringName: return n.name) == DRAWN.keys(), "the web's nodes are upgrades.md's, in its order")
+	t.check(web.nodes().map(func(n: HubNode) -> StringName: return n.name) == DRAWN.keys(), "the web's nodes are DRAWN's, in its order")
 	for n in web.nodes():
 		var row: Array = TABLE[n.upgrade.id]
 		var what := "%s on a %s save" % [n.name, save]

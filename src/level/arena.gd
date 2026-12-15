@@ -20,7 +20,7 @@ extends Node2D
 ## through a drawn brick. Fx lands it.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
-##                   drops, the power queue, the balls
+##                   balls
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
@@ -33,8 +33,8 @@ extends Node2D
 ## way along the grid's lines. The dust and the clusters thin out over THIN units from the paddle side. All of it
 ## runs on the screen's clock, so it moves in every phase and holds still only under the pause panel.
 ##
-## The round steps 120 times a second and the screen draws at its own rate, so the paddle, the balls and the
-## drops are drawn between where they were one step ago and where they are now (remember()). That is one step, 8 ms,
+## The round steps 120 times a second and the screen draws at its own rate, so the paddle and the balls
+## are drawn between where they were one step ago and where they are now (remember()). That is one step, 8 ms,
 ## behind the rules, and it is what keeps them steady on a display that is not 60 or 120 Hz.
 
 ## Where the grid's top left corner is on screen, and the arena's frame around it: the paddle lane (Board.LANE_PX)
@@ -45,7 +45,6 @@ const GRID := Vector2(1140, 608)  ## The grid on screen at every level size (Boa
 const WALL := 6.0  ## The walls' thickness, in screen pixels at every level size
 const FRAME := Rect2(ORIGIN - Vector2(Board.LANE_PX, WALL), GRID + Vector2(Board.LANE_PX + WALL, WALL * 2.0))
 const STRIPE := 4.0  ## The paddle's cyan stripe, in units
-const MARK_RIM := 2.0  ## The lemon rim round a charged ball, in units; the ball inside it stays white
 const LIP := 8.0  ## While the catch is held (Catch): how far a lip stands out from each end of the paddle's face, in units
 const LIP_WIDTH := 2.0  ## and its width, in screen pixels
 const CATCH_SLIDE := 0.1  ## Seconds a caught ball takes to slide onto the face or into the strip
@@ -55,17 +54,10 @@ const GATE_DASH := 8.0  ## in dashes this long
 const CANNON_BORE := Vector2(24.0 / 64.0, 4.0 / 12.0)  ## A Cannon's bore: its share of the bar's length and width
 const CANNON_KICK := 3.0  ## How far a Cannon is kicked back as it fires, in units
 const CANNON_KICK_TIME := 0.12  ## and the seconds it takes to ease home
-## A Valve (docs/art.md): a FACE lit side down the side that bounces (+x before it is turned), the rest of its width dim
-## with lit chevrons on it, VALVE_CHEVRON tall and deep, one centred in each VALVE_PITCH of length, pointing +x.
-const VALVE_FACE := 4.0
-const VALVE_CHEVRON := Vector2(6.0, 10.0)
-const VALVE_PITCH := 16.0
-const VALVE_LINE := 2.0
-const VALVE_FLASH := 0.15  ## Passing: the chevrons are drawn twice as wide for this long
-const VALVE_GLOW := 8.0  ## Palette.lit's boost on that flash (Palette.LIT, the item's own, under reduce flashing)
 ## A Black Hole (Round, BLACK HOLES): a frame this thick round the base colour, a lit centre square this big, and its pull
 ## as HOLE_RINGS square rings under the bricks, each falling from the reach to the frame over HOLE_FALL s. While it
-## holds a ball its frame is twice as wide and glows at VALVE_GLOW, and an exit grows a dashed line to HOLE_LINE.
+## holds a ball its frame is twice as wide and glows at HOLE_GLOW, and an exit grows a dashed line to HOLE_LINE.
+const HOLE_GLOW := 8.0  ## Palette.lit's boost on that frame (Palette.LIT, the item's own, under reduce flashing)
 const HOLE_FRAME := 3.0
 const HOLE_CORE := 4.0
 const HOLE_RINGS := 3
@@ -86,9 +78,6 @@ const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
 ## Caught balls (Catch) are stacked this many ball sizes apart.
 const CATCH_PITCH := 1.5
-## The power queue's icons (queue_slot): each this many units square, this many apart, the next to fire on top.
-const QUEUE_ICON := 16.0
-const QUEUE_PITCH := 18.0
 ## The backdrop (BACKDROP). A share is how far toward its colour a thing shows on screen; it is drawn at alpha
 ## share ^ Fx.SCREEN_GAMMA. Sizes and speeds are in units, so they zoom with the level.
 const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom
@@ -113,13 +102,11 @@ const LINE_NEAR := Round.LOSS_LINE
 
 var round: Round
 
-## Where each ball and each drop (by id) and the paddle were one step ago.
+## Where each ball (by id) and the paddle were one step ago.
 var _was: Dictionary[int, Vector2] = {}
-var _was_drops: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _catches: Dictionary[int, Array] = {}  # a caught ball's id -> [where it was caught, the _time it was]
 var _kicks: Dictionary = {}  # Layout.Item (a Cannon): the _time it last fired
-var _passes: Dictionary = {}  # Layout.Item (a Valve): the _time a ball or shot last went through it
 var _cooling := 0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
@@ -169,10 +156,8 @@ func show_round(p_round: Round) -> void:
 	round.shifted.connect(_on_shifted)
 	round.ball_caught.connect(_on_ball_caught)
 	round.fired.connect(_on_fired)
-	round.valve_passed.connect(func(item: Layout.Item, _ball: Ball) -> void: _passes[item] = _time)
 	_catches.clear()
 	_kicks.clear()
-	_passes.clear()
 	_slid_cells.clear()
 	_slid_items.clear()
 	_slid_at = -INF
@@ -193,16 +178,13 @@ func show_round(p_round: Round) -> void:
 	_process(0.0)
 
 
-## Notes where the paddle, the balls and the drops are. The level screen calls it on every physics tick, before
+## Notes where the paddle and the balls are. The level screen calls it on every physics tick, before
 ## it steps the round or decides not to, so a round that stands still is drawn still.
 func remember() -> void:
 	_was_paddle = round.paddle.y
 	_was.clear()
 	for ball: Ball in round.balls + round.caught_balls + round.shots:
 		_was[ball.id] = ball.pos
-	_was_drops.clear()
-	for d in round.drops:
-		_was_drops[d.id] = d.pos
 
 
 ## A point of the screen (the level screen's own coordinates) in round units. The shake is left out.
@@ -247,13 +229,8 @@ func _process(delta: float) -> void:
 		if _time - _kicks[item] > CANNON_KICK_TIME:
 			_kicks.erase(item)
 		moving = true
-	for item: Layout.Item in _passes.keys():  # the chevrons' flash
-		if _time - _passes[item] > VALVE_FLASH:
-			_passes.erase(item)
-		moving = true
-	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up;
-	# a Valve's face shrinks
-	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty() or round.valve != null:
+	# a holding Black Hole's exit line grows; a fuse burns; a spawned Black Hole comes and goes; a falling Cannon is set up
+	if not round.holds.is_empty() or not round.fuses.is_empty() or not round.holes.is_empty() or not round.falling.is_empty():
 		moving = true
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -557,24 +534,6 @@ static func panes(on: CanvasItem, inside: Rect2, count: int, gap: float, colour:
 		on.draw_rect(Rect2(inside.position.x, inside.position.y + i * (tall + gap), inside.size.x, tall), colour)
 
 
-## A Valve, `size` wide by long, centred on `at` and turned `angle` radians: a `body` bar with its +x side, the face, in
-## `face` over the middle `share` of its length and `body` beyond, and `chevron` chevrons `line` thick on the rest,
-## pointing +x, the way through.
-static func valve(on: CanvasItem, at: Vector2, size: Vector2, angle: float, face: Color, body: Color, chevron: Color,
-		share: float, line: float) -> void:
-	on.draw_set_transform(at, angle)
-	var half := size * 0.5
-	on.draw_rect(Rect2(-half, size), body)
-	var lit := size.y * share
-	on.draw_rect(Rect2(half.x - VALVE_FACE, -lit * 0.5, VALVE_FACE, lit), face)
-	var x := -VALVE_FACE * 0.5  # the middle of the dim side
-	var c := VALVE_CHEVRON * 0.5
-	for i in floori(size.y / VALVE_PITCH):
-		var y := -half.y + VALVE_PITCH * (i + 0.5)
-		on.draw_polyline(PackedVector2Array([Vector2(x - c.x, y - c.y), Vector2(x + c.x, y), Vector2(x - c.x, y + c.y)]), chevron, line)
-	on.draw_set_transform(Vector2.ZERO)
-
-
 ## A Cannon, `size` long by wide, centred on `at` and turned `angle` radians: a bar in `body` with a bore in
 ## `bore` down the middle of its firing end (the +x end before it is turned), open at that end. The rails beside
 ## the bore are the barrel, so the open end shows which way it fires.
@@ -608,8 +567,6 @@ func _draw_items() -> void:
 			var u := clampf((_time - _kicks.get(item, -INF)) / CANNON_KICK_TIME, 0.0, 1.0)
 			var kick := -Vector2.RIGHT.rotated(angle) * CANNON_KICK * (1.0 - u) * (1.0 - u)
 			cannon(_items, item.pos + shift + kick, item.kind.size, angle, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
-		elif item.kind.one_way:
-			_valve(item, shift)
 		elif item.kind.hole:
 			_hole(item, item.pos + shift)
 		else:
@@ -646,11 +603,8 @@ func _draw_balls() -> void:
 	for i in guide.size() - 1:
 		_balls.draw_dashed_line(guide[i], guide[i + 1], Color(Palette.PLAYER, GUIDE_ALPHA), GUIDE_WIDTH, DASH)
 	var t := _between()
-	for d in round.drops:  # over the bricks and items they pass through, under the balls
-		var at: Vector2 = _was_drops.get(d.id, d.pos).lerp(d.pos, t)
-		_balls.draw_rect(Rect2(at - Vector2.ONE * d.size * 0.5, Vector2.ONE * d.size), Palette.lit(Palette.ABILITY))
-	# Falling Cannons, small, the same way. ponytail: drawn where they are, not eased between steps as drops are; at
-	# drop speed that is about 2 units a step. Ease them if they ever judder.
+	# Falling Cannons, small, over the bricks and items they pass through, under the balls. ponytail: drawn where they
+	# are, not eased between steps; at drop speed that is about 2 units a step. Ease them if they ever judder.
 	for item in round.falling:
 		cannon(_balls, item.pos, item.kind.size * CANNON_FALL, 0.0, Palette.lit(Palette.of(item.kind.colour)), Palette.BASE)
 	# A Cannon's shots, lit blue and never white, over the bricks and under the balls, each with a trail of squares
@@ -671,15 +625,8 @@ func _draw_balls() -> void:
 			_balls.draw_rect(square.grow(SHOT_FRAME * 2.0), lit)
 			_balls.draw_rect(square.grow(SHOT_FRAME), Palette.BASE)
 		_balls.draw_rect(square, lit)
-	# The power queue: each power's glyph in the strip behind the paddle, riding with it, the next to fire lit.
-	var centre := _paddle.position.y + round.paddle.length * 0.5
-	for i in queue_shown(round):
-		UpgradeIcon.draw(_balls, round.queue[i], queue_slot(round, i, centre),
-				Palette.lit(Palette.ABILITY) if i == 0 else Palette.ABILITY_DIM, Palette.BASE)
 	# Caught balls (Catch): the first on the paddle's face, drawn as a ball, unless a ball waits there; the rest down
-	# the same strip from the top wall. Each slides from where it was caught for CATCH_SLIDE.
-	# ponytail: the same strip as the queue, so the two overlap when both are long; give one the other side if
-	# Catch and a long queue ever meet often.
+	# the strip behind the paddle from the top wall. Each slides from where it was caught for CATCH_SLIDE.
 	var s := round.stats.ball_size
 	var face_free := round.waiting == null
 	for i in round.caught_balls.size():
@@ -690,55 +637,18 @@ func _draw_balls() -> void:
 		var caught: Array = _catches.get(ball.id, [at, -INF])
 		at = caught[0].lerp(at, ease(clampf((_time - caught[1]) / CATCH_SLIDE, 0.0, 1.0), 0.5))
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
-		if on_face and ball.charge != &"":
-			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL) if on_face else Palette.lit(Palette.BALL))
 	for hold in round.holds:  # a ball held in a Black Hole sits at its centre, over the frame
 		var square := Rect2(hold.ball.pos - Vector2.ONE * hold.ball.size * 0.5, Vector2.ONE * hold.ball.size)
-		if hold.ball.charge != &"":
-			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var square := Rect2(at - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size)
-		if ball.charge != &"":  # it carries a power
-			_balls.draw_rect(square.grow(MARK_RIM), Palette.lit(Palette.ABILITY))
 		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
 
 
-## The power queue's icon `i` (Round.queue, first to fire at 0), in units: a column in the strip behind the paddle,
-## centred on the paddle's centre `centre` and kept inside the walls.
-static func queue_slot(p_round: Round, i: int, centre: float) -> Rect2:
-	var n := queue_shown(p_round)
-	var top := clampf(centre - n * QUEUE_PITCH * 0.5, 0.0, p_round.board.size().y - n * QUEUE_PITCH)
-	var gap := (QUEUE_PITCH - QUEUE_ICON) * 0.5
-	return Rect2(-p_round.board.lane() + (p_round.stats.paddle_inset - QUEUE_ICON) * 0.5, top + i * QUEUE_PITCH + gap,
-			QUEUE_ICON, QUEUE_ICON)
-
-
-## How many of the queue's icons are drawn: all of them, up to as many as fit between the walls.
-## ponytail: the queue has no limit but the column does (14 on an 8-row board); a "+n" past it if queues get that long.
-static func queue_shown(p_round: Round) -> int:
-	return mini(p_round.queue.size(), int(p_round.board.size().y / QUEUE_PITCH))
-
-
-## The Valve's wall. Its lit face shrinks toward its middle over the last stats.valve_duration s it stands, so a
-## Valve about to go shows it; for VALVE_FLASH after a pass the chevrons are twice as wide and glow at VALVE_GLOW, or
-## at the item's own LIT under reduce flashing.
-func _valve(item: Layout.Item, shift: Vector2) -> void:
-	var colour := Palette.of(item.kind.colour)
-	var lit := Palette.lit(colour)
-	var share := 1.0
-	if item == round.valve:
-		share = clampf((round.valve_until - round.clock) / maxf(round.stats.valve_duration, 0.001), 0.0, 1.0)
-	var passing: bool = _time - _passes.get(item, -INF) < VALVE_FLASH
-	var chevron := Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW) if passing else lit
-	valve(_items, item.pos + shift, item.size(), deg_to_rad(item.kind.turn + item.rot), lit, Palette.dim(item.kind.colour),
-			chevron, share, VALVE_LINE * (2.0 if passing else 1.0))
-
-
 ## A placed Black Hole at `at`. While a ball is held, the hole holding it and every hole that will send it or a copy
-## out have the frame twice as wide, glowing at VALVE_GLOW (the item's own LIT under reduce flashing), and each exit
+## out have the frame twice as wide, glowing at HOLE_GLOW (the item's own LIT under reduce flashing), and each exit
 ## grows the dashed exit line, in the Guide line's look, from its frame to HOLE_LINE units over the hold.
 func _hole(item: Layout.Item, at: Vector2) -> void:
 	var colour := Palette.of(item.kind.colour)
@@ -747,7 +657,7 @@ func _hole(item: Layout.Item, at: Vector2) -> void:
 	for hold in round.holds:
 		if hold.entry != item and item not in hold.exits:
 			continue
-		lit = Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else VALVE_GLOW)
+		lit = Palette.lit(colour, Palette.LIT if Settings.reduce_flashing else HOLE_GLOW)
 		_items.draw_rect(Rect2(at - Vector2.ONE * (size * 0.5 + HOLE_FRAME), Vector2.ONE * (size + HOLE_FRAME * 2.0)), lit)
 		if item in hold.exits:
 			var dir := round._legal(hold.dir)  # the way it will leave

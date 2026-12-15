@@ -6,7 +6,7 @@ extends RefCounted
 ## ponytail: kept whole for those tickets; delete what none of them ends up using.
 ##
 ## PLAIN FORM. to_data() gives an Array of Dictionaries, one per item, for tests to compare and print:
-##     {"kind": "valve_wall", "x": 600.0, "y": 256.0, "rot": 90.0}      a FREE item
+##     {"kind": "bumper", "x": 600.0, "y": 256.0, "rot": 0.0}           a FREE item
 ##     {"kind": "refresh", "col": 30, "row": 3}                         a BRICK item
 ## "kind" is the PlaceableKind's id. x, y are the item's centre in round units; rot is in degrees. col, row are
 ## a brick cell (Board).
@@ -30,13 +30,11 @@ class Item:
 	var cell: Vector2i
 	## FREE and kind.rotatable: degrees, clockwise on screen, added to kind.turn. 0 otherwise.
 	var rot := 0.0
-	## FREE: units added to kind.size.y: the Valve's wall is grown to the arena's height (Round.raise_valve).
-	var grow := 0.0
 
 
-	## FREE: the rectangle's width by height before it is turned: kind.size, grown.
+	## FREE: the rectangle's width by height before it is turned: kind.size.
 	func size() -> Vector2:
-		return kind.size + Vector2(0.0, grow)
+		return kind.size
 
 
 	## FREE only: the rectangle's four corners, in round units, turned by kind.turn + rot. fits() and the sweep

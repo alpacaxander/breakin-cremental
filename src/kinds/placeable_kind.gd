@@ -18,18 +18,15 @@ enum Placement {
 @export var turn: float
 ## FREE only: true if the player may rotate it. Its Layout.Item.rot is then added to `turn`.
 @export var rotatable: bool
-## FREE only: a one-way wall (the Valve). A ball or shot moving along its +x (before it is turned) passes through it
-## and one moving against it bounces off (Round, VALVES).
-@export var one_way := false
 ## FREE only: a Black Hole. Not solid: it pulls balls, holds one that reaches it and sends it out (Round, BLACK HOLES).
 @export var hole := false
-## FREE only: the advance and a knockback pass under it and never push it (the Black Hole, the Cannon, the Valve).
+## FREE only: the advance and a knockback pass under it and never push it (the Black Hole, the Cannon).
 @export var still := false
 ## BRICK: the placed brick's HP. FREE: the hits one a special brick sets up takes before it is gone (the Cannon:
 ## Round, SHOTS).
 @export var hp := 1
 ## BRICK only: true for a block that never breaks (Refresh). The ball bounces off it as off a brick, and a hit
-## from a ball, a blast or a Zap takes no HP: it counts in the tally's `hits`, emits brick_hit and calls on_hit.
+## from a ball or a blast takes no HP: it counts in the tally's `hits`, emits brick_hit and calls on_hit.
 @export var unbreakable := false
 ## Unbreakable only: the block is drawn as a frame round this many base-colour panes, stacked, so blocks that do
 ## different things look different (Refresh 2).

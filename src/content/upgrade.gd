@@ -19,7 +19,7 @@ var id: StringName:
 ## The price of rank 1; for a key upgrade, of rank 2, its first copy paid for in coins (0 if it has one copy).
 @export var first_cost: int
 ## A key upgrade (a key option): its first copy costs this many keys and no coins, and any copies after it cost
-## coins as any upgrade's do (the Valve: 1 key, then coins); 0 for any other. A level's first clear pays its scene's
+## coins as any upgrade's do (the Black Hole: 2 keys, then coins); 0 for any other. A level's first clear pays its scene's
 ## `keys` (Progress.keys). It belongs to the first level the keys paid before it cover (upgrades.md). Its first
 ## copy is its first node in web.tscn, the key node (HubNode.keyed); the rest hang off it, so it is bought first.
 @export var keys := 0
@@ -37,8 +37,8 @@ var id: StringName:
 
 
 ## The coins the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
-## whole coin. Power Brick (25, 4) costs 25, 100, 400, 1600. A key upgrade's first copy costs 0 and the ladder
-## starts on its second: the Valve (600, 3) costs a key, then 600.
+## whole coin. Paddle Size (20, 3.8) costs 20, 76, 289 ... A key upgrade's first copy costs 0 and the ladder
+## starts on its second: the Black Hole (3000, 2.5) costs 2 keys, then 3000, 7500.
 func cost(owned: int) -> int:
 	if keys:
 		return 0 if owned == 0 else roundi(first_cost * pow(growth, owned - 1))

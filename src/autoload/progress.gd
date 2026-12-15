@@ -43,10 +43,15 @@ signal level_unlocked(level: int)
 
 const VERSION := 3
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
-## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is left out: it
+## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is 0: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
+## Ticket 080, the cut of the powers, added those from power_brick on.
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
-		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700]}
+		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
+		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
+		&"blast": [0], &"blast_size": [3000, 12000], &"explosion_damage": [4500, 18000], &"shockwave": [7500],
+		&"valve": [0, 3000], &"valve_duration": [3000, 9000], &"valve_kick": [3000, 9000], &"volley": [500],
+		&"multiply": [6000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 

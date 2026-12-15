@@ -35,12 +35,12 @@ func _project(t: Node) -> void:
 func _numbers(t: Node) -> void:
 	var base: Balance = load(Progress.BALANCE)
 	t.check(base != null, "data/balance.tres is a Balance")
-	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"blast_size", &"ball_size",
-			&"boost_cap", &"shockwave_boost", &"paddle_thickness", &"paddle_max_angle", &"combo_window",
+	for stat: StringName in [&"paddle_speed", &"paddle_size", &"ball_speed", &"ball_size",
+			&"boost_cap", &"paddle_thickness", &"paddle_max_angle", &"combo_window",
 			&"combo_window_shrink", &"combo_window_min", &"coins_per_brick"]:
 		t.check(base.base(stat) > 0.0, "balance.tres gives %s a value" % stat)
 	t.check(base.combo_breaks_per_step > 0, "balance.tres gives combo_breaks_per_step a value")
-	t.check(base.combo_rank == 0.0 and base.shockwave == 0.0, "combos and Shockwave start off")
+	t.check(base.combo_rank == 0.0, "combos start off")
 	t.check(base.count(&"bumper") == 0, "a kind with no count has a count of 0")
 
 	var copy := base.copy()
@@ -262,10 +262,8 @@ func _names(t: Node) -> void:
 		counted.append(kind_id)
 	for kind in Kinds.all():
 		# ponytail: the Bumper and Refresh are off the web (their nodes were dropped) but kept in the code.
-		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, the Valve (valve_wall) by its power,
-		# never placed, and a power comes
-		# from its brick's drop.
-		t.check(kind.id in counted or kind is AbilityKind or kind.id in [&"bumper", &"refresh", &"hole", &"turret", &"valve_wall"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
+		# The Black Hole (hole) and the Cannon (turret) are spawned by their bricks, never placed.
+		t.check(kind.id in counted or kind.id in [&"bumper", &"refresh", &"hole", &"turret"], "an upgrade raises %s, or nobody can ever have a %s" % [Balance.count_stat(kind.id), kind.title])
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
@@ -273,9 +271,6 @@ func _names(t: Node) -> void:
 const NEEDS := {
 	&"booster_speed": &"booster", &"splitter_spread": &"splitter", &"splitter_health": &"splitter",
 	&"knockback_distance": &"knockback_brick", &"knockback_freeze": &"knockback_brick", &"combo_window": &"combo", &"guide_bounces": &"guide",
-	&"zap": &"power_brick", &"blast": &"power_brick", &"volley": &"power_brick", &"multiply": &"power_brick", &"zap_range": &"zap", &"zap_damage": &"zap",
-	&"blast_size": &"blast", &"explosion_damage": &"blast", &"shockwave": &"blast",
-	&"valve_kick": &"valve", &"valve_duration": &"valve",
 	&"black_hole_speed": &"black_hole", &"wormhole": &"black_hole",
 }
 
@@ -394,13 +389,13 @@ func _key_rule(t: Node) -> void:
 	var keyed := {}
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
 		keyed[u.id] = u.keys
-	t.check(keyed == {&"zap": 1, &"blast": 1, &"black_hole": 2, &"valve": 2},
-			"the key options are Zap or Blast for 1 key and the Black Hole or the Valve for 2 (redesign.md): %s" % keyed)
+	# ponytail: the Black Hole is the one key option left until Chain Lightning and Frag come (upgrades.md, "Keys").
+	t.check(keyed == {&"black_hole": 2}, "the key option is the Black Hole, for 2 keys: %s" % keyed)
 	var paid := 0
 	var cost := 0
 	for k in range(2, n + 1):
 		t.check(Levels.keys(k - 1) >= 1, "level %d's first clear pays a key" % (k - 1))
-		t.check(options.get(k, 0) == 2, "level %d offers two key options (%d)" % [k, options.get(k, 0)])
+		t.check(options.get(k, 0) <= 1, "level %d offers at most one key option (%d)" % [k, options.get(k, 0)])
 		paid += Levels.keys(k - 1)
 		cost += cheapest.get(k, 0)
 		t.check(paid >= cost, "levels 1 to %d pay %d keys, enough for the cheapest key option of levels 2 to %d (%d)" % [k - 1, paid, k, cost])
@@ -422,7 +417,7 @@ func _snapshot(t: Node) -> void:
 		t.check(n > 0 and n >= want and (n == want or stats.chance(kind.id) > 0.0),
 				"a round picks as many %s bricks as the snapshot's count asks, more only by its chance (%d, and %d picked)" % [kind.id, want, n])
 	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).kind == &"" and round.board.brick(c).hp == 1)
-	round.hit_brick(plain[0], Round.Cause.ZAP, Vector2.RIGHT)
+	round.hit_brick(plain[0], Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and round.combo.window > Progress.balance.combo_window, "the snapshot turns combos on and widens the window")
 	Progress.reset()
 
@@ -450,7 +445,7 @@ func _levels(t: Node) -> void:
 
 
 ## Steps a round to its end with a paddle that follows the ball nearest to it, a little off centre, launching
-## each charge as it comes, and checks
+## each ball that waits on the paddle, and checks
 ## that it ended, that the ball reached the bricks and that the coins are the formula's. With `sound`, Sfx is
 ## wired to it as the level screen will wire it, and must be heard.
 func _play(t: Node, what: String, round: Round, sound: bool) -> void:
@@ -473,7 +468,7 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 			if ball.pos.x < nearest:
 				nearest = ball.pos.x
 				target = ball.pos.y + round.paddle.length * 0.3
-		if round.waiting:  # a charge on the paddle: launched at once, as a player would
+		if round.waiting:  # a ball on the paddle: launched at once, as a player would
 			round.launch()
 		round.step(1.0 / 120.0, target)
 		steps += 1
