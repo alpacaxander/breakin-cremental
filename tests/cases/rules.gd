@@ -1632,21 +1632,21 @@ func _coins() -> void:
 # --- how a round ends ------------------------------------------------------------------------------------------
 
 func _ends() -> void:
-	# The loss line is 64 units right of the paddle's face (-22): x 42. A brick in column 3 (x 48) is short of it,
-	# one in column 2 (x 32) past it. The far brick is in no group and stands still.
+	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3
+	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick is in no group and stands still.
 	var board := _board({FAR: SOLID, Vector2i(4, 7): 1})
 	board.moves = [_move(1, 0.5, 0.5)]
 	board.brick(Vector2i(4, 7)).group = 0
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, null, stats, 1)
-	t.check(Round.loss_line(board, stats) == 42.0 and round.line_gap() == 22.0, "the loss line is 64 units right of the paddle's face, and line_gap measures to the nearest level brick")
+	t.check(Round.loss_line(board, stats) == 48.0 and round.line_gap() == 16.0, "the loss line is on the column boundary 64 to 80 units right of the paddle's face, and line_gap measures to the nearest level brick")
 	var log := _events(round)
 	_run(round, 0.51)
-	t.check(not round.over and round.line_gap() == 6.0, "a brick that steps up to the line but not past it ends nothing")
+	t.check(not round.over and round.line_gap() == 0.0, "a brick that steps onto the line, its face touching it, ends nothing")
 	_run(round, 0.5)
 	t.check(round.over and round.reason == Round.End.LINE and round.line_gap() < 0.0 and log.count("ended %d" % Round.End.LINE) == 1,
-			"the round ends on the step a level brick crosses the loss line")
+			"the round ends on the next step, which carries the brick past the loss line")
 	var still := Round.new(_board({FAR: SOLID, Vector2i(0, 3): 1}), null, stats, 1)
 	_run(still, 1.0)
 	t.check(not still.over, "a brick that starts past the line on a level that stands still ends nothing: only moving there does")

@@ -47,7 +47,7 @@ The main menu, Settings, the Summary, the pause panel and the end of the demo ha
 | Gold and tough bricks | A brick | Gold; deep violet |
 | Power bricks | A brick | Lemon: one kind per power (Zap, Blast, Valve, Volley, Multiply), all drawn alike |
 | Waiting to go off | A brick cell | A special brick that a blast or a Zap broke goes off 0.15 s later (see [bricks.md](design/bricks.md#chains)). Meanwhile a 2 unit frame in its colour stands where it was, moving with the field and brightening from the usual lit glow (4) to twice it as its time comes. Steady under reduce flashing |
-| Loss line | 2 px wide, the board's height, 64 units (4 brick widths) right of the paddle's face | Lit danger red. It fades in as the nearest level brick comes within 64 units of it, at 1 − gap ÷ 64, and is gone while none is that close |
+| Loss line | 2 px wide, the board's height, on the first column boundary at least 64 units (4 brick widths) right of the paddle's face | Lit danger red. It fades in as the nearest level brick comes within 64 units of it, at 1 − gap ÷ 64, and is gone while none is that close |
 | Paddle | 12 × 96, 18 units in from the arena's left edge | Body `657392`, with a 4 unit cyan stripe on the side facing the board. With Combo Reach, the length a running combo adds is drawn at both ends in the combo's colours: body `8a4836`, stripe in its fire (`Palette.fire`) |
 | Ball | 12 × 12 | White. A round opens with it on the paddle's face, as a Spare Ball waits there too |
 | Drop | 16 × 16, moving toward the paddle side at 250 units a second | Lit lemon. Drawn over the bricks and items it passes through and under the balls |

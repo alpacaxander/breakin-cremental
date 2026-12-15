@@ -1,7 +1,7 @@
 ---
 id: 067
 title: A brick reaches the loss line before the round ends
-status: ready
+status: done
 kind: build
 ---
 
@@ -35,3 +35,6 @@ Today a round is lost before the advancing bricks have visibly reached the loss 
 ## Feedback
 
 ## Notes
+- Cause confirmed: the line sat at `paddle_face() + 64`, off the column grid (x 36, 50.5, 21.5 on levels 1 to 3), so one whole-column step took the nearest brick from short of the line to past it, and the round ended as the picture began sliding.
+- Fix: `Round.loss_line()` now rounds up to the next column boundary (64 to 80 units from the face). A brick steps onto the line (gap 0), the round goes on, and the next step that carries it past ends LINE CROSSED. Rounding up keeps every level's loss on the same step as before, so the balance is unchanged; only the drawn line (and the Cannon, Valve and Black Hole spots keyed to it) moves right by up to 16 units.
+- Waiting steps and Knockback pushes move whole columns too, so they need nothing. The `_ends` rules test now checks a brick touching the line and the step past it; levels.md, the THE LOSS LINE comment, and the matching lines in art.md and architecture.md describe the rule. `tests/run.sh test` passes.

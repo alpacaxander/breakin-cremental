@@ -96,9 +96,11 @@ extends RefCounted
 ## standard even where a special was painted, unless the build picked it to be special (`ahead`).
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
-## THE LOSS LINE. A vertical line LOSS_LINE units right of the paddle's face (loss_line()). A level brick whose
-## paddle-side face is left of it has crossed it, and a level only gets there by moving (ONE STEP, 5). line_gap()
-## says how far the nearest level brick is from it. Placed bricks never cross it.
+## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face
+## (loss_line()), so a level, moving whole columns, brings a brick's paddle-side face onto it: that brick touches the
+## line and the round goes on. A level brick whose face is left of it has crossed it, and a level only gets there by
+## moving (ONE STEP, 5), so the round ends on the step that would carry a brick past the line. line_gap() says how far
+## the nearest level brick is from it. Placed bricks never cross it.
 ##
 ## KNOCKBACK. knock_back() (a Knockback Brick going off) puts each group's next move off by the pause at once (from
 ## now if it was already due), and pushes the field back at the end of the step, after the fuses and before the
@@ -338,7 +340,7 @@ const WEDGE_TRAVEL := 0.5
 ## at some rates and not at others. Far above what rounding leaves behind (3e-9 after
 ## two minutes at 10000 steps a second, 1e-11 in a real round) and far below any step.
 const TIME_SLOP := 1e-6
-## Units from the paddle's face to the loss line (THE LOSS LINE): 4 brick widths, the same on every level.
+## Units from the paddle's face to the loss line at least (THE LOSS LINE): 4 brick widths, the same on every level.
 const LOSS_LINE := 64.0
 ## Without the Guide the launch sways at most this many degrees above or below level: a 90 degree spread. With
 ## it, the sway goes as steep as the minimum angles allow (see launch_dir).
@@ -599,9 +601,10 @@ static func paddle_face(p_board: Board, p_stats: Balance) -> float:
 	return -p_board.lane() + p_stats.paddle_inset + p_stats.paddle_thickness
 
 
-## The x of the loss line on a board (THE LOSS LINE).
+## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
+## the paddle's face.
 static func loss_line(p_board: Board, p_stats: Balance) -> float:
-	return paddle_face(p_board, p_stats) + LOSS_LINE
+	return ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.BRICK.x) * Board.BRICK.x
 
 
 ## Units from the loss line to the paddle-side face of the nearest level brick, below 0 once one has crossed it;
