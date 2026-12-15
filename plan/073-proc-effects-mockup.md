@@ -1,7 +1,7 @@
 ---
 id: 073
 title: Mockup of the on-hit procs
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071]
@@ -44,6 +44,10 @@ On round 2:
 > Can you update the mockup to alloy toggling / interchanging these variables?
 
 Round 3: one Chain Lightning panel (or a few side by side) where each of round 2's variables can be set and combined freely: intensity, shape, motion add-ons, jump timing (0.06 s or 0.15 s), where the first bolt starts and how far it reaches, and Storm on or off.
+
+
+On round 3:
+> 73: Round 1; wide; pixel; centre; flicker on; forked on; linger off; jump 0.15s; from brick hit; reach 90-200; jumps is an upgrade; storm could be an upgrade later.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/073-1-procs.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-1

@@ -1,7 +1,7 @@
 ---
 id: 060
 title: Mockup of fewer colours, with blue for the player
-status: needs-input
+status: done
 kind: explore
 parent: 046
 ---
@@ -62,6 +62,10 @@ The field shows too many hues. The palette collapses so each hue has one job: vi
 > Create a new mockup where the bricks are red by default
 
 Round 2: round 1 with plain bricks red by default. Everything round 1 left open stays open: show red bricks under A and B (B1/B2 as in round 1), with round 1's switches. Red already means danger (`ff0040`: the loss line, the ball-lost flash, "can't afford") and is the hot end of the combo's heat (`ea323c`), so show which red the bricks take (a few Endesga 64 reds side by side if the choice is open), how the loss line and a hot combo still read against a red field, and how the tough brick and the violet boss read on it. Notes say what red bricks would cost those other meanings.
+
+
+On round 2 (2026-12-14, after the ball build's direction was set in tickets 070 to 078):
+> 60: Player goes blue; bricks stay magenta;
 
 ## Notes
 Round 1 (`plan/mockups/r/060-1-palette-collapse.html`, #m060-1): a late level 3 field and an upgrade web, today's palette beside the collapsed one. Three switches change A and B: coins, powers in hand, tough bricks.

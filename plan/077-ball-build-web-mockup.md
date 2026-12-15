@@ -1,7 +1,7 @@
 ---
 id: 077
 title: Mockup of the upgrade web and card for the ball build
-status: needs-input
+status: done
 kind: explore
 parent: 070
 blocked_by: [071, 072]
@@ -36,6 +36,13 @@ The upgrade web holds the ball build's upgrades, from the list the user settled 
 - `docs/design/upgrades.md`: "Upgrade screen", keys, previews and undo.
 
 ## Feedback
+
+> 77:
+> 1. Option B
+> 2. Mix
+> 3. Procks as blue
+> 4. Remove the count of copies and total copies ie the '4/10'
+> 5. I will need to do a rebalance pass later. Use best guess for now.
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/077-1-upgrade-web.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m077-1

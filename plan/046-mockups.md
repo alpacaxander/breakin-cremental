@@ -1,7 +1,7 @@
 ---
 id: 046
 title: Mockups of the redesign's look
-status: ready
+status: done
 kind: group
 ---
 
