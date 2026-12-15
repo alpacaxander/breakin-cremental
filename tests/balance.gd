@@ -121,9 +121,8 @@ class Player:
 			soonest = arrival.y / seen[3]
 			var plan: Array = _plan.get(seen[0], [Vector2.ZERO, 0.0])
 			if plan[0] != seen[2]:
-				var off := NAN
-				if is_nan(off) and focus > 0.0 and aims and rng.randf() < focus:  # no draw without aims, so other levels play as before
-					off = _aim(round, arrival.x)
+				# no draw without aims, so other levels play as before
+				var off := _aim(round, arrival.x) if focus > 0.0 and aims and rng.randf() < focus else NAN
 				plan = [seen[2], (_steer(round, arrival.x) if is_nan(off) else off) + rng.randfn(0.0, aim)]
 				_plan[seen[0]] = plan
 			aim_at = arrival.x + plan[1]

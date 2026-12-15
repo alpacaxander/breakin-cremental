@@ -170,20 +170,6 @@ func _angle(dir: Vector2) -> float:
 	return rad_to_deg(atan2(absf(dir.y), absf(dir.x)))
 
 
-## The docs' minimum angles for a throw (physics.md): legal directions are kept; others are turned to the nearest
-## legal angle on the same side. Returns true if `got` is what a throw along `away` should give.
-func _thrown_ok(away: Vector2, got: Vector2, stats: Balance) -> bool:
-	var a := _angle(away)
-	var lo := stats.min_angle_horizontal
-	var hi := 90.0 - stats.min_angle_vertical
-	if a > lo + 0.01 and a < hi - 0.01:
-		return got.is_equal_approx(away.normalized())
-	var g := _angle(got)
-	if g < lo - 0.01 or g > hi + 0.01 or absf(g - clampf(a, lo, hi)) > 0.01:
-		return false
-	return (away.x == 0.0 or signf(got.x) == signf(away.x)) and (away.y == 0.0 or signf(got.y) == signf(away.y))
-
-
 # --- explosions: reach at every rank, on every side, at the board's edges ---------------------------------------
 
 func _blast_reach() -> void:

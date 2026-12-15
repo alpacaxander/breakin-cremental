@@ -596,11 +596,11 @@ func hold() -> void:
 ## Sends the ball on the paddle's face (face()) off along launch_dir(). The held ball starts the opening volley:
 ## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s,
 ## each from where it left and the same way, announced by ball_added (ONE STEP, 2). Caught balls start a release
-## (CATCH). Does nothing while a release runs, or with nothing to send (can_launch()).
+## (CATCH). Does nothing with no ball on the face.
 func launch() -> void:
-	if not can_launch():
-		return
 	var ball := face()
+	if ball == null:
+		return
 	var dir := launch_dir()
 	var was_held := held
 	if was_held:
@@ -1255,9 +1255,9 @@ func _move(ball: Ball, time: float) -> void:
 					cut = at - ball.gone
 					leaves = false
 			for item in holes:
-				if ball.pos.distance_to(item.pos) > reach + item.size().length():
+				if ball.pos.distance_to(item.pos) > reach + item.kind.size.length():
 					continue
-				var half := item.size() * 0.5
+				var half := item.kind.size * 0.5
 				var e := Collide._slab(item.pos.x - half.x, item.pos.y - half.y, item.pos.x + half.x, item.pos.y + half.y,
 						ball.from, ball.dir, ball.gone) - ball.gone
 				if e <= cut and e != INF:  # caught before a turn point at the same spot

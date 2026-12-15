@@ -32,16 +32,11 @@ class Item:
 	var rot := 0.0
 
 
-	## FREE: the rectangle's width by height before it is turned: kind.size.
-	func size() -> Vector2:
-		return kind.size
-
-
 	## FREE only: the rectangle's four corners, in round units, turned by kind.turn + rot. fits() and the sweep
 	## both work from this.
 	func outline() -> PackedVector2Array:
 		var out := PackedVector2Array()
-		for corner in Collide.box(Rect2(-size() * 0.5, size())):
+		for corner in Collide.box(Rect2(-kind.size * 0.5, kind.size)):
 			out.append(pos + corner.rotated(deg_to_rad(kind.turn + rot)))
 		return out
 

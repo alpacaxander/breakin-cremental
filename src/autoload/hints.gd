@@ -45,7 +45,7 @@ extends Node
 ##     func _on_hints(place: StringName) -> void:
 ##         if place == &"summary": _line.text = Hints.text(&"summary")
 ## Pulses need no presenter. A screen without hints needs nothing. The arena is the one place drawn every frame
-## rather than on `changed`: Fx.hint() reads text(&"arena") and showing(&"arena") each frame and places the label by
+## rather than on `changed`: Fx.hint() reads text(&"arena") each frame and places the label by
 ## the ball on the paddle.
 ## Each showing saves (Progress.save), so a moment that shows nothing writes nothing.
 ##
@@ -153,11 +153,6 @@ func text(place: StringName) -> String:
 ## The id of the row showing at `place`, or &"" for none.
 func showing(place: StringName) -> StringName:
 	return _showing[place].id if _showing.has(place) else &""
-
-
-## The ctx of the moment that showed the hint at `place`: the arena's caught ball, say. Empty for none.
-func context(place: StringName) -> Dictionary:
-	return _ctx.get(place, {})
 
 
 ## How many times the row `id` has shown (Progress.hints).

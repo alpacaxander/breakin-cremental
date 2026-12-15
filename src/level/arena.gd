@@ -300,7 +300,7 @@ func _draw_backdrop() -> void:
 	var reach := round.stats.black_hole_reach
 	for item in round.layout.items:
 		if item.kind.hole:
-			var rim := item.size().x * 0.5
+			var rim := item.kind.size.x * 0.5
 			for i in HOLE_RINGS:
 				var u := fposmod(_time / HOLE_FALL + float(i) / HOLE_RINGS, 1.0)
 				var half := lerpf(reach, rim, u * u)
@@ -652,7 +652,7 @@ func _draw_balls() -> void:
 ## grows the dashed exit line, in the Guide line's look, from its frame to HOLE_LINE units over the hold.
 func _hole(item: Layout.Item, at: Vector2) -> void:
 	var colour := Palette.of(item.kind.colour)
-	var size := item.size().x
+	var size := item.kind.size.x
 	var lit := Palette.lit(colour)
 	for hold in round.holds:
 		if hold.entry != item and item not in hold.exits:

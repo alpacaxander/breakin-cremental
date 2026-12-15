@@ -733,7 +733,7 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 func _item_hit(ball: Ball, hit: Hit) -> void:
 	var kind := hit.item.kind
 	var colour := Palette.of(kind.colour)
-	var size := hit.item.size()
+	var size := hit.item.kind.size
 	_shape(_shapes, hit.item.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME, 0.0,
 			deg_to_rad(kind.turn + hit.item.rot))
 	_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), colour, ball.dir,
@@ -772,7 +772,7 @@ func _on_hole_captured(item: Layout.Item, ball: Ball) -> void:
 func _on_hole_launched(ball: Ball, entry: Layout.Item, exit: Layout.Item, copy: bool) -> void:
 	_paths.erase(ball.id)  # its trail starts again at the exit
 	var colour := Palette.of(exit.kind.colour)
-	var size := exit.size()
+	var size := exit.kind.size
 	_shape(_shapes, exit.pos, size, size + Vector2.ONE * ITEM_RING, colour, 2.0, ITEM_TIME)
 	_ask(Rect2(exit.pos, Vector2.ZERO), colour, ball.dir, HOLE_SPARKS, BREAK_THROW)
 	if not copy:
@@ -1176,7 +1176,7 @@ func _draw_pops() -> void:
 
 ## The arena's hint (Hints, place &"arena") as it is drawn now: [text, where its baseline starts], in the pop-up
 ## layer's screen pixels from the board's corner, or [] when none shows. A pop-up's text that holds still and
-## stays lit. "release" (Catch) sits above the caught ball on the face, from it out, or under it when there is
+## stays lit. It sits above the caught ball on the face, from it out, or under it when there is
 ## no room above. Screen pixels and inside the walls, as the pop-ups are, so it reads at
 ## every zoom. It neither moves of itself nor blinks, so reduce flashing leaves it be.
 func hint() -> Array:
@@ -1184,9 +1184,9 @@ func hint() -> Array:
 	if _round == null or text == "":
 		return []
 	var face := _round.face()
-	if Hints.showing(&"arena") != &"release" or face == null or _round.held:
+	if face == null or _round.held:
 		return []
-	var on := Rect2(face.pos - Vector2.ONE * face.size * 0.5, Vector2.ONE * face.size)  # what it is about, in units
+	var on := face.rect()  # what it is about, in units
 	var box := Rect2(on.position / _px, on.size / _px)
 	var field := Rect2(_field.position / _px, _field.size / _px).grow(-POP_RIM)
 	var width := UiTheme.numbers().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.number_size(POP_SIZE)).x
