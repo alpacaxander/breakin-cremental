@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Mockup of brick movement animations, with toggles
-status: needs-input
+status: backlog
 kind: explore
 ---
 
@@ -29,7 +29,9 @@ The user wants to see ideas for how bricks move, beside the animations the game 
 - `docs/design/levels.md`: "The advance", the beats per level.
 
 ## Feedback
-<!-- appended by the planner when the user responds to a needs-input ticket -->
+> 69 has a lot of good designs but they do not have a place in game yet. Can you document this mockup somehow to possibly comback to later? Would marking it as backlog be good for this?
+
+Shelved on 2026-12-15 as a catalogue of brick-movement ideas, not yet reviewed idea by idea. Reopen it (set it to needs-input) when the game has a place for one; the questions under Notes still stand.
 
 ## Notes
 Built on 2026-12-14 in the main chat: [Brick movement animations](https://claude.ai/artifact/WFxoNEJ29ib8wR3nMVBa3V).

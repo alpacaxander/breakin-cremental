@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Fill in the wishlist link once the Steam page exists
-status: needs-input
+status: cancelled
 kind: build
 ---
 
@@ -27,6 +27,7 @@ The end screen and the main menu already have a wishlist button, but it is hidde
 - `docs/demo-release.md` — item 24 and its "Waiting on a human" lines.
 
 ## Feedback
+> Cancel 002
 
 ## Notes
 Waiting on the Steam page's URL (docs/demo-release.md item 1, and the paperwork in docs/business/release-and-marketing.md). The planner keeps this ticket at needs-input until the user gives the URL.
