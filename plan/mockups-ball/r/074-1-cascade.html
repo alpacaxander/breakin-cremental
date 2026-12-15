@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cascade, round 1</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720, animated: on a late, dense checkerboard field at full combo heat one ball hit sets off a cascade of blue explosions, pixel chain lightning, frag needles and orange burn, each step 0.15 s after the last, while the white ball keeps playing through it. Switches for speed and slow motion, heat, cascade length and dimmed effects. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;max-width:1280px}
+.ctl>div{display:flex;gap:6px;align-items:center}
+.ctl span{font:400 22px/1 "Jersey 10",monospace;color:var(--dim);margin-right:2px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.fr{width:100%;max-width:min(1280px,calc((100vh - 150px)*16/9));aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>div,.s>canvas{position:absolute;display:block}
+.wall{background:var(--wall)}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+.s>.hud{display:flex;align-items:center;top:0;height:84px;width:400px}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap}
+.n small{font-size:24px}
+.c{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5);font-size:40px}
+.c::before{content:"";display:inline-block;width:11px;height:11px;background:var(--gold);transform:rotate(45deg);margin-right:10px;vertical-align:5px;box-shadow:0 0 8px var(--gold)}
+.bar{height:6px;background:#8a4836;position:relative;margin-top:8px}
+.bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+.pz{width:44px;height:44px;border:2px solid var(--cyan);display:flex;gap:8px;justify-content:center;align-items:center}
+.pz i{width:6px;height:20px;background:var(--cyan);display:block}
+</style>
+</head>
+<body>
+<h1>Cascade, round 1</h1>
+<div class="ctl">
+<div id="speed"><span>Speed</span><button data-v="1">1×</button><button data-v=".5">½×</button><button data-v=".25">¼×</button><button data-v="0">Pause</button><button id="again">Restart</button></div>
+<div id="start"><span>Combo</span><button data-v="hot">212</button><button data-v="cold">From 1</button></div>
+<div id="push"><span>Heat</span><button data-v="a">A</button><button data-v="b">B</button></div>
+<div id="mult"><span>Cascade</span><button data-v=".55">Short</button><button data-v="1">Long</button><button data-v="1.6">Screen</button></div>
+<div id="fxm"><span>Effects</span><button data-v="all">All</button><button data-v="procs">Procs only</button><button data-v="dim">Dim</button></div>
+</div>
+<div class="fr" id="fr"><div class="s" id="s"></div></div>
+<script>
+{
+// ---- the frame. Level 3, Checkerboard: 20 rows, zoom 0.95, the grid 1140 x 608 px at (110, 94) (levels.md).
+// Everything inside the arena is in units; the HUD is in screen px. Bloom is faked by two blurred copies of the lit shapes.
+const Z = .95, R = 2, AX = 41, AY = 94, AW = 1209, AH = 608, WU = AW / Z, HU = AH / Z;
+const LANE = 69 / Z, colX = c => LANE + c * 16, LOSS = colX(2), PADX = 18, V = 560;
+const C = {blue: '#0098dc', blueDim: '#00396d', orange: '#ed7614', brick: '#ff6afe', boss: '#7d09ff', bossHole: '#3b1443', base: '#0e071b', red: '#ff0040'};
+const FIRE = ['#ffc825', '#ffa214', '#ed7614', '#ea323c'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const fire = h => { const x = Math.max(0, Math.min(1, h)) * 3, i = Math.min(2, Math.floor(x)), u = x - i, a = FIRE[i], b = FIRE[i + 1];
+  return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * u).toString(16).padStart(2, '0')).join(''); };
+const heatOf = n => n < 1 ? 0 : Math.min(1, ((n - 1) / 159) ** .5);
+const ease = u => 1 - (1 - u) ** 3;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const st = {speed: 1, start: 'hot', push: 'a', mult: 1, fxm: 'all'};
+
+// ---- the build: damage a hit, and each proc's chance a hit (Frag's a break). My numbers.
+const DMG = {ball: 6, crit: 4, exp: 8, zap: 10, frag: 5, burn: 3};
+const CH = {exp: .07, zap: .06, burn: .05, frag: .35};
+// the opening is forced so it reads as the ticket's chain: the ball's hit crits and rolls an Explosion, the Explosion
+// Lightning, the Lightning Frag, and so on; after these, only the chances above
+const FORCE = ['exp', 'zap', 'frag', 'exp', 'burn', 'zap'];
+const STEP = .15, LEN = 11, MILES = [10, 25, 50, 100, 150, 250, 350, 450, 550, 650, 750, 850, 950];
+
+class Arena {
+  constructor(el) {
+    this.el = el;
+    if (el) {
+      const [gb, ga, cv] = el.querySelectorAll('canvas');
+      cv.width = AW * R; cv.height = AH * R; ga.width = gb.width = AW; ga.height = gb.height = AH;
+      Object.assign(this, {cv, ga, gb, m: cv.getContext('2d'), g: ga.getContext('2d'), gbx: gb.getContext('2d')});
+    }
+    this.reset();
+  }
+  reset() {
+    this.rng = mulberry(74);
+    Object.assign(this, {clock: 0, acc: 0, freezeLeft: 0, lastFreeze: -9, shake: 0, flash: 0, fx: [], ev: [], fi: 0, burning: [],
+      count: st.start === 'hot' ? 212 : 0, lastHit: -9, hits: 0, breaks: 0, procs: 0, lastProc: 0});
+    // a late field: the checkerboard's squares (4 columns x 1 brick row), HP growing with depth, the front eaten into
+    this.bricks = []; this.grid = {};
+    for (let c = 4; c < 55; c++) for (let r = 0; r < 10; r++) {
+      if ((Math.floor((c - 3) / 4) + r) % 2) continue;
+      const eaten = Math.max(0, (18 - c) / 18);
+      if (this.rng() < eaten * .8) continue;
+      const max = Math.round(10 + c * .4), lost = this.rng() < .3 + eaten ? Math.floor(max * this.rng() * .7) : 0;
+      const b = {c, r, max, hp: max - lost, x: colX(c), y: r * 64, cx: colX(c) + 8, cy: r * 64 + 32, alive: true};
+      this.bricks.push(b); this.grid[c + ',' + r] = b;
+    }
+    this.boss = {x: colX(59), max: 150, hp: 84, kick: 0};
+    this.pad = {y: 340};
+    this.ball = {x: 44, y: 330, vx: Math.cos(-.38) * V, vy: Math.sin(-.38) * V, hist: [], swell: null, first: true};
+  }
+  at2(c, r) { const b = this.grid[c + ',' + r]; return b && b.alive ? b : null; }
+  later(dt, f) { this.ev.push({t: this.clock + dt, f}); }
+  add(o) { o.t0 = this.clock; this.fx.push(o); return o; }
+  get heat() { return heatOf(this.count); }
+  // how the heat pushes an effect: A grows the procs as art.md grows every effect; B holds the procs at their base
+  hp(k) { return st.push === 'a' ? this.heat * k : 0; }
+  freeze(s) { if (this.clock - this.lastFreeze < .4) return; this.freezeLeft = s; this.lastFreeze = this.clock; }
+  kick(s, cap = 1) { this.shake = Math.max(this.shake, Math.min(cap, this.shake + s)); }
+
+  tick(dt) {
+    this.shake = Math.max(0, this.shake - dt / .4); this.flash = Math.max(0, this.flash - dt / .15);
+    if (this.freezeLeft > 0) { this.freezeLeft -= dt; return; }
+    this.clock += dt;
+    const due = this.ev.filter(e => e.t <= this.clock); this.ev = this.ev.filter(e => e.t > this.clock);
+    due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+    for (const b of this.burning) if (b.burn) burnStep(this, b);
+    this.burning = this.burning.filter(b => b.burn);
+    moveBall(this, dt);
+    this.fx = this.fx.filter(o => (!o.step || o.step(dt) !== false) && this.clock - o.t0 < o.life);
+    // the loop ends when the cascade has been quiet for 2.5 s, or at LEN
+    if (this.clock > LEN || this.clock > 3 && !this.ev.length && !this.burning.length && this.clock - this.lastProc > 2.5) this.reset();
+  }
+  step(dt) { this.acc += dt; while (this.acc >= 1 / 120) { this.acc -= 1 / 120; this.tick(1 / 120); } }
+
+  // drawing, in units; lit shapes also go to the glow layer. this.k dims effects (Effects: Dim)
+  ctxs(lit) { return lit ? [this.m, this.g] : [this.m]; }
+  rect(x, y, w, h, c, a = 1, lit = true) { for (const k of this.ctxs(lit)) { k.globalAlpha = a * this.k; k.fillStyle = c; k.fillRect(x, y, w, h); } }
+  box(cx, cy, s, w, c, a = 1, lit = true) { for (const k of this.ctxs(lit)) { k.globalAlpha = a * this.k; k.strokeStyle = c; k.lineWidth = w; k.lineJoin = 'miter'; k.strokeRect(cx - s / 2, cy - s / 2, s, s); } }
+  rot(cx, cy, w, h, ang, c, a = 1, lit = true) { for (const k of this.ctxs(lit)) { k.save(); k.translate(cx, cy); k.rotate(ang); k.globalAlpha = a * this.k; k.fillStyle = c; k.fillRect(-w / 2, -h / 2, w, h); k.restore(); } }
+
+  draw() {
+    const m = this.m, g = this.g, s = this.shake ** 2 * 8;
+    const ox = Math.round((Math.random() * 2 - 1) * s), oy = Math.round((Math.random() * 2 - 1) * s);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, AW * R, AH * R);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, AW, AH);
+    this.k = 1;
+    m.setTransform(Z * R, 0, 0, Z * R, ox * R, oy * R); g.setTransform(Z, 0, 0, Z, ox, oy);
+    for (let x = LANE; x < WU; x += 64) this.rect(x, 0, 16, HU, '#2a2f4e', .28, false);
+    const now = this.clock, dim = st.fxm === 'dim' ? .35 : 1, shown = o => !(o.combo && st.fxm === 'procs');
+    const fx = (under) => { this.k = dim; for (const o of this.fx) if (!!o.under === under && shown(o)) o.draw((now - o.t0) / o.life); this.k = 1; };
+    fx(true);
+    drawBoss(this);
+    for (const b of this.bricks) if (b.alive) drawBrick(this, b);
+    // the loss line, lit as the field nears it
+    const near = Math.min(...this.bricks.filter(b => b.alive).map(b => b.x - LOSS)), lk = Math.max(0, Math.min(1, 1 - near / 128));
+    if (lk) this.rect(LOSS - 1 / Z, 0, 2 / Z, HU, C.red, lk);
+    this.rect(PADX, this.pad.y - 48, 8, 96, '#657392', 1, false); this.rect(PADX + 8, this.pad.y - 48, 4, 96, '#0cf1ff');
+    fx(false);
+    drawBall(this);
+    m.globalAlpha = 1; g.globalAlpha = 1;
+    const x = this.gbx; x.clearRect(0, 0, AW, AH); x.drawImage(this.ga, 0, 0);
+    // the bloom follows the heat to 70% of its range and flashes take the rest (art.md, "The combo")
+    const f = `brightness(${(1 + this.heat * .7 * 1.5 + this.flash * 3).toFixed(2)})`;
+    if (f !== this.lastF) { this.lastF = f; this.ga.style.filter = `blur(2.5px) ${f}`; this.gb.style.filter = `blur(8px) ${f}`; }
+  }
+}
+
+// ---- bricks: colour is the kind, HP lost is a hole inset the same on every side
+function drawBrick(p, b) {
+  p.rect(b.x + 1, b.y + 1, 14, 62, C.brick);
+  const f = 1 - b.hp / b.max, w = 1 + 11 * f, h = 49 + 11 * f;
+  if (f > 0) p.rect(b.cx - w / 2, b.cy - h / 2, w, h, C.base, 1, false);
+  // Burn C, smoulder: the hole's edge glows orange
+  if (b.burn) {
+    const fl = .55 + .45 * Math.sin(p.clock * 40 + b.c);
+    for (const k of [p.m, p.g]) { k.globalAlpha = fl; k.strokeStyle = C.orange; k.lineWidth = 1.5; k.strokeRect(b.cx - w / 2 - .75, b.cy - h / 2 - .75, w + 1.5, h + 1.5); }
+  }
+}
+function drawBoss(p) {
+  const B = p.boss, x = B.x + B.kick, f = 1 - B.hp / B.max, hw = 624 * f;
+  p.rect(x + 1, 1, 638, HU - 2, C.boss);
+  p.rect(x + 320 - hw / 2, 320 - hw / 2, hw, hw, C.bossHole, 1, false);
+}
+function swell(p, b, grow, life, c = C.brick) {
+  p.add({life, draw(u) { const e = grow * ease(u); p.rect(b.x + 1 - e, b.y + 1 - e, 14 + 2 * e, 62 + 2 * e, c, (1 - u) * .9); }});
+}
+// a square thrown from (x, y) at angle ang, landing d out; the heat throws squares 30% further
+function spark(p, x, y, ang, d, size, c, life, o = {}) {
+  d *= 1 + (o.combo ? .3 * p.heat : p.hp(.3));
+  p.add({life, under: o.under, combo: o.combo, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e;
+    const a = (u < .5 ? 1 : 1 - (u - .5) * 2) * (o.a ?? 1);
+    if (o.rim) p.rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    p.rect(px - size / 2, py - size / 2, size, size, c, a, o.lit ?? true);
+  }});
+}
+// a burst has up to twice the squares at full heat
+function burst(p, x, y, n, ang, spread, d, s, c, life, o = {}) {
+  n = Math.round(n * (1 + (o.combo ? p.heat : p.hp(1))));
+  for (let i = 0; i < n; i++) spark(p, x, y, ang + (p.rng() * 2 - 1) * spread, d[0] + p.rng() * (d[1] - d[0]), s[0] + p.rng() * (s[1] - s[0]), typeof c === 'function' ? c(i) : c, life, o);
+}
+function ring(p, x, y, from, to, w, c, life, a = 1, lit = true, combo = false) {
+  const k = 1 + (combo ? 0 : p.hp(.3));
+  p.add({life, combo, draw(u) { p.box(x, y, (from + (to - from) * ease(u)) * k, w, c, a * (1 - u), lit); }});
+}
+function pool(p, x, y, r, a, c, life) {
+  p.add({life, under: true, draw(u) {
+    const m = p.m, k = a * (1 - u) * p.k;
+    const gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, c + Math.round(k * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, c + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }});
+}
+
+// ---- damage, the combo and the rolls. Every hit on a level brick grows the combo and rolls each proc; what it rolls
+// goes off a step (0.15 s) later. src: {kind: 'ball' | 'any', x, y}
+function hit(p, b, dmg, gen, src = {kind: 'any'}) {
+  if (!b.alive) return false;
+  b.hp -= dmg; p.hits++;
+  const broke = b.hp <= 0;
+  if (broke) {
+    b.alive = false; b.burn = null; p.breaks++;
+    const away = src.kind === 'ball' ? Math.atan2(-p.ball.vy, -p.ball.vx) : Math.atan2(b.cy - (src.y ?? b.cy), b.cx - (src.x ?? b.cx - 1));
+    if (src.kind === 'ball') swell(p, b, 8, .08);
+    burst(p, b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], C.brick, .45, {rim: true});
+    p.kick(.07, Math.max(p.shake, .3));
+  } else if (src.kind === 'ball') { swell(p, b, 6, .15); burst(p, src.x, src.y, 6, Math.atan2(-p.ball.vy, -p.ball.vx), 1, [14, 60], [2, 4], C.brick, .35, {rim: true}); }
+  else if (!src.quiet) { swell(p, b, 4, .12); burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 40], [2, 4], C.brick, .3, {rim: true}); }
+  combo(p, b, broke, src);
+  const f = p.fi < FORCE.length && gen >= p.fi && (FORCE[p.fi] !== 'frag' || broke) ? FORCE[p.fi] : null;
+  if (f) p.fi++;
+  for (const k in CH) {
+    if (k === 'frag' && !broke) continue;
+    if (k === 'burn' && (broke || b.burn)) continue;
+    if (k === f || p.rng() < CH[k] * st.mult) { p.procs++; p.lastProc = p.clock; p.later(STEP, () => PROC[k](p, b, gen + 1)); }
+  }
+  return broke;
+}
+function combo(p, b, broke, src) {
+  p.count++; p.lastHit = p.clock;
+  const h = p.heat, col = fire(h);
+  // the mark: only a ball's hit (art.md, "Combo mark"), a ring and squares in the fire, and a ring per doubling from 40
+  if (src.kind === 'ball' && p.count > 1) {
+    const k = broke ? 1 : .6, size = (40 + 80 * h) * k, w = (2 + 3 * h) * k;
+    ring(p, src.x, src.y, 8, size, w, col, .35, 1, true, true);
+    burst(p, src.x, src.y, Math.round(10 * k * (.4 + .6 * h)), Math.atan2(-p.ball.vy, -p.ball.vx), 1.2, [22, 128], [3, 5], col, .35, {combo: true});
+    for (let i = 1, n = 40; n <= p.count; i++, n *= 2) ring(p, src.x, src.y, 8, size + 24 * i, 2, col, .35 + .06 * i, 1, true, true);
+  }
+  // a multiplier step every 5 hits: a plus of fire at the brick and a small flash
+  if (p.count % 5 === 0) {
+    p.flash = Math.max(p.flash, .12);
+    p.add({life: .35, combo: true, draw(u) {
+      const e = ease(u), L = 16 + 284 * e, w = 6 - 4 * u, a = 1 - u, s = 24 * (1 - e);
+      p.rect(b.cx - L / 2, b.cy - w / 2, L, w, col, a); p.rect(b.cx - w / 2, b.cy - L * .3, w, L * .6, col, a);
+      if (s > 0) p.rect(b.cx - s / 2, b.cy - s / 2, s, s, col, a);
+    }});
+  }
+  if (MILES.includes(p.count)) milestone(p, col);
+}
+function milestone(p, col) {
+  const n = p.count, bx = p.ball.x, by = p.ball.y;
+  p.freeze(.08); p.flash = Math.max(p.flash, .5); p.shake = Math.max(p.shake, .7);
+  // the stamp, behind the bricks, in screen px; drawn unlit at the square of the share meant to show
+  p.add({life: 1.08, under: true, combo: true, draw(u) {
+    const t = u * 1.08, show = t < .08 ? 1 : (q => Math.sqrt(1 - q) / (1 + 2.25 * q))((t - .08) / 1), big = 1 + .5 * Math.max(0, 1 - t / .12);
+    const m = p.m; m.save(); m.setTransform(R, 0, 0, R, 0, 0); m.globalAlpha = show * show * p.k; m.fillStyle = fire(Math.min(.44, Math.max(0, p.heat - .2)));
+    m.textAlign = 'center'; m.translate(AW / 2, AH / 2 + 40); m.scale(big, big);
+    m.font = '32px Silkscreen'; m.letterSpacing = '8px'; m.fillText('COMBO', 4, -150);
+    m.font = '360px "Jersey 10"'; m.letterSpacing = '0px'; m.fillText(String(n), 0, 110); m.restore();
+  }});
+  p.add({life: .25, combo: true, draw(u) { p.rect(0, 0, WU, HU, col, .12 * (1 - u), false); }});
+  p.add({life: .75, combo: true, draw(u) { p.box(bx, by, 16 + 2184 * ease(u), 2, col, 1 - u); }});
+}
+
+// ---- the ball: constant speed, swept in small steps against bricks, the boss, the walls and the paddle
+function moveBall(p, dt) {
+  const B = p.ball, n = Math.ceil(V * dt / 3);
+  for (let i = 0; i < n; i++) {
+    const px = B.x, py = B.y;
+    B.x += B.vx * dt / n; B.y += B.vy * dt / n;
+    if (B.y < 6) { B.y = 12 - B.y; B.vy = Math.abs(B.vy); }
+    if (B.y > HU - 6) { B.y = 2 * (HU - 6) - B.y; B.vy = -Math.abs(B.vy); }
+    if (B.x + 6 > p.boss.x + 1) { B.x = px; B.vx = -Math.abs(B.vx); bossHit(p); }
+    const o = p.bricks.find(o => o.alive && B.x + 6 > o.x + 1 && B.x - 6 < o.x + 15 && B.y + 6 > o.y + 1 && B.y - 6 < o.y + 63);
+    if (o) {
+      const side = px + 6 <= o.x + 1 || px - 6 >= o.x + 15;
+      if (side) B.vx = -B.vx; else B.vy = -B.vy;
+      const hx = side ? (B.vx < 0 ? o.x + 1 : o.x + 15) : B.x, hy = side ? B.y : (B.vy < 0 ? o.y + 1 : o.y + 63);
+      B.x = px; B.y = py;
+      if (B.first) {
+        // the opening hit: a crit (Crit A, Heavy) that rolls the cascade's first Explosion
+        B.first = false; B.swell = {t: p.clock, life: .14, s: 22};
+        hit(p, o, DMG.ball * DMG.crit, 0, {kind: 'ball', x: hx, y: hy, quiet: true});
+        p.freeze(.06); swell(p, o, 14, .2); burst(p, hx, hy, 16, Math.atan2(-B.vy, -B.vx) + Math.PI, 1.1, [28, 130], [3, 5], C.brick, .5, {rim: true});
+        p.kick(.35); p.flash = Math.max(p.flash, .15);
+      } else hit(p, o, DMG.ball, 0, {kind: 'ball', x: hx, y: hy});
+      break;
+    }
+    // the paddle: the bounce angle follows where it struck, up to 60 degrees
+    if (B.vx < 0 && B.x - 6 < PADX + 12 && px - 6 >= PADX + 12 && Math.abs(B.y - p.pad.y) < 54) {
+      const ang = Math.max(-1, Math.min(1, (B.y - p.pad.y) / 54)) * Math.PI / 3;
+      B.vx = Math.cos(ang) * V; B.vy = Math.sin(ang) * V;
+      p.add({life: .3, draw(u) { p.box(PADX + 12, B.y, 34 * ease(u), 2, '#0cf1ff', 1 - u); }});
+    }
+  }
+  // keep it from running near vertical
+  if (Math.abs(B.vx) < V * .35) { B.vx = Math.sign(B.vx || 1) * V * .35; B.vy = Math.sign(B.vy) * Math.sqrt(V * V - B.vx * B.vx); }
+  // the paddle chases the ball (a perfect player)
+  const dy = B.y - p.pad.y; p.pad.y += Math.max(-1100 * dt, Math.min(1100 * dt, dy)); p.pad.y = Math.max(48, Math.min(HU - 48, p.pad.y));
+  B.hist.unshift([B.x, B.y]); B.hist.length = Math.min(B.hist.length, 40);
+}
+function bossHit(p) {
+  const B = p.boss, y = p.ball.y;
+  B.hp = Math.max(1, B.hp - DMG.ball); p.kick(.3, Math.max(p.shake, .3));
+  p.add({life: .2, step() { B.kick = 8 * (1 - (p.clock - this.t0) / .2); }, draw() {}});
+  burst(p, B.x, y, 10, Math.PI, 1, [40, 120], [4, 7], C.boss, .4, {rim: true});
+}
+function drawBall(p) {
+  const B = p.ball, h = B.hist;
+  // the trail: 7 squares 13 units apart along its path
+  let k = 1, want = 13, d = 0;
+  for (let i = 1; i < h.length && k <= 7; i++) {
+    d += Math.hypot(h[i][0] - h[i - 1][0], h[i][1] - h[i - 1][1]);
+    if (d >= want) { const s = 11 - (k - 1), a = .44 - (k - 1) * .06; p.rect(h[i][0] - s / 2, h[i][1] - s / 2, s, s, '#ffffff', a); k++; want += 13; }
+  }
+  let s = 12;
+  if (B.swell) { const u = (p.clock - B.swell.t) / B.swell.life; if (u >= 0 && u < 1) s = 12 + (B.swell.s - 12) * (1 - ease(u)); }
+  p.rect(B.x - s / 2, B.y - s / 2, s, s, '#ffffff'); p.rect(B.x - s / 2, B.y - s / 2, s, s, '#ffffff');
+}
+
+// ---- the procs, as 073 picked them
+// Explosion C: today's blast lightened (no freeze, no flash, half the pool, 14 squares, shake 0.25), in blue
+function explosion(p, b, gen) {
+  const x = b.cx, y = b.cy;
+  ring(p, x, y, 16, 96, 3, C.blue, .3);
+  ring(p, x, y, 16, 160, 2, C.blueDim, .45, .4, false);
+  pool(p, x, y, 180, .12, C.blue, .5);
+  const n = Math.round(14 * (1 + p.hp(1)));
+  for (let i = 0; i < n; i++) { const d = 24 + p.rng() * 96; spark(p, x, y, p.rng() * 6.283, d, 3 + p.rng() * 3, i % 3 === 2 ? C.brick : C.blue, .45, {a: 1 - d / 160}); }
+  const x0 = b.x - 64, x1 = b.x + 80, y0 = b.y - 64, y1 = b.y + 128;
+  for (const o of p.bricks) if (o.alive && o.x < x1 && o.x + 16 > x0 && o.y < y1 && o.y + 64 > y0) hit(p, o, DMG.exp, gen, {kind: 'any', x, y});
+  p.kick(.25 * (1 + p.hp(1)));
+}
+// Chain Lightning: 073 round 3's mix: round 1's intensity, wide kinks, pixel, centre, flicker, forked, 0.15 s a jump,
+// from the brick hit, reach 90 to 200, 4 jumps
+const ZAP = {w: 2, life: .3, node: 8, n: 3, amp: 16, flicker: .035, fork: .6, reach: [90, 200], jumps: 4, shake: .12};
+function jagPts(a, b, n, amp, rnd = Math.random) {
+  const [x0, y0] = a, [x1, y1] = b, dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, pts = [a];
+  for (let i = 1; i < n; i++) { const o = (i % 2 ? 1 : -1) * amp * (.4 + .6 * rnd()); pts.push([x0 + dx * i / n + nx * o, y0 + dy * i / n + ny * o]); }
+  return [...pts, b];
+}
+function forks(pts, chance, rnd = Math.random) {
+  const out = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (rnd() > chance) continue;
+    const [px, py] = pts[i - 1], [x, y] = pts[i], base = Math.atan2(y - py, x - px) + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6);
+    const f = [[x, y]]; let cx = x, cy = y;
+    for (let k = 0; k < 3; k++) { const ang = base + (rnd() * 2 - 1) * .7, l = 5 + rnd() * 7; cx += Math.cos(ang) * l; cy += Math.sin(ang) * l; f.push([cx, cy]); }
+    out.push(f);
+  }
+  return out;
+}
+function pixelLine(p, pts, w, a) {
+  const s = Math.max(2, Math.round(w + 1));
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / s));
+    for (let k = 0; k < n; k++) { const x = Math.round((x0 + (x1 - x0) * k / n) / 2) * 2, y = Math.round((y0 + (y1 - y0) * k / n) / 2) * 2; p.rect(x - s / 2, y - s / 2, s, s, C.blue, a); }
+  }
+}
+function bolt(p, from, to) {
+  const o = {pts: jagPts(from, to, ZAP.n, ZAP.amp, p.rng), last: p.clock};
+  o.fk = forks(o.pts, ZAP.fork, p.rng);
+  p.add({life: ZAP.life, draw(u) {
+    if (p.clock - o.last > ZAP.flicker && u < .75) { o.pts = jagPts(from, to, ZAP.n, ZAP.amp); o.fk = forks(o.pts, ZAP.fork); o.last = p.clock; }
+    const w = ZAP.w * (1 - u) + .5, a = 1 - u * u;
+    pixelLine(p, o.pts, w, a); for (const f of o.fk) pixelLine(p, f, w * .6, a * .8);
+  }});
+}
+function lightning(p, src, gen, left = ZAP.jumps, done = new Set([src]), first = true) {
+  const node = (x, y) => p.add({life: .25, draw(u) { p.rect(x - ZAP.node / 2, y - ZAP.node / 2, ZAP.node, ZAP.node, C.blue, 1 - u); }});
+  if (first) node(src.cx, src.cy);
+  if (!left) return;
+  const d = o => Math.hypot(o.cx - src.cx, o.cy - src.cy);
+  const near = p.bricks.filter(o => o.alive && !done.has(o) && d(o) > ZAP.reach[0] && d(o) < ZAP.reach[1]).sort((m, n) => d(m) - d(n)).slice(0, 5);
+  if (!near.length) return;
+  const next = near[Math.floor(p.rng() * near.length)];
+  // the first bolt lands with the step that rolled it; each further jump a step later
+  const go = () => {
+    if (!next.alive) return;
+    done.add(next);
+    bolt(p, [src.cx, src.cy], [next.cx, next.cy]); node(next.cx, next.cy);
+    p.kick(ZAP.shake * (1 + p.hp(1)));
+    hit(p, next, DMG.zap, gen, {kind: 'any', x: src.cx, y: src.cy});
+    p.later(STEP, () => lightning(p, next, gen + 1, left - 1, done, false));
+  };
+  go();
+}
+// Frag C: a broken brick throws 5 blue needles with a short tail that hit the first brick they meet
+function frag(p, b, gen) {
+  const base = p.rng() * 6.283;
+  for (let i = 0; i < 5; i++) {
+    const ang = base + i * 1.2566 + (p.rng() * 2 - 1) * .2;
+    const s = {x: b.cx, y: b.cy, vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450, ang, went: 0, dead: 0, hist: []};
+    p.add({life: 1, step(dt) {
+      if (s.dead) return (s.dead -= dt) > 0;
+      s.hist.unshift([s.x, s.y]); s.hist.length = Math.min(s.hist.length, 4);
+      s.x += s.vx * dt; s.y += s.vy * dt; s.went += 450 * dt;
+      if (s.y < 0 || s.y > HU) { s.vy = -s.vy; s.ang = Math.atan2(s.vy, s.vx); }
+      const o = p.bricks.find(o => o.alive && o !== b && s.x > o.x + 1 && s.x < o.x + 15 && s.y > o.y + 1 && s.y < o.y + 63);
+      if (o) { hit(p, o, DMG.frag, gen, {kind: 'any', quiet: true}); swell(p, o, 4, .12); burst(p, s.x, s.y, 3, s.ang + Math.PI, .9, [8, 30], [2, 3], C.blue, .3); s.dead = .01; }
+      else if (s.went > 260) s.dead = .01;
+    }, draw() {
+      if (s.dead) return;
+      s.hist.slice(1, 3).forEach(([x, y], i) => p.rot(x, y, 9 - i * 3, 2, s.ang, C.blue, .45 - i * .2));
+      p.rot(s.x, s.y, 9, 2, s.ang, C.blue);
+    }});
+  }
+}
+// Burn C, smoulder: a tick every 0.4 s for 2.1 s, sparks out of the hole; on a break, embers to the bricks beside it
+function ignite(p, b, gen) {
+  if (!b.alive || b.burn) return;
+  b.burn = {gen, until: p.clock + 2.1, next: p.clock + .4}; p.burning.push(b);
+}
+function burnStep(p, b) {
+  const bu = b.burn;
+  if (p.clock >= bu.next) {
+    bu.next += .4;
+    const broke = hit(p, b, DMG.burn, bu.gen, {kind: 'any', quiet: true});
+    if (!broke) { swell(p, b, 2, .1, C.orange); burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 26], [2, 3], C.orange, .35); }
+    else for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const o = p.at2(b.c + dc, b.r + dr); if (!o) continue;
+      for (let i = 0; i < 3; i++) {
+        const x0 = b.cx, y0 = b.cy, x1 = o.cx, y1 = o.cy, lift = 10 + i * 5;
+        p.add({life: .15 + i * .02, draw(u) { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * lift; p.rect(x - 1.5, y - 1.5, 3, 3, C.orange); }});
+      }
+      p.later(STEP, () => ignite(p, o, bu.gen + 1));
+    }
+  }
+  if (b.burn && p.clock >= bu.until) b.burn = null;
+}
+const PROC = {exp: explosion, zap: lightning, frag, burn: ignite};
+
+// ---- the page
+if (typeof document !== 'undefined') {
+  const s = document.getElementById('s');
+  s.innerHTML = `
+    <div class="wall" style="left:${AX}px;top:${AY - 6}px;width:${AW + 6}px;height:6px"></div>
+    <div class="wall" style="left:${AX}px;top:${AY + AH}px;width:${AW + 6}px;height:6px"></div>
+    <div class="wall" style="left:${AX + AW}px;top:${AY}px;width:6px;height:${AH}px"></div>
+    <div id="ar" role="img" aria-label="A ball hit setting off a cascade of explosions, lightning, frag and burn on a late checkerboard field" style="left:${AX}px;top:${AY}px;width:${AW}px;height:${AH}px;overflow:hidden">
+      <canvas class="gb" style="position:absolute;inset:0;width:100%;height:100%"></canvas><canvas class="ga" style="position:absolute;inset:0;width:100%;height:100%"></canvas><canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+    <div class="hud" style="left:24px"><div class="pz"><i></i><i></i></div></div>
+    <div class="hud" style="left:440px;justify-content:center"><div><div class="n" id="xnum" style="font-size:56px"><small id="ghost" style="margin-right:8px;visibility:hidden"></small><span id="xn"></span><small id="cnt" style="margin-left:8px"></small></div><div class="bar"><i id="bar"></i></div></div></div>
+    <div class="hud" style="left:856px;justify-content:flex-end"><div class="n c">48,210</div></div>`;
+  const arena = new Arena(document.getElementById('ar'));
+  const $ = id => document.getElementById(id), xn = $('xn'), cnt = $('cnt'), ghost = $('ghost'), bar = $("bar"), mult = $("xnum");
+  function hud() {
+    const n = arena.count, h = arena.heat, on = n > 0;
+    const txt = on ? fire(Math.min(.44, Math.max(0, h - .2))) : '#8a4836';
+    xn.textContent = '×' + (on ? 1 + Math.floor(n / 5) : 1); cnt.textContent = on ? n : ''; ghost.textContent = on ? n : '';
+    mult.style.color = txt; mult.style.textShadow = on ? `0 0 6px ${txt},0 0 15px ${txt}88` : 'none';
+    // the count trembles above heat 0.45
+    const tr = Math.max(0, h - .45) * 8; cnt.style.display = 'inline-block'; cnt.style.transform = tr ? `translate(${(Math.random() * 2 - 1) * tr}px,${(Math.random() * 2 - 1) * tr}px)` : '';
+    const left = on ? Math.max(0, 1 - (arena.clock - arena.lastHit) / 2) : 0, bc = fire(h);
+    bar.style.width = (left * 100).toFixed(1) + '%'; bar.style.background = bc; bar.style.boxShadow = `0 0 8px ${bc}`;
+  }
+  // ?t=2.4 stills it at that time (for checking frames)
+  const still = +new URLSearchParams(location.search).get('t');
+  if (still) { arena.step(still); arena.draw(); hud(); }
+  let last = performance.now();
+  function frame(now) {
+    if (still) return;
+    const dt = Math.min(.05, (now - last) / 1000) * st.speed; last = now;
+    arena.step(dt); arena.draw(); hud();
+    requestAnimationFrame(frame);
+  }
+  document.fonts.load('360px "Jersey 10"').then(() => requestAnimationFrame(frame));
+  function pick(id, key, parse = x => x, restart = true) {
+    const el = $(id);
+    const sync = () => el.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+    el.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; st[key] = parse(b.dataset.v); sync(); if (restart) arena.reset(); });
+    sync();
+  }
+  pick('speed', 'speed', Number, false); pick('start', 'start'); pick('push', 'push'); pick('mult', 'mult', Number); pick('fxm', 'fxm', x => x, false);
+  $('again').addEventListener('click', () => arena.reset());
+  const fit = new ResizeObserver(es => { for (const e of es) s.style.transform = `scale(${e.contentRect.width / 1280})`; });
+  fit.observe($('fr'));
+} else globalThis.Arena = Arena, globalThis.st = st;
+}
+</script>
+</body>
+</html>
