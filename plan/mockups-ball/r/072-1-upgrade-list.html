@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ball build upgrade list round 1</title>
+<meta name="claude:search" content="A draft upgrade list for a horizontal breakout incremental game where upgrades build the ball: damage, speed, on-hit procs and survival, each with its copies and prices. It maps the old upgrades to the new, and charts brick HP per level and column against the damage a player reaches, with the rounds each stage takes. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--D:#0cf1ff;--S:#0098dc;--P:#ffeb57;--V:#99e65f;--brick:#ca52c9;--boss:#7a09fa;--l1:#2a2f4e;--l2:#0c2e44;--l3:#391f21}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px}
+h1{font:400 48px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 12px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:32px 0 10px;color:var(--gold)}
+h3{font:400 26px/1 "Jersey 10",monospace;margin:0 0 6px}
+.num{font-family:"Jersey 10",monospace;font-size:30px;line-height:1}
+.lab{font:12px/1.3 Silkscreen,monospace;color:var(--dim)}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cat{background:var(--panel);border:2px solid var(--line);padding:12px 14px;border-left:8px solid var(--c)}
+.cat h3{color:var(--c)}
+.cat p{margin:4px 0 0;color:var(--dim);font-size:14px}
+table{border-collapse:collapse;width:100%}
+th{font:12px/1.3 Silkscreen,monospace;color:var(--dim);text-align:left;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--wall);vertical-align:top;font-size:15px}
+td.n{font-family:"Jersey 10",monospace;font-size:22px;line-height:1;white-space:nowrap}
+tr.g td{border:0;padding:14px 8px 4px}
+tr.g h3{color:var(--c);display:flex;gap:10px;align-items:center}
+.sq{display:inline-block;width:12px;height:12px;background:var(--c)}
+.pr{display:flex;flex-wrap:wrap;gap:4px}
+.pr span{font:400 19px/1 "Jersey 10",monospace;color:var(--gold);padding:3px 6px;border:1px solid var(--line)}
+.pr .b1{background:var(--l1);border-color:var(--l1)}.pr .b2{background:var(--l2);border-color:#123448}.pr .b3{background:var(--l3);border-color:#44261f}
+.pr .b0{color:var(--dim)}
+.from{color:var(--dim);font-size:14px}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
+.key span{display:flex;gap:6px;align-items:center}
+.key i{display:inline-block;width:14px;height:14px}
+.map{display:grid;grid-template-columns:1fr 1.4fr 1.6fr;gap:12px}
+.map>div{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.map ul{margin:6px 0 0;padding:0;list-style:none;font-size:15px}
+.map li{padding:2px 0}
+.map li b{font-weight:400;color:var(--ink)}
+.map li s{color:var(--dim)}
+.lv{background:var(--panel);border:2px solid var(--line);padding:14px;margin-bottom:14px}
+.lv header{display:flex;gap:28px;align-items:end;flex-wrap:wrap;margin-bottom:8px}
+.lv header>div{display:grid}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px Silkscreen,monospace;fill:var(--dim)}
+.out td{font-size:14px}
+.won{color:var(--cyan)}.lost{color:var(--dim)}
+.stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stg>div{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.bars{display:grid;gap:6px;margin-top:6px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:14px}
+.bar>div{height:14px;background:var(--wall);position:relative}
+.bar>div i{position:absolute;inset:0 auto 0 0;background:var(--c)}
+.bar>div b{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--gold)}
+.rounds{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;align-items:end;height:150px;margin-top:6px}
+.rounds div{background:var(--c);position:relative}
+.rounds div.w::after{content:"";position:absolute;left:0;right:0;top:-8px;height:5px;background:var(--cyan)}
+.rx{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;font:11px Silkscreen,monospace;color:var(--dim);text-align:center;margin-top:4px}
+.dec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dec>div{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.dec p{margin:6px 0 0;font-size:15px}
+.dec p b{font:400 22px/1 "Jersey 10",monospace;color:var(--cyan);margin-right:6px}
+.dec p.on{border-left:4px solid var(--cyan);padding-left:8px;margin-left:-12px}
+@media(max-width:900px){.cats,.map,.stg,.dec{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Ball build upgrades</h1>
+<div class="cats" id="cats"></div>
+
+<h2>Upgrades</h2>
+<table id="list"><thead><tr><th>Upgrade</th><th>A copy</th><th>Copies</th><th>Prices</th><th>From</th></tr></thead><tbody></tbody></table>
+<div class="key lab" id="pkey"></div>
+
+<h2>Today's 41</h2>
+<div class="map" id="map"></div>
+
+<h2>Brick HP against damage</h2>
+<div id="levels"></div>
+
+<h2>Stages</h2>
+<div class="stg" id="stg"></div>
+
+<h2>Rounds</h2>
+<div class="rounds" id="rounds"></div>
+<div class="rx" id="rx"></div>
+<div class="rx" id="rp" style="color:var(--gold)"></div>
+
+<h2>Decisions</h2>
+<div class="dec">
+  <div><h3>Keys</h3>
+    <p class="on"><b>A</b>Cut. Prices alone put each upgrade on its level.</p>
+    <p><b>B</b>Kept: first kills pay 1, 3, 5 keys; Chain Lightning costs 1 and Frag 3, in place of their first price.</p></div>
+  <div><h3>Return Lane</h3>
+    <p class="on"><b>A</b>A rule: always there, sized to the ball's speed.</p>
+    <p><b>B</b>An upgrade in Speed, one copy, bought before the third Ball Speed.</p></div>
+  <div><h3>Seed</h3>
+    <p class="on"><b>A</b>Paddle Speed, as now.</p>
+    <p><b>B</b>Damage: the first purchase hits harder.</p></div>
+</div>
+
+<script>
+{
+// The ball build's balance model: arithmetic, not measured. Shared by the spec page and a node runner.
+const LEVELS = [
+  { n: 1, name: 'Columns', beat: 1.0, line: 4, view: 45, bricks: c => [34,35,42,43,50,51,58,59,66,67].includes(c) ? 6 : 0, front: 34, last: 67, period: 8, boss: 72, hp0: 1, hp1: 5, bossHp: 125, bossPay: 100 },
+  { n: 2, name: 'Pairs', beat: 1.2, line: 4, view: 60, bricks: c => c >= 24 && c <= 83 ? 2 : 0, front: 24, last: 83, period: 4, boss: 88, hp0: 8, hp1: 32, bossHp: 6000, bossPay: 2000 },
+  { n: 3, name: 'Checkerboard', beat: 0.8, line: 4, view: 75, bricks: c => c >= 48 && c <= 115 ? 5 : 0, front: 48, last: 115, period: 8, boss: 120, hp0: 75, hp1: 300, bossHp: 80000, bossPay: 30000 },
+];
+// HP of a brick in column c: hp0 at the front, growing evenly (exponentially) to hp1 at the pattern's last column.
+const hpAt = (L, c) => Math.round(L.hp0 * Math.pow(L.hp1 / L.hp0, (c - L.front) / (L.last - L.front)));
+
+// cat: D damage, S speed, P procs, V survival. first price, growth, copies; band = the level whose rounds pay for its first copy.
+const UPGRADES = [
+  { id: 'dmg', name: 'Damage', cat: 'D', text: '+1 damage a hit', n: 10, first: 8, g: 2.2 },
+  { id: 'dmgPct', name: 'Damage %', cat: 'D', text: '+25% damage', n: 7, first: 400, g: 2.8 },
+  { id: 'crit', name: 'Crit', cat: 'D', text: '+5% chance a hit crits (double damage)', n: 6, first: 60, g: 3 },
+  { id: 'critDmg', name: 'Crit Damage', cat: 'D', text: 'A crit does +50% damage more', n: 4, first: 2500, g: 4 },
+  { id: 'overkill', name: 'Overkill', cat: 'D', text: '+25% of the damage past a brick\'s HP goes on into the next', n: 4, first: 1500, g: 4 },
+  { id: 'combo', name: 'Combo', cat: 'D', text: 'Turns combos on', n: 1, first: 15, g: 1 },
+  { id: 'comboWin', name: 'Combo Window', cat: 'D', text: 'The combo\'s window is 1 s longer', n: 2, first: 600, g: 20 },
+  { id: 'comboDmg', name: 'Combo Damage', cat: 'D', text: 'Damage grows by 10% of the combo\'s multiplier above ×1', n: 2, first: 100000, g: 3 },
+  { id: 'speed', name: 'Ball Speed', cat: 'S', text: '+10% ball speed', n: 8, first: 20, g: 2.4 },
+  { id: 'multiball', name: 'Multiball', cat: 'S', text: 'One more ball in the opening volley', n: 3, first: 800, g: 5.5 },
+  { id: 'split', name: 'Split', cat: 'S', text: '+3% chance a hit splits the ball (8 balls at most)', n: 2, first: 50000, g: 4 },
+  { id: 'echo', name: 'Echo', cat: 'S', text: '+8% chance a hit lands twice', n: 4, first: 1200, g: 4 },
+  { id: 'expl', name: 'Explosion', cat: 'P', text: '+4% chance a hit blasts the bricks around it', n: 5, first: 80, g: 3.4 },
+  { id: 'explSize', name: 'Explosion Size', cat: 'P', text: 'Blasts reach one square further', n: 2, first: 30000, g: 5 },
+  { id: 'light', name: 'Chain Lightning', cat: 'P', text: '+4% chance a hit arcs to 3 more bricks', n: 5, first: 1000, g: 3.2 },
+  { id: 'lightArcs', name: 'Arcs', cat: 'P', text: 'Lightning jumps 2 bricks further', n: 2, first: 40000, g: 5 },
+  { id: 'frag', name: 'Frag', cat: 'P', text: '+4% chance a break throws 3 shards', n: 3, first: 30000, g: 3 },
+  { id: 'fragShards', name: 'Shards', cat: 'P', text: 'A frag throws 2 shards more', n: 1, first: 100000, g: 4 },
+  { id: 'burn', name: 'Burn', cat: 'P', text: '+4% chance a hit sets the brick burning; a burning brick that breaks spreads it', n: 2, first: 60000, g: 3.4 },
+  { id: 'procDmg', name: 'Proc Damage', cat: 'P', text: 'Blasts, arcs, shards and burns do +25% of the hit\'s damage', n: 4, first: 2000, g: 4 },
+  { id: 'cascade', name: 'Cascade', cat: 'P', text: 'A proc\'s hit rolls procs at +25% of their chance', n: 2, first: 120000, g: 4 },
+  { id: 'padSpeed', name: 'Paddle Speed', cat: 'V', text: '+100% paddle speed', n: 2, first: 5, g: 20, seed: true },
+  { id: 'padSize', name: 'Paddle Size', cat: 'V', text: '+40% paddle length', n: 5, first: 30, g: 4 },
+  { id: 'spare', name: 'Spare Ball', cat: 'V', text: 'When the last ball is lost, a new one waits on the paddle', n: 3, first: 50, g: 12 },
+  { id: 'shield', name: 'Shield', cat: 'V', text: 'A wall on the loss line returns one lost ball, then recharges (20 s, then 5 s less a copy)', n: 3, first: 3000, g: 5 },
+  { id: 'shove', name: 'Shove', cat: 'V', text: '+2% chance a break pushes the field back a column', n: 3, first: 2000, g: 5 },
+];
+const price = (u, k) => Math.round(u.first * Math.pow(u.g, k));
+
+const SKILL = { good: 1.0, average: 0.7, clumsy: 0.45 };
+
+// The round's rates from the copies owned (s[id] = copies).
+function rates(s, skill) {
+  const c = id => s[id] || 0;
+  const keep = skill * (1 + 0.15 * c('padSpeed') + 0.04 * c('padSize') + 0.06 * c('spare') + 0.06 * c('shield'));
+  const balls = 1 + c('multiball') + 0.6 * c('split');
+  const hits = balls * 1.5 * (1 + 0.1 * c('speed')) * Math.min(keep, 1.2) * (1 + 0.08 * c('echo'));
+  const chance = 0.04 * (c('expl') + c('light') + c('frag') + c('burn'));
+  const each = 0.04 * (c('expl') * [3, 6, 10][c('explSize')] + c('light') * (3 + 2 * c('lightArcs'))
+    + c('frag') * (3 + 2 * c('fragShards')) + c('burn') * 1.5);
+  const procs = each / (1 - Math.min(0.7, 0.25 * c('cascade') * each)); // proc hits per ball hit, cascades included
+  const W = c('combo') ? 2.4 + c('comboWin') : 0, R = hits * (1 + procs);
+  const top = W * R > 1 ? Math.min(12, 1 + Math.floor(Math.log(W * R) / Math.log(1.25))) : 1; // top multiplier a combo keeps
+  const mult = 1 + 0.15 * (top - 1) * skill; // the round's average coin multiplier
+  const dmg = (1 + c('dmg')) * (1 + 0.25 * c('dmgPct')) * (1 + 0.05 * c('crit') * (1 + 0.5 * c('critDmg')))
+    * (1 + 0.1 * c('comboDmg') * (mult - 1));
+  return { hits, procs, chance, dmg, f: 0.5 * (1 + 0.25 * c('procDmg')), ov: 0.25 * c('overkill'), mult, shove: 0.02 * c('shove') };
+}
+// Damage a second against bricks of h HP.
+const dpsAt = (r, h) => r.hits * (eff(r.dmg, h, r.ov) + r.procs * eff(r.f * r.dmg, h, r.ov));
+// Damage a hit of d deals a brick of h HP: what it takes off (never past its HP), plus the overkill carried on.
+const eff = (d, h, ov) => { const k = Math.ceil(h / d); return (h + ov * (d * k - h)) / k; };
+
+// One round, front-first: returns { won, coins, t, reach }.
+function round(Li, s, skill) {
+  const L = LEVELS[Li], r = rates(s, skill), cols = [];
+  for (let c = L.front; c <= L.last; c++) if (L.bricks(c)) cols.push({ c, hp: hpAt(L, c), left: L.bricks(c) * hpAt(L, c) });
+  let o = 0, t = 0, taken = 0, boss = L.bossHp, i = 0; const dt = 0.05;
+  while (t < 600) {
+    t += dt;
+    while (i < cols.length && cols[i].left <= 0) i++;
+    if (i < cols.length) {
+      const h = cols[i].hp, dps = dpsAt(r, h);
+      const d = Math.min(cols[i].left, dps * dt); cols[i].left -= d; taken += d;
+      o += dt / L.beat - (d / h) * r.shove;
+      if (cols[i].c - o <= L.line) return { won: false, coins: Math.floor(taken * r.mult), t, reach: cols[i].c };
+    } else {
+      boss -= r.hits * r.dmg * (1 + r.chance * r.f) * dt; o += dt / L.beat;
+      if (boss <= 0) return { won: true, coins: Math.floor(taken * r.mult) + L.bossPay, t, reach: L.boss };
+      if (L.boss - o <= L.line) return { won: false, coins: Math.floor(taken * r.mult), t, reach: L.boss, boss: boss / L.bossHp };
+    }
+  }
+}
+
+// The campaign: an average player, buying the cheapest node on offer after each round, moving on at the first win.
+function campaign(maxRounds = 80, stop = 0) {
+  const s = {}; let coins = 0, L = 0, n = 0; const log = [], first = [1, null, null], s1 = [null, null, null], s2 = [null, null, null], buys = [];
+  while (n < maxRounds) {
+    n++;
+    for (let j = 0; j <= L; j++) {
+      if (s1[j] == null && round(j, s, SKILL.good).won) s1[j] = n - first[j] + 1;
+      if (s2[j] == null && round(j, s, SKILL.clumsy).won) s2[j] = n - first[j] + 1;
+    }
+    const res = round(L, s, SKILL.average); coins += res.coins;
+    log.push({ s: { ...s }, n, L: L + 1, won: res.won, pay: res.coins, t: Math.round(res.t), dmg: +rates(s, 1).dmg.toFixed(1) });
+    for (;;) {
+      let best = null;
+      for (const u of UPGRADES) { const k = s[u.id] || 0; if (k < u.n && (!best || price(u, k) < best.p)) best = { u, p: price(u, k) }; }
+      if (!best || best.p > coins) break;
+      coins -= best.p; s[best.u.id] = (s[best.u.id] || 0) + 1; buys.push({ n, id: best.u.id, p: best.p });
+    }
+    if (res.won && L < 2) { L++; first[L] = n + 1; }
+    if (s2[2] != null && n >= stop) break;
+  }
+  return { log, first, s1, s2, buys, s };
+}
+if (typeof module !== 'undefined') module.exports = { LEVELS, UPGRADES, price, rates, round, campaign, hpAt, SKILL };
+
+
+const CATS = { D: ['Damage', 'What a hit does'], S: ['Speed', 'How often it hits'], P: ['Procs', 'What a hit sets off'], V: ['Survival', 'Holding the field'] };
+const FROM = { speed: 'Booster', split: 'Splitter', shove: 'Knockback Brick', overkill: 'Pierce', light: 'Zap', lightArcs: 'Zap Range',
+  procDmg: 'Zap Damage, Blast Damage', expl: 'Blast', explSize: 'Blast Size', shield: 'Valve, Valve Duration',
+  padSpeed: 'kept', padSize: 'kept', combo: 'kept', comboWin: 'kept', spare: 'kept', multiball: 'kept' };
+const GO = ['Combo Reach', 'Rear Paddle', 'Guide', 'Guide Bounces', 'Catch', 'Volley', 'Multiply', 'Power Brick', 'Shockwave', 'Valve Kick',
+  'Booster Speed', 'Splitter Health', 'Splitter Spread', 'Knockback Distance', 'Knockback Freeze', 'Cannon', 'Cannon Pierce', 'Booster Shot',
+  'Black Hole', 'Black Hole Speed', 'Wormhole', 'Gold Brick', 'Tough Brick'];
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en');
+const $ = id => document.getElementById(id);
+
+const C = campaign(30, 30);
+const boughtOn = {}; // id -> [level of each copy's purchase]
+for (const b of C.buys) (boughtOn[b.id] ??= []).push(C.log[b.n - 1].L);
+
+// Categories
+$('cats').innerHTML = Object.entries(CATS).map(([k, [name, what]]) => {
+  const us = UPGRADES.filter(u => u.cat === k);
+  return `<div class="cat" style="--c:var(--${k})"><h3>${name}</h3><span class="num">${us.length}</span> <span class="lab">upgrades</span> <span class="num">${us.reduce((a, u) => a + u.n, 0)}</span> <span class="lab">nodes</span><p>${what}</p></div>`;
+}).join('');
+
+// The list
+$('list').tBodies[0].innerHTML = Object.entries(CATS).map(([k, [name]]) =>
+  `<tr class="g" style="--c:var(--${k})"><td colspan="5"><h3><i class="sq"></i>${name}</h3></td></tr>` +
+  UPGRADES.filter(u => u.cat === k).map(u => `<tr><td>${u.name}${u.seed ? ' <span class="lab">seed</span>' : ''}</td><td>${u.text}</td><td class="n">${u.n}</td>
+    <td><div class="pr">${Array.from({ length: u.n }, (_, i) => `<span class="b${(boughtOn[u.id] || [])[i] || 0}">${fmt(price(u, i))}</span>`).join('')}</div></td>
+    <td class="from">${FROM[u.id] || 'new'}</td></tr>`).join('')).join('');
+$('pkey').innerHTML = ['Bought on level 1', 'Bought on level 2', 'Bought on level 3'].map((t, i) => `<span><i style="background:var(--l${i + 1});outline:1px solid var(--line)"></i>${t}</span>`).join('')
+  + '<span><i style="outline:1px solid var(--line)"></i>Not bought in 30 rounds</span>';
+
+// Today's 41
+const stay = Object.entries(FROM).filter(([, f]) => f === 'kept').map(([id]) => UPGRADES.find(u => u.id === id).name);
+const change = Object.entries(FROM).filter(([, f]) => f !== 'kept').map(([id, f]) => [f, UPGRADES.find(u => u.id === id).name]);
+const fresh = UPGRADES.filter(u => !FROM[u.id]).map(u => u.name);
+const nOld = stay.length + change.reduce((a, [f]) => a + f.split(', ').length, 0) + GO.length;
+$('map').innerHTML = `<div><h3 style="color:var(--cyan)">Stay ${stay.length}</h3><ul>${stay.map(s => `<li><b>${s}</b></li>`).join('')}</ul>
+  <h3 style="color:var(--cyan);margin-top:14px">New ${fresh.length}</h3><ul>${fresh.map(s => `<li><b>${s}</b></li>`).join('')}</ul></div>
+  <div><h3 style="color:var(--gold)">Change ${change.reduce((a, [f]) => a + f.split(', ').length, 0)}</h3><ul>${change.map(([f, t]) => `<li><s>${f}</s> → <b>${t}</b></li>`).join('')}</ul></div>
+  <div><h3 style="color:var(--dim)">Go ${GO.length}</h3><ul style="columns:2">${GO.map(g => `<li><s>${g}</s></li>`).join('')}</ul></div>`;
+if (nOld !== 41) console.error('mapped', nOld);
+
+// Brick HP against damage, per level: three snapshots of the campaign
+const SNAP = ['On arrival', 'Stage 2', 'Stage 3'], SC = ['#657392', '#0098dc', '#0cf1ff'];
+const snaps = j => [C.first[j], C.first[j] + C.s1[j] - 1, C.first[j] + C.s2[j] - 1].map(n => ({ n, s: C.log[n - 1].s }));
+const outcome = (j, s, k) => {
+  const r = round(j, s, SKILL[k]);
+  return r.won ? '<span class="won">Won</span>' : r.boss != null ? `<span class="lost">Boss ${Math.round(r.boss * 100)}% left</span>` : `<span class="lost">Lost, column ${r.reach}</span>`;
+};
+$('levels').innerHTML = LEVELS.map((L, j) => {
+  const cols = []; for (let c = L.front; c <= L.last; c++) if (L.bricks(c)) cols.push({ c, hp: hpAt(L, c), sum: L.bricks(c) * hpAt(L, c) });
+  const grp = []; for (const c of cols) { const k = Math.floor((c.c - L.front) / L.period); (grp[k] ??= { c: L.front + k * L.period, hp: c.hp, sum: 0 }).sum += c.sum; }
+  const sn = snaps(j), lines = sn.map(x => { const r = rates(x.s, SKILL.average); return grp.map(g => dpsAt(r, g.hp) * L.beat * L.period); });
+  const W = 1200, H = 220, pad = 44, top = Math.max(...grp.map(g => g.sum), ...lines.flat()) * 1.08, n = grp.length;
+  const x = i => pad + (i + 0.5) * (W - pad - 110) / n, bw = Math.max(2, (W - pad - 110) / n - 3), y = v => H - 24 - v / top * (H - 40);
+  const ticks = [0, 0.5, 1].map(f => Math.round(top / 1.08 * f));
+  const ly = lines.map((l, k) => ({ k, y: y(l[n - 1]) })).sort((p, q) => p.y - q.y);
+  for (let i = 1; i < ly.length; i++) ly[i].y = Math.max(ly[i].y, ly[i - 1].y + 14);
+  const labY = k => ly.find(o => o.k === k).y;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.name}: each stretch's HP against the damage dealt while the field advances a stretch">
+    ${ticks.map(t => `<line x1="${pad}" x2="${W - 110}" y1="${y(t)}" y2="${y(t)}" stroke="#2a2f4e"/><text x="${pad - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+    ${grp.map((g, i) => `<rect x="${x(i) - bw / 2}" y="${y(g.sum)}" width="${bw}" height="${y(0) - y(g.sum)}" fill="#ca52c9"/>`).join('')}
+    ${lines.map((l, k) => `<polyline fill="none" stroke="${SC[k]}" stroke-width="3" points="${l.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
+      <rect x="${x(n - 1) + bw / 2 + 6}" y="${labY(k) - 4}" width="8" height="8" fill="${SC[k]}"/>
+      <text x="${x(n - 1) + bw / 2 + 20}" y="${labY(k) + 4}" style="fill:${SC[k]}">Round ${sn[k].n}</text>`).join('')}
+    <text x="${x(0)}" y="${H - 6}" text-anchor="middle">${grp[0].c}</text><text x="${x(n - 1)}" y="${H - 6}" text-anchor="middle">${grp[n - 1].c}</text>
+  </svg>`;
+  const mid = cols[Math.floor(cols.length / 2)];
+  return `<div class="lv"><header><h3 style="color:var(--brick)">${L.n} ${L.name}</h3>
+    ${[['Front HP', hpAt(L, L.front)], ['Middle HP', mid.hp], ['Back HP', hpAt(L, L.last)], ['Bricks', cols.reduce((a, c) => a + L.bricks(c.c), 0)], ['All bricks\' HP', cols.reduce((a, c) => a + c.sum, 0)]].map(([l, v]) => `<div><span class="lab">${l}</span><span class="num">${fmt(v)}</span></div>`).join('')}
+    <div><span class="lab">Boss HP</span><span class="num" style="color:#a46bff">${fmt(L.bossHp)}</span></div><div><span class="lab">Boss pays</span><span class="num" style="color:var(--gold)">${fmt(L.bossPay)}</span></div></header>
+    ${svg}
+    <table class="out"><thead><tr><th></th><th>Round</th><th>Damage a hit</th><th>Good</th><th>Average</th><th>Clumsy</th><th>Pays (average)</th></tr></thead><tbody>
+    ${sn.map((x, k) => `<tr><td style="color:${SC[k]}">${SNAP[k]}</td><td class="n">${x.n}</td><td class="n">${rates(x.s, 1).dmg.toFixed(1)}</td>
+      ${['good', 'average', 'clumsy'].map(s => `<td>${outcome(j, x.s, s)}</td>`).join('')}<td class="n" style="color:var(--gold)">${fmt(round(j, x.s, SKILL.average).coins)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}).join('');
+
+// Stages: goal against the model, in rounds from the level's first
+const GOAL = [[2, 6], [4, 10], [6, 16]];
+const mx = 16;
+$('stg').innerHTML = LEVELS.map((L, j) => `<div><h3>${L.n} ${L.name}</h3><div class="bars">
+  ${[['Stage 1 ends', C.s1[j], GOAL[j][0], 'var(--S)'], ['Stage 2 ends', C.s2[j], GOAL[j][1], 'var(--D)']].map(([l, v, g, c]) =>
+    `<div class="bar" style="--c:${c}"><span>${l}</span><div><i style="width:${v / mx * 100}%"></i><b style="left:${g / mx * 100}%"></b></div><span class="num" style="font-size:22px">${v} <span class="lab">/ ${g}</span></span></div>`).join('')}
+  </div></div>`).join('');
+
+// Rounds: what each round of the average campaign pays (log scale), its level's tint, a win marked on top
+const lg = v => Math.log10(Math.max(1, v)), pmax = lg(Math.max(...C.log.map(l => l.pay)));
+$('rounds').innerHTML = C.log.map(l => `<div class="${l.won ? 'w' : ''}" style="--c:${['#424c6e', '#0c4466', '#6a2e30'][l.L - 1]};height:${lg(l.pay) / pmax * 100}%" title="Round ${l.n}, level ${l.L}: ${l.pay}"></div>`).join('');
+$('rx').innerHTML = C.log.map(l => `<span>${l.n}</span>`).join('');
+$('rp').innerHTML = C.log.map(l => `<span>${fmt(l.pay)}</span>`).join('');
+}
+</script>
+</body>
+</html>
