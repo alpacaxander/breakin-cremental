@@ -4,7 +4,7 @@ title: The bot and the phase table play the ball build
 status: ready
 kind: build
 parent: 078
-blocked_by: [093]
+blocked_by: [093, 103]
 ---
 
 ## Original ask
