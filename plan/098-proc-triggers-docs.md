@@ -1,7 +1,7 @@
 ---
 id: 098
 title: Write the procs' own triggers into the docs
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [087]
