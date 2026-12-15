@@ -1,7 +1,7 @@
 ---
 id: 101
 title: Frag fires from charges the paddle refills
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [100]
