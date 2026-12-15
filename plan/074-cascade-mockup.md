@@ -33,6 +33,18 @@ The ball build's hook is one hit setting off a cascade, procs rolling procs, tha
 - `plan/mockups/r/047-4-play-screen-pause.html`: the settled play screen.
 
 ## Feedback
+> 1. What is the purpose of long vs short cascade? What does this question refer to? How effective cascade should be?
+>
+> 2. I can follow just fine
+>
+> 3. I don't understand this question either.
+>
+> 4. Combo effects should be consistant for any kind of hit so cascade / effects should count like normal.
+>
+> 5. Yes, share a cap
+
+Answered 2, 4 and 5 on 2026-12-15; 1 and 3 explained back, waiting on the answer.
+
 
 ## Notes
 Round 1 (`plan/mockups-ball/r/074-1-cascade.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m074-1

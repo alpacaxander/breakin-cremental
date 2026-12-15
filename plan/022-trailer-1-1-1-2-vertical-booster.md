@@ -1,7 +1,7 @@
 ---
 id: 022
 title: "Trailer 1.1 and 1.2: the Booster stands vertical"
-status: draft
+status: cancelled
 kind: build
 parent: 021
 ---
@@ -30,5 +30,8 @@ In cuts 1.1 and 1.2 of the main trailer, the Booster is placed vertical instead 
 - `src/debug/phases.gd` — where the Admin presets live
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes

@@ -1,7 +1,7 @@
 ---
 id: 025
 title: "Trailer chapter 7: no level-name overlay"
-status: draft
+status: cancelled
 kind: build
 parent: 021
 ---
@@ -25,5 +25,8 @@ Chapter 7 of the main trailer (A new level) shows no overlay of the level names:
 - `tests/media/trailer/main.txt` — chapter 7's cuts carry the captions
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes

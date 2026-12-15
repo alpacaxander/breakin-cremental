@@ -1,7 +1,7 @@
 ---
 id: 023
 title: "Trailer 1.3: vertical Boosters, and the balls in the brick area"
-status: draft
+status: cancelled
 kind: build
 parent: 021
 ---
@@ -28,5 +28,8 @@ In cut 1.3 of the main trailer, the Boosters are vertical or almost vertical, an
 - `tests/clips/mechanic.gd` — what it extends
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes

@@ -1,7 +1,7 @@
 ---
 id: 021
 title: Trailer changes
-status: draft
+status: cancelled
 kind: group
 ---
 
@@ -39,5 +39,8 @@ Standing rules from the user:
 - `docs/business/media/README.md` — the media folders and how each master is remade
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes

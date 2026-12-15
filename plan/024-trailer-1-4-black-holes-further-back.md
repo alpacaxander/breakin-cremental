@@ -1,7 +1,7 @@
 ---
 id: 024
 title: "Trailer 1.4: the two other Black Holes further back"
-status: draft
+status: cancelled
 kind: build
 parent: 021
 ---
@@ -27,5 +27,8 @@ In cut 1.4 of the main trailer, the two Black Holes that sit in the checkerboard
 - `tests/clips/tb_b1d_l3.gd` — cut 1.4's master (knobs h1x= ... for the holes)
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes

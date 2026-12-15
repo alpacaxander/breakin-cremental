@@ -1,7 +1,7 @@
 ---
 id: 026
 title: "Trailer 4.1: a hard cut instead of the wipe"
-status: draft
+status: cancelled
 kind: build
 parent: 021
 ---
@@ -29,5 +29,8 @@ Cut 4.1 of the main trailer (Before and after) no longer wipes from the fresh ro
 - `tests/media/trailer/main.txt` — chapter 4
 
 ## Feedback
+> Yes, cut those tickets.
+
+Cancelled on 2026-12-15: written for the old design; the Boosters and Black Holes were cut in 080 to 082.
 
 ## Notes
