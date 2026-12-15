@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procs, round 1</title>
+<meta name="claude:search" content="Animated mockups of six on-hit effects for a horizontal breakout game, each in a slice of the brick field at game zoom with two or three looks to pick from: explosion, chain lightning, frag shards, burn, critical hit and echo. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1312px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:24px 0 8px;color:var(--gold)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+figure{margin:0}
+.st{position:relative;aspect-ratio:400/304;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+figcaption{font:400 24px/1 "Jersey 10",monospace;margin-top:6px;color:var(--ink)}
+figcaption b{color:var(--cyan);font-weight:400;margin-right:8px}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Procs, round 1</h1>
+<div class="ctl">
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<div id="brick"><button data-v="mag">Magenta</button><button data-v="coral">Coral</button></div>
+</div>
+<main id="main"></main>
+<script>
+{
+// Everything inside the field is in units, drawn at the level-2 zoom (16 rows): 1.1875 screen px a unit.
+// A panel is a 400 x 304 px slice of the arena: 21 columns by 4 brick rows. Bloom is faked: lit shapes are also
+// drawn to a glow layer that is blurred and added on top.
+const Z = 1.1875, R = 2, CW = 400, CH = 304, V = 560;
+const C = {lemon: '#ffeb57', lemonDim: '#bf6f4a', blue: '#0098dc', blueDim: '#00396d', orange: '#ed7614', green: '#99e65f', base: '#0e071b'};
+const st = {speed: 1, brick: 'mag'};
+const brickCol = () => st.brick === 'coral' ? '#ff6b75' : '#ff6afe';
+const col = c => c === 'B' ? brickCol() : c;
+const ease = u => 1 - (1 - u) ** 3;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+class Panel {
+  // three stacked canvases: two blurred copies of the lit shapes (the bloom) under the shapes themselves
+  constructor(el, sc) {
+    const [gb, ga, cv] = el.querySelectorAll('canvas');
+    this.el = el; this.cv = cv; cv.width = CW * R; cv.height = CH * R;
+    this.m = cv.getContext('2d');
+    this.ga = ga; this.gb = gb; ga.width = gb.width = CW; ga.height = gb.height = CH;
+    this.g = ga.getContext('2d'); this.gbx = gb.getContext('2d');
+    this.sc = sc; this.reset();
+  }
+  reset() {
+    const sc = this.sc;
+    this.rng = mulberry(sc.seed || 11);
+    Object.assign(this, {clock: 0, freezeLeft: 0, lastFreeze: -9, shake: 0, flash: 0, fx: [], ev: [], balls: [], bricks: []});
+    for (let c = 4; c < 21; c++) for (let r = 0; r < 4; r++) {
+      if (this.rng() < (sc.gap ?? .1)) continue;
+      const max = 6, hp = max;
+      this.bricks.push({c, r, hp, max, x: c * 16 + 1, y: r * 64 + 1, cx: c * 16 + 8, cy: r * 64 + 32, alive: true});
+    }
+    for (const [c, r] of sc.clear || []) { const b = this.at2(c, r); if (b) b.alive = false; }
+    sc.run(this, sc.v);
+  }
+  at2(c, r) { return this.bricks.find(b => b.c === c && b.r === r && b.alive); }
+  set(c, r, hp, max = 6) {
+    let b = this.bricks.find(b => b.c === c && b.r === r);
+    if (!b) { b = {c, r, x: c * 16 + 1, y: r * 64 + 1, cx: c * 16 + 8, cy: r * 64 + 32}; this.bricks.push(b); }
+    return Object.assign(b, {hp, max, alive: true});
+  }
+  at(t, f) { this.ev.push({t, f}); }
+  later(dt, f) { this.at(this.clock + dt, f); }
+  add(o) { o.t0 = this.clock; this.fx.push(o); return o; }
+  freeze(s) { if (this.clock - this.lastFreeze < .4) return; this.freezeLeft = s; this.lastFreeze = this.clock; }
+  kick(s, cap = 9) { this.shake = Math.max(this.shake, Math.min(cap, this.shake + s)); }
+
+  step(dt) {
+    this.shake = Math.max(0, this.shake - dt / .4); this.flash = Math.max(0, this.flash - dt / .15);
+    if (this.freezeLeft > 0) { this.freezeLeft -= dt; return; }
+    this.clock += dt;
+    const due = this.ev.filter(e => e.t <= this.clock); this.ev = this.ev.filter(e => e.t > this.clock);
+    due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+    for (const b of this.bricks) if (b.burn) burnStep(this, b, dt);
+    this.fx = this.fx.filter(o => (!o.step || o.step(dt) !== false) && this.clock - o.t0 < o.life);
+    if (this.clock > this.sc.len) this.reset();
+  }
+
+  // drawing, in units; lit shapes also go to the glow layer
+  rect(x, y, w, h, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) { k.globalAlpha = a; k.fillStyle = col(c); k.fillRect(x, y, w, h); }
+  }
+  box(cx, cy, s, w, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) { k.globalAlpha = a; k.strokeStyle = col(c); k.lineWidth = w; k.lineJoin = 'miter'; k.strokeRect(cx - s / 2, cy - s / 2, s, s); }
+  }
+  line(pts, w, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) {
+      k.globalAlpha = a; k.strokeStyle = col(c); k.lineWidth = w; k.lineJoin = 'miter'; k.lineCap = 'square';
+      k.beginPath(); pts.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y)); k.stroke();
+    }
+  }
+  rot(cx, cy, w, h, ang, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) {
+      k.save(); k.translate(cx, cy); k.rotate(ang); k.globalAlpha = a; k.fillStyle = col(c); k.fillRect(-w / 2, -h / 2, w, h); k.restore();
+    }
+  }
+
+  draw() {
+    const m = this.m, g = this.g, s = this.shake ** 2 * 8;
+    const ox = Math.round((Math.random() * 2 - 1) * s), oy = Math.round((Math.random() * 2 - 1) * s);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, CW * R, CH * R);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CW, CH);
+    m.setTransform(Z * R, 0, 0, Z * R, ox * R, oy * R); g.setTransform(Z, 0, 0, Z, ox, oy);
+    for (let x = 0; x < CW / Z; x += 64) this.rect(x, 0, 16, 256, '#2a2f4e', .28, false);
+    const now = this.clock;
+    for (const o of this.fx) if (o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.bricks) if (b.alive) drawBrick(this, b);
+    for (const o of this.fx) if (!o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.balls) drawBall(this, b);
+    m.globalAlpha = 1; g.globalAlpha = 1;
+    const x = this.gbx; x.globalAlpha = 1; x.clearRect(0, 0, CW, CH); x.drawImage(this.ga, 0, 0);
+    // the flash: a kick to the bloom with no colour of its own
+    const f = `brightness(${(1 + this.flash * 3).toFixed(2)})`;
+    if (f !== this.lastF) { this.lastF = f; this.ga.style.filter = `blur(2.5px) ${f}`; this.gb.style.filter = `blur(8px) ${f}`; }
+  }
+}
+
+// ---- bricks: colour is the kind, HP lost is a hole inset the same on every side
+function drawBrick(p, b) {
+  p.rect(b.x, b.y, 14, 62, 'B');
+  const f = 1 - b.hp / b.max;
+  const w = 1 + 11 * f, h = 49 + 11 * f;
+  if (f > 0) p.rect(b.cx - w / 2, b.cy - h / 2, w, h, C.base, 1, false);
+  // smoulder: the hole's edge glows (a whole brick glows along the slit its first hole will open)
+  if (b.burn && b.burn.v.smoulder) {
+    const fl = .55 + .45 * Math.sin(p.clock * 40 + b.c);
+    for (const k of [p.m, p.g]) { k.globalAlpha = fl; k.strokeStyle = b.burn.v.hue; k.lineWidth = 1.5; k.strokeRect(b.cx - w / 2 - .75, b.cy - h / 2 - .75, w + 1.5, h + 1.5); }
+  }
+  if (b.burn && !b.burn.v.smoulder) {
+    const fl = .5 + .5 * Math.abs(Math.sin(p.clock * 23 + b.r * 3 + b.c));
+    for (const k of [p.m, p.g]) { k.globalAlpha = fl; k.strokeStyle = b.burn.v.hue; k.lineWidth = 2; k.strokeRect(b.x + 1, b.y + 1, 12, 60); }
+  }
+}
+function swell(p, b, grow, life, c = 'B') {
+  p.add({life, draw(u) { const e = grow * ease(u); p.rect(b.x - e, b.y - e, 14 + 2 * e, 62 + 2 * e, c, (1 - u) * .9); }});
+}
+// a square thrown from (x, y) at angle ang, landing d out
+function spark(p, x, y, ang, d, size, c, life, o = {}) {
+  p.add({life, under: o.under, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e - (o.rise || 0) * u;
+    const a = (u < .5 ? 1 : 1 - (u - .5) * 2) * (o.a ?? 1);
+    if (o.rim) p.rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    p.rect(px - size / 2, py - size / 2, size, size, c, a, o.lit ?? true);
+  }});
+}
+function burst(p, x, y, n, ang, spread, d, s, c, life, o) {
+  for (let i = 0; i < n; i++) spark(p, x, y, ang + (p.rng() * 2 - 1) * spread, d[0] + p.rng() * (d[1] - d[0]), s[0] + p.rng() * (s[1] - s[0]), typeof c === 'function' ? c(i) : c, life, o);
+}
+function ring(p, x, y, from, to, w, c, life, a = 1, lit = true) {
+  p.add({life, draw(u) { p.box(x, y, from + (to - from) * ease(u), w, c, a * (1 - u), lit); }});
+}
+function pool(p, x, y, r, a, c, life) {
+  p.add({life, under: true, draw(u) {
+    const m = p.m, k = a * (1 - u);
+    const gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, c + Math.round(k * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, c + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }});
+}
+
+// damage. src: {kind: 'ball' | 'any', x, y, ang}. Returns true when the brick broke
+function hit(p, b, dmg, src = {kind: 'any'}) {
+  if (!b.alive) return false;
+  b.hp -= dmg;
+  if (b.hp <= 0) {
+    b.alive = false; b.burn = null;
+    const away = src.kind === 'ball' ? Math.PI : src.ang ?? Math.atan2(b.cy - src.y, b.cx - src.x);
+    if (src.kind === 'ball') swell(p, b, 8, .08);
+    burst(p, b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], 'B', .45, {rim: true});
+    p.kick(.07, Math.max(p.shake, .3));
+    return true;
+  }
+  if (src.kind === 'ball') { swell(p, b, 6, .15); burst(p, b.x, src.y, 6, Math.PI, 1, [14, 60], [2, 4], 'B', .35, {rim: true}); }
+  else if (!src.quiet) { swell(p, b, 4, .12); burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 40], [2, 4], 'B', .3, {rim: true}); }
+  return false;
+}
+
+// ---- the ball: a path of straight runs at constant speed, white, with its trail
+function shoot(p, tHit, b, hy, fromY, toY, onHit) {
+  const hx = b.x - 6, A = [-40, fromY], H = [hx, hy], B = [-40, toY];
+  const d1 = Math.hypot(H[0] - A[0], H[1] - A[1]), d2 = Math.hypot(B[0] - H[0], B[1] - H[1]);
+  const ball = {pts: [[tHit - d1 / V, ...A], [tHit, ...H], [tHit + d2 / V, ...B]]};
+  // clear the ball's way: no brick stands on its path but the one it hits
+  for (const [P, Q] of [[A, H], [H, B]]) for (let u = 0; u <= 1; u += .02) {
+    const x = P[0] + (Q[0] - P[0]) * u, y = P[1] + (Q[1] - P[1]) * u;
+    for (const o of p.bricks) if (o !== b && o.alive && x + 6 > o.x - 1 && x - 6 < o.x + 15 && y + 6 > o.y - 1 && y - 6 < o.y + 63) o.alive = false;
+  }
+  p.balls.push(ball);
+  p.at(tHit, () => onHit(ball, H));
+  return ball;
+}
+function ballAt(ball, t) {
+  const q = ball.pts;
+  if (t < q[0][0] || t > q[q.length - 1][0]) return null;
+  for (let i = 1; i < q.length; i++) if (t <= q[i][0]) {
+    const [t0, x0, y0] = q[i - 1], [t1, x1, y1] = q[i], u = (t - t0) / (t1 - t0);
+    return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+  }
+}
+function drawBall(p, ball) {
+  const t = p.clock;
+  for (let k = 7; k >= 1; k--) {
+    const q = ballAt(ball, t - k * 13 / V); if (!q) continue;
+    const s = 11 - (k - 1), a = .44 - (k - 1) * .06;
+    p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff', a);
+  }
+  const q = ballAt(ball, t); if (!q) return;
+  let s = 12;
+  if (ball.swell) { const u = (t - ball.swell.t) / ball.swell.life; if (u >= 0 && u < 1) s = 12 + (ball.swell.s - 12) * (1 - ease(u)); }
+  p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff');
+  p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff');
+}
+
+// ---- Explosion: today's blast (art.md, fx.gd) and a lighter one for a proc that fires often
+function explosion(p, b, v) {
+  const x = b.cx, y = b.cy;
+  ring(p, x, y, 16, 96, 3, v.hue, .3);
+  ring(p, x, y, 16, 160, 2, v.dim, .45, .4, false);
+  pool(p, x, y, 180, v.full ? .24 : .12, v.hue, .5);
+  for (let i = 0; i < (v.full ? 24 : 14); i++) {
+    const d = 24 + p.rng() * 96;
+    spark(p, x, y, p.rng() * 6.283, d, 3 + p.rng() * 3, i % 3 === 2 ? 'B' : v.hue, .45, {a: 1 - d / 160});
+  }
+  const x0 = b.c * 16 - 64, x1 = b.c * 16 + 80, y0 = b.r * 64 - 64, y1 = b.r * 64 + 128;
+  for (const o of p.bricks) if (o.alive && o.x < x1 && o.x + 14 > x0 && o.y < y1 && o.y + 62 > y0)
+    if (hit(p, o, 1, {kind: 'any', x, y}) && o.roll) p.later(.15, () => explosion(p, o, v));
+  p.kick(v.full ? .55 : .25);
+  if (v.full) { p.freeze(.05); p.flash = .3; }
+}
+
+// ---- Chain Lightning: arcs brick to brick, stepped (squares and right angles) or jagged
+function boltPts(p, a, b, jag) {
+  const [x0, y0] = a, [x1, y1] = b, dx = x1 - x0, dy = y1 - y0, j = () => (p.rng() * 2 - 1);
+  if (jag) {
+    const n = 5, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, pts = [a];
+    for (let i = 1; i < n; i++) { const o = j() * 9; pts.push([x0 + dx * i / n + nx * o, y0 + dy * i / n + ny * o]); }
+    return [...pts, b];
+  }
+  // stepped: runs along the axes only, with a jog at each step
+  const pts = [a]; let x = x0, y = y0;
+  const steps = 3;
+  for (let i = 1; i <= steps; i++) {
+    const tx = x0 + dx * i / steps + (i < steps ? j() * 6 : 0), ty = y0 + dy * i / steps + (i < steps ? j() * 6 : 0);
+    if (Math.abs(dx) >= Math.abs(dy)) { pts.push([tx, y]); pts.push([tx, ty]); } else { pts.push([x, ty]); pts.push([tx, ty]); }
+    x = tx; y = ty;
+  }
+  pts.push(b);
+  return pts;
+}
+function lightning(p, b, v, left = 4, done = new Set([b])) {
+  const node = o => p.add({life: .25, draw(u) { p.rect(o.cx - 4, o.cy - 4, 8, 8, v.hue, 1 - u); }});
+  if (done.size === 1) node(b);
+  if (!left) return;
+  const d = o => Math.hypot(o.cx - b.cx, o.cy - b.cy);
+  const near = p.bricks.filter(o => o.alive && !done.has(o) && d(o) > 40 && d(o) < 120).sort((m, n) => d(m) - d(n)).slice(0, 4);
+  const next = near.length ? near[Math.floor(p.rng() * near.length)] : null;
+  if (!next) return;
+  p.later(.06, () => {
+    done.add(next);
+    const pts = boltPts(p, [b.cx, b.cy], [next.cx, next.cy], v.jag);
+    p.add({life: .3, draw(u) { p.line(pts, (v.jag ? 2 : 3) * (1 - u) + .5, v.hue, 1 - u * u); }});
+    node(next);
+    hit(p, next, 1, {kind: 'any', x: b.cx, y: b.cy});
+    p.kick(.12);
+    lightning(p, next, v, left - 1, done);
+  });
+}
+
+// ---- Frag: a broken brick throws shards that fly and hit
+function frag(p, b, v) {
+  for (let i = 0; i < 5; i++) {
+    const ang = (-60 + i * 30 + (p.rng() * 2 - 1) * 8) * Math.PI / 180;
+    const s = {x: b.cx, y: b.cy, vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450, ang, went: 0, dead: 0, hist: []};
+    p.add({life: 1, step(dt) {
+      if (s.dead) return (s.dead -= dt) > 0;
+      s.hist.unshift([s.x, s.y]); s.hist.length = Math.min(s.hist.length, 4);
+      s.x += s.vx * dt; s.y += s.vy * dt; s.went += 450 * dt;
+      if (s.y < 0 || s.y > 256) { s.vy = -s.vy; s.ang = Math.atan2(s.vy, s.vx); }
+      const o = p.bricks.find(o => o.alive && o !== b && s.x > o.x && s.x < o.x + 14 && s.y > o.y && s.y < o.y + 62);
+      if (o) { hit(p, o, 1, {kind: 'any', quiet: true}); swell(p, o, 4, .12); burst(p, s.x, s.y, 3, s.ang + Math.PI, .9, [8, 30], [2, 3], v.chip ?? v.hue, .3); s.dead = .01; }
+      else if (s.went > 260) s.dead = .01;
+    }, draw() {
+      if (s.dead) return;
+      if (v.rim) p.rot(s.x, s.y, 11, 4, s.ang, C.base, 1, false);
+      if (v.tail) s.hist.slice(1, 3).forEach(([x, y], i) => p.rot(x, y, 9 - i * 3, 2, s.ang, v.hue, .45 - i * .2));
+      p.rot(s.x, s.y, 9, 2, s.ang, v.hue);
+    }});
+  }
+}
+
+// ---- Burn: damage over time; it spreads to the bricks beside one that breaks
+function ignite(p, b, v) {
+  if (!b.alive || b.burn) return;
+  b.burn = {v, until: p.clock + 2.1, next: p.clock + .4, ember: 0};
+}
+function burnStep(p, b, dt) {
+  const bu = b.burn, v = bu.v;
+  if (!v.smoulder && (bu.ember -= dt) <= 0) {
+    bu.ember = .04;
+    spark(p, b.x + 2 + p.rng() * 10, b.y + 10 + p.rng() * 46, -Math.PI / 2 + (p.rng() - .5) * .6, 20 + p.rng() * 30, 2.5 + p.rng() * 1.5, v.hue, .6);
+  }
+  if (p.clock >= bu.next) {
+    bu.next += .4;
+    const broke = hit(p, b, 1, {kind: 'any', quiet: true});
+    if (!broke) {
+      swell(p, b, 2, .1, v.hue);
+      if (v.smoulder) burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 26], [2, 3], v.hue, .35);
+    } else {
+      for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const o = p.at2(b.c + dc, b.r + dr); if (!o) continue;
+        for (let i = 0; i < 3; i++) {
+          const x0 = b.cx, y0 = b.cy, x1 = o.cx, y1 = o.cy, lift = 10 + i * 5;
+          p.add({life: .15 + i * .02, draw(u) { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * lift; p.rect(x - 1.5, y - 1.5, 3, 3, v.hue); }});
+        }
+        p.later(.15, () => ignite(p, o, v));
+      }
+    }
+  }
+  if (b.burn && p.clock >= bu.until) b.burn = null;
+}
+
+// ---- Crit: read by a bigger hit, not a number
+function crit(p, b, ball, H, v) {
+  hit(p, b, 4, {kind: 'any', quiet: true});
+  p.freeze(v.freeze);
+  if (v.style === 'heavy') {
+    ball.swell = {t: p.clock, life: .14, s: 22};
+    swell(p, b, 14, .2);
+    burst(p, b.x, H[1], 16, Math.PI, 1.1, [28, 130], [3, 5], 'B', .5, {rim: true});
+    p.kick(.35); p.flash = .15;
+  } else {
+    swell(p, b, 6, .15); burst(p, b.x, H[1], 6, Math.PI, 1, [14, 60], [2, 4], 'B', .35, {rim: true});
+    p.kick(.2);
+  }
+  if (v.style === 'slash') p.add({life: .22, draw(u) { p.rot(b.cx, b.cy, 4 * (1 - u) + .5, 96 * (.6 + .4 * ease(Math.min(1, u * 4))), .5, v.hue, 1 - u * u); }});
+  if (v.style === 'lock') p.add({life: .4, draw(u) {
+    const e = 3 + 20 * (1 - ease(Math.min(1, u * 5))), a = u < .5 ? 1 : 1 - (u - .5) * 2, L = 7;
+    const x0 = b.x - e, x1 = b.x + 14 + e, y0 = b.y - e, y1 = b.y + 62 + e;
+    for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) p.line([[x, y + sy * L], [x, y], [x + sx * L, y]], 2, v.hue, a);
+  }});
+}
+// the plain hit, to compare against
+const plain = (p, b, ball, H) => hit(p, b, 1, {kind: 'ball', y: H[1]});
+
+// ---- Echo: the hit lands twice
+function echo(p, b, ball, H, v) {
+  plain(p, b, ball, H);
+  if (v.style === 'ghost') p.add({life: .3, draw(u) {
+    const strike = u > .4, s = strike ? 12 + 10 * ease((u - .4) / .6) : 12;
+    p.box(H[0], H[1], s, 2, C.blue, strike ? 1 - (u - .4) / .6 : 1);
+  }});
+  p.later(.12, () => {
+    hit(p, b, 1, {kind: 'any', quiet: true});
+    swell(p, b, 6, .15);
+    burst(p, b.x, H[1], 6, Math.PI, 1, [14, 60], [2, 4], v.style === 'ghost' ? 'B' : C.blue, .35, {rim: v.style === 'ghost'});
+    if (v.style === 'double') p.add({life: .25, draw(u) {
+      const e = 2 + 8 * ease(u);
+      for (const k of [p.m, p.g]) { k.globalAlpha = 1 - u; k.strokeStyle = C.blue; k.lineWidth = 2; k.strokeRect(b.x - e, b.y - e, 14 + 2 * e, 62 + 2 * e); }
+    }});
+  });
+}
+
+// ---- the scenes
+const EXP = (p, v) => {
+  const b = p.set(5, 1, 3); p.set(9, 2, 1).roll = true; p.set(13, 1, 1).roll = true;
+  shoot(p, .6, b, 120, 40, 230, (ball, H) => { plain(p, b, ball, H); explosion(p, b, v); });
+};
+const ZAP = (p, v) => { const b = p.set(5, 1, 6); shoot(p, .6, b, 110, 30, 220, (ball, H) => { plain(p, b, ball, H); lightning(p, b, v); }); };
+const FRAG = (p, v) => {
+  const b = p.set(6, 1, 2, 2); p.set(12, 0, 6); p.set(13, 2, 6); p.set(14, 1, 6); p.set(11, 3, 6);
+  shoot(p, .6, b, 104, 30, 200, (ball, H) => { hit(p, b, 2, {kind: 'ball', y: H[1]}); frag(p, b, v); });
+};
+const BURN = (p, v) => {
+  const b = p.set(8, 1, 6, 10); for (const [c, r] of [[7, 1], [9, 1], [8, 0], [8, 2]]) p.set(c, r, 10, 10);
+  shoot(p, .6, b, 96, 80, 112, (ball, H) => { plain(p, b, ball, H); ignite(p, b, v); });
+};
+const CRIT = (p, v) => {
+  const a = p.set(4, 1, 10, 10), b = p.set(4, 2, 10, 10);
+  shoot(p, .5, a, 92, 10, 180, (ball, H) => plain(p, a, ball, H));
+  shoot(p, 1.6, b, 160, 60, 250, (ball, H) => crit(p, b, ball, H, v));
+};
+const ECHO = (p, v) => {
+  const a = p.set(4, 1, 10, 10), b = p.set(4, 2, 10, 10);
+  shoot(p, .5, a, 92, 10, 180, (ball, H) => plain(p, a, ball, H));
+  shoot(p, 1.6, b, 160, 60, 250, (ball, H) => echo(p, b, ball, H, v));
+};
+
+const S = [
+  ['Explosion', [
+    ['A', 'Today', EXP, {hue: C.lemon, dim: C.lemonDim, full: true}, 2.2],
+    ['B', 'Lighter', EXP, {hue: C.lemon, dim: C.lemonDim, full: false}, 2.2],
+    ['C', 'Lighter, blue', EXP, {hue: C.blue, dim: C.blueDim, full: false}, 2.2]]],
+  ['Chain Lightning', [
+    ['A', 'Stepped, blue', ZAP, {hue: C.blue}, 1.8],
+    ['B', 'Stepped, lemon', ZAP, {hue: C.lemon}, 1.8],
+    ['C', 'Jagged, blue', ZAP, {hue: C.blue, jag: true}, 1.8]]],
+  ['Frag', [
+    ['A', 'Lemon needles', FRAG, {hue: C.lemon, tail: true}, 2, .5],
+    ['B', 'Brick needles', FRAG, {hue: 'B', rim: true}, 2, .5],
+    ['C', 'Blue needles', FRAG, {hue: C.blue, tail: true}, 2, .5]]],
+  ['Burn', [
+    ['A', 'Embers, orange', BURN, {hue: C.orange}, 5.2],
+    ['B', 'Embers, green', BURN, {hue: C.green}, 5.2],
+    ['C', 'Smoulder, orange', BURN, {hue: C.orange, smoulder: true}, 5.2]]],
+  ['Crit', [
+    ['A', 'Heavy', CRIT, {style: 'heavy', freeze: .06}, 2.6],
+    ['B', 'Slash', CRIT, {style: 'slash', hue: C.lemon, freeze: .04}, 2.6],
+    ['C', 'Lock', CRIT, {style: 'lock', hue: C.lemon, freeze: .04}, 2.6]]],
+  ['Echo', [
+    ['A', 'Ghost', ECHO, {style: 'ghost'}, 2.6],
+    ['B', 'Double', ECHO, {style: 'double'}, 2.6]]],
+];
+
+const main = document.getElementById('main'), panels = [];
+for (const [name, vs] of S) {
+  main.insertAdjacentHTML('beforeend', `<h2>${name}</h2><div class="row"></div>`);
+  const row = main.lastElementChild;
+  for (const [k, label, run, v, len, gap] of vs) {
+    row.insertAdjacentHTML('beforeend', `<figure><div class="st" role="img" aria-label="${name} ${k}, ${label}"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div><figcaption><b>${k}</b>${label}</figcaption></figure>`);
+    const p = new Panel(row.lastElementChild.querySelector('.st'), {run, v, len, gap, seed: name.length * 7 + k.charCodeAt(0)});
+    p.seen = false; panels.push(p);
+  }
+}
+const io = new IntersectionObserver(es => es.forEach(e => panels.find(p => p.el === e.target).seen = e.isIntersecting));
+panels.forEach(p => io.observe(p.el));
+
+// ?t=0.7 stills every panel at that time (for checking frames)
+const still = +new URLSearchParams(location.search).get('t');
+if (still) { for (const p of panels) { for (let t = 0; t < still; t += 1 / 60) p.step(1 / 60); p.draw(); } }
+let last = performance.now();
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed; last = now;
+  for (const p of panels) if (p.seen) { p.step(dt); p.draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, parse = x => x) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = parse(b.dataset.v); sync(); });
+  sync();
+}
+pick('speed', 'speed', Number); pick('brick', 'brick');
+}
+</script>
+</body>
+</html>
