@@ -1,7 +1,7 @@
 ---
 id: 104
 title: The splitter brick replaces Split
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [091]
