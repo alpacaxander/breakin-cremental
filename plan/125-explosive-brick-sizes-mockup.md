@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Mockup of a 1×1 explosive brick that grows to 2×2 and 4×4, and its cluster blast
-status: draft
+status: ready
 kind: explore
 ---
 
@@ -20,11 +20,12 @@ The explosive brick (Explosion, 099) becomes a 1×1 brick, and upgrades grow it 
 ## Decided
 - The explosive brick is 1×1; one upgrade makes it 2×2, another 4×4.
 - An upgrade breaks it into sub bricks that spread out through other bricks, then explode in a smaller explosion.
+- Only the brick grows: the blast's reach stays Explosion Size's (asked in planning: "Brick only").
+- The sub bricks pass through the other bricks without hitting them, stop in nearby cells, then each explodes (asked in planning: "Pass through, then land").
 
 ## Your call
 - Whether 1×1, 2×2 and 4×4 are grid squares (16 units each, so a plain brick is 1×4) *(assumed)*, and how a small explosive brick sits among the plain bricks (in a brick's place, beside one, in empty cells).
-- How the brick's size meets its blast: whether a bigger brick blasts further, and what that means for Explosion Size.
-- How the sub bricks spread (fly, crawl, jump cell to cell), how far, how many, and when they explode.
+- How far the sub bricks go, how many there are, and when they explode.
 - Its red stays the explosive brick's (`docs/palette.md`).
 
 ## Pointers

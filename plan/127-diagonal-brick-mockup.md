@@ -1,7 +1,7 @@
 ---
 id: 127
 title: Mockup of a diagonal square brick with jagged sides on the grid
-status: draft
+status: ready
 kind: explore
 ---
 
@@ -13,11 +13,12 @@ A brick shaped as a diagonal square, built from grid squares so its sides are ja
 
 ## Done when
 - A round in the gallery (`plan/mockups-ball/r/127-1-*.html`, linked from `plan/mockups-ball/index.html`) animates the brick among plain bricks, a ball bouncing off it and breaking it.
-- A few variants (sizes, and how the ball bounces off the steps).
+- The brick in different places: on each of the three levels' patterns, among plain bricks, by the walls, alone in open field, in a few sizes.
 - Notes describe each variant and ask the questions it raises.
 
 ## Decided
 - It is a diagonal square that stays on the square grid, so its sides are jagged.
+- The mockup shows what it might look like in different places; how it gets onto the field is not part of it (asked in planning: "Just give some mockups of what it might look like in different places").
 
 ## Your call
 - Its sizes, colour and how it breaks.
