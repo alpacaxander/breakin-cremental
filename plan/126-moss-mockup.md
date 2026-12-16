@@ -1,7 +1,7 @@
 ---
 id: 126
 title: Mockup of Moss, a 1×1 brick that spawns new 1×1 bricks nearby
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -54,3 +54,9 @@ Show the user Moss growing through a level's field, so they can judge its look a
 - Round 2 questions (round 1's questions 1, 2 and 4 to 9 are still open):
   1. Which green, 1 to 6? If 1, does the shove brick change colour, or do the two share Survival's green?
   2. Is moss lit like every other brick (1 to 4, 6), or is it the one brick that stays unlit (5)? palette.md says every brick is lit alike.
+- Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m126-3 (`plan/mockups-ball/r/126-3-moss-squares.html`). Round 2 with each moss a square: 16 × 16 units (a quarter of a plain brick, one grid square, the size of 117's Vault squares), drawn at 14 × 14. A moss square grows into the free square beside it: either side, up or down. Spread A/B/C, where X/Y/Z (Z now means the squares inside the pattern's brick rows), the six greens, the rate, the 1 HP, the pay and the loss line are as in round 2. Lichen has two specks a square instead of five.
+- **Seed** (new, my call): a brick that rolls Moss (7%) becomes either 1 one moss square in a random quarter of its slot, the rest left empty, or 4 four moss squares filling the slot. With 4, the field fills about a third faster.
+- Round 3 questions (round 1's 1, 2 and 4 to 9 and round 2's 1 and 2 are still open):
+  1. Is 16 × 16 the square you meant, or a bigger one (32 × 32, two columns by one row)?
+  2. Seed 1 or 4: does a brick that rolls Moss become one square or four?
+  3. At this size the field holds four times as many moss cells. Should each square pay less than a brick's hit (1 coin times the combo here), or the same?

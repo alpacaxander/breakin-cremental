@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moss round 3</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 on its second level's pattern of brick pairs, advancing on the paddle, with Moss: a small green square, a quarter of a plain brick, that grows a new moss square into an empty square beside it every few seconds until it is broken, so the field fills itself in. Three ways it spreads, three rules for where it may grow, six green looks and three rates. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl button i{display:inline-block;width:10px;height:10px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#kinds{display:flex;gap:18px;align-items:flex-end;padding:20px 24px;outline:2px solid var(--line);max-width:1280px;flex-wrap:wrap}
+#kinds .k{display:flex;flex-direction:column;align-items:center;gap:8px;font:400 24px/1 "Jersey 10",monospace;color:var(--dim)}
+#kinds .k.on{color:var(--ink)}
+#kinds .gap{width:28px}
+</style>
+</head>
+<body>
+<h1>Moss, round 3</h1>
+<div class="ctl">
+<div class="grp" id="spread"><span>SPREAD</span><button data-v="A">A Creep</button><button data-v="B">B Pulse</button><button data-v="C">C Runner</button></div>
+<div class="grp" id="where"><span>WHERE</span><button data-v="X">X Anywhere</button><button data-v="Y">Y Never forward</button><button data-v="Z">Z Brick rows</button></div>
+<div class="grp" id="look"></div>
+<div class="grp" id="seed"><span>SEED</span><button data-v="1">1 square</button><button data-v="4">4 squares</button></div>
+<div class="grp" id="rate"><span>EVERY</span><button data-v="1">1 s</button><button data-v="2">2 s</button><button data-v="4">4 s</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+
+<section><h2>Play</h2><div class="fr"><canvas class="s" id="cv" width="1280" height="720"></canvas></div></section>
+<section><h2>Kinds</h2><div id="kinds"></div></section>
+
+<script>
+{
+const LOOKS = {
+  // body colour, lit or not, an optional lit rim or lit specks; chip is the colour of its break squares
+  1: {name: 'Survival', col: '#99e65f', lit: true, chip: '#99e65f'},
+  2: {name: 'Emerald', col: '#33984b', lit: true, chip: '#33984b'},
+  3: {name: 'Pine rim', col: '#1e6f50', lit: false, rim: '#99e65f', chip: '#99e65f'},
+  4: {name: 'Lichen', col: '#33984b', lit: true, speck: '#d3fc7e', chip: '#5ac54f'},
+  5: {name: 'Matte', col: '#1e6f50', lit: false, chip: '#33984b'},
+  6: {name: 'Hollow', col: '#050f1c', lit: false, rim: '#5ac54f', chip: '#5ac54f'},
+};
+const KIND = {plain: '#ff6afe', expl: '#d4512a', split: '#0098dc', shove: '#99e65f'};
+const st = {spread: 'A', where: 'X', look: '1', rate: '2', seed: '1'};
+const LOOK = () => LOOKS[st.look];
+
+// ---------- the board: level 2 Pairs, 16 rows of 32-unit cells, columns of 16; occupancy on 16 × 16 squares (32 square rows) ----------
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const Z = 1.1875, AWU = 1018, AX = 1256 - (AWU * Z + 6), AY = 88, TOP = AY + 6, H = 512;
+const S = 500, BS = 12, PX = 18, PL = 96;
+const X0 = 30, CW = 16, Q = 16, QROWS = 32, LOSSC = 4, VIS = 60; // grid starts at the paddle's face; the loss line on its 4th column boundary
+const BEAT = 1.2, SLIDE = .12, TELL = .3, GROW = .25;
+const rnd = (c, r, k = 0) => { let h = (c * 73856093 ^ r * 19349663 ^ k * 83492791) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000; };
+const K = (c, q) => c * 64 + q;
+let occ, cells, made, shift, beatT, slideT, pulseT, ball, pad, combo, coins, parts, seed = 0, now = 0;
+
+function build() {
+  seed++; now = 0;
+  occ = new Map(); cells = new Set(); made = 0;
+  shift = 0; beatT = BEAT; slideT = 1; pulseT = +st.rate;
+  ball = {x: 40, y: 250, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+  pad = {y: 256, len: PL};
+  combo = {n: 0, t: 0, mult: 1};
+  coins = 3412; parts = [];
+  makeCols();
+}
+// the Pairs pattern carried on as columns come into view: brick rows 0 and 4 from column 20, rows 2 and 6 two further, a pair every 4
+function makeCols() {
+  for (; made <= shift + VIS; made++) {
+    const c = made;
+    for (const br of [0, 2, 4, 6]) {
+      const start = br % 4 ? 22 : 20;
+      if (c < start || (c - start) % 4 > 1) continue;
+      const q = br * 4;
+      if (rnd(c, q, seed) < .07) { // a brick that rolls Moss: one moss square in its slot, or four filling it
+        if (st.seed === '4') for (let i = 0; i < 4; i++) addMoss(c, q + i, null, 0);
+        else addMoss(c, q + Math.floor(rnd(c, q, seed + 7) * 4), null, 0);
+        continue;
+      }
+      const b = {c, q, h: 4, kind: 'plain', hp: 3, max: 3};
+      cells.add(b); for (let i = 0; i < 4; i++) occ.set(K(c, q + i), b);
+    }
+  }
+}
+function addMoss(c, q, dir, born = now) {
+  const m = {c, q, h: 1, kind: 'moss', hp: 1, max: 1, dir, born, t: nextT(), done: false};
+  cells.add(m); occ.set(K(c, q), m);
+  return m;
+}
+const nextT = () => +st.rate * (.7 + Math.random() * .6);
+const rectOf = p => ({x: X0 + (p.c - shift) * CW + 1, y: p.q * Q + 1, w: CW - 2, h: p.h * Q - 2});
+function remove(p) {
+  cells.delete(p);
+  for (let i = 0; i < p.h; i++) occ.delete(K(p.c, p.q + i));
+}
+
+// ---------- moss growth ----------
+const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // a square either side, up or down
+function canGrow(c, q, dx) {
+  if (q < 0 || q >= QROWS || c - shift < LOSSC || c - shift > VIS || occ.has(K(c, q))) return false;
+  if (st.where === 'Y' && dx < 0) return false;
+  if (st.where === 'Z' && Math.floor(q / 4) % 2) return false; // only the rows the pattern's bricks stand in
+  const x = X0 + (c - shift) * CW, y = q * Q;
+  return ball.x + BS <= x || ball.x >= x + CW || ball.y + BS <= y || ball.y >= y + Q;
+}
+function grow(m) {
+  let opts = DIRS.filter(([dx, dy]) => canGrow(m.c + dx, m.q + dy, dx));
+  if (!opts.length) return false;
+  let d = opts[Math.floor(Math.random() * opts.length)];
+  if (st.spread === 'C' && m.dir && opts.some(o => o[0] === m.dir[0] && o[1] === m.dir[1]) && Math.random() < .7) d = m.dir;
+  addMoss(m.c + d[0], m.q + d[1], d);
+  return true;
+}
+function growth(dt) {
+  const moss = [...cells].filter(p => p.kind === 'moss');
+  if (st.spread === 'B') {
+    pulseT -= dt;
+    if (pulseT <= 0) { pulseT += +st.rate; for (const m of moss) grow(m); }
+    return;
+  }
+  for (const m of moss) {
+    if (m.done) continue;
+    m.t -= dt;
+    if (m.t > 0) continue;
+    const ok = grow(m);
+    if (st.spread === 'C') m.done = ok; // a runner grows once, then its new tip carries on
+    m.t = ok ? nextT() : .3;
+  }
+}
+const telling = m => !m.done && (st.spread === 'B' ? pulseT < TELL : m.t < TELL);
+
+// ---------- the advance ----------
+function advance(dt) {
+  beatT -= dt; slideT += dt;
+  if (beatT > 0) return;
+  beatT += BEAT; shift++; slideT = 0;
+  makeCols();
+  for (const p of [...cells]) if (p.c - shift < LOSSC) { // crossed the line: breaks, pays nothing
+    const r = rectOf(p); remove(p);
+    burst(r.x + CW, r.y + r.h / 2, '#ff0040', 6);
+  }
+  for (const p of cells) { const r = rectOf(p); if (overlap(r)) { ball.x -= CW; break; } }
+}
+const overlap = p => !(ball.x + BS <= p.x || ball.x >= p.x + p.w || ball.y + BS <= p.y || ball.y >= p.y + p.h);
+function burst(x, y, col, n = 8) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+    parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3});
+  }
+}
+
+// ---------- the ball ----------
+function hit(p) {
+  p.hp--;
+  combo.n++; combo.t = 4; combo.mult = 1 + Math.floor(combo.n / 8);
+  coins += combo.mult;
+  if (p.hp > 0) return;
+  const r = rectOf(p); remove(p);
+  burst(r.x + r.w / 2, r.y + r.h / 2, p.kind === 'moss' ? LOOK().chip : KIND.plain);
+}
+function physics(dt) {
+  const n = Math.ceil(S * dt / 3), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.x += ball.vx * h; ball.y += ball.vy * h;
+    if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+    if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+    if (ball.x + BS > AWU) { ball.x = AWU - BS; ball.vx = -Math.abs(ball.vx); }
+    if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) {
+      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * 1.05;
+      ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PX + 12;
+    }
+    if (ball.x < -40) { ball.x = PX + 12; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+    for (const p of cells) {
+      const q = rectOf(p);
+      if (!overlap(q)) continue;
+      const ox = Math.min(ball.x + BS - q.x, q.x + q.w - ball.x), oy = Math.min(ball.y + BS - q.y, q.y + q.h - ball.y);
+      if (ox < oy) { const l = ball.x + BS / 2 < q.x + q.w / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+      else { const u = ball.y + BS / 2 < q.y + q.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+      hit(p); break;
+    }
+    if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+  }
+  const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+  pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+  pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
+}
+function update(dt) {
+  now += dt;
+  advance(dt); growth(dt); physics(dt);
+  if (combo.n) { combo.t -= dt; if (combo.t <= 0) combo = {n: 0, t: 0, mult: 1}; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+}
+
+// ---------- draw ----------
+const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+const unlit = () => { cx.shadowBlur = 0; };
+const KEY = ['####.....', '#..######', '#..#..#.#', '####.....'];
+function hud() {
+  cx.strokeStyle = '#0098dc'; cx.lineWidth = 2; cx.strokeRect(25, 21, 42, 42); cx.fillStyle = '#0098dc'; cx.fillRect(36, 32, 6, 20); cx.fillRect(50, 32, 6, 20);
+  cx.textBaseline = 'alphabetic';
+  const on = combo.n > 0, fire = '#ffb31c';
+  cx.font = '56px "Jersey 10"'; const m = '×' + combo.mult, mw = cx.measureText(m).width;
+  cx.fillStyle = on ? fire : '#8a4836'; if (on) lit(fire, 10); cx.fillText(m, 640 - mw / 2, 50); unlit();
+  if (on) { cx.font = '24px "Jersey 10"'; cx.fillStyle = fire; lit(fire, 6); cx.fillText(String(combo.n), 640 + mw / 2 + 8, 50); unlit(); }
+  cx.fillStyle = '#8a4836'; cx.fillRect(580, 60, 120, 6);
+  if (on) { cx.fillStyle = '#ffa214'; lit('#ffa214', 8); cx.fillRect(580, 60, 120 * combo.t / 4, 6); unlit(); }
+  cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle';
+  const ct = coins.toLocaleString('en-US'), cw = cx.measureText(ct).width;
+  let x = 1256 - cw; cx.fillStyle = '#ffa214'; lit('#ffa214', 8); cx.fillText(ct, x, 44);
+  cx.save(); cx.translate(x - 18, 42); cx.rotate(Math.PI / 4); cx.fillRect(-5.6, -5.6, 11.2, 11.2); cx.restore(); unlit();
+  x -= 28 + 28 + cx.measureText('2').width; cx.fillStyle = '#c7cfdd'; cx.fillText('2', x, 44);
+  x -= 37; cx.fillStyle = '#7d09ff'; lit('#7d09ff', 6);
+  KEY.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') cx.fillRect(x + i * 3, 36 + j * 3, 3, 3); })); unlit();
+}
+function drawCell(p, dx) {
+  const r = rectOf(p); r.x += dx;
+  const moss = p.kind === 'moss', L = LOOK();
+  let {x, y, w, h} = r;
+  if (moss && p.dir && now - p.born < GROW) { // grows out of the edge it shares with its parent
+    const k = (now - p.born) / GROW, e = 1 - (1 - k) ** 2;
+    if (p.dir[0]) { const nw = w * e; if (p.dir[0] < 0) x += w - nw; w = nw; }
+    else { const nh = h * e; if (p.dir[1] < 0) y += h - nh; h = nh; }
+  }
+  if (!moss) { cx.fillStyle = KIND.plain; lit(KIND.plain, 9); cx.fillRect(x, y, w, h); unlit(); }
+  else {
+    const up = telling(p) ? 14 * (1 - (st.spread === 'B' ? pulseT : p.t) / TELL) : 0; // it glows up before it grows
+    if (L.rim) { cx.fillStyle = L.rim; lit(L.rim, 9 + up); cx.fillRect(x, y, w, h); unlit(); cx.fillStyle = L.col; cx.fillRect(x + 2, y + 2, Math.max(0, w - 4), Math.max(0, h - 4)); }
+    else { cx.fillStyle = L.col; if (L.lit || up) lit(L.lit ? L.col : L.chip, (L.lit ? 9 : 0) + up); cx.fillRect(x, y, w, h); unlit(); }
+    if (L.speck) { cx.fillStyle = L.speck; lit(L.speck, 5); for (const [sx, sy] of specks(p)) if (sx + 2 <= w && sy + 2 <= h) cx.fillRect(x + sx, y + sy, 2, 2); unlit(); }
+  }
+  if (moss && p.done) { cx.fillStyle = 'rgba(14,7,27,.35)'; cx.fillRect(x, y, w, h); } // a runner that has grown: spent
+  if (p.hp < p.max) {
+    const s = 1 - p.hp / p.max, d = (w / 2 - .5) * (1 - s) + s;
+    cx.fillStyle = '#050f1c'; cx.fillRect(x + d, y + d, w - 2 * d, h - 2 * d);
+  }
+}
+// two 2 × 2 lit specks on a moss square's 14 × 14 face, fixed by its cell
+const specks = p => [0, 1].map(i => [2 + Math.floor(rnd(p.c, p.q, 50 + i) * 5) * 2, 2 + Math.floor(rnd(p.c, p.q, 60 + i) * 5) * 2]);
+function draw() {
+  cx.fillStyle = '#050f1c'; cx.fillRect(0, 0, 1280, 720);
+  hud();
+  const aw = AWU * Z;
+  cx.fillStyle = '#123448'; cx.fillRect(AX, AY, aw + 6, 6); cx.fillRect(AX, TOP + H * Z, aw + 6, 6); cx.fillRect(AX + aw, TOP, 6, H * Z);
+  cx.save(); cx.beginPath(); cx.rect(AX, TOP, aw, H * Z); cx.clip(); cx.translate(AX, TOP); cx.scale(Z, Z);
+  const k = Math.min(1, slideT / SLIDE), dx = CW * (1 - k * (2 - k)); // the picture slides a column over 0.12 s
+  cx.fillStyle = 'rgba(18,52,72,.35)';
+  for (let c = -1; c <= VIS + 1; c++) if ((c + shift) % 4 === 0) cx.fillRect(X0 + c * CW + dx, 0, CW * 2, H);
+  // loss line, fading in as the nearest cell comes within 64 units
+  let near = Infinity; for (const p of cells) near = Math.min(near, (p.c - shift - LOSSC) * CW);
+  if (near < 64) { cx.globalAlpha = 1 - near / 64; cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(X0 + LOSSC * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1; }
+  for (const p of cells) drawCell(p, dx);
+  for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  cx.globalAlpha = 1; unlit();
+  cx.fillStyle = '#657392'; cx.fillRect(PX, pad.y - pad.len / 2, 8, pad.len);
+  cx.fillStyle = '#0098dc'; lit('#0098dc', 6); cx.fillRect(PX + 8, pad.y - pad.len / 2, 4, pad.len); unlit();
+  const ux = ball.vx / S, uy = ball.vy / S;
+  [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+  cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+  cx.restore();
+}
+let last = 0;
+function frame(t) { const dt = Math.min(.033, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(frame); }
+
+// ---------- kinds: today's bricks beside the three looks, at 3× ----------
+const box = (col, w, h) => `<div style="width:${w}px;height:${h}px;background:${col};box-shadow:0 0 8px ${col},0 0 18px ${col}88"></div>`;
+function mossBox(L, c, q) { // a moss square at 3×: 42 × 42
+  const g = L.rim || L.col, sh = L.lit || L.rim ? `box-shadow:0 0 8px ${g},0 0 18px ${g}88;` : '';
+  const sp = L.speck ? specks({c, q}).map(([x, y]) => `<i style="position:absolute;left:${x * 3}px;top:${y * 3}px;width:6px;height:6px;background:${L.speck};box-shadow:0 0 5px ${L.speck}"></i>`).join('') : '';
+  return `<div style="position:relative;width:42px;height:42px;background:${g};${sh}">${L.rim ? `<div style="position:absolute;inset:6px;background:${L.col}"></div>` : ''}${sp}</div>`;
+}
+function kinds() {
+  let h = Object.values(KIND).map(c => `<div class="k">${box(c, 42, 186)}<span>&nbsp;</span></div>`).join('') + '<div class="gap"></div>';
+  const CLUMP = ['.##.', '###.', '.###', '..#.']; // a clump of moss squares, the seams as on the field
+  h += Object.entries(LOOKS).map(([k, v]) => `<div class="k${k === st.look ? ' on' : ''}"><div style="display:grid;grid-template-columns:repeat(4,42px);grid-auto-rows:42px;gap:6px">${CLUMP.flatMap((row, j) => [...row].map((ch, i) => ch === '#' ? mossBox(v, i, j) : '<div></div>')).join('')}</div><span>${k}</span></div>`).join('');
+  document.getElementById('kinds').innerHTML = h;
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+$('look').innerHTML = '<span>LOOK</span>' + Object.entries(LOOKS).map(([k, v]) => `<button data-v="${k}"><i style="background:${v.rim || v.col}"></i>${k} ${v.name}</button>`).join('');
+function render() {
+  for (const g of ['spread', 'where', 'look', 'rate', 'seed']) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g]));
+  kinds();
+}
+for (const [g, rebuild] of [['spread', true], ['where', true], ['look', false], ['rate', true], ['seed', true]])
+  $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[g] = b.dataset.v; if (rebuild) build(); render(); });
+$('again').addEventListener('click', () => build());
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+build(); render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
