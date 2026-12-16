@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -87,3 +87,17 @@ Show the user what this brick and its resource could look like (on the board, wh
   2. A ring square's HP: a quarter of its column's (as drawn), or a whole brick's in a smaller cell? And the core's: a quarter, the full brick's (as drawn) or more?
   3. How to fill the rest of the brick row: two plain squares (as drawn), left empty, or a Vault of 3 × 4 squares so it fills the row?
   4. Bigger with an upgrade or at later levels: 5 × 5 squares, a ring two deep?
+- Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-4 (`plan/mockups-ball/r/117-4-grey-ring.html`). Round 3 with the ring grey and 1 HP: every ring piece breaks in one hit, whatever its size or level, and draws no hole. Colour A to E and combo X, Y or Z as before; the Ring control is now Grey.
+  - **Layouts** (my call; the "few versions"), each a Layout button, all five side by side in Kinds:
+    - 3×3: round 3's, 3 × 3 squares, two plain squares fill the rest of the brick row.
+    - 3×4: 3 × 4 squares, filling the brick row; the core is 1 × 2 squares (half a brick).
+    - Bricks: round 2's, 3 × 3 bricks, a ring of 8 grey bricks of 1 HP around a brick core.
+    - Deep: 5 × 5 squares, a ring two deep (24 squares) around a square core; it overlaps the next pair's first column and a quarter of the next row, which become plain squares.
+    - Long: 3 × 6 squares around a core of 1 × 4 squares (a whole brick's size), over a row and a half.
+  - **Grey** (my call): Slate `657392` (the paddle body's; default), Dark `424c6e` (panel borders') or Light `92a1b9` (secondary text's), all unlit. The core is the only lit piece.
+  - **Pay** (placeholders): a grey piece pays 1 coin times the combo and grows the combo, as a 1 HP level brick; the core keeps 3 HP and pays 3 of the resource.
+- Round 4 questions (round 2's 1, 4, 5 and 7 and round 3's 4 stand):
+  1. Which layout: 3×3, 3×4, Bricks, Deep or Long?
+  2. Which grey: Slate, Dark or Light? Slate is also the paddle body and the Shield's dim; Dark is near the walls.
+  3. Do the grey pieces pay coins and grow the combo, as drawn, or are they armour that pays nothing and leaves the combo alone? Grey reads as "not a level brick", so the second may fit.
+  4. Do they stay 1 HP at every level, or does the core alone grow with level?
