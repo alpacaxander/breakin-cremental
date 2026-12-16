@@ -74,6 +74,8 @@ const ICON := {
 	&"splitter_chance": [&"splitter", &"plus"],
 	&"splitter_hits": [&"splitter", &"hp"],
 	&"splitter_split": [&"splitter", &"pair"],
+	&"regen": [&"paddle", &"cell"],
+	&"recovery": [&"paddle", &"clock"],
 }
 
 

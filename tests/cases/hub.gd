@@ -44,7 +44,7 @@ func run(t: Node) -> void:
 	Progress.rank_changed.emit(web.seed_node().upgrade)
 	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"SpareBall", KEY_RIGHT, &"Burn"], [&"Combo", KEY_DOWN, &"ComboWindow2"],
 			[&"ComboWindow", KEY_UP, &"PaddleSize5"], [&"SpareBall3", KEY_RIGHT, &"Shove"], [&"PaddleSize4", KEY_DOWN, &"Multiball3"],
-			[&"PaddleSize3", KEY_LEFT, &"PaddleSize2"], [&"PaddleSize5", KEY_RIGHT, &"SpareBall2"]]:
+			[&"PaddleSize3", KEY_LEFT, &"PaddleSize2"], [&"PaddleSize5", KEY_RIGHT, &"Regen"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])

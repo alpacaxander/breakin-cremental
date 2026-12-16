@@ -24,6 +24,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [bricks.md](bricks
 
 - The paddle sits on the left edge, moves only up and down, and its centre stays inside the arena: half of it can go past the top or bottom wall, so the ends of the board are as easy to aim at as the middle. The part past a wall is hidden.
 - **Slow at first.** Paddle Speed upgrades raise its speed, and Paddle Size its length.
+- **Its length is its HP.** Paddle Size sets the full length. Each step of the field that carries level bricks across the loss line takes a quarter of the full length off, never below a brick's length (64 units); see [levels.md](levels.md#the-advance). 3 s of play after the last crossing (`paddle_regen_delay`) it grows back 2% of the full length a second (`paddle_regen`), up to the full length; Regen adds 2% a second a copy and Recovery takes 1 s off the pause a copy. A ball the paddle shrinks under goes on as it was. The length lasts only the round.
 - **Keys** (W/S or the up/down arrows) move it at paddle speed.
 - **Mouse:** the paddle chases the cursor's vertical position at paddle speed. It doesn't jump to the cursor, so Paddle Speed matters with either control.
 - **Only its face bounces.** A ball moving left onto the paddle's face bounces; a ball moving right, such as one the Shield sent back, passes through the paddle from behind.
@@ -38,7 +39,7 @@ A failsafe behind the paddle, from ticket 076's option C: layers that each send 
 - **Layers.** Each Shield copy is one layer (3 at most), the front strips first, so the face of a full Shield is always 3 units behind the paddle. A round starts with every layer up.
 - **Bounce.** A ball moving left that reaches the Shield's face bounces off it as off a wall, kept to the minimum angles, and the face layer breaks; the layer behind it is the face now. A ball moving right passes through it. With no layer up the side is open, as without the Shield.
 - **Recharge.** A broken layer grows back on its own, in front of those still up, one layer at a time, over 10 s each of play (`shield_recharge`, a first value; the mockup's 2.5 s loop was for show).
-- **Only balls.** It guards against lost balls only: a brick crossing the loss line still loses the round.
+- **Only balls.** It guards against lost balls only: a brick crossing the loss line still shrinks the paddle, and the boss crossing it still loses the round.
 - It stays put: the advance and a Shove pass it by.
 
 ## Arena edges

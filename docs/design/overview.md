@@ -57,7 +57,7 @@ A price that changes refunds nothing: what was bought stays bought. After a refu
 ```
      ┌──────────────────── Retry (new seed) ────────────────────┐
      ▼                                                          │
-┌─────────┐  boss dies / a brick crosses the loss line /      ┌┴────────┐
+┌─────────┐  boss dies / the boss crosses the loss line /     ┌┴────────┐
 │  PLAY   ├──────────────────────────────────────────────────►│ SUMMARY │──► Upgrades
 └─────────┘  last ball lost                                   └─────────┘
 ```
@@ -68,7 +68,7 @@ A price that changes refunds nothing: what was bought stays bought. After a refu
 | **Summary** | Shows the tally (the bricks broken and what the HP taken paid, the boss's lump sum as a Boss row, combos), the coins it pays and the balance they go into (the balance is the main figure and counts up by the round's gain), and whether the boss died: a short round shows the boss's HP left over a bar; a clear says LEVEL CLEARED. Two buttons: Retry starts a new round on the same level at once, on a new seed, and Upgrades returns to the hub. After a clear, Next takes Retry's place and opens the next level's round; the last level's clear keeps Retry. Whenever Retry would come first and a node of the web can be bought, Upgrades comes first instead and is the selected one, so Space or Enter goes to spend the coins. Until the save owns a bought node (one bought and undone no longer counts), a Summary that can buy a node offers only Upgrades, with no Retry or Next, so a player new to the genre learns the loop; back and Esc still go to Upgrades. For the same reason a level's first clear, which pays keys that only key nodes take, offers only Upgrades too, every time; the hub visit after it pulses the key nodes the keys can buy (once per first clear). |
 
 - **Win:** the boss dies. That clears the level, unlocks the next one, and a level's first clear pays its keys (1, 3 and 5 for levels 1 to 3; see [upgrades.md](upgrades.md#rules)). A board with no boss (the bot's and the tests' own) clears when every level brick is broken.
-- **Lose:** a level brick, the boss included, crosses the loss line ([levels.md](levels.md#the-advance)), or the last ball is lost.
+- **Lose:** the boss crosses the loss line ([levels.md](levels.md#the-advance)), or the last ball is lost. A level brick that crosses it does not end the round: it breaks, paying nothing, and the paddle, whose length is its HP, shrinks, growing back after a pause ([physics.md](physics.md#paddle)).
 - **Ball loss:** with several balls, only losing the last one ends the round. These keep it going: a ball waiting on the paddle, a chain still to land (an arc with jumps left, a shard in flight, a burning brick, a proc waiting its 0.15 s; [bricks.md](bricks.md#chains)), and a Multiball volley with balls still to come (see [physics.md](physics.md#ball)).
 - **Spare Ball:** when the last ball is lost and a Spare Ball is left (one per copy of the upgrade), a new ball is held on the paddle as at the start of the round instead: the field, the clock and the combo wait for its launch, which brings Multiball's volley again.
 - **The Shield:** while a layer stands behind the paddle, a ball the paddle misses bounces off it instead of being lost ([physics.md](physics.md#the-shield)).

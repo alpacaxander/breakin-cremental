@@ -235,6 +235,14 @@ func _bloom() -> void:
 	fx._process(1.0)
 	t.check(main._bloom == 0.0, "and is back at rest within the second")
 
+	# Bricks cross the loss line: their squares and a ring at the paddle.
+	fx.clear()
+	fx.watch(round)
+	var crossed: Array[Vector2i] = [Vector2i(2, 3)]
+	round.crossed.emit(crossed)
+	fx._process(0.0)
+	t.check(fx._shapes.size() == 1 and fx.squares() > 0, "bricks crossing the loss line leave squares and a ring at the paddle")
+
 	# The round ends in the middle of a combo.
 	_combo(round, 30)
 	fx._process(1.0)
@@ -242,7 +250,7 @@ func _bloom() -> void:
 	for i in 3:
 		await t.tree().physics_frame
 	t.check(round.over and fx.heat == 0.0, "the heat is gone when the round ends, so the Summary opens over a calm picture")
-	t.check(round.reason == Round.End.LINE and fx._shapes.size() >= round.balls.size() and fx.squares() > 0, "crossing the loss line leaves a ring and squares at every ball")
+	t.check(round.reason == Round.End.LINE and fx._shapes.size() >= round.balls.size() and fx.squares() > 0, "the boss crossing the loss line leaves a ring and squares at every ball")
 
 
 ## The combo's fire and its mark: the heat ramp, the mark on hits that hold, the doublings and what a full list

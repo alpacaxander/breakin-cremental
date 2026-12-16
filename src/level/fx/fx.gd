@@ -285,7 +285,7 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew", &"ended"]
+		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew", &"crossed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -887,6 +887,15 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 
 func _on_shield_grew() -> void:
 	shield_up = 0.0
+
+
+## Level bricks crossed the loss line (Round, THE LOSS LINE): each goes in danger-red squares, and the paddle,
+## shorter now, takes a ring of it, as a lost ball's.
+func _on_crossed(cells: Array[Vector2i]) -> void:
+	for cell in cells:
+		_ask(_round.board.cell_rect(cell).grow(-1.0), Palette.DANGER, Vector2.LEFT, BREAK_SPARKS, BREAK_THROW)
+	_ring(Vector2(_round.paddle.x, _round.paddle.y), SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
+	_shake(LOST_SHAKE)
 
 
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:

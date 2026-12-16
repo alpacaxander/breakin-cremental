@@ -41,6 +41,8 @@ const TABLE := {
 	&"splitter_chance": [A, 3, 25000, &"splitter_chance", 0.02, false],
 	&"splitter_hits": [A, 2, 30000, &"splitter_hits", 1.0, false],
 	&"splitter_split": [A, 1, 60000, &"splitter_split", 1.0, false],
+	&"regen": [A, 2, 300, &"paddle_regen", 0.02, false],
+	&"recovery": [A, 2, 800, &"paddle_regen_delay", -1.0, false],
 }
 ## The key upgrades and their key prices. A key upgrade's first copy costs the keys and no coins, and its later
 ## copies coins.
@@ -83,7 +85,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 110, "the web holds 110 purchases, not %d" % purchases)
+	t.check(purchases == 114, "the web holds 114 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

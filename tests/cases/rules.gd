@@ -1123,27 +1123,47 @@ func _procs() -> void:
 
 func _ends() -> void:
 	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3
-	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick is in no group and stands still.
-	var board := _board({FAR: SOLID, Vector2i(4, 7): 1})
+	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick is in no group and stands still. The paddle
+	# is the board's height, 512 units: a crossing takes 128 of it.
+	var board := _board({FAR: SOLID, Vector2i(4, 7): 1, Vector2i(4, 6): 1, Vector2i(5, 5): 1, Vector2i(6, 7): 1})
 	board.moves = [_move(1, 0.5, 0.5)]
-	board.brick(Vector2i(4, 7)).group = 0
-	var stats := _sealed(board)
+	for cell: Vector2i in board.bricks:
+		if cell != FAR:
+			board.brick(cell).group = 0
+	var stats := _sealed(board, {&"paddle_regen": 0.1, &"paddle_regen_delay": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
+	var full := stats.paddle_size
 	t.check(Round.loss_line(board, stats) == 48.0 and round.line_gap() == 16.0, "the loss line is on the column boundary 64 to 80 units right of the paddle's face, and line_gap measures to the nearest level brick")
 	var log := _events(round)
+	var crossed: Array[Array] = []
+	round.crossed.connect(func(cells: Array[Vector2i]) -> void: crossed.append(cells))
 	_run(round, 0.51)
-	t.check(not round.over and round.line_gap() == 0.0, "a brick that steps onto the line, its face touching it, ends nothing")
+	t.check(not round.over and round.line_gap() == 0.0 and crossed.is_empty() and round.paddle.length == full,
+			"a brick that steps onto the line, its face touching it, breaks nothing and leaves the paddle whole")
 	_run(round, 0.5)
-	t.check(round.over and round.reason == Round.End.LINE and round.line_gap() < 0.0 and log.count("ended %d" % Round.End.LINE) == 1,
-			"the round ends on the next step, which carries the brick past the loss line")
+	t.check(not round.over and crossed.size() == 1 and crossed[0].size() == 2 and not round.board.bricks.has(Vector2i(2, 7))
+			and round.paddle.length == full * (1.0 - Round.CROSS_TAKE) and round.coins == 0 and round.tally.broken == 0
+			and not log.any(func(e: String) -> bool: return e.begins_with("broke")),
+			"the step that carries two bricks past the line breaks them, paying nothing, and takes a quarter of the paddle once; the round goes on")
+	_run(round, 0.5)
+	t.check(not round.over and crossed.size() == 2 and round.paddle.length == full * (1.0 - 2.0 * Round.CROSS_TAKE),
+			"the next crossing takes another quarter, and the paddle has not grown back in between: it waits paddle_regen_delay")
+	round.paddle.length = Round.PADDLE_FLOOR + 6.0
+	_run(round, 0.5)
+	t.check(not round.over and crossed.size() == 3 and round.paddle.length == Round.PADDLE_FLOOR, "a crossing never shrinks the paddle past a brick's length")
+	_run(round, 0.9)
+	var waited := round.paddle.length
+	_run(round, 0.6)
+	var grew := round.paddle.length
+	_run(round, 20.0)
+	t.check(waited == Round.PADDLE_FLOOR and grew > Round.PADDLE_FLOOR + 0.1 * full * 0.4 and grew < Round.PADDLE_FLOOR + 0.1 * full * 0.6
+			and round.paddle.length == full and not round.over,
+			"paddle_regen_delay s after the last crossing the paddle grows back paddle_regen of its full length a second, to its full length (%s, %s)" % [waited, grew])
 	var still := Round.new(_board({FAR: SOLID, Vector2i(0, 3): 1}), stats, 1)
 	_run(still, 1.0)
-	t.check(not still.over, "a brick that starts past the line on a level that stands still ends nothing: only moving there does")
-	var at := round.balls[0].pos
-	log.clear()
-	_run(round, 1.0)
-	t.check(round.balls[0].pos == at and log.is_empty(), "after the end a step does nothing and `ended` is not sent again")
+	t.check(not still.over and still.board.bricks.size() == 2 and still.paddle.length == full,
+			"a brick that starts past the line on a level that stands still breaks nothing: only moving there does")
 
 	# Cleared: the last level brick.
 	board = _board({Vector2i(20, 3): 1})
@@ -1159,8 +1179,12 @@ func _ends() -> void:
 	t.check(round.over and round.reason == Round.End.CLEARED and log[-1] == "ended %d" % Round.End.CLEARED and log[-2].begins_with("broke (20, 3)"),
 			"breaking the last level brick clears the round on that step")
 	t.check(round.coins == 1, "a round pays for what it broke when it ends")
+	var at := round.balls[0].pos
+	log.clear()
+	_run(round, 1.0)
+	t.check(round.balls[0].pos == at and log.is_empty(), "after the end a step does nothing and `ended` is not sent again")
 
-	# Cleared wins over the last ball lost, and the line over a lost ball.
+	# Cleared wins over the last ball lost, and a crossing does not save a lost ball.
 	stats = _stats()
 	round = Round.new(board, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
@@ -1173,7 +1197,8 @@ func _ends() -> void:
 	round = Round.new(board, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
 	round.step(0.1, round.paddle.y)
-	t.check(round.reason == Round.End.LINE and round.balls.is_empty(), "a round whose last ball goes as a brick crosses the line ends on the line")
+	t.check(round.reason == Round.End.BALL_LOST and round.balls.is_empty() and round.board.bricks.size() == 1,
+			"a round whose last ball goes as a brick crosses the line ends with the ball lost, the brick broken")
 
 
 # --- how long a round takes ------------------------------------------------------------------------------------

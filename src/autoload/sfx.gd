@@ -271,6 +271,7 @@ static func combo_pitch(count: int) -> float:
 ##   shard_hit      FRAG
 ##   shield_grew    SHIELD_UP
 ##   ball_lost      BALL_LOST
+##   crossed        BALL_LOST: the paddle shrank
 ##   ended         CLEARED: LEVEL_CLEARED
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
 func connect_round(p_round: Round) -> void:
@@ -295,6 +296,7 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
+	p_round.crossed.connect(func(_cells: Array[Vector2i]) -> void: play(BALL_LOST))
 	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE); a Shove sounds as it starts.
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
 	p_round.shifted.connect(func(_cells: Array[Vector2i], columns: int) -> void:

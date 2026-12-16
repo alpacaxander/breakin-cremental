@@ -1,7 +1,7 @@
 ---
 id: 106
 title: The paddle's length is its HP: bricks crossing the loss line take it, and it regenerates
-status: running
+status: done
 kind: build
 blocked_by: [092]
 ---
@@ -51,3 +51,6 @@ A level brick crossing the loss line no longer loses the round. Instead the bric
 ## Feedback
 
 ## Notes
+- Built: a forward step of the field breaks the level bricks past the loss line (`Round._cross`, new `crossed` signal; no coins, no break counted, nothing set off) and takes `Round.CROSS_TAKE` = 25% of Paddle Size's full length off `paddle.length` once per step however many crossed (per brick would floor a full column at once), never below `PADDLE_FLOOR` 64 units. `End.LINE` now means the boss crossed, on the step that carries it past, as bricks did; the Summary's LINE CROSSED and the play log keep their names. Lasts only the round.
+- Regen: after `paddle_regen_delay` 3 s of play since the last crossing it grows back `paddle_regen` 2% of the full length a second. Upgrades (Survival, `ARENA`): Regen (+2%/s, 2 copies, 300 ×4) off PaddleSize5 at (5,-5),(7,-5); Recovery (-1 s, 2 copies, 800 ×5) off PaddleSize2 at (-4,-6),(-6,-6). Two copies each, not three, so the web stays inside its zoomed-out bounds. Icons: paddle + cell, paddle + clock.
+- Look and sound: danger-red squares from each crossed brick, a danger-red ring at the paddle, a shake, and the ball-lost cue; the line still fades in for level bricks. No HP shows beyond the length. A ball under a shrinking paddle carries on unchanged. Tests: rules (crossings, floor, pause and regen, boss, ball lost), fuzz_logic's model and its LINE case (now a boss), fx, audio, the web tables. test, boot and bot check pass.

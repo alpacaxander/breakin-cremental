@@ -147,7 +147,8 @@ func _round(t: Node) -> void:
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
 	t.check(await _hear(t, func() -> void: r.exploded.emit(Vector2.ZERO, 64.0, cells)) == [Sfx.EXPLOSION], "exploded plays EXPLOSION")
 	t.check(await _hear(t, func() -> void: r.ball_lost.emit(Ball.new())) == [Sfx.BALL_LOST], "ball_lost plays BALL_LOST")
-	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.LINE)) == [], "crossing the loss line plays nothing")
+	t.check(await _hear(t, func() -> void: r.crossed.emit(cells)) == [Sfx.BALL_LOST], "bricks crossing the loss line play BALL_LOST: the paddle shrank")
+	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.LINE)) == [], "the boss crossing the loss line plays nothing more")
 	t.check(await _hear(t, func() -> void: r.ended.emit(Round.End.CLEARED)) == [Sfx.LEVEL_CLEARED], "a clear plays LEVEL_CLEARED")
 	# The Splitter's cue went on as the sound of a ball added (Multiball, the volley).
 	t.check(await _hear(t, func() -> void: r.ball_added.emit(Ball.new())) == [Sfx.SPLITTER], "ball_added plays SPLITTER")

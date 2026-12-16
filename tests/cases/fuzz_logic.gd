@@ -212,15 +212,18 @@ func _combo() -> void:
 func _ends() -> void:
 	# Each way, emitted once, and nothing after it.
 	var ways := {}
-	# LINE: a moving brick one step short of the loss line (x 42 here: the paddle's face is at -22).
+	# LINE: a moving boss one step short of the loss line (x 48 here: the paddle's face is at -22), the ball out of its way.
 	var board := _board({FAR: SOLID})
-	var near := _board({FAR: SOLID, Vector2i(3, 7): 1})
-	near.brick(Vector2i(3, 7)).group = 0
+	var near := _board({FAR: SOLID})
+	near.length = 3
+	near.boss_hp = 10
 	var move := LevelMove.new()
 	move.first = 0.1
 	near.moves = [move]
 	var stats := _sealed(near)
+	stats.ball_speed = 0.0
 	ways[Round.End.LINE] = Round.new(near, stats, 1)
+	ways[Round.End.LINE].balls[0].put(Vector2(-20.0, 16.0), Vector2.LEFT)
 	# BALL_LOST
 	stats = _stats()
 	ways[Round.End.BALL_LOST] = Round.new(board, stats, 1)
@@ -316,13 +319,14 @@ func _fuzz_round(sd: int) -> void:
 		hp[c] = spy.board.brick(c).hp
 	var m := {"left": hp.size(), "base": 0, "run": 0, "done": 0, "was": 1, "broken": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
 			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "new": [],
-			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0}
+			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0, "moved": false}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
 
 	# A moving level (Round, MOVING LEVELS): what moved is kept under its new cell, and a copy its repeating pattern
 	# made is a new level brick.
 	spy.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void:
+		m.moved = m.moved or columns > 0
 		var back := Vector2i(columns, 0)
 		var old_hp := hp.duplicate()
 		for c in cells:
@@ -335,6 +339,15 @@ func _fuzz_round(sd: int) -> void:
 				_fail(not spy.board.has_cell(c), "a moving level's new copy is off screen (Round, MOVING LEVELS)")
 				hp[c] = spy.board.brick(c).hp
 				m.left += 1)
+
+	# Level bricks past the loss line break, paying nothing, and the paddle shrinks (Round, THE LOSS LINE).
+	spy.crossed.connect(func(cells: Array[Vector2i]) -> void:
+		for c in cells:
+			_fail(hp.has(c) and not spy.board.bricks.has(c) and spy.board.cell_rect(c).position.x < Round.loss_line(spy.board, stats), "a crossing names level bricks past the line, already off the board")
+			hp.erase(c)
+			m.left -= 1
+		_fail(spy.paddle.length >= minf(Round.PADDLE_FLOOR, stats.paddle_size), "a crossing never shrinks the paddle past a brick's length")
+		m.last = "crossed")
 
 	spy.brick_hit.connect(func(c: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		if m.ended:
@@ -464,6 +477,7 @@ func _fuzz_round(sd: int) -> void:
 		var act := [target, spy.held and rng.randf() < 0.1]
 		acts.append(act)
 		m.new = []
+		m.moved = false
 		var was_y := spy.paddle.y
 		var was_held := spy.held
 		var fired := spy.waiting
@@ -486,13 +500,13 @@ func _fuzz_round(sd: int) -> void:
 			_fail(ball.boost >= 1.0 and ball.boost <= cap and absf(ball.dir.length() - 1.0) < 1e-4, "every ball's boost is between 1 and the cap and its dir is a unit vector")
 		_fail(spy.balls.size() == m.balls.size(), "`balls` holds every ball added and not lost")
 		var playing: bool = not spy.balls.is_empty() or m.volley > 0
-		var crossed := not spy.board.moves.is_empty() and spy.line_gap() < 0.0  # a level that stands still never crosses
-		if spy.over:
-			var why := Round.End.CLEARED if m.left == 0 else Round.End.LINE if crossed else Round.End.BALL_LOST
+		_fail(not m.moved or spy.line_gap() >= 0.0, "after a step of the field no level brick stands past the loss line: a crossing breaks it")
+		if spy.over:  # no boss here, so never LINE
+			var why := Round.End.CLEARED if m.left == 0 else Round.End.BALL_LOST
 			_fail(m.ended == 1 and m.last == "ended" and spy.reason == why,
-					"the round ends once, cleared before the line before ball lost, and `ended` is the last signal; a ball waiting or a volley ball to come is not a lost ball (upgrades.md)")
+					"the round ends once, cleared before ball lost, and `ended` is the last signal; a ball waiting or a volley ball to come is not a lost ball (upgrades.md)")
 		else:
-			_fail(m.left > 0 and playing and not crossed, "the round goes on while level bricks, none past the loss line, and a ball in play, on the paddle or still to come are left")
+			_fail(m.left > 0 and playing, "the round goes on while level bricks and a ball in play, on the paddle or still to come are left")
 		_fail(spy.board.bricks.size() == m.left, "the level bricks left are the ones not yet broken")
 	# Nothing after the end (a round still going at the cap has none).
 	var at := spy.balls.map(func(b: Ball) -> Vector2: return b.pos)

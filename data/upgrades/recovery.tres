@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Recovery"
+category = 0
+text = "A shrunk paddle starts growing back 1 s sooner"
+first_cost = 800
+growth = 5.0
+max_rank = 2
+stat = &"paddle_regen_delay"
+amount = -1.0

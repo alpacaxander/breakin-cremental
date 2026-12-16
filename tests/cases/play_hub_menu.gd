@@ -50,6 +50,8 @@ const TABLE := {
 	&"splitter_chance": ["Splitter", Upgrade.Category.ARENA, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
 	&"splitter_hits": ["Splitter Health", Upgrade.Category.ARENA, 2, "A splitter takes 1 more hit to break", 30000, 4.0],
 	&"splitter_split": ["Splitter Split", Upgrade.Category.ARENA, 1, "A broken splitter leaves 2 small ones in its place", 60000, 1.8],
+	&"regen": ["Regen", Upgrade.Category.ARENA, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
+	&"recovery": ["Recovery", Upgrade.Category.ARENA, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
 }
 ## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
 ## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -111,7 +113,9 @@ const DRAWN := {
 	&"Shield": [Vector2i(9, -5), &"Shove"], &"Shield2": [Vector2i(11, -5), &"Shield"], &"Shield3": [Vector2i(13, -5), &"Shield2"],
 	&"SplitterChance": [Vector2i(18, 4), &"Multiball3"], &"SplitterChance2": [Vector2i(18, 6), &"SplitterChance"],
 	&"SplitterChance3": [Vector2i(18, 8), &"SplitterChance2"], &"SplitterHits": [Vector2i(16, 6), &"SplitterChance"],
-	&"SplitterHits2": [Vector2i(16, 8), &"SplitterHits"], &"SplitterSplit": [Vector2i(18, 10), &"SplitterChance3"]
+	&"SplitterHits2": [Vector2i(16, 8), &"SplitterHits"], &"SplitterSplit": [Vector2i(18, 10), &"SplitterChance3"],
+	&"Regen": [Vector2i(5, -5), &"PaddleSize5"], &"Regen2": [Vector2i(7, -5), &"Regen"],
+	&"Recovery": [Vector2i(-4, -6), &"PaddleSize2"], &"Recovery2": [Vector2i(-6, -6), &"Recovery"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
 const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]

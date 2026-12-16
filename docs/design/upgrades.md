@@ -41,7 +41,7 @@ From the broadest to the narrowest:
 | **Damage** | What a hit does | Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage |
 | **Speed** | How often it hits | Ball Speed, Multiball, Splitter, Splitter Health, Splitter Split, Return Lane, Boss Rush |
 | **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage |
-| **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Spare Ball, Shield, Shove |
+| **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Regen, Recovery, Spare Ball, Shield, Shove |
 
 Procs nodes are blue, as their effects are on the field. The other three colours are open: 077's mockup drew Damage cyan, Speed lemon and Survival green, but cyan goes with the player turning blue ([palette.md](../palette.md#meanings)), so Damage needs a new one. Ticket 093 settles them; until then the web keeps today's colours.
 
@@ -60,7 +60,7 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 
 | Level | Mechanic | Category | Upgrades (first price) |
 |---|---|---|---|
-| 1 | *Paddle* | Survival | Paddle Speed (the seed, 5), Paddle Size (30) |
+| 1 | *Paddle* | Survival | Paddle Speed (the seed, 5), Paddle Size (30); Regen (300) and Recovery (800) from level 2 |
 | 1 | *Damage* | Damage | Damage (8); Damage % (400) from level 2 |
 | 1 | Combo | Damage | Combo (15); Combo Window (600) from level 2, Combo Damage (100,000) on level 3 |
 | 1 | *Ball speed* | Speed | Ball Speed (20) |
@@ -120,13 +120,15 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Burn Damage | Procs | Burns do +25% of the hit's damage | 3 | ×3 | 40,000, 120,000, 360,000 |
 | Paddle Speed | Survival | +100% paddle speed | 2 | ×20 | 5, 100 |
 | Paddle Size | Survival | +40% paddle length | 5 | ×4 | 30, 120, 480, 1,920, 7,680 |
+| Regen | Survival | A shrunk paddle grows back 2% of its length a second faster | 2 | ×4 | 300, 1,200 |
+| Recovery | Survival | A shrunk paddle starts growing back 1 s sooner | 2 | ×5 | 800, 4,000 |
 | Spare Ball | Survival | When the last ball is lost, a new one waits on the paddle | 3 | ×12 | 50, 600, 7,200 |
 | Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×5 | 3,000, 15,000, 75,000 |
 | Shove | Survival | +2% chance a break pushes the field back a column | 3 | ×5 | 2,000, 10,000, 50,000 |
 
-- That is 34 upgrades on 34 nodes, 110 copies, 4,518,547 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle).
+- That is 36 upgrades on 36 nodes, 114 copies, 4,524,847 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on the list before 098's triggers (25 upgrades, Proc Damage and Cascade in), its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).
-- **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
+- **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. Under it, the card shows the upgrade's total now and with the next copy (see "Upgrade screen").
 
 ## What is cut

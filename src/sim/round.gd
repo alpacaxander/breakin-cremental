@@ -31,10 +31,11 @@ extends RefCounted
 ##      that is due is made at the launch point and ball_added is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta, and the Shield's layer growing back grows by it (THE SHIELD). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
+##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS). Then the boss throws if its time has come (THE BOSS).
-##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
-##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
+##   5. If the level moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
+##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). But while a Spare Ball
 ##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
 ##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
@@ -58,9 +59,16 @@ extends RefCounted
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face
 ## (loss_line()), so a level, moving whole columns, brings a brick's paddle-side face onto it: that brick touches the
-## line and the round goes on. A level brick whose face is left of it has crossed it, and a level only gets there by
-## moving (ONE STEP, 5), so the round ends on the step that would carry a brick past the line. line_gap() says how far
-## the nearest level brick is from it.
+## line and the round goes on. A brick whose face is left of it has crossed it, and a level only gets there by
+## moving (ONE STEP, 5). A step that carries level bricks across breaks them (_cross): they pay nothing, count as no
+## break and set nothing off, and the paddle loses CROSS_TAKE of its full length once, however many crossed; then
+## `crossed` is emitted. The field goes on. A step that carries the boss across ends the round (LINE). line_gap()
+## says how far the nearest brick, the boss included, is from it.
+##
+## THE PADDLE'S HP. paddle.length is its HP: stats.paddle_size at the start, and the most it has. A crossing takes
+## CROSS_TAKE of stats.paddle_size off it, to PADDLE_FLOOR at least. While it is short, paddle_rest counts the
+## seconds of play since the last crossing, and from stats.paddle_regen_delay on it grows back stats.paddle_regen
+## of stats.paddle_size a second, to its full length.
 ##
 ## KNOCKBACK (Shove). A level brick's break, whatever broke it, rolls stats.shove (ONE BRICK HIT; one rng draw, none
 ## for a chance of 0). Each that comes up pushes the field back a column at the end of the step, before the moves
@@ -212,7 +220,7 @@ enum Cause {
 
 ## Why the round ended.
 enum End {
-	LINE,  ## A level brick crossed the loss line (THE LOSS LINE)
+	LINE,  ## The boss crossed the loss line (THE LOSS LINE)
 	BALL_LOST,  ## The last ball left through the open side
 	CLEARED,  ## The boss died, or on a board with no boss, every brick is broken: the level is cleared
 }
@@ -235,6 +243,10 @@ const WEDGE_TRAVEL := 0.5
 const TIME_SLOP := 1e-6
 ## Units from the paddle's face to the loss line at least (THE LOSS LINE): 4 brick widths, the same on every level.
 const LOSS_LINE := 64.0
+## The paddle's HP (THE PADDLE'S HP): the share of its full length a crossing takes, and the shortest it gets, in
+## units: a brick's length.
+const CROSS_TAKE := 0.25
+const PADDLE_FLOOR := 64.0
 ## The Return Lane (docs/design/physics.md): its edge in units right of the arena's left edge, the cap on an inbound
 ## ball past it as a share of stats.base_speed for 1, 2 and 3 copies (speed_of), and units of position that count as
 ## on the edge, so a ball stopped there by _move is past it.
@@ -349,6 +361,10 @@ signal combo_changed(count: int, multiplier: int)
 ## A layer of the Shield grew back (THE SHIELD): `shield` layers are up now.
 signal shield_grew()
 
+## Level bricks crossed the loss line from `cells` (THE LOSS LINE). They are already off the board, and the paddle
+## is already shorter.
+signal crossed(cells: Array[Vector2i])
+
 ## The round is over. Emitted once.
 signal ended(reason: End)
 
@@ -383,6 +399,8 @@ var boss: Brick
 ## Layers of the Shield up, and seconds the one growing back has grown (THE SHIELD).
 var shield := 0
 var shield_charge := 0.0
+## Seconds of play since the paddle last shrank, while it is short (THE PADDLE'S HP).
+var paddle_rest := 0.0
 ## A moving level: how many columns each group (Board.moves) has stepped so far. The backdrop's motif follows it.
 var moved: Array[int] = []
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
@@ -465,6 +483,22 @@ func shield_layers() -> int:
 ## frontmost's is SHIELD_GAP behind the paddle's back, however many there are.
 func shield_face(i: int) -> float:
 	return paddle.x - paddle.thickness - SHIELD_GAP - SHIELD_PITCH * (shield_layers() - 1 - i)
+
+
+## The level bricks past the loss line break, paying nothing, and the paddle shrinks (THE LOSS LINE).
+func _cross() -> void:
+	var line := loss_line(board, stats)
+	var cells: Array[Vector2i] = []
+	for cell in board.bricks:
+		if board.bricks[cell] != boss and board.cell_rect(cell).position.x < line:
+			cells.append(cell)
+	if cells.is_empty():
+		return
+	for cell in cells:
+		board.bricks.erase(cell)
+	paddle.length = maxf(paddle.length - stats.paddle_size * CROSS_TAKE, minf(PADDLE_FLOOR, stats.paddle_size))
+	paddle_rest = 0.0
+	crossed.emit(cells)
 
 
 ## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
@@ -583,6 +617,10 @@ func step(delta: float, paddle_target: float) -> void:
 				shield_charge = 0.0
 				shield += 1
 				shield_grew.emit()
+		if paddle.length < stats.paddle_size:
+			paddle_rest += delta
+			if paddle_rest >= stats.paddle_regen_delay - TIME_SLOP:
+				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * delta, stats.paddle_size)
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
 		if _knock > 0:
@@ -596,6 +634,8 @@ func step(delta: float, paddle_target: float) -> void:
 		if _throws and boss.hp > 0 and _throw_at <= clock + TIME_SLOP:
 			_throw_bricks()
 			_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
+		if shifted:
+			_cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:

@@ -36,6 +36,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/splitter_chance.tres" id="splitter_chance"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_hits.tres" id="splitter_hits"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_split.tres" id="splitter_split"]
+[ext_resource type="Resource" path="res://data/upgrades/regen.tres" id="regen"]
+[ext_resource type="Resource" path="res://data/upgrades/recovery.tres" id="recovery"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -593,3 +595,23 @@ links = Array[NodePath]([NodePath("../SplitterHits")])
 upgrade = ExtResource("splitter_split")
 cell = Vector2i(18, 10)
 links = Array[NodePath]([NodePath("../SplitterChance3")])
+
+[node name="Regen" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("regen")
+cell = Vector2i(5, -5)
+links = Array[NodePath]([NodePath("../PaddleSize5")])
+
+[node name="Regen2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("regen")
+cell = Vector2i(7, -5)
+links = Array[NodePath]([NodePath("../Regen")])
+
+[node name="Recovery" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("recovery")
+cell = Vector2i(-4, -6)
+links = Array[NodePath]([NodePath("../PaddleSize2")])
+
+[node name="Recovery2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("recovery")
+cell = Vector2i(-6, -6)
+links = Array[NodePath]([NodePath("../Recovery")])

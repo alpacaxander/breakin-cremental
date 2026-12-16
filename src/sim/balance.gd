@@ -46,6 +46,8 @@ extends Resource
 @export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
 @export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
+@export var paddle_regen: float  ## The paddle grows back this share of paddle_size a second while it is short (Round, THE PADDLE'S HP)
+@export var paddle_regen_delay: float  ## Seconds of play after the paddle shrinks before it grows back
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square
