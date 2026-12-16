@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -77,3 +77,12 @@ Show the user what this brick and its resource could look like (on the board, wh
   5. Can a proc reach the core through a whole ring (an explosion's blast, a lightning arc, Burn's spread), or must the ring be broken first?
   6. Does the core's HP match its column's, or more, as the prize?
   7. Should Fracture move onto the resource with Arena Size, or stay on coins as built?
+- Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-3 (`plan/mockups-ball/r/117-3-vault-squares.html`). Round 2's Vault in 1 × 1 squares, everything else as round 2 (colour A to E, ring Magenta, Tinted or Slate, combo X, Y or Z):
+  - **The Vault** (my call): 3 × 3 squares of 16 × 16 (1 × 1 grid squares, a Fault Lines quarter's size), 8 ring squares around a square core, with the 2-unit seams still narrower than the ball. It sits in one brick row of a column pair and the gap after it (48 × 48 units in a 32 × 64 slot plus the gap); the row's last 16 units in the pair are two plain squares, so the pair stays solid.
+  - **HP and pay** (placeholders): a ring square has a quarter of its column's HP, as a Fault Lines quarter, and pays its HP as any brick; the core has the full column's HP and pays 3 of the resource.
+  - The Vault is now about the ball's size per square: small on the field and quick to open (a ring square goes in one hit here).
+- Round 3 questions (round 2's 1 to 7 stand; its 3, the size, now reads for squares):
+  1. Squares (round 3) or bricks (round 2) for the Vault?
+  2. A ring square's HP: a quarter of its column's (as drawn), or a whole brick's in a smaller cell? And the core's: a quarter, the full brick's (as drawn) or more?
+  3. How to fill the rest of the brick row: two plain squares (as drawn), left empty, or a Vault of 3 × 4 squares so it fills the row?
+  4. Bigger with an upgrade or at later levels: 5 × 5 squares, a ring two deep?
