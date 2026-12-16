@@ -1,7 +1,7 @@
 ---
 id: 105
 title: Audit the docs and propose what to purge and reorganize
-status: ready
+status: running
 kind: explore
 blocked_by: [095]
 ---

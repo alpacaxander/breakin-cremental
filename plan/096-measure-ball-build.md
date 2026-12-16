@@ -1,7 +1,7 @@
 ---
 id: 096
 title: Measure the ball build's stages
-status: ready
+status: running
 kind: explore
 parent: 078
 blocked_by: [095]
