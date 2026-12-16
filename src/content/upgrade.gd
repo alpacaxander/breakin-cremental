@@ -1,10 +1,14 @@
 class_name Upgrade
 extends Resource
-## One node of the upgrade web. Each is a .tres in data/upgrades/, and its file name is its id. It changes one
-## stat (see Progress.stat). Where the node sits and what it connects to is in the hub's web scene, not here.
+## One upgrade: one node of the upgrade web, which holds all its copies. Each is a .tres in data/upgrades/, and its
+## file name is its id. It changes one stat (see Progress.stat). Where the node sits and what it connects to is in
+## the hub's web scene, not here.
 ## The demo's are listed in docs/design/upgrades.md.
 
-enum Category { ARENA, BRICKS, POWERS }
+enum Category { DAMAGE, SPEED, PROCS, SURVIVAL }
+## How the card reads the upgrade's total (HubCard.value): no value row (an on switch), a count, a share, a
+## multiplier or seconds.
+enum Shows { NONE, COUNT, PERCENT, TIMES, SECONDS }
 
 ## The file name: data/upgrades/<id>.tres gives &"<id>". The save stores ranks by it. An upgrade made in code,
 ## in a test, has no file and sets its id by hand.
@@ -21,7 +25,7 @@ var id: StringName:
 ## A key upgrade (a key option): its first copy costs this many keys and no coins, and any copies after it cost
 ## coins as any upgrade's do; 0 for any other. A level's first clear pays its scene's
 ## `keys` (Progress.keys). It belongs to the first level the keys paid before it cover (upgrades.md). Its first
-## copy is its first node in web.tscn, the key node (HubNode.keyed); the rest hang off it, so it is bought first.
+## copy is bought first on its node, the key node (HubNode.keyed).
 @export var keys := 0
 ## Each rank costs this many times the one before.
 @export var growth := 1.8
@@ -33,6 +37,8 @@ var id: StringName:
 @export var amount: float
 ## If true, `amount` is a share of the stat's base value: 0.2 adds 20% of the base per rank.
 @export var percent: bool
+## How the card shows the total. A percent upgrade's total shows as a share of the stat's base.
+@export var shows: Shows
 
 
 ## The coins the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
@@ -50,7 +56,6 @@ func key_cost(owned: int) -> int:
 
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.
-# ponytail: Bricks and Powers hold no upgrade since the cuts; Powers takes the player's blue (Procs are blue), and
-# ticket 093 gives the ball build's categories their colours.
+## Procs take the player's blue, as their effects on the field do.
 func meaning() -> StringName:
-	return [&"player", &"bricks", &"player"][category]
+	return [&"damage", &"speed", &"player", &"survival"][category]

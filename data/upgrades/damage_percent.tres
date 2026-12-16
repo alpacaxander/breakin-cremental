@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 title = "Damage %"
-category = 1
 text = "+25% damage"
 first_cost = 400
 growth = 2.8
 max_rank = 7
 stat = &"damage_percent"
 amount = 0.25
+shows = 2

@@ -6,17 +6,18 @@ extends Node
 ##       "version": 3,
 ##       "coins": 142,
 ##       "ranks": {"paddle_speed": 2, "combo": 1},
-##       "owned": ["PaddleSpeed", "PaddleSpeed2", "Combo"],
+##       "owned": ["PaddleSpeed", "Combo"],
 ##       "unlocked": 2,
 ##       "hints": {"target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
-##   ranks     upgrade id -> ranks owned. A missing id is rank 0. Each rank is a copy: one bought web node of that
-##             upgrade. An id with no file is dropped (and refunded if it is in GONE), and a rank above the
+##   ranks     upgrade id -> ranks owned. A missing id is rank 0. Each rank is a copy, bought on the upgrade's one
+##             web node. An id with no file is dropped (and refunded if it is in GONE), and a rank above the
 ##             upgrade's max_rank is lowered to it and the copies above it refunded.
-##   owned     the names of the web nodes bought (nodes of the hub's web.tscn), as buy() was told them. A name that
-##             is no node of the web is dropped and its copy refunded (see _load). Otherwise Progress only records
-##             them: whether the web still hangs together is the hub's business.
+##   owned     the names of the web nodes owned (nodes of the hub's web.tscn), each from its first copy, as buy()
+##             was told them. A name that is no node of the web is dropped, and with it every copy of an upgrade
+##             whose node is no longer owned is refunded (see _load). Otherwise Progress only records them: whether
+##             the web still hangs together is the hub's business.
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
@@ -74,7 +75,7 @@ var coins := 0:
 		coins_changed.emit(coins)
 ## Upgrade id -> ranks owned. Read it with rank().
 var ranks: Dictionary[StringName, int] = {}
-## The names of the web nodes bought, as buy() and undo() were told them.
+## The names of the web nodes owned, in the order of their first copies, as buy() and undo() were told them.
 var owned: Array[StringName] = []
 ## The highest level unlocked, counted from 1. It is level_count + 1 once the last level is cleared, so it is
 ## not always a level: ask is_unlocked and is_cleared, and clamp it before showing it as one.
@@ -181,14 +182,14 @@ func can_buy(u: Upgrade) -> bool:
 
 
 ## Buys the next rank if can_buy: takes the coins (a key upgrade's first copy takes none: owning it spends its keys), raises
-## the rank, records `node` in `owned` when given, saves, and emits coins_changed and rank_changed. Returns false
-## and changes nothing otherwise.
+## the rank, records `node` in `owned` when given and not there yet, saves, and emits coins_changed and rank_changed.
+## Returns false and changes nothing otherwise.
 func buy(u: Upgrade, node := &"") -> bool:
 	if not can_buy(u):
 		return false
 	var price := cost(u)
 	ranks[u.id] = rank(u) + 1
-	if node:
+	if node and node not in owned:
 		owned.append(node)
 	coins -= price
 	save()
@@ -197,8 +198,8 @@ func buy(u: Upgrade, node := &"") -> bool:
 
 
 ## Undoes one copy: lowers the rank by one, gives back what that copy cost (u.cost of the new rank; nothing for a
-## key upgrade's first copy, whose keys come back through keys()), forgets `node` when given, saves, and emits coins_changed
-## and rank_changed. Needs a copy owned, and `node` in `owned` when given; returns false and changes nothing
+## key upgrade's first copy, whose keys come back through keys()), forgets `node` when given and that was the last
+## copy, saves, and emits coins_changed and rank_changed. Needs a copy owned, and `node` in `owned` when given; returns false and changes nothing
 ## otherwise. Whether the web still hangs together without the node is the hub's question, not this one's.
 func undo(u: Upgrade, node := &"") -> bool:
 	if rank(u) == 0 or (node and node not in owned):
@@ -208,7 +209,7 @@ func undo(u: Upgrade, node := &"") -> bool:
 		ranks[u.id] = r
 	else:
 		ranks.erase(u.id)
-	owned.erase(node)
+		owned.erase(node)
 	coins += u.cost(r)
 	save()
 	rank_changed.emit(u)
@@ -320,18 +321,15 @@ func _load() -> void:
 				owned.append(StringName(n))
 			else:
 				dropped = true
-		# A node renamed or removed in web.tscn was dropped above. Each upgrade now owning more ranks than nodes is
-		# lowered to its node count, and the copies above it refunded.
+		# A node renamed or removed in web.tscn was dropped above (the copies' own nodes, PaddleSize2 and on, before
+		# 093 gave each upgrade one node). An upgrade whose node is no longer owned is refunded every copy.
 		# ponytail: only when a name was dropped, since tests and the bot set ranks with no nodes; a player's ranks
 		# always match their nodes (buy and undo keep them so). Square them always if a save ever drifts otherwise.
 		if dropped:
 			for u: Upgrade in _all().values():
-				var count := owned.filter(func(n: StringName) -> bool: return web[n] == u.id).size()
-				if rank(u) > count:
-					_refund(u, count, rank(u))
-					ranks[u.id] = count
-					if count == 0:
-						ranks.erase(u.id)
+				if rank(u) > 0 and not owned.any(func(n: StringName) -> bool: return web[n] == u.id):
+					_refund(u, 0, rank(u))
+					ranks.erase(u.id)
 	var saved_hints: Variant = data.get("hints")
 	if saved_hints is Dictionary:
 		for id: Variant in saved_hints:
@@ -346,7 +344,17 @@ func _refund(u: Upgrade, from: int, to: int) -> void:
 		coins += u.cost(r)
 
 
-## Web node name -> the id of the upgrade it is a copy of, for every node of the hub's web scene (HubWeb.SCENE),
+## The nodes owned, each once per copy of its upgrade owned: the purchases, as HubWeb.own takes them.
+func copies() -> Array[StringName]:
+	var web := web_nodes()
+	var out: Array[StringName] = []
+	for n in owned:
+		for i in rank(upgrade(web[n])):
+			out.append(n)
+	return out
+
+
+## Web node name -> the id of the upgrade it sells, for every node of the hub's web scene (HubWeb.SCENE),
 ## read from the packed scene without making it.
 static func web_nodes() -> Dictionary[StringName, StringName]:
 	var s := (load(HubWeb.SCENE) as PackedScene).get_state()

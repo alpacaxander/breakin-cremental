@@ -1,15 +1,18 @@
 class_name HubCard
 extends PanelContainer
-## A web node's card (plan/mockups/r/049-6-upgrade-web-back.html, A): the upgrade's name with the price at the end
-## of its row (the next copy's coins, or 1 KEY, 2 KEYS on a key node; none once owned), gold when it can be bought
-## now and secondary text otherwise, and what a copy does under it. Its top edge is in the node's category colour.
-## It takes no clicks, so the nodes under it can still be pointed at. The hub says when it shows and where.
+## A web node's card (plan/mockups/r/049-6-upgrade-web-back.html, A, with 077's value row): the upgrade's name with
+## the price at the end of its row (the next copy's coins, or 1 KEY, 3 KEYS on a key node's first copy; none once
+## maxed), amber when it can be bought now and secondary text otherwise; then the upgrade's total now, an arrow and
+## the total with the next copy (only the total once maxed, no row on an on switch: Upgrade.shows); then what a copy
+## does. No count of copies. Its top edge is in the node's category colour. It takes no clicks, so the nodes under
+## it can still be pointed at. The hub says when it shows and where.
 
 const GAP := 12.0  ## px from the node's edge, or its key frame, to the card
 const INSET := 4.0  ## px the card keeps inside the web view
 const TOP := 4.0  ## the coloured top edge
 
 var _top := Palette.BORDER
+var _arrow := Palette.BORDER
 
 
 func _ready() -> void:
@@ -23,23 +26,68 @@ func _ready() -> void:
 	box.content_margin_top = 8
 	box.content_margin_bottom = 12
 	add_theme_stylebox_override(&"panel", box)
+	var arrow: Control = %Arrow
+	arrow.draw.connect(func() -> void: UpgradeIcon.draw(arrow, &"arrow", Rect2(Vector2.ZERO, arrow.size), _arrow, Palette.PANEL))
 	minimum_size_changed.connect(reset_size)  # shrink to a shorter text too; a Control only grows by itself
 
 
-## Shows `node` in the state HubWeb last gave it: no price once owned, a lit one when it can be bought now.
+## Shows `node` in the state HubWeb last gave it: no price once maxed, a lit one when it can be bought now.
 func show_node(node: HubNode) -> void:
 	var u := node.upgrade
+	var r := Progress.rank(u)
+	var maxed := Progress.maxed(u)
 	(%Name as Label).text = u.title
 	(%Text as Label).text = u.text
 	var price: UiPrice = %Price
-	price.visible = node.state != HubNode.State.OWNED
-	price.key = node.keyed
-	price.amount = node.cost()
-	if node.keyed:
+	price.visible = not maxed
+	price.key = node.keyed and r == 0
+	price.amount = Progress.cost(u)
+	if price.key:
 		price.text = UiPrice.keys(u.keys)
 	price.dim = not node.affordable
+	(%Value as Control).visible = u.shows != Upgrade.Shows.NONE
+	var now: Label = %Now
+	now.text = value(u, r)
+	now.add_theme_color_override(&"font_color", Palette.TEXT if maxed else Palette.TEXT_DIM)
+	(%Arrow as Control).visible = not maxed
+	(%Next as Control).visible = not maxed
+	if not maxed:
+		(%Next as Label).text = value(u, r + 1)
 	_top = Palette.lit(Palette.of(u.meaning()))
+	_arrow = Palette.lit(Palette.of(u.meaning()), Palette.LIT_TEXT)
 	queue_redraw()
+	(%Arrow as Control).queue_redraw()
+
+
+## The upgrade's total with `r` copies, as the card's value row reads it (Upgrade.shows): its stat as Progress.stat
+## gives it with `r` copies in place of those owned, a percent upgrade's as a share of the base.
+static func value(u: Upgrade, r: int) -> String:
+	var b := Progress.balance
+	var base := b.base(u.stat)
+	var v := Progress.stat(u.stat) + (r - Progress.rank(u)) * (u.amount * base if u.percent else u.amount)
+	# ponytail: the stats a rule reads through something else, read the same way here. A new one adds a line.
+	match u.stat:
+		&"combo_rank":  # Combo Window: the window at the combo's start (Combo.window)
+			v = b.combo_window + b.combo_window_per_rank * r
+		&"return_lane":  # the cap on an inbound ball (Round.return_cap), none with no copy
+			return "–" if r < 1 else "×%s" % _num(Round.RETURN_CAPS[mini(r, Round.RETURN_CAPS.size()) - 1])
+		&"explosion_reach":  # in grid squares
+			v /= Board.CELL.x
+	if u.percent:
+		v /= base
+	match u.shows:
+		Upgrade.Shows.PERCENT:
+			return "%s%%" % _num(v * 100)
+		Upgrade.Shows.TIMES:
+			return "×%s" % _num(v)
+		Upgrade.Shows.SECONDS:
+			return "%s s" % _num(v)
+	return _num(v)
+
+
+## A number with at most two decimals and no trailing zeros: 5, 0.75, 2.4.
+static func _num(v: float) -> String:
+	return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
 ## Puts the card beside `node`: to its right, or to its left where the right edge of `view` is too near, and inside

@@ -12,3 +12,4 @@ growth = 4.0
 max_rank = 4
 stat = &"lightning_damage"
 amount = 0.25
+shows = 2

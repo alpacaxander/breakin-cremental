@@ -5,10 +5,11 @@
 [resource]
 script = ExtResource("1")
 title = "Shove"
-category = 0
+category = 3
 text = "+2% chance a break pushes the field back a column"
 first_cost = 2000
 growth = 5.0
 max_rank = 3
 stat = &"shove"
 amount = 0.02
+shows = 2

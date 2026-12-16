@@ -3,14 +3,14 @@ class_name PlayLog
 ## beside the bot's rounds per level. The level screen calls add() once per round: as it ends, or as it is left
 ## from the pause panel (Retry or Upgrades). A line reads:
 ##     {"time": 1796000000, "level": 2, "round": 5, "outcome": "line crossed", "score": 1210, "boss": 140,
-##      "coins": 980, "combo": 23, "first_clear": false, "bought": ["PaddleSize", "SpareBall2"], "owned": [...]}
+##      "coins": 980, "combo": 23, "first_clear": false, "bought": ["PaddleSize", "SpareBall"], "owned": [...]}
 ##   round        the how-manyth round on that level, counted over the whole log (a reset save keeps counting)
 ##   outcome      cleared (the boss died), else why it ended (Round.End): line crossed or ball lost; or left, from
 ##                the pause panel (it paid nothing). boss, the boss's HP left
 ##   coins        what the round paid; combo, the best combo it reached
 ##   first_clear  true on the round that first cleared the level
-##   bought       the web nodes owned now that the line before did not own (Progress.owned), so what was bought
-##                in the hub since the last round; owned, every node owned now
+##   bought       the copies owned now that the line before did not own, each its web node's name (Progress.copies),
+##                so what was bought in the hub since the last round; owned, every copy owned now
 ## ponytail: a round cut short by closing the window logs nothing; and a missing or unreadable file starts the
 ## counts again from nothing. Fine for a tester's log.
 
@@ -30,11 +30,14 @@ static func add(level: int, r: Round, first_clear := false) -> void:
 	if r.over:
 		outcome = "cleared" if r.tally.cleared else ["line crossed", "ball lost"][r.reason]
 	_rounds[level] = _rounds.get(level, 0) + 1
-	var owned := Array(Progress.owned).map(func(n: StringName) -> String: return String(n))
+	var owned := Array(Progress.copies()).map(func(n: StringName) -> String: return String(n))
+	var bought := owned.duplicate()
+	for n: String in _owned:
+		bought.erase(n)  # one copy each: what the line before owned
 	var line := {"time": int(Time.get_unix_time_from_system()), "level": level, "round": _rounds[level],
 			"outcome": outcome, "score": r.tally.score, "boss": r.boss.hp if r.boss else 0, "coins": r.coins if r.over else 0,
 			"combo": r.tally.best_combo, "first_clear": first_clear,
-			"bought": owned.filter(func(n: String) -> bool: return n not in _owned), "owned": owned}
+			"bought": bought, "owned": owned}
 	_owned = owned
 	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	if f == null:

@@ -24,7 +24,7 @@ func record(main: Main) -> void:
 	Main.show_hub()
 	var web: HubWeb = main.screen.get_child(0).get_node("Hub/Web")
 	var target: HubNode = web.nodes().filter(func(n: HubNode) -> bool: return n.name == node)[0]
-	Progress.coins = roundi(target.cost() * (1.0 + spare)) + coins
+	Progress.coins = roundi(Progress.cost(target.upgrade) * (1.0 + spare)) + coins
 	web.zoom_at(target.position + target.size / 2, zoom)
 	var buy: Control = main.screen.find_child("Buy", true, false)
 	Hand.pointer(main, buy.get_global_rect().get_center() + Vector2(-260, -60), pointer)

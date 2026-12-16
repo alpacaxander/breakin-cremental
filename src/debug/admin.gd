@@ -9,7 +9,7 @@ extends Node
 ## The panel is rebuilt from Progress every time it opens.
 ##
 ## Upgrades are owned as web nodes (HubWeb.own), so the hub shows what the rules use: a count of r for an upgrade
-## owns its first r nodes in web.tscn's order and drops its others. A debug tool, so they need not hang together
+## owns r copies on its node, and 0 drops the node. A debug tool, so they need not hang together
 ## from the seed; the hub's undo ("still joined to the seed") may then refuse. Nor are keys checked: owning a key
 ## node with no level cleared shows a negative key count.
 
@@ -137,7 +137,12 @@ func _build() -> void:
 	box.add_child(HSeparator.new())
 	var all := HBoxContainer.new()
 	box.add_child(all)
-	all.add_child(_button("Max all", func() -> void: _own(_names(func(_n: HubNode) -> bool: return true))))
+	all.add_child(_button("Max all", func() -> void:
+		var names := []
+		for n in _web.nodes():
+			for i in n.upgrade.max_rank:
+				names.append(n.name)
+		_own(names)))
 	all.add_child(_button("Clear all", func() -> void: _own([])))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -165,22 +170,18 @@ func _set_unlocked(n: int) -> void:
 	Progress.level_unlocked.emit(mini(n, Progress.level_count))
 
 
-## Owns u's first r nodes and none of its others; every other node stays as it is.
+## Owns r copies of u on its node; every other node stays as it is.
 func _set_rank(r: int, u: Upgrade) -> void:
 	if r == Progress.rank(u):
 		return
-	var others := Progress.owned.filter(func(id: StringName) -> bool:
-		var n := _web.get_node_or_null(NodePath(String(id))) as HubNode
-		return n and n.upgrade != u)
-	_own(others + _names(func(n: HubNode) -> bool: return n.upgrade == u).slice(0, r))
+	var node: StringName = _web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade == u).front().name
+	var others := Progress.copies().filter(func(n: StringName) -> bool: return n != node)
+	for i in r:
+		others.append(node)
+	_own(others)
 
 
-## The names of the web's nodes that pass `keep`, in scene order.
-func _names(keep: Callable) -> Array:
-	return _web.nodes().filter(keep).map(func(n: HubNode) -> StringName: return n.name)
-
-
-## Owns exactly the nodes named (HubWeb.own), saves, tells the screens, and redraws the panel so its spin boxes
+## Owns exactly the purchases named (HubWeb.own), saves, tells the screens, and redraws the panel so its spin boxes
 ## match: not now, as the button pressed may be one of the children _build frees.
 func _own(names: Array) -> void:
 	_web.own(names)

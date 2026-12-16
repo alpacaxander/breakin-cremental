@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1")
 title = "Combo"
-category = 0
 text = "Turns combos on: quick breaks pay more."
 first_cost = 4
 max_rank = 1

@@ -13,112 +13,70 @@ extends RefCounted
 ##
 ## A double click here is what the OS reports: a second press marked `double_click` (_double_click_at).
 
-## The demo's upgrades before the ball build, less what tickets 080 to 082 cut, by upgrade id: name, category, ranks (its nodes on the web), "Each rank", first
+## The demo's upgrades, by upgrade id: name, category, ranks (the copies its node holds), "Each rank", first
 ## cost, growth. Every upgrade's ranks and prices are first values, set with the balance bot.
 const TABLE := {
-	&"paddle_speed": ["Paddle Speed", Upgrade.Category.ARENA, 2, "+100% paddle speed", 5, 30.0],
-	&"paddle_size": ["Paddle Size", Upgrade.Category.ARENA, 5, "+40% paddle length", 20, 3.8],
-	&"combo": ["Combo", Upgrade.Category.ARENA, 1, "Turns combos on", 4, 1.0],
-	&"combo_window": ["Combo Window", Upgrade.Category.ARENA, 2, "Combos last longer", 40, 15.0],
-	&"multiball": ["Multiball", Upgrade.Category.ARENA, 3, "One more ball", 450, 2.5],
-	&"spare_ball": ["Spare Ball", Upgrade.Category.ARENA, 3, "One more ball when the last is lost", 40, 10.0],
-	&"damage": ["Damage", Upgrade.Category.BRICKS, 10, "+1 damage a hit", 8, 2.2],
-	&"damage_percent": ["Damage %", Upgrade.Category.BRICKS, 7, "+25% damage", 400, 2.8],
-	&"crit": ["Crit", Upgrade.Category.BRICKS, 6, "+5% chance a hit crits, for double damage", 60, 3.0],
-	&"crit_damage": ["Crit Damage", Upgrade.Category.BRICKS, 4, "A crit does +50% damage more", 2500, 4.0],
-	&"combo_damage": ["Combo Damage", Upgrade.Category.BRICKS, 2, "Damage grows by 10% of the combo's multiplier above ×1", 100000, 3.0],
-	&"explosion": ["Explosion", Upgrade.Category.POWERS, 3, "+0.75% chance a brick is explosive: it blasts the bricks around it when it breaks", 80, 3.4],
-	&"explosion_size": ["Explosion Size", Upgrade.Category.POWERS, 2, "Blasts reach 2 grid squares further", 30000, 5.0],
-	&"explosion_damage": ["Explosion Damage", Upgrade.Category.POWERS, 4, "Blasts do +25% of the hit's damage", 500, 4.0],
-	&"chain_lightning": ["Chain Lightning", Upgrade.Category.POWERS, 3, "+2% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance", 1000, 3.2],
-	&"static": ["Static", Upgrade.Category.POWERS, 3, "Static charge grows 2% a second faster", 2000, 4.0],
-	&"capacitor": ["Capacitor", Upgrade.Category.POWERS, 3, "Static charge holds 10% more", 3000, 4.0],
-	&"lightning_damage": ["Lightning Damage", Upgrade.Category.POWERS, 4, "Lightning does +25% of the hit's damage", 2000, 4.0],
-	&"arcs": ["Arcs", Upgrade.Category.POWERS, 2, "Lightning jumps 2 bricks further", 40000, 5.0],
-	&"frag": ["Frag", Upgrade.Category.POWERS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 30000, 1.8],
-	&"magazine": ["Magazine", Upgrade.Category.POWERS, 3, "The paddle loads one charge more", 30000, 3.0],
-	&"shards": ["Shards", Upgrade.Category.POWERS, 2, "A frag throws 2 shards more", 40000, 4.0],
-	&"frag_damage": ["Frag Damage", Upgrade.Category.POWERS, 3, "Shards do +25% of the hit's damage", 20000, 4.0],
-	&"burn": ["Burn", Upgrade.Category.POWERS, 1, "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it", 60000, 1.8],
-	&"kindling": ["Kindling", Upgrade.Category.POWERS, 2, "Burn starts 2 combo steps sooner", 50000, 3.0],
-	&"burn_damage": ["Burn Damage", Upgrade.Category.POWERS, 3, "Burns do +25% of the hit's damage", 40000, 3.0],
-	&"ball_speed": ["Ball Speed", Upgrade.Category.ARENA, 8, "+10% ball speed", 20, 2.4],
-	&"return_lane": ["Return Lane", Upgrade.Category.ARENA, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 500, 8.0],
-	&"boss_rush": ["Boss Rush", Upgrade.Category.ARENA, 3, "Each boss hit speeds the ball up 2% for the round, to ×1.5", 1500, 4.0],
-	&"shove": ["Shove", Upgrade.Category.ARENA, 3, "+2% chance a break pushes the field back a column", 2000, 5.0],
-	&"shield": ["Shield", Upgrade.Category.ARENA, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 3000, 5.0],
-	&"splitter_chance": ["Splitter", Upgrade.Category.ARENA, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
-	&"splitter_hits": ["Splitter Health", Upgrade.Category.ARENA, 2, "A splitter takes 1 more hit to break", 30000, 4.0],
-	&"splitter_split": ["Splitter Split", Upgrade.Category.ARENA, 1, "A broken splitter leaves 2 small ones in its place", 60000, 1.8],
-	&"regen": ["Regen", Upgrade.Category.ARENA, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
-	&"recovery": ["Recovery", Upgrade.Category.ARENA, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
+	&"paddle_speed": ["Paddle Speed", Upgrade.Category.SURVIVAL, 2, "+100% paddle speed", 5, 30.0],
+	&"paddle_size": ["Paddle Size", Upgrade.Category.SURVIVAL, 5, "+40% paddle length", 20, 3.8],
+	&"combo": ["Combo", Upgrade.Category.DAMAGE, 1, "Turns combos on", 4, 1.0],
+	&"combo_window": ["Combo Window", Upgrade.Category.DAMAGE, 2, "Combos last longer", 40, 15.0],
+	&"multiball": ["Multiball", Upgrade.Category.SPEED, 3, "One more ball", 450, 2.5],
+	&"spare_ball": ["Spare Ball", Upgrade.Category.SURVIVAL, 3, "One more ball when the last is lost", 40, 10.0],
+	&"damage": ["Damage", Upgrade.Category.DAMAGE, 10, "+1 damage a hit", 8, 2.2],
+	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 7, "+25% damage", 400, 2.8],
+	&"crit": ["Crit", Upgrade.Category.DAMAGE, 6, "+5% chance a hit crits, for double damage", 60, 3.0],
+	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 4, "A crit does +50% damage more", 2500, 4.0],
+	&"combo_damage": ["Combo Damage", Upgrade.Category.DAMAGE, 2, "Damage grows by 10% of the combo's multiplier above ×1", 100000, 3.0],
+	&"explosion": ["Explosion", Upgrade.Category.PROCS, 3, "+0.75% chance a brick is explosive: it blasts the bricks around it when it breaks", 80, 3.4],
+	&"explosion_size": ["Explosion Size", Upgrade.Category.PROCS, 2, "Blasts reach 2 grid squares further", 30000, 5.0],
+	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 4, "Blasts do +25% of the hit's damage", 500, 4.0],
+	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 3, "+2% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance", 1000, 3.2],
+	&"static": ["Static", Upgrade.Category.PROCS, 3, "Static charge grows 2% a second faster", 2000, 4.0],
+	&"capacitor": ["Capacitor", Upgrade.Category.PROCS, 3, "Static charge holds 10% more", 3000, 4.0],
+	&"lightning_damage": ["Lightning Damage", Upgrade.Category.PROCS, 4, "Lightning does +25% of the hit's damage", 2000, 4.0],
+	&"arcs": ["Arcs", Upgrade.Category.PROCS, 2, "Lightning jumps 2 bricks further", 40000, 5.0],
+	&"frag": ["Frag", Upgrade.Category.PROCS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 30000, 1.8],
+	&"magazine": ["Magazine", Upgrade.Category.PROCS, 3, "The paddle loads one charge more", 30000, 3.0],
+	&"shards": ["Shards", Upgrade.Category.PROCS, 2, "A frag throws 2 shards more", 40000, 4.0],
+	&"frag_damage": ["Frag Damage", Upgrade.Category.PROCS, 3, "Shards do +25% of the hit's damage", 20000, 4.0],
+	&"burn": ["Burn", Upgrade.Category.PROCS, 1, "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it", 60000, 1.8],
+	&"kindling": ["Kindling", Upgrade.Category.PROCS, 2, "Burn starts 2 combo steps sooner", 50000, 3.0],
+	&"burn_damage": ["Burn Damage", Upgrade.Category.PROCS, 3, "Burns do +25% of the hit's damage", 40000, 3.0],
+	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 8, "+10% ball speed", 20, 2.4],
+	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 500, 8.0],
+	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 3, "Each boss hit speeds the ball up 2% for the round, to ×1.5", 1500, 4.0],
+	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 3, "+2% chance a break pushes the field back a column", 2000, 5.0],
+	&"shield": ["Shield", Upgrade.Category.SURVIVAL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 3000, 5.0],
+	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
+	&"splitter_hits": ["Splitter Health", Upgrade.Category.SPEED, 2, "A splitter takes 1 more hit to break", 30000, 4.0],
+	&"splitter_split": ["Splitter Split", Upgrade.Category.SPEED, 1, "A broken splitter leaves 2 small ones in its place", 60000, 1.8],
+	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
+	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
 }
-## The demo's web before the ball build (upgrades.md draws the one to come), less what tickets 080 to 082 cut, by web node: its cell (column, row; the seed's is (0, 0)) and the nodes it hangs
-## off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
+## The demo's web (ticket 093's layout: one node per upgrade, the categories mixed), by web node: its cell (column,
+## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
-	&"PaddleSpeed": [Vector2i(0, 0)], &"Combo": [Vector2i(3, 0), &"PaddleSpeed"],
-	&"PaddleSize": [Vector2i(0, -3), &"PaddleSpeed"], &"ComboWindow": [Vector2i(3, -2), &"Combo"],
-	&"ComboWindow2": [Vector2i(3, 2), &"Combo"], &"SpareBall": [Vector2i(5, 0), &"Combo"],
-	&"PaddleSize3": [Vector2i(0, -5), &"PaddleSize"], &"SpareBall2": [Vector2i(5, -3), &"SpareBall"],
-	&"PaddleSize2": [Vector2i(-2, -5), &"PaddleSize", &"PaddleSize3"], &"PaddleSpeed2": [Vector2i(-2, -3), &"PaddleSize"],
-	&"Multiball": [Vector2i(5, 3), &"SpareBall"], &"PaddleSize4": [Vector2i(16, 0), &"SpareBall"],
-	&"PaddleSize5": [Vector2i(3, -5), &"PaddleSize3"], &"Multiball2": [Vector2i(18, 0), &"PaddleSize4"],
-	&"SpareBall3": [Vector2i(7, -3), &"SpareBall2"], &"Multiball3": [Vector2i(18, 2), &"Multiball2"],
-	&"Damage": [Vector2i(0, 3), &"PaddleSpeed"], &"Damage2": [Vector2i(0, 5), &"Damage"],
-	&"Damage3": [Vector2i(0, 7), &"Damage2"], &"Damage4": [Vector2i(0, 9), &"Damage3"],
-	&"Damage5": [Vector2i(0, 11), &"Damage4"], &"Damage6": [Vector2i(-2, 11), &"Damage5"],
-	&"Damage7": [Vector2i(-2, 9), &"Damage6"], &"Damage8": [Vector2i(-2, 7), &"Damage7"],
-	&"Damage9": [Vector2i(-2, 5), &"Damage8"], &"Damage10": [Vector2i(-2, 3), &"Damage9"],
-	&"DamagePercent": [Vector2i(2, 7), &"Damage3"], &"DamagePercent2": [Vector2i(2, 9), &"DamagePercent"],
-	&"DamagePercent3": [Vector2i(2, 11), &"DamagePercent2"], &"DamagePercent4": [Vector2i(4, 11), &"DamagePercent3"],
-	&"DamagePercent5": [Vector2i(4, 9), &"DamagePercent4"], &"DamagePercent6": [Vector2i(4, 7), &"DamagePercent5"],
-	&"DamagePercent7": [Vector2i(4, 5), &"DamagePercent6"],
-	&"Crit": [Vector2i(-4, 0), &"PaddleSpeed"], &"Crit2": [Vector2i(-6, 0), &"Crit"],
-	&"Crit3": [Vector2i(-8, 0), &"Crit2"], &"Crit4": [Vector2i(-10, 0), &"Crit3"],
-	&"Crit5": [Vector2i(-12, 0), &"Crit4"], &"Crit6": [Vector2i(-14, 0), &"Crit5"],
-	&"CritDamage": [Vector2i(-4, -2), &"Crit"], &"CritDamage2": [Vector2i(-6, -2), &"CritDamage"],
-	&"CritDamage3": [Vector2i(-8, -2), &"CritDamage2"], &"CritDamage4": [Vector2i(-10, -2), &"CritDamage3"],
-	&"ComboDamage": [Vector2i(7, 5), &"Multiball"], &"ComboDamage2": [Vector2i(9, 5), &"ComboDamage"],
-	&"Explosion": [Vector2i(-4, 2), &"Crit"], &"Explosion2": [Vector2i(-6, 2), &"Explosion"],
-	&"Explosion3": [Vector2i(-8, 2), &"Explosion2"],
-	&"ExplosionSize": [Vector2i(-4, 4), &"Explosion"], &"ExplosionSize2": [Vector2i(-4, 6), &"ExplosionSize"],
-	&"ExplosionDamage": [Vector2i(-8, 4), &"Explosion3"], &"ExplosionDamage2": [Vector2i(-8, 6), &"ExplosionDamage"],
-	&"ExplosionDamage3": [Vector2i(-8, 8), &"ExplosionDamage2"], &"ExplosionDamage4": [Vector2i(-8, 10), &"ExplosionDamage3"],
-	&"ChainLightning": [Vector2i(-6, 4), &"Explosion2"], &"ChainLightning2": [Vector2i(-6, 6), &"ChainLightning"],
-	&"ChainLightning3": [Vector2i(-6, 8), &"ChainLightning2"],
-	&"Static": [Vector2i(-4, 8), &"ChainLightning3"], &"Static2": [Vector2i(-4, 10), &"Static"],
-	&"Static3": [Vector2i(-4, 12), &"Static2"],
-	&"LightningDamage": [Vector2i(-6, 10), &"ChainLightning3"], &"LightningDamage2": [Vector2i(-6, 12), &"LightningDamage"],
-	&"LightningDamage3": [Vector2i(-6, 14), &"LightningDamage2"], &"LightningDamage4": [Vector2i(-6, 16), &"LightningDamage3"],
-	&"Capacitor": [Vector2i(-8, 12), &"LightningDamage"], &"Capacitor2": [Vector2i(-8, 14), &"Capacitor"],
-	&"Capacitor3": [Vector2i(-8, 16), &"Capacitor2"],
-	&"Arcs": [Vector2i(-4, 14), &"LightningDamage2"], &"Arcs2": [Vector2i(-4, 16), &"Arcs"],
-	&"Frag": [Vector2i(-10, 4), &"Explosion3"],
-	&"FragDamage": [Vector2i(-12, 4), &"Frag"], &"FragDamage2": [Vector2i(-12, 6), &"FragDamage"],
-	&"FragDamage3": [Vector2i(-12, 8), &"FragDamage2"], &"Magazine": [Vector2i(-10, 6), &"Frag"],
-	&"Magazine2": [Vector2i(-10, 8), &"Magazine"], &"Magazine3": [Vector2i(-10, 10), &"Magazine2"],
-	&"Shards": [Vector2i(-14, 4), &"FragDamage"], &"Shards2": [Vector2i(-14, 6), &"Shards"],
-	&"Burn": [Vector2i(9, 3), &"Multiball"], &"Kindling": [Vector2i(11, 3), &"Burn"], &"Kindling2": [Vector2i(13, 3), &"Kindling"],
-	&"BurnDamage": [Vector2i(11, 5), &"Burn"], &"BurnDamage2": [Vector2i(11, 7), &"BurnDamage"],
-	&"BurnDamage3": [Vector2i(11, 9), &"BurnDamage2"],
-	&"BallSpeed": [Vector2i(-4, -4), &"PaddleSpeed2"], &"BallSpeed2": [Vector2i(-6, -4), &"BallSpeed"],
-	&"BallSpeed3": [Vector2i(-8, -4), &"BallSpeed2"], &"BallSpeed4": [Vector2i(-10, -4), &"BallSpeed3"],
-	&"BallSpeed5": [Vector2i(-12, -4), &"BallSpeed4"], &"BallSpeed6": [Vector2i(-14, -4), &"BallSpeed5"],
-	&"BallSpeed7": [Vector2i(-16, -4), &"BallSpeed6"], &"BallSpeed8": [Vector2i(-18, -4), &"BallSpeed7"],
-	&"ReturnLane": [Vector2i(-12, -2), &"BallSpeed5"], &"ReturnLane2": [Vector2i(-14, -2), &"ReturnLane"],
-	&"ReturnLane3": [Vector2i(-16, -2), &"ReturnLane2"],
-	&"BossRush": [Vector2i(-8, -6), &"BallSpeed3"], &"BossRush2": [Vector2i(-10, -6), &"BossRush"],
-	&"BossRush3": [Vector2i(-12, -6), &"BossRush2"],
-	&"Shove": [Vector2i(9, -3), &"SpareBall3"], &"Shove2": [Vector2i(11, -3), &"Shove"], &"Shove3": [Vector2i(13, -3), &"Shove2"],
-	&"Shield": [Vector2i(9, -5), &"Shove"], &"Shield2": [Vector2i(11, -5), &"Shield"], &"Shield3": [Vector2i(13, -5), &"Shield2"],
-	&"SplitterChance": [Vector2i(18, 4), &"Multiball3"], &"SplitterChance2": [Vector2i(18, 6), &"SplitterChance"],
-	&"SplitterChance3": [Vector2i(18, 8), &"SplitterChance2"], &"SplitterHits": [Vector2i(16, 6), &"SplitterChance"],
-	&"SplitterHits2": [Vector2i(16, 8), &"SplitterHits"], &"SplitterSplit": [Vector2i(18, 10), &"SplitterChance3"],
-	&"Regen": [Vector2i(5, -5), &"PaddleSize5"], &"Regen2": [Vector2i(7, -5), &"Regen"],
-	&"Recovery": [Vector2i(-4, -6), &"PaddleSize2"], &"Recovery2": [Vector2i(-6, -6), &"Recovery"]
+	&"PaddleSpeed": [Vector2i(0, 0)], &"Damage": [Vector2i(3, 0), &"PaddleSpeed"],
+	&"Combo": [Vector2i(0, 3), &"PaddleSpeed"], &"BallSpeed": [Vector2i(-3, 0), &"PaddleSpeed"],
+	&"PaddleSize": [Vector2i(0, -3), &"PaddleSpeed"], &"SpareBall": [Vector2i(-6, 0), &"BallSpeed"],
+	&"Crit": [Vector2i(-9, 0), &"SpareBall"], &"Explosion": [Vector2i(0, -6), &"PaddleSize"],
+	&"Regen": [Vector2i(-12, 0), &"Crit"], &"DamagePercent": [Vector2i(0, -9), &"Explosion"],
+	&"ReturnLane": [Vector2i(6, 0), &"Damage"], &"ExplosionDamage": [Vector2i(-2, -6), &"Explosion"],
+	&"ComboWindow": [Vector2i(2, 3), &"Combo"], &"Recovery": [Vector2i(-12, -2), &"Regen"],
+	&"Multiball": [Vector2i(3, -9), &"DamagePercent"], &"BossRush": [Vector2i(0, 6), &"Combo"],
+	&"ChainLightning": [Vector2i(9, 0), &"ReturnLane"], &"Static": [Vector2i(11, 0), &"ChainLightning"],
+	&"LightningDamage": [Vector2i(9, -2), &"ChainLightning"], &"Shove": [Vector2i(0, 9), &"BossRush"],
+	&"CritDamage": [Vector2i(-9, 2), &"Crit"], &"Shield": [Vector2i(-15, 0), &"Regen"],
+	&"Capacitor": [Vector2i(13, 0), &"Static"], &"Frag": [Vector2i(-18, 0), &"Shield"],
+	&"FragDamage": [Vector2i(-20, 0), &"Frag"], &"SplitterChance": [Vector2i(6, -9), &"Multiball"],
+	&"ExplosionSize": [Vector2i(-4, -6), &"ExplosionDamage"], &"SplitterHits": [Vector2i(8, -9), &"SplitterChance"],
+	&"Magazine": [Vector2i(-18, -2), &"Frag"], &"Arcs": [Vector2i(11, -2), &"LightningDamage"],
+	&"Shards": [Vector2i(-18, 2), &"Frag"], &"Burn": [Vector2i(3, 9), &"Shove"],
+	&"BurnDamage": [Vector2i(5, 9), &"Burn"], &"Kindling": [Vector2i(7, 9), &"BurnDamage"],
+	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"]
 }
-## The category colours (docs/palette.md), by Upgrade.Category: blue, magenta, blue.
-const HUE := [Palette.PLAYER, Palette.BRICK, Palette.PLAYER]
+## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green.
+const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL]
 const WEB := Rect2(24, 88, 1232, 608)  ## the web view: the whole width under the top bar (mockup 049, round 6)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
@@ -217,15 +175,15 @@ func _details(save: String) -> void:
 		t.check(Palette.of(u.meaning()) == hue and (web.state(n) != HubNode.State.OWNED or n.border() == Palette.lit(hue)),
 				"%s: the node's border is in art.md's %s" % [what, hue.to_html(false)])
 		t.check((card.get_node("%Text") as Label).text.begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], (card.get_node("%Text") as Label).text])
-		var owned := StringName(n.name) in Progress.owned
-		var open := web.state(n) == HubNode.State.AVAILABLE
+		var maxed := r == u.max_rank
+		var open := web.state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED]
 		var later := 1 if u.keys else 0  # a key upgrade's coin ladder starts on its second copy
-		var price: int = 0 if n.keyed else roundi(row[4] * pow(row[5], maxi(r - later, 0)))
-		t.check(card_price.visible == not owned, "%s: the card shows a price until it is owned" % what)
-		if not owned:
-			t.check(card_price.amount == price and (not n.keyed or card_price.text == UiPrice.keys(u.keys)),
+		var price: int = 0 if n.keyed and r == 0 else roundi(row[4] * pow(row[5], maxi(r - later, 0)))
+		t.check(card_price.visible == not maxed, "%s: the card shows a price until it is maxed" % what)
+		if not maxed:
+			t.check(card_price.amount == price and (not n.keyed or r > 0 or card_price.text == UiPrice.keys(u.keys)),
 					"%s: the next copy costs %s" % [what, card_price.text])
-		var can := open and Progress.keys() >= u.key_cost(r) and Progress.coins >= price
+		var can := open and not maxed and Progress.keys() >= u.key_cost(r) and Progress.coins >= price
 		t.check(card_price.dim == not can, "%s: the price is gold only when it can be bought now" % what)
 		t.check(is_equal_approx(card.size.x, 304) and WEB.grow(-HubCard.INSET + 0.5).encloses(card.get_global_rect())
 				and not card.get_global_rect().intersects(n.get_global_rect()),
@@ -292,8 +250,8 @@ func _max_and_poor() -> void:
 	await _click(seed)
 	await _heard_settle()
 	t.check(heard == [Sfx.BUY] and Progress.coins == 195, "buying the seed costs 5 and plays the buy cue once and nothing else (heard %s)" % [heard])
-	t.check(_web().state(seed) == HubNode.State.OWNED and not (card.get_node("%Price") as Control).visible, "once bought it is owned, and its card shows no price")
-	t.check(_web().get_node("PaddleSpeed2").cost() == 150, "Paddle Speed's other copy now costs 150, its second rank")
+	t.check(_web().state(seed) == HubNode.State.OWNED and (card.get_node("%Price") as UiPrice).amount == 150,
+			"once bought it is owned, and its card asks 150, its second copy's price")
 	# A right click on it undoes it, through the CRT as the player sees it; a right drag that ends there too only pans.
 	var pan := _web().pan
 	await _quiet()
@@ -305,7 +263,7 @@ func _max_and_poor() -> void:
 	await _heard_settle()
 	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM] and _hub().selected == seed,
 			"a right click on the seed undoes it: the 5 come back, place item plays once and nothing else (heard %s)" % [heard])
-	t.check(_web().get_node("PaddleSpeed2").cost() == 5, "and the other copy's price falls back to 5")
+	t.check((card.get_node("%Price") as UiPrice).amount == 5, "and its price falls back to 5")
 	await _click(seed)
 	await _quiet()
 	_key(KEY_BACKSPACE)

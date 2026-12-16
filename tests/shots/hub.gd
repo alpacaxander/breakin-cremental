@@ -1,8 +1,8 @@
 extends RefCounted
 ## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html): fresh, mid (the first half of the web bought) and
-## maxed saves, with and without the CRT, and small. The card at a node the pointer is on: owned (no price), on offer
-## and affordable, one the coins don't cover, a preview, and at the right edge, where it flips left (no key
-## node's yet: Chain Lightning's, ticket 086, sits behind Explosion2). The card after an arrow key,
+## maxed saves, with and without the CRT, and small. The card at a node the pointer is on: maxed (no price, the total
+## alone), part-owned (now and next), on offer and affordable, one the coins don't cover, a preview, a key node's, and
+## at the right edge, where it flips left. The card after an arrow key,
 ## on the selection. The web zoomed fully out and in. The level dialog on a fresh save (level 1 alone open), a mid
 ## one (1 cleared, 2 picked, 3 locked) and a maxed one (all cleared), with and without the CRT.
 
@@ -17,7 +17,9 @@ func shots() -> Array[Dictionary]:
 		{"name": "small", "save": "mid", "size": Vector2i(960, 540), "setup": _hover.bind(&"Combo")},
 		{"name": "card_owned", "save": "mid", "crt": false, "setup": _hover.bind(&"Combo")},
 		{"name": "card_owned_crt", "save": "mid", "setup": _hover.bind(&"Combo")},
+		{"name": "card_part", "save": "mid", "crt": false, "setup": _part},
 		{"name": "card_open", "crt": false, "setup": _open},
+		{"name": "card_key", "crt": false, "setup": _key},
 		{"name": "card_poor", "save": "mid", "crt": false, "setup": _poor},
 		{"name": "card_preview", "save": "mid", "crt": false, "setup": _preview},
 
@@ -59,6 +61,19 @@ func _hover(main: Main, node: StringName) -> void:
 	main.view.push_input(event, true)
 
 
+## Damage with 4 of its 10 copies: the node part filled, the card's value row now and next.
+func _part(main: Main) -> void:
+	Progress.ranks[&"damage"] = 4
+	_hover(main, &"Damage")
+
+
+## Chain Lightning's key node on offer, level 1's key in hand: 1 KEY on the card.
+func _key(main: Main) -> void:
+	Progress.unlocked = 2
+	HubWeb.own_named([&"PaddleSpeed", &"Damage", &"ReturnLane"])
+	_hover(main, &"ChainLightning")
+
+
 ## The seed on offer with the coins for it.
 func _open(main: Main) -> void:
 	Progress.coins = 50
@@ -91,7 +106,7 @@ func _edge(main: Main) -> void:
 	Main.show_hub()
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
-	_hover(main, &"Multiball3")
+	_hover(main, &"Capacitor")
 
 
 ## The seed selected, then Right: the card follows the selection.

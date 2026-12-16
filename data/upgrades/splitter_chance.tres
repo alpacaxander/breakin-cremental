@@ -5,10 +5,11 @@
 [resource]
 script = ExtResource("1")
 title = "Splitter"
-category = 0
+category = 1
 text = "+2% chance a brick is a splitter: a ball that hits it splits in two"
 first_cost = 25000
 growth = 4.0
 max_rank = 3
 stat = &"splitter_chance"
 amount = 0.02
+shows = 2

@@ -40,7 +40,7 @@ Each level picks a tint in its scene (`tint`): its whole screen's background, it
 
 ## Meanings
 
-The ball build (060's option B, ticket 097 in the code): the player turns blue, so blue is both the player and "a positive effect for the player", and the player's cyan goes. Plain bricks stay magenta. Gold goes with the gold brick, lemon with the powers and green with the Knockback; lemon and green may come back as category colours (below).
+The ball build (060's option B, ticket 097 in the code): the player turns blue, so blue is both the player and "a positive effect for the player", and the player's cyan goes. Plain bricks stay magenta. Gold goes with the gold brick, lemon with the powers and green with the Knockback; lemon and green came back as the web's Speed and Survival (below).
 
 | Meaning | Lit | Dim | Used for |
 |---|---|---|---|
@@ -54,9 +54,9 @@ The ball build (060's option B, ticket 097 in the code): the player turns blue, 
 | Bricks (magenta) | `ca52c9` | `622461` | Every plain level brick. On screen, lit, it shows as `ff6afe` |
 | Explosive brick (brick red, `Palette.EXPLOSIVE`) | `c64524` | | An explosive brick (Explosion), and nothing else: the user asked for red (099). Danger's `ff0040` is a pinker red and the heat's top `ea323c` sits between them; brick red leans to orange, so it reads as a brick, not as the loss line. Lit, it shows orange-red. Not yet seen by the user |
 | Boss and keys (deep violet, `Palette.KEYS`) | `7a09fa` | | The boss, its kill (its shockwaves and squares), and the keys it drops: the key glyph everywhere (the counters, key prices, the Summary's key line) and the squares where a key lands. Violet reads at about 3:1, so a key count beside the glyph is primary text. On screen, lit, it shows as `7d09ff` |
-| Speed nodes (lemon), provisional | `ffeb57` | `bf6f4a` | Speed upgrade nodes, as 077's mockup drew them; ticket 093 settles the categories' colours |
-| Survival nodes (green), provisional | `99e65f` | `1e6f50` | Survival upgrade nodes, as 077's mockup drew them; ticket 093 settles them |
-| Damage nodes | open | | 077 drew them in the player's cyan, which goes; ticket 093 picks their colour |
+| Damage nodes (coral, `Palette.DAMAGE`) | `f5555d` | `571c27` | Damage upgrade nodes, and nothing in play. 077 drew them in the player's cyan, which went; 093 took coral, 060 round 2's pick for red bricks, which stays apart from danger's `ff0040` and the heat's `ea323c` by being lighter and warmer, and neither shows on the upgrade screen. Lit, it shows as `ff6b75`. Not yet seen by the user |
+| Speed nodes (lemon, `Palette.SPEED`) | `ffeb57` | `bf6f4a` | Speed upgrade nodes, as 077's mockup drew them. The dim reads rust-tan, near the combo's heat; only an owned node's fill takes it |
+| Survival nodes (green, `Palette.SURVIVAL`) | `99e65f` | `1e6f50` | Survival upgrade nodes, as 077's mockup drew them |
 
 "Dim" is for inactive states, such as an owned node's fill in that category or an empty slot.
 

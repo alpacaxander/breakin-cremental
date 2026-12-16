@@ -12,3 +12,4 @@ growth = 3.0
 max_rank = 2
 stat = &"burn_threshold"
 amount = -2.0
+shows = 3

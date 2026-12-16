@@ -1,7 +1,7 @@
 ---
 id: 093
 title: The upgrade web and card for the ball build
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [092, 102, 104, 077, 106]
@@ -39,3 +39,7 @@ With every upgrade built, lay out the web as the 072 list and 077's mockup (afte
 ## Feedback
 
 ## Notes
+- Built: one node per upgrade (36, `src/hub/web.tscn`), a tree of four arms off the seed, each a chain of groups in rising price with the categories mixed (right Damage, Return Lane, Chain Lightning; up Paddle Size, Explosion, Damage %, Multiball, Splitter; left Ball Speed, Spare Ball, Crit, Regen, Shield, Frag; down Combo, Boss Rush, Shove, Burn). Nodes fill from the bottom by copies owned; the card shows now → next (`HubCard.value`, `Upgrade.shows`), no copy count; a click buys the next copy, a double click one.
+- Categories are now Damage, Speed, Procs, Survival. Colours (077 left them to me): Damage coral `f5555d` (dim `571c27`, 060 round 2's coral), Speed lemon, Procs blue, Survival green; palette.md, art.md, upgrades.md and architecture.md updated. CLAUDE.md's "Damage's open, 093" line is now stale.
+- `Progress.owned` holds a node from its first copy; `Progress.copies()` and `HubWeb.own` use a name per copy (the play log, the Admin panel, `Phases`). An old save's per-copy node names are dropped and its copies kept on the one node; an upgrade whose node is not owned is refunded. `Phases.ADDS` was renamed to the new nodes and given what the new web needs on the way (Ball Speed, Explosion, Damage %); 095 still picks the real table.
+- Tests: hub and hints use Frag's real 3-key node instead of making Multiball a key upgrade. `tests/run.sh test`, `boot` and `bot check` pass; hub shots checked (new `card_part`, `card_key`).

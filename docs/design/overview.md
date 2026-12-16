@@ -44,7 +44,7 @@ Nothing else about a level in progress is saved. The keys are not saved: they ar
 
 **Saves across tweaks.** The numbers and the web will change after release, and a save from an older build still loads. The save has a version, and an older file is upgraded step by step; a file that cannot be read, or one from a newer build, is set aside (renamed `.bad`) and the game starts fresh. What a player bought that the game no longer has is dropped and refunded as coins, as the version 1 upgrade does:
 
-- a web node renamed or removed: its name is dropped and its copy of the upgrade refunded at today's price. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
+- a web node renamed or removed: its name is dropped, and an upgrade whose node is then not owned has every copy refunded at today's prices. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
 - an upgrade removed: its copies are refunded at the prices it had, which the developer adds to a table in the code (`Progress.GONE`) when removing it;
 - an upgrade's top rank lowered: the copies above it are refunded at today's prices.
 

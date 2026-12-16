@@ -12,3 +12,4 @@ growth = 5.0
 max_rank = 2
 stat = &"arc_jumps"
 amount = 2.0
+shows = 1

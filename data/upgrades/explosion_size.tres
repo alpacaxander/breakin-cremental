@@ -12,3 +12,4 @@ growth = 5.0
 max_rank = 2
 stat = &"explosion_reach"
 amount = 32.0
+shows = 1

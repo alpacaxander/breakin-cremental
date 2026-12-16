@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 title = "Crit"
-category = 1
 text = "+5% chance a hit crits, for double damage"
 first_cost = 60
 growth = 3.0
 max_rank = 6
 stat = &"crit_chance"
 amount = 0.05
+shows = 2

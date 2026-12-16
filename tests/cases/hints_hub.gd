@@ -69,16 +69,10 @@ func _o3() -> void:
 	t.check(Progress.owned.is_empty() and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
-## ponytail: Multiball is made a key upgrade of 2 keys and the hint is pointed at its key node while this runs, so
-## one key can be short of it (Chain Lightning's 1 key never is). Move it to Chain Lightning's node if that matters.
+## Frag's key node, whose 3 keys level 1's one is short of; Chain Lightning's stays off offer, its neighbour unowned.
 func _o9() -> void:
-	var key := Progress.upgrade(&"multiball")
-	key.keys = 2
-	var row: Dictionary = Hints.rows.filter(func(r: Dictionary) -> bool: return r.id == &"keys")[0]
-	var pulse: Array = row.pulse
-	row.pulse = ["Multiball"]
-	# The coin node next to the key node owned: Spare Ball, by Multiball.
-	var near: Array[StringName] = [&"PaddleSpeed", &"Combo", &"SpareBall"]
+	# The coin nodes on the way to the key node owned, up to Shield, by Frag.
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"SpareBall", &"Crit", &"Regen", &"Shield"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)
@@ -86,7 +80,7 @@ func _o9() -> void:
 	var web: HubWeb = _hub().get_node("Web")
 	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
 	t.check(Progress.keys() == 1 and cheap.is_empty() and _swelling().is_empty(),
-			"O9: with level 1's key alone the key node, at 2 keys, does not pulse (%s)" % [_swelling()])
+			"O9: with level 1's key alone the key node, at 3 keys, does not pulse (%s)" % [_swelling()])
 	# With level 2's keys too, the key node on offer pulses: the visit after level 2's first clear.
 	Progress.reset()
 	Progress.unlocked = 3
@@ -95,7 +89,7 @@ func _o9() -> void:
 	await _open_hub()
 	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	var hole: HubNode = web.get_node("Multiball")
+	var hole: HubNode = web.get_node("Frag")
 	t.check(Progress.keys() == 4 and on_offer == [hole] and _swelling() == on_offer, "O9: with 4 keys, the key node on offer pulses (%s)" % [on_offer])
 	_hub().buy(hole)
 	await t.tree().process_frame
@@ -104,7 +98,7 @@ func _o9() -> void:
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
-	Progress.undo(hole.upgrade, &"Multiball")
+	Progress.undo(hole.upgrade, &"Frag")
 	Progress.unlocked = Progress.level_count + 1
 	await _open_hub()
 	web = _hub().get_node("Web")
@@ -112,8 +106,6 @@ func _o9() -> void:
 	t.check(Hints.seen(&"keys") == 3 and not on_offer.is_empty() and _swelling() == on_offer, "O9: each first clear's next visit pulses the key nodes (%s)" % [_swelling()])
 	await _open_hub()
 	t.check(_swelling().is_empty(), "and once only")
-	row.pulse = pulse
-	key.keys = 0
 
 
 ## Owns exactly the nodes named, with no coins, and saves.

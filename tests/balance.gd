@@ -466,12 +466,14 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 				levels[level].cleared_on if levels[level].cleared_on > 0 else "never"])
 	if stages:
 		_print_stages(stages, levels)
-	var of := _web.nodes().size()
+	var of := 0
+	for u in Progress.upgrades():
+		of += u.max_rank
 	_web.free()
 	var done := done_on > 0
 	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).keys > 0 and p.rank == 1)
 	var first_key: String = keyed[0].node if keyed else "none"
-	print("%s, %d rounds played, %d of %d nodes bought, first key node %s, %d coins left. Last progress on round %d." % [
+	print("%s, %d rounds played, %d of %d copies bought, first key node %s, %d coins left. Last progress on round %d." % [
 			"Finished on round %d" % done_on if done else "STUCK on level %d" % Progress.unlocked, rounds.size(),
 			purchases.size(), of, first_key, Progress.coins, last_progress])
 	return {"skill": skill, "finished": done, "finished_on": done_on, "stuck": not done, "rounds_played": rounds.size(),
@@ -543,7 +545,7 @@ func _table(skill: String, runs: Array) -> Dictionary:
 	var keys := {"round": ["started_on", "cleared_on"], "on_level": ["", "rounds"],
 			"coins": ["earned_at_start", "earned_at_clear"], "nodes": ["nodes_at_start", "nodes_at_clear"]}
 	var titles := {"round": "the campaign's round", "on_level": "rounds played on the level, the clear included",
-			"coins": "coins earned since the fresh save", "nodes": "nodes owned, of %d" % runs[0].nodes}
+			"coins": "coins earned since the fresh save", "nodes": "copies owned, of %d" % runs[0].nodes}
 	var out := {"skill": skill, "bases": runs.size(), "table": {}, "runs": runs}
 	var num := func(v: float) -> String: return str(int(v)) if v == floorf(v) else "%.1f" % v
 	print("\n%-9s %-7s %-8s %-8s %-8s %-8s %-8s %-8s %s" % ["", "reached", "min", "p25", "median", "p75", "max", "mean", "goal"])
@@ -582,9 +584,10 @@ func _quartiles(v: Array) -> Dictionary:
 			"mean": v.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) / v.size()}
 
 
-## What the campaign's buyer compares: the next copy's price, or -1 for the key node `key` names, so it comes first.
+## What the campaign's buyer compares: the next copy's price, or -1 for the first copy of the key node `key` names, so
+## it comes first.
 func _price(n: HubNode) -> int:
-	return -1 if n.upgrade.id == StringName(_args.key) else Progress.cost(n.upgrade)
+	return -1 if n.upgrade.id == StringName(_args.key) and Progress.rank(n.upgrade) == 0 else Progress.cost(n.upgrade)
 
 
 ## THE THREE STAGES of a level (docs/design.md, "Progression"), measured as a campaign goes. Before each round,

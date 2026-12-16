@@ -1,48 +1,49 @@
 extends RefCounted
 ## The state lane: the upgrades, stats, buying, paying a round, the save file and the settings file.
 
-const A := Upgrade.Category.ARENA
-const B := Upgrade.Category.BRICKS
-const C := Upgrade.Category.POWERS
+const D := Upgrade.Category.DAMAGE
+const S := Upgrade.Category.SPEED
+const P := Upgrade.Category.PROCS
+const V := Upgrade.Category.SURVIVAL
 ## The sketched web (docs/design/upgrades.md): id -> [category, ranks, first cost, stat, amount, percent]. Every
 ## node's ranks and prices are first values, set with the balance bot.
 const TABLE := {
-	&"paddle_speed": [A, 2, 5, &"paddle_speed", 1.0, true],
-	&"paddle_size": [A, 5, 20, &"paddle_size", 0.4, true],
-	&"combo": [A, 1, 4, &"combo_rank", 1.0, false],
-	&"combo_window": [A, 2, 40, &"combo_rank", 1.0, false],
-	&"multiball": [A, 3, 450, &"multiball", 1.0, false],
-	&"spare_ball": [A, 3, 40, &"spare_ball", 1.0, false],
-	&"damage": [B, 10, 8, &"damage", 1.0, false],
-	&"damage_percent": [B, 7, 400, &"damage_percent", 0.25, false],
-	&"crit": [B, 6, 60, &"crit_chance", 0.05, false],
-	&"crit_damage": [B, 4, 2500, &"crit_damage", 0.5, false],
-	&"combo_damage": [B, 2, 100000, &"combo_damage", 0.1, false],
-	&"explosion": [C, 3, 80, &"explosion_chance", 0.0075, false],
-	&"explosion_size": [C, 2, 30000, &"explosion_reach", 32.0, false],
-	&"explosion_damage": [C, 4, 500, &"explosion_damage", 0.25, false],
-	&"chain_lightning": [C, 3, 1000, &"lightning_chance", 0.02, false],
-	&"static": [C, 3, 2000, &"static_growth", 0.02, false],
-	&"capacitor": [C, 3, 3000, &"static_cap", 0.1, false],
-	&"lightning_damage": [C, 4, 2000, &"lightning_damage", 0.25, false],
-	&"arcs": [C, 2, 40000, &"arc_jumps", 2.0, false],
-	&"frag": [C, 1, 30000, &"frag_charges", 1.0, false],
-	&"magazine": [C, 3, 30000, &"frag_charges", 1.0, false],
-	&"shards": [C, 2, 40000, &"frag_shards", 2.0, false],
-	&"frag_damage": [C, 3, 20000, &"frag_damage", 0.25, false],
-	&"burn": [C, 1, 60000, &"burn", 1.0, false],
-	&"kindling": [C, 2, 50000, &"burn_threshold", -2.0, false],
-	&"burn_damage": [C, 3, 40000, &"burn_damage", 0.25, false],
-	&"ball_speed": [A, 8, 20, &"ball_speed", 0.1, true],
-	&"return_lane": [A, 3, 500, &"return_lane", 1.0, false],
-	&"boss_rush": [A, 3, 1500, &"boss_boost", 0.02, false],
-	&"shove": [A, 3, 2000, &"shove", 0.02, false],
-	&"shield": [A, 3, 3000, &"shield", 1.0, false],
-	&"splitter_chance": [A, 3, 25000, &"splitter_chance", 0.02, false],
-	&"splitter_hits": [A, 2, 30000, &"splitter_hits", 1.0, false],
-	&"splitter_split": [A, 1, 60000, &"splitter_split", 1.0, false],
-	&"regen": [A, 2, 300, &"paddle_regen", 0.02, false],
-	&"recovery": [A, 2, 800, &"paddle_regen_delay", -1.0, false],
+	&"paddle_speed": [V, 2, 5, &"paddle_speed", 1.0, true],
+	&"paddle_size": [V, 5, 20, &"paddle_size", 0.4, true],
+	&"combo": [D, 1, 4, &"combo_rank", 1.0, false],
+	&"combo_window": [D, 2, 40, &"combo_rank", 1.0, false],
+	&"multiball": [S, 3, 450, &"multiball", 1.0, false],
+	&"spare_ball": [V, 3, 40, &"spare_ball", 1.0, false],
+	&"damage": [D, 10, 8, &"damage", 1.0, false],
+	&"damage_percent": [D, 7, 400, &"damage_percent", 0.25, false],
+	&"crit": [D, 6, 60, &"crit_chance", 0.05, false],
+	&"crit_damage": [D, 4, 2500, &"crit_damage", 0.5, false],
+	&"combo_damage": [D, 2, 100000, &"combo_damage", 0.1, false],
+	&"explosion": [P, 3, 80, &"explosion_chance", 0.0075, false],
+	&"explosion_size": [P, 2, 30000, &"explosion_reach", 32.0, false],
+	&"explosion_damage": [P, 4, 500, &"explosion_damage", 0.25, false],
+	&"chain_lightning": [P, 3, 1000, &"lightning_chance", 0.02, false],
+	&"static": [P, 3, 2000, &"static_growth", 0.02, false],
+	&"capacitor": [P, 3, 3000, &"static_cap", 0.1, false],
+	&"lightning_damage": [P, 4, 2000, &"lightning_damage", 0.25, false],
+	&"arcs": [P, 2, 40000, &"arc_jumps", 2.0, false],
+	&"frag": [P, 1, 30000, &"frag_charges", 1.0, false],
+	&"magazine": [P, 3, 30000, &"frag_charges", 1.0, false],
+	&"shards": [P, 2, 40000, &"frag_shards", 2.0, false],
+	&"frag_damage": [P, 3, 20000, &"frag_damage", 0.25, false],
+	&"burn": [P, 1, 60000, &"burn", 1.0, false],
+	&"kindling": [P, 2, 50000, &"burn_threshold", -2.0, false],
+	&"burn_damage": [P, 3, 40000, &"burn_damage", 0.25, false],
+	&"ball_speed": [S, 8, 20, &"ball_speed", 0.1, true],
+	&"return_lane": [S, 3, 500, &"return_lane", 1.0, false],
+	&"boss_rush": [S, 3, 1500, &"boss_boost", 0.02, false],
+	&"shove": [V, 3, 2000, &"shove", 0.02, false],
+	&"shield": [V, 3, 3000, &"shield", 1.0, false],
+	&"splitter_chance": [S, 3, 25000, &"splitter_chance", 0.02, false],
+	&"splitter_hits": [S, 2, 30000, &"splitter_hits", 1.0, false],
+	&"splitter_split": [S, 1, 60000, &"splitter_split", 1.0, false],
+	&"regen": [V, 2, 300, &"paddle_regen", 0.02, false],
+	&"recovery": [V, 2, 800, &"paddle_regen_delay", -1.0, false],
 }
 ## The key upgrades and their key prices. A key upgrade's first copy costs the keys and no coins, and its later
 ## copies coins.
@@ -153,11 +154,11 @@ func _keys(t: Node) -> void:
 	Progress.coins = 1575
 	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"Multiball") and Progress.coins == 1575 and Progress.keys() == 2,
 			"the key upgrade's first copy takes 2 keys")
-	t.check(Progress.buy(hole, &"Multiball2") and Progress.cost(hole) == 1125 and Progress.buy(hole, &"Multiball3") and Progress.coins == 0
-			and Progress.maxed(hole), "its second costs 450 coins and its third 1,125")
-	t.check(Progress.undo(hole, &"Multiball3") and Progress.coins == 1125 and Progress.rank(hole) == 2, "undoing the third gives back 1,125")
-	t.check(Progress.undo(hole, &"Multiball2") and Progress.undo(hole, &"Multiball") and Progress.coins == 1575 and Progress.keys() == 4 and Progress.owned.is_empty(),
-			"and undoing the first gives back the keys and no coins")
+	t.check(Progress.buy(hole, &"Multiball") and Progress.cost(hole) == 1125 and Progress.buy(hole, &"Multiball") and Progress.coins == 0
+			and Progress.maxed(hole) and Progress.owned == ([&"Multiball"] as Array[StringName]), "its second costs 450 coins and its third 1,125, on the same node")
+	t.check(Progress.undo(hole, &"Multiball") and Progress.coins == 1125 and Progress.rank(hole) == 2, "undoing the third gives back 1,125")
+	t.check(Progress.undo(hole, &"Multiball") and Progress.owned == ([&"Multiball"] as Array[StringName]) and Progress.undo(hole, &"Multiball")
+			and Progress.coins == 1575 and Progress.keys() == 4 and Progress.owned.is_empty(), "and undoing the first gives back the keys and no coins, and the node")
 	Progress.reset()
 
 
@@ -173,17 +174,18 @@ func _undo(t: Node) -> void:
 	t.check(not Progress.undo(u) and heard.is_empty(), "undo refuses with no copy owned")
 	Progress.coins = u.cost(0) + u.cost(1)
 	Progress.buy(u, &"PaddleSize")
-	Progress.buy(u, &"PaddleSize2")
+	Progress.buy(u, &"PaddleSize")
 	Progress.buy(hole, &"Multiball")
 	heard.clear()
 	t.check(not Progress.undo(u, &"Nope") and Progress.rank(u) == 2 and heard.is_empty(), "undo refuses a node that is not owned")
 	t.check(Progress.undo(u, &"PaddleSize") and Progress.rank(u) == 1 and Progress.coins == u.cost(1) and heard == [u],
-			"undo gives back what the last copy cost (%d), whichever node it names" % u.cost(1))
-	t.check(Progress.owned == ([&"PaddleSize2", &"Multiball"] as Array[StringName]) and _saved().get("owned") == ["PaddleSize2", "Multiball"], "and forgets the node, and saves")
+			"undo gives back what the last copy cost (%d)" % u.cost(1))
+	t.check(Progress.owned == ([&"PaddleSize", &"Multiball"] as Array[StringName]) and _saved().get("owned") == ["PaddleSize", "Multiball"],
+			"and keeps the node while a copy is left, and saves")
+	t.check(Progress.undo(hole, &"Multiball") and Progress.owned == ([&"PaddleSize"] as Array[StringName]), "the node goes with its last copy")
+	t.check(Progress.keys() == 4 and Progress.coins == u.cost(1), "undoing the key upgrade gives back its keys and no coins")
 	t.check(Progress.undo(u) and not Progress.ranks.has(u.id) and Progress.coins == u.cost(0) + u.cost(1), "the last copy undone leaves no rank and every coin back")
-	t.check(Progress.keys() == 2 and Progress.undo(hole, &"Multiball") and Progress.keys() == 4 and Progress.coins == u.cost(0) + u.cost(1),
-			"undoing the key upgrade gives back its keys and no coins")
-	t.check(Progress.owned == ([&"PaddleSize2"] as Array[StringName]), "an undo with no node leaves owned alone")
+	t.check(Progress.owned == ([&"PaddleSize"] as Array[StringName]), "an undo with no node leaves owned alone")
 	Progress.rank_changed.disconnect(on_rank)
 	Progress.reset()
 
@@ -297,15 +299,18 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.coins == 50 + 10450 and Progress.owned == ([&"PaddleSpeed"] as Array[StringName]) and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
 			"a save's cut skill tools are dropped and refunded: %d coins, not %d" % [50 + 10450, Progress.coins])
 
-	# A web node renamed or removed since the save was written: its name is dropped and its copy refunded at today's
-	# price (the third Paddle Size), and a key node's keys come back (the key upgrade's 2: levels 1 and 2 paid 1 + 3).
-	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3, "ranks": {"paddle_size": 3, "multiball": 1},
-			"owned": ["PaddleSize", "PaddleSize2", "PaddleSizeOld", "MultiballOld"]}))
+	# A web node renamed or removed since the save was written: its name is dropped, and an upgrade whose node is no
+	# longer owned is refunded every copy at today's prices (two Spare Balls), and a key node's keys come back (the key
+	# upgrade's 2: levels 1 and 2 paid 1 + 3). Paddle Size keeps its three copies on its one node: PaddleSize2 was a
+	# copy's own node before 093.
+	var sb := Progress.upgrade(&"spare_ball")
+	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3, "ranks": {"paddle_size": 3, "multiball": 1, "spare_ball": 2},
+			"owned": ["PaddleSize", "PaddleSize2", "SpareBallOld", "MultiballOld"]}))
 	Progress.use(path)
-	t.check(Progress.owned == ([&"PaddleSize", &"PaddleSize2"] as Array[StringName]) and Progress.ranks == ({&"paddle_size": 2} as Dictionary[StringName, int]),
-			"a node no longer in the web is dropped with its copy (%s, %s)" % [Progress.owned, Progress.ranks])
-	t.check(Progress.coins == 50 + ps.cost(2) and Progress.keys() == 4,
-			"and refunded: %d coins and 4 keys, not %d and %d" % [50 + ps.cost(2), Progress.coins, Progress.keys()])
+	t.check(Progress.owned == ([&"PaddleSize"] as Array[StringName]) and Progress.ranks == ({&"paddle_size": 3} as Dictionary[StringName, int]),
+			"a node no longer in the web is dropped, with the copies of an upgrade whose node is not owned (%s, %s)" % [Progress.owned, Progress.ranks])
+	t.check(Progress.coins == 50 + sb.cost(0) + sb.cost(1) and Progress.keys() == 4,
+			"and refunded: %d coins and 4 keys, not %d and %d" % [50 + sb.cost(0) + sb.cost(1), Progress.coins, Progress.keys()])
 
 	_write(path, JSON.stringify({"version": 1, "coins": "lots", "unlocked": 3}))
 	Progress.use(path)
@@ -373,11 +378,11 @@ func _play_log(t: Node) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayLog.path))
 	var r := Round.new(Levels.read(1).board, Progress.snapshot(), 7)
 	r.coins = 30
-	Progress.owned.assign([&"PaddleSpeed"])
+	HubWeb.own_named([&"PaddleSpeed"])
 	PlayLog.add(1, r)
 	r.over = true
 	r.reason = Round.End.LINE
-	Progress.owned.append(&"PaddleSize")
+	HubWeb.own_named([&"PaddleSpeed", &"PaddleSpeed", &"PaddleSize"])  # a second copy counts as bought too
 	PlayLog.add(1, r)
 	PlayLog._read_from = ""  # a new session: the counts come from the file
 	r.tally.cleared = true
@@ -385,10 +390,11 @@ func _play_log(t: Node) -> void:
 	PlayLog.add(2, r)
 	var lines: Array = Array(FileAccess.get_file_as_string(PlayLog.path).split("\n", false)).map(JSON.parse_string)
 	var got := lines.map(func(l: Dictionary) -> Array: return [l.level, l.round, l.outcome, l.coins, l.first_clear, l.bought])
-	t.check(got == [[1.0, 1.0, "left", 0.0, false, ["PaddleSpeed"]], [1.0, 2.0, "line crossed", 30.0, false, ["PaddleSize"]],
+	t.check(got == [[1.0, 1.0, "left", 0.0, false, ["PaddleSpeed"]], [1.0, 2.0, "line crossed", 30.0, false, ["PaddleSpeed", "PaddleSize"]],
 			[1.0, 3.0, "cleared", 30.0, true, []], [2.0, 1.0, "cleared", 30.0, false, []]], "the play log's lines: %s" % [got])
 	PlayLog.path = was
 	PlayLog._read_from = ""
+	Progress.reset()
 
 
 func _saved() -> Dictionary:

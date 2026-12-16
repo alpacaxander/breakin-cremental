@@ -49,12 +49,23 @@ const EXPLOSIVE := Color("c64524")  ## Brick red: an explosive brick (Explosion)
 const BURN := HEAT[1]  ## Orange, the heat's: a burning brick's glowing hole edge and its sparks (Burn; docs/palette.md)
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 
+# The upgrade web's categories (Upgrade.meaning()); Procs take the player's blue.
+const DAMAGE := Color("f5555d")  ## Coral: Damage nodes
+const DAMAGE_DIM := Color("571c27")
+const SPEED := Color("ffeb57")  ## Lemon: Speed nodes
+const SPEED_DIM := Color("bf6f4a")
+const SURVIVAL := Color("99e65f")  ## Green: Survival nodes
+const SURVIVAL_DIM := Color("1e6f50")
+
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {
 	&"player": [PLAYER, PLAYER_DIM],
 	&"coins": [COINS, COINS_DIM],
 	&"danger": [DANGER, DANGER_DIM],
 	&"bricks": [BRICK, BRICK_DIM],
+	&"damage": [DAMAGE, DAMAGE_DIM],
+	&"speed": [SPEED, SPEED_DIM],
+	&"survival": [SURVIVAL, SURVIVAL_DIM],
 }
 
 ## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, the backdrop's light (its

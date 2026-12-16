@@ -22,9 +22,10 @@ const P := {
 	&"splitter": [7, 2, 2, 12,  2, 5, 4, 4,  10, 5, 4, 4],  # the cut Splitter's: a brick between two balls
 	&"shield": [0, 1, 2, 14,  3, 1, 2, 14,  6, 1, 2, 14,  9, 1, 4, 14,  14, 1, 2, 14],  # three layers behind a paddle
 	&"combo": [0, 5, 2, 2,  4, 5, 2, 2,  2, 7, 2, 2,  0, 9, 2, 2,  4, 9, 2, 2,  8, 3, 7, 2,  13, 5, 2, 3,  8, 7, 7, 2,  8, 9, 2, 2,  8, 11, 7, 2],
-	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick.
+	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick, and the card's arrow.
 	&"lock": [4, 1, 8, 2,  3, 3, 2, 5,  11, 3, 2, 5,  2, 8, 12, 7],
 	&"tick": [1, 6, 2, 4,  3, 8, 2, 4,  5, 10, 2, 4,  7, 8, 2, 4,  9, 6, 2, 4,  11, 4, 2, 4,  13, 2, 2, 4],
+	&"arrow": [1, 7, 9, 2,  8, 3, 2, 2,  10, 5, 2, 2,  12, 7, 2, 2,  10, 9, 2, 2,  8, 11, 2, 2],  # the card's value row, now to next
 }
 ## Badges: the same, on a 5 x 5 grid.
 const S := {

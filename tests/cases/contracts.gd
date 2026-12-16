@@ -241,14 +241,14 @@ const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_dam
 		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn", &"splitter_hits": &"splitter_chance", &"splitter_split": &"splitter_chance"}
 
 
-## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,
-## every node can be bought in the scene's order, and nothing is reached before what it needs.
+## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
+## node can be bought in the scene's order, and nothing is reached before what it needs.
 func _web(t: Node) -> void:
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var nodes := web.nodes()
 	for u in Progress.upgrades():
-		var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == u).size()
-		t.check(copies == u.max_rank, "the web has a node for each of %s's %d ranks (has %d)" % [u.id, u.max_rank, copies])
+		var held := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == u).size()
+		t.check(held == 1, "the web has one node for %s, holding its copies (has %d)" % [u.id, held])
 	t.check(nodes.all(func(n: HubNode) -> bool: return n.upgrade != null), "every web node sells an upgrade")
 	var seeds := nodes.filter(func(n: HubNode) -> bool: return n.is_seed)
 	t.check(seeds.size() == 1 and nodes[0].is_seed and nodes[0].cell == Vector2i.ZERO, "the web has one seed, first in the scene, at cell (0, 0)")
@@ -282,40 +282,38 @@ func _web(t: Node) -> void:
 		var seen := _reach(web, func(m: HubNode) -> bool: return m.upgrade.id != NEEDS[id])
 		var early := seen.filter(func(n: HubNode) -> bool: return n.upgrade.id == id).map(func(n: HubNode) -> StringName: return n.name)
 		t.check(early.is_empty(), "no %s node can be reached without a %s node first (%s can)" % [id, NEEDS[id], early])
-	# A key upgrade's key node is its first, and its other copies cost coins (Upgrade.keys): they hang off it.
-	for key: HubNode in nodes.filter(func(n: HubNode) -> bool: return n.keyed):
-		var seen := _reach(web, func(m: HubNode) -> bool: return m != key)
-		t.check(not seen.any(func(m: HubNode) -> bool: return m.upgrade == key.upgrade),
-				"%s's other copies can be reached only through its key node, %s" % [key.upgrade.id, key.name])
-	# The Admin panel's presets are the bot's purchases, in order: each is a node, on offer once the ones before it
-	# are owned (so they hang together from the seed), and the levels cleared pay for the keys they spend.
+	# The Admin panel's presets are the bot's purchases, in order: each is a copy on a node on offer or owned and
+	# not maxed once the ones before it are owned (so they hang together from the seed), and the levels cleared pay
+	# for the keys they spend.
 	for preset: String in Admin.presets:
 		var names: Array = Admin.presets[preset].owned
 		Progress.unlocked = Admin.presets[preset].unlocked  # a key node is on offer only once a key has been paid
 		for i in names.size():
 			web.own(names.slice(0, i))
 			var n := web.get_node_or_null(String(names[i])) as HubNode
-			t.check(n != null and web.state(n) == HubNode.State.AVAILABLE,
-					"the admin preset %s's %s is a web node, on offer once the ones before it are owned" % [preset, names[i]])
+			t.check(n != null and web.state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED] and not Progress.maxed(n.upgrade),
+					"the admin preset %s's %s is a web node with a copy on offer once the ones before it are owned" % [preset, names[i]])
 		web.own(names)
 		Progress.unlocked = Admin.presets[preset].unlocked
-		t.check(Progress.owned.size() == names.size() and Progress.keys() >= 0,
-				"the admin preset %s owns each of its nodes once and leaves %d keys, not fewer than 0" % [preset, Progress.keys()])
+		t.check(Progress.copies().size() == names.size() and Progress.keys() >= 0,
+				"the admin preset %s owns each of its copies and leaves %d keys, not fewer than 0" % [preset, Progress.keys()])
 	# Show all: on a fresh save every node shows, none locked.
 	Progress.reset()
 	HubWeb.reveal = true
 	t.check(nodes.all(func(n: HubNode) -> bool: return web.state(n) != HubNode.State.LOCKED), "the admin's Show all leaves no node locked")
 	HubWeb.reveal = false
-	# The panel's count per upgrade owns that upgrade's first nodes and leaves the rest alone, ranks in step.
+	# The panel's count per upgrade owns that many copies on its node and leaves the rest alone, ranks in step.
 	var admin := Admin.new()
 	t.add_child(admin)
 	admin._apply(Admin.presets["Level 3.1"])
 	var multiball := Progress.upgrade(&"multiball")
-	var before := Progress.owned.filter(func(n: StringName) -> bool: return web.get_node(String(n)).upgrade != multiball)
+	var before := Progress.copies().filter(func(n: StringName) -> bool: return n != &"Multiball")
 	admin._set_rank(2, multiball)
-	var copies := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == multiball).slice(0, 2)
-	t.check(Progress.rank(multiball) == 2 and copies.all(web.owns) and before.all(func(n: StringName) -> bool: return n in Progress.owned)
-			and Progress.owned.size() == before.size() + 2, "the admin's Multiball count of 2 owns its first two nodes and keeps the others")
+	var others := func() -> Array: return Progress.copies().filter(func(n: StringName) -> bool: return n != &"Multiball")
+	t.check(Progress.rank(multiball) == 2 and web.owns(web.get_node("Multiball")) and others.call() == before,
+			"the admin's Multiball count of 2 owns two copies on its node and keeps the others")
+	admin._set_rank(0, multiball)
+	t.check(Progress.rank(multiball) == 0 and not web.owns(web.get_node("Multiball")) and others.call() == before, "and a count of 0 drops the node")
 	admin.free()
 	Progress.reset()
 	web.free()

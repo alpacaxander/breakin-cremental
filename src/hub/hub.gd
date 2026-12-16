@@ -7,8 +7,9 @@ extends Control
 ## from _process. Esc and the back button go to the main menu; with the level dialog open, Esc closes it.
 ##
 ## A node's card shows while the pointer is on the node, or, once a key has been pressed on the web, for the selected
-## node, so it follows the arrows. A click on a node buys it and a right click undoes it, each selecting it; Enter or
-## Space and Backspace or Delete do the same for the selected node. A press that moves more than DRAG is a pan.
+## node, so it follows the arrows. A click on a node buys its next copy and a right click undoes its last, each
+## selecting it; Enter or Space and Backspace or Delete do the same for the selected node. A press that moves more
+## than DRAG is a pan, and the second press of a double click counts for nothing.
 ##
 ## Hints (src/autoload/hints.gd): it reports Hints.HUB each time it comes on screen. The hints' pulses go on web
 ## nodes and PLAY; _still() keeps a node's on what can be bought now.
@@ -57,19 +58,20 @@ func select(node: HubNode) -> void:
 		node.grab_focus()  # from focus_entered, it has it already and this does nothing
 
 
-## Selects `node` and buys it if it is on offer: BUY, or CANT_AFFORD when the coins or keys are short, as on a
-## preview. An owned node does nothing, so a second click or Enter never undoes what the first bought.
+## Selects `node` and buys its next copy if it is on offer or owned: BUY, or CANT_AFFORD when the coins or keys are
+## short, as on a preview. A maxed node does nothing, so a click or Enter never undoes what one bought.
 func buy(node: HubNode) -> void:
 	select(node)
 	match _web.state(node):
-		HubNode.State.AVAILABLE:
-			Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
+		HubNode.State.AVAILABLE, HubNode.State.OWNED:
+			if not Progress.maxed(node.upgrade):
+				Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
 		HubNode.State.PREVIEW:
 			Sfx.play(Sfx.CANT_AFFORD)
 
 
-## Selects `node` and undoes it if it is owned: PLACE_ITEM, or CANT_AFFORD when others hang off it
-## (HubWeb.can_undo). A node not owned does nothing.
+## Selects `node` and undoes its last copy if it is owned: PLACE_ITEM, or CANT_AFFORD when that is its only one and
+## others hang off it (HubWeb.can_undo). A node not owned does nothing.
 func undo(node: HubNode) -> void:
 	select(node)
 	if _web.owns(node):
@@ -125,7 +127,7 @@ func _node_input(event: InputEvent, node: HubNode) -> void:
 			_press_at = Vector2.INF
 	elif b and b.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if b.pressed:
-			_press_at = b.global_position
+			_press_at = Vector2.INF if b.double_click else b.global_position  # a double click buys one copy, not two
 		elif b.global_position.distance_to(_press_at) <= DRAG:
 			_press_at = Vector2.INF
 			if b.button_index == MOUSE_BUTTON_LEFT:

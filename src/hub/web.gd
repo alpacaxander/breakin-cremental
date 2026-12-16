@@ -3,17 +3,18 @@ class_name HubWeb
 extends Control
 ## The upgrade web's view (docs/art.md, "Upgrade screen"): the framed dot grid, the connections and the nodes.
 ##
-## web.tscn holds only layout: one node per purchase, so an upgrade with max_rank 3 has three nodes, its copies,
-## anywhere on the web. TO ADD AN UPGRADE: make its .tres in data/upgrades/, then in web.tscn instance
-## src/hub/upgrade_node.tscn as a child of Web max_rank times, and for each set its Upgrade, its Cell (column, row;
-## the seed is at (0, 0), the centre of the view, and one step is 52 x 52 px, so nodes in a group sit 2 steps apart and groups at least 3) and its Links (the node or nodes it
-## hangs off). No code changes. tests/cases/hub.gd checks the copies, the seed and what each node needs first.
+## web.tscn holds only layout: one node per upgrade, holding all its copies (077's option B). TO ADD AN UPGRADE: make
+## its .tres in data/upgrades/, then in web.tscn instance src/hub/upgrade_node.tscn as a child of Web, and set its
+## Upgrade, its Cell (column, row; the seed is at (0, 0), the centre of the view, and one step is 52 x 52 px, so
+## nodes in a group sit 2 steps apart and groups at least 3) and its Links (the node or nodes it hangs off). No code
+## changes. tests/cases/contracts.gd checks the nodes, the seed and what each node needs first.
 ##
-## A node is bought once (its name goes into Progress.owned). An unbought node is on offer once a node it links to
-## has been bought; the seed is on offer from the start. An owned node can be undone while the rest stay joined to
-## the seed without it (can_undo). That is decided here, from the links, never by Progress (which only checks
-## price, key and max rank). A node one link past an offered one, or up to PEEK links behind a
-## key node that is on offer or owned, is a PREVIEW: shown dimmed, selectable, not for sale. Every other node is
+## A node is owned from its first copy (its name goes into Progress.owned) and sells its next copy until it is
+## maxed. An unowned node is on offer once a node it links to is owned; the seed is on offer from the start. A
+## node's last copy can be undone while the rest stay joined to the seed without it (can_undo); its others any
+## time. That is decided here, from the links, never by Progress (which only checks price, key and max rank). A node
+## one link past an offered one, or up to PEEK links behind a key node that is on offer or owned, is a PREVIEW:
+## shown dimmed, selectable, not for sale. Every other node is
 ## LOCKED and hidden, and so are its links. Until the first key is paid (Progress.keys_unlocked) a key node is
 ## LOCKED and never on offer, so it and what lies behind it stay hidden.
 ##
@@ -29,7 +30,7 @@ const SCENE := "res://src/hub/web.tscn"
 const DOT := 3.0
 const DOT_STEP := 24
 const LINE := 3.0
-const ZOOM_MIN := 0.45  ## the whole web (about 1424 x 1320 at zoom 1) just fits the 1232 x 608 view
+const ZOOM_MIN := 0.45  ## the whole web (1788 x 1008 at zoom 1) fits the 1232 x 608 view from 0.58
 const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
 const FIT_MIN := 0.5  ## fit() zooms out no further than this
@@ -57,12 +58,16 @@ func nodes() -> Array[HubNode]:
 	return out
 
 
-## For tests and screenshots, which need a save part of the way through the web: owns the first `count` nodes of
-## SCENE, and nothing else, as if they had been bought in the scene's order (every node links to one before it,
-## so that order can be bought in). See own.
+## For tests and screenshots, which need a save part of the way through the web: owns every copy of the first
+## `count` nodes of SCENE, and nothing else, as if they had been bought in the scene's order (every node links to
+## one before it, so that order can be bought in). See own.
 static func own_first(count: int) -> void:
 	var web: HubWeb = (load(SCENE) as PackedScene).instantiate()
-	web.own(web.nodes().slice(0, count).map(func(n: HubNode) -> StringName: return n.name))
+	var names := []
+	for n in web.nodes().slice(0, count):
+		for i in n.upgrade.max_rank:
+			names.append(n.name)
+	web.own(names)
 	web.free()
 
 
@@ -73,8 +78,9 @@ static func own_named(names: Array) -> void:
 	web.free()
 
 
-## Owns exactly the nodes named, and nothing else: sets Progress.owned to them (in scene order; a name that is no
-## node is dropped) and Progress.ranks to match, one copy of its upgrade per node. Joined to the seed or not, so
+## Owns exactly the purchases named, and nothing else: each name is one copy of its node's upgrade, so a name twice
+## is two copies (Progress.copies() gives a save's back). Sets Progress.owned to the nodes named (in scene order; a
+## name that is no node is dropped) and Progress.ranks to the copies, up to max_rank. Joined to the seed or not, so
 ## can_undo may then refuse what the web would never have sold. Takes no coins, no keys, does not save or emit.
 ## For tests, screenshots and the Admin panel; a player buys with Progress.buy.
 func own(names: Array) -> void:
@@ -83,7 +89,7 @@ func own(names: Array) -> void:
 	for n in nodes():
 		if n.name in names:
 			Progress.owned.append(n.name)
-			Progress.ranks[n.upgrade.id] = Progress.rank(n.upgrade) + 1
+			Progress.ranks[n.upgrade.id] = mini(names.count(n.name), n.upgrade.max_rank)
 
 
 ## The seed: the node open from the start.
@@ -157,7 +163,7 @@ func neighbours(n: HubNode) -> Array[HubNode]:
 	return out
 
 
-## OWNED if the node was bought, AVAILABLE if it is the seed or linked to an owned node, PREVIEW if it is linked
+## OWNED if a copy of it is owned, AVAILABLE if it is the seed or linked to an owned node, PREVIEW if it is linked
 ## to an AVAILABLE node other than the seed (a fresh save shows the seed alone) or behind a key node that is
 ## AVAILABLE or OWNED (see _read_behind), LOCKED otherwise.
 func state(n: HubNode) -> HubNode.State:
@@ -185,16 +191,19 @@ func _offered(n: HubNode) -> bool:
 	return (n.is_seed or neighbours(n).any(owns)) and (Progress.keys_unlocked() or not n.keyed)
 
 
-## True if this node was bought.
+## True if a copy of this node's upgrade is owned.
 func owns(n: HubNode) -> bool:
 	return n.name in Progress.owned
 
 
-## True if the owned node can be undone: every other owned node still reaches the seed through owned nodes
-## without it. So the seed only when nothing else is owned, and a node on a loop while the loop's other way holds.
+## True if the owned node's last copy can be undone: always while it holds another copy; its only one while every
+## other owned node still reaches the seed through owned nodes without it. So the seed's only when nothing else is
+## owned, and a node on a loop's while the loop's other way holds.
 func can_undo(n: HubNode) -> bool:
 	if not owns(n):
 		return false
+	if Progress.rank(n.upgrade) > 1:
+		return true
 	var rest := nodes().filter(func(m: HubNode) -> bool: return m != n and owns(m))
 	if n.is_seed or rest.is_empty():
 		return rest.is_empty()
@@ -207,9 +216,9 @@ func can_undo(n: HubNode) -> bool:
 	return rest.all(func(m: HubNode) -> bool: return held.has(m))
 
 
-## True if the node can be bought now: on offer, and a key or the coins cover the next copy.
+## True if the node's next copy can be bought now: on offer or owned, not maxed, and a key or the coins cover it.
 func buyable(n: HubNode) -> bool:
-	return state(n) == HubNode.State.AVAILABLE and Progress.can_buy(n.upgrade)
+	return state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED] and Progress.can_buy(n.upgrade)
 
 
 ## Shows every node's state from Progress, with `selected` outlined, and hides the locked ones. The view moves just
@@ -219,7 +228,6 @@ func refresh(selected: HubNode) -> void:
 		n.show_state(state(n), buyable(n))
 		n.visible = n.state != HubNode.State.LOCKED
 		n.selected = n == selected
-		n.kin = selected != null and n != selected and n.upgrade == selected.upgrade
 	_focus_neighbours()
 	if selected:
 		var r := Rect2(pan + selected.home().position * zoom, selected.size * zoom).grow(REVEAL)

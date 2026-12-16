@@ -3,9 +3,10 @@ class_name HubNode
 extends Button
 ## One node of the upgrade web (plan/mockups/r/049-6-upgrade-web-back.html): a 72 x 72 tile, its border in its
 ## category's colour, with its upgrade's icon (UpgradeIcon) and no text. The hub's card gives the name, price and
-## effect. web.tscn places one per purchase: an upgrade has max_rank nodes, its copies, which share its price ladder
-## (buying any copy raises the others' price). See web.gd for how to add one. A key node (keyed: the first copy of a
-## key upgrade) has a frame 9 px outside the tile, gold while it can be bought.
+## effect. web.tscn places one per upgrade, holding all its copies (077's option B): a click buys the next. See web.gd
+## for how to add one. Part-owned, it fills from the bottom with its category's dim by the share of copies owned. A
+## key node (keyed: a key upgrade's, whose first copy costs keys) has a frame 9 px outside the tile, amber while it
+## can be bought.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
 ## In the editor (this is a @tool script so the web can be laid out by eye) it shows the available look in the text
@@ -14,7 +15,7 @@ extends Button
 ## The mouse never presses it (button_mask 0): the hub reads clicks from gui_input, so a drag that ends on the node
 ## it began on pans and buys nothing. Enter or Space presses it.
 
-enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }
+enum State { LOCKED, PREVIEW, AVAILABLE, OWNED }  # OWNED: one copy or more
 
 const PITCH := Vector2(52, 52)  ## One grid step, centre to centre: half a node's pitch (104), so groups can sit apart by a step and a half
 const ORIGIN := Vector2(616, 304)  ## The centre of cell (0, 0), the seed's, in the web view: the view's centre
@@ -52,23 +53,10 @@ var selected := false:
 	set(v):
 		selected = v
 		queue_redraw()
-## Another copy of the selected node's upgrade: the selection outline, dashed.
-var kin := false:
-	set(v):
-		kin = v
-		queue_redraw()
-## The key node of a key upgrade (Upgrade.keys): its first node in the web's scene order, which costs the keys. Its
-## other copies cost coins and hang off it, so it is always bought first (tests/cases/contracts.gd checks the links).
+## A key upgrade's node (Upgrade.keys): its first copy costs keys, its later ones coins.
 var keyed: bool:
 	get:
-		return upgrade != null and upgrade.keys > 0 and get_parent() != null \
-				and get_parent().get_children().filter(func(c: Node) -> bool: return c is HubNode and c.upgrade == upgrade).front() == self
-
-
-## The coins buying this node costs now (0 on a key node): the next copy's price, and on a later copy of a key
-## upgrade whose key node is not owned yet, the first coin copy's.
-func cost() -> int:
-	return 0 if keyed else upgrade.cost(maxi(Progress.rank(upgrade), 1 if upgrade.keys else 0))
+		return upgrade != null and upgrade.keys > 0
 
 
 ## Whether it can be bought now (see show_state).
@@ -92,20 +80,25 @@ func _ready() -> void:
 		Progress.rank_changed.connect(func(u: Upgrade) -> void:
 			if u != upgrade:
 				return
-			if Progress.rank(u) > _rank and Progress.owned and Progress.owned.back() == name:  # not when a copy is undone
+			if Progress.rank(u) > _rank:  # not when a copy is undone
 				UiTheme.pulse(self, 0.5, UiTheme.PULSE, zoom)
 			_rank = Progress.rank(u))
 
 
-## Shows the node in `s`. `can` is whether it can be bought now (HubWeb.buyable): an available node's border
-## pulses if so and is dim if not.
+## Shows the node in `s`. `can` is whether its next copy can be bought now (HubWeb.buyable): an available or
+## part-owned node's border pulses if so and is dim if not.
 func show_state(s: State, can: bool) -> void:
 	state = s
 	affordable = can
 	var u := upgrade
-	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if keyed else "%d owned" % Progress.rank(u)]
-	set_process(s == State.AVAILABLE and can)
+	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if keyed and Progress.rank(u) == 0 else "%d owned" % Progress.rank(u)]
+	set_process(_open() and can)
 	queue_redraw()
+
+
+## On offer: available, or owned with copies left to buy.
+func _open() -> bool:
+	return state == State.AVAILABLE or (state == State.OWNED and not Progress.maxed(upgrade))
 
 
 func _process(_delta: float) -> void:
@@ -125,17 +118,17 @@ func _place() -> void:
 		tooltip_text = String(name)
 
 
-## The border's colour now: lit in the category's colour; slate on a preview; on offer, pulsing if it can be
-## bought and dim if not.
+## The border's colour now: lit in the category's colour; slate on a preview; on offer (available or part-owned),
+## pulsing if it can be bought and dim if not.
 func border() -> Color:
 	if Engine.is_editor_hint() or upgrade == null:
 		return Palette.TEXT
 	if state == State.PREVIEW:
 		return Palette.BORDER
-	if state == State.AVAILABLE and not affordable:
+	if _open() and not affordable:
 		return Palette.dim(upgrade.meaning())
 	var c := Palette.lit(Palette.of(upgrade.meaning()))
-	if state == State.AVAILABLE:
+	if _open():
 		var k := lerpf(1.0, PULSE_TOP, 0.5 - 0.5 * cos(TAU * Time.get_ticks_msec() / 1000.0 / PULSE_TIME))
 		c = Color(c.r * k, c.g * k, c.b * k)
 	return c
@@ -147,9 +140,14 @@ func _draw() -> void:
 	var editor := Engine.is_editor_hint() or upgrade == null
 	var r := Rect2(Vector2.ZERO, size)
 	var edge := r.grow(-1)  # a 2 px stroke centred 1 px in, so it stays inside the tile
-	var fill := Palette.dim(upgrade.meaning()) if state == State.OWNED else Palette.BASE  # base, not clear: links run to centres
-	draw_rect(r, fill)
-	if state == State.AVAILABLE:
+	draw_rect(r, Palette.BASE)  # base, not clear: links run to centres
+	var top := size.y  # owned, the dim fill rises from the bottom by the share of copies owned
+	if state == State.OWNED:
+		top = size.y * (1.0 - float(Progress.rank(upgrade)) / upgrade.max_rank)
+		draw_rect(Rect2(0, top, size.x, size.y - top), Palette.dim(upgrade.meaning()))
+	# ponytail: the badge's cut-out takes the fill under its centre; on a part-owned node the line may cross it.
+	var fill := Palette.dim(upgrade.meaning()) if top <= ICON.y + 14.5 * 3 else Palette.BASE
+	if _open():
 		_dashed(edge, border())
 	else:
 		draw_rect(edge, border(), false, 2)
@@ -164,8 +162,6 @@ func _draw() -> void:
 	var blue := Palette.lit(Palette.PLAYER, Palette.LIT_TEXT)
 	if selected:
 		draw_rect(r.grow(out), blue, false, 2)
-	elif kin:
-		_dashed(r.grow(out), blue)
 	elif is_hovered():
 		draw_rect(r.grow(out), Palette.TEXT_DIM, false, 2)  # where the selection goes, unlit
 

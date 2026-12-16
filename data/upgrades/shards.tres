@@ -12,3 +12,4 @@ growth = 4.0
 max_rank = 2
 stat = &"frag_shards"
 amount = 2.0
+shows = 1
