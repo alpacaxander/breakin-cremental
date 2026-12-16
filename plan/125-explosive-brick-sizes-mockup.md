@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Mockup of a 1×1 explosive brick that grows to 2×2 and 4×4, and its cluster blast
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -42,6 +42,7 @@ The explosive brick (Explosion, 099) becomes a 1×1 brick, and upgrades grow it 
   > 4. yes
   > - Cut bricks
   > 5. Yes yes
+- Last: "1. HP scale with size. 2. This is a separate upgrade that makes all the explosions bigger. Mark as ready." (to: does its HP scale with its size; does Explosion Size still make every blast reach further). Closed into 128.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m125-1 (`plan/mockups-ball/r/125-1-explosive-sizes.html`). Two rows of three scripted panels at level 2's zoom, 4 brick rows of a field with a column gap every fourth column: a ball breaks the explosive brick (1 HP; plain bricks 3, so blast hits show holes) and Explosion C plays, scaled with its reach. Top row: 1×1, 2×2, 4×4. Bottom row: the same three with the sub-brick upgrade. Guides (on by default, a mockup aid) draw the grid's squares and the blast's square, dashed.
