@@ -137,12 +137,7 @@ func _build() -> void:
 	box.add_child(HSeparator.new())
 	var all := HBoxContainer.new()
 	box.add_child(all)
-	all.add_child(_button("Max all", func() -> void:
-		var names := []
-		for n in _web.nodes():
-			for i in n.upgrade.max_rank:
-				names.append(n.name)
-		_own(names)))
+	all.add_child(_button("Max all", func() -> void: _own(HubWeb.every_copy(_web.nodes()))))
 	all.add_child(_button("Clear all", func() -> void: _own([])))
 	var grid := GridContainer.new()
 	grid.columns = 3

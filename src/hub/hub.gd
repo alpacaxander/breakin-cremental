@@ -62,12 +62,10 @@ func select(node: HubNode) -> void:
 ## short, as on a preview. A maxed node does nothing, so a click or Enter never undoes what one bought.
 func buy(node: HubNode) -> void:
 	select(node)
-	match _web.state(node):
-		HubNode.State.AVAILABLE, HubNode.State.OWNED:
-			if not Progress.maxed(node.upgrade):
-				Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
-		HubNode.State.PREVIEW:
-			Sfx.play(Sfx.CANT_AFFORD)
+	if _web.on_offer(node):
+		Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
+	elif _web.state(node) == HubNode.State.PREVIEW:
+		Sfx.play(Sfx.CANT_AFFORD)
 
 
 ## Selects `node` and undoes its last copy if it is owned: PLACE_ITEM, or CANT_AFFORD when that is its only one and

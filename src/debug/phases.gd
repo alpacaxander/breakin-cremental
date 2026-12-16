@@ -8,7 +8,7 @@ class_name Phases
 ## once the ones before it are owned, and a key node only while the levels cleared pay for it (contracts.gd checks
 ## both through the presets).
 
-## Level -> its three stages' new nodes. Stage 1 is arrival: the level before's band with its key option, when it has
+## Level -> its three stages' new copies. Stage 1 is arrival: the level before's band with its key option, when it has
 ## one (none since the Black Hole went, ticket 081). Stage 2 adds some of the level's new mechanics, stage 3 most of
 ## the rest of its band.
 # ponytail: picked by hand from the web, not measured, and the old web's until ticket 095 picks the ball build's.

@@ -224,7 +224,7 @@ func stat(stat_name: StringName) -> float:
 	var value := base
 	for u: Upgrade in _all().values():
 		if u.stat == stat_name:
-			value += rank(u) * (u.amount * base if u.percent else u.amount)
+			value += rank(u) * u.per_copy(base)
 	return value
 
 

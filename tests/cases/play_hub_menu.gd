@@ -192,7 +192,7 @@ func _details(save: String) -> void:
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
 ## by the first one it hangs off: after each buy the open nodes are exactly the unbought ones with a bought
-## neighbour on the drawn web, and each copy costs what the table says for the copies owned before it.
+## neighbour on the drawn web, and each first copy costs the table's first price (a key node's, its keys).
 func _paths() -> void:
 	var hung := []
 	for k: StringName in DRAWN:
@@ -211,13 +211,10 @@ func _paths() -> void:
 			var n: HubNode = _web().get_node(String(step))
 			_web().refresh(n)
 			var before := Progress.coins
-			var r := Progress.rank(n.upgrade)
-			var row: Array = TABLE[n.upgrade.id]
-			var keyed := n.upgrade.keys > 0  # a key upgrade's first copy costs its keys, the rest climb from row[4]
-			var price: int = 0 if keyed and r == 0 else roundi(row[4] * pow(row[5], r - 1 if keyed else r))
+			var price := 0 if n.upgrade.keys else roundi(TABLE[n.upgrade.id][4])  # a key upgrade's first copy costs its keys
 			await _click(n)
-			t.check(Progress.rank(n.upgrade) == r + 1 and StringName(step) in Progress.owned and before - Progress.coins == price,
-					"on the path to %s, a click on %s buys copy %d for %d" % [leaf, step, r + 1, price])
+			t.check(Progress.rank(n.upgrade) == 1 and StringName(step) in Progress.owned and before - Progress.coins == price,
+					"on the path to %s, a click on %s buys its first copy for %d" % [leaf, step, price])
 			var want: Array[String] = []
 			for m in _web().nodes():
 				var id := StringName(m.name)

@@ -63,12 +63,17 @@ func nodes() -> Array[HubNode]:
 ## one before it, so that order can be bought in). See own.
 static func own_first(count: int) -> void:
 	var web: HubWeb = (load(SCENE) as PackedScene).instantiate()
+	web.own(every_copy(web.nodes().slice(0, count)))
+	web.free()
+
+
+## Each of `nodes` named once per copy its upgrade can have: all of them maxed, as own takes it.
+static func every_copy(nodes: Array[HubNode]) -> Array:
 	var names := []
-	for n in web.nodes().slice(0, count):
+	for n in nodes:
 		for i in n.upgrade.max_rank:
 			names.append(n.name)
-	web.own(names)
-	web.free()
+	return names
 
 
 ## For tests and screenshots: owns exactly the nodes named, as own does, without a web of their own.
@@ -216,9 +221,14 @@ func can_undo(n: HubNode) -> bool:
 	return rest.all(func(m: HubNode) -> bool: return held.has(m))
 
 
-## True if the node's next copy can be bought now: on offer or owned, not maxed, and a key or the coins cover it.
+## True if the node sells its next copy: available or owned, and not maxed.
+func on_offer(n: HubNode) -> bool:
+	return state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED] and not Progress.maxed(n.upgrade)
+
+
+## True if the node's next copy can be bought now: on offer, and a key or the coins cover it.
 func buyable(n: HubNode) -> bool:
-	return state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED] and Progress.can_buy(n.upgrade)
+	return on_offer(n) and Progress.can_buy(n.upgrade)
 
 
 ## Shows every node's state from Progress, with `selected` outlined, and hides the locked ones. The view moves just

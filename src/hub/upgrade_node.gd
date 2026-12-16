@@ -91,7 +91,7 @@ func show_state(s: State, can: bool) -> void:
 	state = s
 	affordable = can
 	var u := upgrade
-	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if keyed and Progress.rank(u) == 0 else "%d owned" % Progress.rank(u)]
+	accessibility_name = "%s, %s, %s" % [u.title, State.keys()[s].to_lower(), "costs %s" % UiPrice.keys(u.keys).to_lower() if u.key_cost(Progress.rank(u)) else "%d owned" % Progress.rank(u)]
 	set_process(_open() and can)
 	queue_redraw()
 

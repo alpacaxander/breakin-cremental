@@ -40,7 +40,7 @@ func show_node(node: HubNode) -> void:
 	(%Text as Label).text = u.text
 	var price: UiPrice = %Price
 	price.visible = not maxed
-	price.key = node.keyed and r == 0
+	price.key = u.key_cost(r) > 0
 	price.amount = Progress.cost(u)
 	if price.key:
 		price.text = UiPrice.keys(u.keys)
@@ -64,13 +64,14 @@ func show_node(node: HubNode) -> void:
 static func value(u: Upgrade, r: int) -> String:
 	var b := Progress.balance
 	var base := b.base(u.stat)
-	var v := Progress.stat(u.stat) + (r - Progress.rank(u)) * (u.amount * base if u.percent else u.amount)
+	var v := Progress.stat(u.stat) + (r - Progress.rank(u)) * u.per_copy(base)
 	# ponytail: the stats a rule reads through something else, read the same way here. A new one adds a line.
 	match u.stat:
-		&"combo_rank":  # Combo Window: the window at the combo's start (Combo.window)
-			v = b.combo_window + b.combo_window_per_rank * r
-		&"return_lane":  # the cap on an inbound ball (Round.return_cap), none with no copy
-			return "–" if r < 1 else "×%s" % _num(Round.RETURN_CAPS[mini(r, Round.RETURN_CAPS.size()) - 1])
+		&"combo_rank":  # Combo Window: the window at the combo's start, combos on
+			v = Combo.start_window(b, r + 1)
+		&"return_lane":  # the cap on an inbound ball, none with no copy
+			var share := Round.return_share(r)
+			return "–" if share == INF else "×%s" % _num(share)
 		&"explosion_reach":  # in grid squares
 			v /= Board.CELL.x
 	if u.percent:

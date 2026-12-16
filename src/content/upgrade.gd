@@ -24,8 +24,8 @@ var id: StringName:
 @export var first_cost: int
 ## A key upgrade (a key option): its first copy costs this many keys and no coins, and any copies after it cost
 ## coins as any upgrade's do; 0 for any other. A level's first clear pays its scene's
-## `keys` (Progress.keys). It belongs to the first level the keys paid before it cover (upgrades.md). Its first
-## copy is bought first on its node, the key node (HubNode.keyed).
+## `keys` (Progress.keys). It belongs to the first level the keys paid before it cover (upgrades.md). Its node is
+## the key node (HubNode.keyed).
 @export var keys := 0
 ## Each rank costs this many times the one before.
 @export var growth := 1.8
@@ -53,6 +53,11 @@ func cost(owned: int) -> int:
 ## The keys the next rank costs for someone who owns `owned` ranks: `keys` for the first copy, 0 after it.
 func key_cost(owned: int) -> int:
 	return keys if owned == 0 else 0
+
+
+## What one copy adds to its stat, whose base value is `base`.
+func per_copy(base: float) -> float:
+	return amount * base if percent else amount
 
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.

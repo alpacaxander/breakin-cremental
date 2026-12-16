@@ -680,8 +680,13 @@ func return_edge() -> float:
 
 ## The Return Lane's cap in units per second: stats.base_speed times RETURN_CAPS by the copies owned, INF with none.
 func return_cap() -> float:
-	var copies := mini(int(stats.return_lane), RETURN_CAPS.size())
-	return INF if copies < 1 else stats.base_speed * RETURN_CAPS[copies - 1]
+	var share := return_share(int(stats.return_lane))
+	return INF if share == INF else stats.base_speed * share  # not base_speed * INF: NaN at a base speed of 0
+
+
+## RETURN_CAPS by the Return Lane's copies, INF with none.
+static func return_share(copies: int) -> float:
+	return INF if copies < 1 else RETURN_CAPS[mini(copies, RETURN_CAPS.size()) - 1]
 
 
 ## The damage of a ball's hit before a crit: stats.damage times 1 + stats.damage_percent, times 1 +

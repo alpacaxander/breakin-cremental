@@ -24,9 +24,13 @@ func add(stats: Balance) -> void:
 	count += 1
 	@warning_ignore("integer_division")
 	multiplier = 1 + count / maxi(stats.combo_breaks_per_step, 1)
-	window = maxf(stats.combo_window_min, (stats.combo_window + stats.combo_window_per_rank * (stats.combo_rank - 1.0))
-			* pow(stats.combo_window_shrink, multiplier - 1))
+	window = maxf(stats.combo_window_min, start_window(stats, stats.combo_rank) * pow(stats.combo_window_shrink, multiplier - 1))
 	time_left = window
+
+
+## The window before it shrinks, at combo_rank `rank` (1: combos on, each rank above widens it).
+static func start_window(stats: Balance, rank: float) -> float:
+	return stats.combo_window + stats.combo_window_per_rank * (rank - 1.0)
 
 
 ## Counts the window down by `delta` seconds. True if a combo was running and has just run out: it is reset.
