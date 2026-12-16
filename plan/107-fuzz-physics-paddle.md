@@ -1,7 +1,7 @@
 ---
 id: 107
 title: Fix the physics fuzz failure: a ball's path goes into the paddle
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -29,3 +29,6 @@ blocked_by: []
 ## Feedback
 
 ## Notes
+- The check was wrong, not the rules. Seed 8's ball was moving right (0.94, 0.34) through the paddle from behind with the Shield at 2 of 3 layers: the Shield had sent it back, which physics.md and Collide allow. `_inside`'s paddle test now skips a piece run moving right (`dirs[ball.id].x > 0`), as the sweep does.
+- Brought in by `c5c1909` (092), which made the paddle pass a ball moving right while the check kept it solid; it showed up at `2137ede` (102), whose new `boss_rush.tres` changes the random upgrade draws, so seed 8 draws Shield. Checked in worktrees: fuzz_physics passes at `d377808`, `c5c1909` and `2e0737f` (094, the commit before 102), so 102's report that it failed before 102 was wrong.
+- `tests/run.sh test`, `boot` and `bot check` pass.

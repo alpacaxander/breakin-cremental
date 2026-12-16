@@ -200,10 +200,13 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				skip[ball.id] = true
 				still[ball.id] = 0
 			var a: Vector2 = at[ball.id]
+			# Collide: the paddle meets only a ball not moving right, so one moving right (the Shield sent it back) goes
+			# through it from behind. dirs still holds the dir this piece was run along.
+			var solid: bool = not inside_paddle.has(ball.id) and dirs[ball.id].x <= 0.0
 			var cuts := ceili(a.distance_to(ball.pos) / 1.0)
 			for i in cuts + 1:
 				var p := a.lerp(ball.pos, float(i) / maxi(cuts, 1))
-				var what: String = me._inside(p, h, round, not inside_paddle.has(ball.id), grown)
+				var what: String = me._inside(p, h, round, solid, grown)
 				if what:
 					me._say(wrong, "a ball's path goes into a " + what.get_slice(" ", 0), "%s: ball %d at %s (%s)" % [tag, ball.id, p, what])
 					break
