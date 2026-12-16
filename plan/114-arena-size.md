@@ -1,7 +1,7 @@
 ---
 id: 114
 title: Arena Size, an upgrade that makes the play area bigger
-status: ready
+status: running
 kind: build
 parent: 113
 cleanup: simplify
