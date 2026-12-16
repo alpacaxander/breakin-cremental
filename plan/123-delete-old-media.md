@@ -1,7 +1,7 @@
 ---
 id: 123
 title: Delete the committed media from before the redesign
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -32,3 +32,7 @@ Every committed picture and clip in `docs/business/media/` that shows the game f
 ## Feedback
 
 ## Notes
+- Deleted 52 committed files (about 49 MB): the root batch (five PNGs, `clip.gif`, `clip.mp4`), all six GIFs, all ten screenshots, `brand/4k/*`, `brand/capsule/*` (13), the ten capsules and banners in `brand/logo/` (cut from the 4K frames), `brand/palette.png` (the old palette: timer, placeables, HP colours) and `brand/emoji/black_hole.png` (a cut mechanic). All dated 2026-12-03 except the logo capsules (12-11), which carry the 12-03 frames.
+- Kept, as they show no game field: the icons (`icon.svg`'s K, 12-11, still the export icon), the ball, brick, coin and combo emoji (script-drawn glyphs of things still in the game), `brand/logo/avatar_1000.png` and `library_logo_1280x720.png` (the logo alone), and `render/logo/*` (the menu logo, 12-11).
+- README's GIF, screenshot and brand sections now say what was deleted and how each comes back at item 27; demo-release.md items 27 and the 720p question updated; gallery.mjs drops its first-batch group; brand.sh's usage says the 4K frames need `render` first. `index.html` (git-ignored) regenerated.
+- Left for the re-record: `brand.sh` still draws the `black_hole` emoji and the old palette sheet (noted in the README).

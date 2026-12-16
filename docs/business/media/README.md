@@ -68,67 +68,28 @@ In `video/`, cut from `raw/` by two scripts. Ignored, no title.
 | `video/loop_6s.mp4` | 6 s silent loop of level 3 chaos; the last second crossfades into the first | `tests/media/shorts.sh loop` | None |
 | `video/web_fill_fast.mp4` | 15 s silent: the web filling, 3.72× | `tests/media/shorts.sh web` | None |
 
-### GIFs
+### GIFs, screenshots and the 4K frames
 
-In `gif/`, 640 × 360 (fresh_vs_maxed 800 × 261), 20 fps, 64 colours, each under 4.1 MB. Remake: `tests/media/shorts.sh gif`. Committed, no title, no slot.
+None is committed: the GIFs, the 1080p screenshots, the first 720p batch, the 4K frames and the capsules and banners cut from them showed the game from before the redesign, and were deleted (ticket 123). They come back at item 27's re-record:
 
-| File | What |
-|---|---|
-| `gif/email.gif` | 5 s: the 34,542 cash-out on maxed level 3, for creator emails |
-| `gif/web_fill.gif` | 13.9 s: the web filling at 4× |
-| `gif/fresh_vs_maxed.gif` | 8 s: level 2 side by side, EARLY UPGRADES and EVERY NODE OWNED |
-| `gif/black_hole.gif` | 5.5 s: a Black Hole holds balls, then releases them |
-| `gif/splitter.gif` | 6 s: a Splitter fans a ball out against the checkerboard |
-| `gif/wormhole.gif` | 5.5 s: balls through a Wormhole pair |
-
-### Screenshots
-
-In `screenshots/`, 1920 × 1080. Remake: `tests/run.sh shots store_hd` (`tests/shots/store_hd.gd`) writes strips to `tests/out/shots/store_hd/`; the frame was picked by eye and copied by hand, and a re-run plays a little differently, so pick again. Committed, no title, no slot.
-
-| File | Frame | What |
-|---|---|---|
-| `screenshots/01_cash_out.png` | `cash_flight_03` | Lead shot: level 3 maxed, a cash-out flying into COINS |
-| `screenshots/02_level3_busy.png` | `l3_busy_06` | Level 3 mid-round, x17, chain lightning |
-| `screenshots/03_setup.png` | `setup_l3` | Level 3 Setup with every item placed |
-| `screenshots/04_level2_busy.png` | `l2_busy_03` | Level 2 maxed mid-round, x8 |
-| `screenshots/05_web_detail.png` | `web_detail` | The web with Black Hole selected and its detail panel |
-| `screenshots/06_level1_maxed.png` | `l1_maxed_06` | Level 1 maxed (pairs with 07) |
-| `screenshots/07_level1_fresh.png` | `l1_fresh_07` | Level 1 on a fresh save; sparse on purpose, use only beside 06 |
-| `screenshots/08_summary.png` | `summary_02` | The Summary after a maxed level 3 round |
-| `screenshots/09_web_late.png` | `web_late` | The web late in the game, mostly bought |
-| `screenshots/10_end.png` | `end` | The end screen: DEMO COMPLETE, no title |
-
-The first batch beside this file (`1_` to `5_*.png`, `clip.mp4`, `clip.gif`; `tests/run.sh shots store` and the old clip) is 1280 × 720 and superseded by `screenshots/` and `raw/cash_out_l3.mp4`. It shows no title. `5_level1_early.png` is too sparse; 06 and 07 replace it.
+- GIFs into `gif/`, 640 × 360, 20 fps, 64 colours, each under about 4 MB: `tests/media/shorts.sh gif`, from the raw clips.
+- Screenshots into `screenshots/`, 1920 × 1080: `tests/run.sh shots store_hd` (`tests/shots/store_hd.gd`) writes strips to `tests/out/shots/store_hd/`; pick the frames by eye and copy them by hand.
+- The 4K frames into `brand/4k/`, then the capsules and banners: `tests/media/brand.sh render` (`tests/shots/brand.gd`, minutes).
 
 ### Brand
 
-In `brand/`, made by `tests/media/brand.sh` from the committed 4K frames in seconds; `tests/media/brand.sh render` renders the 4K frames again first (`tests/shots/brand.gd`, minutes). Committed, no title.
+In `brand/`, made by `tests/media/brand.sh`. Committed, no title.
 
 | File | What | Slot |
 |---|---|---|
 | `brand/icon/icon_{16,32,64,128,256,512,1024}.png` | `icon.svg`, the brick K (the logo's stem and the ball's path), point-sampled | None |
 | `brand/icon/icon_184.png` | Steam community icon | None |
 | `brand/icon/icon.ico` | Windows icon, 16/32/48/256; `application/icon` in `export_presets.cfg` can point at it | None |
-| `brand/emoji/{ball,brick,coin,combo,black_hole}.png` | Discord emoji, 128 × 128 | None |
-| `brand/palette.png` | Every colour in `docs/palette.md` with hex and meaning (hard-coded in brand.sh) | None |
-| `brand/4k/play_l3_early.png` | 3840 × 2160, level 3 early, no text in the arena: source of the hero and wide capsules | None |
-| `brand/4k/play_l3_busy.png` | 3840 × 2160, level 3 at x29: source of the tall capsules | None |
-| `brand/4k/web.png`, `brand/4k/setup_l3.png` | 3840 × 2160, the web mostly bought and level 3 Setup | None |
-| `brand/capsule/library_hero_3840x1240.png` | Steam library hero; the logo goes over it, so no title in it | None (the logo is its own asset) |
-| `brand/capsule/header_920x430.png` | Steam header capsule | x 40, y 115, 400 × 200 |
-| `brand/capsule/small_462x174.png` | Steam small capsule | x 16, y 32, 430 × 110 |
-| `brand/capsule/main_1232x706.png` | Steam main capsule | x 60, y 220, 560 × 266 |
-| `brand/capsule/vertical_748x896.png` | Steam vertical capsule | x 54, y 640, 640 × 220 |
-| `brand/capsule/library_600x900.png` | Steam library capsule | x 40, y 650, 520 × 210 |
-| `brand/capsule/itch_cover_630x500.png` | itch.io cover | x 40, y 360, 550 × 120 |
-| `brand/capsule/*_zone.png` | Each capsule with its title zone outlined and labelled: the brief for a capsule artist | The outline is the slot |
-| `brand/logo/{header_920x430,small_462x174,main_1232x706,itch_cover_630x500}.png` | The capsules with the one-line logo over a soft base-colour shadow, in its own box (wider than the title zone) | The logo is in |
-| `brand/logo/{vertical_748x896,library_600x900}.png` | The tall capsules with the stacked logo | The logo is in |
+| `brand/emoji/{ball,brick,coin,combo}.png` | Discord emoji, 128 × 128 | None |
 | `brand/logo/library_logo_1280x720.png` | Steam library logo: the logo, transparent, 1280 wide, laid over the library hero | Is the logo |
 | `brand/logo/avatar_1000.png` | The mark on the base colour, inside the circle platforms crop avatars to (X, Bluesky, YouTube, Discord, Steam) | None |
-| `brand/logo/bluesky_banner_3000x1000.png`, `x_header_1500x500.png` | Banners: the early frame, the logo in the middle, clear of X's avatar at the bottom left | The logo is in |
-| `brand/logo/youtube_banner_2560x1440.png` | YouTube channel art, the logo inside the 1546 × 423 every device shows | The logo is in |
-| `brand/logo/discord_banner_960x540.png` | Discord server banner | The logo is in |
+
+`brand.sh` also writes the palette sheet (`brand/palette.png`) and, from the 4K frames, the Steam library hero, the six capsules (header, small, main, vertical, library, itch cover), each with a `_zone` brief and a logo version in `brand/logo/`, and the Bluesky, X, YouTube and Discord banners. It still draws a `black_hole` emoji and the palette from before the redesign: bring both up to date before the re-record.
 
 ### Renders
 

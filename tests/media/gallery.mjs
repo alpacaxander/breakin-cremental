@@ -45,7 +45,6 @@ const groups = [
 	['Capsules', (f) => f.startsWith('brand/capsule/') && !f.includes('_zone'), 'Tick "title zone" to see the slot outlined'],
 	['4K frames', (f) => f.startsWith('brand/4k/'), '3840 × 2160 sources for the capsules'],
 	['Icons, emoji and palette', (f) => /^brand\/(icon|emoji|palette)/.test(f), ''],
-	['First batch (720p)', (f) => !f.includes('/'), 'The original store media; 5_level1_early.png is due to be dropped'],
 ]
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`)

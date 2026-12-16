@@ -4,7 +4,7 @@
 # and the itch.io cover, as a crop of a real 4K frame, clean and with its title zone outlined), and the logo set in
 # logo/: each capsule with the logo, the Steam library logo, an avatar and banners, from the logo renders.
 #
-#   tests/media/brand.sh                   remake every still from the committed 4K frames in brand/4k/
+#   tests/media/brand.sh                   remake every still from the 4K frames in brand/4k/ (not committed: run render first)
 #   tests/media/brand.sh render            render the 4K frames again first (tests/shots/brand.gd; minutes under llvmpipe)
 #   TITLE="SOME NAME" tests/media/brand.sh the same with the title drawn in each capsule's zone, in Jersey 10
 #
