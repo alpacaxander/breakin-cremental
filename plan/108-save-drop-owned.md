@@ -1,7 +1,7 @@
 ---
 id: 108
 title: The save drops its list of owned nodes; copies owned say it
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
