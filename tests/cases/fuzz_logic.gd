@@ -37,10 +37,10 @@ class Spy:
 	var frames: Array[Dictionary] = []  # the calls running now, outermost first
 	var boosts := {}  # ball id -> its boost when last seen, kept by the case's signals
 
-	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, damage := 1.0) -> void:
+	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, damage := 1.0, half := 1) -> void:
 		var b := board.brick(cell)
 		frames.append({"cell": cell, "cause": cause, "dir": dir, "pre": b.copy() if b else null})
-		super(cell, cause, dir, damage)
+		super(cell, cause, dir, damage, half)
 		frames.pop_back()
 
 

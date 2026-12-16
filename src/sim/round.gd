@@ -645,14 +645,15 @@ func ball_damage() -> float:
 
 ## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> void:
+## `half` is the small splitter (Brick.halves) a hit on a pair takes: the top, unless a ball's struck the bottom.
+func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, half := 1) -> void:
 	var brick := board.brick(cell)
 	if brick == null:
 		return
-	var pair := brick.halves > 0
 	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
 	brick.hp -= taken
-	brick.halves &= brick.halves - 1  # a pair loses its top half; _bounce gives a ball's hit the half it struck
+	if brick.halves == 3:
+		brick.halves = 3 - half
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -674,13 +675,11 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 		tally.broken += 1
 		if _rolls(stats.shove):
 			_knock += 1
-		if brick.splitter and not pair and stats.splitter_split > 0.0:  # two small splitters in its place
-			var small := Brick.new(2.0)
-			small.splitter = true
+		if brick.splitter and brick.halves == 0 and stats.splitter_split > 0.0:  # two small splitters in its place
+			var small := brick.copy()
+			small.hp = 2.0
+			small.max_hp = 2.0
 			small.halves = 3
-			small.worth = brick.worth
-			small.thrown = brick.thrown
-			small.group = brick.group
 			board.bricks[cell] = small
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
@@ -710,9 +709,10 @@ func blast_area(cell: Vector2i, reach: float) -> Rect2:
 
 ## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
-func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
+## `half` goes to hit_brick.
+func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false, half := 1) -> void:
 	var brick := board.brick(cell)
-	hit_brick(cell, cause, dir, damage)
+	hit_brick(cell, cause, dir, damage, half)
 	if brick and brick.hp <= 0.0:
 		if brick.explosive:
 			_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
@@ -736,7 +736,7 @@ func _split(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
 		var box := Rect2(pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
 		if not board.grid().encloses(box) or not board.bricks_in(box).is_empty():
 			pos = ball.pos
-			way = ball.dir * (axis * 2.0 - Vector2.ONE)
+			way = ball.dir.reflect(axis)
 	add_ball(pos, way, ball.boost)
 
 
@@ -1130,10 +1130,8 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
-		var both := brick.halves == 3
-		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
-		if both and hit.point.y > board.cell_rect(hit.cell).get_center().y:
-			brick.halves = 1  # it struck the bottom one
+		var half := 2 if hit.point.y > board.cell_rect(hit.cell).get_center().y else 1  # the small splitter it struck
+		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true, half)
 		_roll(ball, hit.cell, damage, was)
 		if brick.splitter:
 			_split(ball, hit.cell, was)
