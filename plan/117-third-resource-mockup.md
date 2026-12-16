@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: needs-input
+status: running
 kind: explore
 parent: 113
 ---
@@ -43,6 +43,25 @@ Show the user what this brick and its resource could look like (on the board, wh
 - Round 3: "Give a few different versions of the mockup with the surrounding bricks being gray and having 1hp."
 - Round 4: "These greys clash heavily with the color scheme. Can you find some other kind of neutral rocky type colors that would work with the existing color scheme?"
 - Round 5: "Lets just make it match the standard brick. What are the open questions for 117?"
+- Answers to the planner's merged list of 13 open questions (1 ring matches the standard brick in colour only or also HP and pay; 2 layout; 3 bigger later; 4 colour and name; 5 core HP; 6 core pay; 7 combo X/Y/Z and coins; 8 procs reach the core, proc kill pays the same; 9 count a stretch or chance a brick; 10 what the resource buys, Fracture onto it; 11 unlock in coins, later copies in the resource; 12 own category; 13 counter place):
+  > 1. Color only, 1hp.
+  > 2. 8-12 randomly dispersed around the center. always the 8 surrounding it plus some.
+  > 3. Later levels it may grow or with upgrades but first version it is one upgrade that unlocks them.
+  >
+  > 4. Gold
+  > 5. 1 hp.
+  > 6. Pays 1.
+  > 7. Core should leave it alone.
+  > 8. yes, yes
+  > 9. Very low chance. Does not need to spawn in place of normal bricks.
+  > 10. Spawn rate and arena size modifiers.
+  > 11. No, vault spawn is always in coins.
+  > 12. New catagory for gold purchasing upgrades.
+  >
+  > 13. Left of the keys.
+  >
+  > Give me some mock ups of the icon used to represent 'gold'.
+- (Planner) Round 6 is the gold icon: a few looks for the symbol that stands for gold (its counter left of the keys, prices on cards, the Summary). For 118 and 119, answers 10 and 11 need reading together: gold buys "spawn rate and arena size modifiers", while the Vault's own unlock and spawn are always coins.
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-1 (`plan/mockups-ball/r/117-1-third-resource.html`). Live: a ball plays a level 1 field (magenta, with explosive, splitter and shove bricks), and the new brick pays its resource as it breaks: the pay pops out of the brick, flies to its own counter (left of the keys, dimmed at 0) and lands with a swell, as the boss's keys do. Below it: the kinds side by side (plain, explosive, splitter, shove, boss, then A to E), the Summary and the upgrade screen with cards priced in the resource.
