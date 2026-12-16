@@ -1,7 +1,7 @@
 ---
 id: 110
 title: Shove becomes a green special brick, like the explosive brick
-status: ready
+status: running
 kind: build
 blocked_by: [109]
 ---
