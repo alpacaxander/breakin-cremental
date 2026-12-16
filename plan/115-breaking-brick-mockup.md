@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -58,3 +58,5 @@ Show the user what this brick could look like and how it breaks apart, so they c
   - **The transition:** one 12 HP brick under a ball of 2 damage, frame by frame with a caption each, following the buttons: the hit, the flash, the break line opening over 0.12 s, the chips, the next break, the last piece gone and what the brick paid (HP gone: 12 a stage, 36 with 2 breaks; First hit: 12 in all, since the pieces share its HP).
   - My call, changed from round 1: a break no longer shuts the seam and reopens it. The new pieces' break line starts as wide as the look drew it and opens to the 2-unit gap between bricks, so each look breaks its own way: A keeps the line and opens new seams to the squares inside each half; B moves no seam, only the flash, chips and per-piece holes show it; C widens its hairline from 1 unit to 2; D tears its notched line open. The play screens use it too.
 - Round 2 questions: round 1's seven stand. Also: B's break barely shows (nothing moves): enough, or should B take another look's opening? And under First hit, is a 12 HP brick that pays only 12 worth having, given the ask was more to break and more pay?
+- Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-3 (`plan/mockups-ball/r/115-3-breaking-brick.html`). Round 2 as it was, with one more choice in the bar, for the play screens and the Kinds sheet alike: **One hole a piece** (new, on by default) or **A hole a square** (round 2's). With one hole a piece, each thing that takes damage (the whole brick, then each half, then each square) has one hole, sized to that whole piece across its seams by the share of its HP lost, as a plain brick's hole is; the seams run through it. So a hurt whole brick looks like a hurt plain brick with seams, and its break reads as the one big hole giving way to fresh, unholed pieces, which also gives B (Mosaic) a visible break.
+- Round 3 questions: round 1's seven and round 2's two stand. Also: one hole a piece or a hole a square? With one hole, does a whole brick still read as its pieces once its tall hole has eaten the middle of its seams?
