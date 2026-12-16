@@ -1,7 +1,7 @@
 ---
 id: 120
 title: Splitter Split reuses the breaking brick's mechanism
-status: ready
+status: running
 kind: build
 parent: 113
 blocked_by: [116]
