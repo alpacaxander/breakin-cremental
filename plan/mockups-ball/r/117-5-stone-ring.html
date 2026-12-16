@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Third resource brick round 5: the Vault with a stone ring</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 with Vaults among the plain magenta bricks: a ring of stone-coloured one-hit bricks around a core of its own colour, in five layouts, whose break pays a third resource that flies to its own counter beside the coins and keys and stays outside the combo. Five layouts, five colour and name candidates, five stone colours, three level tints, three combo rules, the Vault's stages, plus the round's Summary and upgrade cards priced in the new resource. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--blued:#00396d;--gold:#ffc825;--amber:#ffa214;--res:#c85086}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl button i{display:inline-block;width:10px;height:22px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>*{position:absolute}
+#kinds{display:flex;gap:18px;align-items:flex-end;padding:20px 24px;outline:2px solid var(--line);max-width:1280px;flex-wrap:wrap}
+#kinds .k,#stones .k{display:flex;flex-direction:column;align-items:center;gap:8px;font:400 24px/1 "Jersey 10",monospace;color:var(--dim)}
+#kinds .k.on,#stones .k.on{color:var(--ink)}
+#kinds .gap{width:28px}
+.n{font:400 40px/1 "Jersey 10",monospace;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.tag{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim)}
+.panel{background:var(--panel);border:2px solid var(--line)}
+.row{display:grid;grid-template-columns:6px 1fr auto auto;gap:12px;align-items:center;font-size:16px;height:30px}
+.row b{font-weight:400;color:var(--dim);font-family:"Jersey 10",monospace;font-size:24px}
+.pr{font:400 24px/1 "Jersey 10",monospace;display:flex;align-items:center;gap:6px;justify-content:flex-end;min-width:90px}
+.btn{height:56px;padding:0 26px;font:400 36px/56px "Jersey 10",monospace;border:2px solid var(--blue);color:var(--blue)}
+.btn.p{background:var(--blue);color:var(--bg);box-shadow:0 0 6px var(--blue),0 0 15px #0098dc80}
+.tile{width:72px;height:72px;border:2px solid var(--c);display:grid;place-items:center;background:var(--bg)}
+.card{width:304px;background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--c);padding:8px 16px 12px}
+.cnr{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 4px}
+.cn{font:400 40px/1 "Jersey 10",monospace}
+.cv{display:flex;align-items:center;gap:10px;font:400 36px/1 "Jersey 10",monospace;margin:2px 0 6px}
+.ce{font-size:15px;line-height:1.35}
+</style>
+</head>
+<body>
+<h1>Vault with a stone ring, round 5</h1>
+<div class="ctl">
+<div class="grp" id="vars"></div>
+<div class="grp" id="lay"></div>
+<div class="grp" id="ring"></div>
+<div class="grp" id="tint"></div>
+<div class="grp" id="rule"><span>COMBO</span><button data-v="X">X</button><button data-v="Y">Y</button><button data-v="Z">Z</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+
+<section><h2>Play</h2><div class="fr"><canvas class="s" id="cv" width="1280" height="720"></canvas></div></section>
+<section><h2>Kinds</h2><div id="kinds"></div></section>
+<section><h2>Stones</h2><div id="stones" style="outline:2px solid var(--line);max-width:1280px"></div></section>
+<section><h2>Summary</h2><div class="fr"><div class="s" id="sum"></div></div></section>
+<section><h2>Upgrades</h2><div class="fr"><div class="s" id="upg"></div></div></section>
+
+<script>
+{
+// ---------- data ----------
+// pixel glyphs: '#' a unit
+const G = {
+  coin: null, // a square turned 45°, drawn apart
+  key: ['####.....', '#..######', '#..#..#.#', '####.....'],
+  gem: ['.###.', '#####', '.###.', '..#..'],
+  bar: ['.####.', '######'],
+  bit: ['#.#', '.#.', '#.#'],
+  crystal: ['.#.', '###', '###', '.#.'],
+};
+// candidates: colour, resource, glyph, number in its colour (7:1 against the base) or primary text
+const VARS = {
+  A: {col: '#ffc825', res: 'Bullion', g: 'bar', txt: true},
+  B: {col: '#c85086', res: 'Gems', g: 'gem', txt: false},
+  C: {col: '#d3fc7e', res: 'Bits', g: 'bit', txt: true},
+  D: {col: '#00cdf9', res: 'Crystals', g: 'crystal', txt: true},
+  E: {col: '#7d09ff', res: 'Keys', g: 'key', txt: false, keys: true},
+};
+const KIND = {plain: '#ff6afe', expl: '#d4512a', split: '#0098dc', shove: '#99e65f'};
+const st = {v: 'B', lay: 'sq3', ring: 'U', tint: 'V', rule: 'X'};
+const V = () => VARS[st.v];
+const PAY = 3; // a core's pay, before rule Z's ×N
+const RING_HP = 1, CORE_HP = 3; // every ring piece 1 HP, whatever its size or level; the core: the full column's (3 here)
+// the ring is a warm stone, unlit; Endesga 64 but taupe, a mix of clay and slate outside it (as the level tints are)
+const STONE = {
+  U: {name: 'Umber', col: '#5d2c28'},     // free; level 3's walls are its family
+  T: {name: 'Taupe', col: '#775d64'},     // off-palette: 8a4836 and 657392 mixed
+  S: {name: 'Sandstone', col: '#bf6f4a'}, // Speed's dim, seen only on the web
+  P: {name: 'Plum', col: '#3b1443'},      // free; the boss's inner square
+  H: {name: 'Shale', col: '#134c4c'},     // free; the player's old cyan dim
+};
+const ringOf = (k = st.ring) => STONE[k].col;
+// the level tints (palette.md): background and walls
+const TINT = {V: {name: 'Columns', bg: '#0e071b', wall: '#2a2f4e'}, S: {name: 'Pairs', bg: '#050f1c', wall: '#123448'}, R: {name: 'Checkerboard', bg: '#120909', wall: '#44261f'}};
+const T = () => TINT[st.tint];
+// layouts: u the cell (16 × 16 a square, 16 × 64 a brick), w × h cells, the core at [x, y, w, h] in cells; every other cell a stone ring piece
+const LAYS = {
+  sq3: {name: '3×3', u: [16, 16], w: 3, h: 3, core: [1, 1, 1, 1]},
+  sq4: {name: '3×4', u: [16, 16], w: 3, h: 4, core: [1, 1, 1, 2]},
+  brk: {name: 'Bricks', u: [16, 64], w: 3, h: 3, core: [1, 1, 1, 1]},
+  deep: {name: 'Deep', u: [16, 16], w: 5, h: 5, core: [2, 2, 1, 1]},
+  long: {name: 'Long', u: [16, 16], w: 3, h: 6, core: [1, 1, 1, 4]},
+};
+const L = () => LAYS[st.lay];
+// the layout's pieces in units, from its corner: {x, y, w, h, core}
+const cells = lay => {
+  const [uw, uh] = lay.u, [kx, ky, kw, kh] = lay.core, out = [{x: kx * uw, y: ky * uh, w: kw * uw, h: kh * uh, core: true}];
+  for (let x = 0; x < lay.w; x++) for (let y = 0; y < lay.h; y++)
+    if (x < kx || x >= kx + kw || y < ky || y >= ky + kh) out.push({x: x * uw, y: y * uh, w: uw, h: uh});
+  return out;
+};
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+
+function glyphSVG(name, unit, col, glow = true) {
+  if (name === 'coin') return `<i style="display:inline-block;flex:none;width:${unit * 4}px;height:${unit * 4}px;background:${col};transform:rotate(45deg);${glow ? `box-shadow:0 0 8px ${col}` : ''}"></i>`;
+  const m = G[name], w = m[0].length, h = m.length;
+  const r = m.flatMap((row, y) => [...row].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w * unit}" height="${h * unit}" fill="${col}" shape-rendering="crispEdges" style="flex:none;display:block${glow ? `;filter:drop-shadow(0 0 3px ${col})` : ''}">${r}</svg>`;
+}
+
+// ---------- play: a small live round ----------
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const Z = 1.1875, AWU = 58 + 60 * 16, AX = 1256 - (AWU * Z + 6), AY = 88, TOP = AY + 6, H = 512;
+const S = 500, BS = 12, PX = 18, PL = 96, LOSS = 94;
+const rnd = (c, r, k = 0) => { let h = (c * 73856093 ^ r * 19349663 ^ k * 83492791) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000; };
+let pieces, ball, pad, combo, coins, keys, resShown, resTotal, parts, tokens, swell, seed = 0;
+
+function build() {
+  seed++;
+  // a vault starts at a column pair's front, on a brick row's top; it takes the place of the level bricks it overlaps,
+  // and the parts of those bricks it leaves uncovered become plain 1 × 1 squares, so the pairs stay solid
+  const lay = L(), vw = lay.w * lay.u[0], vh = lay.h * lay.u[1], rows = Math.floor((H - vh) / 64) + 1;
+  const vaults = [1, 3, 5].map(k => ({x: 160 + 4 * k * 16, y: Math.floor(rnd(k, 9, seed) * rows) * 64}));
+  const inV = (x, y, w, h) => vaults.some(q => x < q.x + vw && x + w > q.x && y < q.y + vh && y + h > q.y);
+  const pc = (x, y, w, h, kind, hp) => ({x: x + 1, y: y + 1, w: w - 2, h: h - 2, kind, hp, max: hp});
+  pieces = [];
+  for (let c = 0; c < 30; c++) {
+    if (c % 4 > 1) continue;
+    for (let r = 0; r < 8; r++) {
+      const x = 160 + c * 16, y = r * 64;
+      if (inV(x, y, 16, 64)) { for (let j = 0; j < 4; j++) if (!inV(x, y + j * 16, 16, 16)) pieces.push(pc(x, y + j * 16, 16, 16, 'plain', 1)); continue; }
+      const v = rnd(c, r, seed);
+      pieces.push(pc(x, y, 16, 64, v < .05 ? 'expl' : v < .1 ? 'split' : v < .14 ? 'shove' : 'plain', 3));
+    }
+  }
+  for (const q of vaults) for (const e of cells(lay)) pieces.push(pc(q.x + e.x, q.y + e.y, e.w, e.h, e.core ? 'core' : 'ring', e.core ? CORE_HP : RING_HP));
+  ball = {x: 40, y: 250, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+  pad = {y: 256, len: PL};
+  combo = {n: 0, t: 0, mult: 1};
+  coins = 3412; keys = 2; resShown = V().keys ? 2 : 0; resTotal = resShown;
+  parts = []; tokens = []; swell = {coin: 0, key: 0, res: 0};
+}
+
+const W = AWU;
+function hit(p) {
+  p.hp--;
+  const counts = p.kind !== 'core' || st.rule === 'Y';
+  if (counts) {
+    combo.n++; combo.t = 4; combo.mult = 1 + Math.floor(combo.n / 8);
+    if (p.kind !== 'core') coins += p.max * combo.mult; // its HP, times the combo
+  }
+  if (p.hp > 0) return;
+  pieces.splice(pieces.indexOf(p), 1);
+  const col = colOf(p);
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+    parts.push({x: p.x + p.w / 2, y: p.y + p.h / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3});
+  }
+  if (p.kind === 'core') {
+    const n = PAY * (st.rule === 'Z' ? combo.mult : 1);
+    for (let i = 0; i < n; i++) tokens.push({x: AX + (p.x + p.w / 2) * Z, y: TOP + (p.y + p.h / 2) * Z, t: -i * .15});
+    resTotal += n;
+  }
+}
+const colOf = p => p.kind === 'core' ? V().col : p.kind === 'ring' ? ringOf() : KIND[p.kind];
+
+function physics(dt) {
+  const n = Math.ceil(S * dt / 3), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.x += ball.vx * h; ball.y += ball.vy * h;
+    if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+    if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+    if (ball.x + BS > W) { ball.x = W - BS; ball.vx = -Math.abs(ball.vx); }
+    if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) {
+      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * 1.05;
+      ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PX + 12;
+    }
+    if (ball.x < -40) { ball.x = PX + 12; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+    for (const p of pieces) {
+      if (ball.x + BS <= p.x || ball.x >= p.x + p.w || ball.y + BS <= p.y || ball.y >= p.y + p.h) continue;
+      const ox = Math.min(ball.x + BS - p.x, p.x + p.w - ball.x), oy = Math.min(ball.y + BS - p.y, p.y + p.h - ball.y);
+      if (ox < oy) { const l = ball.x + BS / 2 < p.x + p.w / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+      else { const u = ball.y + BS / 2 < p.y + p.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+      hit(p); break;
+    }
+    // keep it from going near vertical
+    if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+  }
+  const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+  pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+  pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
+}
+
+function update(dt) {
+  physics(dt);
+  if (combo.n) { combo.t -= dt; if (combo.t <= 0) combo = {n: 0, t: 0, mult: 1}; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const k in swell) swell[k] = Math.max(0, swell[k] - dt * 4);
+  const target = hudSpots().res;
+  for (const t of tokens) {
+    t.t += dt;
+    if (t.t >= .9 && !t.done) {
+      t.done = true; resShown++; if (V().keys) keys++; swell.res = 1;
+      for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; parts.push({sx: target.x, sy: target.y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, life: .35, max: .35, col: V().col, s: 4, screen: true}); }
+    }
+  }
+  tokens = tokens.filter(t => !t.done);
+  for (const p of parts) if (p.screen) { p.sx += p.vx * dt; p.sy += p.vy * dt; }
+  if (!pieces.length) build();
+}
+
+// ---------- draw ----------
+function lit(col, blur = 10) { cx.shadowColor = col; cx.shadowBlur = blur; }
+function unlit() { cx.shadowBlur = 0; }
+function glyph(name, x, y, u, col) { // x,y: left, centre line
+  if (name === 'coin') { cx.save(); cx.translate(x + u * 2.8, y); cx.rotate(Math.PI / 4); lit(col, 8); cx.fillStyle = col; cx.fillRect(-u * 2, -u * 2, u * 4, u * 4); cx.restore(); unlit(); return u * 5.6; }
+  const m = G[name], h = m.length; cx.fillStyle = col; lit(col, 6);
+  m.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') cx.fillRect(x + i * u, y - h * u / 2 + j * u, u, u); }));
+  unlit(); return m[0].length * u;
+}
+const NUM = '40px "Jersey 10"', GAP = 10, SEP = 28;
+// right-aligned counters: coins, then keys, then the resource; returns each glyph's centre
+function hudSpots() {
+  cx.font = NUM;
+  const v = V(), out = {};
+  let x = 1256;
+  const w = cx.measureText(fmt(coins)).width; x -= w + GAP + 11.2; out.coin = {x: x + 5.6, y: 42, tx: x + 11.2 + GAP};
+  x -= SEP; const kw = cx.measureText(String(keys)).width; x -= kw + GAP + 27; out.key = {x: x + 13.5, y: 42, tx: x + 27 + GAP};
+  if (v.keys) out.res = out.key;
+  else { x -= SEP; const rw = cx.measureText(String(resShown)).width, gw = G[v.g][0].length * 6; x -= rw + GAP + gw; out.res = {x: x + gw / 2, y: 42, tx: x + gw + GAP, gx: x}; }
+  return out;
+}
+function counter(name, gx, cy, u, col, txt, txtCol, dim, sw) {
+  cx.save(); const s = 1 + sw * .3; cx.translate(gx, cy); cx.scale(s, s); cx.translate(-gx, -cy);
+  const c = dim ? '#92a1b9' : col, gw = glyph(name, gx, cy, u, c);
+  cx.font = NUM; cx.textBaseline = 'middle'; cx.fillStyle = dim ? '#92a1b9' : txtCol;
+  if (!dim && txtCol !== '#c7cfdd') lit(txtCol, 8);
+  cx.fillText(txt, gx + gw + GAP, cy + 2); unlit(); cx.restore();
+}
+function hud() {
+  const v = V(), sp = hudSpots();
+  // pause
+  cx.strokeStyle = '#0098dc'; cx.lineWidth = 2; cx.strokeRect(25, 21, 42, 42); cx.fillStyle = '#0098dc'; cx.fillRect(36, 32, 6, 20); cx.fillRect(50, 32, 6, 20);
+  // combo
+  cx.textBaseline = 'alphabetic';
+  const on = combo.n > 0, fire = '#ffb31c';
+  cx.font = '56px "Jersey 10"'; const m = '×' + combo.mult, mw = cx.measureText(m).width;
+  cx.fillStyle = on ? fire : '#8a4836'; if (on) lit(fire, 10); cx.fillText(m, 640 - mw / 2, 50); unlit();
+  if (on) { cx.font = '24px "Jersey 10"'; cx.fillStyle = fire; lit(fire, 6); cx.fillText(String(combo.n), 640 + mw / 2 + 8, 50); unlit(); }
+  cx.fillStyle = '#8a4836'; cx.fillRect(580, 60, 120, 6);
+  if (on) { cx.fillStyle = '#ffa214'; lit('#ffa214', 8); cx.fillRect(580, 60, 120 * combo.t / 4, 6); unlit(); }
+  // counters
+  counter('coin', sp.coin.x - 5.6, 42, 2.8, '#ffa214', fmt(coins), '#ffa214', false, swell.coin);
+  counter('key', sp.key.x - 13.5, 42, 3, '#7d09ff', String(keys), '#c7cfdd', keys === 0, v.keys ? swell.res : 0);
+  if (!v.keys) counter(v.g, sp.res.gx, 42, 6, v.col, String(resShown), v.txt ? v.col : '#c7cfdd', resShown === 0, swell.res);
+}
+function piece(p) {
+  const col = colOf(p);
+  cx.fillStyle = col; if (p.kind !== 'ring') lit(col, 9);
+  cx.fillRect(p.x, p.y, p.w, p.h);
+  unlit();
+  if (p.hp < p.max) {
+    const s = 1 - p.hp / p.max, d = (p.w / 2 - .5) * (1 - s) + 1 * s;
+    cx.fillStyle = T().bg; cx.fillRect(p.x + d, p.y + d, p.w - 2 * d, p.h - 2 * d);
+  }
+}
+function draw() {
+  cx.fillStyle = T().bg; cx.fillRect(0, 0, 1280, 720);
+  hud();
+  const aw = AWU * Z;
+  cx.fillStyle = T().wall; cx.fillRect(AX, AY, aw + 6, 6); cx.fillRect(AX, TOP + H * Z, aw + 6, 6); cx.fillRect(AX + aw, TOP, 6, H * Z);
+  cx.save(); cx.beginPath(); cx.rect(AX, TOP, aw, H * Z); cx.clip(); cx.translate(AX, TOP); cx.scale(Z, Z);
+  cx.fillStyle = T().wall; cx.globalAlpha = .28; for (let x = 0; x < AWU; x += 64) cx.fillRect(x, 0, 16, H); cx.globalAlpha = 1;
+  for (const p of pieces) piece(p);
+  for (const p of parts) if (!p.screen) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  cx.globalAlpha = 1; unlit();
+  cx.fillStyle = '#657392'; cx.fillRect(PX, pad.y - pad.len / 2, 8, pad.len);
+  cx.fillStyle = '#0098dc'; lit('#0098dc', 6); cx.fillRect(PX + 8, pad.y - pad.len / 2, 4, pad.len); unlit();
+  const ux = ball.vx / S, uy = ball.vy / S;
+  [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([k, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * k * 12 - s / 2, ball.y + 6 - uy * k * 12 - s / 2, s, s); });
+  cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+  cx.restore();
+  // tokens: pop up, hang, fly to the counter
+  const v = V(), tgt = hudSpots().res;
+  for (const t of tokens) {
+    if (t.t < 0) continue;
+    let x, y, s = 1.4;
+    if (t.t < .3) { const k = t.t / .3; x = t.x; y = t.y - 26 * (1 - (1 - k) ** 2); }
+    else { const k = Math.min(1, (t.t - .3) / .6), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; x = t.x + (tgt.x - t.x) * e; y = (t.y - 26) + (tgt.y - t.y + 26) * e + Math.sin(e * Math.PI) * 40; s = 1.4 - .4 * e; }
+    const u = (v.keys ? 3 : 6) * s, gw = G[v.g][0].length * u;
+    glyph(v.g, x - gw / 2, y, u, v.col);
+  }
+  for (const p of parts) if (p.screen) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; cx.fillRect(p.sx - 2, p.sy - 2, p.s, p.s); }
+  cx.globalAlpha = 1;
+}
+let last = 0;
+function frame(t) { const dt = Math.min(.033, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(frame); }
+
+// ---------- kinds ----------
+const KS = 2;
+function brickDiv(col, glow, lost = 0, h = 62) {
+  const d = ((14 / 2 - .5) * (1 - lost) + lost) * KS;
+  const hole = lost ? `<i style="position:absolute;left:${d}px;top:${d}px;right:${d}px;bottom:${d}px;background:#0e071b"></i>` : '';
+  return `<div style="position:relative;width:${14 * KS}px;height:${h * KS}px;background:${col};${glow ? `box-shadow:0 0 8px ${col},0 0 18px ${col}88` : ''}">${hole}</div>`;
+}
+// stage: 0 whole, 1 the ring opened from the front (the cells left of the core, in its rows), 2 the core hurt, 3 the core broken
+function vaultDiv(v, stage, lay = L(), k = KS, ring = ringOf()) {
+  const [kx, ky, , kh] = lay.core, [uw, uh] = lay.u;
+  const h = cells(lay).map(e => {
+    const open = !e.core && e.x < kx * uw && e.y >= ky * uh && e.y < (ky + kh) * uh;
+    if ((stage >= 1 && open) || (e.core && stage === 3)) return '';
+    const col = e.core ? v.col : ring, lost = e.core && stage === 2 ? 2 / 3 : 0, w = e.w - 2, hh = e.h - 2;
+    const d = ((Math.min(w, hh) / 2 - .5) * (1 - lost) + lost) * k;
+    const hole = lost ? `<i style="position:absolute;left:${d}px;top:${d}px;right:${d}px;bottom:${d}px;background:#0e071b"></i>` : '';
+    return `<i style="position:absolute;left:${(e.x + 1) * k}px;top:${(e.y + 1) * k}px;width:${w * k}px;height:${hh * k}px;background:${col};${e.core ? `box-shadow:0 0 8px ${col},0 0 18px ${col}88` : ''}">${hole}</i>`;
+  }).join('');
+  return `<div style="position:relative;flex:none;width:${lay.w * uw * k}px;height:${lay.h * uh * k}px">${h}</div>`;
+}
+function kinds() {
+  document.getElementById('kinds').innerHTML = Object.values(KIND).map(c => `<div class="k">${brickDiv(c, true)}<span>&nbsp;</span></div>`).join('')
+    + `<div class="k"><div style="width:96px;height:96px;background:#7d09ff;box-shadow:0 0 8px #7d09ff,0 0 22px #7d09ff88;display:grid;place-items:center"><i style="width:58px;height:58px;background:#3b1443;display:block"></i></div><span>&nbsp;</span></div>`
+    + '<div class="gap"></div>'
+    + [0, 1, 2, 3].map(n => `<div class="k on">${vaultDiv(V(), n)}<span>${n + 1}</span></div>`).join('')
+    + '<div class="gap"></div>'
+    + Object.entries(LAYS).map(([k, l]) => `<div class="k${k === st.lay ? ' on' : ''}">${vaultDiv(V(), 0, l, 1)}<span>${l.name}</span></div>`).join('')
+    + '<div class="gap"></div>'
+    + Object.entries(VARS).map(([k, v]) => `<div class="k${k === st.v ? ' on' : ''}">${vaultDiv(v, 0)}<span>${k}</span></div>`).join('');
+  // every stone on each level tint, the ring opened, beside a plain and an explosive brick
+  document.getElementById('stones').innerHTML = Object.values(TINT).map(t => `<div style="display:flex;gap:18px;align-items:flex-end;padding:16px 24px;background:${t.bg}">`
+    + `<span class="tag" style="width:120px;align-self:center">${t.name.toUpperCase()}</span>`
+    + Object.entries(STONE).map(([k, s]) => `<div class="k${k === st.ring ? ' on' : ''}">${vaultDiv(V(), 1, L(), KS, s.col)}<span>${s.name}</span></div>`).join('')
+    + `<div class="k">${brickDiv(KIND.plain, true)}<span>&nbsp;</span></div><div class="k">${brickDiv(KIND.expl, true)}<span>&nbsp;</span></div></div>`).join('');
+}
+
+// ---------- summary ----------
+const pos = (x, y, w, h, extra = '') => `position:absolute;left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}${extra}`;
+function resNum(v, n, size, prefix = '') {
+  const c = v.txt ? v.col : 'var(--ink)', sh = v.txt ? `text-shadow:0 0 6px ${v.col}` : '';
+  const u = v.keys ? size / 12 : size / 6.5;
+  return `<span style="display:inline-flex;align-items:center;gap:8px;font:400 ${size}px/1 'Jersey 10',monospace;color:${c};${sh}">${glyphSVG(v.g, u, v.col)}${prefix}${n}</span>`;
+}
+function summary() {
+  const v = V(), broke = 2, paid = broke * PAY;
+  const sw = c => `<i style="width:6px;height:18px;background:${c};box-shadow:0 0 6px ${c}"></i>`;
+  const amber = (n) => `<span class="pr" style="color:var(--amber)">${glyphSVG('coin', 2.6, '#ffa214')}${n}</span>`;
+  const rows = [
+    [sw('#ff6afe'), 'Bricks', 84, amber('1,040')],
+    [sw(v.col), 'Vaults', broke, `<span class="pr">${resNum(v, paid, 24, '+')}</span>`],
+  ];
+  const right = [['Combo ×6', 41, '1,880'], ['Combo ×3', 19, '402'], ['Combo ×2', 9, '96']];
+  const row = r => `<div class="row">${r[0]}<span>${r[1]}</span><b>${r[2]}</b>${r[3]}</div>`;
+  const head = `
+    <div class="tag" style="${pos(32, 24)}">LEVEL 1 · COLUMNS</div>
+    <div style="${pos(32, 44)};font:400 56px/1 'Jersey 10',monospace">BALL LOST</div>
+    <div style="${pos(576, 24, 272)};text-align:right"><div class="tag">BOSS</div><div style="font:400 36px/1.1 'Jersey 10',monospace">1,840 / 4,000</div><div style="width:240px;height:6px;background:#2a2f4e;margin-left:auto;margin-top:4px"><i style="display:block;width:46%;height:6px;background:#c7cfdd"></i></div></div>`;
+  const tally = `<div style="${pos(32, 124, 392)}">${rows.map(row).join('')}</div>
+    <div style="${pos(456, 124, 392)}">${right.map(r => row(['<i></i>', r[0], r[1], amber(r[2])])).join('')}</div>`;
+  const totals = `
+    <div style="${pos(32, 240, 816)};display:flex;align-items:flex-end;gap:16px">
+      <span class="tag" style="margin-bottom:12px">COINS</span>
+      <span style="font:400 36px/1 'Jersey 10',monospace;color:var(--amber);margin-bottom:6px">+3,418</span>
+      <span class="n" style="font-size:68px;color:var(--amber);text-shadow:0 0 8px #ffa214">${glyphSVG('coin', 4.6, '#ffa214')}6,830</span>
+      <span style="flex:1"></span>
+      ${v.keys ? '' : `<span class="tag" style="margin-bottom:12px">${v.res.toUpperCase()}</span>`}
+      <span style="margin-bottom:6px">${resNum(v, paid, 36, '+')}</span>
+      <span style="margin-bottom:6px">${resNum(v, v.keys ? 2 + paid : 31, 52)}</span>
+    </div>`;
+  const btns = `<div style="${pos(32, 340)};display:flex;gap:16px"><span class="btn p">UPGRADES</span><span class="btn">RETRY</span></div>`;
+  document.getElementById('sum').innerHTML = `<div class="panel" style="${pos(200, 150, 880, 424)}">${head}${tally}${totals}${btns}</div>`;
+}
+
+// ---------- upgrades ----------
+function upgrades() {
+  const v = V(), c = v.col;
+  const price = n => `<span style="display:inline-flex;align-items:center;gap:8px;font:400 34px/1 'Jersey 10',monospace;color:${v.txt ? c : 'var(--ink)'};${v.txt ? `text-shadow:0 0 6px ${c}` : ''}">${glyphSVG(v.g, v.keys ? 2.6 : 5, c)}${n}</span>`;
+  const coinP = n => `<span style="display:inline-flex;align-items:center;gap:8px;font:400 34px/1 'Jersey 10',monospace;color:var(--amber)">${glyphSVG('coin', 3.5, '#ffa214')}${n}</span>`;
+  const arrow = col => `<svg width="18" height="14" viewBox="0 0 9 7" fill="${col}" shape-rendering="crispEdges"><rect x="0" y="3" width="6" height="1"/><rect x="5" y="2" width="1" height="3"/><rect x="6" y="1" width="1" height="5"/><rect x="7" y="2" width="1" height="3"/><rect x="8" y="3" width="1" height="1"/></svg>`;
+  const card = (cat, name, pr, now, next, text) => `<div class="card" style="--c:${cat}"><div class="cnr"><span class="cn">${name}</span>${pr}</div><div class="cv"><span style="color:var(--dim)">${now}</span>${arrow(cat)}<span>${next}</span></div><div class="ce">${text}</div></div>`;
+  const fracture = `<div style="width:10px;height:44px;display:flex;flex-direction:column;gap:1px">${'<i style="display:block;height:21.5px;background:#ff6afe"></i>'.repeat(2)}</div>`;
+  const lay = L(), vault = vaultDiv(v, 0, lay, 56 / Math.max(lay.w * lay.u[0], lay.h * lay.u[1]));
+  const arena = `<svg width="44" height="44" viewBox="0 0 11 11" fill="none" stroke="#c7cfdd" shape-rendering="crispEdges"><rect x="2.5" y="2.5" width="6" height="6"/><path d="M.5 3.5v-3h3M7.5.5h3v3M10.5 7.5v3h-3M3.5 10.5h-3v-3"/></svg>`;
+  const top = `
+    <div style="${pos(24, 20, 44, 44)};border:2px solid var(--blue);display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 10 10" fill="#0098dc" shape-rendering="crispEdges"><rect x="1" y="4" width="8" height="2"/><rect x="2" y="3" width="1" height="4"/><rect x="3" y="2" width="1" height="6"/></svg></div>
+    <div style="${pos(88, 14)};font:400 56px/1 'Jersey 10',monospace">UPGRADES</div>
+    <div style="${pos(0, 20, 1256)};display:flex;justify-content:flex-end;align-items:center;gap:28px;height:44px">
+      ${v.keys ? '' : resNum(v, 31, 37)}
+      <span class="n" style="font-size:37px;gap:10px">${glyphSVG('key', 3, '#7d09ff')}${v.keys ? 7 : 2}</span>
+      <span class="n" style="font-size:37px;color:var(--amber)">${glyphSVG('coin', 2.8, '#ffa214')}6,830</span>
+      <span class="btn p" style="margin-left:4px">PLAY</span>
+    </div>`;
+  const view = `<div style="${pos(24, 88, 1232, 608)};border:2px solid #2a2f4e;background-image:radial-gradient(#2a2f4e 1.5px,transparent 1.6px);background-size:32px 32px">
+      <div class="tile" style="${pos(60, 60)};--c:${c};box-shadow:0 0 6px ${c}">${arena}</div>
+      <div style="${pos(144, 40)}">${card(c, 'Arena Size', price(12), '16', '20', 'The arena takes 4 more rows, and a level brings in more bricks.')}</div>
+      <div class="tile" style="${pos(470, 60)};--c:${c};box-shadow:0 0 6px ${c}">${fracture}</div>
+      <div style="${pos(554, 40)}">${card(c, 'Fracture', price(20), '0%', '4%', 'Some bricks break into halves that pay too.')}</div>
+      <div class="tile" style="${pos(60, 340)};--c:#0098dc">${vault}</div>
+      <div style="${pos(144, 320)}">${card('#0098dc', 'Vault', coinP(240), '0', '1', `A ring of stone bricks around a core that pays ${v.res.toLowerCase()}.`)}</div>
+      <div class="tile" style="${pos(470, 340)};--c:${c}">${vault}</div>
+      <div style="${pos(554, 320)}">${card(c, 'Vault Rate', price(8), '1', '2', 'One more vault a stretch.')}</div>
+    </div>`;
+  document.getElementById('upg').innerHTML = top + view;
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+$('ring').innerHTML = '<span>STONE</span>' + Object.entries(STONE).map(([k, s]) => `<button data-v="${k}"><i style="background:${s.col}"></i>${s.name}</button>`).join('');
+$('tint').innerHTML = '<span>LEVEL</span>' + Object.entries(TINT).map(([k, t]) => `<button data-v="${k}">${t.name}</button>`).join('');
+$('lay').innerHTML = '<span>LAYOUT</span>' + Object.entries(LAYS).map(([k, l]) => `<button data-v="${k}">${l.name}</button>`).join('');
+$('vars').innerHTML = Object.entries(VARS).map(([k, v]) => `<button data-v="${k}"><i style="background:${v.col}"></i>${k} ${v.res}</button>`).join('');
+function render() {
+  for (const [g, key] of [['lay', 'lay'], ['vars', 'v'], ['ring', 'ring'], ['tint', 'tint'], ['rule', 'rule']]) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[key]));
+  kinds(); summary(); upgrades();
+}
+for (const [g, key, rebuild] of [['lay', 'lay', true], ['vars', 'v', true], ['ring', 'ring', false], ['tint', 'tint', false], ['rule', 'rule', false]])
+  $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; if (rebuild) build(); render(); });
+$('again').addEventListener('click', () => build());
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+build(); render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
