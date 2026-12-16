@@ -1,7 +1,7 @@
 ---
 id: 095
 title: The bot and the phase table play the ball build
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [093, 103]
