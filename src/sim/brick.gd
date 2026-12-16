@@ -23,16 +23,14 @@ var splitter := false
 ## True for a shove brick (Shove): its break pushes the field back a column (Round, KNOCKBACK), and it is drawn green
 ## (Palette.brick).
 var shove := false
-## A pair of small splitters (Splitter Split), one Brick in one cell: which halves still stand, 1 the top, 2 the
-## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rects is what stands.
-# ponytail: a cell holds one Brick, so two small bricks share one; give Board half cells if more small bricks come.
-var halves := 0
-## A Fracture brick's piece (Round, FRACTURE): how many more times it breaks into two smaller pieces once its HP is
-## gone, 1, or 2 with Fault Lines, for the piece a whole one starts as; 0 for any other.
+## A piece of a Fracture brick, or of a splitter with Splitter Split (Round, FRACTURE): how many more times it breaks
+## into two smaller pieces once its HP is gone, 1, or 2 with Fault Lines on a Fracture brick, for the piece a whole one
+## starts as; 0 for any other.
 var fracture := 0
-## A Fracture brick: the pieces standing in its cell, top first, each a Brick with its own hp, max_hp, fracture and
-## span; one, the whole cell, while it is whole; empty for any other kind. Its hp is theirs added up.
-## Board.brick_rects is what stands.
+## A Fracture brick, or a splitter with Splitter Split: the pieces standing in its cell, top first, each a Brick with
+## its own hp, max_hp, fracture and span; one, the whole cell, while it is whole; empty for any other brick. Its hp is
+## theirs added up. Board.brick_rects is what stands.
+# ponytail: a cell holds one Brick, so its pieces share one; give Board smaller cells if pieces ever need their own.
 var pieces: Array[Brick] = []
 ## A piece's place in its cell, in quarters of it from the top: Vector2i(first, count). (0, 4) is the whole cell.
 var span := Vector2i(0, 4)
@@ -55,7 +53,6 @@ func copy() -> Brick:
 	b.thrown = thrown
 	b.splitter = splitter
 	b.shove = shove
-	b.halves = halves
 	b.fracture = fracture
 	b.span = span
 	for p in pieces:

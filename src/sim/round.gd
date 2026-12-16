@@ -116,10 +116,10 @@ extends RefCounted
 ## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the cell's far side, or
 ## from beside the ball if there is no room there. A proc's hit that breaks one, and
 ## leaves nothing, lets a new ball out of its cell's centre along the hit; one that only dents it splits nothing.
-## With stats.splitter_split, a splitter that breaks leaves in its cell one Brick holding two small splitters, its top
-## and bottom halves (Brick.halves), 1 HP each and paying as it did; it is hit, swept and reached by what stands
-## (Board.brick_rects). A ball's hit takes the half it struck, a proc's the top one first. A small one splits a ball as
-## any splitter does, but leaves nothing when it breaks.
+## With stats.splitter_split a splitter is made as a Fracture brick is (FRACTURE), with one break whatever
+## stats.fault_lines: once its hits are gone it breaks into two small splitters, its halves, each with half its hits
+## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit and pays half a hit's worth). A small one
+## splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
 ## FRACTURE (docs/design/bricks.md, "Fracture bricks"). A level brick that is none of the other kinds rolls
 ## stats.fracture (one rng draw, none for a chance of 0) as it is made (_make), last: a Fracture brick has its
@@ -134,13 +134,13 @@ extends RefCounted
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS);
-##   a broken Fracture brick's piece loses it, and may break (FRACTURE).
+##   a broken Fracture brick's or Splitter Split splitter's piece loses it, and may break (FRACTURE).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
 ##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
-##   If not: it is erased from the board (a splitter may leave small ones; SPLITTERS). The tally and `coins` are
+##   If not: it is erased from the board. The tally and `coins` are
 ##   updated. A shove brick pushes the field back (KNOCKBACK).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
@@ -705,8 +705,8 @@ func ball_damage() -> float:
 
 ## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-## `y` is the height a ball struck it at: on a pair of small splitters (Brick.halves) or a Fracture brick
-## (Brick.pieces) the hit takes the half or piece there; a proc's, with none, takes the top one.
+## `y` is the height a ball struck it at: on a brick of pieces (Brick.pieces) the hit takes the piece there; a
+## proc's, with none, takes the top one.
 func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -INF) -> void:
 	var brick := board.brick(cell)
 	if brick == null:
@@ -716,8 +716,6 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 	piece.hp -= taken
 	if brick.pieces:
 		_fracture(brick, piece)
-	if brick.halves == 3:
-		brick.halves = 1 if y > board.cell_rect(cell).get_center().y else 2  # the half not struck stands
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -739,18 +737,12 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 		tally.broken += 1
 		if brick.shove:
 			_knock += 1
-		if brick.splitter and brick.halves == 0 and stats.splitter_split > 0.0:  # two small splitters in its place
-			var small := brick.copy()
-			small.hp = 2.0
-			small.max_hp = 2.0
-			small.halves = 3
-			board.bricks[cell] = small
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
 
 
-## What of the brick at `cell` a hit at height `y` takes (FRACTURE): the piece of a Fracture brick nearest it, the
+## What of the brick at `cell` a hit at height `y` takes (FRACTURE): the piece of a brick of pieces nearest it, the
 ## top one for -INF; any other brick is itself.
 func _piece(cell: Vector2i, y: float) -> Brick:
 	var brick := board.bricks[cell]
@@ -767,7 +759,7 @@ func _piece(cell: Vector2i, y: float) -> Brick:
 	return best
 
 
-## A hit took HP off `piece` of the Fracture brick `brick` (FRACTURE): a piece with none left leaves the cell, its
+## A hit took HP off `piece` of the brick of pieces `brick` (FRACTURE): a piece with none left leaves the cell, its
 ## two halves, of half its HP each, in its place if it has a break left. The brick's hp is its pieces' again.
 func _fracture(brick: Brick, piece: Brick) -> void:
 	if piece.hp <= 0.0:
@@ -1084,6 +1076,7 @@ func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
+	var breaks := 0  # a Fracture brick's or Splitter Split splitter's (FRACTURE)
 	if _rolls(stats.explosion_chance):
 		brick.explosive = true
 	elif _rolls(stats.splitter_chance):
@@ -1092,11 +1085,14 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.worth = brick.hp / hits
 		brick.hp = hits
 		brick.max_hp = hits
+		breaks = int(stats.splitter_split)
 	elif _rolls(stats.shove):
 		brick.shove = true
 	elif _rolls(stats.fracture):
+		breaks = 1 + int(stats.fault_lines)
+	if breaks > 0:
 		var whole := Brick.new(brick.hp)
-		whole.fracture = 1 + int(stats.fault_lines)
+		whole.fracture = breaks
 		brick.pieces.append(whole)
 	return brick
 

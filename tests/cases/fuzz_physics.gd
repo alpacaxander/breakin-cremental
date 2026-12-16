@@ -271,9 +271,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			var cover := round.board.brick(cell + n)
 			var face := round.board.cell_rect(cell).grow(h)
 			if flip_y and absf(ball.pos.y - (face.position.y if n.y < 0 else face.end.y)) > SLACK:
-				cover = null  # a face inside the cell: a small splitter's or a Fracture piece's, which nothing beside it covers
-			if cover and (cover.halves or cover.pieces) and not round.board.brick_rects(cell + n).any(func(r: Rect2) -> bool: return r.grow(h).has_point(ball.pos)):
-				cover = null  # small splitters or pieces beside the face: only the part the ball is by covers it
+				cover = null  # a face inside the cell: a piece's (Brick.pieces), which nothing beside it covers
+			if cover and cover.pieces and not round.board.brick_rects(cell + n).any(func(r: Rect2) -> bool: return r.grow(h).has_point(ball.pos)):
+				cover = null  # pieces beside the face: only the part the ball is by covers it
 			if cover:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
 	round.brick_hit.connect(func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:

@@ -1,7 +1,7 @@
 ---
 id: 120
 title: Splitter Split reuses the breaking brick's mechanism
-status: running
+status: done
 kind: build
 parent: 113
 blocked_by: [116]
@@ -36,3 +36,7 @@ A broken splitter that leaves small splitters (Splitter Split) does it through t
 ## Feedback
 
 ## Notes
+- Built: with Splitter Split, `Round._make` gives a splitter one whole piece with one break (`breaks`, shared with the Fracture roll), so `Round._fracture` breaks it into its two small splitters; `Brick.halves`, `Board.half`, the halves branch in `hit_brick` and the arena's own draw are gone. Rules test `_splitters` covers it; bricks.md "Splitters", art.md and architecture.md updated.
+- My calls: small splitters take the shared rules as they are: each half has half its splitter's hits (a 1-hit splitter's halves take 1 hit each, a 3-hit one's 2 each, as a hit takes at most 1) and pays by its share, so the halves pay the splitter's worth once more (before, each small one paid a full hit's worth: 3 hits' worth in all for a 1-hit splitter, now 2). The cell counts one break, when its last small one goes. Look is the Fracture brick's in blue: a hairline while whole, one hole a small one. They still split balls.
+- Fault Lines and Fracture don't apply to splitters (one break always; the Fracture roll stays after the splitter roll).
+- Checked: `tests/run.sh test`, `boot`, `bot check` pass. Not seen in the game.

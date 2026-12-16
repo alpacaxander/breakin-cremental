@@ -114,12 +114,12 @@ func cell_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * BRICK, BRICK)
 
 
-## What of the brick at `cell` stands, as rectangles in units: each piece of a Fracture brick (Brick.pieces), else
-## its cell_rect, or on a pair of small splitters (Brick.halves) the halves left. The rules hit, sweep and reach it by these.
+## What of the brick at `cell` stands, as rectangles in units: each of its pieces (Brick.pieces), else its
+## cell_rect. The rules hit, sweep and reach it by these.
 func brick_rects(cell: Vector2i) -> Array[Rect2]:
 	var brick := bricks[cell]
 	if brick.pieces.is_empty():
-		return [half(cell_rect(cell), brick.halves)]
+		return [cell_rect(cell)]
 	var out: Array[Rect2] = []
 	for p in brick.pieces:
 		out.append(part(cell_rect(cell), p.span))
@@ -130,14 +130,6 @@ func brick_rects(cell: Vector2i) -> Array[Rect2]:
 static func part(rect: Rect2, span: Vector2i) -> Rect2:
 	var quarter := rect.size.y * 0.25
 	return Rect2(rect.position.x, rect.position.y + span.x * quarter, rect.size.x, span.y * quarter)
-
-
-## The part of `rect` that `halves` (Brick.halves) names: the top half for 1, the bottom for 2, else all of it.
-static func half(rect: Rect2, halves: int) -> Rect2:
-	if halves == 1 or halves == 2:
-		rect.size.y *= 0.5
-		rect.position.y += rect.size.y * (halves - 1)
-	return rect
 
 
 ## The brick cell that contains a point. It may be outside the board; check with has_cell().

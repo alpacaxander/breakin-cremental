@@ -1368,7 +1368,7 @@ func _knockback() -> void:
 
 ## Splitters (Round, SPLITTERS): a brick rolled a splitter takes 1 HP a hit whatever the hit's damage, pays its
 ## column's HP over its hits, splits a ball that hits it out of its far side, and lets a ball out of its centre when
-## a proc breaks it; with Splitter Split it leaves two small ones, each broken by one hit on its own half.
+## a proc breaks it; with Splitter Split it breaks, through the Fracture code, into two small ones of half its hits.
 func _splitters() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	var both := Round.new(_board({cell: 6}), _sealed(_board(), {&"explosion_chance": 1.0, &"splitter_chance": 1.0}), 1)
@@ -1406,16 +1406,22 @@ func _splitters() -> void:
 
 	stats.splitter_hits = 1.0
 	stats.splitter_split = 1.0
+	stats.fault_lines = 1.0
 	round = Round.new(_board({cell: 6, FAR: 1}), stats, 1)
+	var small := round.board.brick(cell)
+	t.check(small.splitter and small.pieces.size() == 1 and small.pieces[0].fracture == 1 and small.pieces[0].hp == 1.0,
+			"with Splitter Split a splitter is one whole piece with one break, as a Fracture brick is, and Fault Lines adds none")
 	round.balls[0].put(Vector2(264, 215), coming)
 	_run(round, 0.1)
-	var small := round.board.brick(cell)
-	t.check(small != null and small.splitter and small.halves == 3 and small.hp == 2.0 and round.balls.size() == 2,
-			"with Splitter Split a broken splitter leaves two small ones in its cell, and still splits the ball")
+	var spans := small.pieces.map(func(p: Brick) -> Vector2i: return p.span)
+	t.check(round.board.brick(cell) == small and spans == [Vector2i(0, 2), Vector2i(2, 2)] and small.hp == 1.0
+			and small.pieces.all(func(p: Brick) -> bool: return p.hp == 0.5 and p.fracture == 0) and round.tally.taken == 6.0 and round.balls.size() == 2,
+			"its hit breaks it through the Fracture code into two small splitters of half its hits, pays a hit's worth and still splits the ball")
 	round.balls[1].put(Vector2(300, 250), Vector2.from_angle(deg_to_rad(-10.0)))
 	round.balls[0].put(Vector2(100, 100), Vector2.UP)
 	_run(round, 0.05)
-	t.check(small.halves == 1 and small.hp == 1.0 and round.balls.size() == 3, "a ball's hit on the bottom one breaks it, and splits the ball")
+	t.check(small.pieces.size() == 1 and small.pieces[0].span == Vector2i(0, 2) and round.tally.taken == 9.0 and round.balls.size() == 3,
+			"a ball's hit on the bottom one breaks it, pays half a hit's worth, and splits the ball")
 	for i in Round.MAX_BALLS - round.balls.size():
 		round.add_ball(Vector2(100, 100), Vector2.UP)
 	round.balls[0].put(Vector2(300, 200), Vector2.from_angle(deg_to_rad(10.0)))

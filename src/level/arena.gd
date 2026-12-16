@@ -427,10 +427,7 @@ func _draw_bricks() -> void:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
 		var colour := Palette.lit_brick(brick)
-		if brick.halves:  # small splitters, each drawn whole: its one hit breaks it
-			for h in ([1, 2] if brick.halves == 3 else [brick.halves]):
-				_bricks.draw_rect(Board.half(rect, h).grow(-1.0), colour)
-		elif brick.pieces:  # a Fracture brick: each piece drawn as a brick, with its own hole
+		if brick.pieces:  # a Fracture brick or a Splitter Split one: each piece drawn as a brick, with its own hole
 			for p in brick.pieces:
 				_brick(Board.part(rect, p.span), p, px, colour)
 		else:
