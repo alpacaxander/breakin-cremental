@@ -1,7 +1,7 @@
 ---
 id: 093
 title: The upgrade web and card for the ball build
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [092, 102, 104, 077, 106]
