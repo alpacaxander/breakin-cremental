@@ -1,7 +1,7 @@
 ---
 id: 127
 title: Mockup of a diagonal square brick with jagged sides on the grid
-status: ready
+status: running
 kind: explore
 ---
 

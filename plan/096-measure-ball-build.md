@@ -1,7 +1,7 @@
 ---
 id: 096
 title: Measure the ball build's stages
-status: needs-input
+status: backlog
 kind: explore
 parent: 078
 blocked_by: [095]
@@ -27,6 +27,7 @@ Run the bot's campaign and phase table on the ball build and report where each l
 - `plan/070-ball-build-mockups.md`: the gallery's standing rules.
 
 ## Feedback
+- "Mark 96 as backlog. It is good work but needs a second pass later after more changes."
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m096-1 (`plan/mockups-ball/r/096-1-measured.html`). Measured on 247994d; no numbers changed.

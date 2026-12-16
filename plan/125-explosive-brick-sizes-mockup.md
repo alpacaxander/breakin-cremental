@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Mockup of a 1×1 explosive brick that grows to 2×2 and 4×4, and its cluster blast
-status: ready
+status: running
 kind: explore
 ---
 

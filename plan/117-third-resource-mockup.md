@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: ready
+status: running
 kind: explore
 parent: 113
 ---

@@ -1,7 +1,7 @@
 ---
 id: 126
 title: Mockup of Moss, a 1×1 brick that spawns new 1×1 bricks nearby
-status: ready
+status: running
 kind: explore
 parent: 113
 ---
