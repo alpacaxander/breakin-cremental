@@ -4,7 +4,8 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"splitter",
-		&"tally_tick", &"click", &"place_item", &"booster_shot_blast"]
+		&"tally_tick", &"click", &"place_item", &"booster_shot_blast", &"chain_lightning", &"frag", &"burn", &"crit",
+		&"shield_bounce", &"shield_up"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
@@ -60,7 +61,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 16, "there are the sixteen cue files left (has %d)" % files.size())
+	t.check(files.size() == 22, "there are the twenty-two cue files (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -108,7 +109,8 @@ func _round(t: Node) -> void:
 	var r := Round.new(Board.new(), load("res://data/balance.tres"), 1)
 	t.check(await _hear(t, func() -> void: Sfx.connect_round(r)) == [Sfx.ROUND_START], "connect_round plays ROUND_START")
 
-	for want: Array in [[Hit.Surface.WALL, Sfx.WALL_BOUNCE], [Hit.Surface.PADDLE, Sfx.PADDLE_HIT], [Hit.Surface.BRICK, Sfx.WALL_BOUNCE]]:
+	for want: Array in [[Hit.Surface.WALL, Sfx.WALL_BOUNCE], [Hit.Surface.PADDLE, Sfx.PADDLE_HIT],
+			[Hit.Surface.SHIELD, Sfx.SHIELD_BOUNCE], [Hit.Surface.BRICK, Sfx.WALL_BOUNCE]]:
 		var hit := Hit.new()
 		hit.surface = want[0]
 		t.check(await _hear(t, func() -> void: r.ball_bounced.emit(Ball.new(), hit)) == [want[1]],
@@ -116,12 +118,31 @@ func _round(t: Node) -> void:
 
 	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)) == [Sfx.BRICK_HIT],
 			"brick_hit plays BRICK_HIT")
+	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.ARC)) == [],
+			"a proc's brick_hit plays nothing: its own cue stands for it")
+	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BURN)) == [Sfx.BURN],
+			"a Burn tick plays BURN")
+	t.check(await _hear(t, func() -> void:
+		r.crit.emit(Ball.new(), Vector2i.ZERO)
+		r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)
+		r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)) == [Sfx.CRIT, Sfx.BRICK_HIT],
+			"a crit plays CRIT in place of BRICK_HIT, for that hit alone")
+	t.check(await _hear(t, func() -> void: r.arced.emit(Vector2.ZERO, Vector2.ONE, true)) == [Sfx.CHAIN_LIGHTNING],
+			"arced plays CHAIN_LIGHTNING")
+	t.check(await _hear(t, func() -> void: r.shard_hit.emit(Vector2i.ZERO, Vector2.ZERO, Vector2.RIGHT)) == [Sfx.FRAG],
+			"shard_hit plays FRAG")
+	t.check(await _hear(t, func() -> void: r.shield_grew.emit()) == [Sfx.SHIELD_UP], "shield_grew plays SHIELD_UP")
 
 	var brick := Brick.new(0)
 	r.combo.count = 3
 	t.check(await _hear(t, func() -> void: r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BALL, Vector2.RIGHT, 1)) \
 			== [Sfx.BRICK_BREAK], "a plain brick breaking plays BRICK_BREAK alone")
 	t.check(is_equal_approx(heard[0][1], Sfx.combo_pitch(3)), "the break is pitched by round.combo.count")
+	t.check(await _hear(t, func() -> void:
+		r.crit.emit(Ball.new(), Vector2i.ZERO)
+		r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BALL, Vector2.RIGHT, 1)) == [Sfx.CRIT],
+			"a crit's break plays CRIT in place of BRICK_BREAK")
+	t.check(is_equal_approx(heard[0][1], Sfx.combo_pitch(3)), "a crit's break is pitched by the combo too")
 
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
 	t.check(await _hear(t, func() -> void: r.exploded.emit(Vector2.ZERO, 64.0, cells)) == [Sfx.EXPLOSION], "exploded plays EXPLOSION")
@@ -175,6 +196,14 @@ func _burst(t: Node) -> void:
 			for i in 8:
 				Sfx.play(Sfx.BOOSTER_SHOT_BLAST))
 		t.check(got == [Sfx.BOOSTER_SHOT_BLAST], "eight boss hits in one frame play BOOSTER_SHOT_BLAST once, and again after its gap (heard %s)" % [got])
+	# A cascade: every proc's cue has a gap, so 30 of each in one frame are one sound each, and the climb is untouched.
+	for cue: StringName in [Sfx.EXPLOSION, Sfx.CHAIN_LIGHTNING, Sfx.FRAG, Sfx.BURN]:
+		t.check(Sfx.GAP.has(cue) and Sfx.GAP[cue] < Round.CHAIN_DELAY, "%s has a gap, shorter than a chain's step" % cue)
+	got = await _hear(t, func() -> void:
+		for i in 30:
+			for cue: StringName in [Sfx.EXPLOSION, Sfx.CHAIN_LIGHTNING, Sfx.FRAG, Sfx.BURN]:
+				Sfx.play(cue))
+	t.check(got.size() == 4, "a cascade of 120 proc plays in one frame sounds 4 times (heard %s)" % [got])
 	r.over = true
 	await t.tree().process_frame
 

@@ -51,8 +51,15 @@ const SPLITTER := &"splitter"
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
 const KNOCKBACK_BRICK := &"knockback_brick"
-# Blasts
+# Procs
 const EXPLOSION := &"explosion"
+const CHAIN_LIGHTNING := &"chain_lightning"
+const FRAG := &"frag"
+const BURN := &"burn"
+const CRIT := &"crit"
+# Shield
+const SHIELD_BOUNCE := &"shield_bounce"
+const SHIELD_UP := &"shield_up"
 # Round
 const ROUND_START := &"round_start"
 const LEVEL_CLEARED := &"level_cleared"
@@ -71,9 +78,11 @@ const MUSIC_DIR := "res://assets/audio/music"
 const VOICES := 4
 ## Seconds between the voices of one cue that are played together.
 const STAGGER := 0.015
-## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a stream of hits on the boss
-## is one sound, not a stutter).
-const GAP: Dictionary[StringName, float] = {BOOSTER_SHOT_BLAST: 0.05}
+## Cue -> seconds: it plays at most once per this gap, and a play inside it is dropped (a stream of hits on the boss,
+## or a cascade's procs, is one sound, not a stutter or a buzz over the combo's climb). A chain's steps are
+## Round.CHAIN_DELAY (0.15 s) apart, so one chain's steps each sound; what lands together sounds once.
+const GAP: Dictionary[StringName, float] = {BOOSTER_SHOT_BLAST: 0.05, EXPLOSION: 0.1, CHAIN_LIGHTNING: 0.07,
+		FRAG: 0.05, BURN: 0.12}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -93,6 +102,8 @@ var _voices: Dictionary[StringName, Array] = {}
 var _next: Dictionary[StringName, float] = {}
 ## Voices waiting for their stagger: [at, cue, pitch].
 var _queue: Array[Array] = []
+## A crit was announced: the brick_hit or brick_broken right after it (its ball's hit, Round.crit) plays CRIT.
+var _crit := false
 
 ## The level whose piece is playing, 0 before any.
 var music_level := 0
@@ -245,13 +256,20 @@ static func combo_pitch(count: int) -> float:
 
 ## Wires a round to its sounds and plays ROUND_START. The level screen calls it once, on the round it is about
 ## to step, when Play starts. Connections end with the round; a new round needs a new call.
-##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT
-##   brick_hit      BRICK_HIT; on the boss BOOSTER_SHOT_BLAST, pitched up by BOSS_PITCH as its HP falls
-##   brick_broken   BRICK_BREAK, one pentatonic step higher per combo step (round.combo.count), up to two octaves.
+##   ball_bounced   WALL: WALL_BOUNCE. PADDLE: PADDLE_HIT. SHIELD: SHIELD_BOUNCE (the layer breaks)
+##   brick_hit      a ball's: BRICK_HIT, or CRIT after a crit; on the boss BOOSTER_SHOT_BLAST, pitched up by
+##                  BOSS_PITCH as its HP falls. A proc's plays nothing (its own cue stands for it), but a BURN tick
+##                  plays BURN
+##   brick_broken   BRICK_BREAK (CRIT after a crit), one pentatonic step higher per combo step (round.combo.count),
+##                  up to two octaves, whatever broke it; a BURN tick plays BURN too.
 ##                  The boss: EXPLOSION at KILL_PITCH, Fx.KILL_SLOW later
-##   ball_added     SPLITTER: a new ball in play, one of the Multiball volley's. The first ball is not added, so its
-##                  launch is silent
+##   crit           marks the hit right after it as a crit
+##   ball_added     SPLITTER: a new ball in play, the Multiball volley's or Split's. The first ball is not added, so
+##                  its launch is silent
 ##   exploded       EXPLOSION
+##   arced          CHAIN_LIGHTNING
+##   shard_hit      FRAG
+##   shield_grew    SHIELD_UP
 ##   ball_lost      BALL_LOST
 ##   ended         CLEARED: LEVEL_CLEARED
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
@@ -259,11 +277,20 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
 	var board := p_round.board
 	var boss := p_round.boss
-	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: float, _cause: Round.Cause) -> void:
+	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
+		if cause == Round.Cause.BURN:
+			play(BURN)
+		if cause != Round.Cause.BALL:
+			return
 		if boss and board.brick(cell) == boss:
 			play(BOOSTER_SHOT_BLAST, lerpf(BOSS_PITCH.x, BOSS_PITCH.y, clampf(1.0 - hp_left / boss.max_hp, 0.0, 1.0)))
 		else:
-			play(BRICK_HIT))
+			play(CRIT if _crit else BRICK_HIT)
+		_crit = false)
+	p_round.crit.connect(func(_ball: Ball, _cell: Vector2i) -> void: _crit = true)
+	p_round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: play(CHAIN_LIGHTNING))
+	p_round.shard_hit.connect(func(_cell: Vector2i, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
+	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
@@ -287,12 +314,18 @@ func _on_ended(reason: Round.End) -> void:
 
 
 func _on_ball_bounced(_ball: Ball, hit: Hit) -> void:
-	play(PADDLE_HIT if hit.surface == Hit.Surface.PADDLE else WALL_BOUNCE)
+	match hit.surface:
+		Hit.Surface.PADDLE: play(PADDLE_HIT)
+		Hit.Surface.SHIELD: play(SHIELD_BOUNCE)
+		_: play(WALL_BOUNCE)
 
 
-func _on_brick_broken(_cell: Vector2i, brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int,
+func _on_brick_broken(_cell: Vector2i, brick: Brick, cause: Round.Cause, _dir: Vector2, _coins: int,
 		combo: Combo) -> void:
-	play(BRICK_BREAK, combo_pitch(combo.count))
+	if cause == Round.Cause.BURN:
+		play(BURN)
+	play(CRIT if _crit else BRICK_BREAK, combo_pitch(combo.count))
+	_crit = false
 	if brick.boss and _stream(EXPLOSION):  # loaded here: _process starts it without play()
 		_queue.append([_now() + Fx.KILL_SLOW, EXPLOSION, KILL_PITCH])
 

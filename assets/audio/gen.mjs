@@ -75,8 +75,15 @@ const CUES = {
 	// --- Placeables ---
 	booster_shot_blast: { g: "Placeables", d: "a boosted shot's small blast on a brick: the explosion's little cousin", gen: () => layer([noise({ dur: 0.12, lp: 5000, lp1: 300 })], [tone({ f: 330, f1: 110, dur: 0.08 }), 0, 0.35], [tone({ f: 120, f1: 50, dur: 0.1, wave: "sin" }), 0, 0.8]), gain: 0.8 },
 	splitter: { g: "Placeables", d: "a new ball: the Multiball volley's", gen: () => notes([[990, 0.04], [660, 0.04], [990, 0.06]]) },
-	// --- Abilities ---
-	explosion: { g: "Abilities", d: "a blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
+	// --- Procs ---
+	explosion: { g: "Procs", d: "a blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
+	chain_lightning: { g: "Procs", d: "Chain Lightning jumps to a brick: a crackle", gen: () => layer([noise({ dur: 0.07, lp: 12000, lp1: 3000, hp: 1500 })], [tone({ f: 1760, f1: 660, dur: 0.06, duty: 0.125, vib: 0.4, vibf: 90 }), 0, 0.45]), gain: 0.75 },
+	frag: { g: "Procs", d: "a shard of Frag lands: a light tick", gen: () => layer([click(2600, 0.008)], [tone({ f: 1400, f1: 1100, dur: 0.025, duty: 0.125 }), 0.004, 0.6]), gain: 0.6 },
+	burn: { g: "Procs", d: "a burning brick ticks: a soft hiss", gen: () => noise({ dur: 0.12, lp: 5000, lp1: 2000, hp: 700, a: 0.015 }), gain: 0.5 },
+	crit: { g: "Procs", d: "a ball's hit crits: a heavier brick hit, in place of brick hit or brick break", gen: () => layer([tone({ f: 659, f1: 440, dur: 0.08, duty: 0.4 })], [tone({ f: 180, f1: 60, dur: 0.09, wave: "sin", a: 0.001 }), 0, 0.9], [noise({ dur: 0.05, lp: 7000, lp1: 900 }), 0, 0.5]) },
+	// --- Shield ---
+	shield_bounce: { g: "Shield", d: "a ball bounces off a layer of the Shield and breaks it", gen: () => layer([tone({ f: 1568, f1: 784, dur: 0.14, wave: "tri" })], [noise({ dur: 0.08, lp: 9000, lp1: 2000, hp: 1200 }), 0, 0.5], [tone({ f: 200, f1: 90, dur: 0.07, wave: "sin" }), 0, 0.6]) },
+	shield_up: { g: "Shield", d: "a layer of the Shield grows back (quiet)", gen: () => tone({ f: 523, f1: 1047, dur: 0.14, wave: "sin", a: 0.02, k: 12 }), gain: 0.45 },
 	// --- Round ---
 	round_start: { g: "Round", d: "Start is pressed, the ball launches", gen: () => notes([[392, 0.06], [523, 0.06], [784, 0.16]], { duty: 0.25, k: 14 }) },
 	level_cleared: { g: "Round", d: "every brick is broken (big)", gen: () => layer([notes([[523, 0.08], [659, 0.08], [784, 0.08], [1047, 0.32]], { k: 9 })], [notes([[131, 0.24], [196, 0.32]], { wave: "tri", k: 6 }), 0, 0.5], [punch(130, 0.3), 0.24, 0.9]) },
