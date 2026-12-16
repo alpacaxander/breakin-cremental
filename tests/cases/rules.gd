@@ -1699,6 +1699,5 @@ func _arena() -> void:
 			"the pattern tiles down: a full column holds 10 bricks, not 6, and a lone brick repeats 6 brick rows down")
 	t.check(b.length == 80 and b.boss_size() == Vector2i(40, 10) and b.brick(Vector2i(80, 9)) == round.boss and b.brick(Vector2i(119, 0)) == round.boss,
 			"the boss starts the 30 columns added further on, as far past the back wall, and spans every row")
-	var wide := Board.new(32)
-	t.check(Round.loss_line(Board.new(20), stats) == 32.0 and Round.loss_line(wide, stats) == Board.BRICK.x,
+	t.check(Round.loss_line(Board.new(20), stats) == 32.0 and Round.loss_line(Board.new(32), stats) == Board.BRICK.x,
 			"the loss line is one column into the grid at least, on 32 rows where the lane would put it off the grid")
