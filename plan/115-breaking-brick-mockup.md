@@ -37,6 +37,25 @@ Show the user what this brick could look like and how it breaks apart, so they c
 - Round 1: "For the breaking brick mockup. Expand the 'kinds' section to show different healths for each stage and more description on transitioning different stages."
 - Round 2: "Add another version of these options where the damage hole is the size of the brick. So for a single entity that can take damge, there should be one hole. Does that make sense?"
 - Round 3: "Now another version where you only see the gaps / breaks of the following break. So a whole brick will only have a single break then the half bricks will have a single break each."
+- Round 4 answers (numbered as the planner's list of open questions: 1 look and name, 2 next or every break, 3 drop B and which look draws the line, 4 hole a piece or a square, 5 does a whole brick still read, 6 B's break, 7 when it breaks, 8 first-hit pay, 9 one or two breaks, 10 pieces' pay, 11 combine with other kinds, 12 Splitter Split, 13 its upgrades and category):
+  > 1. C
+  > 2. Only its next break
+  > 3. Not sure what this means.
+  > 4. One hole for each piece
+  > 5. yes, looks fine
+  > 6. Not using B
+  >
+  > 7. Once its hp is gone. The sub bricks have proportional hp. So half brick has half, quarter brick has a quarter.
+  > 8. Each brick and sub brick pay according to its hp
+  > 9. Upgrade (fault lines)
+  > 10. See answer to 8.
+  >
+  > 11. Only normal bricks. Other brick types may have similar features in the future but this change only refers to regular bricks.
+  > 12. Splitter split should be reworked to use this same mechanism / reuse code but it should be its own upgrades.
+  > 13. You decide.
+  >
+  > Explain question #3
+- (Planner) Question 3 was explained as answered by 1 and 6: B is dropped and C draws the one line. The name is still open.
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-1 (`plan/mockups-ball/r/115-1-breaking-brick.html`). Four live play screens (076's frame and field, Pairs' columns), about a third of the bricks being the new kind, plus a few explosive, splitter and shove bricks (they act as plain bricks here, only their looks matter). The buttons set the rule for all four: breaks when HP is gone or on the first hit, 1 or 2 breaks, and ¼× speed. Below, a sheet per look: a plain brick, the new one whole, hurt, broken once and twice, then each other kind plain beside the same kind drawn in the look; the blue group ends with Splitter Split's two small splitters.
