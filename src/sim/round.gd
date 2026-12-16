@@ -107,7 +107,7 @@ extends RefCounted
 ## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
 ## is a level brick in the boss's group with the pattern's back HP (BRICK HP) and its roll to be explosive, but its HP
 ## pays nothing (Brick.thrown), so stalling the boss to farm them earns no coins. None lands off the grid, on a brick,
-## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never ends a round. `thrown` is emitted with
+## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never crosses it. `thrown` is emitted with
 ## where they landed, if any did.
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A level brick that did not roll explosive rolls stats.splitter_chance
@@ -485,20 +485,26 @@ func shield_face(i: int) -> float:
 	return paddle.x - paddle.thickness - SHIELD_GAP - SHIELD_PITCH * (shield_layers() - 1 - i)
 
 
-## The level bricks past the loss line break, paying nothing, and the paddle shrinks (THE LOSS LINE).
-func _cross() -> void:
+## The level bricks past the loss line break, paying nothing, and the paddle shrinks (THE LOSS LINE). True if the
+## boss stands past it (LINE).
+func _cross() -> bool:
 	var line := loss_line(board, stats)
 	var cells: Array[Vector2i] = []
+	var boss_crossed := false
 	for cell in board.bricks:
-		if board.bricks[cell] != boss and board.cell_rect(cell).position.x < line:
-			cells.append(cell)
+		if board.cell_rect(cell).position.x < line:
+			if board.bricks[cell] == boss:
+				boss_crossed = true
+			else:
+				cells.append(cell)
 	if cells.is_empty():
-		return
+		return boss_crossed
 	for cell in cells:
 		board.bricks.erase(cell)
 	paddle.length = maxf(paddle.length - stats.paddle_size * CROSS_TAKE, minf(PADDLE_FLOOR, stats.paddle_size))
 	paddle_rest = 0.0
 	crossed.emit(cells)
+	return boss_crossed
 
 
 ## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
@@ -507,8 +513,8 @@ static func loss_line(p_board: Board, p_stats: Balance) -> float:
 	return ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.BRICK.x) * Board.BRICK.x
 
 
-## Units from the loss line to the paddle-side face of the nearest level brick, below 0 once one has crossed it;
-## INF with none. The arena glows the line from it.
+## Units from the loss line to the paddle-side face of the nearest brick, the boss included, below 0 once one stands
+## past it; INF with none. The arena glows the line from it.
 func line_gap() -> float:
 	var x := INF
 	for cell in board.bricks:
@@ -597,6 +603,7 @@ func step(delta: float, paddle_target: float) -> void:
 	move_paddle(delta, paddle_target)
 	sway += delta
 	var shifted := false
+	var boss_crossed := false
 	if not held:
 		for shard in shards.duplicate():  # a copy: a shard that lands leaves `shards`
 			_fly(shard, delta)
@@ -635,10 +642,10 @@ func step(delta: float, paddle_target: float) -> void:
 			_throw_bricks()
 			_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
 		if shifted:
-			_cross()
+			boss_crossed = _cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
-	elif shifted and line_gap() < 0.0:
+	elif boss_crossed:
 		_end(End.LINE)
 	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty():
 		if _spared < int(stats.spare_ball):

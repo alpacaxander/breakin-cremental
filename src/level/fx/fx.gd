@@ -934,7 +934,7 @@ func _on_combo_changed(count: int, multiplier: int) -> void:
 func _on_ended(reason: Round.End) -> void:
 	heat = 0.0  # the combo is over with the round, and the bloom comes down before the Summary shows
 	match reason:
-		Round.End.LINE:  # the field reached the line: every ball stops in a ring of danger red
+		Round.End.LINE:  # the boss reached the line: every ball stops in a ring of danger red
 			for ball in _round.balls:
 				_ring(ball.pos, SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
 				for i in LOST_SPARKS:

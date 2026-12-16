@@ -155,7 +155,7 @@ func _level_3() -> void:
 	round.launch()
 	round._end(Round.End.LINE)
 	await _follow(120)
-	t.check(round.reason == Round.End.LINE, "the field crossing the loss line ends the round: LINE CROSSED")
+	t.check(round.reason == Round.End.LINE, "the boss crossing the loss line ends the round: LINE CROSSED")
 	await _summary_shown()
 	_check_summary("LINE CROSSED")
 	await _click(level.get_node("Summary").find_child("Retry", true, false))

@@ -281,7 +281,7 @@ func _ends() -> void:
 	round._end(Round.End.LINE)
 	await _until_summary()
 	await _steps(12)
-	t.check(round.reason == Round.End.LINE and paid[0] == 1 and Progress.coins == coins + round.coins, "the field crossing the loss line ends the round in the Summary, paid once")
+	t.check(round.reason == Round.End.LINE and paid[0] == 1 and Progress.coins == coins + round.coins, "the boss crossing the loss line ends the round in the Summary, paid once")
 	_key(KEY_SPACE)
 	t.check(level.phase == SUMMARY, "Space starts nothing in the Summary")
 	(level.get_node("Summary").find_child("Retry", true, false) as Button).pressed.emit()
