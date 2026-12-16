@@ -745,7 +745,8 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
 	if piece.core:
-		tally.gold += 1 if piece.hp <= 0.0 else 0
+		if piece.hp <= 0.0:
+			tally.gold += 1
 	else:
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
@@ -1145,12 +1146,13 @@ func _vault(core: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
 		if not into.has(cell):
 			into[cell] = Brick.new(0.0)
 			into[cell].group = 0 if board.moves else -1  # ponytail: every level moves in one group; take the column's if one ever has more
+		var b := into[cell]
 		var piece := Brick.new(1.0)
 		piece.span = Vector2i(square.y & 3, 1)
 		piece.core = square == core
-		into[cell].pieces.append(piece)
-		into[cell].hp += 1.0
-		into[cell].max_hp = into[cell].hp
+		b.pieces.append(piece)
+		b.hp += 1.0
+		b.max_hp = b.hp
 	return true
 
 

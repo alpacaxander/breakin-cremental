@@ -12,6 +12,7 @@ const KEY_UNIT_MIN := 1.25  ## px per grid step at the smallest: below it the ho
 ## The Stack on its 13 x 6 grid: a bar on top, its top row narrower, and two side by side under it.
 const STACK_RECTS: Array[Rect2] = [Rect2(4, 0, 5, 1), Rect2(3, 1, 7, 1), Rect2(1, 3, 5, 1), Rect2(7, 3, 5, 1),
 		Rect2(0, 4, 6, 2), Rect2(7, 4, 6, 2)]
+const STACK_GRID := Vector2(13, 6)
 
 ## The square's side in pixels: about a quarter of the number's font size.
 @export var side := 16.0:
@@ -45,8 +46,13 @@ func unit() -> float:
 	return maxf(KEY_UNIT_MIN, side * sqrt(2.0) / 8)
 
 
+## px per step of the Stack's grid: as tall as the key's 8 steps.
+func _stack_unit() -> float:
+	return unit() * 8 / STACK_GRID.y
+
+
 func _fit() -> void:
-	var box := Vector2(13, 6) * unit() * 8 / 6 if gold else Vector2(14, 8) * unit() if key else Vector2.ONE * side * sqrt(2.0)
+	var box := STACK_GRID * _stack_unit() if gold else Vector2(14, 8) * unit() if key else Vector2.ONE * side * sqrt(2.0)
 	custom_minimum_size = box.ceil()
 	queue_redraw()
 
@@ -55,7 +61,8 @@ func _draw() -> void:
 	var colour := Palette.TEXT_DIM if dim else Palette.lit(Palette.GOLD if gold else Palette.KEYS if key else Palette.COINS)
 	var c := size / 2
 	if gold:
-		_rects(self, STACK_RECTS, c - Vector2(13, 6) * unit() * 4 / 6, unit() * 8 / 6, colour)
+		var u := _stack_unit()
+		_rects(self, STACK_RECTS, c - STACK_GRID / 2 * u, u, colour)
 		return
 	if key:
 		draw_key(self, c, unit(), colour)

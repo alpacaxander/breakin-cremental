@@ -17,6 +17,8 @@ extends HBoxContainer
 		_label.text = str(v)
 @export var dim := false:
 	set(v):
+		if dim == v:
+			return  # the HUD sets it every frame
 		dim = v
 		_paint()
 @export var style := &"HudNumber":
