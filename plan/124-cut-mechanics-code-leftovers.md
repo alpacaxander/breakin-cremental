@@ -1,7 +1,7 @@
 ---
 id: 124
 title: Delete the code left over from cut mechanics
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
