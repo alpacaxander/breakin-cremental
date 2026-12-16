@@ -42,6 +42,7 @@ Show the user what this brick and its resource could look like (on the board, wh
 - Round 2: "Another version of vault third resource with the bricks being 1x1. So it would be a 1x1 resource brick surrounded by 1x1 normal bricks."
 - Round 3: "Give a few different versions of the mockup with the surrounding bricks being gray and having 1hp."
 - Round 4: "These greys clash heavily with the color scheme. Can you find some other kind of neutral rocky type colors that would work with the existing color scheme?"
+- Round 5: "Lets just make it match the standard brick. What are the open questions for 117?"
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-1 (`plan/mockups-ball/r/117-1-third-resource.html`). Live: a ball plays a level 1 field (magenta, with explosive, splitter and shove bricks), and the new brick pays its resource as it breaks: the pay pops out of the brick, flies to its own counter (left of the keys, dimmed at 0) and lands with a swell, as the boss's keys do. Below it: the kinds side by side (plain, explosive, splitter, shove, boss, then A to E), the Summary and the upgrade screen with cards priced in the resource.
