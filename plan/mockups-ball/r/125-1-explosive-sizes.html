@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explosive brick sizes round 1</title>
+<meta name="claude:search" content="Animated mockups of a red explosive brick in a horizontal breakout game at three sizes, one grid square, two by two and four by four, set among magenta bricks; a ball breaks each and it blasts. A second row shows an upgrade where the broken brick throws small sub bricks that fly through the other bricks, land and each blast smaller. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1312px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:24px 0 8px;color:var(--gold)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px;align-items:center}
+.ctl span{font:400 22px/1 "Jersey 10",monospace;color:var(--dim);margin-right:2px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+figure{margin:0}
+.st{position:relative;aspect-ratio:400/304;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+figcaption{font:400 24px/1 "Jersey 10",monospace;margin-top:6px;color:var(--ink)}
+figcaption b{color:var(--cyan);font-weight:400;margin-right:8px}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Explosive brick sizes, round 1</h1>
+<div class="ctl">
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<div id="place"><span>Place</span><button data-v="cut">Cut</button><button data-v="clear">Clear</button></div>
+<div id="reach"><span>Reach from</span><button data-v="centre">Centre</button><button data-v="edge">Edge</button></div>
+<div id="guide"><span>Guides</span><button data-v="1">On</button><button data-v="0">Off</button></div>
+</div>
+<h2>Sizes</h2>
+<div class="row" id="sizes"></div>
+<h2>Sub bricks</h2>
+<div class="ctl" style="position:static">
+<div id="count"><span>Count</span><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="size">By size</button></div>
+<div id="far"><span>Go</span><button data-v="near">Near</button><button data-v="far">Far</button></div>
+<div id="land"><span>Land</span><button data-v="empty">Empty</button><button data-v="any">Anywhere</button></div>
+<div id="fire"><span>Fire</span><button data-v="land">On landing</button><button data-v="together">Together</button><button data-v="turn">In turn</button></div>
+<div id="blast"><span>Own blast</span><button data-v="1">Yes</button><button data-v="0">No</button></div>
+</div>
+<div class="row" id="subs"></div>
+<script>
+{
+// Units as in the game: a grid square is 16, a plain brick 16 x 64 (1 x 4 squares), drawn 2 smaller.
+// A panel is 21 columns by 4 brick rows (16 squares) at level 2's zoom. Bloom is faked with blurred copies (073).
+const Z = 1.1875, R = 2, CW = 400, CH = 304, V = 560, COLS = 21, SQ = 16;
+const C = {plain: '#ff6afe', exp: '#ff6a3a', expFlash: '#ffc2a8', blue: '#0098dc', blueDim: '#00396d', base: '#0e071b', guide: '#c7cfdd'};
+const st = {speed: 1, place: 'cut', reach: 'centre', guide: 1, count: 4, far: 'near', land: 'empty', fire: 'turn', blast: 0};
+const ease = u => 1 - (1 - u) ** 3;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// where each size sits: column, square (0-15 down the panel); all three sit in brick row 1
+const SPOT = {1: [9, 5], 2: [9, 6], 4: [8, 4]};
+
+class Panel {
+  constructor(el, sc) {
+    const [gb, ga, cv] = el.querySelectorAll('canvas');
+    this.el = el; this.cv = cv; cv.width = CW * R; cv.height = CH * R;
+    this.m = cv.getContext('2d');
+    this.ga = ga; this.gb = gb; ga.width = gb.width = CW; ga.height = gb.height = CH;
+    this.g = ga.getContext('2d'); this.gbx = gb.getContext('2d');
+    this.sc = sc; this.reset();
+  }
+  reset() {
+    const {size, sub} = this.sc;
+    this.rng = mulberry(31 + size * 7 + (sub ? 3 : 0));
+    Object.assign(this, {clock: 0, shake: 0, fx: [], ev: [], balls: [], bricks: []});
+    const [ce, qe] = SPOT[size], piece = (c, s0, n) => this.bricks.push(mk(c * SQ + 1, s0 * SQ + 1, 14, n * SQ - 2, 'plain', 3));
+    for (let c = 3; c < COLS; c++) for (let r = 0; r < 4; r++) {
+      if (c % 4 === 2 || this.rng() < .08) continue;
+      const s0 = r * 4, inCols = c >= ce && c < ce + size, inRow = s0 <= qe && qe < s0 + 4;
+      if (!(inCols && inRow)) { piece(c, s0, 4); continue; }
+      if (st.place === 'clear') continue;
+      // cut: the squares the explosive takes come out; what's left above and below stays a shorter brick
+      if (qe > s0) piece(c, s0, qe - s0);
+      if (qe + size < s0 + 4) piece(c, qe + size, s0 + 4 - qe - size);
+    }
+    const e = mk(ce * SQ + 1, qe * SQ + 1, size * SQ - 2, size * SQ - 2, 'exp', 1);
+    e.size = size; e.sub = sub; this.bricks.push(e);
+    shoot(this, .6, e, e.cy + (size === 1 ? 2 : 6), e.cy + 80, e.cy - 70, ball => hit(this, e, 1, {kind: 'ball'}));
+  }
+  at(t, f) { this.ev.push({t, f}); }
+  later(dt, f) { this.at(this.clock + dt, f); }
+  add(o) { o.t0 = this.clock; this.fx.push(o); return o; }
+  kick(s, cap = 9) { this.shake = Math.max(this.shake, Math.min(cap, this.shake + s)); }
+  step(dt) {
+    this.shake = Math.max(0, this.shake - dt / .4);
+    this.clock += dt;
+    const due = this.ev.filter(e => e.t <= this.clock); this.ev = this.ev.filter(e => e.t > this.clock);
+    due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+    this.fx = this.fx.filter(o => this.clock - o.t0 < o.life);
+    if (this.clock > this.sc.len) this.reset();
+  }
+  rect(x, y, w, h, c, a = 1, lit = true) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) { k.globalAlpha = a; k.fillStyle = c; k.fillRect(x, y, w, h); }
+  }
+  box(cx, cy, s, w, c, a = 1, lit = true, dash) {
+    for (const [k, on] of [[this.m, true], [this.g, lit]]) if (on) {
+      k.globalAlpha = a; k.strokeStyle = c; k.lineWidth = w; k.lineJoin = 'miter'; k.setLineDash(dash || []);
+      k.strokeRect(cx - s / 2, cy - s / 2, s, s); k.setLineDash([]);
+    }
+  }
+  draw() {
+    const m = this.m, g = this.g, s = this.shake ** 2 * 8;
+    const ox = Math.round((Math.random() * 2 - 1) * s), oy = Math.round((Math.random() * 2 - 1) * s);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, CW * R, CH * R);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CW, CH);
+    m.setTransform(Z * R, 0, 0, Z * R, ox * R, oy * R); g.setTransform(Z, 0, 0, Z, ox, oy);
+    if (st.guide) { // the grid's squares, faint: a mockup aid, not the game's look
+      for (let x = 0; x <= COLS * SQ; x += SQ) this.rect(x - .25, 0, .5, 256, '#2a2f4e', .9, false);
+      for (let y = 0; y <= 256; y += SQ) this.rect(0, y - .25, COLS * SQ, .5, '#2a2f4e', y % 64 ? .9 : 1.6, false);
+    }
+    const now = this.clock;
+    for (const o of this.fx) if (o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.bricks) if (b.alive) drawBrick(this, b);
+    for (const o of this.fx) if (!o.under) o.draw((now - o.t0) / o.life);
+    for (const b of this.balls) drawBall(this, b);
+    m.globalAlpha = 1; g.globalAlpha = 1;
+    const x = this.gbx; x.clearRect(0, 0, CW, CH); x.drawImage(this.ga, 0, 0);
+  }
+}
+const mk = (x, y, w, h, kind, hp) => ({x, y, w, h, cx: x + w / 2, cy: y + h / 2, kind, hp, max: hp, alive: true});
+
+// a brick's colour is its kind; HP lost is a hole inset the same on every side, from a slit to a 1 unit rim
+function drawBrick(p, b) {
+  p.rect(b.x, b.y, b.w, b.h, C[b.kind]);
+  const f = 1 - b.hp / b.max;
+  if (f <= 0) return;
+  const t = Math.max(1, (Math.min(b.w, b.h) - 1) / 2 * (1 - f));
+  p.rect(b.x + t, b.y + t, b.w - 2 * t, b.h - 2 * t, C.base, 1, false);
+}
+function swell(p, b, grow, life) {
+  p.add({life, draw(u) { const e = grow * ease(u); p.rect(b.x - e, b.y - e, b.w + 2 * e, b.h + 2 * e, C[b.kind], (1 - u) * .9); }});
+}
+function spark(p, x, y, ang, d, size, c, life, o = {}) {
+  p.add({life, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e;
+    const a = (u < .5 ? 1 : 1 - (u - .5) * 2) * (o.a ?? 1);
+    if (o.rim) p.rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    p.rect(px - size / 2, py - size / 2, size, size, c, a);
+  }});
+}
+function burst(p, x, y, n, ang, spread, d, s, c, life, o) {
+  for (let i = 0; i < n; i++) spark(p, x, y, ang + (p.rng() * 2 - 1) * spread, d[0] + p.rng() * (d[1] - d[0]), s[0] + p.rng() * (s[1] - s[0]), c, life, o);
+}
+function ring(p, x, y, from, to, w, c, life, a = 1, lit = true) {
+  p.add({life, draw(u) { p.box(x, y, from + (to - from) * ease(u), w, c, a * (1 - u), lit); }});
+}
+function pool(p, x, y, r, a, c, life) {
+  p.add({life, under: true, draw(u) {
+    const m = p.m, k = a * (1 - u), gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, c + Math.round(k * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, c + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }});
+}
+
+// damage; src.kind 'ball' or a point the hit came from. An explosive brick that breaks blasts (or throws its sub bricks)
+function hit(p, b, dmg, src) {
+  if (!b.alive) return;
+  b.hp -= dmg;
+  const ball = src.kind === 'ball';
+  if (b.hp > 0) {
+    swell(p, b, ball ? 6 : 4, .12);
+    burst(p, b.cx, b.cy, 3, 0, Math.PI, [10, 40], [2, 4], C[b.kind], .3, {rim: true});
+    return;
+  }
+  b.alive = false;
+  const away = ball ? Math.PI : Math.atan2(b.cy - src.y, b.cx - src.x);
+  if (ball) swell(p, b, 8, .08);
+  burst(p, b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], C[b.kind], .45, {rim: true});
+  p.kick(.07, Math.max(p.shake, .3));
+  if (b.kind !== 'exp') return;
+  if (!b.sub || st.blast) blast(p, b.cx, b.cy, b.w + 2, 1);
+  if (b.sub) throwSubs(p, b);
+}
+
+// Explosion C (073), scaled with its reach. The blast is a square centred on the brick: Explosion Size's
+// 64 units from the centre, or from the brick's edge (the Reach control). k = .5 is a sub brick's.
+function blast(p, x, y, w, k) {
+  const reach = 64 * k, half = st.reach === 'edge' ? reach + w / 2 : reach, s = half / 64;
+  ring(p, x, y, Math.max(16, w), 96 * s, 3, C.blue, .3);
+  ring(p, x, y, Math.max(16, w), 160 * s, 2, C.blueDim, .45, .4, false);
+  pool(p, x, y, 180 * s, .12, C.blue, .5);
+  for (let i = 0; i < (k < 1 ? 8 : 14); i++) {
+    const d = (24 + p.rng() * 96) * s;
+    spark(p, x, y, p.rng() * 6.283, d, (3 + p.rng() * 3) * (k < 1 ? .8 : 1), i % 3 === 2 ? C.plain : C.blue, .45, {a: 1 - d / (160 * s)});
+  }
+  if (st.guide) p.add({life: .7, draw(u) { p.box(x, y, half * 2, .75, C.guide, .55 * (1 - u * u), false, [3, 3]); }});
+  for (const o of p.bricks) if (o.alive && o.x < x + half && o.x + o.w > x - half && o.y < y + half && o.y + o.h > y - half)
+    p.later(0, () => hit(p, o, 1, {x, y}));
+  p.kick(k < 1 ? .12 : .25, .5);
+}
+
+// the sub-brick upgrade: small red squares fly out through the other bricks, land on a square, then each blasts smaller
+const SUB = 8, FLY = .35;
+function throwSubs(p, b) {
+  const n = st.count === 'size' ? {1: 2, 2: 4, 4: 8}[b.size] : +st.count;
+  const [d0, d1] = st.far === 'far' ? [72, 120] : [36, 64];
+  const taken = new Set(), subs = [];
+  const free = (c, q) => !taken.has(c + ',' + q) && c >= 0 && c < COLS && q >= 0 && q < 16
+    && (st.land === 'any' || !p.bricks.some(o => o.alive && o.x < c * SQ + SQ && o.x + o.w > c * SQ && o.y < q * SQ + SQ && o.y + o.h > q * SQ));
+  const a0 = p.rng() * 6.283;
+  for (let i = 0; i < n; i++) {
+    const ang = a0 + i / n * 6.283 + (p.rng() - .5) * .5, d = d0 + p.rng() * (d1 - d0);
+    const tx = b.cx + Math.cos(ang) * d, ty = b.cy + Math.sin(ang) * d;
+    // the nearest free square to where it was aimed
+    let best = null, bd = 1e9;
+    for (let c = 0; c < COLS; c++) for (let q = 0; q < 16; q++) if (free(c, q)) {
+      const dd = Math.hypot(c * SQ + 8 - tx, q * SQ + 8 - ty);
+      if (dd < bd) { bd = dd; best = [c, q]; }
+    }
+    if (!best) continue;
+    taken.add(best.join(','));
+    subs.push({x0: b.cx, y0: b.cy, x1: best[0] * SQ + 8, y1: best[1] * SQ + 8, land: FLY + p.rng() * .08, ang});
+  }
+  const last = Math.max(...subs.map(s => s.land));
+  subs.forEach((s, i) => {
+    s.fire = st.fire === 'land' ? s.land : st.fire === 'together' ? last + .4 : last + .15 * (i + 1);
+    p.add({life: s.fire, draw(_) {
+      const t = p.clock - this.t0, u = Math.min(1, t / s.land), e = ease(u);
+      const at = v => [s.x0 + (s.x1 - s.x0) * ease(v), s.y0 + (s.y1 - s.y0) * ease(v)];
+      if (u < 1) for (let k = 3; k >= 1; k--) {                 // a short trail while it flies
+        const [x, y] = at(Math.max(0, u - k * .07)); p.rect(x - SUB / 2 + 1, y - SUB / 2 + 1, SUB - 2, SUB - 2, C.exp, .5 - k * .13);
+      }
+      const [x, y] = at(u), blink = u >= 1 && Math.floor((t - s.land) / .07) % 2 === 1;
+      p.rect(x - SUB / 2, y - SUB / 2, SUB, SUB, C.base, 1, false);
+      p.rect(x - SUB / 2 + 1, y - SUB / 2 + 1, SUB - 2, SUB - 2, blink ? C.expFlash : C.exp);
+    }});
+    p.later(s.fire, () => {
+      burst(p, s.x1, s.y1, 4, 0, Math.PI, [8, 36], [2, 3], C.exp, .35, {rim: true});
+      blast(p, s.x1, s.y1, SUB, .5);
+    });
+  });
+}
+
+// the ball, white, with its trail: a run in from the paddle side to the explosive brick's face and back out
+function shoot(p, tHit, b, hy, fromY, toY, onHit) {
+  const A = [-40, fromY], H = [b.x - 6, hy], B = [-40, toY];
+  const d1 = Math.hypot(H[0] - A[0], H[1] - A[1]), d2 = Math.hypot(B[0] - H[0], B[1] - H[1]);
+  const ball = {pts: [[tHit - d1 / V, ...A], [tHit, ...H], [tHit + d2 / V, ...B]]};
+  for (const [P, Q] of [[A, H], [H, B]]) for (let u = 0; u <= 1; u += .02) {   // no brick stands in its way
+    const x = P[0] + (Q[0] - P[0]) * u, y = P[1] + (Q[1] - P[1]) * u;
+    for (const o of p.bricks) if (o !== b && o.alive && x + 6 > o.x - 1 && x - 6 < o.x + o.w + 1 && y + 6 > o.y - 1 && y - 6 < o.y + o.h + 1) o.alive = false;
+  }
+  p.balls.push(ball);
+  p.at(tHit, () => onHit(ball));
+}
+function ballAt(ball, t) {
+  const q = ball.pts;
+  if (t < q[0][0] || t > q[q.length - 1][0]) return null;
+  for (let i = 1; i < q.length; i++) if (t <= q[i][0]) {
+    const [t0, x0, y0] = q[i - 1], [t1, x1, y1] = q[i], u = (t - t0) / (t1 - t0);
+    return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+  }
+}
+function drawBall(p, ball) {
+  for (let k = 7; k >= 1; k--) {
+    const q = ballAt(ball, p.clock - k * 13 / V); if (!q) continue;
+    const s = 11 - (k - 1); p.rect(q[0] - s / 2, q[1] - s / 2, s, s, '#ffffff', .44 - (k - 1) * .06);
+  }
+  const q = ballAt(ball, p.clock); if (q) p.rect(q[0] - 6, q[1] - 6, 12, 12, '#ffffff');
+}
+
+const panels = [];
+const add = (rowId, size, sub, len) => {
+  const row = document.getElementById(rowId), label = `${size}×${size}`;
+  row.insertAdjacentHTML('beforeend', `<figure><div class="st" role="img" aria-label="${label} explosive brick${sub ? ' with sub bricks' : ''}"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div><figcaption><b>${label}</b>${sub ? 'sub bricks' : {1: 'Explosion', 2: 'first size upgrade', 4: 'second size upgrade'}[size]}</figcaption></figure>`);
+  const p = new Panel(row.lastElementChild.querySelector('.st'), {size, sub, len});
+  p.seen = false; panels.push(p);
+};
+for (const s of [1, 2, 4]) add('sizes', s, false, 2.4);
+for (const s of [1, 2, 4]) add('subs', s, true, 3.6);
+const io = new IntersectionObserver(es => es.forEach(e => panels.find(p => p.el === e.target).seen = e.isIntersecting));
+panels.forEach(p => io.observe(p.el));
+
+// ?t=1.2 stills every panel at that time (for checking frames); any control can be set the same way (?reach=edge)
+for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = isNaN(+v) ? v : +v;
+const still = +new URLSearchParams(location.search).get('t');
+const stillAll = () => { for (const p of panels) { p.reset(); for (let t = 0; t < still; t += 1 / 60) p.step(1 / 60); p.draw(); } };
+if (still) stillAll();
+let last = performance.now();
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed; last = now;
+  for (const p of panels) if (p.seen) { p.step(dt); p.draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, parse = x => x, restart = true) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    st[key] = parse(b.dataset.v); sync();
+    if (restart) still ? stillAll() : panels.forEach(p => p.reset());
+  });
+  sync();
+}
+const num = x => isNaN(+x) ? x : +x;
+pick('speed', 'speed', Number, false);
+for (const k of ['place', 'reach', 'guide', 'count', 'far', 'land', 'fire', 'blast']) pick(k, k, num);
+}
+</script>
+</body>
+</html>

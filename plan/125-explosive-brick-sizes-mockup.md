@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Mockup of a 1×1 explosive brick that grows to 2×2 and 4×4, and its cluster blast
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -36,3 +36,28 @@ The explosive brick (Explosion, 099) becomes a 1×1 brick, and upgrades grow it 
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m125-1 (`plan/mockups-ball/r/125-1-explosive-sizes.html`). Two rows of three scripted panels at level 2's zoom, 4 brick rows of a field with a column gap every fourth column: a ball breaks the explosive brick (1 HP; plain bricks 3, so blast hits show holes) and Explosion C plays, scaled with its reach. Top row: 1×1, 2×2, 4×4. Bottom row: the same three with the sub-brick upgrade. Guides (on by default, a mockup aid) draw the grid's squares and the blast's square, dashed.
+
+My calls:
+- **Sizes are grid squares** (16 units): 1×1 is a quarter of a plain brick, 2×2 two columns by half a brick, 4×4 four columns by a whole brick row. All three sit in brick row 1, at the front of the field where the ball has dug in.
+- **The red stays brick red** (`c64524`, lit as 115's `ff6a3a`); the sub bricks are the same red, 8 × 8 units (half a square) with a 1 unit rim in the background colour so they show over magenta, a short trail in flight, blinking while they wait.
+- **The sub blast is half Explosion's reach** (32 units) and half its look, with 8 squares to the big one's 14.
+- **Defaults**: Cut, reach from centre, 4 sub bricks, near (36 to 64 units out), land on empty squares, fire in turn (0.15 s apart, the chain's step, after the last lands), no blast of its own.
+
+Variants (the controls; each restarts the panels):
+- **Place.** Cut: the explosive takes its squares out of the plain bricks it sits in, and what is left above and below stays as shorter plain bricks (a 1×1 leaves a 1×1 and a 1×2 in its column). Clear: it takes the whole bricks it touches and the leftover squares stay empty. They differ only for 1×1 and 2×2.
+- **Reach from.** Centre: the blast is 64 units from the brick's centre whatever its size (Decided: only the brick grows), so a 4×4's blast reaches only 2 columns past its own sides. Edge: 64 units from its edges, so a bigger brick also blasts wider.
+- **Count.** 3, 4, 6, or by size (2, 4, 8 for 1×1, 2×2, 4×4).
+- **Go.** Near 36 to 64 units, Far 72 to 120. Each aims at an even spread of angles with some jitter and takes the nearest free square to where it was aimed.
+- **Land.** Empty: only squares no brick covers (pattern gaps, the dug-out front, holes the blast left). Anywhere: on top of a brick, inside it.
+- **Fire.** On landing (each at once, about 0.35 s out), Together (all 0.4 s after the last lands), In turn (one every 0.15 s).
+- **Own blast.** No: the brick only breaks into sub bricks. Yes: it blasts as well, then throws them (which leaves mostly blasted space for Empty to land in).
+
+Questions:
+1. Placement: Cut or Clear? Or should an explosive brick only ever be rolled as a whole plain brick's worth, so a 1×1 takes a brick's place with three empty squares?
+2. Reach: from the centre (as Decided, a 4×4's blast barely clears its own body) or from the edge?
+3. HP: does an explosive brick keep its column's HP at every size, or scale with its area (1×1 a quarter of a brick, 4×4 four bricks)? And does a coin from it pay by that HP?
+4. Is the upgrade a step (1×1, then 2×2, then 4×4, 2 copies) or two separate nodes? Is a 4×4 one roll that replaces four bricks, and what happens where it would not fit (pattern edge, a gap)?
+5. Sub bricks: which count, distance, landing rule and firing rule? Does the explosive also blast when it has the upgrade?
+6. Do sub bricks scale with the parent (more of them, or bigger, for a 4×4) or stay fixed? Can a sub blast set off another explosive brick (by the chain rule it would)?
+7. Do sub bricks that land in empty squares count as bricks the ball can hit, or are they only fuses?
