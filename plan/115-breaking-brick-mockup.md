@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
