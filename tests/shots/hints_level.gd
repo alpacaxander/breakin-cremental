@@ -26,7 +26,7 @@ func _summary(main: Main, how: Round.End) -> void:
 	await main.get_tree().process_frame
 	level.start(7)
 	var round: Round = level.get("round")
-	var cells := round.board.bricks.keys()
+	var cells := round.board.bricks.duplicate()
 	for i in 9:
 		round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
 	round._end(how)

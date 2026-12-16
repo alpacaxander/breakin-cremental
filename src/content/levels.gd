@@ -75,7 +75,7 @@ static func read(number: int) -> LevelData:
 				if layer.moves[i].holds(cell):
 					brick.group = i
 					break
-			level.board.bricks[cell] = brick
+			level.board.put(brick, Board.square(cell))
 	level.aims.sort()
 	layer.free()
 	return level

@@ -141,10 +141,11 @@ class Player:
 		if steer == 0.0:
 			return 0.0
 		var sum := Vector2.ZERO
-		var n := 0
-		for cell: Vector2i in round.board.bricks:
-			sum += round.board.cell_rect(cell).get_center()
-			n += 1
+		var n := 0.0
+		for b in round.board.bricks:  # each by its area, so the boss weighs what its brick cells would
+			var w := b.rect().get_area() / Board.BRICK.x / Board.BRICK.y
+			sum += b.rect().get_center() * w
+			n += w
 		var to := sum / n if n else round.board.size() * 0.5
 		var angle := rad_to_deg(atan2(to.y - arrival_y, to.x - round.paddle.x))
 		var where := clampf(angle / round.stats.paddle_max_angle, -0.8, 0.8)
@@ -242,7 +243,7 @@ func _board(level: int) -> Board:
 	if not _boards.has(level):
 		if level <= 0:
 			var b := Board.new()
-			b.bricks[Vector2i(b.cols - 1, b.rows / 4)] = Brick.new(100000)
+			b.put(Brick.new(100000), Board.square(Vector2i(b.cols - 1, b.rows / 4)))
 			_boards[level] = b
 			_aims[level] = [] as Array[Vector2]
 		else:
@@ -250,7 +251,7 @@ func _board(level: int) -> Board:
 			_boards[level] = data.board
 			var aims: Array[Vector2] = []
 			for cell in data.aims:
-				aims.append(data.board.cell_rect(cell).get_center())
+				aims.append((Vector2(cell) + Vector2(0.5, 0.5)) * Board.BRICK)
 			_aims[level] = aims
 	return _boards[level]
 
@@ -285,8 +286,8 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		var say := func(what: String, ball: Ball) -> void:
 			print("%6.2f %-22s %s" % [steps[0] * STEP, what, "ball %s dir %s paddle %.0f" % [ball.pos.round(), ball.dir.snappedf(0.01), paddle.y] if ball else ""])
 		round.ball_bounced.connect(func(b: Ball, h: Hit) -> void: say.call(Hit.Surface.find_key(h.surface), b))
-		round.brick_hit.connect(func(c: Vector2i, hp: float, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c, hp], null))
-		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: say.call("broke %s" % c, null))
+		round.brick_hit.connect(func(c: Brick, hp: float, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c.at, hp], null))
+		round.brick_broken.connect(func(b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: say.call("broke %s" % b.at, null))
 		round.ball_lost.connect(func(b: Ball) -> void: say.call("LOST", b))
 	# A lost ball is hopeless if, from the ball's last turn, the paddle at full speed could not have got to where it
 	# left: nobody could have saved it, however quick. Many of those mean the rules, not the player, lose balls.

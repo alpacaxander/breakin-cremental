@@ -183,9 +183,9 @@ func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
 	var board := _data[n].board
 	var k := minf(THUMB.x / board.size().x, THUMB.y / board.size().y)
 	var from := at + (THUMB - board.size() * k) / 2
-	for cell: Vector2i in board.bricks:
-		if not board.has_cell(cell):
+	for brick in board.bricks:
+		if not board.in_view(brick):
 			continue  # waiting off screen on a moving level
-		var b := board.cell_rect(cell)
-		var c := Palette.brick(board.bricks[cell])
+		var b := brick.rect()
+		var c := Palette.brick(brick)
 		ci.draw_rect(Rect2(from + b.position * k, b.size * k - Vector2.ONE), c if shown == 1.0 else Palette.BASE.lerp(c.clamp(), shown))

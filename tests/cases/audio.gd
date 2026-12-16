@@ -116,35 +116,35 @@ func _round(t: Node) -> void:
 		t.check(await _hear(t, func() -> void: r.ball_bounced.emit(Ball.new(), hit)) == [want[1]],
 				"a bounce off %s plays %s" % [Hit.Surface.find_key(want[0]), want[1]])
 
-	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)) == [Sfx.BRICK_HIT],
+	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Brick.new(), 1, Round.Cause.BALL)) == [Sfx.BRICK_HIT],
 			"brick_hit plays BRICK_HIT")
-	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.ARC)) == [],
+	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Brick.new(), 1, Round.Cause.ARC)) == [],
 			"a proc's brick_hit plays nothing: its own cue stands for it")
-	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BURN)) == [Sfx.BURN],
+	t.check(await _hear(t, func() -> void: r.brick_hit.emit(Brick.new(), 1, Round.Cause.BURN)) == [Sfx.BURN],
 			"a Burn tick plays BURN")
 	t.check(await _hear(t, func() -> void:
-		r.crit.emit(Ball.new(), Vector2i.ZERO)
-		r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)
-		r.brick_hit.emit(Vector2i.ZERO, 1, Round.Cause.BALL)) == [Sfx.CRIT, Sfx.BRICK_HIT],
+		r.crit.emit(Ball.new(), Brick.new())
+		r.brick_hit.emit(Brick.new(), 1, Round.Cause.BALL)
+		r.brick_hit.emit(Brick.new(), 1, Round.Cause.BALL)) == [Sfx.CRIT, Sfx.BRICK_HIT],
 			"a crit plays CRIT in place of BRICK_HIT, for that hit alone")
 	t.check(await _hear(t, func() -> void: r.arced.emit(Vector2.ZERO, Vector2.ONE, true)) == [Sfx.CHAIN_LIGHTNING],
 			"arced plays CHAIN_LIGHTNING")
-	t.check(await _hear(t, func() -> void: r.shard_hit.emit(Vector2i.ZERO, Vector2.ZERO, Vector2.RIGHT)) == [Sfx.FRAG],
+	t.check(await _hear(t, func() -> void: r.shard_hit.emit(Brick.new(), Vector2.ZERO, Vector2.RIGHT)) == [Sfx.FRAG],
 			"shard_hit plays FRAG")
 	t.check(await _hear(t, func() -> void: r.shield_grew.emit()) == [Sfx.SHIELD_UP], "shield_grew plays SHIELD_UP")
 
 	var brick := Brick.new(0)
 	r.combo.count = 3
-	t.check(await _hear(t, func() -> void: r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BALL, Vector2.RIGHT, 1)) \
+	t.check(await _hear(t, func() -> void: r.brick_broken.emit(brick, Round.Cause.BALL, Vector2.RIGHT, 1)) \
 			== [Sfx.BRICK_BREAK], "a plain brick breaking plays BRICK_BREAK alone")
 	t.check(is_equal_approx(heard[0][1], Sfx.combo_pitch(3)), "the break is pitched by round.combo.count")
 	t.check(await _hear(t, func() -> void:
-		r.crit.emit(Ball.new(), Vector2i.ZERO)
-		r.brick_broken.emit(Vector2i.ZERO, brick, Round.Cause.BALL, Vector2.RIGHT, 1)) == [Sfx.CRIT],
+		r.crit.emit(Ball.new(), Brick.new())
+		r.brick_broken.emit(brick, Round.Cause.BALL, Vector2.RIGHT, 1)) == [Sfx.CRIT],
 			"a crit's break plays CRIT in place of BRICK_BREAK")
 	t.check(is_equal_approx(heard[0][1], Sfx.combo_pitch(3)), "a crit's break is pitched by the combo too")
 
-	var cells: Array[Vector2i] = [Vector2i.ZERO]
+	var cells: Array[Brick] = [Brick.new()]
 	t.check(await _hear(t, func() -> void: r.exploded.emit(Vector2.ZERO, 64.0, cells)) == [Sfx.EXPLOSION], "exploded plays EXPLOSION")
 	t.check(await _hear(t, func() -> void: r.ball_lost.emit(Ball.new())) == [Sfx.BALL_LOST], "ball_lost plays BALL_LOST")
 	t.check(await _hear(t, func() -> void: r.crossed.emit(cells)) == [Sfx.BALL_LOST], "bricks crossing the loss line play BALL_LOST: the paddle shrank")
@@ -161,7 +161,8 @@ func _blast(t: Node) -> void:
 	var stats: Balance = (load("res://data/balance.tres") as Balance).copy()
 	var r := Round.new(Levels.read(1).board, stats, 1)
 	await _hear(t, func() -> void: Sfx.connect_round(r))
-	var cell: Vector2i = r.board.bricks.keys().filter(r.board.has_cell)[0]
+	var first: Brick = r.board.bricks.filter(r.board.in_view)[0]
+	var cell := Vector2i(first.at.x, first.at.y >> 2)
 	var got := await _hear(t, func() -> void: r.blast(cell, 128.0))
 	t.check(got.count(Sfx.EXPLOSION) == 1 and got.count(Sfx.BRICK_BREAK) >= 1 and got.count(Sfx.BRICK_BREAK) <= Sfx.VOICES, "a blast plays EXPLOSION once, and its breaks at most %d voices (heard %s)" % [Sfx.VOICES, got])
 	r.over = true
@@ -183,7 +184,7 @@ func _burst(t: Node) -> void:
 	await t.tree().create_timer(0.12).timeout
 	var got := await _hear(t, func() -> void:
 		for i in 64:
-			r.brick_broken.emit(Vector2i(i, 0), Brick.new(0), Round.Cause.BLAST, Vector2.RIGHT, 1)
+			r.brick_broken.emit(Brick.new(0), Round.Cause.BLAST, Vector2.RIGHT, 1)
 		t.check(heard.size() == 1, "the first of a burst sounds at once, the rest wait"))
 	t.check(got.size() == Sfx.VOICES, "64 breaks in one frame give %d voices, not %d" % [Sfx.VOICES, got.size()])
 	for i in range(1, heard.size()):

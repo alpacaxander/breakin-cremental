@@ -122,9 +122,9 @@ func _clear_1() -> void:
 	var round: Round = level.round
 	round.launch()
 	await _follow(30)
-	for cell: Vector2i in round.board.bricks.keys():
-		while not round.over and round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while not round.over and round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary(240)
 	t.check(round.reason == Round.End.CLEARED, "every brick broken: LEVEL CLEARED (%s)" % round.reason)
 	await _summary_shown()
@@ -159,9 +159,9 @@ func _level_3() -> void:
 	_check_summary("LINE CROSSED")
 	await _click(level.get_node("Summary").find_child("Retry", true, false))
 	round = level.round
-	for cell: Vector2i in round.board.bricks.keys():
-		while not round.over and round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while not round.over and round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary(240)
 	await _summary_shown()
 	_check_summary("LEVEL CLEARED")

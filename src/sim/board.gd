@@ -11,9 +11,8 @@ extends RefCounted
 ##
 ##      x = -lane()        x = 0                               x = size().x
 ##        open side          |                                    back wall
-##          :                |                                       |
 ##          :   paddle lane  |  grid: cols x rows cells of 16 x 32   |     y = 0         top wall
-##          :   (no bricks)  |  bricks sit in brick cells of 16 x 64 |
+##          :   (no bricks)  |  squares of 16 x 16, 2 to a cell      |
 ##          :                |                                       |     y = size().y  bottom wall
 ##
 ## The walls are lines with no thickness, at y = 0, y = size().y and x = size().x. The open side is the line
@@ -27,13 +26,20 @@ extends RefCounted
 ## lane() = LANE_PX / zoom() units.
 ## Text inside the arena (coin pop-ups) is placed with that formula but not scaled.
 ##
-## BRICK CELLS. A brick is 1 column by 2 rows and always starts on an even row, so bricks are addressed by brick
-## cell: Vector2i(column, brick row), with column in 0 ..< cols and brick row in 0 ..< rows / 2. Brick row r
-## covers grid rows 2r and 2r + 1 (docs/design/levels.md counts grid rows: its "rows 8-9" is brick row 4).
-## Every `cell` in the rules and in signals is a brick cell. cell_rect() gives its rectangle.
+## SQUARES AND BODIES. The rules address the field by square: 16 x 16 units, Vector2i(column, square row), so a
+## column is a square wide and a grid row (CELL) two squares tall; the grid is cols x rows * 2 squares. Every brick,
+## the boss included, is one body (Brick): its own squares (Brick.shape, measured from Brick.at), one HP pool and one
+## kind. `squares` maps each covered square to its body, so a body of any shape can sit anywhere, the gaps of a
+## pattern included, and `bricks` lists the bodies. A hit, a blast and a sweep find a body by its squares; the
+## signals name bodies, and a body's rect() is where it stands (or stood, once broken).
+## Levels are painted on brick cells, Vector2i(column, brick row) of 16 x 64 (a painted brick, 1 x 4 squares), with
+## column in 0 ..< cols and brick row in 0 ..< rows / 2: brick row r covers grid rows 2r and 2r + 1
+## (docs/design/levels.md counts grid rows: its "rows 8-9" is brick row 4) and squares 4r to 4r + 3. square() turns a
+## brick cell into its top square; brick() finds the body there.
 
 const CELL := Vector2(16, 32)  ## One grid cell, in units
-const BRICK := Vector2(16, 64)  ## One brick cell, in units. Also "a square" is BRICK.y on each side
+const BRICK := Vector2(16, 64)  ## One brick cell, in units. The motif's and the boss's "square" is BRICK.y on each side
+const SQUARE := 16.0  ## One square of the rules (SQUARES AND BODIES), in units
 const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixels
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
@@ -45,10 +51,12 @@ var rows: int
 var cols: int:
 	get:
 		return rows * 15 / 4
-## Every brick on the board, by brick cell. A cell with no entry is empty. A broken brick is erased.
+## Every body on the board, in the order they were put. A broken brick is taken off (take).
 ## On a moving level (moves) a level brick may also be right of the grid, off screen: nothing reaches or draws
-## it until it has moved onto a cell of the grid (has_cell).
-var bricks: Dictionary[Vector2i, Brick] = {}
+## it until some of it has moved onto the grid (in_view).
+var bricks: Array[Brick] = []
+## The body covering each square. A square with no entry is empty.
+var squares: Dictionary[Vector2i, Brick] = {}
 ## A moving level: its groups of bricks and when each steps toward the paddle (Round, MOVING LEVELS; a level
 ## brick's group is Brick.group). Empty for a level that stands still. Shared and read-only.
 var moves: Array[LevelMove] = []
@@ -83,10 +91,10 @@ func size() -> Vector2:
 	return Vector2(cols, rows) * CELL
 
 
-## The boss's size in brick cells: every brick row, top wall to bottom wall, and as wide as it is tall, so rows * 2
-## columns (384, 512 and 640 units square on 12, 16 and 20 rows).
+## The boss's size in squares: every row, top wall to bottom wall, and as wide as it is tall, so rows * 2 squares a
+## side (384, 512 and 640 units square on 12, 16 and 20 rows).
 func boss_size() -> Vector2i:
-	return Vector2i(rows * 2, rows / 2)
+	return Vector2i(rows * 2, rows * 2)
 
 
 ## The paddle lane's width in units.
@@ -109,53 +117,83 @@ func has_cell(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.x < cols and cell.y >= 0 and cell.y < rows / 2
 
 
-## The rectangle of a brick cell, in units. A brick is drawn 1 unit smaller on every side (14 x 62).
-func cell_rect(cell: Vector2i) -> Rect2:
-	return Rect2(Vector2(cell) * BRICK, BRICK)
+## The top square of a brick cell.
+static func square(cell: Vector2i) -> Vector2i:
+	return Vector2i(cell.x, cell.y * 4)
 
 
-## What of the brick at `cell` stands, as rectangles in units: each of its pieces (Brick.pieces), else its
-## cell_rect. The rules hit, sweep and reach it by these.
-func brick_rects(cell: Vector2i) -> Array[Rect2]:
-	var brick := bricks[cell]
-	if brick.pieces.is_empty():
-		return [cell_rect(cell)]
-	var out: Array[Rect2] = []
-	for p in brick.pieces:
-		out.append(part(cell_rect(cell), p.span))
-	return out
+## The square that contains a point. It may be off the grid.
+static func square_at(point: Vector2) -> Vector2i:
+	return Vector2i((point / SQUARE).floor())
 
 
-## The part of `rect` a Fracture piece's span (Brick.span) names, in quarters of it from the top.
-static func part(rect: Rect2, span: Vector2i) -> Rect2:
-	var quarter := rect.size.y * 0.25
-	return Rect2(rect.position.x, rect.position.y + span.x * quarter, rect.size.x, span.y * quarter)
+## Puts `brick` on the board with its shape measured from the square `at`, and returns it. A body on any of its
+## squares is taken off first.
+func put(brick: Brick, at: Vector2i) -> Brick:
+	brick.at = at
+	for s in brick.squares():
+		if squares.has(s):
+			take(squares[s])
+	bricks.append(brick)
+	for s in brick.squares():
+		squares[s] = brick
+	return brick
 
 
-## The brick cell that contains a point. It may be outside the board; check with has_cell().
-func cell_at(point: Vector2) -> Vector2i:
-	return Vector2i((point / BRICK).floor())
+## Takes `brick` off the board. It keeps its `at`.
+func take(brick: Brick) -> void:
+	bricks.erase(brick)
+	for s in brick.squares():
+		squares.erase(s)
 
 
-## The brick at a cell, or null.
+## True if `brick` is on the board.
+func holds(brick: Brick) -> bool:
+	return brick != null and squares.get(brick.at + brick.shape[0].position) == brick
+
+
+## True if every square `brick` would cover from `at` is free.
+func fits(brick: Brick, at: Vector2i) -> bool:
+	for r in brick.shape:
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				if squares.has(at + Vector2i(x, y)):
+					return false
+	return true
+
+
+## True if some of `brick` is on the grid, so the rules reach it and the arena draws it.
+func in_view(brick: Brick) -> bool:
+	return brick.rect().intersects(grid())
+
+
+## The body on a brick cell's top square, or null: a level is painted on brick cells.
 func brick(cell: Vector2i) -> Brick:
-	return bricks.get(cell)
+	return squares.get(square(cell))
 
 
-## Every cell holding a brick whose rectangle overlaps `area` (touching edges do not count), by column from the
-## paddle side and then down, with one cell for a brick that has several (the boss). A blast reaches this way.
-func bricks_in(area: Rect2) -> Array[Vector2i]:
-	var first := cell_at(area.position).max(Vector2i.ZERO)
-	var last := cell_at(area.end).min(Vector2i(cols - 1, rows / 2 - 1))  # never a brick off the grid
-	var cells: Array[Vector2i] = []
+## The point of `brick` a proc goes to or from, near `near`: its centre, but on a body more than a brick cell long
+## (the boss) the nearest point at least half a brick cell in from its edges, as near as a brick cell's centre in it.
+static func point(brick: Brick, near: Vector2) -> Vector2:
+	var r := brick.rect()
+	var inset := (r.size * 0.5).min(BRICK * 0.5)
+	return near.clamp(r.position + inset, r.end - inset)
+
+
+## Every body with a square on the grid that overlaps `area` (touching edges do not count), by column from the
+## paddle side and then down, by its first such square. A blast reaches this way.
+func bricks_in(area: Rect2) -> Array[Brick]:
+	var first := square_at(area.position).max(Vector2i.ZERO)
+	var last := square_at(area.end).min(Vector2i(cols - 1, rows * 2 - 1))  # never a square off the grid
+	var out: Array[Brick] = []
 	var seen := {}
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
-			var c := Vector2i(x, y)
-			if bricks.has(c) and not seen.has(bricks[c]) and brick_rects(c).any(func(r: Rect2) -> bool: return r.intersects(area)):
-				seen[bricks[c]] = true
-				cells.append(c)
-	return cells
+			var b: Brick = squares.get(Vector2i(x, y))
+			if b and not seen.has(b) and Rect2(Vector2(x, y) * SQUARE, Vector2.ONE * SQUARE).intersects(area):
+				seen[b] = true
+				out.append(b)
+	return out
 
 
 ## The column, as painted, at and past which a repeating pattern makes no copy: length, less the moat before a boss.
@@ -167,14 +205,14 @@ func pattern_end() -> int:
 ## tiled down into the new rows, each copy a brick like the one it copies. A length grows by the columns added, so the
 ## boss still starts as far past the back wall; it grows with the rows (boss_size).
 func grow(extra: int) -> void:
-	var period := rows / 2  # brick rows as painted
+	var period := rows * 2  # squares as painted
 	var was := cols
 	rows += extra
 	if length > 0:
 		length += cols - was
-	for cell: Vector2i in bricks.keys():
-		for y in range(cell.y + period, rows / 2, period):
-			bricks[Vector2i(cell.x, y)] = bricks[cell].copy()
+	for b in bricks.duplicate():
+		for y in range(b.at.y + period, rows * 2, period):
+			put(b.copy(), Vector2i(b.at.x, y))
 
 
 ## A board that shares nothing with this one.
@@ -187,6 +225,6 @@ func copy() -> Board:
 	b.boss_pay = boss_pay
 	b.front_hp = front_hp
 	b.back_hp = back_hp
-	for cell: Vector2i in bricks:
-		b.bricks[cell] = bricks[cell].copy()
+	for brick in bricks:
+		b.put(brick.copy(), brick.at)
 	return b

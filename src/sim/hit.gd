@@ -7,7 +7,7 @@ enum Surface {
 	WALL,  ## The top, bottom or back wall. `normal` says which: DOWN, UP or LEFT
 	PADDLE,
 	SHIELD,  ## The Shield's face layer (Round, THE SHIELD). `normal` is RIGHT
-	BRICK,  ## `cell` is set
+	BRICK,  ## `brick` is set
 }
 
 var surface: Surface
@@ -18,5 +18,5 @@ var point: Vector2
 var normal: Vector2
 ## How far the ball travelled along its direction before the contact, in units.
 var travel: float
-## BRICK only: the brick cell that was hit.
-var cell: Vector2i
+## BRICK only: the body that was hit.
+var brick: Brick

@@ -65,8 +65,9 @@ func _geometry(t: Node) -> void:
 	var base := Board.new()
 	t.check(base.rows == 16 and base.cols == 60 and base.zoom() == Board.SCALE, "the base board is 60 x 16 at zoom %s" % Board.SCALE)
 	t.check((Board.CELL * base.zoom()).is_equal_approx(Vector2(19, 38)), "its cells are whole pixels on screen, 19 x 38")
-	t.check(base.cell_rect(Vector2i(53, 7)) == Rect2(848, 448, 16, 64), "a brick cell is 16 x 64 units")
-	t.check(base.cell_at(Vector2(848, 448)) == Vector2i(53, 7) and base.cell_at(Vector2(847.9, 447.9)) == Vector2i(52, 6), "cell_at finds the brick cell under a point")
+	t.check(base.put(Brick.new(), Board.square(Vector2i(53, 7))).rect() == Rect2(848, 448, 16, 64) and base.brick(Vector2i(53, 7)).squares().size() == 4,
+			"a painted brick fills its brick cell, 16 x 64 units, 4 squares of 16")
+	t.check(Board.square_at(Vector2(848, 448)) == Vector2i(53, 28) and Board.square_at(Vector2(847.9, 447.9)) == Vector2i(52, 27), "square_at finds the square under a point")
 	t.check(base.has_cell(Vector2i(59, 7)) and not base.has_cell(Vector2i(60, 7)) and not base.has_cell(Vector2i(0, 8)), "the base board has 60 x 8 brick cells")
 	t.check(base.field() == Rect2(-58, 0, 1018, 512), "the field runs from the open side to the back wall")
 	for rows: int in [12, 16, 20, 24]:
@@ -79,7 +80,7 @@ func _geometry(t: Node) -> void:
 
 func _round(t: Node) -> void:
 	var board := Board.new(18)
-	board.bricks[Vector2i(10, 4)] = Brick.new(3)
+	board.put(Brick.new(3), Board.square(Vector2i(10, 4)))
 
 	var stats := Progress.snapshot()
 	var round := Round.new(board, stats, 7)
@@ -344,11 +345,11 @@ func _blasts_die_out(t: Node) -> void:
 				"a %d x %d explosive brick's fragments land and blast inside its blast" % [size, size])
 	for n in range(1, Levels.count() + 1):
 		var round := Round.new(Levels.read(n).board, Progress.balance, n)
-		var level := func(c: Vector2i) -> bool: return round.board.bricks[c] != round.boss
+		var level := func(b: Brick) -> bool: return b != round.boss
 		for size: int in [1, 2, 4]:
 			var most := 0
-			for cell: Vector2i in round.board.bricks.keys().filter(level):
-				most = maxi(most, round.board.bricks_in(round.blast_area(cell, Round.reach_of(reach, size))).filter(level).size() - 1)
+			for b: Brick in round.board.bricks.filter(level):
+				most = maxi(most, round.board.bricks_in(Rect2(b.rect().get_center(), Vector2.ZERO).grow(Round.reach_of(reach, size))).filter(level).size() - 1)
 			var odds := chance / (size * size)
 			t.check(most * odds < 1.0, "on level %d a %d x %d explosive brick sets off fewer than one other at %.3f%%: %d x %.3f%% = %.2f"
 					% [n, size, size, odds * 100, most, odds * 100, most * odds])
@@ -397,7 +398,7 @@ func _snapshot(t: Node) -> void:
 	var round := Round.new(Levels.read(1).board, stats, 4)
 	t.check(round.paddle.length == stats.paddle_size
 			and is_equal_approx(round.speed_of(round.balls[0]), stats.ball_speed), "a round takes its paddle and ball speed from the snapshot")
-	var plain: Array = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss and round.board.brick(c).hp == 1)
+	var plain: Array = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss and not b.core and b.hp == 1)
 	round.hit_brick(plain[0], Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and round.combo.window > Progress.balance.combo_window, "the snapshot turns combos on and widens the window")
 	Progress.reset()
@@ -414,9 +415,9 @@ func _levels(t: Node) -> void:
 		# small level has no room for them: with the shipped numbers a level needs 12 rows.
 		t.check(level.board.lane() - fresh.paddle_inset - fresh.paddle_thickness >= fresh.ball_size, "level %d is big enough for a ball to pass between the paddle and the grid" % n)
 		var path := Round.launch_path(level.board, fresh)
-		for cell: Vector2i in level.board.bricks:
-			if level.board.cell_rect(cell).intersects(path):
-				t.check(false, "level %d has no brick where the ball rests or between it and the paddle (%s)" % [n, cell])
+		for b in level.board.bricks:
+			if b.rect().intersects(path):
+				t.check(false, "level %d has no brick where the ball rests or between it and the paddle (%s)" % [n, b.at])
 		await _play(t, "level %d on a fresh save" % n, Round.new(level.board, fresh, n), false)
 
 		_own_everything()
@@ -439,8 +440,8 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 		Sfx.played.connect(listen)
 		Sfx.connect_round(round)
 	var touched := [0]
-	round.brick_hit.connect(func(_cell: Vector2i, _hp: float, _cause: Round.Cause) -> void: touched[0] += 1)
-	round.brick_broken.connect(func(_cell: Vector2i, _brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: touched[0] += 1)
+	round.brick_hit.connect(func(_cell: Brick, _hp: float, _cause: Round.Cause) -> void: touched[0] += 1)
+	round.brick_broken.connect(func(_brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: touched[0] += 1)
 	var steps := 0
 	while not round.over and steps < 120 * 180:  # three minutes: the field reaches the line, or its pattern ends, well before
 		var target := round.paddle.y

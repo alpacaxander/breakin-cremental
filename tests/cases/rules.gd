@@ -48,6 +48,7 @@ func run(p_t: Node) -> void:
 	_fracture()
 	_explosives()
 	_vaults()
+	_shapes()
 	_arena()
 	_repeating()
 	_balls()
@@ -166,8 +167,19 @@ func _sealed(board: Board, stats := {}) -> Balance:
 func _board(bricks := {}, rows := 16) -> Board:
 	var b := Board.new(rows)
 	for cell: Vector2i in bricks:
-		b.bricks[cell] = Brick.new(bricks[cell])
+		b.put(Brick.new(bricks[cell]), Board.square(cell))
 	return b
+
+
+## The brick cell a brick's top square is in (Board, SQUARES AND BODIES): where a painted brick was painted.
+static func _cell(b: Brick) -> Vector2i:
+	return Vector2i(b.at.x, b.at.y >> 2)
+
+
+## As a ball's hit of `base` on the brick at `cell` rolls its procs (Round._bounce), struck at its centre.
+func _roll(round: Round, ball: Ball, cell: Vector2i, base: float) -> void:
+	var b := round.board.brick(cell)
+	round._roll(ball, b, base, Vector2.RIGHT, b.rect().get_center())
 
 
 func _run(round: Round, seconds: float, dt := TICK) -> void:
@@ -183,12 +195,12 @@ func _angle(dir: Vector2) -> float:
 ## Everything a round emits from now on, as text, in order.
 func _events(round: Round) -> Array[String]:
 	var log: Array[String] = []
-	round.brick_hit.connect(func(cell: Vector2i, hp: float, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [cell, hp, cause]))
-	round.brick_broken.connect(func(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %d %s %d" % [cell, cause, var_to_str(dir), coins]))
+	round.brick_hit.connect(func(brick: Brick, hp: float, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [_cell(brick), hp, cause]))
+	round.brick_broken.connect(func(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %d %s %d" % [_cell(brick), cause, var_to_str(dir), coins]))
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void: log.append("bounce %d %d %s %s" % [ball.id, hit.surface, var_to_str(hit.point), var_to_str(ball.dir)]))
 	round.ball_added.connect(func(ball: Ball) -> void: log.append("added %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.ball_lost.connect(func(ball: Ball) -> void: log.append("lost %d %s" % [ball.id, var_to_str(ball.pos)]))
-	round.exploded.connect(func(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void: log.append("exploded %s %s %d" % [pos, reach, cells.size()]))
+	round.exploded.connect(func(pos: Vector2, reach: float, cells: Array[Brick]) -> void: log.append("exploded %s %s %d" % [pos, reach, cells.size()]))
 	round.combo_changed.connect(func(count: int, multiplier: int) -> void: log.append("combo %d %d" % [count, multiplier]))
 	round.ended.connect(func(reason: Round.End) -> void: log.append("ended %d" % reason))
 	return log
@@ -200,8 +212,8 @@ func _speed_error(round: Round, seconds: float, dt: float) -> float:
 	var ball := round.balls[0]
 	var path: Array[Vector2] = []
 	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: path.append(hit.point))
-	round.brick_hit.connect(func(_c: Vector2i, _hp: float, _cause: Round.Cause) -> void: path.append(ball.pos))
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: path.append(ball.pos))
+	round.brick_hit.connect(func(_c: Brick, _hp: float, _cause: Round.Cause) -> void: path.append(ball.pos))
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: path.append(ball.pos))
 	var worst := 0.0
 	for i in roundi(seconds / dt):
 		path.clear()
@@ -371,8 +383,8 @@ func _angles() -> void:
 			bad.append(_angle(ball.dir))
 	round.ball_bounced.connect(func(ball: Ball, _h: Hit) -> void: look.call(ball))
 	var balls := round.balls  # not `round` itself: a round that holds a lambda that holds the round is never freed
-	round.brick_hit.connect(func(_c: Vector2i, _hp: float, _cause: Round.Cause) -> void: balls.map(look))
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: balls.map(look))
+	round.brick_hit.connect(func(_c: Brick, _hp: float, _cause: Round.Cause) -> void: balls.map(look))
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: balls.map(look))
 	_run(round, 60.0)
 	t.check(seen[0] > 200 and round.balls.size() == 2, "the angle check's round has its second ball and its bounces (%d balls, %d)" % [round.balls.size(), seen[0]])
 	t.check(bad.is_empty(), "after every bounce and throw a ball is at least %.0f degrees from level and %.0f from upright (saw %s)" % [stats.min_angle_horizontal, stats.min_angle_vertical, bad.slice(0, 5)])
@@ -441,7 +453,7 @@ func _fuzz_round(p_seed: int, wrong: Array[String], seen: Dictionary) -> void:
 	for column in range(4, board.cols):
 		for row in board.rows / 2:
 			if rng.randf() < density:
-				board.bricks[Vector2i(column, row)] = Brick.new([1, 1, 2, 3, SOLID][rng.randi() % 5])
+				board.put(Brick.new([1, 1, 2, 3, SOLID][rng.randi() % 5]), Board.square(Vector2i(column, row)))
 	var stats := _stats({&"combo_rank": rng.randi() % 4, &"ball_speed": rng.randf_range(300.0, 1700.0)})
 	var sealed := rng.randf() < 0.6
 	if sealed:
@@ -490,8 +502,8 @@ func _fuzz_round(p_seed: int, wrong: Array[String], seen: Dictionary) -> void:
 			if absf(ball.dir.length() - 1.0) > 0.00001:
 				say.call("a direction %f long" % ball.dir.length())
 	round.ball_bounced.connect(func(_b: Ball, _h: Hit) -> void: follow.call())
-	round.brick_hit.connect(func(_c: Vector2i, _hp: float, _cause: Round.Cause) -> void: follow.call())
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: follow.call())
+	round.brick_hit.connect(func(_c: Brick, _hp: float, _cause: Round.Cause) -> void: follow.call())
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: follow.call())
 	round.ball_added.connect(func(_b: Ball) -> void: follow.call())
 	follow.call()
 	for i in roundi(8.0 / dt):
@@ -521,13 +533,13 @@ func _overlap(point: Vector2, half: float, board: Board, left: float) -> String:
 	if point.x < left + half - slack:
 		return "into the paddle at %s" % point
 	var square := Rect2(point, Vector2.ZERO).grow(half - slack)
-	var first := board.cell_at(square.position)
-	var last := board.cell_at(square.end)
+	var first := Board.square_at(square.position)
+	var last := Board.square_at(square.end)
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
-			var brick: Brick = board.bricks.get(Vector2i(column, row))
+			var brick: Brick = board.squares.get(Vector2i(column, row))
 			if brick:
-				return "into the brick %s at %s" % [Vector2i(column, row), point]
+				return "into the brick %s at %s" % [_cell(brick), point]
 	return ""
 
 
@@ -624,8 +636,8 @@ func _brick_hits() -> void:
 	var log := _events(round)
 	var gone_when_told := [false]
 	var live := round.board
-	round.brick_broken.connect(func(c: Vector2i, brick: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void:
-		gone_when_told[0] = live.brick(c) == null and brick.hp == 0)
+	round.brick_broken.connect(func(brick: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void:
+		gone_when_told[0] = not live.holds(brick) and brick.hp == 0)
 	var coming := Vector2.from_angle(deg_to_rad(10.0))
 	for hp_left: int in [2, 1, 0]:
 		log.clear()
@@ -691,15 +703,15 @@ func _blasts() -> void:
 			bricks[Vector2i(column, row)] = 5
 	var full := _board(bricks)
 	var hit_cells := func(round: Round) -> Array:
-		return round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c).hp == 4)
+		return round.board.bricks.filter(func(b: Brick) -> bool: return b.hp == 4).map(_cell)
 	# reach in units: [columns hit to each side, brick rows hit above and below]
 	var reaches := {64.0: [4, 1], 96.0: [6, 1], 97.0: [6, 2], 128.0: [8, 2], 72.0: [4, 1], 73.0: [5, 1]}
 	for reach: float in reaches:
 		var round := Round.new(full, _stats(), 1)
 		var told := []
 		var live := round.board
-		round.exploded.connect(func(pos: Vector2, r: float, cells: Array[Vector2i]) -> void:
-			told.append([pos, r, cells.duplicate(), cells.all(func(c: Vector2i) -> bool: return live.brick(c).hp == 5)]))
+		round.exploded.connect(func(pos: Vector2, r: float, cells: Array[Brick]) -> void:
+			told.append([pos, r, cells.map(_cell), cells.all(func(c: Brick) -> bool: return live.holds(c) and c.hp == 5)]))
 		round.blast(Vector2i(30, 4), reach)
 		var want := []
 		for column in range(30 - reaches[reach][0], 30 + reaches[reach][0] + 1):
@@ -751,7 +763,7 @@ func _combo() -> void:
 			var column := 20
 			while round.board.brick(Vector2i(column, 6)) == null:
 				column += 1
-			round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
+			round.hit_brick(round.board.brick(Vector2i(column, 6)), Round.Cause.BALL, Vector2.RIGHT)
 
 	var round := Round.new(board, _stats(), 1)
 	var log := _events(round)
@@ -803,10 +815,10 @@ func _coins() -> void:
 	var stats := _stats()
 	var round := Round.new(board, stats, 1)
 	var paid: Array[int] = []
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
 	var after: Array[int] = []
 	for cell: Vector2i in [Vector2i(10, 0), Vector2i(11, 0), Vector2i(11, 0), Vector2i(12, 0), Vector2i(20, 0)]:
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(cell), Round.Cause.BALL, Vector2.RIGHT)
 		after.append(round.coins)
 	t.check(round.tally.broken == 4 and round.tally.combos.is_empty() and round.tally.taken == 5,
 			"the tally counts the bricks broken and the HP taken off them")
@@ -831,31 +843,31 @@ func _coins() -> void:
 	board = _board(bricks)
 	round = Round.new(board, _stats({&"combo_rank": 1}), 1)
 	paid.clear()
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
 	for column in range(20, 26):
-		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(Vector2i(column, 6)), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.tally.broken == 6 and paid == [1, 1, 1, 5, 2, 2] and round.coins == 12,
 			"the break that raises the combo to x2 pays itself x2 and the rise on the three before it, and all six are paid x2")
 
 	# A hit that breaks nothing scores 1 and grows the combo as a break does.
 	board = _board({FAR: SOLID, Vector2i(20, 6): 1, Vector2i(21, 6): 1, Vector2i(22, 6): 1, Vector2i(23, 6): 1, Vector2i(30, 6): 3})
 	round = Round.new(board, _stats({&"combo_rank": 1}), 1)
-	round.hit_brick(Vector2i(30, 6), Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(Vector2i(30, 6)), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.coins == 1 and round.combo.count == 1 and round.combo.time_left == round.stats.combo_window and round.tally.combos.size() == 1,
 			"a hit with no combo running scores 1 and starts one with the full window")
 	for column in range(20, 22):
-		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
-	round.hit_brick(Vector2i(30, 6), Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(Vector2i(column, 6)), Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(Vector2i(30, 6)), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.combo.count == 4 and round.combo.multiplier == 2 and round.coins == 4 * 2,
 			"a hit during a combo grows it as a break does: the one that takes it to x2 pays itself and the three points before it x2 (%d)" % round.coins)
 	for column in range(22, 24):
-		round.hit_brick(Vector2i(column, 6), Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(Vector2i(column, 6)), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.combo.count == 6 and round.tally.taken == 6 and round.tally.combos.size() == 1 and round.tally.combos[0].count == 6 and round.tally.combos[0].worth == 6 and round.coins == 6 * 2,
 			"the tally's combo has the two hits and four breaks, and pays all six points x2 (%d)" % round.coins)
 
 	# A clear pays the bricks and nothing more: no end-of-round bonuses.
 	round = Round.new(_board({Vector2i(20, 6): 1}), _stats(), 1)
-	round.hit_brick(Vector2i(20, 6), Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(Vector2i(20, 6)), Round.Cause.BALL, Vector2.RIGHT)
 	round.step(0.01, round.paddle.y)  # short of the paddle
 	t.check(round.reason == Round.End.CLEARED and round.tally.cleared and round.tally.score == 1 and round.coins == 1,
 			"a clear with every brick broken and time left pays its one brick only (%d)" % round.coins)
@@ -865,10 +877,10 @@ func _coins() -> void:
 func _damage() -> void:
 	var round := Round.new(_board({FAR: SOLID, Vector2i(20, 6): 3}), _stats({&"damage": 2.0, &"damage_percent": 0.25}), 1)
 	t.check(round.ball_damage() == 2.5, "a ball's hit deals damage x (1 + damage_percent) (%s)" % round.ball_damage())
-	round.hit_brick(Vector2i(20, 6), Round.Cause.BALL, Vector2.RIGHT, round.ball_damage())
+	round.hit_brick(round.board.brick(Vector2i(20, 6)), Round.Cause.BALL, Vector2.RIGHT, round.ball_damage())
 	t.check(round.board.brick(Vector2i(20, 6)).hp == 0.5 and round.tally.taken == 2.5 and round.coins == 2,
 			"a hit takes its damage off, unrounded, and pays the HP taken, rounded down (%s)" % round.coins)
-	round.hit_brick(Vector2i(20, 6), Round.Cause.BALL, Vector2.RIGHT, round.ball_damage())
+	round.hit_brick(round.board.brick(Vector2i(20, 6)), Round.Cause.BALL, Vector2.RIGHT, round.ball_damage())
 	t.check(round.board.brick(Vector2i(20, 6)) == null and round.tally.taken == 3.0 and round.coins == 3,
 			"the break takes only the HP left, so a brick pays its HP and no more (%s)" % round.coins)
 
@@ -901,8 +913,8 @@ func _damage() -> void:
 			wall[Vector2i(20, r)] = SOLID
 		round = Round.new(_board(wall), _stats({&"damage": 2.0, &"crit_chance": chance, &"crit_damage": 2.5}), 1)
 		var hits := []
-		round.crit.connect(func(_b: Ball, _c: Vector2i) -> void: hits.append("crit"))
-		round.brick_hit.connect(func(_c: Vector2i, left: float, _cause: Round.Cause) -> void: hits.append(SOLID - left))
+		round.crit.connect(func(_b: Ball, _c: Brick) -> void: hits.append("crit"))
+		round.brick_hit.connect(func(_c: Brick, left: float, _cause: Round.Cause) -> void: hits.append(SOLID - left))
 		var draws := round.rng.state
 		for i in 1200:
 			if hits and hits[-1] is float:
@@ -922,12 +934,12 @@ func _procs() -> void:
 		for r in 8:
 			wall[Vector2i(20, r)] = 2
 		var board := _board(wall)
-		for c in board.bricks:
-			board.bricks[c].explosive = each[0]
+		for b in board.bricks:
+			b.explosive = each[0]
 		var round := Round.new(board, _stats({&"damage": 2.0, &"explosion_damage": each[1]}), 1)
 		var seen := []
-		round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void: seen.append([cause, c, 0.0]))
-		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: seen.append([cause, c, left]))
+		round.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void: seen.append([cause, _cell(b), 0.0]))
+		round.brick_hit.connect(func(b: Brick, left: float, cause: Round.Cause) -> void: seen.append([cause, _cell(b), left]))
 		for i in 1200:
 			if seen:
 				break
@@ -946,7 +958,7 @@ func _procs() -> void:
 	var round := Round.new(_board(row), _stats({&"explosion_chance": 1.0}), 1)  # every brick explosive
 	var at := []
 	var ticks := [0]  # steps taken; the round's clock is that many TICKs (not read from the round: no cycle through it)
-	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: at.append(ticks[0] * TICK))
+	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Brick]) -> void: at.append(ticks[0] * TICK))
 	round.blast(Vector2i(30, 0), 64.0)  # breaks 30 to 34, and each of them sets off a blast
 	round.balls.clear()
 	while not round.over and ticks[0] < 600:
@@ -969,8 +981,8 @@ func _procs() -> void:
 		var arcs := []
 		ticks[0] = 0
 		round.arced.connect(func(from: Vector2, to: Vector2, first: bool) -> void: arcs.append([from.distance_to(to), first]))
-		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void: arcs.append([cause, c, SOLID - left, ticks[0] * TICK]))
-		round._roll(round.balls[0], Vector2i(20, 0), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 on (20, 0) does
+		round.brick_hit.connect(func(b: Brick, left: float, cause: Round.Cause) -> void: arcs.append([cause, _cell(b), SOLID - left, ticks[0] * TICK]))
+		_roll(round, round.balls[0], Vector2i(20, 0), 3.0)  # as a ball's hit of 3 on (20, 0) does
 		round.balls.clear()
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
@@ -1006,12 +1018,12 @@ func _procs() -> void:
 			"static grows 2%% a second to its cap of 5%% (%.4f after 2 s, %.4f after 3), and the paddle puts it back to 0 (%s)" % [grown, capped, on_paddle])
 	ball.static_charge = 0.1
 	var state := round.rng.state
-	round._roll(ball, Vector2i(59, 0), 1.0, Vector2.RIGHT)
+	_roll(round, ball, Vector2i(59, 0), 1.0)
 	t.check(round.rng.state == state and round._chain.is_empty(), "with no Chain Lightning, static draws no number and sets off no arc")
 	round.stats.lightning_chance = 0.01
 	round.stats.static_cap = 1.0
 	ball.static_charge = 0.99
-	round._roll(ball, Vector2i(59, 0), 1.0, Vector2.RIGHT)
+	_roll(round, ball, Vector2i(59, 0), 1.0)
 	t.check(round._chain.size() == 1, "owned, Chain Lightning's chance is its own plus the ball's static: 1% + 99% arcs")
 
 	# Frag: a ball's hit with a charge left spends it, and CHAIN_DELAY s later the brick, broken or not, throws 3
@@ -1025,15 +1037,16 @@ func _procs() -> void:
 		round = Round.new(_board(wall), _stats(), 1)
 		var shot := []
 		ticks[0] = 0
-		round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void:
+		round.brick_hit.connect(func(c: Brick, left: float, cause: Round.Cause) -> void:
 			if cause == Round.Cause.SHARD:
-				shot.append([c.x, SOLID - left]))
+				shot.append([c.at.x, SOLID - left]))
 		ball = round.balls[0]
 		ball.frag_charges = 1
-		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
-		round._roll(ball, Vector2i(20, 3), 3.0, Vector2.RIGHT)  # as a ball's hit of 3 does
+		var struck := round.board.brick(Vector2i(20, 3))
+		round.hit_brick(struck, Round.Cause.BALL, Vector2.RIGHT)
+		round._roll(ball, struck, 3.0, Vector2.RIGHT, struck.rect().get_center())  # as a ball's hit of 3 does
 		var draws := round.rng.state
-		round._roll(ball, Vector2i(20, 3), 3.0, Vector2.RIGHT)  # no charge left
+		round._roll(ball, struck, 3.0, Vector2.RIGHT, struck.rect().get_center())  # no charge left
 		var spent := ball.frag_charges == 0 and round._chain.size() == 1 and round.rng.state == draws and round.shards.is_empty()
 		round.balls.clear()
 		var fan := []
@@ -1068,7 +1081,7 @@ func _procs() -> void:
 		round = Round.new(_board({Vector2i(59, 7): SOLID, Vector2i(14, 0): SOLID}), _stats(), 1)
 		round.balls.clear()
 		var landed := []
-		round.shard_hit.connect(func(c: Vector2i, p: Vector2, d: Vector2) -> void: landed.append([c, p, d]))
+		round.shard_hit.connect(func(c: Brick, p: Vector2, d: Vector2) -> void: landed.append([_cell(c), p, d]))
 		for from: Vector2 in [Vector2(160, 40), Vector2(400, 100)]:  # the first heads up at 45° and bounces at x 200
 			var shard := Round.Shard.new()
 			shard.pos = from
@@ -1093,22 +1106,22 @@ func _procs() -> void:
 	round = Round.new(_board(cross), _stats({&"burn": 1.0, &"burn_threshold": 3.0, &"burn_damage": 0.5}), 1)
 	ball = round.balls[0]
 	round.combo.multiplier = 2
-	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
+	_roll(round, ball, Vector2i(20, 3), 4.0)
 	var cold := round._chain.is_empty()
 	round.combo.multiplier = 3
-	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
-	round._roll(ball, Vector2i(20, 3), 4.0, Vector2.RIGHT)
+	_roll(round, ball, Vector2i(20, 3), 4.0)
+	_roll(round, ball, Vector2i(20, 3), 4.0)
 	var once := round._chain.size() == 1 and round.board.brick(Vector2i(20, 3)).burn == 4.0
 	round.combo.multiplier = 1
 	round.balls.clear()
 	var burnt := []
 	ticks[0] = 0
-	round.brick_hit.connect(func(c: Vector2i, left: float, cause: Round.Cause) -> void:
+	round.brick_hit.connect(func(c: Brick, left: float, cause: Round.Cause) -> void:
 		if cause == Round.Cause.BURN:
-			burnt.append([c, left, ticks[0] * TICK]))
-	round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void:
+			burnt.append([_cell(c), left, ticks[0] * TICK]))
+	round.brick_broken.connect(func(c: Brick, cause: Round.Cause, _d: Vector2, _p: int) -> void:
 		if cause == Round.Cause.BURN:
-			burnt.append([c, 0.0, ticks[0] * TICK]))
+			burnt.append([_cell(c), 0.0, ticks[0] * TICK]))
 	while not round.over and ticks[0] < 1200:
 		ticks[0] += 1
 		round.step(TICK, round.paddle.y)
@@ -1119,7 +1132,7 @@ func _procs() -> void:
 	var same := burnt.size() == want.size()
 	for i in mini(burnt.size(), want.size()):
 		same = same and burnt[i][0] == want[i][0] and burnt[i][1] == want[i][1] and absf(burnt[i][2] - want[i][2]) < TICK * 0.5
-	var out := round.board.bricks.values().all(func(b: Brick) -> bool: return b.burn == 0.0)
+	var out := round.board.bricks.all(func(b: Brick) -> bool: return b.burn == 0.0)
 	t.check(cold and once and same and out and round.over and round.reason == Round.End.BALL_LOST,
 			"under the threshold nothing catches; at it the brick burns once, 3 ticks that break it, and spreads to the bricks by it, which burn 3 ticks and go out, the round waiting (%s)" % [burnt])
 
@@ -1131,9 +1144,9 @@ func _ends() -> void:
 	# is the board's height, 512 units: a crossing takes 128 of it.
 	var board := _board({FAR: SOLID, Vector2i(4, 7): 1, Vector2i(4, 6): 1, Vector2i(5, 5): 1, Vector2i(6, 7): 1})
 	board.moves = [_move(1, 0.5, 0.5)]
-	for cell: Vector2i in board.bricks:
-		if cell != FAR:
-			board.brick(cell).group = 0
+	for b in board.bricks:
+		if b.at != Board.square(FAR):
+			b.group = 0
 	var stats := _sealed(board, {&"paddle_regen": 0.1, &"paddle_regen_delay": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
@@ -1141,12 +1154,12 @@ func _ends() -> void:
 	t.check(Round.loss_line(board, stats) == 48.0 and round.line_gap() == 16.0, "the loss line is on the column boundary 64 to 80 units right of the paddle's face, and line_gap measures to the nearest level brick")
 	var log := _events(round)
 	var crossed: Array[Array] = []
-	round.crossed.connect(func(cells: Array[Vector2i]) -> void: crossed.append(cells))
+	round.crossed.connect(func(cells: Array[Brick]) -> void: crossed.append(cells))
 	_run(round, 0.51)
 	t.check(not round.over and round.line_gap() == 0.0 and crossed.is_empty() and round.paddle.length == full,
 			"a brick that steps onto the line, its face touching it, breaks nothing and leaves the paddle whole")
 	_run(round, 0.5)
-	t.check(not round.over and crossed.size() == 1 and crossed[0].size() == 2 and not round.board.bricks.has(Vector2i(2, 7))
+	t.check(not round.over and crossed.size() == 1 and crossed[0].size() == 2 and round.board.brick(Vector2i(2, 7)) == null
 			and round.paddle.length == full * (1.0 - Round.CROSS_TAKE) and round.coins == 0 and round.tally.broken == 0
 			and not log.any(func(e: String) -> bool: return e.begins_with("broke")),
 			"the step that carries two bricks past the line breaks them, paying nothing, and takes a quarter of the paddle once; the round goes on")
@@ -1192,7 +1205,7 @@ func _ends() -> void:
 	stats = _stats()
 	round = Round.new(board, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
-	round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(Vector2i(20, 3)), Round.Cause.BALL, Vector2.RIGHT)
 	round.step(0.1, round.paddle.y)
 	t.check(round.reason == Round.End.CLEARED and round.balls.is_empty(), "a round that is cleared as its last ball goes is cleared")
 	board = _board({FAR: SOLID, Vector2i(3, 7): 1})
@@ -1213,7 +1226,7 @@ func _tunnel_board() -> Board:
 	for column in range(32, 64):
 		for row in 9:
 			if row != 4:
-				board.bricks[Vector2i(column, row)] = Brick.new(4 if column == 32 or row == 3 or row == 5 else 1)
+				board.put(Brick.new(4 if column == 32 or row == 3 or row == 5 else 1), Board.square(Vector2i(column, row)))
 	return board
 
 
@@ -1230,7 +1243,7 @@ func _timing() -> void:
 		var began := Time.get_ticks_usec()
 		var round := Round.new(board, s, 4)
 		var counts := [0]  # level bricks broken
-		round.brick_broken.connect(func(_cell: Vector2i, brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: counts[0] += 0 if brick.boss else 1)
+		round.brick_broken.connect(func(brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: counts[0] += 0 if brick.boss else 1)
 		var steps := 0
 		while not round.over:
 			var target := round.paddle.y
@@ -1249,13 +1262,13 @@ func _timing() -> void:
 func _moving() -> void:
 	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(60, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
-	for cell in board.bricks:
-		board.bricks[cell].group = 0
+	for b in board.bricks:
+		b.group = 0
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
 	var heard: Array = []
-	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void: heard.append([cells, columns]))
+	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void: heard.append([cells, columns]))
 	_run(round, 0.99)
 	t.check(heard.is_empty() and round.board.brick(Vector2i(10, 1)) != null, "a moving level stands still until its time")
 	_run(round, 0.02)
@@ -1263,7 +1276,7 @@ func _moving() -> void:
 	t.check(heard.size() == 1 and b.brick(Vector2i(9, 1)) != null and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(58, 0)) != null,
 			"after `first` s every level brick is one column nearer the paddle")
 	t.check(b.brick(Vector2i(59, 1)) != null and b.has_cell(Vector2i(59, 1)), "a brick waiting right of the grid comes into view")
-	t.check(Vector2i(59, 1) in heard[0][0] and Vector2i(9, 1) in heard[0][0] and heard[0][1] == 1 and round.next_shift() > round.clock,
+	t.check(heard[0][0].map(_cell).has(Vector2i(59, 1)) and heard[0][0].map(_cell).has(Vector2i(9, 1)) and heard[0][1] == 1 and round.next_shift() > round.clock,
 			"shifted says where every moved brick now is and by how many columns, and next_shift is the next move")
 	_run(round, 2.0)
 	t.check(heard.size() == 3 and b.brick(Vector2i(57, 1)) != null and b.brick(Vector2i(7, 1)) != null, "it moves again every `every` s")
@@ -1288,7 +1301,7 @@ func _moving_groups() -> void:
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
 	var heard: Array = []
-	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void: heard.append([cells, columns]))
+	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void: heard.append([cells, columns]))
 	t.check(round.next_shift() == 1.0 and round.next_shift(0) == 1.0 and round.next_shift(1) == 2.0 and round.next_shift(2) == INF,
 			"next_shift gives the soonest group's step, or one group's, and INF for a group there is not")
 	_run(round, 1.01)
@@ -1343,27 +1356,27 @@ func _knockback() -> void:
 		board.brick(c).group = 0
 	var breaks: Array[Vector2i] = [Vector2i(40, 1), Vector2i(40, 3), Vector2i(40, 5), Vector2i(40, 7)]
 	for c in breaks:
-		board.bricks[c] = Brick.new(1)
+		board.put(Brick.new(1), Board.square(c))
 	var stats := _sealed(board, {&"shove": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
-	t.check(round.board.bricks.values().all(func(x: Brick) -> bool: return x.shove), "at a 100% chance every level brick is a shove brick")
+	t.check(round.board.bricks.all(func(x: Brick) -> bool: return x.shove), "at a 100% chance every level brick is a shove brick")
 	round.balls[0].put(Vector2(344, 96), Vector2.RIGHT)  # in the gap right of (20, 1)
 	var heard: Array = []
-	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void: heard.append([cells, columns]))
+	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void: heard.append([cells, columns]))
 	for c in breaks.slice(0, 3):
-		round.hit_brick(c, Round.Cause.BLAST, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(c), Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.board.brick(Vector2i(20, 1)) != null and heard.is_empty(), "the push waits for the step's end")
 	_run(round, TICK)
 	var b := round.board
 	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR) != null,
 			"three shove bricks broken in a step push every moving brick back three columns, and a brick in no group stays")
-	t.check(heard.size() == 1 and heard[0][1] == -3 and Vector2i(23, 1) in heard[0][0] and round.moved == ([-3] as Array[int]),
+	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == ([-3] as Array[int]),
 			"shifted says where they are, with -3 columns; moved goes back with them")
 	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
 	t.check(is_equal_approx(round.next_shift(0), 1.0), "the beat keeps its time")
 	b.brick(breaks[3]).shove = false
-	round.hit_brick(breaks[3], Round.Cause.BLAST, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(breaks[3]), Round.Cause.BLAST, Vector2.RIGHT)
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
 
@@ -1375,7 +1388,8 @@ func _knockback() -> void:
 func _splitters() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	var both := Round.new(_board({cell: 6}), _sealed(_board(), {&"explosion_chance": 1.0, &"splitter_chance": 1.0}), 1)
-	t.check(both.board.brick(cell).pieces[0].explosive and not both.board.brick(cell).splitter, "a brick holding an explosive brick is never a splitter too")
+	t.check(both.board.bricks.any(func(b: Brick) -> bool: return b.explosive) and not both.board.bricks.any(func(b: Brick) -> bool: return b.splitter),
+			"an explosive brick is never a splitter too")
 	var stats := _sealed(_board(), {&"splitter_chance": 1.0, &"splitter_hits": 3.0, &"damage": 50.0})
 	var round := Round.new(_board({cell: 6}), stats, 1)
 	var s := round.board.brick(cell)
@@ -1400,7 +1414,7 @@ func _splitters() -> void:
 	for at: Vector2i in [cell, Vector2i(20, 7)]:
 		stats.splitter_hits = 1.0 if at == cell else 2.0
 		round = Round.new(_board({at: 6}), stats, 1)
-		round.board.bricks[at + Vector2i.RIGHT] = Brick.new(SOLID)
+		round.board.put(Brick.new(SOLID), Board.square(at + Vector2i.RIGHT))
 		round.balls[0].put(Vector2(264, 215.0 if at == cell else 497.0), coming)
 		_run(round, 0.3)
 		var a := round.balls[0]
@@ -1412,18 +1426,19 @@ func _splitters() -> void:
 	stats.fault_lines = 1.0
 	round = Round.new(_board({cell: 6, FAR: 1}), stats, 1)
 	var small := round.board.brick(cell)
-	t.check(small.splitter and small.pieces.size() == 1 and small.pieces[0].fracture == 1 and small.pieces[0].hp == 1.0,
-			"with Splitter Split a splitter is one whole piece with one break, as a Fracture brick is, and Fault Lines adds none")
+	t.check(small.splitter and small.fracture == 1 and small.hp == 1.0,
+			"with Splitter Split a splitter has one break, as a Fracture brick has, and Fault Lines adds none")
 	round.balls[0].put(Vector2(264, 215), coming)
 	_run(round, 0.1)
-	var spans := small.pieces.map(func(p: Brick) -> Vector2i: return p.span)
-	t.check(round.board.brick(cell) == small and spans == [Vector2i(0, 2), Vector2i(2, 2)] and small.hp == 1.0
-			and small.pieces.all(func(p: Brick) -> bool: return p.hp == 0.5 and p.fracture == 0) and round.tally.taken == 6.0 and round.balls.size() == 2,
-			"its hit breaks it through the Fracture code into two small splitters of half its hits, pays a hit's worth and still splits the ball")
+	var halves := round.board.bricks.filter(func(b: Brick) -> bool: return b.splitter and b.at.x == 20)
+	t.check(not round.board.holds(small) and halves.map(func(b: Brick) -> Vector2i: return b.at) == [Vector2i(20, 12), Vector2i(20, 14)]
+			and halves.all(func(b: Brick) -> bool: return b.shape == ([Rect2i(0, 0, 1, 2)] as Array[Rect2i]) and b.hp == 0.5 and b.fracture == 0)
+			and round.tally.taken == 6.0 and round.balls.size() == 2,
+			"its hit breaks it into two small splitters, its halves, of half its hits, pays a hit's worth and still splits the ball")
 	round.balls[1].put(Vector2(300, 250), Vector2.from_angle(deg_to_rad(-10.0)))
 	round.balls[0].put(Vector2(100, 100), Vector2.UP)
 	_run(round, 0.05)
-	t.check(small.pieces.size() == 1 and small.pieces[0].span == Vector2i(0, 2) and round.tally.taken == 9.0 and round.balls.size() == 3,
+	t.check(round.board.holds(halves[0]) and not round.board.holds(halves[1]) and round.tally.taken == 9.0 and round.balls.size() == 3,
 			"a ball's hit on the bottom one breaks it, pays half a hit's worth, and splits the ball")
 	for i in Round.MAX_BALLS - round.balls.size():
 		round.add_ball(Vector2(100, 100), Vector2.UP)
@@ -1433,87 +1448,87 @@ func _splitters() -> void:
 			"the top one breaks on its hit, leaves nothing, and splits no ball past MAX_BALLS")
 
 
-## Fracture (Round, FRACTURE): a plain brick rolled a Fracture brick breaks once its HP is gone into its halves, each
-## with half its HP, and with Fault Lines each half into its quarters; every HP taken off a piece pays, a ball's hit
-## takes the piece it struck, and the cell is broken once the last piece is.
+## Fracture (Round, FRACTURE): a plain brick rolled a Fracture brick breaks once its HP is gone, and its halves, each
+## a brick with half its HP, take its place; with Fault Lines each half breaks into its quarters. Every HP taken pays.
 func _fracture() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
 		odds[&"fracture"] = 1.0
-		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board.brick(cell)
-		t.check(special.pieces.all(func(p: Brick) -> bool: return p.fracture == 0), "an explosive, splitter or shove brick is never a Fracture brick too")
+		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1)
+		t.check(special.board.bricks.all(func(b: Brick) -> bool: return b.fracture == 0), "an explosive, splitter or shove brick is never a Fracture brick too")
 	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
 	var fresh := RandomNumberGenerator.new()
 	fresh.seed = 1
-	t.check(none.board.brick(cell).pieces.is_empty() and none.rng.state == fresh.state, "with no Fracture no brick is one and no number is drawn")
+	t.check(none.board.brick(cell).fracture == 0 and none.rng.state == fresh.state, "with no Fracture no brick is one and no number is drawn")
 
 	var round := Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"damage": 4.0}), 1)
 	var f := round.board.brick(cell)
-	t.check(f.hp == 8.0 and f.pieces.size() == 1 and f.pieces[0].fracture == 1 and f.pieces[0].span == Vector2i(0, 4) and f.pieces[0].hp == 8.0,
-			"at a 100% chance a plain brick is a Fracture brick, one whole piece with one break and its column's HP")
+	t.check(f.hp == 8.0 and f.fracture == 1, "at a 100% chance a plain brick is a Fracture brick, with one break and its column's HP")
 	var broken := [0]
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: broken[0] += 1)
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	var spans := f.pieces.map(func(p: Brick) -> Vector2i: return p.span)
-	t.check(round.board.brick(cell) == f and spans == [Vector2i(0, 2), Vector2i(2, 2)] and f.pieces.all(func(p: Brick) -> bool: return p.hp == 4.0 and p.max_hp == 4.0 and p.fracture == 0),
-			"once its HP is gone it breaks into its top and bottom halves, each with half its HP, full")
-	t.check(f.hp == 8.0 and round.tally.taken == 8.0 and broken[0] == 0 and round.tally.broken == 0, "its break pays its HP and leaves the cell standing, with its pieces' HP")
-	t.check(round.board.brick_rects(cell) == ([Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 32)] as Array[Rect2]), "brick_rects is its pieces")
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	t.check(f.pieces.size() == 1 and f.pieces[0].span == Vector2i(2, 2) and f.hp == 4.0 and round.tally.taken == 12.0,
-			"a proc's hit takes the top piece, and a piece with no break left leaves the cell")
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: broken[0] += 1)
+	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	var column := func(r: Round) -> Array[Brick]: return r.board.bricks_in(Rect2(320, 192, 16, 64))  # top first
+	var halves: Array[Brick] = column.call(round)
+	t.check(not round.board.holds(f) and halves.map(func(p: Brick) -> Rect2: return p.rect()) == [Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 32)]
+			and halves.all(func(p: Brick) -> bool: return p.hp == 4.0 and p.max_hp == 4.0 and p.fracture == 0),
+			"once its HP is gone it breaks, and its top and bottom halves take its place, each a brick with half its HP, full")
+	t.check(round.tally.taken == 8.0 and broken[0] == 1 and round.tally.broken == 1, "its break pays its HP and counts as a break")
+	round.hit_brick(halves[0], Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	t.check(column.call(round) == [halves[1]] and round.tally.taken == 12.0, "a half with no break left leaves nothing")
 	round.balls[0].put(Vector2(300, 200), Vector2.RIGHT)  # through where the top half was
 	_run(round, 0.1)
-	t.check(f.hp == 4.0 and round.balls[0].pos.x > 336.0, "a ball passes through where a piece has gone")
+	t.check(halves[1].hp == 4.0 and round.balls[0].pos.x > 336.0, "a ball passes through where a half has gone")
 	round.balls[0].put(Vector2(300, 240), Vector2.RIGHT)
 	_run(round, 0.1)
-	t.check(round.board.brick(cell) == null and round.tally.taken == 16.0 and broken[0] == 1 and round.tally.broken == 1,
-			"a ball's hit breaks the bottom piece: the cell is broken once, and the brick paid its HP twice")
+	t.check(column.call(round).is_empty() and round.tally.taken == 16.0 and broken[0] == 3 and round.tally.broken == 3,
+			"a ball's hit breaks the bottom half: the brick paid its HP twice")
 
 	round = Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"fault_lines": 1.0}), 1)
 	f = round.board.brick(cell)
-	t.check(f.pieces[0].fracture == 2, "with Fault Lines it has two breaks")
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 8.0)
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 4.0, 240.0)
-	spans = f.pieces.map(func(p: Brick) -> Vector2i: return p.span)
-	t.check(spans == [Vector2i(0, 2), Vector2i(2, 1), Vector2i(3, 1)] and f.pieces[1].hp == 2.0 and f.pieces[2].max_hp == 2.0 and f.hp == 8.0,
-			"a ball's hit on the bottom half breaks it into its quarters, a quarter of the HP each, and only it")
+	t.check(f.fracture == 2, "with Fault Lines it has two breaks")
+	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 8.0)
+	round.hit_brick(column.call(round)[1], Round.Cause.BALL, Vector2.RIGHT, 4.0)
+	var pieces: Array[Brick] = column.call(round)
+	t.check(pieces.map(func(p: Brick) -> Rect2: return p.rect()) == [Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 16), Rect2(320, 240, 16, 16)]
+			and pieces[1].hp == 2.0 and pieces[2].max_hp == 2.0 and pieces[0].hp == 4.0,
+			"a hit on the bottom half breaks it into its quarters, a quarter of the HP each, and only it")
 	for i in 5:
-		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 4.0)
-	t.check(round.board.brick(cell) == null and round.tally.taken == 24.0, "its pieces gone, it paid its HP once whole, once as halves and once as quarters")
+		round.hit_brick(column.call(round)[0], Round.Cause.BLAST, Vector2.RIGHT, 4.0)
+	t.check(column.call(round).is_empty() and round.tally.taken == 24.0, "all gone, it paid its HP once whole, once as halves and once as quarters")
 
 
-## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 grid squares a side is cut out of the plain
-## bricks it sits in, which keep the rest as pieces, and its HP is theirs by area; where it does not fit it is the
-## biggest that does. Going off it blasts at its size's reach and, past 1 x 1, throws FRAGMENTS fragments of half its
-## size that fly FRAGMENT_FLY s, land near it and go off as an explosive brick of their size does. A fragment's blast
-## sets off an explosive brick it reaches and hurts the boss once.
+## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side is cut out of the plain bricks
+## it sits in, whose squares above and below it stay as shorter plain bricks, and its HP is theirs by area; where it
+## does not fit it is the biggest that does. Going off it blasts at its size's reach and, past 1 x 1, throws FRAGMENTS
+## fragments of half its size that fly FRAGMENT_FLY s, land near it and go off as an explosive brick of their size
+## does. A fragment's blast sets off an explosive brick it reaches and hurts the boss once.
 func _explosives() -> void:
 	var row := {FAR: SOLID}
 	for x in range(20, 24):
 		row[Vector2i(x, 3)] = 8  # (320, 192) to (384, 256): 2 HP a square
-	var quarters := func(b: Brick) -> Array:
-		var out := []
-		for p in b.pieces:
-			out.append_array(range(p.span.x, p.span.x + p.span.y))
-		out.sort()
-		return out
+	var bomb_of := func(r: Round) -> Brick: return r.board.bricks.filter(func(b: Brick) -> bool: return b.explosive)[0]
 	for size: int in [1, 2, 4]:
 		var round := Round.new(_board(row), _sealed(_board()), 1)
-		round._cut(Vector2i(23, 3), size)
-		var bomb := round.board.brick(Vector2i(23, 3)).pieces[0]
-		var hosts := range(24 - size, 24).map(func(x: int) -> Brick: return round.board.brick(Vector2i(x, 3)))
-		t.check(bomb.explosive and bomb.size == size and bomb.span.y == size and bomb.hp == 2.0 * size * size and bomb.max_hp == bomb.hp
-				and hosts.all(func(h: Brick) -> bool: return h.pieces[0] == bomb and quarters.call(h) == [0, 1, 2, 3] and h.hp == bomb.hp + 2.0 * (4 - size) and h.max_hp == h.hp)
-				and (size == 4 or round.board.brick(Vector2i(23 - size, 3)).pieces.is_empty()),
-				"a %d x %d explosive brick is one brick cut out of the %d brick(s) it sits in, which keep the rest as pieces, with their HP by area (%s HP)" % [size, size, size, bomb.hp])
+		round._cut(round.board.brick(Vector2i(23, 3)), size)
+		var bomb: Brick = bomb_of.call(round)
+		var rest := round.board.bricks.filter(func(b: Brick) -> bool: return b != bomb and b.at.x >= 24 - size and b.at.x < 24)
+		var covered := {}
+		for b: Brick in rest + [bomb]:
+			for s in b.squares():
+				covered[s] = true
+		var level := round.board.bricks.filter(func(b: Brick) -> bool: return b.at != Board.square(FAR))
+		t.check(bomb.shape == ([Rect2i(0, 0, size, size)] as Array[Rect2i]) and bomb.at.x == 24 - size and bomb.hp == 2.0 * size * size and bomb.max_hp == bomb.hp
+				and covered.size() == 4 * size and rest.all(func(b: Brick) -> bool: return b.hp == 2.0 * b.shape[0].size.y and b.max_hp == b.hp and not b.explosive)
+				and level.reduce(func(sum: float, b: Brick) -> float: return sum + b.hp, 0.0) == 32.0
+				and (size == 4 or round.board.brick(Vector2i(23 - size, 3)).shape[0].size == Vector2i(1, 4)),
+				"a %d x %d explosive brick is one brick cut out of the %d brick(s) it sits in, whose rest stays as plain bricks, with their HP by area (%s HP)" % [size, size, size, bomb.hp])
 		var went := []
 		var ticks := [0]
-		round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Vector2i]) -> void: went.append([pos, reach, ticks[0] * TICK]))
-		var centre := Rect2(Vector2(24 - size, 12 + bomb.span.x) * 16.0, Vector2.ONE * 16.0 * size).get_center()
+		round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Brick]) -> void: went.append([pos, reach, ticks[0] * TICK]))
+		var centre := bomb.rect().get_center()
 		round.balls.clear()
-		round.blast(Vector2i(23, 3), 1.0, 1000.0)  # a proc's hit that breaks it, so it goes off CHAIN_DELAY s later
+		round.explode(centre, 1.0, 1000.0)  # a proc's hit that breaks it, so it goes off CHAIN_DELAY s later
 		var flying := []
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
@@ -1541,16 +1556,16 @@ func _explosives() -> void:
 	var gap := row.duplicate()
 	gap.erase(Vector2i(21, 3))
 	var round := Round.new(_board(gap), _sealed(_board()), 1)
-	round._cut(Vector2i(23, 3), 4)
-	round._cut(Vector2i(20, 3), 2)
-	t.check(round.board.brick(Vector2i(23, 3)).pieces[0].size == 2 and round.board.brick(Vector2i(20, 3)).pieces[0].size == 1,
-			"where it does not fit on plain bricks it is the biggest that does: a 2 x 2 before a gap, a 1 x 1 by one")
+	round._cut(round.board.brick(Vector2i(23, 3)), 4)
+	round._cut(round.board.brick(Vector2i(20, 3)), 2)
+	var sizes := round.board.bricks.filter(func(b: Brick) -> bool: return b.explosive).map(func(b: Brick) -> Vector2i: return b.shape[0].size)
+	t.check(sizes == [Vector2i(2, 2), Vector2i(1, 1)], "where it does not fit on plain bricks it is the biggest that does: a 2 x 2 before a gap, a 1 x 1 by one (%s)" % [sizes])
 
 	round = Round.new(_board({Vector2i(10, 3): 8, FAR: SOLID}), _sealed(_board()), 1)
-	round._cut(Vector2i(10, 3), 1)
-	var bomb := round.board.brick(Vector2i(10, 3)).pieces[0]
+	round._cut(round.board.brick(Vector2i(10, 3)), 1)
+	var bomb: Brick = bomb_of.call(round)
 	var count := [0]
-	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: count[0] += 1)
+	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Brick]) -> void: count[0] += 1)
 	var f := Round.Fragment.new()
 	f.to = Vector2(230, 224)  # 62 units left of the explosive brick's column
 	f.size = 1
@@ -1564,7 +1579,7 @@ func _explosives() -> void:
 	round = Round.new(board, _sealed(board), 1)
 	var reached := [0]
 	var face := round.boss_rect().position.x
-	round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Vector2i]) -> void: reached[0] += int(pos.x + reach > face))
+	round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Brick]) -> void: reached[0] += int(pos.x + reach > face))
 	f = Round.Fragment.new()
 	f.to = Vector2(face - 40.0, 224.0)
 	f.size = 2
@@ -1574,8 +1589,8 @@ func _explosives() -> void:
 	t.check(round.boss.hp == 1000 - reached[0] and reached[0] >= 2, "each of a fragment's blasts that reaches the boss hurts it once (%d)" % reached[0])
 
 
-## Round, VAULTS: placed on cells the pattern leaves empty, a 1 HP core in its 8 squares and up to 4 more; the core
-## pays 1 gold and leaves the combo alone, the ring squares are level bricks.
+## Round, VAULTS: placed on squares the pattern leaves empty, a 1 HP core in its 8 squares and up to 4 more, each a
+## 1 x 1 brick; the core pays 1 gold and leaves the combo alone, the ring squares are level bricks.
 func _vaults() -> void:
 	var pattern := {Vector2i(5, 0): SOLID, Vector2i(30, 3): 1, FAR: SOLID}
 	var none := Round.new(_board(pattern), _sealed(_board()), 1)
@@ -1583,42 +1598,62 @@ func _vaults() -> void:
 	fresh.seed = 1
 	t.check(none.board.bricks.size() == 3 and none.rng.state == fresh.state, "with no Vault none is placed and no number is drawn")
 	var all := Round.new(_board(pattern), _sealed(_board(), {&"vault": 1.0}), 1)
-	var cores := 0
-	var squares := 0
-	var whole := true  # every core in its 8 squares
-	for cell: Vector2i in all.board.bricks:
-		for p in all.board.bricks[cell].pieces:
-			squares += 1
-			if p.core:
-				cores += 1
-				for i in 9:  # the core and its 8, in squares
-					var s := Vector2i(cell.x, cell.y * 4 + p.span.x) + Vector2i(i % 3 - 1, floori(i / 3.0) - 1)
-					var b := all.board.brick(Vector2i(s.x, s.y >> 2))
-					whole = whole and b != null and b.pieces.any(func(q: Brick) -> bool: return q.span == Vector2i(s.y & 3, 1) and q.hp == 1.0)
-	t.check(cores > 0 and whole and squares >= 9 * cores and squares <= 13 * cores,
-			"at a 100%% chance Vaults come in, each a core in its 8 squares and up to 4 more (%d cores, %d squares)" % [cores, squares])
-	t.check(pattern.keys().all(func(c: Vector2i) -> bool: return all.board.brick(c).pieces.is_empty() and all.board.brick(c).hp == pattern[c]),
+	var squares := all.board.bricks.filter(func(b: Brick) -> bool: return b.shape[0].size == Vector2i.ONE)
+	var cores := squares.filter(func(b: Brick) -> bool: return b.core)
+	var whole := cores.all(func(c: Brick) -> bool:  # every core in its 8 squares
+		return range(9).all(func(i: int) -> bool:
+			var b: Brick = all.board.squares.get(c.at + Vector2i(i % 3 - 1, i / 3 - 1))
+			return b != null and b.hp == 1.0 and b.shape[0].size == Vector2i.ONE))
+	t.check(cores.size() > 0 and whole and squares.size() >= 9 * cores.size() and squares.size() <= 13 * cores.size(),
+			"at a 100%% chance Vaults come in, each a core in its 8 squares and up to 4 more (%d cores, %d squares)" % [cores.size(), squares.size()])
+	t.check(pattern.keys().all(func(c: Vector2i) -> bool: return all.board.brick(c).shape[0].size == Vector2i(1, 4) and all.board.brick(c).hp == pattern[c]),
 			"a Vault never takes a level brick's place")
 
 	var round := Round.new(_board(pattern), _sealed(_board(), {&"combo_rank": 1.0}), 1)
-	t.check(not round.call("_vault", Vector2i(31, 13), round.board.bricks) and round.board.bricks.size() == 3,
-			"a Vault whose 3 x 3 would fall on a brick is not made")
-	t.check(round.call("_vault", Vector2i(20, 13), round.board.bricks), "one on empty cells is")
-	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256): the core is its second quarter, 208 to 224
-	var v := round.board.brick(cell)
-	t.check(v.pieces[0].core and v.pieces[0].span == Vector2i(1, 1) and v.pieces[0].hp == 1.0 and not v.pieces[1].core
-			and round.board.brick(Vector2i(19, 3)) and round.board.brick(Vector2i(21, 3)), "its core is the first piece of its cell, the ring round it")
+	var into: Dictionary[Vector2i, bool] = {}
+	t.check(not round._vault(Vector2i(31, 13), into) and into.is_empty(), "a Vault whose 3 x 3 would fall on a brick is not made")
+	t.check(round._vault(Vector2i(20, 13), into), "one on empty squares is")
+	round._place(into)
+	var v: Brick = round.board.squares[Vector2i(20, 13)]
+	t.check(v.core and v.hp == 1.0 and round.board.squares.has(Vector2i(19, 13)) and round.board.squares.has(Vector2i(21, 13)), "its core is a square of its own, the ring round it")
 	var combos := [0]
 	round.combo_changed.connect(func(_c: int, _m: int) -> void: combos[0] += 1)
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 1.0, 200.0)
+	round.hit_brick(round.board.squares[Vector2i(20, 12)], Round.Cause.BALL, Vector2.RIGHT, 1.0)
 	var window := round.combo.time_left
 	t.check(round.combo.count == 1 and round.tally.taken == 1.0 and round.coins == 1 and round.tally.gold == 0,
 			"a ring square is a level brick: its hit grows the combo and pays a coin")
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 1.0)
-	t.check(round.tally.gold == 1 and not v.pieces.any(func(p: Brick) -> bool: return p.core) and round.board.brick(cell) == v,
-			"a proc reaches the core through the ring, and its break pays 1 gold")
+	round.hit_brick(v, Round.Cause.BLAST, Vector2.RIGHT, 1.0)
+	t.check(round.tally.gold == 1 and not round.board.holds(v), "the core's break pays 1 gold")
 	t.check(round.combo.count == 1 and round.combo.time_left == window and combos[0] == 1 and round.tally.taken == 1.0 and round.coins == 1,
 			"the core leaves the combo alone, neither growing nor restarting it, and pays no coins")
+
+
+## A body need not be a rectangle (Board, SQUARES AND BODIES): a staircase of three steps, each 1 x 2 squares a row
+## lower than the one before, as a diagonal brick would be. A ball meets the step in its way, not the box round
+## them, and two hits break the whole body.
+func _shapes() -> void:
+	var board := _board({FAR: SOLID})
+	var stairs := Brick.new(2)
+	stairs.shape = [Rect2i(0, 0, 1, 2), Rect2i(1, 1, 1, 2), Rect2i(2, 2, 1, 2)]  # squares (20, 12) to (22, 15)
+	board.put(stairs, Vector2i(20, 12))
+	var round := Round.new(board, _sealed(board), 1)
+	var body := round.board.squares[Vector2i(22, 15)]
+	t.check(body.squares().size() == 6 and body.rect() == Rect2(320, 192, 48, 64) and round.board.squares[Vector2i(20, 12)] == body
+			and not round.board.squares.has(Vector2i(20, 15)) and round.board.bricks_in(Rect2(322, 242, 4, 4)).is_empty(),
+			"it covers its own six squares and none of the rest of its box")
+	var ball := round.balls[0]
+	var ball_x := func() -> float: return ball.pos.x
+	var met := []
+	round.brick_hit.connect(func(b: Brick, _h: float, _c: Round.Cause) -> void: met.append([b, ball_x.call()]))
+	var broken := []
+	round.brick_broken.connect(func(b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: broken.append([b, ball_x.call()]))
+	ball.put(Vector2(290, 250), Vector2.RIGHT)  # under the first two steps, at the third
+	round.step(0.2, round.paddle.y)
+	t.check(met == [[body, 352.0 - 6.0]] and ball.dir.x < 0.0, "a ball under the first two steps passes them and bounces off the third's face")
+	ball.put(Vector2(290, 200), Vector2.RIGHT)  # at the first
+	round.step(0.1, round.paddle.y)
+	t.check(broken == [[body, 320.0 - 6.0]] and not round.board.holds(body) and round.board.squares.size() == 4,
+			"its second hit, on the first step's face, breaks it, every square of it")
 
 
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made
@@ -1627,8 +1662,8 @@ func _repeating() -> void:
 	var board := _board({Vector2i(52, 1): 1, Vector2i(56, 1): 1, Vector2i(60, 1): 1})
 	board.moves = [_move(4, 1.0, 1.0)]
 	board.repeat = 4
-	for cell in board.bricks:
-		board.bricks[cell].group = 0
+	for x in board.bricks:
+		x.group = 0
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
@@ -1636,8 +1671,8 @@ func _repeating() -> void:
 	t.check(b.bricks.size() == 3, "an endless pattern starts with the bricks it was painted with")
 	_run(round, 5.01)
 	var row: Array[int] = []
-	for cell in b.bricks:
-		row.append(cell.x)
+	for x in b.bricks:
+		row.append(x.at.x)
 	row.sort()
 	t.check(row == [32, 36, 40, 44, 48, 52, 56, 60] and b.bricks.size() == 8,
 			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
@@ -1646,8 +1681,8 @@ func _repeating() -> void:
 	round = Round.new(board, stats, 1)
 	_run(round, 5.01)
 	row.clear()
-	for cell in round.board.bricks:
-		row.append(cell.x)
+	for x in round.board.bricks:
+		row.append(x.at.x)
 	row.sort()
 	t.check(row == [32, 36, 40, 44] and round.board.bricks.size() == 4, "with Board.length the pattern ends: no copy is made at or past that column as painted %s" % [row])
 	# With a boss at 76, copies go on at 64 and 68 and stop Board.MOAT columns short of it (none at 72).
@@ -1655,7 +1690,7 @@ func _repeating() -> void:
 	board.boss_hp = 10
 	round = Round.new(board, stats, 1)
 	_run(round, 5.01)
-	var made := round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
+	var made := round.board.bricks.filter(func(x: Brick) -> bool: return x != round.boss)
 	t.check(made.size() == 5, "copies stop at the moat before the boss and never write over it (%d)" % made.size())
 	# Explosion (PROCS AND CHAINS): each level brick rolls to be explosive as it is made, the copies too, the boss
 	# never; at a chance of 0 none is and no number is drawn.
@@ -1663,18 +1698,21 @@ func _repeating() -> void:
 		stats.explosion_chance = chance
 		round = Round.new(board, stats, 1)
 		_run(round, 5.01)
-		made = round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
+		made = round.board.bricks.filter(func(x: Brick) -> bool: return x != round.boss)
 		var fresh := RandomNumberGenerator.new()
 		fresh.seed = 1
-		t.check(made.size() == 5 and made.all(func(x: Brick) -> bool: return (x.pieces and x.pieces[0].explosive) == (chance > 0.0)) and not round.boss.explosive
+		var columns := {}
+		for x: Brick in made:
+			columns[x.at.x] = true
+		t.check(columns.size() == 5 and made.filter(func(x: Brick) -> bool: return x.explosive).size() == (5 if chance > 0.0 else 0) and not round.boss.explosive
 				and (chance > 0.0 or round.rng.state == fresh.state),
-				"at a %d%% Explosion chance %s" % [chance * 100, "every level brick holds an explosive brick, copies too, and the boss does not" if chance else "no brick is explosive and no number is drawn"])
+				"at a %d%% Explosion chance %s" % [chance * 100, "every level brick becomes an explosive brick, copies too, and the boss does not" if chance else "no brick is explosive and no number is drawn"])
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------
 
-## Round, THE BOSS: one brick in Board.boss_size() cells from Board.length, across every row; a blast
-## hurts it once however many of its cells they cover; its death pays boss_pay and clears the level; it
+## Round, THE BOSS: one body of Board.boss_size() squares from Board.length, across every row; a blast
+## hurts it once however many of its squares they cover; its death pays boss_pay and clears the level; it
 ## crosses the line like any level brick.
 func _boss() -> void:
 	var board := _board({FAR: SOLID, Vector2i(19, 3): SOLID})
@@ -1685,16 +1723,16 @@ func _boss() -> void:
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
 	var boss := round.boss
-	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.bricks[c] == boss)
-	t.check(boss and boss.boss and boss.hp == 10 and cells.size() == 256 and cells.min() == Vector2i(20, 0) and cells.max() == Vector2i(51, 7),
-			"the boss is one brick of boss_hp in 32 x 8 brick cells from column `length`, every brick row (%s .. %s)" % [cells.min(), cells.max()])
+	var squares := round.board.squares.keys().filter(func(s: Vector2i) -> bool: return round.board.squares[s] == boss)
+	t.check(boss and boss.boss and boss.hp == 10 and squares.size() == 1024 and squares.min() == Vector2i(20, 0) and squares.max() == Vector2i(51, 31) and boss.rect() == Rect2(320, 0, 512, 512),
+			"the boss is one body of boss_hp, 32 x 32 squares from column `length`, every row (%s .. %s)" % [squares.min(), squares.max()])
 	round.blast(Vector2i(22, 3), 64.0, 2.0)
-	t.check(boss.hp == 8, "a blast over many of its cells hurts it by its damage, once (%d)" % boss.hp)
+	t.check(boss.hp == 8, "a blast over many of its squares hurts it by its damage, once (%d)" % boss.hp)
 	var coins := round.coins
 	while boss.hp > 0:
-		round.hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
-	t.check(round.tally.boss == 7 and round.coins == coins + 7 and not round.board.bricks.values().has(boss),
-			"its death takes all its cells and pays boss_pay as a lump sum, and nothing for its HP (%d)" % (round.coins - coins))
+		round.hit_brick(round.board.brick(Vector2i(20, 3)), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(round.tally.boss == 7 and round.coins == coins + 7 and not round.board.bricks.has(boss) and round.board.squares.size() == 8,
+			"its death takes all its squares and pays boss_pay as a lump sum, and nothing for its HP (%d)" % (round.coins - coins))
 	round.step(0.01, round.paddle.y)
 	t.check(round.over and round.reason == Round.End.CLEARED and round.tally.cleared and round.board.bricks.size() == 2,
 			"killing it clears the level, with other bricks still standing")
@@ -1733,8 +1771,8 @@ func _boss() -> void:
 	board.boss_hp = 30
 	round = Round.new(board, _sealed(board, {&"ball_speed": 0.0, &"combo_rank": 1.0}), 1)
 	var throws := []
-	var catch := func(at: Array[Vector2i]) -> void:
-		throws.append([snappedf(round.clock, 0.01), at])
+	var catch := func(at: Array[Brick]) -> void:
+		throws.append([snappedf(round.clock, 0.01), at.map(_cell)])
 		for c in at:
 			round.hit_brick(c, Round.Cause.BALL, Vector2.RIGHT, 100.0)
 	round.thrown.connect(catch)
@@ -1742,7 +1780,7 @@ func _boss() -> void:
 	round.boss.hp = 9
 	_run(round, 9.01)
 	round.thrown.disconnect(catch)  # it holds the round: left connected, neither is ever freed
-	var landed: Array[Vector2i] = [Vector2i(34, 0), Vector2i(35, 0)]
+	var landed := [Vector2i(34, 0), Vector2i(35, 0)]
 	t.check(throws == [[6.0, landed], [12.0, landed], [18.0, landed], [21.0, landed]] and round.coins == 0 and round.tally.broken == 8,
 			"the boss throws every %d s, every %d s below a third of its HP, in front of the moat, and its throws pay nothing (%s)" % [Round.THROW_EVERY, Round.THROW_FAST, throws])
 
@@ -1826,17 +1864,17 @@ func _shield() -> void:
 func _arena() -> void:
 	var board := _board({Vector2i(31, 0): 1}, 12)
 	for y in 6:
-		board.bricks[Vector2i(30, y)] = Brick.new(1)
+		board.put(Brick.new(1), Board.square(Vector2i(30, y)))
 	board.length = 50
 	board.boss_hp = 10
 	var stats := _stats({&"arena_rows": 8.0})
 	var round := Round.new(board, stats, 1)
 	var b := round.board
 	t.check(board.rows == 12 and b.rows == 20 and b.cols == 75, "8 rows of Arena Size make a 12-row level 75 x 20, and leave the level's own board alone")
-	var count := func(x: int) -> int: return b.bricks.keys().filter(func(c: Vector2i) -> bool: return c.x == x).size()
+	var count := func(x: int) -> int: return b.bricks.filter(func(c: Brick) -> bool: return c.at.x == x).size()
 	t.check(count.call(30) == 10 and count.call(31) == 2 and b.brick(Vector2i(31, 6)) != null,
 			"the pattern tiles down: a full column holds 10 bricks, not 6, and a lone brick repeats 6 brick rows down")
-	t.check(b.length == 80 and b.boss_size() == Vector2i(40, 10) and b.brick(Vector2i(80, 9)) == round.boss and b.brick(Vector2i(119, 0)) == round.boss,
+	t.check(b.length == 80 and b.boss_size() == Vector2i(40, 40) and b.brick(Vector2i(80, 9)) == round.boss and b.brick(Vector2i(119, 0)) == round.boss,
 			"the boss starts the 30 columns added further on, as far past the back wall, and spans every row")
 	t.check(Round.loss_line(Board.new(20), stats) == 32.0 and Round.loss_line(Board.new(32), stats) == Board.BRICK.x,
 			"the loss line is one column into the grid at least, on 32 rows where the lane would put it off the grid")

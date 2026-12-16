@@ -119,10 +119,10 @@ func _seam_and_clear() -> void:
 	t.check(held.get_ref() == null, "clear() lets go of the round: it is freed")
 
 
-## A crit, as a ball's hit on `cell` gives one. It freezes the game; an explosion no longer does.
-func _crit(cell: Vector2i) -> void:
-	round.crit.emit(round.balls[0], cell)
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+## A crit, as a ball's hit on `brick` gives one. It freezes the game; an explosion no longer does.
+func _crit(brick: Brick) -> void:
+	round.crit.emit(round.balls[0], brick)
+	round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 
 
 func _freeze() -> void:
@@ -180,17 +180,17 @@ func _arcs() -> void:
 ## has only the break's picture. No shake and no freeze.
 func _shards() -> void:
 	await _play(1)
-	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
-	round.board.brick(cell).hp = 5.0
+	var brick: Brick = _plain(round)[0]
+	brick.hp = 5.0
 	var marks := fx._marks.size()
 	var live := fx._live
 	var shake := fx._strength
-	var at := round.board.cell_rect(cell).position + Vector2(0, 20)
-	round.shard_hit.emit(cell, at, Vector2.RIGHT)
+	var at := brick.rect().position + Vector2(0, 20)
+	round.shard_hit.emit(brick, at, Vector2.RIGHT)
 	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS and fx._strength == shake and not fx.frozen,
 			"a shard's hit on a brick that holds throws its blue squares and swells the brick, with no shake")
-	round.board.bricks.erase(cell)
-	round.shard_hit.emit(cell, at, Vector2.RIGHT)
+	round.board.take(brick)
+	round.shard_hit.emit(brick, at, Vector2.RIGHT)
 	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS * 2, "and on one that broke, only its squares")
 
 
@@ -203,11 +203,7 @@ func _bloom() -> void:
 		before = Fx.heat_of(count)
 
 	await _play(2)
-	var plain: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		if not round.board.brick(cell).boss:
-			plain.append(cell)
-	plain.sort()
+	var plain := _plain(round)
 	_combo(round, 11)
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(1.0)
@@ -238,7 +234,8 @@ func _bloom() -> void:
 	# Bricks cross the loss line: their squares and a ring at the paddle.
 	fx.clear()
 	fx.watch(round)
-	var crossed: Array[Vector2i] = [Vector2i(2, 3)]
+	var crossed: Array[Brick] = [Brick.new()]
+	crossed[0].at = Board.square(Vector2i(2, 3))
 	round.crossed.emit(crossed)
 	fx._process(0.0)
 	t.check(fx._shapes.size() == 1 and fx.squares() > 0, "bricks crossing the loss line leave squares and a ring at the paddle")
@@ -270,14 +267,10 @@ func _combo_marks() -> void:
 	t.check(cooler.is_empty(), "and never cools as the heat rises %s" % [cooler])
 
 	await _play(2)
-	var plain: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		if not round.board.brick(cell).boss:
-			plain.append(cell)
-	plain.sort()
+	var plain := _plain(round)
 	var rings := func() -> Array[Fx.Shape]: return fx._marks.filter(func(s: Fx.Shape) -> bool: return s.width > 0.0)
 	# A hit that holds has the mark, smaller; with no combo yet there is none.
-	round.board.brick(plain[0]).hp = 3
+	plain[0].hp = 3
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and rings.call().is_empty(), "the hit that starts a combo has no mark")
 	_combo(round, 29)
@@ -307,7 +300,7 @@ func _combo_marks() -> void:
 	# A burst fills the list: the newest marks stay, the oldest go.
 	for i in range(3, 13):
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
-	var last := round.board.cell_rect(plain[12]).get_center()
+	var last := plain[12].rect().get_center()
 	t.check(fx._marks.size() == Fx.SHAPES and fx._marks[-1].at == last and fx._marks.filter(func(s: Fx.Shape) -> bool: return s.at == last).size() == 7,
 			"a burst at 640 fills the %d marks and keeps the newest: the last brick's flash, ring and doublings" % Fx.SHAPES)
 
@@ -321,7 +314,7 @@ func _combo_marks() -> void:
 	t.check(fx._stepped and fx._multiplier == 10, "the hit steps the multiplier to 10")
 	fx._process(0.0)
 	var flare := fx._shapes.slice(shapes)
-	var at := round.board.cell_rect(plain[13]).get_center()
+	var at := plain[13].rect().get_center()
 	t.check(flare.size() == 3 and flare.all(func(s: Fx.Shape) -> bool: return s.width == 0.0 and s.at.is_equal_approx(at) and s.colour == Palette.fire(Fx.heat_of(step * 9))),
 			"a step flares three filled shapes of fire at the brick (%d)" % flare.size())
 	t.check(flare.size() == 3 and flare[0].to == Vector2(Fx.FLARE_ARM.y * 2.0, Fx.FLARE_WIDTH.y) and is_equal_approx(flare[1].to.y, flare[0].to.x * Fx.FLARE_TALL) and flare[2].to == Vector2.ZERO,
@@ -337,10 +330,10 @@ func _combo_marks() -> void:
 	for i in range(15, 30):
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(is_equal_approx(fx._strength, Fx.BREAK_SHAKE_TOP), "breaks alone stop at %.1f (%.2f)" % [Fx.BREAK_SHAKE_TOP, fx._strength])
-	round.blast(plain[40], 64.0)
+	round.blast(_cell(plain[40]), 64.0)
 	var one := fx._strength
 	for i in 4:
-		round.blast(plain[41 + i], 64.0)
+		round.blast(_cell(plain[41 + i]), 64.0)
 	t.check(one > Fx.BREAK_SHAKE_TOP and is_equal_approx(fx._strength, Fx.PROC_SHAKE_TOP),
 			"a blast shakes past it, and blasts alone stop at %.1f (%.2f, then %.2f)" % [Fx.PROC_SHAKE_TOP, one, fx._strength])
 	_crit(_soft(round))
@@ -412,12 +405,23 @@ func _burns_above(grid: ComboFire.Grid) -> int:
 
 
 ## A 1 HP standard brick still on the board.
-func _soft(of: Round) -> Vector2i:
-	for cell: Vector2i in of.board.bricks:
-		var brick := of.board.brick(cell)
+func _soft(of: Round) -> Brick:
+	for brick in of.board.bricks:
 		if not brick.boss and brick.hp == 1:
-			return cell
-	return Vector2i(-1, -1)
+			return brick
+	return null
+
+
+## The round's level bricks, front to back.
+static func _plain(of: Round) -> Array[Brick]:
+	var plain := of.board.bricks.filter(func(b: Brick) -> bool: return not b.boss)
+	plain.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
+	return plain
+
+
+## The brick cell a brick's top square is in.
+static func _cell(b: Brick) -> Vector2i:
+	return Vector2i(b.at.x, b.at.y >> 2)
 
 
 ## Item F: at 10, 25, 50, 100, 150 and every 100 after it, the arena marks the combo: a freeze, the bloom kicked
@@ -434,14 +438,14 @@ func _milestones() -> void:
 	for calm: bool in [false, true]:
 		Settings.reduce_flashing = calm
 		await _play(1)
-		var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
-		round.board.brick(cell).hp = 3
+		var brick: Brick = _plain(round)[0]
+		brick.hp = 3
 		_combo(round, 8)
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 		fx._process(1.0 / 60.0)
 		t.check(fx._stamp == null and not fx.frozen, "%s: x9 is no milestone" % ["calm" if calm else "wild"])
 		var shapes := fx._shapes.size()
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 		fx._process(1.0 / 60.0)
 		t.check(fx._stamp != null and fx._stamp.text == "10" and fx._stamp.colour == Palette.fire_text(fx.heat), "%s: x10 stamps its count in the fire's text colour" % ["calm" if calm else "wild"])
 		t.check(fx.frozen and is_equal_approx(fx._hold, Fx.MILESTONE_FREEZE), "%s: and freezes the game for %.2f s" % ["calm" if calm else "wild", Fx.MILESTONE_FREEZE])
@@ -467,8 +471,8 @@ func _milestones() -> void:
 	Settings.reduce_flashing = false
 
 	await _play(1)
-	var brick: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
-	round.board.brick(brick).hp = 3
+	var brick: Brick = _plain(round)[0]
+	brick.hp = 3
 	_combo(round, 199)
 	fx._process(1.0)
 	round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
@@ -488,7 +492,7 @@ func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
 	var broke := [0]  # what the breaks paid: a brick the blast only dents pops nothing
-	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: broke[0] += n)
+	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: broke[0] += n)
 	round.blast(Vector2i(46, 4), 64.0)
 	var coined := fx._pops.filter(func(p: Fx.Pop) -> bool: return p.coins > 0)
 	t.check(coined.size() == 1 and broke[0] > 0 and coined[0].coins == broke[0] and coined[0].text == "+%d" % broke[0],
@@ -496,21 +500,18 @@ func _pop_ups() -> void:
 
 	await _play(3)
 	round.stats.combo_rank = 0.0
-	var plain: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		if not round.board.brick(cell).boss:
-			plain.append(cell)
-	plain.sort()
-	var first: Vector2i = plain.filter(func(c: Vector2i) -> bool: return c + Vector2i(3, 0) in plain and c.y > 1)[0]
-	round.hit_brick(first, Round.Cause.BALL, Vector2.RIGHT)
+	var plain := _plain(round)
+	var cells := plain.map(_cell)
+	var first: Vector2i = cells.filter(func(c: Vector2i) -> bool: return c + Vector2i(3, 0) in cells and c.y > 1)[0]
+	round.hit_brick(round.board.brick(first), Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(1.0 / 60.0)
-	round.hit_brick(first + Vector2i.RIGHT, Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(first + Vector2i.RIGHT), Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pops.size() == 1 and fx._pops[0].coins == round.coins, "coins from the brick next door, a frame later, join the pop-up that is there (%d pop-ups)" % fx._pops.size())
 	round.hit_brick(plain[-1], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx._pops.size() == 2, "a break far away starts its own")
 	fx._process(Fx.POP_JOIN)
-	round.hit_brick(first + Vector2i(2, 0), Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.brick(first + Vector2i(2, 0)), Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx._pops.size() == 3, "and so does one next door after POP_JOIN")
 
 	await _play(3)
@@ -527,8 +528,8 @@ func _calm() -> void:
 	round.blast(Vector2i(46, 4), 64.0)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pools.is_empty(), "reduce flashing: no light pool")
-	var tagged := round.board.bricks.keys()[0] as Vector2i
-	round.board.brick(tagged).hp = 2
+	var tagged := round.board.bricks[0]
+	tagged.hp = 2
 	round.hit_brick(tagged, Round.Cause.BALL, Vector2.RIGHT)
 	round.hit_brick(tagged, Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx._marks.size() >= 2 and fx._marks.all(func(s: Fx.Shape) -> bool: return s.width > 0.0 or s.boost <= Palette.LIT), "reduce flashing: a hit brick's flash is no brighter than a brick")
@@ -554,8 +555,7 @@ func _calm() -> void:
 ## then explodes.
 func _boss() -> void:
 	await _play(2)
-	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.brick(c) == round.boss)[0]
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.boss, Round.Cause.BALL, Vector2.RIGHT)
 	t.check(fx.boss_hit == 0.0 and fx.boss_was == 0.0, "a hit on the boss starts its shove")
 	fx._process(Fx.BOSS_RISE)
 	var peak := fx.boss_knock()
@@ -563,7 +563,7 @@ func _boss() -> void:
 	t.check(is_equal_approx(peak, Fx.BOSS_KNOCK) and fx.boss_knock() == 0.0, "it is knocked %.0f units back, then home" % Fx.BOSS_KNOCK)
 	var violet := func(s: Fx.Shape) -> bool: return s.colour == Palette.brick(round.boss)
 	round.boss.hp = 1
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.boss, Round.Cause.BALL, Vector2.RIGHT)
 	round.step(1.0 / 120.0, round.paddle.y)
 	t.check(round.over and not fx._shapes.any(violet) and not fx._shapes.any(func(s: Fx.Shape) -> bool: return s.colour == Palette.PLAYER),
 			"the kill ends the round with no rings yet, and never the clear's")
@@ -600,7 +600,7 @@ func _bursts() -> void:
 	t.check(fx._shapes.size() >= 7 and fx._shapes.size() <= Fx.SHAPES, "its four blasts' shockwaves are all there (%d)" % fx._shapes.size())
 	t.check(fx._pools.size() <= Fx.POOLS and fx._pops.size() <= Fx.POPS, "pools and pop-ups stay under their caps")
 
-	var cells := round.board.bricks.keys()
+	var cells := round.board.bricks.map(_cell)
 	var seen := 0
 	for i in 60:
 		if cells.is_empty():

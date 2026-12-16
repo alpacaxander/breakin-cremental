@@ -136,22 +136,21 @@ func _combo(round: Round, count: int) -> void:
 ## Makes every level brick 1 HP worth 1 point whatever its column's (Round, BRICK HP), and no Fracture brick, so a hit
 ## breaks one, as these strips and tests/cases/fx.gd and level.gd need.
 static func soften(round: Round) -> void:
-	for brick: Brick in round.board.bricks.values():
+	for brick: Brick in round.board.bricks:
 		if not brick.boss:
 			brick.hp = 1.0
 			brick.max_hp = 1.0
 			brick.worth = 1.0
-			brick.pieces.clear()
+			brick.fracture = 0
 
 
 ## The level bricks of the board with `hp` (not the boss), top to bottom from the paddle side.
-func _plain(round: Round, hp: int) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for cell: Vector2i in round.board.bricks:
-		var brick := round.board.brick(cell)
+func _plain(round: Round, hp: int) -> Array[Brick]:
+	var out: Array[Brick] = []
+	for brick in round.board.bricks:
 		if not brick.boss and brick.hp == hp:
-			out.append(cell)
-	out.sort()
+			out.append(brick)
+	out.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	return out
 
 
@@ -177,7 +176,8 @@ func _arc(main: Main, number: int, combo: int) -> void:
 	round.stats.lightning_chance = 1.0
 	round.stats.arc_jumps = 5.0
 	round.launch()  # the round's clock, which the jumps keep, stands still while the ball waits
-	round._roll(round.balls[0], _plain(round, 1)[3], 2.0, Vector2.RIGHT)  # a ball's hit of 2: jumps of 1
+	var struck := _plain(round, 1)[3]
+	round._roll(round.balls[0], struck, 2.0, Vector2.RIGHT, struck.rect().get_center())  # a ball's hit of 2: jumps of 1
 
 
 ## Frag of 5 shards from the front column's fourth brick, broken as a ball's hit going left that spends a Frag charge
@@ -189,9 +189,9 @@ func _frag(main: Main, number: int, combo: int) -> void:
 	round.stats.frag_shards = 5.0
 	round.launch()  # the shards move only while the ball is in play
 	round.balls[0].frag_charges = 1
-	var cell: Vector2i = _plain(round, 1)[3]
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.LEFT)
-	round._roll(round.balls[0], cell, 2.0, Vector2.LEFT)  # a ball's hit of 2: shards of 1
+	var struck := _plain(round, 1)[3]
+	round.hit_brick(struck, Round.Cause.BALL, Vector2.LEFT)
+	round._roll(round.balls[0], struck, 2.0, Vector2.LEFT, struck.rect().get_center())  # a ball's hit of 2: shards of 1
 
 
 ## Burn on three plain bricks of the front columns: a whole one, one at half its HP, and one in the middle that a
@@ -201,16 +201,17 @@ func _burn(main: Main, number: int, combo: int) -> void:
 	round.stats.burn_damage = 0.5
 	round.launch()  # the round's clock, which the burn keeps, stands still while the ball waits
 	var soft := _plain(round, 1)
-	var holed := round.board.brick(soft[4])
+	var holed := soft[4]
 	holed.hp = holed.max_hp * 0.5
-	for cell: Vector2i in [soft[1], soft[4], soft[soft.size() / 2]]:
-		round._ignite(round.board.brick(cell), 1.0)
+	for brick: Brick in [soft[1], soft[4], soft[soft.size() / 2]]:
+		round._ignite(brick, 1.0)
 	round._hit(soft[soft.size() / 2], Round.Cause.BALL, Vector2.LEFT, 1.0, 0.0, true)
 
 
 func _blast(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
-	round.blast(_plain(round, 1)[3], Board.BRICK.y)  # the front column's fourth brick
+	var front := _plain(round, 1)[3]
+	round.blast(Vector2i(front.at.x, front.at.y >> 2), Board.BRICK.y)  # the front column's fourth brick
 
 
 
@@ -221,12 +222,12 @@ func _crit(main: Main) -> void:
 	var soft := _plain(round, 1)  # the front column first, top to bottom
 	var plain := soft[1]
 	var crit := soft[4]
-	for cell in [plain, crit]:
-		round.board.brick(cell).hp = 10.0
-		round.board.brick(cell).max_hp = 10.0
+	for brick: Brick in [plain, crit]:
+		brick.hp = 10.0
+		brick.max_hp = 10.0
 	round.hit_brick(plain, Round.Cause.BALL, Vector2.RIGHT)
 	var ball := round.balls[0]
-	var face := round.board.cell_rect(crit)
+	var face := crit.rect()
 	ball.put(Vector2(face.position.x - ball.size / 2, face.get_center().y), Vector2(-1, 0.3).normalized())
 	round.crit.emit(ball, crit)
 	round.hit_brick(crit, Round.Cause.BALL, Vector2.RIGHT, 4.0)
@@ -278,9 +279,9 @@ func _holds(main: Main, combo: int) -> void:
 	round.launch()
 	var soft := _plain(round, 1)
 	for i in 4:
-		var cell := soft[i * (soft.size() - 1) / 3]
-		round.board.brick(cell).hp = 3
-		round.hit_brick(cell, Round.Cause.BALL, Vector2(1, 0.3 * (i - 1.5)).normalized())
+		var brick := soft[i * (soft.size() - 1) / 3]
+		brick.hp = 3
+		round.hit_brick(brick, Round.Cause.BALL, Vector2(1, 0.3 * (i - 1.5)).normalized())
 	_combo(round, round.combo.count)
 
 
@@ -304,9 +305,9 @@ func _chain(main: Main, number: int, combo: int, hits := 8) -> void:
 	var soft := _plain(round, 1)
 	for i in hits:
 		@warning_ignore("integer_division")
-		var cell := soft[(i * 5 + (0 if i % 2 == 0 else soft.size() / 2)) % soft.size()]
-		round.board.brick(cell).hp = 3
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		var brick := soft[(i * 5 + (0 if i % 2 == 0 else soft.size() / 2)) % soft.size()]
+		brick.hp = 3
+		round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 		_combo(round, round.combo.count)
 		for j in 4:
 			await main.get_tree().process_frame
@@ -316,9 +317,9 @@ func _chain(main: Main, number: int, combo: int, hits := 8) -> void:
 func _milestone(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
 	round.launch()
-	var cell := _plain(round, 1)[0]
-	round.board.brick(cell).hp = 3
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	var brick := _plain(round, 1)[0]
+	brick.hp = 3
+	round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 	_combo(round, round.combo.count)
 
 
@@ -327,20 +328,16 @@ func _milestone(main: Main, number: int, combo: int) -> void:
 func _hot_beside(main: Main) -> void:
 	var round := await _start(main, 1, Fx.COMBO_TOP)
 	round.launch()
-	var soft: Array[Vector2i] = []  # four bricks on screen, made 1 HP
-	for cell: Vector2i in round.board.bricks:
-		if cell.x < round.board.cols and not round.board.brick(cell).boss:
-			soft.append(cell)
-	soft.sort()
+	var soft := round.board.bricks.filter(func(b: Brick) -> bool: return b.at.x < round.board.cols and not b.boss)  # four bricks on screen, made 1 HP
+	soft.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	soft = [soft[0], soft[2], soft[4], soft[-1]]
-	for cell in soft:
-		var brick := round.board.brick(cell)
+	for brick: Brick in soft:
 		brick.hp = 1
 		brick.max_hp = 1
 	for i in 3:
 		round.hit_brick(soft[i], Round.Cause.BALL, Vector2(1, 0.4).normalized())
 	round.hit_brick(soft[3], Round.Cause.BALL, Vector2.RIGHT)
-	round.blast(soft[3], Board.BRICK.y)
+	round.blast(Vector2i(soft[3].at.x, soft[3].at.y >> 2), Board.BRICK.y)
 	_combo(round, round.combo.count)
 
 
@@ -356,13 +353,13 @@ func _paddle_lost(main: Main) -> void:
 ## Level 1 down to its last brick, and that brick.
 func _cleared(main: Main) -> void:
 	var round := await _start(main, 1, 20)
-	var cells := round.board.bricks.keys()
-	cells.sort()
+	var cells := round.board.bricks.duplicate()
+	cells.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	for i in cells.size():
 		if i == cells.size() - 1:
 			for j in 60:
 				await main.get_tree().process_frame
-		while round.board.brick(cells[i]) and not round.over:
+		while round.board.holds(cells[i]) and not round.over:
 			round.hit_brick(cells[i], Round.Cause.BALL, Vector2.RIGHT)
 
 
@@ -375,11 +372,10 @@ func _worst(main: Main) -> void:
 ## Also what tests/cases/fx.gd measures. Nothing chains, so four balls' hits each setting off a blast in one step
 ## is past anything play makes.
 static func worst(round: Round) -> void:
-	for cell: Vector2i in round.board.bricks:
-		var brick := round.board.brick(cell)
+	for brick in round.board.bricks:
 		brick.hp = 1
 	for cell: Vector2i in [Vector2i(47, 0), Vector2i(38, 3), Vector2i(57, 3), Vector2i(47, 7)]:
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(cell), Round.Cause.BALL, Vector2.RIGHT)
 		round.blast(cell, Board.BRICK.y * 3.0)  # 3 squares, the most a blast reached before the cut
 
 
@@ -433,17 +429,16 @@ func _boss(main: Main, left: float) -> void:
 	var board := round.board
 	round.launch()
 	while round.boss_rect().end.x > board.size().x - 4 * Board.BRICK.x:
-		for c: Vector2i in board.bricks.keys():
-			if c.x < 16 and board.brick(c) != round.boss:
-				board.bricks.erase(c)
+		for b in board.bricks.duplicate():
+			if b.at.x < 16 and b != round.boss:
+				board.take(b)
 		if not round.call("_shift", 0, 1):
 			break
 	for i in 45:  # the squares of its moves fade
 		await main.get_tree().process_frame
 	var face := round.boss_rect()
-	var cell := board.cell_at(Vector2(face.position.x + 1.0, face.get_center().y))
-	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, round.boss.hp - maxf(roundf(round.boss.max_hp * left), 1.0))  # through the rules, so Fx sees the HP it had
+	round.hit_brick(round.boss, Round.Cause.BLAST, Vector2.RIGHT, round.boss.hp - maxf(roundf(round.boss.max_hp * left), 1.0))  # through the rules, so Fx sees the HP it had
 	var ball: Ball = round.balls[0]
 	ball.pos = Vector2(face.position.x - ball.size, face.get_center().y + 20.0)
 	ball.dir = Vector2(-1, 0.3).normalized()
-	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.boss, Round.Cause.BALL, Vector2.RIGHT)

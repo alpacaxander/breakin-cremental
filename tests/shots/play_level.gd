@@ -76,12 +76,12 @@ func _white(main: Main) -> void:
 	var ball := _brightest(image, Rect2(ball_at - Vector2(4, 4), Vector2(8, 8)))
 	var brick: Color
 	var top := 0.0
-	for cell: Vector2i in round.board.bricks:
-		if not round.board.brick(cell).boss and round.board.has_cell(cell):  # on screen
-			top = maxf(top, round.board.brick(cell).hp)
-	for cell: Vector2i in round.board.bricks:
-		if round.board.brick(cell).hp == top and not round.board.brick(cell).boss and round.board.has_cell(cell):
-			var r := round.board.cell_rect(cell)
+	for b in round.board.bricks:
+		if not b.boss and round.board.in_view(b):  # on screen
+			top = maxf(top, b.hp)
+	for b in round.board.bricks:
+		if b.hp == top and not b.boss and round.board.in_view(b):
+			var r := b.rect()
 			brick = _brightest(image, Rect2(LevelArena.ORIGIN + r.position * zoom, r.size * zoom).grow(-2))
 			break
 	print("play_level: level 3, ball brightest %s (%.3f), %d HP brick brightest %s (%.3f)" % [ball.to_html(false), ball.get_luminance(), top, brick.to_html(false), brick.get_luminance()])
@@ -106,9 +106,9 @@ func _clear(main: Main, number: int, unlocked: int) -> Control:
 	for i in 20:
 		await main.get_tree().physics_frame
 	var round: Round = level.get("round")
-	for cell: Vector2i in round.board.bricks.keys():
-		while not round.over and round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while not round.over and round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	return level
 
 

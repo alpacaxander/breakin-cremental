@@ -315,9 +315,9 @@ func _round_trip() -> void:
 	var level := _play().get_child(-1) as Control
 	t.check(level != hub and level.get("level") == 1 and level.get("phase") == PLAY, "Play Level starts level 1's round")
 	var round: Round = level.round
-	for cell: Vector2i in round.board.bricks.keys():
-		while round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT)
 	await _summary_ready(level)
 	t.check(round.reason == Round.End.CLEARED and Progress.unlocked == 2, "breaking every brick clears level 1 and unlocks level 2")
 	var texts := _labels(level.get_node("Summary"))

@@ -16,7 +16,7 @@ extends Node2D
 ## `shifted` everything that moved is drawn from the columns it moved back, easing onto its place over Fx.SHIFT_SLIDE s by
 ## the round's clock: the picture lags the rules, so a ball can meet a face drawn a little behind, never pass
 ## through a drawn brick. Fx lands it. On `thrown` the boss's throw is drawn the same way, each brick flying in from
-## the boss's face to its cell over THROW_FLY s.
+## the boss's face to its place over THROW_FLY s.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the balls                                 every frame of Play
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
@@ -68,7 +68,7 @@ const LINE_NEAR := Round.LOSS_LINE
 const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
-## A brick the boss throws (Round, THE BOSS) flies in from its face to its cell over this many seconds, easing out.
+## A brick the boss throws (Round, THE BOSS) flies in from its face to its place over this many seconds, easing out.
 const THROW_FLY := 0.25
 
 var round: Round
@@ -77,9 +77,9 @@ var round: Round
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 ## A moving level's last step: what moved, and the clock it moved at.
-var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
+var _slid: Dictionary[Brick, int] = {}  # what moved at the last step, and how many columns
 var _slid_at := -INF
-var _flying: Dictionary[Vector2i, float] = {}  # the bricks of the last throw: units right of its cell each starts
+var _flying: Dictionary[Brick, float] = {}  # the bricks of the last throw: units right of its place each starts
 var _thrown_at := -INF
 var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), and how far it moved then, in units
 var _wall_slid := 0.0
@@ -119,11 +119,11 @@ func show_round(p_round: Round) -> void:
 	round = p_round
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
-	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
+	round.brick_broken.connect(_bricks.queue_redraw.unbind(4))
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
 	round.thrown.connect(_on_thrown)
-	_slid_cells.clear()
+	_slid.clear()
 	_slid_at = -INF
 	_flying.clear()
 	_wall = round.back_wall()
@@ -187,15 +187,15 @@ func _process(delta: float) -> void:
 	_moving = moving
 
 
-func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
+func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 	if round.clock != _slid_at:  # groups that move in the same step slide together
-		_slid_cells.clear()
+		_slid.clear()
 		_wall_slid = 0.0
 	if round.back_wall() != _wall:  # as a brick, the wall slides in from its last move only
 		_wall_slid = _wall - round.back_wall()
 	_wall = round.back_wall()
-	for c in cells:
-		_slid_cells[c] = columns
+	for b in bricks:
+		_slid[b] = columns
 	_slid_at = round.clock
 	for g in round.moved.size():
 		if round.moved[g] != _moved_was[g]:
@@ -206,10 +206,10 @@ func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
 	_bricks.queue_redraw()
 
 
-func _on_thrown(cells: Array[Vector2i]) -> void:
+func _on_thrown(bricks: Array[Brick]) -> void:
 	_flying.clear()
-	for c in cells:
-		_flying[c] = round.boss_rect().position.x - round.board.cell_rect(c).end.x  # its back on the boss's face
+	for b in bricks:
+		_flying[b] = round.boss_rect().position.x - b.rect().end.x  # its back on the boss's face
 	_thrown_at = round.clock
 	_bricks.queue_redraw()
 
@@ -408,45 +408,28 @@ func _draw_bricks() -> void:
 	var board := round.board
 	var slide := _slide()
 	var fly := _fly()
-	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
-	var bombs: Dictionary[Brick, Rect2] = {}  # an explosive brick's, the same
 	var px := 1.0 / board.zoom()
 	_burns = false
-	for cell: Vector2i in board.bricks:
-		if not board.has_cell(cell):
-			continue  # waiting off screen on a moving level
-		var brick := board.bricks[cell]
-		var rect := board.cell_rect(cell)
-		if slide > 0.0 and _slid_cells.has(cell):
-			rect.position.x += slide * Board.BRICK.x * _slid_cells[cell]
-			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
-			if rect.size.x <= 2.0:
-				continue  # still wholly behind it
-		if fly > 0.0 and _flying.has(cell):
-			rect.position.x += fly * _flying[cell]
+	for brick in board.bricks:
+		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
+		var rect := brick.rect()
+		if slide > 0.0 and _slid.has(brick):
+			rect.position.x += slide * Board.SQUARE * _slid[brick]
+		if fly > 0.0 and _flying.has(brick):
+			rect.position.x += fly * _flying[brick]
+		rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
+		if rect.size.x <= 2.0:
+			continue  # waiting off screen on a moving level, or still wholly behind the back wall
 		if brick == round.boss:
-			boss = boss.merge(rect) if boss.has_area() else rect
+			_boss(rect, px)
 			continue
-		var colour := Palette.lit_brick(brick)
-		if brick.pieces:  # a Fracture brick, a Splitter Split one or a Vault's cell: each piece drawn as a brick, with its own hole
-			for p in brick.pieces:
-				var part := Board.part(rect, p.span)
-				if p.explosive:  # one brick over its cells, drawn whole after the loop
-					bombs[p] = bombs.get(p, part).merge(part)
-				else:
-					_brick(part, p, px, Palette.lit_brick(p) if p.core else colour)
-		else:
-			_brick(rect, brick, px, colour)
+		_brick(rect, brick, px, Palette.lit_brick(brick))
 		if brick.burn > 0.0:
-			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, cell.x + cell.y)
+			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, brick.at.x + brick.at.y / 4)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
 		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
-	for p: Brick in bombs:
-		_brick(bombs[p], p, px, Palette.lit_brick(p))
-	if boss.has_area():  # one big square with a square hole, as a brick's
-		_boss(boss, px)
 
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. One with a Fracture break left

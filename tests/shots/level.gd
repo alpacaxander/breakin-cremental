@@ -67,7 +67,7 @@ func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
 				ball = other
 		_mouse(main, LevelArena.ORIGIN + ball.pos * round.board.zoom())
 		await main.get_tree().physics_frame
-	var cells := round.board.bricks.keys()
+	var cells := round.board.bricks.duplicate()
 	for i in mini(breaks, cells.size()):
 		round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
 	return level
@@ -77,10 +77,10 @@ func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
 func _holes(main: Main) -> void:
 	var level := await _play(main, 1, 0, 0)
 	var round: Round = level.get("round")
-	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.has_cell(c) and not round.board.brick(c).boss)
-	cells.sort()
+	var cells := round.board.bricks.filter(func(b: Brick) -> bool: return round.board.in_view(b) and not b.boss)
+	cells.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	for i in 3:
-		var brick := round.board.brick(cells[i * 4])
+		var brick: Brick = cells[i * 4]
 		brick.hp = 3
 		brick.max_hp = 3
 		for j in i:
@@ -92,14 +92,11 @@ func _boss(main: Main, n: int) -> void:
 	var level := await _play(main, n, 0, 0)
 	var round: Round = level.get("round")
 	var board := round.board
-	var cells := board.bricks.keys().filter(func(c: Vector2i) -> bool: return board.brick(c) == round.boss)
-	var shift := Vector2i(board.cols - board.boss_size().x - (cells.map(func(c: Vector2i) -> int: return c.x).min() as int), 0)
-	for c: Vector2i in cells:
-		board.bricks.erase(c)
-	for c: Vector2i in cells:
-		board.bricks[c + shift] = round.boss
-	round.hit_brick(cells[0] + shift, Round.Cause.BLAST, Vector2.RIGHT, round.boss.hp - roundi(round.boss.max_hp * 0.4) - 1)  # through the rules, so Fx sees the HP it had
-	round.hit_brick(cells[0] + shift, Round.Cause.BLAST, Vector2.RIGHT)
+	var shift := Vector2i(board.cols - board.boss_size().x - round.boss.at.x, 0)
+	board.take(round.boss)
+	board.put(round.boss, round.boss.at + shift)
+	round.hit_brick(round.boss, Round.Cause.BLAST, Vector2.RIGHT, round.boss.hp - roundi(round.boss.max_hp * 0.4) - 1)  # through the rules, so Fx sees the HP it had
+	round.hit_brick(round.boss, Round.Cause.BLAST, Vector2.RIGHT)
 
 
 ## Level 2 late on: the front cleared and the field stepped until the back wall rides 5 columns in on the boss's
@@ -109,9 +106,9 @@ func _boss_wall(main: Main) -> void:
 	var round: Round = level.get("round")
 	var board := round.board
 	while round.back_wall() > (board.cols - 5) * Board.BRICK.x:
-		for c: Vector2i in board.bricks.keys():
-			if c.x < 16 and board.brick(c) != round.boss:
-				board.bricks.erase(c)
+		for b in board.bricks.duplicate():
+			if b.at.x < 16 and b != round.boss:
+				board.take(b)
 		if not round.call("_shift", 0, 1):
 			break
 
@@ -123,9 +120,9 @@ func _throw(main: Main, n: int) -> void:
 	var round: Round = level.get("round")
 	var board := round.board
 	while round.boss_rect().position.x > board.size().x * 0.6:
-		for c: Vector2i in board.bricks.keys():
-			if board.brick(c) != round.boss:
-				board.bricks.erase(c)
+		for b in board.bricks.duplicate():
+			if b != round.boss:
+				board.take(b)
 		if not round.call("_shift", 0, 1):
 			break
 	round.launch()  # a held round's clock stands still, and the flight with it
@@ -145,11 +142,11 @@ func _end(main: Main, how: Round.End, level: Control = null) -> void:
 	var round: Round = level.get("round")
 	match how:
 		Round.End.CLEARED:
-			for cell: Vector2i in round.board.bricks.keys():
-				for i in round.board.brick(cell).hp if round.board.brick(cell) else 0:
-					round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+			for b in round.board.bricks.duplicate():
+				while round.board.holds(b) and not round.over:
+					round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 		Round.End.LINE:
-			var cells := round.board.bricks.keys()
+			var cells := round.board.bricks.duplicate()
 			for i in 7:
 				for j in 3:
 					round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
@@ -163,11 +160,11 @@ func _end(main: Main, how: Round.End, level: Control = null) -> void:
 func _combos(main: Main) -> void:
 	var level := await _play(main, 2, 30, 0)
 	var round: Round = level.get("round")
-	var cells := round.board.bricks.keys()
+	var cells := round.board.bricks.duplicate()
 	var next := 0
 	for size in [6, 11, 7, 9, 6, 8, 12]:
 		for i in size:
-			while round.board.brick(cells[next]):
+			while round.board.holds(cells[next]):
 				round.hit_brick(cells[next], Round.Cause.BLAST, Vector2.RIGHT)
 			next += 1
 		round.combo.tick(100.0)  # the window runs out
@@ -218,16 +215,16 @@ func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 func _explosives(main: Main, fly := false) -> void:
 	var level := await _play(main, 3, 0, 0)
 	var round: Round = level.get("round")
-	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.has_cell(c))
-	cells.sort()
+	var bricks := round.board.bricks.filter(round.board.in_view)
+	bricks.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	var rows := []
 	var big := Vector2i.ZERO
 	for size: int in [1, 2, 4]:
-		for cell: Vector2i in cells:
-			if not cell.y in rows and range(size).all(func(i: int) -> bool: return round.call("_plain", round.board.brick(cell - Vector2i(i, 0)), round.board.brick(cell))):
-				round.call("_cut", cell, size)
-				rows.append(cell.y)
-				big = cell
+		for b: Brick in bricks:
+			if round.board.holds(b) and not b.at.y in rows and range(size).all(func(i: int) -> bool: return round.call("_plain", round.board.squares.get(b.at - Vector2i(i, 0)), b)):
+				round.call("_cut", b, size)
+				rows.append(b.at.y)
+				big = Vector2i(b.at.x, b.at.y >> 2)
 				break
 	if fly:
 		round.launch()
@@ -241,9 +238,16 @@ func _vault(main: Main, end := false) -> void:
 	var level := await _play(main, 1 if end else 2, 30 if end else 0, 0)
 	var round: Round = level.get("round")
 	if end:
-		round.call("_vault", Vector2i(38, 9), round.board.bricks)
+		_vault_at(round, Vector2i(38, 9))
 		await _end(main, Round.End.CLEARED, level)
 		return
-	round.call("_vault", Vector2i(30, 5), round.board.bricks)
-	round.call("_vault", Vector2i(40, 14), round.board.bricks)
-	round.hit_brick(Vector2i(40, 3), Round.Cause.BLAST, Vector2.RIGHT)  # a proc takes the core first
+	_vault_at(round, Vector2i(30, 5))
+	_vault_at(round, Vector2i(40, 14))
+	round.hit_brick(round.board.squares[Vector2i(40, 14)], Round.Cause.BLAST, Vector2.RIGHT)  # its core
+
+
+## A Vault with its core at the square `core`, if it fits (Round._vault).
+static func _vault_at(round: Round, core: Vector2i) -> void:
+	var into: Dictionary[Vector2i, bool] = {}
+	round.call("_vault", core, into)
+	round.call("_place", into)

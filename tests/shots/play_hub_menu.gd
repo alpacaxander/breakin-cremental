@@ -82,9 +82,9 @@ func _clear_level_1(main: Main) -> void:
 	var level := _screen().get_child(-1) as Control
 	level.start(1)
 	var round: Round = level.round
-	for cell: Vector2i in round.board.bricks.keys():
-		while round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT)
 	# The round ends on its next step, and the panel shows half a second after that.
 	var upgrades: Control
 	while upgrades == null or not upgrades.is_visible_in_tree():

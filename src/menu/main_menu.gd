@@ -72,12 +72,12 @@ func _new_round() -> void:
 		for r in ROWS / 2:
 			var brick := Brick.new(COLUMNS[c])
 			brick.group = 0
-			board.bricks[Vector2i(board.cols - COLUMNS.size() + c, r)] = brick
+			board.put(brick, Board.square(Vector2i(board.cols - COLUMNS.size() + c, r)))
 	round = Round.new(board, Progress.balance.copy(), randi())
 	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_on_brick_broken)
 	round.ball_bounced.connect(_on_ball_bounced)
-	round.shifted.connect(func(_cells: Array[Vector2i], columns: int) -> void:
+	round.shifted.connect(func(_bricks: Array[Brick], columns: int) -> void:
 		_shift += columns * Board.BRICK.x)
 	_target = round.paddle.y
 	_target_speed = 0.0
@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	_target_speed = move_toward(_target_speed, want, TARGET_ACCEL * delta)
 	_target += _target_speed * delta
 	round.step(delta, _target)
-	if round.over or not round.board.bricks.keys().any(round.board.has_cell):
+	if round.over or not round.board.bricks.any(round.board.in_view):
 		_new_round()
 
 
@@ -121,16 +121,16 @@ func _meet() -> float:
 
 # The game's pictures, as Fx._on_brick_hit, _on_brick_broken and _on_ball_bounced draw a plain brick a ball hit and
 # the paddle's return, with no combo running.
-func _on_brick_hit(cell: Vector2i, _hp_left: float, _cause: Round.Cause) -> void:
-	var rect := round.board.cell_rect(cell).grow(-1)
-	var colour := Palette.brick(round.board.brick(cell))
+func _on_brick_hit(brick: Brick, _hp_left: float, _cause: Round.Cause) -> void:
+	var rect := brick.rect().grow(-1)
+	var colour := Palette.brick(brick)
 	var at := round.balls[0].pos.clamp(rect.position, rect.end)  # chips off the face it hit, and the brick's flash
 	_fx._ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(round.balls[0].pos), Fx.HIT_SPARKS, Fx.HIT_THROW)
 	_fx._pulse(rect, colour, Fx.HIT_POP, Fx.HIT_POP_TIME)
 
 
-func _on_brick_broken(cell: Vector2i, brick: Brick, _cause: Round.Cause, dir: Vector2, _coins: int) -> void:
-	var rect := round.board.cell_rect(cell).grow(-1)  # squares thrown back out with the ball, and the brick filled once more
+func _on_brick_broken(brick: Brick, _cause: Round.Cause, dir: Vector2, _coins: int) -> void:
+	var rect := brick.rect().grow(-1)  # squares thrown back out with the ball, and the brick filled once more
 	_fx._ask(rect, Palette.brick(brick), -dir, Fx.BREAK_SPARKS, Fx.BREAK_THROW)
 	_fx._pulse(rect, Palette.brick(brick), Fx.BREAK_POP, Fx.BREAK_POP_TIME)
 
@@ -147,12 +147,11 @@ func _draw_arena() -> void:
 	_arena.draw_rect(Rect2(field.position.x, -WALL, field.size.x + WALL, WALL), Palette.WALL)
 	_arena.draw_rect(Rect2(field.position.x, field.end.y, field.size.x + WALL, WALL), Palette.WALL)
 	_arena.draw_rect(Rect2(back, -WALL, WALL, field.size.y + 2 * WALL), Palette.WALL)
-	for cell: Vector2i in round.board.bricks:  # a column coming in shows only in front of the back wall
-		var rect := round.board.cell_rect(cell).grow(-1)
+	for brick in round.board.bricks:  # a column coming in shows only in front of the back wall
+		var rect := brick.rect().grow(-1)
 		rect.position.x += _shift
 		rect = rect.intersection(Rect2(field.position, Vector2(back - field.position.x, field.size.y)))
 		if rect.has_area():
-			var brick: Brick = round.board.bricks[cell]
 			LevelArena.holed(_arena, rect, 1.0 - brick.hp / brick.max_hp, 1.0, Palette.lit_brick(brick))
 	var p := round.paddle
 	var paddle := Rect2(p.x - p.thickness, p.y - p.length / 2, p.thickness, p.length)

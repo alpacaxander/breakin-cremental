@@ -55,7 +55,7 @@ func _seam() -> void:
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 200 + round.board.boss_size().x * round.board.boss_size().y, "200 bricks and the boss are drawn by one node, not by 200")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 201, "200 bricks and the boss are drawn by one node, not by 200")
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
@@ -238,7 +238,7 @@ func _ends() -> void:
 	paid[0] = 0
 	for row in 6:  # column 42 is 1 HP; the first brick in it
 		if round.board.brick(Vector2i(42, row)):
-			round.hit_brick(Vector2i(42, row), Round.Cause.BALL, Vector2.RIGHT)
+			round.hit_brick(round.board.brick(Vector2i(42, row)), Round.Cause.BALL, Vector2.RIGHT)
 			break
 	# Only the first ball is left: Multiball's volley balls go, those still to come too, unannounced, and nothing
 	# is held that would keep the round alive.
@@ -290,7 +290,7 @@ func _ends() -> void:
 	round = level.round
 	coins = Progress.coins
 	paid[0] = 0
-	round.hit_brick(round.board.bricks.keys()[0], Round.Cause.BALL, Vector2.RIGHT)
+	round.hit_brick(round.board.bricks[0], Round.Cause.BALL, Vector2.RIGHT)
 	level.pause(true)
 	(level.find_child("Retry", true, false) as Button).pressed.emit()
 	await _steps(12)
@@ -302,9 +302,9 @@ func _ends() -> void:
 	round = level.round
 	coins = Progress.coins
 	paid[0] = 0
-	for cell: Vector2i in round.board.bricks.keys():
-		while round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary()
 	await _steps(12)
 	t.check(round.reason == Round.End.CLEARED and paid[0] == 1 and Progress.coins == coins + round.coins, "clearing the level ends the round in the Summary, paid once")
@@ -328,9 +328,9 @@ func _ends() -> void:
 	# Upgrades (O2): this round's coins cover the seed's next copy.
 	await _open(1)
 	round = level.round
-	for cell: Vector2i in round.board.bricks.keys():
-		while round.board.brick(cell):
-			round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for b in round.board.bricks.duplicate():
+		while round.board.holds(b):
+			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary()
 	await t.tree().create_timer((level.get_node("Hud") as LevelHud).boss_end() + 0.2).timeout
 	was = level
@@ -365,9 +365,9 @@ func _cash_out() -> void:
 	var smashes := [0]
 	hud.smashed.connect(func(_bloom: float, _shake: float) -> void: smashes[0] += 1)
 	var plain: Array = _soften(round)
-	var hit := func(cell: Vector2i) -> void:
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
-		plain.erase(cell)
+	var hit := func(b: Brick) -> void:
+		round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT)
+		plain.erase(b)
 	var end := func() -> void:  # the window runs out, as Round.step would find it
 		round.combo.tick(99.0)
 		round.combo_changed.emit(0, 1)
@@ -592,7 +592,7 @@ func _cash_out() -> void:
 ## count a point a brick.
 func _soften(round: Round) -> Array:
 	(load("res://tests/shots/fx.gd") as GDScript).soften(round)
-	return round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)
+	return round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss)
 
 
 func _open(number: int) -> void:

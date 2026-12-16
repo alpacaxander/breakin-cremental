@@ -1,7 +1,7 @@
 ---
 id: 130
 title: Bricks as bodies on a square grid
-status: running
+status: done
 kind: build
 parent: 129
 blocked_by: [128]
@@ -40,3 +40,7 @@ Make a brick of any shape a first-class thing in the rules, so the shapes in fli
 ## Feedback
 
 ## Notes
+- Built: `Brick` (name kept) is a body with `at` (its origin square) and `shape` (rects of 16 x 16 squares); `Board` keeps `bricks` (the bodies) and `squares` (square -> body) with `put`/`take`/`holds`/`fits`/`in_view`/`bricks_in`/`point`. `pieces`, `span`, `brick_rects`, `cell_rect`, `cell_at` and `_piece` are gone. The boss, each Vault square, each Fracture half and each explosive size (and the rest of the bricks it is cut from) are one body each; `rules._shapes` bounces a ball off a staircase body and breaks it.
+- Your call: signals and the view take bodies, never squares; `Collide` sweeps the squares in reach one at a time; blasts and painting still name brick cells (`blast(cell)`, `Board.square(cell)`); groups are untouched (132). `put` takes off any body on its squares, as setting a cell did.
+- Changes in play: a Fracture half's break is now a `brick_broken` and counts in `tally.broken`, so the bot's "bricks" column roughly doubles with every upgrade owned; a blast hits every Vault square it covers (no "core first"); arcs, shards and pushes meet a body at `Board.point`. Bot batches (average, 20 seeds, levels 1-3, fresh identical; max on bases 0 and 100, and level 1 at 60 seeds: 15.9k vs 16.7k coins) pay and clear within noise. The rules timing round is 509 ms against 492 ms before.
+- Not verified: shots other than `level` were not looked at, nor the game by hand.

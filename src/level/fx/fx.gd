@@ -425,7 +425,7 @@ var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
 var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
-var _landing: Dictionary[Vector2i, bool] = {}  ## A moving level's step on its way in: where its bricks now are, true for one that came into view (_land)
+var _landing: Dictionary[Brick, bool] = {}  ## A moving level's step on its way in: its bricks, true for one that came into view (_land)
 var _landing_at := INF  ## and the round's clock it lands at
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
@@ -683,14 +683,14 @@ func _process(delta: float) -> void:
 
 # --- What sets off what. ---
 
-func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
+func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 	var crit := _crit
 	_crit = false
-	var rect := _round.board.cell_rect(cell).grow(-1.0)
+	var rect := brick.rect().grow(-1.0)
 	_last = rect.get_center()
-	var colour := Palette.brick(_round.board.brick(cell))
-	var ball := _nearest(rect.get_center()) if cause == Round.Cause.BALL else null
-	var boss := _round.board.brick(cell) == _round.boss
+	var colour := Palette.brick(brick)
+	var ball := _nearest(rect) if cause == Round.Cause.BALL else null
+	var boss := brick == _round.boss
 	if boss:  # its shove starts (LevelArena draws it), on every kind of hit
 		boss_was = _boss_lost
 		_boss_lost = 1.0 - hp_left / _round.boss.max_hp
@@ -718,11 +718,11 @@ func _on_brick_hit(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
 		_mark(Rect2(at, Vector2.ZERO), at.direction_to(ball.pos), HOT_HOLD)
 
 
-func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
+func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
 	_crit = false  # a crit that breaks the brick has its own picture and the break's too
-	var rect := _round.board.cell_rect(cell).grow(-1.0)
+	var rect := brick.rect().grow(-1.0)
 	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes
-		_boss_hit(rect, _nearest(rect.get_center()) if cause == Round.Cause.BALL else null)
+		_boss_hit(rect, _nearest(rect) if cause == Round.Cause.BALL else null)
 		_kill = 0.0
 		_kill_rect = _round.boss_rect().intersection(_round.board.grid())  # the part in view
 		return
@@ -758,11 +758,10 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 
 ## A ball's hit is a crit (073's A, Heavy): the ball swells (ball_size), the brick swells and throws CRIT_SPARKS
 ## chips off the face, and the game freezes, shakes and flashes. Its brick_hit or brick_broken comes next.
-func _on_crit(ball: Ball, cell: Vector2i) -> void:
+func _on_crit(ball: Ball, brick: Brick) -> void:
 	_crit = true
 	_swells[ball.id] = 0.0
-	var rect := _round.board.cell_rect(cell).grow(-1.0)
-	var brick := _round.board.brick(cell)
+	var rect := brick.rect().grow(-1.0)
 	var at := ball.pos.clamp(rect.position, rect.end)
 	_ask(Rect2(at, Vector2.ZERO), Palette.brick(brick), at.direction_to(ball.pos), CRIT_SPARKS, CRIT_THROW)
 	if brick != _round.boss:  # the boss's swell is its shove (LevelArena)
@@ -774,7 +773,7 @@ func _on_crit(ball: Ball, cell: Vector2i) -> void:
 
 ## A blast went off (073's Explosion C): no freeze and no flash, since the proc fires often, and a shake under
 ## PROC_SHAKE_TOP. Each gets its whole picture; PARTICLES caps their squares however many there are.
-func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
+func _on_exploded(pos: Vector2, reach: float, bricks: Array[Brick]) -> void:
 	var grow := reach / Board.BRICK.y * (1.0 + MORE_SIZE * heat)
 	_ring(pos, BLAST_RINGS[0] * grow, BLAST_WIDTHS[0], Palette.PLAYER, BLAST_TIMES[0])
 	_ring(pos, BLAST_RINGS[1] * grow, BLAST_WIDTHS[1], Palette.PLAYER_DIM, BLAST_TIMES[1]).boost = BLAST_OUTER
@@ -786,7 +785,7 @@ func _on_exploded(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void:
 	# Two thirds blue, a third in the colours of the bricks it is about to hit, dimmer the further they fly.
 	var board := _round.board
 	for i in int(BLAST_SPARKS * (1.0 + MORE_SPARKS * heat)):
-		var colour := Palette.PLAYER if i % 3 != 0 or cells.is_empty() else Palette.brick(board.brick(cells.pick_random()))
+		var colour := Palette.PLAYER if i % 3 != 0 or bricks.is_empty() else Palette.brick(bricks.pick_random())
 		var way := randf_range(BLAST_THROW.x, BLAST_THROW.y)
 		_square(Rect2(pos, Vector2.ZERO), colour.darkened((1.0 - BLAST_FAR) * way / BLAST_THROW.y), Vector2.ZERO, Vector2.ONE * way * grow, BLAST_SIZE)
 
@@ -808,27 +807,26 @@ func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
 
 ## A shard struck a brick (073's Frag C): SHARD_CHIPS blue squares fly back the way it came, and a brick that held
 ## throws its chips that way too and swells (the boss's swell is its shove, LevelArena's). No shake.
-func _on_shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2) -> void:
+func _on_shard_hit(brick: Brick, pos: Vector2, dir: Vector2) -> void:
 	var at := Rect2(pos, Vector2.ZERO)
 	for i in SHARD_CHIPS:
 		_square(at, Palette.PLAYER, -dir, SHARD_THROW, SHARD_CHIP_SIZE)
-	var brick := _round.board.brick(cell)
-	if brick == null:  # it broke: _on_brick_broken has its picture
+	if not _round.board.holds(brick):  # it broke: _on_brick_broken has its picture
 		return
 	var colour := Palette.brick(brick)
 	_ask(at, colour, -dir, HIT_SPARKS * 0.5, HIT_THROW)
 	if brick != _round.boss:
-		_pulse(_round.board.cell_rect(cell).grow(-1.0), colour, SHARD_SWELL, SHARD_SWELL_TIME)
+		_pulse(brick.rect().grow(-1.0), colour, SHARD_SWELL, SHARD_SWELL_TIME)
 
 
 ## A burning brick broke (073's Burn C): BURN_CINDERS orange squares arc from it to each brick in `cells`, the first
 ## landing as that brick catches.
-func _on_spread(cell: Vector2i, cells: Array[Vector2i]) -> void:
-	var from := _round.board.cell_rect(cell).get_center()
-	for c in cells:
+func _on_spread(brick: Brick, bricks: Array[Brick]) -> void:
+	var from := brick.rect().get_center()
+	for b in bricks:
 		var cinder := Cinder.new()
 		cinder.from = from
-		cinder.to = _round.board.cell_rect(c).get_center()
+		cinder.to = Board.point(b, from)
 		_cinders.append(cinder)
 
 
@@ -853,9 +851,9 @@ func _jag(bolt: Bolt) -> void:
 
 ## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
 ## it lands then, in _land.
-func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
-	for cell in cells:  # added to: groups that move in the same step land together
-		_landing[cell] = cell.x + columns >= _round.board.cols
+func _on_shifted(bricks: Array[Brick], columns: int) -> void:
+	for b in bricks:  # added to: groups that move in the same step land together
+		_landing[b] = b.at.x + columns >= _round.board.cols
 	_landing_at = _round.clock + SHIFT_SLIDE
 
 
@@ -865,13 +863,12 @@ func _land() -> void:
 	_landing_at = INF
 	_strength = maxf(_strength, SHIFT_SHAKE)
 	var board := _round.board
-	for cell in _landing:
-		var brick := board.brick(cell)
-		if brick == null or not board.has_cell(cell):
+	for brick in _landing:
+		if not board.holds(brick) or not board.in_view(brick):
 			continue
-		var rect := board.cell_rect(cell).grow(-1.0)
+		var rect := brick.rect().intersection(board.grid()).grow(-1.0)
 		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
-		if _landing[cell]:
+		if _landing[brick]:
 			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
 	_landing.clear()
 
@@ -892,9 +889,9 @@ func _on_shield_grew() -> void:
 
 ## Level bricks crossed the loss line (Round, THE LOSS LINE): each goes in danger-red squares, and the paddle,
 ## shorter now, takes a ring of it, as a lost ball's.
-func _on_crossed(cells: Array[Vector2i]) -> void:
-	for cell in cells:
-		_ask(_round.board.cell_rect(cell).grow(-1.0), Palette.DANGER, Vector2.LEFT, BREAK_SPARKS, BREAK_THROW)
+func _on_crossed(bricks: Array[Brick]) -> void:
+	for brick in bricks:
+		_ask(brick.rect().grow(-1.0), Palette.DANGER, Vector2.LEFT, BREAK_SPARKS, BREAK_THROW)
 	_ring(Vector2(_round.paddle.x, _round.paddle.y), SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
 	_shake(LOST_SHAKE)
 
@@ -978,7 +975,7 @@ func _mark_milestone(count: int) -> void:
 	_stamp.colour = Palette.fire_text(heat)
 	if not Settings.reduce_flashing:
 		_shape(_shapes, _field.get_center(), _field.size, _field.size, Palette.fire(heat), 0.0, MILESTONE_FLASH_TIME).boost = MILESTONE_FLASH
-	var ball := _nearest(_last)
+	var ball := _nearest(Rect2(_last, Vector2.ZERO))
 	_shape(_shapes, ball.pos if ball else _last, Vector2.ONE * MILESTONE_RING.x, Vector2.ONE * MILESTONE_RING.y, Palette.fire(heat),
 			MILESTONE_RING_WIDTH, MILESTONE_RING_TIME)
 
@@ -1097,14 +1094,18 @@ func _pulse(rect: Rect2, colour: Color, grow: float, life: float) -> void:
 	_shape(_marks, rect.get_center(), rect.size, rect.size + Vector2.ONE * grow, colour, 0.0, life).boost = Palette.LIT if Settings.reduce_flashing else RING_BOOST
 
 
-## The ball nearest to `point`, or null when there is none. Round.brick_hit does not say which ball it was, but
+## The ball nearest to `area`, or null when there is none. Round.brick_hit does not say which ball it was, but
 ## that ball is on the brick's face as the signal arrives.
-func _nearest(point: Vector2) -> Ball:
+func _nearest(area: Rect2) -> Ball:
 	var best: Ball = null
 	for ball: Ball in _round.balls:
-		if best == null or ball.pos.distance_squared_to(point) < best.pos.distance_squared_to(point):
+		if best == null or _off(ball, area) < _off(best, area):
 			best = ball
 	return best
+
+
+static func _off(ball: Ball, area: Rect2) -> float:
+	return ball.pos.distance_squared_to(ball.pos.clamp(area.position, area.end))
 
 
 ## `colour` (a palette colour) at `strength` times its palette value: lit while that is over 1, see-through
@@ -1226,7 +1227,7 @@ func _draw_sparks() -> void:
 		_sparks.draw_set_transform(Vector2.ZERO)
 		for f: Round.Fragment in _round.fragments:  # an explosive brick's, flying to where it goes off, rimmed to show over bricks
 			var at := f.to.lerp(f.from, clampf((f.at - _round.clock) / Round.FRAGMENT_FLY, 0.0, 1.0))
-			var side := Vector2.ONE * (Board.CELL.x * f.size - 2.0)
+			var side := Vector2.ONE * (Board.SQUARE * f.size - 2.0)
 			var square := Rect2(at - side * 0.5, side)
 			_sparks.draw_rect(square.grow(RIM), Palette.BASE)
 			_sparks.draw_rect(square, Palette.lit(Palette.EXPLOSIVE))

@@ -72,7 +72,7 @@ func _random_board(rng: RandomNumberGenerator) -> Board:
 	for column in range(start, board.cols):
 		for row in board.rows / 2:
 			if rng.randf() < density:
-				board.bricks[Vector2i(column, row)] = Brick.new([1, 1, 2, 3, 4, 1000][rng.randi() % 6])
+				board.put(Brick.new([1, 1, 2, 3, 4, 1000][rng.randi() % 6]), Board.square(Vector2i(column, row)))
 	return board
 
 
@@ -86,13 +86,13 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	var square := Rect2(point, Vector2.ZERO).grow(half - SLACK)
 	if paddle and square.intersects(round.paddle.rect(size.y)):
 		return "paddle"
-	var first := board.cell_at(square.position)
-	var last := board.cell_at(square.end)
-	for column in range(first.x, last.x + 1):
-		for row in range(first.y, last.y + 1):
-			var brick: Brick = board.bricks.get(Vector2i(column, row))
-			if brick and not grown.has(Vector2i(column, row)) and board.brick_rects(Vector2i(column, row)).any(func(r: Rect2) -> bool: return r.intersects(square)):
-				return "brick %s" % Vector2i(column, row)
+	var first := Board.square_at(square.position)
+	var last := Board.square_at(square.end)
+	for x in range(first.x, last.x + 1):
+		for y in range(first.y, last.y + 1):
+			var brick: Brick = board.squares.get(Vector2i(x, y))
+			if brick and not grown.has(brick) and Rect2(Vector2(x, y) * Board.SQUARE, Vector2.ONE * Board.SQUARE).intersects(square):
+				return "brick %s" % brick.at
 	return ""
 
 
@@ -113,12 +113,12 @@ func _bad_number(v: Variant) -> bool:
 ## Everything a round emits, as text, in order.
 func _events(round: Round) -> Array[String]:
 	var log: Array[String] = []
-	round.brick_hit.connect(func(cell: Vector2i, hp: float, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [cell, hp, cause]))
-	round.brick_broken.connect(func(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %s %d %s %d" % [cell, brick.boss, cause, var_to_str(dir), coins]))
+	round.brick_hit.connect(func(brick: Brick, hp: float, cause: Round.Cause) -> void: log.append("hit %s %d %d" % [brick.at, hp, cause]))
+	round.brick_broken.connect(func(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void: log.append("broke %s %s %d %s %d" % [brick.at, brick.boss, cause, var_to_str(dir), coins]))
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void: log.append("bounce %d %d %s %s" % [ball.id, hit.surface, var_to_str(hit.point), var_to_str(ball.dir)]))
 	round.ball_added.connect(func(ball: Ball) -> void: log.append("added %d %s" % [ball.id, var_to_str(ball.pos)]))
 	round.ball_lost.connect(func(ball: Ball) -> void: log.append("lost %d %s" % [ball.id, var_to_str(ball.pos)]))
-	round.exploded.connect(func(pos: Vector2, reach: float, cells: Array[Vector2i]) -> void: log.append("exploded %s %s %d" % [pos, reach, cells.size()]))
+	round.exploded.connect(func(pos: Vector2, reach: float, bricks: Array[Brick]) -> void: log.append("exploded %s %s %d" % [pos, reach, bricks.size()]))
 	round.ended.connect(func(reason: Round.End) -> void: log.append("ended %d" % reason))
 	return log
 
@@ -253,8 +253,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			me._say(wrong, "the paddle does not reset the boost", "%s: %f" % [tag, ball.boost])
 		pass)
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
-	# brick next to it covers. The face is read from the axis the bounce flipped.
-	var seam := func(cell: Vector2i, cause: Round.Cause) -> void:
+	# brick next to it covers wherever the ball touches it. The face is read from the axis the bounce flipped.
+	var seam := func(brick: Brick, cause: Round.Cause) -> void:
 		if cause != Round.Cause.BALL:
 			return
 		for ball: Ball in balls:
@@ -267,25 +267,30 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				continue
 			var mirror := Vector2(-was.x, was.y) if flip_x else Vector2(was.x, -was.y)
 			if me._legal_dir(was, stats) and ball.dir != mirror:
-				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, cell, ball.dir])
-			var n := Vector2i(int(signf(ball.dir.x)), 0) if flip_x else Vector2i(0, int(signf(ball.dir.y)))
-			var cover := round.board.brick(cell + n)
-			var face := round.board.cell_rect(cell).grow(h)
-			if flip_y and absf(ball.pos.y - (face.position.y if n.y < 0 else face.end.y)) > SLACK:
-				cover = null  # a face inside the cell: a piece's (Brick.pieces), which nothing beside it covers
-			if cover and cover.pieces and not round.board.brick_rects(cell + n).any(func(r: Rect2) -> bool: return r.grow(h).has_point(ball.pos)):
-				cover = null  # pieces beside the face: only the part the ball is by covers it
-			if cover:
-				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
-	round.brick_hit.connect(func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:
-		if cause == Round.Cause.BALL and round.board.brick(c).splitter:
+				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, brick.at, ball.dir])
+			var n := Vector2(signf(ball.dir.x), 0) if flip_x else Vector2(0, signf(ball.dir.y))
+			var face := ball.pos - n * h
+			var line := absf(face.dot(n))
+			if absf(line - roundf(line / Board.SQUARE) * Board.SQUARE) > SLACK:
+				continue  # not on a square's face
+			var touched := false
+			var covered := true
+			for s: float in [-h + SLACK, 0.0, h - SLACK]:  # a ball is narrower than a square, so these see every square it touches
+				var p := face + Vector2(n.y, n.x).abs() * s
+				if brick.squares().has(Board.square_at(p - n * 0.5)):
+					touched = true
+					covered = covered and round.board.squares.has(Board.square_at(p + n * 0.5))
+			if touched and covered:
+				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, brick.at, n])
+	round.brick_hit.connect(func(c: Brick, _hp: float, cause: Round.Cause) -> void:
+		if cause == Round.Cause.BALL and c.splitter:
 			splits[0] += 1
 		seam.call(c, cause)
 		follow.call("brick hit"))
-	round.brick_broken.connect(func(c: Vector2i, b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
+	round.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
 		if b.splitter:
 			splits[0] += 1
-		seam.call(c, cause)
+		seam.call(b, cause)
 		follow.call("brick broken"))
 	round.ball_added.connect(func(b: Ball) -> void:
 		known[b.id] = true
@@ -307,7 +312,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.ended.connect(func(why: Round.End) -> void:
 		if why == Round.End.BALL_LOST and (round.waiting or volley[0] > 0):
 			me._say(wrong, "the round ends BALL_LOST with a ball waiting or a volley ball left", "%s: waiting %s, %d to come" % [tag, round.waiting, volley[0]]))
-	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void:
+	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void:
 		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
 			grown[c] = true
 		if columns < 0:  # a Shove carries a ball in its way back with the field (Round, KNOCKBACK)
@@ -318,7 +323,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			me._say(wrong, "a ball is lost somewhere other than wholly past the open side", "%s: %s" % [tag, ball.pos])
 		at.erase(ball.id)
 		used.erase(ball.id))
-	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void:
+	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Brick]) -> void:
 		for ball: Ball in balls:
 			skip[ball.id] = true)
 	# Sometimes the ball starts somewhere else, aimed exactly at a corner of a brick or of the grid.
@@ -528,9 +533,9 @@ func _fence(p_seed: int, wrong: Dictionary, seen: Dictionary) -> void:
 			var cell := Vector2i(c, r)
 			var edge := (c == c0) or (c == c1 and not wall_back) or (r == r0 and not wall_top) or (r == r1 and not wall_bottom)
 			if edge:
-				board.bricks[cell] = Brick.new(1000000)
+				board.put(Brick.new(1000000), Board.square(cell))
 			elif rng.randf() < 0.12:
-				board.bricks[cell] = Brick.new([1, 2, 3][rng.randi() % 3])
+				board.put(Brick.new([1, 2, 3][rng.randi() % 3]), Board.square(cell))
 	var probe := Round.new(board, stats, p_seed)
 	var start := Vector2.ZERO
 	for attempt in 200:

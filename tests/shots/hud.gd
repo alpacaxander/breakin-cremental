@@ -69,10 +69,10 @@ func _cash(main: Main, count: int, at: float, again := false) -> void:
 	await main.get_tree().process_frame
 	var hud: LevelHud = level.get_node("Hud")
 	var fx: Fx = level.get("fx")
-	var cell: Vector2i = round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return not round.board.brick(c).boss)[0]
-	round.board.brick(cell).hp = 100000
+	var brick: Brick = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss)[0]
+	brick.hp = 100000
 	for i in count:
-		round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(1.0 / 60.0)
 	round.combo.tick(99.0)
 	round.combo_changed.emit(0, 1)
@@ -82,7 +82,7 @@ func _cash(main: Main, count: int, at: float, again := false) -> void:
 	while age < at - dt * 1.5:  # the shot's own frame adds the last
 		if again and age >= 0.5 and round.combo.count == 0:
 			for i in 12:
-				round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT)
+				round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 		hud._process(dt)
 		fx._process(dt)
 		age += dt
@@ -98,9 +98,9 @@ func _drop(main: Main, at: float) -> void:
 	var board := round.board
 	round.launch()
 	while round.boss_rect().end.x > board.size().x - 16 * Board.BRICK.x:
-		for c: Vector2i in board.bricks.keys():
-			if c.x < 16 and board.brick(c) != round.boss:
-				board.bricks.erase(c)
+		for b in board.bricks.duplicate():
+			if b.at.x < 16 and b != round.boss:
+				board.take(b)
 		if not round.call("_shift", 0, 1):
 			break
 	level.set("paused", true)
@@ -109,7 +109,7 @@ func _drop(main: Main, at: float) -> void:
 	var fx: Fx = level.get("fx")
 	var face := round.boss_rect()
 	round.boss.hp = 1
-	round.hit_brick(board.cell_at(Vector2(face.position.x + 1.0, face.get_center().y)), Round.Cause.BLAST, Vector2.RIGHT)
+	round.hit_brick(round.boss, Round.Cause.BLAST, Vector2.RIGHT)
 	round.step(1.0 / 120.0, round.paddle.y)
 	var dt := 1.0 / 60.0
 	var age := 0.0

@@ -41,7 +41,7 @@ extends RefCounted
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
-## `by` columns toward the paddle (cell + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
+## `by` columns toward the paddle (Brick.at + by x LEFT) at `first` s of `clock` and every `every` s after, keeping
 ## their hp; bricks waiting right of the grid come into view that way. Then `shifted` is emitted.
 ## While a ball overlaps the way of anything that would move or a brick of the group would land on another group's
 ## level brick, the group waits for the next step, and its step after keeps its time. Once it has waited ADVANCE_WAIT s, balls no longer hold it: it
@@ -52,7 +52,7 @@ extends RefCounted
 ## given are copied every `repeat` columns further right, each in its brick's
 ## group, so a group always has bricks waiting at least its widest step off screen (they are made at build and
 ## after each of its steps, and counted). With Board.length, no copy is made at or past that column as painted (its
-## cell plus the columns its group has moved), so the pattern ends and the board can be wiped; with 0 it goes on for
+## column plus the columns its group has moved), so the pattern ends and the board can be wiped; with 0 it goes on for
 ## ever. A copy is a level brick like any.
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
@@ -93,14 +93,14 @@ extends RefCounted
 ## shield_charge goes back to 0 and shield_grew is emitted. A break does not set back the one growing.
 ## The paddle only meets balls not moving right, so a ball the Shield sent back passes through it from behind.
 ##
-## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, put in
-## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
-## of its cells holds the same Brick. It moves with group 0 and can be hit wherever a ball reaches it. Each kind of
-## damage hurts it as it hurts a brick, once per hit, however many of its cells a blast covers. The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
+## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, a square body of
+## Board.boss_size() squares put as it is built at column Board.length (phase 1's end), across every row. It moves
+## with group 0 and can be hit wherever a ball reaches it. Each kind of damage hurts it as it hurts a brick, once per
+## hit. The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
 ## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
 ## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
 ## brick.
-## When it breaks, all its cells go, its HP pays nothing, it pays Board.boss_pay as a lump sum
+## When it breaks, its HP pays nothing, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
 ## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
 ## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, last in ONE STEP's 4. A throw is the next
@@ -115,9 +115,9 @@ extends RefCounted
 ## (one rng draw, none for a chance of 0) as it is made (_make): a splitter has int(stats.splitter_hits) HP, each hit
 ## takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth). After a ball's hit
 ## on one, and the procs that hit rolls, the ball splits (_split), while fewer than MAX_BALLS are in play: a new ball at
-## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the cell's far side, or
+## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the brick's far side, or
 ## from beside the ball if there is no room there. A proc's hit that breaks one, and
-## leaves nothing, lets a new ball out of its cell's centre along the hit; one that only dents it splits nothing.
+## leaves nothing (no halves), lets a new ball out of its centre along the hit; one that only dents it splits nothing.
 ## With stats.splitter_split a splitter is made as a Fracture brick is (FRACTURE), with one break whatever
 ## stats.fault_lines: once its hits are gone it breaks into two small splitters, its halves, each with half its hits
 ## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit and pays half a hit's worth). A small one
@@ -125,38 +125,30 @@ extends RefCounted
 ##
 ## FRACTURE (docs/design/bricks.md, "Fracture bricks"). A level brick that is none of the other kinds rolls
 ## stats.fracture (one rng draw, none for a chance of 0) as it is made (_make), last: a Fracture brick has its
-## column's HP as a plain one does, held by one piece (Brick.pieces, its place Brick.span) of the whole cell, with
-## Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once a piece's HP is gone it breaks (_fracture) into
-## its top and bottom halves, each a piece with half its HP, full, if it has a break left, and else leaves the cell.
-## Each HP taken off a piece pays as off any brick, so each break pays the brick's HP again. The cell keeps one Brick,
-## whose hp is its pieces' added up; a piece's break is a brick_hit, and only the last one's is a brick_broken, so it
-## counts as one break and sets off its burn's spread only then. A ball's hit takes the piece it struck, a proc's the
-## top one (_piece): a blast, an arc and a burn tick hit the cell once, as any brick. Board.brick_rects is what
-## stands: the sweep and bricks_in go by its pieces.
+## column's HP as a plain one does, with Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once its HP is
+## gone it breaks as any brick (a brick_broken, counted), and with a break left its top and bottom halves take its
+## place (_fracture), each a brick of its own with half its shape's height and half its HP, full, and one break fewer.
+## Each HP taken off one pays as off any brick, so each break pays the brick's HP again.
 ##
 ## VAULTS (docs/design/bricks.md, "Vaults"). With stats.vault, as the round is built, each column of the pattern
 ## (BRICK HP's, front to last) rolls it (one rng draw a column), and one that comes up tries a Vault there (_vault):
-## its core in the next column at a random quarter of a brick row (one draw), the 8 squares round it, and 0 to
-## VAULT_MORE more touching those (one draw, then one a square), each a 1 HP square of a quarter of a brick cell
-## (Board.part), on cells the pattern and the other Vaults leave empty, so it never takes a level brick's place. If the
-## 3 x 3 does not fit there is no Vault; a square more that does not fit is left out. Its squares are pieces of the
-## cells they fall in (Brick.pieces, as FRACTURE's, with no breaks), one level Brick a cell, in group 0 on a moving
-## level: the sweep goes by them, a ball's hit takes the square it struck and a proc's the cell's core first (its
-## first piece), so a blast, an arc, a shard or a burn reaches the core through the ring. The ring's squares are
-## level bricks of 1 HP. The core (Brick.core) pays 1 gold (tally.gold) as it breaks, whatever broke it; its hits
-## score nothing and leave the combo alone: it neither grows nor restarts, and no combo_changed.
+## its core in the next column at a random square row (one draw), the 8 squares round it, and 0 to VAULT_MORE more
+## touching those (one draw, then one a square), each a 1 x 1 level brick of 1 HP, on squares the pattern and the
+## other Vaults leave empty, so it never takes a level brick's place. If the 3 x 3 does not fit there is no Vault; a
+## square more that does not fit is left out. They are in group 0 on a moving level. The core (Brick.core) pays 1 gold
+## (tally.gold) as it breaks, whatever broke it; its hits score nothing and leave the combo alone: it neither grows
+## nor restarts, and no combo_changed.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS);
-##   a broken Fracture brick's or Splitter Split splitter's piece loses it, and may break (FRACTURE).
+##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS).
 ##   A Vault's core skips the next two steps, and pays its gold if it broke (VAULTS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
 ##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
-##   If not: it is erased from the board. The tally and `coins` are
-##   updated. A shove brick pushes the field back (KNOCKBACK).
+##   If not: it is taken off the board. The tally and `coins` are
+##   updated. A shove brick pushes the field back (KNOCKBACK); a Fracture brick's halves take its place (FRACTURE).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
@@ -169,14 +161,12 @@ extends RefCounted
 ##   Explosion        Each level brick rolls stats.explosion_chance over its size squared (one rng draw a
 ##                    brick, none for a chance of 0, never the boss): the painted ones as the round is built, each
 ##                    copy of a repeating pattern as it is made (_make), so the share of the field that is explosive
-##                    is the same at every size. One that comes up holds an explosive brick (_cut): a square of
-##                    explosive_size() grid squares a side (1, 2 or 4: Cluster, Payload), the brick its back
-##                    column, at a random height in its brick row (one draw), cut out of it and of the plain level
-##                    bricks of its group beside it toward the paddle, which keep what is left as shorter pieces
-##                    (Brick.pieces, as FRACTURE's, with no breaks). Where those are not all plain bricks it is the
-##                    biggest size that fits. It is one Brick (Brick.size), a piece of every cell it covers and
-##                    their first, so a proc's hit on one takes it first, as a Vault's core; its HP is theirs by
-##                    area, a quarter of a brick's a square. An explosive brick that breaks, whatever broke it, goes
+##                    is the same at every size. One that comes up becomes an explosive brick (_cut): a square body of
+##                    explosive_size() squares a side (1, 2 or 4: Cluster, Payload), the brick its back column, at a
+##                    random height in its brick row (one draw), cut out of it and of the plain level bricks of its
+##                    group beside it toward the paddle, whose squares above and below it stay as shorter plain
+##                    bricks. Where those are not all plain bricks it is the biggest size that fits. Its HP is theirs
+##                    by area, a quarter of a brick's a square. An explosive brick that breaks, whatever broke it, goes
 ##                    off (_detonate) at its centre for base * stats.explosion_damage: at once if a ball's hit broke
 ##                    it, CHAIN_DELAY s later if a proc's did (_hit). Going off is a blast (explode) reaching
 ##                    reach_of(stats.explosion_reach, size) and then, past 1 x 1, FRAGMENTS fragments of half its
@@ -191,17 +181,17 @@ extends RefCounted
 ##                    stats.static_cap, and a paddle bounce puts it back to 0): an arc of int(stats.arc_jumps)
 ##                    jumps (_arc), the first CHAIN_DELAY s after the hit and each next one CHAIN_DELAY s after the
 ##                    last. A jump goes from the brick the arc
-##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, centre to
-##                    centre, that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
+##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, point to
+##                    point (Board.point), that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
 ##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first.
 ##   Frag             no draw: a ball with Frag charges left (Ball.frag_charges: the paddle's face and launch() load
 ##                    int(stats.frag_charges), a load filling it up) spends one on the hit, break or not, and
-##                    CHAIN_DELAY s later int(stats.frag_shards) shards (_frag) leave the brick cell's centre,
+##                    CHAIN_DELAY s later int(stats.frag_shards) shards (_frag) leave the brick's Board.point,
 ##                    SHARD_FAN degrees apart about the way the hit was going, each turned up to SHARD_TURN at random
 ##                    (one rng draw a shard), into `shards`. A shard is a point that flies SHARD_SPEED for up to
 ##                    SHARD_REACH units (_fly), off the top and bottom walls and through balls and the paddle, and is
 ##                    gone at the back wall or the open side; the first brick it meets other than the one that threw
-##                    it takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
+##                    it (or its halves, FRACTURE) takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
 ##                    `shard_hit`.
 ##   Burn             no draw: with Burn owned (stats.burn > 0) and the combo's multiplier at stats.burn_threshold or
 ##                    more after the hit, the brick hit, if it held and is not burning, catches (_ignite; `caught`):
@@ -209,7 +199,7 @@ extends RefCounted
 ##                    after it catches. Each is a proc hit of base * stats.burn_damage * BURN_SHARE with Cause.BURN
 ##                    (_tick); after the last the brick stops burning and can catch again. A burning brick that
 ##                    breaks, whatever broke it, spreads (_spread; `spread`): each brick in view sharing an edge
-##                    with its cell catches CHAIN_DELAY s later, whatever the combo, burning for the same base.
+##                    with it catches CHAIN_DELAY s later, whatever the combo, burning for the same base.
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause. It rolls nothing; it
 ## only sets off an explosive brick it breaks and spreads a burning one's fire. What a proc's hit sets off is due
 ## CHAIN_DELAY s of `clock` later and goes off at the end of the first step whose clock reaches it (ONE STEP, 4), so
@@ -349,7 +339,7 @@ class Shard:
 	var dir: Vector2  ## A unit vector
 	var left: float  ## Units it may still fly
 	var base: float  ## The damage of the ball's hit that threw it
-	var thrower: Brick  ## The brick that threw it, which it flies through; null if that hit broke it
+	var thrower: Brick  ## The brick that threw it, which it flies through, and its halves if it broke into them (FRACTURE)
 
 
 ## A fragment of an explosive brick in flight (PROCS AND CHAINS). Views read it.
@@ -360,22 +350,22 @@ class Fragment:
 	var at: float  ## The clock it lands at
 
 
-## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
+## A brick took a hit and is still there, on the board. `hp_left` is its hp after the hit.
 ## A level brick's hit has already scored the HP it took: `coins` includes it.
-signal brick_hit(cell: Vector2i, hp_left: float, cause: Cause)
+signal brick_hit(brick: Brick, hp_left: float, cause: Cause)
 
-## A brick broke. It is already off the board.
-##   brick  the brick that broke, with hp 0.
+## A brick broke. It is already off the board, with hp 0; brick.rect() is where it stood. A Fracture brick's halves
+## (FRACTURE) are already on the board in its place.
 ##   dir    a unit vector for the debris: the ball's direction of travel as it hit (BALL), away from the
 ##          blast's centre (BLAST).
 ##   coins  what this break added to `coins`.
 ## combo.count and combo.multiplier already include this break. For a BALL the ball has already bounced: it
 ## is on the brick's face (ball.pos) with its new dir.
-signal brick_broken(cell: Vector2i, brick: Brick, cause: Cause, dir: Vector2, coins: int)
+signal brick_broken(brick: Brick, cause: Cause, dir: Vector2, coins: int)
 
-## A ball's hit on the brick at `cell` is a crit (A BALL'S HIT). Emitted just before its brick_hit or brick_broken;
+## A ball's hit on `brick` is a crit (A BALL'S HIT). Emitted just before its brick_hit or brick_broken;
 ## the ball has already bounced: it is on the brick's face with its new dir.
-signal crit(ball: Ball, cell: Vector2i)
+signal crit(ball: Ball, brick: Brick)
 
 ## A ball bounced off a wall, the paddle or the Shield. Not emitted for bricks: those give brick_hit or brick_broken. ball.dir
 ## is the new direction.
@@ -388,35 +378,34 @@ signal ball_added(ball: Ball)
 ## A ball left through the open side. It is already out of `balls`; ball.pos is where it left.
 signal ball_lost(ball: Ball)
 
-## An explosion went off. Emitted before its hits land, so every brick in `cells` is still on the board.
-##   pos    the blast's centre (explode()), in units
-##   reach  how far the blast reaches from that centre on every side, in units: it is a square
-##   cells  every brick cell the blast is about to hit, by column from the paddle side and then down
-signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
+## An explosion went off. Emitted before its hits land, so every brick in `bricks` is still on the board.
+##   pos     the blast's centre (explode()), in units
+##   reach   how far the blast reaches from that centre on every side, in units: it is a square
+##   bricks  every brick the blast is about to hit, by column from the paddle side and then down (Board.bricks_in)
+signal exploded(pos: Vector2, reach: float, bricks: Array[Brick])
 
-## An arc jumped (PROCS AND CHAINS): from the centre of the brick cell it struck last to the centre of the one it
-## is about to hit, in units. `first` on its first jump, from the brick hit. Emitted before that hit lands.
+## An arc jumped (PROCS AND CHAINS): from the brick it struck last to the one it is about to hit, in units, each
+## point Board.point. `first` on its first jump, from the brick hit. Emitted before that hit lands.
 signal arced(from: Vector2, to: Vector2, first: bool)
 
-## A shard of Frag struck the brick at `cell` (PROCS AND CHAINS) at `pos`, flying along `dir`, in units. Emitted
-## after its hit, so the brick may be gone.
-signal shard_hit(cell: Vector2i, pos: Vector2, dir: Vector2)
+## A shard of Frag struck `brick` (PROCS AND CHAINS) at `pos`, flying along `dir`, in units. Emitted after its hit,
+## so the brick may be gone.
+signal shard_hit(brick: Brick, pos: Vector2, dir: Vector2)
 
-## The brick at `cell` caught fire (PROCS AND CHAINS): Brick.burn is set. A ball's hit's catch comes after its
-## brick_hit.
-signal caught(cell: Vector2i)
+## `brick` caught fire (PROCS AND CHAINS): Brick.burn is set. A ball's hit's catch comes after its brick_hit.
+signal caught(brick: Brick)
 
-## A burning brick at `cell` broke (PROCS AND CHAINS): the bricks at `cells`, beside it, catch CHAIN_DELAY s later.
+## A burning `brick` broke (PROCS AND CHAINS): `bricks`, beside it, catch CHAIN_DELAY s later.
 ## Emitted after its brick_broken.
-signal spread(cell: Vector2i, cells: Array[Vector2i])
+signal spread(brick: Brick, bricks: Array[Brick])
 
-## A group of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS). `cells`: where every
-## brick that moved now is, off-grid ones too. The arena slides them in from `columns` back (LevelArena,
+## A group of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS). `bricks`: every brick
+## that moved, off-grid ones too, already in its new place. The arena slides them in from `columns` back (LevelArena,
 ## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
-signal shifted(cells: Array[Vector2i], columns: int)
+signal shifted(bricks: Array[Brick], columns: int)
 
-## The boss threw bricks onto `cells` (THE BOSS). The arena flies them in from its face (LevelArena).
-signal thrown(cells: Array[Vector2i])
+## The boss threw `bricks` (THE BOSS), already in place. The arena flies them in from its face (LevelArena).
+signal thrown(bricks: Array[Brick])
 
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
@@ -424,9 +413,9 @@ signal combo_changed(count: int, multiplier: int)
 ## A layer of the Shield grew back (THE SHIELD): `shield` layers are up now.
 signal shield_grew()
 
-## Level bricks crossed the loss line from `cells` (THE LOSS LINE). They are already off the board, and the paddle
+## Level bricks crossed the loss line (THE LOSS LINE). They are already off the board, and the paddle
 ## is already shorter.
-signal crossed(cells: Array[Vector2i])
+signal crossed(bricks: Array[Brick])
 
 ## The round is over. Emitted once.
 signal ended(reason: End)
@@ -481,7 +470,7 @@ var _volley_dir: Vector2
 var _shift_at: Array[float] = []
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
-# A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
+# A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to, the brick].
 var _seeds: Array[Array] = []
 # The pattern's front and last columns as painted (BRICK HP), and its rightmost level brick's (a seed's, MOVING LEVELS).
 var _first := 0
@@ -492,7 +481,7 @@ var _chain: Array[Array] = []
 var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
 var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
-var _bombs: Array[Vector2i] = []  # cells whose brick rolled explosive as it was made, to cut (_cuts)
+var _bombs: Array[Brick] = []  # bricks that rolled explosive as they were made, to cut (_cuts)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -503,14 +492,14 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	for move in board.moves:
 		_shift_at.append(move.first)
 		moved.append(0)
-	var columns := board.bricks.keys().map(func(c: Vector2i) -> int: return c.x)
+	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
 	_last = board.pattern_end() - 1 if board.length > 0 else _rightmost
-	for cell in board.bricks:
-		if board.repeat > 0 and cell.x > _rightmost - board.repeat:  # a seed keeps the painted HP
-			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
-		_make(board.bricks[cell], cell.x, cell)
+	for brick in board.bricks.duplicate():
+		if board.repeat > 0 and brick.at.x > _rightmost - board.repeat:  # a seed keeps the painted HP
+			_seeds.append([brick.at + Vector2i(board.repeat, 0), brick.copy()])
+		_make(brick, brick.at.x)
 	_cuts()
 	if board.repeat > 0 and board.boss_hp > 0:
 		var pattern := {}  # by columns past the moat's front, round the pattern
@@ -521,19 +510,16 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 				_throws.append(pattern[k])
 	if board.repeat > 0:
 		_repeat(-1)  # as if painted
-	var vaults: Dictionary[Vector2i, Brick] = {}  # apart until all are made, so none reads as the pattern (_open)
+	var vaults: Dictionary[Vector2i, bool] = {}  # square -> a core; apart until all are made, so none reads as the pattern (_open)
 	for x in range(_first, _last + 1):
 		if _rolls(stats.vault):
 			_vault(Vector2i(x + 1, rng.randi_range(1, board.rows * 2 - 2)), vaults)
-	board.bricks.merge(vaults)
+	_place(vaults)
 	if board.boss_hp > 0:
-		boss = Brick.new(board.boss_hp)
+		boss = Brick.new(board.boss_hp, board.boss_size())
 		boss.boss = true
 		boss.group = 0 if board.moves else -1
-		var size := board.boss_size()
-		for x in size.x:
-			for y in size.y:
-				board.bricks[Vector2i(board.length + x, y)] = boss
+		board.put(boss, Vector2i(board.length, 0))
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
@@ -562,21 +548,21 @@ func shield_face(i: int) -> float:
 ## boss stands past it (LINE).
 func _cross() -> bool:
 	var line := loss_line(board, stats)
-	var cells: Array[Vector2i] = []
+	var gone: Array[Brick] = []
 	var boss_crossed := false
-	for cell in board.bricks:
-		if board.cell_rect(cell).position.x < line:
-			if board.bricks[cell] == boss:
+	for brick in board.bricks:
+		if brick.rect().position.x < line:
+			if brick == boss:
 				boss_crossed = true
 			else:
-				cells.append(cell)
-	if cells.is_empty():
+				gone.append(brick)
+	if gone.is_empty():
 		return boss_crossed
-	for cell in cells:
-		board.bricks.erase(cell)
+	for brick in gone:
+		board.take(brick)
 	paddle.length = maxf(paddle.length - stats.paddle_size * CROSS_TAKE, minf(PADDLE_FLOOR, stats.paddle_size))
 	paddle_rest = 0.0
-	crossed.emit(cells)
+	crossed.emit(gone)
 	return boss_crossed
 
 
@@ -584,15 +570,15 @@ func _cross() -> bool:
 ## the paddle's face, and one column into the grid at least: on 28 rows and more (Arena Size) the wide lane would put it
 ## on or left of the grid's edge.
 static func loss_line(p_board: Board, p_stats: Balance) -> float:
-	return maxf(ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.BRICK.x), 1.0) * Board.BRICK.x
+	return maxf(ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.SQUARE), 1.0) * Board.SQUARE
 
 
 ## Units from the loss line to the paddle-side face of the nearest brick, the boss included, below 0 once one stands
 ## past it; INF with none. The arena glows the line from it.
 func line_gap() -> float:
 	var x := INF
-	for cell in board.bricks:
-		x = minf(x, board.cell_rect(cell).position.x)
+	for brick in board.bricks:
+		x = minf(x, brick.rect().position.x)
 	return x - loss_line(board, stats)
 
 
@@ -606,8 +592,7 @@ func back_wall(by := 0.0) -> float:
 
 ## The boss's rectangle in units, off the grid too: where it stands, or stood when it broke (Fx draws its kill there).
 func boss_rect() -> Rect2:
-	var corner := Vector2i(board.length - (moved[0] if moved else 0), 0)
-	return Rect2(board.cell_rect(corner).position, Vector2(board.boss_size()) * Board.BRICK)
+	return boss.rect()
 
 
 ## The centre of the ball at rest, before the first step.
@@ -764,28 +749,18 @@ func ball_damage() -> float:
 	return stats.damage * (1.0 + stats.damage_percent) * (1.0 + stats.combo_damage * (combo.multiplier - 1))
 
 
-## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
+## Gives `brick` one hit of `damage`, as described at the top. Does nothing if it is not on the board.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-## `y` is the height a ball struck it at: on a brick of pieces (Brick.pieces) the hit takes the piece there; a
-## proc's, with none, takes the top one.
-func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -INF) -> void:
-	var brick := board.brick(cell)
-	if brick == null:
+func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0) -> void:
+	if not board.holds(brick):
 		return
-	var piece := _piece(cell, y)
-	var taken := minf(1.0 if brick.splitter else damage, piece.hp)
-	piece.hp -= taken
-	if brick.pieces:
-		_fracture(brick, piece)
-		for c in _holders(cell, piece):  # an explosive brick's other cells
-			_fracture(board.bricks[c], piece)
-			if board.bricks[c].pieces.is_empty():
-				board.bricks.erase(c)
+	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
+	brick.hp -= taken
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
-	if piece.core:
-		if piece.hp <= 0.0:
+	if brick.core:
+		if brick.hp <= 0.0:
 			tally.gold += 1
 	else:
 		if stats.combo_rank >= 1.0:
@@ -794,100 +769,56 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 		tally.hit(combo, taken)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
-		brick_hit.emit(cell, brick.hp, cause)
+		brick_hit.emit(brick, brick.hp, cause)
 		return
+	board.take(brick)
 	if brick == boss:
-		for c in board.bricks.keys():
-			if board.bricks[c] == boss:
-				board.bricks.erase(c)
 		tally.boss = board.boss_pay
 	else:
-		board.bricks.erase(cell)
 		tally.broken += 1
 		if brick.shove:
 			_knock += 1
+		if brick.fracture > 0:
+			_fracture(brick)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
-	brick_broken.emit(cell, brick, cause, dir, paid)
+	brick_broken.emit(brick, cause, dir, paid)
 
 
-## What of the brick at `cell` a hit at height `y` takes (FRACTURE): the piece of a brick of pieces nearest it, the
-## first one for -INF (the top one, or a Vault's core, VAULTS); any other brick is itself.
-func _piece(cell: Vector2i, y: float) -> Brick:
-	var brick := board.bricks[cell]
-	if brick.pieces.is_empty():
-		return brick
-	var rects := board.brick_rects(cell)
-	var best := brick.pieces[0]
-	var off := INF
-	for i in rects.size():
-		var d := maxf(rects[i].position.y - y, y - rects[i].end.y)
-		if d < off:
-			best = brick.pieces[i]
-			off = d
-	return best
-
-
-## The cells but `cell` that hold `piece` of the brick at `cell` as a piece too: an explosive brick's other cells in
-## its row (PROCS AND CHAINS); none for any other.
-func _holders(cell: Vector2i, piece: Brick) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for x in range(cell.x - piece.size + 1, cell.x + piece.size):
-		var c := Vector2i(x, cell.y)
-		if c != cell and board.bricks.has(c) and board.bricks[c].pieces.has(piece):
-			out.append(c)
-	return out
-
-
-## Where `piece` of the brick at `cell` stands, in units, across every cell that holds it (_holders).
-func _piece_rect(cell: Vector2i, piece: Brick) -> Rect2:
-	var left := cell.x
-	for c in _holders(cell, piece):
-		left = mini(left, c.x)
-	var rect := Board.part(board.cell_rect(Vector2i(left, cell.y)), piece.span)
-	rect.size.x = Board.BRICK.x * piece.size
-	return rect
-
-
-## A hit took HP off `piece` of the brick of pieces `brick` (FRACTURE): a piece with none left leaves the cell, its
-## two halves, of half its HP each, in its place if it has a break left. The brick's hp is its pieces' again.
-func _fracture(brick: Brick, piece: Brick) -> void:
-	if piece.hp <= 0.0:
-		var i := brick.pieces.find(piece)
-		brick.pieces.erase(piece)
-		var size := piece.span.y >> 1
-		if piece.fracture > 0:
-			for k in 2:
-				var half := Brick.new(piece.max_hp * 0.5)
-				half.fracture = piece.fracture - 1
-				half.span = Vector2i(piece.span.x + k * size, size)
-				brick.pieces.insert(i + k, half)
-	brick.hp = 0.0
-	for p in brick.pieces:
-		brick.hp += p.hp
+## A Fracture brick broke with a break left (FRACTURE): its top and bottom halves, each with half its HP, full, and
+## one break fewer, take its place.
+func _fracture(brick: Brick) -> void:
+	var size := brick.shape[0].size
+	var half := Vector2i(size.x, size.y >> 1)
+	for k in 2:
+		var piece := brick.copy()
+		piece.shape = [Rect2i(Vector2i.ZERO, half)]
+		piece.hp = brick.max_hp * 0.5
+		piece.max_hp = piece.hp
+		piece.fracture = brick.fracture - 1
+		board.put(piece, brick.at + Vector2i(0, half.y * k))
 
 
 ## An explosion from the brick cell `cell`: a square centred on the cell's centre, reaching `reach` units from it
-## on every side. A brick is hit if its cell rectangle overlaps that square; touching edges do not count. At a reach
-## of 64 (4 grid squares of 16) that is 4 columns to each side and 1 brick row above and below; every 32 more adds 2
-## columns, and a brick row each 64.
-## `cell` itself may be empty; if it still stands, it is in the blast too. See explode().
+## on every side. A brick is hit if one of its squares overlaps that square; touching edges do not count. At a reach
+## of 64 (4 squares of 16) that is 4 columns to each side and 1 brick row above and below; every 32 more adds 2
+## columns, and a brick row each 64. See explode().
 func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
-	explode(board.cell_rect(cell).get_center(), reach, damage)
+	explode((Vector2(cell) + Vector2(0.5, 0.5)) * Board.BRICK, reach, damage)
 
 
 ## An explosion at `centre`, a square reaching `reach` units from it on every side: emits `exploded`, then gives each
 ## brick it overlaps a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS); an explosive brick one of them
 ## breaks goes off for `damage` too (_hit).
 func explode(centre: Vector2, reach: float, damage := 1.0) -> void:
-	var cells := board.bricks_in(Rect2(centre, Vector2.ZERO).grow(reach))
-	exploded.emit(centre, reach, cells)
-	for c in cells:
-		var away := board.cell_rect(c).get_center() - centre
-		_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
+	var hit := board.bricks_in(Rect2(centre, Vector2.ZERO).grow(reach))
+	exploded.emit(centre, reach, hit)
+	for b in hit:
+		var away := Board.point(b, centre) - centre
+		_hit(b, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
 
 
-## An explosive brick of `size` grid squares a side goes off at `at` for `damage` (PROCS AND CHAINS): its blast, and
+## An explosive brick of `size` squares a side goes off at `at` for `damage` (PROCS AND CHAINS): its blast, and
 ## past 1 x 1 its fragments, each going off as it lands.
 func _detonate(at: Vector2, size: int, damage: float) -> void:
 	explode(at, reach_of(stats.explosion_reach, size), damage)
@@ -910,43 +841,36 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 	_detonate(f.to, f.size, damage)
 
 
-## The square a blast from `cell` reaching `reach` covers (blast()).
-func blast_area(cell: Vector2i, reach: float) -> Rect2:
-	return Rect2(board.cell_rect(cell).get_center(), Vector2.ZERO).grow(reach)
-
-
-## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
+## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
-## `y` goes to hit_brick.
-func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false, y := -INF) -> void:
-	var brick := board.brick(cell)
-	if brick == null:
+func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
+	if not board.holds(brick):
 		return
-	var piece := _piece(cell, y)  # the brick itself, but on a brick of pieces
-	var at := _piece_rect(cell, piece).get_center() if piece.explosive else Vector2.ZERO
-	hit_brick(cell, cause, dir, damage, y)
-	if piece.explosive and piece.hp <= 0.0:
-		_go(now, _detonate.bind(at, piece.size, blast_damage))
-	if brick.hp <= 0.0:
-		if brick.burn > 0.0:
-			_spread(cell, brick.burn)
-		if brick.splitter and cause != Cause.BALL and not board.bricks.has(cell) and balls.size() < MAX_BALLS:
-			add_ball(board.cell_rect(cell).get_center(), dir)
+	hit_brick(brick, cause, dir, damage)
+	if brick.hp > 0.0:
+		return
+	var at := brick.rect().get_center()
+	if brick.explosive:
+		_go(now, _detonate.bind(at, brick.shape[0].size.x, blast_damage))
+	if brick.burn > 0.0:
+		_spread(brick, brick.burn)
+	if brick.splitter and cause != Cause.BALL and brick.fracture == 0 and balls.size() < MAX_BALLS:
+		add_ball(at, dir)
 
 
-## `ball` hit the splitter at `cell` coming along `dir`, and has bounced (SPLITTERS): a new ball goes on along `dir`
-## out of the far side of the cell, whether or not anything still stands in it. If there is no room there (a brick
+## `ball` hit the splitter `brick` coming along `dir`, and has bounced (SPLITTERS): a new ball goes on along `dir`
+## out of the far side of the brick, whether or not anything still stands there. If there is no room there (a brick
 ## or a wall), it leaves the near side, mirrored to the bounced ball along the face, SPLIT_APART ball sizes from it
 ## along the face the way it goes; with no room that way either, as far the other way, going the ball's way. It is
 ## on the ball only with no room for any of those, so a bounce that sends the two the same way leaves them apart (109).
-func _split(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
+func _split(ball: Ball, brick: Brick, dir: Vector2) -> void:
 	if balls.size() >= MAX_BALLS:
 		return
 	var axis := Vector2(1, 0) if signf(ball.dir.x) != signf(dir.x) else Vector2(0, 1)  # x flipped: a side face
 	var near := ball.dir.reflect(axis)
 	var along := Vector2(axis.y, axis.x) * signf(near.dot(Vector2(axis.y, axis.x)))
 	var apart := along * SPLIT_APART * ball.size
-	var spots := [[ball.pos - 2.0 * axis * (ball.pos - board.cell_rect(cell).get_center()).dot(axis), dir],
+	var spots := [[ball.pos - 2.0 * axis * (ball.pos - brick.rect().get_center()).dot(axis), dir],
 			[ball.pos + apart, near], [ball.pos - apart, ball.dir]]
 	for spot: Array in spots:
 		var box := Rect2(spot[0] - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
@@ -961,17 +885,16 @@ func _rolls(p: float) -> bool:
 	return p > 0.0 and rng.randf() < p
 
 
-## `ball`'s hit of `base` damage on `cell` going along `dir` rolls Chain Lightning, then Frag, then Burn (PROCS AND
-## CHAINS). An arc's first jump and the shards come CHAIN_DELAY s later.
-func _roll(ball: Ball, cell: Vector2i, base: float, dir: Vector2) -> void:
-	var brick := board.brick(cell)
+## `ball`'s hit of `base` damage on `brick` at `point`, going along `dir`, rolls Chain Lightning, then Frag, then Burn
+## (PROCS AND CHAINS). An arc's first jump and the shards come CHAIN_DELAY s later.
+func _roll(ball: Ball, brick: Brick, base: float, dir: Vector2, point: Vector2) -> void:
 	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
 		var struck: Array[Brick] = [brick]
-		_go(false, _arc.bind(cell, struck, int(stats.arc_jumps), base))
+		_go(false, _arc.bind(point, struck, int(stats.arc_jumps), base))
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
-		_go(false, _frag.bind(cell, brick, dir, base))
-	if brick and stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
+		_go(false, _frag.bind(brick, point, dir, base))
+	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
 		_ignite(brick, base)
 
 
@@ -987,72 +910,62 @@ func _go(now: bool, proc: Callable, delay := CHAIN_DELAY) -> void:
 ## `brick` catches fire for `base`, the damage of the ball's hit that started its chain (PROCS AND CHAINS), unless it
 ## is gone or already burning.
 func _ignite(brick: Brick, base: float) -> void:
-	if brick.burn > 0.0:
-		return
-	var cell: Variant = board.bricks.find_key(brick)
-	if cell == null:
+	if brick.burn > 0.0 or not board.holds(brick):
 		return
 	brick.burn = base
-	caught.emit(cell)
+	caught.emit(brick)
 	_go(false, _tick.bind(brick, BURN_TICKS), BURN_GAP)
 
 
-## A tick of the burn on `brick`, with `left` to go, this one included (PROCS AND CHAINS). Found by the Brick, not
-## its cell, since the field moves while it burns.
-# ponytail: find_key scans every brick, at each tick and catch; give Brick its cell, kept by Board as the field
-# moves, if a spread over a whole level ever shows in a profile.
+## A tick of the burn on `brick`, with `left` to go, this one included (PROCS AND CHAINS).
 func _tick(brick: Brick, left: int) -> void:
-	var cell: Variant = board.bricks.find_key(brick)
-	if cell == null:
+	if not board.holds(brick):
 		return  # it broke, and spread as it did
-	_hit(cell, Cause.BURN, Vector2.UP, brick.burn * stats.burn_damage * BURN_SHARE, brick.burn * stats.explosion_damage)
+	_hit(brick, Cause.BURN, Vector2.UP, brick.burn * stats.burn_damage * BURN_SHARE, brick.burn * stats.explosion_damage)
 	if left > 1 and brick.hp > 0.0:
 		_go(false, _tick.bind(brick, left - 1), BURN_GAP)
 	else:
 		brick.burn = 0.0
 
 
-## The burning brick at `cell` broke (PROCS AND CHAINS): each brick in view sharing an edge with it catches
-## CHAIN_DELAY s later, for `base`; the boss once.
-func _spread(cell: Vector2i, base: float) -> void:
-	var rect := board.cell_rect(cell)
-	var cells := board.bricks_in(rect.grow_individual(1.0, 0.0, 1.0, 0.0))  # beside it in its row, then its column
-	cells.append_array(board.bricks_in(rect.grow_individual(0.0, 1.0, 0.0, 1.0)))
-	for c in cells:
-		_go(false, _ignite.bind(board.bricks[c], base))
-	spread.emit(cell, cells)
+## The burning `brick` broke (PROCS AND CHAINS): each brick in view sharing an edge with it catches CHAIN_DELAY s
+## later, for `base`; the boss once.
+func _spread(brick: Brick, base: float) -> void:
+	var rect := brick.rect()
+	var near := board.bricks_in(rect.grow_individual(1.0, 0.0, 1.0, 0.0))  # beside it in its rows, then its columns
+	near.append_array(board.bricks_in(rect.grow_individual(0.0, 1.0, 0.0, 1.0)))
+	for b in near:
+		_go(false, _ignite.bind(b, base))
+	spread.emit(brick, near)
 
 
-## An arc's jump from the brick cell `cell` (PROCS AND CHAINS), with `left` jumps to go, this one included, and
-## `struck` the bricks it has struck, for `base` the damage of the ball's hit that started it. A brick of many cells
-## (the boss) is in reach if one of its cells is.
-# ponytail: `cell` is where the brick struck last was as it was struck, so a step of the field in between starts
-# the jump up to a column off. Keep the Brick and look its cell up if that is ever seen.
-func _arc(cell: Vector2i, struck: Array[Brick], left: int, base: float) -> void:
-	var from := board.cell_rect(cell).get_center()
-	var near := {}  # brick -> its first cell in reach
-	for c: Vector2i in board.bricks:
-		var brick: Brick = board.bricks[c]
-		var way := from.distance_to(board.cell_rect(c).get_center())
-		if way >= ARC_REACH.x and way <= ARC_REACH.y and board.has_cell(c) and not near.has(brick) and not struck.has(brick):
-			near[brick] = c
-	if near.is_empty():
+## An arc's jump (PROCS AND CHAINS), with `left` jumps to go, this one included, and `struck` the bricks it has
+## struck, the last the one it jumps from, for `base` the damage of the ball's hit that started it. It jumps from
+## that brick's Board.point near `near` (the ball's hit, then where the jump before landed) to a random brick on the
+## grid whose Board.point from there is ARC_REACH away, centre to centre, that it has not struck.
+func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
+	var from := Board.point(struck.back(), near)
+	var reach: Array[Brick] = []
+	for brick in board.bricks:
+		var way := from.distance_to(Board.point(brick, from))
+		if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not struck.has(brick):
+			reach.append(brick)
+	if reach.is_empty():
 		return
-	var to: Vector2i = near.values()[rng.randi_range(0, near.size() - 1)]
-	var at := board.cell_rect(to).get_center()
-	struck.append(board.brick(to))
+	var to := reach[rng.randi_range(0, reach.size() - 1)]
+	var at := Board.point(to, from)
+	struck.append(to)
 	arced.emit(from, at, struck.size() == 2)
 	_hit(to, Cause.ARC, from.direction_to(at), base * stats.lightning_damage, base * stats.explosion_damage)
 	if left > 1:
-		_go(false, _arc.bind(to, struck, left - 1, base))
+		_go(false, _arc.bind(at, struck, left - 1, base))
 
 
-## Frag from the brick cell `cell` (PROCS AND CHAINS) for a ball's hit of `base` on `thrower` (null if it broke):
-## its shards, fanned about `dir`, into `shards`.
-# ponytail: as in _arc, `cell` is where the brick was hit, so a field step in the CHAIN_DELAY throws from a column off.
-func _frag(cell: Vector2i, thrower: Brick, dir: Vector2, base: float) -> void:
+## Frag from `thrower`'s Board.point near `near` (PROCS AND CHAINS) for a ball's hit of `base`: its shards, fanned
+## about `dir`, into `shards`. They fly through `thrower` while it stands.
+func _frag(thrower: Brick, near: Vector2, dir: Vector2, base: float) -> void:
 	var n := int(stats.frag_shards)
-	var from := board.cell_rect(cell).get_center()
+	var from := Board.point(thrower, near)
 	for i in n:
 		var shard := Shard.new()
 		shard.pos = from
@@ -1066,37 +979,39 @@ func _frag(cell: Vector2i, thrower: Brick, dir: Vector2, base: float) -> void:
 ## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A
 ## brick the field moved onto it is the first it meets.
 func _fly(shard: Shard, delta: float) -> void:
-	var here := board.cell_at(shard.pos)
-	if board.has_cell(here) and board.bricks.has(here) and board.bricks[here] != shard.thrower:
-		_land(shard, here)
+	var here := Board.square_at(shard.pos)
+	var under: Brick = board.squares.get(here)
+	var skip := shard.thrower.rect() if shard.thrower else Rect2()  # it, or its halves (FRACTURE)
+	if under and not skip.encloses(under.rect()) and board.grid().has_point(shard.pos):
+		_land(shard, under)
 		return
 	var go := minf(SHARD_SPEED * delta, shard.left)
 	shard.left -= go
 	var bottom := board.size().y
 	var back := back_wall()
 	var side := -board.lane()
+	var sq := Board.SQUARE
 	while true:
 		var d := shard.dir
 		var to := shard.pos + d * go
-		# The nearest brick it enters, of the cells the move crosses.
+		# The nearest square of a brick it enters, of the squares the move crosses.
 		var t := INF
-		var cell := Vector2i.ZERO
-		var first := board.cell_at(shard.pos.min(to)).max(Vector2i.ZERO)
-		var last := board.cell_at(shard.pos.max(to)).min(Vector2i(board.cols - 1, board.rows / 2 - 1))
+		var met: Brick = null
+		var first := Board.square_at(shard.pos.min(to)).max(Vector2i.ZERO)
+		var last := Board.square_at(shard.pos.max(to)).min(Vector2i(board.cols - 1, board.rows * 2 - 1))
 		for x in range(first.x, last.x + 1):
 			for y in range(first.y, last.y + 1):
-				var c := Vector2i(x, y)
-				if board.bricks.has(c) and board.bricks[c] != shard.thrower:
-					var r := board.cell_rect(c)
-					var e := Collide._slab(r.position.x, r.position.y, r.end.x, r.end.y, shard.pos, d, 0.0)
+				var b: Brick = board.squares.get(Vector2i(x, y))
+				if b and not skip.encloses(b.rect()):
+					var e := Collide._slab(x * sq, y * sq, (x + 1) * sq, (y + 1) * sq, shard.pos, d, 0.0)
 					if e < t:
 						t = e
-						cell = c
+						met = b
 		var wall := INF if d.y == 0.0 else ((0.0 if d.y < 0.0 else bottom) - shard.pos.y) / d.y
 		var out := INF if d.x == 0.0 else ((back if d.x > 0.0 else side) - shard.pos.x) / d.x
 		if t <= minf(go, minf(wall, out)):
 			shard.pos += d * t
-			_land(shard, cell)
+			_land(shard, met)
 			return
 		if out <= minf(go, wall):  # the back wall or the open side
 			shards.erase(shard)
@@ -1111,28 +1026,31 @@ func _fly(shard: Shard, delta: float) -> void:
 		go -= wall
 
 
-## A shard meets the brick at `cell` (PROCS AND CHAINS): its proc hit, then `shard_hit` (a blast it sets off only
-## queues, so nothing lands in between).
-func _land(shard: Shard, cell: Vector2i) -> void:
+## A shard meets `brick` (PROCS AND CHAINS): its proc hit, then `shard_hit` (a blast it sets off only queues, so
+## nothing lands in between).
+func _land(shard: Shard, brick: Brick) -> void:
 	shards.erase(shard)
-	_hit(cell, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
-	shard_hit.emit(cell, shard.pos, shard.dir)
+	_hit(brick, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
+	shard_hit.emit(brick, shard.pos, shard.dir)
 
 
 ## A moving level's step for group `g` (MOVING LEVELS), `columns` toward the paddle, or with fewer than 0 away
 ## from it (KNOCKBACK). Returns false, changing nothing, if it has to wait or has stopped.
 func _shift(g: int, columns: int) -> bool:
 	var step := Vector2i(-columns, 0)
-	var by := Vector2(step) * Board.BRICK.x
+	var by := Vector2(step) * Board.SQUARE
 	var carry := columns < 0 or clock - _shift_at[g] >= ADVANCE_WAIT  # a move back, or a step that has waited long enough
 	var moving: Array[Rect2] = []  # everything that moves, over the whole way it goes
-	for cell in board.bricks:
-		var brick := board.bricks[cell]
+	var group: Array[Brick] = []
+	for brick in board.bricks:
 		if brick.group == g:
-			var under := board.brick(cell + step)
-			if under and under.group != g:
-				return false  # another group's brick is in the way
-			moving.append(board.cell_rect(cell).merge(board.cell_rect(cell + step)))
+			for s in brick.squares():
+				var under: Brick = board.squares.get(s + step)
+				if under and under.group != g:
+					return false  # another group's brick is in the way
+			var rect := brick.rect()
+			moving.append(rect.merge(Rect2(rect.position + by, rect.size)))
+			group.append(brick)
 	var wall := back_wall()
 	var wall_to := minf(wall, back_wall(by.x)) if boss and boss.group == g else wall
 	if wall_to < wall:  # the back wall riding on the boss sweeps the whole height
@@ -1145,16 +1063,10 @@ func _shift(g: int, columns: int) -> bool:
 			for ball in balls:
 				if Collide.overlap(rect, ball.rect()):
 					return false
-	var bricks: Dictionary[Vector2i, Brick] = {}
-	var landed: Array[Vector2i] = []  # where every brick that moved is now
-	for cell in board.bricks:  # what stays first, so what moves is never written over by it
-		if board.bricks[cell].group != g:
-			bricks[cell] = board.bricks[cell]
-	for cell in board.bricks:
-		if board.bricks[cell].group == g:
-			landed.append(cell + step)
-			bricks[cell + step] = board.bricks[cell]
-	board.bricks = bricks
+	for brick in group:  # all off first, so what moves is never written over by itself
+		board.take(brick)
+	for brick in group:
+		board.put(brick, brick.at + step)
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step
@@ -1167,11 +1079,11 @@ func _shift(g: int, columns: int) -> bool:
 				ball.from.x += move
 	moved[g] += columns
 	_repeat(g)
-	shifted.emit(landed, columns)
+	shifted.emit(_now(group), columns)
 	return true
 
 
-## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy of group `g` (-1: every group) whose cell is
+## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy of group `g` (-1: every group) whose square is
 ## less than the widest step right of the grid is made, as a level brick, and counted.
 func _repeat(g: int) -> void:
 	var reach := board.cols
@@ -1184,102 +1096,98 @@ func _repeat(g: int) -> void:
 			continue
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
-			if not board.bricks.has(seed[0]):  # never into the boss
-				board.bricks[seed[0]] = _make(brick.copy(), seed[0].x + painted, seed[0])
+			if board.fits(brick, seed[0]):  # never into the boss
+				_make(board.put(brick.copy(), seed[0]), seed[0].x + painted)
 			seed[0] += Vector2i(board.repeat, 0)
 	_cuts()
 
 
-# A level brick as it is made for `cell`: its painted HP times its column's (BRICK HP), `column` as painted, and its
-# rolls to hold an explosive brick (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a splitter
-# (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
+# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its rolls to be
+# explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a splitter (SPLITTERS), else a shove
+# brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
-func _make(brick: Brick, column: int, cell: Vector2i) -> Brick:
+func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
-	var breaks := 0  # a Fracture brick's or Splitter Split splitter's (FRACTURE)
 	var size := explosive_size(stats.explosive_grow)
 	if _rolls(stats.explosion_chance / (size * size)):
 		brick.explosive = true
-		_bombs.append(cell)
+		_bombs.append(brick)
 	elif _rolls(stats.splitter_chance):
 		var hits := float(maxi(int(stats.splitter_hits), 1))
 		brick.splitter = true
 		brick.worth = brick.hp / hits
 		brick.hp = hits
 		brick.max_hp = hits
-		breaks = int(stats.splitter_split)
+		brick.fracture = int(stats.splitter_split)
 	elif _rolls(stats.shove):
 		brick.shove = true
 	elif _rolls(stats.fracture):
-		breaks = 1 + int(stats.fault_lines)
-	if breaks > 0:
-		var whole := Brick.new(brick.hp)
-		whole.fracture = breaks
-		brick.pieces.append(whole)
+		brick.fracture = 1 + int(stats.fault_lines)
 	return brick
 
 
-## An explosive brick's side in grid squares (PROCS AND CHAINS) for `grow`, stats.explosive_grow: 1, 2 with Cluster, 4
+## An explosive brick's side in squares (PROCS AND CHAINS) for `grow`, stats.explosive_grow: 1, 2 with Cluster, 4
 ## with Payload as well.
 static func explosive_size(grow: float) -> int:
 	return 1 << clampi(int(grow), 0, 2)
 
 
-## How far the blast of an explosive brick of `size` grid squares reaches (PROCS AND CHAINS), from `reach`, a 1 x 1's.
+## How far the blast of an explosive brick of `size` squares a side reaches (PROCS AND CHAINS), from `reach`, a 1 x 1's.
 static func reach_of(reach: float, size: int) -> float:
 	return reach + BLAST_GROW * (size - 1)
 
 
-# The explosive bricks rolled since the last call (_bombs) are cut, from the paddle side on, so the cells each takes
+# The explosive bricks rolled since the last call (_bombs) are cut, from the paddle side on, so the bricks each takes
 # toward the paddle are made and any cut before it is already in its way.
 func _cuts() -> void:
-	_bombs.sort()
-	for cell in _bombs:
-		_cut(cell, explosive_size(stats.explosive_grow))
+	_bombs.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
+	for brick in _bombs:
+		_cut(brick, explosive_size(stats.explosive_grow))
 	_bombs.clear()
 
 
-## The level brick at `cell` holds an explosive brick of `size` grid squares a side, or the biggest that fits
-## (PROCS AND CHAINS): it and the plain bricks beside it toward the paddle give up its squares, at a random height in
-## the row (one draw), and keep the rest as pieces.
-func _cut(cell: Vector2i, size: int) -> void:
-	var brick := board.bricks[cell]
+## The level brick `brick` becomes an explosive brick of `size` squares a side, or the biggest that fits (PROCS AND
+## CHAINS): it and the plain bricks beside it toward the paddle give up its squares, at a random height in the row
+## (one draw), and what is left of each, above and below it, stays as a shorter plain brick.
+func _cut(brick: Brick, size: int) -> void:
 	brick.explosive = false
-	while size > 1 and not range(1, size).all(func(i: int) -> bool: return _plain(board.brick(cell - Vector2i(i, 0)), brick)):
+	var at := brick.at
+	while size > 1 and not range(1, size).all(func(i: int) -> bool: return _plain(board.squares.get(at - Vector2i(i, 0)), brick)):
 		size >>= 1
-	var bomb := Brick.new(0.0)
+	var bomb := brick.copy()
 	bomb.explosive = true
-	bomb.size = size
-	bomb.span = Vector2i(rng.randi_range(0, 4 - size), size)
-	var hosts: Array[Brick] = []
+	bomb.shape = [Rect2i(0, 0, size, size)]
+	bomb.hp = 0.0
+	var top := rng.randi_range(0, 4 - size)
 	for i in size:
-		hosts.append(board.bricks[cell - Vector2i(i, 0)])
-		bomb.hp += hosts[i].hp * size * 0.25
-	bomb.max_hp = bomb.hp
-	for host in hosts:
+		var host: Brick = board.squares[at - Vector2i(i, 0)]
 		var square := host.hp * 0.25
-		host.pieces.append(bomb)
-		for rest: Vector2i in [Vector2i(0, bomb.span.x), Vector2i(bomb.span.x + size, 4 - bomb.span.x - size)]:
+		bomb.hp += square * size
+		board.take(host)
+		for rest: Vector2i in [Vector2i(0, top), Vector2i(top + size, 4 - top - size)]:
 			if rest.y > 0:
-				var piece := Brick.new(square * rest.y)
-				piece.span = rest
-				host.pieces.append(piece)
-		host.hp = bomb.hp + square * (4 - size)
-		host.max_hp = host.hp
+				var piece := host.copy()
+				piece.shape = [Rect2i(0, 0, 1, rest.y)]
+				piece.hp = square * rest.y
+				piece.max_hp = piece.hp
+				board.put(piece, host.at + Vector2i(0, rest.x))
+	bomb.max_hp = bomb.hp
+	board.put(bomb, at + Vector2i(1 - size, top))
 
 
-# True if `b` is a plain level brick that an explosive brick cut from `like` may take squares of too (_cut).
+# True if `b` is a plain level brick, whole and in line with `like`, that an explosive brick cut from `like` may take
+# squares of too (_cut).
 func _plain(b: Brick, like: Brick) -> bool:
-	return b != null and b.group == like.group and b.thrown == like.thrown and b.pieces.is_empty() \
-			and not (b.boss or b.explosive or b.splitter or b.shove)
+	return b != null and b.at.y == like.at.y and b.shape == like.shape and b.group == like.group and b.thrown == like.thrown \
+			and not (b.boss or b.explosive or b.splitter or b.shove or b.core or b.fracture > 0)
 
 
-## A Vault (VAULTS) with its core at `core`, in squares: Vector2i(column, quarter of a brick row from the top), into
-## `into` (cell -> Brick), if its 3 x 3 squares are all _open. Returns whether it was made.
-func _vault(core: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
-	var squares: Array[Vector2i] = [core]  # the core first, so it is its cell's first piece
+## A Vault (VAULTS) with its core at the square `core`, into `into` (square -> whether it is the core), if its 3 x 3
+## squares are all _open. Returns whether it was made.
+func _vault(core: Vector2i, into: Dictionary[Vector2i, bool]) -> bool:
+	var squares: Array[Vector2i] = [core]
 	var more: Array[Vector2i] = []
 	for i in 3:
 		for j in 3:
@@ -1292,52 +1200,63 @@ func _vault(core: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
 	for n in mini(rng.randi_range(0, VAULT_MORE), more.size()):
 		squares.append(more.pop_at(rng.randi_range(0, more.size() - 1)))
 	for square in squares:
-		var cell := Vector2i(square.x, square.y >> 2)
-		if not into.has(cell):
-			into[cell] = Brick.new(0.0)
-			into[cell].group = 0 if board.moves else -1  # ponytail: every level moves in one group; take the column's if one ever has more
-		var b := into[cell]
-		var piece := Brick.new(1.0)
-		piece.span = Vector2i(square.y & 3, 1)
-		piece.core = square == core
-		b.pieces.append(piece)
-		b.hp += 1.0
-		b.max_hp = b.hp
+		into[square] = square == core
 	return true
 
 
+## Puts the Vaults `_vault` made on the board: each square a 1 x 1 body.
+func _place(vaults: Dictionary[Vector2i, bool]) -> void:
+	for square in vaults:
+		var b := Brick.new(1.0, Vector2i.ONE)
+		b.core = vaults[square]
+		b.group = 0 if board.moves else -1  # ponytail: every level moves in one group; take the column's if one ever has more
+		board.put(b, square)
+
+
 ## True if a Vault's square (_vault) may go at `square`: on the board's rows, in the pattern's columns (BRICK HP's,
-## front to last), and on a cell that neither `into` nor the pattern as built holds; past the rightmost painted column
-## a repeating pattern's cell is its copy's, `repeat` columns back, whether made yet or not.
-func _open(square: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
-	var cell := Vector2i(square.x, square.y >> 2)
-	if square.y < 0 or square.y >= board.rows * 2 or cell.x < _first or cell.x > _last or into.has(cell):
+## front to last), and free of `into` and of the pattern as built; past the rightmost painted column a repeating
+## pattern's square is its copy's, `repeat` columns back, whether made yet or not.
+func _open(square: Vector2i, into: Dictionary[Vector2i, bool]) -> bool:
+	if square.y < 0 or square.y >= board.rows * 2 or square.x < _first or square.x > _last or into.has(square):
 		return false
-	if board.repeat > 0 and cell.x > _rightmost:
-		cell.x -= ceili(float(cell.x - _rightmost) / board.repeat) * board.repeat
-	return not board.bricks.has(cell)
+	if board.repeat > 0 and square.x > _rightmost:
+		square.x -= ceili(float(square.x - _rightmost) / board.repeat) * board.repeat
+	return not board.squares.has(square)
 
 
 ## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
 func _throw_bricks() -> void:
-	var front := int(boss_rect().position.x / Board.BRICK.x) - Board.MOAT - THROW_COLUMNS
-	var clear := loss_line(board, stats) + THROW_CLEAR * Board.BRICK.x
-	var cells: Array[Vector2i] = []
+	var front := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_COLUMNS
+	var clear := loss_line(board, stats) + THROW_CLEAR * Board.SQUARE
+	var landed: Array[Brick] = []
 	for i in THROW_COLUMNS:
 		for seed: Array in _throws[(_thrown + i) % _throws.size()]:
-			var cell := Vector2i(front + i, seed[0].y)
-			var rect := board.cell_rect(cell)
-			if board.has_cell(cell) and not board.bricks.has(cell) and rect.position.x >= clear \
+			var at := Vector2i(front + i, seed[0].y)
+			var rect := Rect2(Vector2(at) * Board.SQUARE, seed[1].rect().size)
+			if board.grid().encloses(rect) and board.fits(seed[1], at) and rect.position.x >= clear \
 					and not balls.any(func(b: Ball) -> bool: return Collide.overlap(rect, b.rect())):
-				var brick := _make(seed[1].copy(), board.length, cell)  # past the pattern's last column: its back HP
+				var brick := _make(board.put(seed[1].copy(), at), board.length)  # past the pattern's last column: its back HP
 				brick.thrown = true
 				brick.group = boss.group
-				board.bricks[cell] = brick
-				cells.append(cell)
+				landed.append(brick)
 	_cuts()
 	_thrown += THROW_COLUMNS
-	if cells:
-		thrown.emit(cells)
+	if landed:
+		thrown.emit(_now(landed))
+
+
+# The bricks on the squares `bricks` covered: themselves, or what a cut (_cuts) since left there.
+func _now(bricks: Array[Brick]) -> Array[Brick]:
+	var out: Array[Brick] = []
+	for b in bricks:
+		if board.holds(b):
+			out.append(b)
+		else:
+			for s in b.squares():
+				var on: Brick = board.squares.get(s)
+				if on and not out.has(on):
+					out.append(on)
+	return out
 
 
 ## The clock the next move of group `g` (Board.moves) is due at, or with -1 the soonest of any group: in the past
@@ -1451,17 +1370,17 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
-		var brick: Brick = board.bricks[hit.cell]
+		var brick := hit.brick
 		if brick == boss:
 			set_boost(ball, ball.boost + stats.boss_boost)
 		var damage := ball_damage()
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
-			crit.emit(ball, hit.cell)
-		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true, hit.point.y)
-		_roll(ball, hit.cell, damage, was)
+			crit.emit(ball, brick)
+		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
+		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
-			_split(ball, hit.cell, was)
+			_split(ball, brick, was)
 		return
 	ball_bounced.emit(ball, hit)
 

@@ -64,9 +64,9 @@ func run(t: Node) -> void:
 		slides += int(menu.get(&"_shift") > shift)
 		for ball in round.balls:
 			inside = inside and round.board.field().encloses(ball.rect())
-		for cell: Vector2i in round.board.bricks:
-			if round.board.has_cell(cell):
-				front = mini(front, cell.x)
+		for b in round.board.bricks:
+			if round.board.in_view(b):
+				front = mini(front, b.at.x)
 	t.check(round.balls[0].pos != start and inside, "the background's ball moves and never leaves the arena")
 	t.check(lost == 0, "the background's paddle never loses the ball: %d lost in %d rounds" % [lost, rounds])
 	var accel: float = menu.get_script().get(&"TARGET_ACCEL")

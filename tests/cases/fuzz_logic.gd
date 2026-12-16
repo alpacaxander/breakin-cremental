@@ -37,10 +37,9 @@ class Spy:
 	var frames: Array[Dictionary] = []  # the calls running now, outermost first
 	var boosts := {}  # ball id -> its boost when last seen, kept by the case's signals
 
-	func hit_brick(cell: Vector2i, cause: Round.Cause, dir: Vector2, damage := 1.0, y := -INF) -> void:
-		var b := board.brick(cell)
-		frames.append({"cell": cell, "cause": cause, "dir": dir, "pre": b.copy() if b else null})
-		super(cell, cause, dir, damage, y)
+	func hit_brick(brick: Brick, cause: Round.Cause, dir: Vector2, damage := 1.0) -> void:
+		frames.append({"brick": brick, "cause": cause, "dir": dir, "pre": brick.copy() if board.holds(brick) else null})
+		super(brick, cause, dir, damage)
 		frames.pop_back()
 
 
@@ -88,7 +87,7 @@ func _sealed(board: Board, stats := {}) -> Balance:
 func _board(bricks := {}, rows := 16) -> Board:
 	var b := Board.new(rows)
 	for cell: Vector2i in bricks:
-		b.bricks[cell] = Brick.new(bricks[cell])
+		b.put(Brick.new(bricks[cell]), Board.square(cell))
 	return b
 
 
@@ -130,9 +129,9 @@ func _blast_reach() -> void:
 			for column in cols:
 				for row in rows / 2:
 					var hits: Array[Vector2i] = []
-					var on_hit := func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:
+					var on_hit := func(c: Brick, _hp: float, cause: Round.Cause) -> void:
 						if cause == Round.Cause.BLAST:
-							hits.append(c)
+							hits.append(Vector2i(c.at.x, c.at.y >> 2))
 					round.brick_hit.connect(on_hit)
 					round.blast(Vector2i(column, row), reach)
 					round.brick_hit.disconnect(on_hit)
@@ -178,11 +177,11 @@ func _combo() -> void:
 		var events := []
 		round.combo_changed.connect(func(n: int, m: int) -> void: events.append([n, m]))
 		var paid := []
-		round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
+		round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append(n))
 		var ok := true
 		var base_window := 1.6 + 0.5 * (rank - 1.0)
 		for i in 30:
-			round.hit_brick(Vector2i(i, 6), Round.Cause.BALL, Vector2.RIGHT)
+			round.hit_brick(round.board.brick(Vector2i(i, 6)), Round.Cause.BALL, Vector2.RIGHT)
 			if rank == 0.0:
 				continue
 			var count := i + 1
@@ -231,7 +230,7 @@ func _ends() -> void:
 	# CLEARED: by a blast.
 	var b2 := _board({Vector2i(20, 3): 1, Vector2i(21, 3): 1, Vector2i(22, 3): 1})
 	ways[Round.End.CLEARED] = Round.new(b2, _sealed(b2), 1)
-	ways[Round.End.CLEARED].hit_brick(Vector2i(20, 3), Round.Cause.BALL, Vector2.RIGHT)
+	ways[Round.End.CLEARED].hit_brick(ways[Round.End.CLEARED].board.brick(Vector2i(20, 3)), Round.Cause.BALL, Vector2.RIGHT)
 	ways[Round.End.CLEARED].blast(Vector2i(20, 3), 64.0)
 	for why: Round.End in ways:
 		var round: Round = ways[why]
@@ -257,8 +256,8 @@ func _random_board(rng: RandomNumberGenerator) -> Board:
 	var level := rng.randi_range(0, 5)
 	if level >= 1 and level <= 3:
 		var real := Levels.read(level).board
-		# ponytail: no boss. The model below keeps HP per cell, and the boss shares one across its cells; rules.gd
-		# checks the boss. Teach the model a brick of several cells if the boss ever needs fuzzing.
+		# ponytail: no boss. The model below has no boss rules (THE BOSS); rules.gd
+		# checks the boss. Teach the model them if the boss ever needs fuzzing.
 		real.boss_hp = 0
 		return real
 	var rows: int = [14, 16, 18, 20][rng.randi_range(0, 3)]
@@ -269,7 +268,7 @@ func _random_board(rng: RandomNumberGenerator) -> Board:
 	for x in range(x0, x1 + 1):
 		for y in rows / 2:
 			if rng.randf() < density:
-				board.bricks[Vector2i(x, y)] = Brick.new(rng.randi_range(1, 4))
+				board.put(Brick.new(rng.randi_range(1, 4)), Board.square(Vector2i(x, y)))
 	return board
 
 
@@ -305,46 +304,41 @@ func _fuzz_round(sd: int) -> void:
 
 	# What the round should hold, kept from its signals.
 	var hp := {}
-	for c: Vector2i in spy.board.bricks:
-		hp[c] = spy.board.brick(c).hp
+	for b: Brick in spy.board.bricks:
+		hp[b] = b.hp
 	var m := {"left": hp.size(), "base": 0, "run": 0, "done": 0, "was": 1, "broken": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
 			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "new": [],
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0, "moved": false}
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
 
-	# A moving level (Round, MOVING LEVELS): what moved is kept under its new cell, and a copy its repeating pattern
-	# made is a new level brick.
-	spy.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void:
+	# A moving level (Round, MOVING LEVELS): what moved keeps its HP, and a copy its repeating pattern made is a new
+	# level brick.
+	spy.shifted.connect(func(bricks: Array[Brick], columns: int) -> void:
 		m.moved = m.moved or columns > 0
-		var back := Vector2i(columns, 0)
-		var old_hp := hp.duplicate()
-		for c in cells:
-			hp.erase(c + back)
-		for c in cells:
-			_fail(old_hp.has(c + back), "shifted names only bricks that were there, one step on")
-			hp[c] = old_hp.get(c + back, spy.board.brick(c).hp)
-		for c: Vector2i in spy.board.bricks:
-			if not hp.has(c):
-				_fail(not spy.board.has_cell(c), "a moving level's new copy is off screen (Round, MOVING LEVELS)")
-				hp[c] = spy.board.brick(c).hp
+		for b in bricks:
+			_fail(hp.has(b) and spy.board.holds(b), "shifted names only bricks that were there, in their new place")
+		for b: Brick in spy.board.bricks:
+			if not hp.has(b):
+				_fail(not spy.board.in_view(b), "a moving level's new copy is off screen (Round, MOVING LEVELS)")
+				hp[b] = b.hp
 				m.left += 1)
 
 	# Level bricks past the loss line break, paying nothing, and the paddle shrinks (Round, THE LOSS LINE).
-	spy.crossed.connect(func(cells: Array[Vector2i]) -> void:
-		for c in cells:
-			_fail(hp.has(c) and not spy.board.bricks.has(c) and spy.board.cell_rect(c).position.x < Round.loss_line(spy.board, stats), "a crossing names level bricks past the line, already off the board")
-			hp.erase(c)
+	spy.crossed.connect(func(bricks: Array[Brick]) -> void:
+		for b in bricks:
+			_fail(hp.has(b) and not spy.board.holds(b) and b.rect().position.x < Round.loss_line(spy.board, stats), "a crossing names level bricks past the line, already off the board")
+			hp.erase(b)
 			m.left -= 1
 		_fail(spy.paddle.length >= minf(Round.PADDLE_FLOOR, stats.paddle_size), "a crossing never shrinks the paddle past a brick's length")
 		m.last = "crossed")
 
-	spy.brick_hit.connect(func(c: Vector2i, hp_left: float, cause: Round.Cause) -> void:
+	spy.brick_hit.connect(func(c: Brick, hp_left: float, cause: Round.Cause) -> void:
 		if m.ended:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
-		_fail(hp.has(c) and hp[c] - 1 == hp_left and hp_left > 0 and spy.board.brick(c).hp == hp_left, "a hit takes exactly 1 HP and brick_hit says what is left")
-		_fail(rec.cell == c and rec.cause == cause, "brick_hit carries the cell and cause of the hit")
+		_fail(hp.has(c) and hp[c] - 1 == hp_left and hp_left > 0 and spy.board.holds(c) and c.hp == hp_left, "a hit takes exactly 1 HP and brick_hit says what is left")
+		_fail(rec.brick == c and rec.cause == cause, "brick_hit carries the brick and cause of the hit")
 		hp[c] = hp_left
 		_fail((m.last == "combo") == (stats.combo_rank >= 1.0), "with combos on, a hit that leaves a brick standing comes just after combo_changed")
 		m.base += 1
@@ -371,15 +365,15 @@ func _fuzz_round(sd: int) -> void:
 		m.was = m.mult
 		m.mult = mult
 		m.last = "combo" if n > 0 else "reset")
-	spy.brick_broken.connect(func(c: Vector2i, brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
+	spy.brick_broken.connect(func(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
 		if m.ended:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
-		_fail(hp.get(c, 0) == 1 and brick.hp == 0 and spy.board.brick(c) == null, "a brick breaks on its last HP and is off the board when brick_broken is heard")
+		_fail(hp.get(brick, 0) == 1 and brick.hp == 0 and not spy.board.holds(brick), "a brick breaks on its last HP and is off the board when brick_broken is heard")
 		_fail(rec.pre != null and brick.group == rec.pre.group, "brick_broken's brick is the one that was hit")
-		_fail(rec.cell == c and rec.cause == cause, "brick_broken carries the cell and cause of the hit")
+		_fail(rec.brick == brick and rec.cause == cause, "brick_broken carries the brick and cause of the hit")
 		_fail(stats.combo_rank < 1.0 or m.last == "combo", "with combos on, combo_changed comes just before brick_broken")
-		hp.erase(c)
+		hp.erase(brick)
 		var mult: int = m.mult if stats.combo_rank >= 1.0 else 1
 		if stats.combo_rank >= 1.0:
 			var window := maxf(stats.combo_window_min, (stats.combo_window + stats.combo_window_per_rank * (stats.combo_rank - 1.0)) * pow(stats.combo_window_shrink, mult - 1))
@@ -396,7 +390,7 @@ func _fuzz_round(sd: int) -> void:
 		if cause == Round.Cause.BALL:
 			_fail(dir == rec.dir, "a brick a ball breaks is thrown along the ball's direction of travel")
 			# hit_brick does not say which ball: one of them is on the brick's face, and has bounced off it.
-			var r := spy.board.cell_rect(c)
+			var r := brick.rect()
 			var bounced := false
 			var on := false
 			for ball: Ball in spy.balls:
@@ -410,10 +404,10 @@ func _fuzz_round(sd: int) -> void:
 				if absf(b.end.y - r.position.y) < 0.05: faces.append(Vector2.UP)
 				if absf(b.position.y - r.end.y) < 0.05: faces.append(Vector2.DOWN)
 				bounced = bounced or faces.any(func(n: Vector2) -> bool: return rec.dir.dot(n) < 0.0 and ball.dir.dot(n) > 0.0)
-			_fail(on, "when a ball breaks a brick a ball in play is on the brick's face", "brick %s" % [c])
-			_fail(bounced, "when a ball breaks a brick it has already bounced: its new dir leaves the face it hit (Round.brick_broken)", "dir %s, brick %s" % [rec.dir, c])
+			_fail(on, "when a ball breaks a brick a ball in play is on the brick's face", "brick %s" % [brick.at])
+			_fail(bounced, "when a ball breaks a brick it has already bounced: its new dir leaves the face it hit (Round.brick_broken)", "dir %s, brick %s" % [rec.dir, brick.at])
 		m.last = "broken")
-	spy.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void:
+	spy.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Brick]) -> void:
 		_fail(false, "nothing in a random round explodes"))
 	spy.ball_added.connect(func(ball: Ball) -> void:
 		if m.ended:
@@ -454,7 +448,7 @@ func _fuzz_round(sd: int) -> void:
 		m.last = "ended")
 
 	var log := []
-	spy.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log.append([c, cause]))
+	spy.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log.append([b.at, cause]))
 	var acts := []
 	var steps := 0
 	while not spy.over and steps < 40.0 / dt:  # long enough for a level's field to reach the line
@@ -512,7 +506,7 @@ func _fuzz_round(sd: int) -> void:
 	if hold:
 		again.hold()
 	var log2 := []
-	again.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log2.append([c, cause]))
+	again.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log2.append([b.at, cause]))
 	for act: Array in acts:
 		_act(again, act, dt)
 	_fail(log2 == log and again.coins == spy.coins and again.reason == spy.reason and again.over == spy.over and again.clock == spy.clock,
@@ -521,15 +515,16 @@ func _fuzz_round(sd: int) -> void:
 	_fail(_r2_inputs(board, stats) == inputs, "a round changes neither the board nor the stats it was built from (Round INPUTS: 'The round copies it; the caller's board is not changed')")
 	var listed := board.copy()
 	listed.bricks.clear()
-	var keys := board.bricks.keys()
+	listed.squares.clear()
+	var keys := board.bricks.duplicate()
 	keys.reverse()
-	for c: Vector2i in keys:
-		listed.bricks[c] = board.bricks[c].copy()
+	for b in keys:
+		listed.put(b.copy(), b.at)
 	var third := Round.new(listed, stats, sd)
 	if hold:
 		third.hold()
 	var log3 := []
-	third.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log3.append([c, cause]))
+	third.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void: log3.append([b.at, cause]))
 	for act: Array in acts:
 		_act(third, act, dt)
 	_fail(log3 == log and third.coins == spy.coins and third.reason == spy.reason, "the same bricks listed in another order give the same round (Round INPUTS)")
@@ -551,7 +546,7 @@ func _fuzz_tick_rate(sd: int) -> void:
 	for dt: float in [1.0 / 60.0, 1.0 / 120.0, 1.0 / 240.0]:
 		var round := Round.new(board, stats, sd)
 		var log := []
-		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: log.append(c))
+		round.brick_broken.connect(func(b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: log.append(b.at))
 		for i in roundi(6.0 / dt):
 			round.step(dt, round.paddle.y)
 		runs.append(log)
@@ -573,9 +568,8 @@ func _fuzz_tick_rate(sd: int) -> void:
 ## Everything a round is built from, as plain data, to see that playing it changes none of it.
 func _r2_inputs(board: Board, stats: Balance) -> Array:
 	var cells := []
-	for c: Vector2i in board.bricks:
-		var b := board.brick(c)
-		cells.append([c, b.hp, b.group])
+	for b in board.bricks:
+		cells.append([b.at, b.hp, b.group])
 	cells.sort()
 	var numbers := {}
 	for stat: StringName in NUMBERS:
@@ -627,8 +621,8 @@ func _r2_chain_pay() -> void:
 	for rank: int in [1, 0]:
 		var round := Round.new(board, _sealed(board, {&"combo_rank": float(rank)}), 1)
 		var paid := []
-		round.brick_broken.connect(func(c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append([c, n]))
-		round.hit_brick(Vector2i(20, 4), Round.Cause.BALL, Vector2.RIGHT)
+		round.brick_broken.connect(func(b: Brick, _cause: Round.Cause, _d: Vector2, n: int) -> void: paid.append([Vector2i(b.at.x, b.at.y >> 2), n]))
+		round.hit_brick(round.board.brick(Vector2i(20, 4)), Round.Cause.BALL, Vector2.RIGHT)
 		round.blast(Vector2i(20, 4), 64.0)
 		var order := [Vector2i(20, 4), Vector2i(17, 4), Vector2i(18, 4), Vector2i(19, 4), Vector2i(20, 3), Vector2i(21, 4), Vector2i(22, 4), Vector2i(23, 4), Vector2i(24, 4)]
 		var coins := [1, 1, 1, 5, 2, 2, 2, 10, 3] if rank else [1, 1, 1, 1, 1, 1, 1, 1, 1]
@@ -656,7 +650,7 @@ func _r3_combo_window() -> void:
 		var stats := _sealed(board, {&"combo_rank": c[0]})
 		stats.ball_speed = 1.0  # the ball stays out of this
 		var round := Round.new(board, stats, 1)
-		round.hit_brick(Vector2i(30, 3), Round.Cause.BALL, Vector2.RIGHT)
+		round.hit_brick(round.board.brick(Vector2i(30, 3)), Round.Cause.BALL, Vector2.RIGHT)
 		var window := round.combo.window
 		var steps := 0
 		while round.combo.count > 0 and steps < 10000:

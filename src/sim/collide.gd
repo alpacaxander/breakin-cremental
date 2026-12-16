@@ -45,7 +45,6 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	var normal := Vector2.ZERO
 	var plane := NAN
 	var surface := Hit.Surface.WALL
-	var cell := Vector2i.ZERO
 
 	# The walls are lines, so a ball that is somehow past one is brought back to it.
 	if d.y < 0.0:
@@ -89,34 +88,35 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 		plane = _plane
 		surface = Hit.Surface.PADDLE
 
-	# Bricks: only the cells the ball's square can reach in this move.
-	var bricks := round.board.bricks
-	var bw := Board.BRICK.x
-	var bh := Board.BRICK.y
-	var share := -INF  # how much of the ball is on the best brick, along the face it hit
-	var x0 := maxi(floori((minf(p.x, q.x) - h - 1.0) / bw), 0)
-	var x1 := mini(floori((maxf(p.x, q.x) + h + 1.0) / bw), round.board.cols - 1)
-	var y0 := maxi(floori((minf(p.y, q.y) - h - 1.0) / bh), 0)
-	var y1 := mini(floori((maxf(p.y, q.y) + h + 1.0) / bh), round.board.rows / 2 - 1)
+	# Bricks: only the squares the ball's square can reach in this move, each against its own body.
+	var squares := round.board.squares
+	var sq := Board.SQUARE
+	var share := -INF  # how much of the ball is on the best square, along the face it hit
+	var brick: Brick = null
+	var x0 := maxi(floori((minf(p.x, q.x) - h - 1.0) / sq), 0)
+	var x1 := mini(floori((maxf(p.x, q.x) + h + 1.0) / sq), round.board.cols - 1)
+	var y0 := maxi(floori((minf(p.y, q.y) - h - 1.0) / sq), 0)
+	var y1 := mini(floori((maxf(p.y, q.y) + h + 1.0) / sq), round.board.rows * 2 - 1)
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
-			var c := Vector2i(cx, cy)
-			if not bricks.has(c):
+			var b: Brick = squares.get(Vector2i(cx, cy))
+			if b == null:
 				continue
-			for r in round.board.brick_rects(c):
-				e = _slab(r.position.x - h, r.position.y - h, r.end.x + h, r.end.y + h, a, d, gone)
-				if e == INF or e > t:
-					continue
-				var at := a + d * e
-				var on := (minf(at.y + h, r.end.y) - maxf(at.y - h, r.position.y)) if _normal.x != 0.0 \
-						else (minf(at.x + h, r.end.x) - maxf(at.x - h, r.position.x))
-				if e < t or (surface == Hit.Surface.BRICK and on > share):
-					t = e
-					share = on
-					normal = _normal
-					plane = _plane
-					surface = Hit.Surface.BRICK
-					cell = c
+			var l := cx * sq
+			var top := cy * sq
+			e = _slab(l - h, top - h, l + sq + h, top + sq + h, a, d, gone)
+			if e == INF or e > t:
+				continue
+			var at := a + d * e
+			var on := (minf(at.y + h, top + sq) - maxf(at.y - h, top)) if _normal.x != 0.0 \
+					else (minf(at.x + h, l + sq) - maxf(at.x - h, l))
+			if e < t or (surface == Hit.Surface.BRICK and on > share):
+				t = e
+				share = on
+				normal = _normal
+				plane = _plane
+				surface = Hit.Surface.BRICK
+				brick = b
 
 	if t > limit:
 		return null
@@ -131,7 +131,7 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 		else:
 			hit.point.y = plane
 	if surface == Hit.Surface.BRICK:
-		hit.cell = cell
+		hit.brick = brick
 	return hit
 
 

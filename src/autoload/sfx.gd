@@ -276,30 +276,29 @@ static func combo_pitch(count: int) -> float:
 ## No handler holds the round itself (a lambda or bind that did would keep it alive through its own signals).
 func connect_round(p_round: Round) -> void:
 	p_round.ball_bounced.connect(_on_ball_bounced)
-	var board := p_round.board
 	var boss := p_round.boss
-	p_round.brick_hit.connect(func(cell: Vector2i, hp_left: float, cause: Round.Cause) -> void:
+	p_round.brick_hit.connect(func(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 		if cause == Round.Cause.BURN:
 			play(BURN)
 		if cause != Round.Cause.BALL:
 			return
-		if boss and board.brick(cell) == boss:
+		if boss and brick == boss:
 			play(BOOSTER_SHOT_BLAST, lerpf(BOSS_PITCH.x, BOSS_PITCH.y, clampf(1.0 - hp_left / boss.max_hp, 0.0, 1.0)))
 		else:
 			play(CRIT if _crit else BRICK_HIT)
 		_crit = false)
-	p_round.crit.connect(func(_ball: Ball, _cell: Vector2i) -> void: _crit = true)
+	p_round.crit.connect(func(_ball: Ball, _brick: Brick) -> void: _crit = true)
 	p_round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: play(CHAIN_LIGHTNING))
-	p_round.shard_hit.connect(func(_cell: Vector2i, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
+	p_round.shard_hit.connect(func(_brick: Brick, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
 	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
-	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
+	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _bricks: Array[Brick]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
-	p_round.crossed.connect(func(_cells: Array[Vector2i]) -> void: play(BALL_LOST))
+	p_round.crossed.connect(func(_bricks: Array[Brick]) -> void: play(BALL_LOST))
 	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE); a Shove sounds as it starts.
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	p_round.shifted.connect(func(_cells: Array[Vector2i], columns: int) -> void:
+	p_round.shifted.connect(func(_bricks: Array[Brick], columns: int) -> void:
 		if columns < 0:
 			play(KNOCKBACK_BRICK)
 		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
@@ -322,7 +321,7 @@ func _on_ball_bounced(_ball: Ball, hit: Hit) -> void:
 		_: play(WALL_BOUNCE)
 
 
-func _on_brick_broken(_cell: Vector2i, brick: Brick, cause: Round.Cause, _dir: Vector2, _coins: int,
+func _on_brick_broken(brick: Brick, cause: Round.Cause, _dir: Vector2, _coins: int,
 		combo: Combo) -> void:
 	if cause == Round.Cause.BURN:
 		play(BURN)

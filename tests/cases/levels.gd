@@ -67,8 +67,8 @@ func run(t: Node) -> void:
 		var top := 0
 		var at_top := 0
 		var legal := true
-		for cell: Vector2i in board.bricks:
-			var b := board.brick(cell)
+		for b: Brick in board.bricks:
+			var cell := Vector2i(b.at.x, b.at.y >> 2)
 			hits += b.hp
 			if b.hp > top:
 				top = b.hp
@@ -80,7 +80,7 @@ func run(t: Node) -> void:
 		t.check(moves == want.moves and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.boss_pay == want.pay,
 				"level %d moves as %s (by, first, every) and repeats every %d columns up to column %d, where a boss of %d HP worth %d comes in" % [n, want.moves, want.repeat, want.length, want.boss, want.pay])
 		var built := Round.new(board, Balance.new(), 1).board
-		var front: Vector2i = board.bricks.keys().min()
+		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
 		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
 				"level %d's brick HP runs from %d at its front column to %d at the pattern's last" % [n, want.front, want.back])
 		t.check(board.bricks.size() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
@@ -91,12 +91,12 @@ func run(t: Node) -> void:
 		# (Round._repeat). The last copy reaches the moat, and the boss stands past it across the whole height.
 		var face := board.length
 		var last := 0
-		for cell: Vector2i in board.bricks:
+		for b: Brick in board.bricks:
 			@warning_ignore("integer_division")
-			last = maxi(last, cell.x + (face - Board.MOAT - 1 - cell.x) / board.repeat * board.repeat)
+			last = maxi(last, b.at.x + (face - Board.MOAT - 1 - b.at.x) / board.repeat * board.repeat)
 		var round := Round.new(board, Balance.new(), 1)
-		t.check(board.bricks.keys().all(func(c: Vector2i) -> bool: return c.x < face - Board.MOAT) and last == face - Board.MOAT - 1
-				and round.boss_rect() == Rect2(board.cell_rect(Vector2i(face, 0)).position, Vector2(board.boss_size()) * Board.BRICK),
+		t.check(board.bricks.all(func(b: Brick) -> bool: return b.at.x < face - Board.MOAT) and last == face - Board.MOAT - 1
+				and round.boss_rect() == Rect2(Vector2(face, 0) * Board.SQUARE, Vector2(board.boss_size()) * Board.SQUARE),
 				"level %d's pattern ends %d columns in front of the boss across the whole height, with nothing beside or behind it" % [n, Board.MOAT])
 		for cell: Vector2i in CELLS[n]:
 			var b := board.brick(cell)
@@ -113,8 +113,8 @@ func run(t: Node) -> void:
 ## nearer the line than THROW_CLEAR columns, so none ends the round; and breaking them pays nothing, combos on.
 static func _throws(t: Node, n: int, board: Board) -> void:
 	var painted := {}  # the brick rows of each painted column
-	for cell: Vector2i in board.bricks:
-		painted.get_or_add(cell.x, []).append(cell.y)
+	for b: Brick in board.bricks:
+		painted.get_or_add(b.at.x, []).append(b.at.y >> 2)
 	for x: int in painted:
 		painted[x].sort()
 	var stats := Balance.new()
@@ -124,24 +124,24 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 	var line := Round.loss_line(round.board, stats)
 	var shapes := {}
 	var landed := 0
-	var cells: Array[Vector2i] = []  # where the last throw landed
+	var cells: Array[Brick] = []  # where the last throw landed
 	round.thrown.connect(cells.append_array)
 	var ok := true
 	while round._shift(0, 1):
-		for cell: Vector2i in round.board.bricks.keys():
-			if not round.board.bricks[cell].boss:
-				round.board.bricks.erase(cell)  # the field cleared
+		for b: Brick in round.board.bricks.duplicate():
+			if not b.boss:
+				round.board.take(b)  # the field cleared
 		cells.clear()
 		round._throw_bricks()
 		var columns := {}
 		var moat := int(round.boss_rect().position.x / Board.BRICK.x) - Board.MOAT  # the moat's front column
-		for cell in cells:
-			var b := round.board.brick(cell)
+		for b in cells:
+			var cell := Vector2i(b.at.x, b.at.y >> 2)
 			columns.get_or_add(cell.x, []).append(cell.y)
 			ok = ok and b.thrown and b.hp == board.back_hp and cell.x < moat and cell.x >= moat - Round.THROW_COLUMNS \
-					and round.board.cell_rect(cell).position.x >= line + Round.THROW_CLEAR * Board.BRICK.x
-			while round.board.brick(cell):
-				round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 1e9)
+					and b.rect().position.x >= line + Round.THROW_CLEAR * Board.BRICK.x
+			while round.board.holds(b):
+				round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT, 1e9)
 		for x: int in columns:
 			columns[x].sort()
 			shapes[columns[x]] = true
