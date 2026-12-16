@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -102,3 +102,16 @@ Show the user what this brick and its resource could look like (on the board, wh
   2. Which grey: Slate, Dark or Light? Slate is also the paddle body and the Shield's dim; Dark is near the walls.
   3. Do the grey pieces pay coins and grow the combo, as drawn, or are they armour that pays nothing and leaves the combo alone? Grey reads as "not a level brick", so the second may fit.
   4. Do they stay 1 HP at every level, or does the core alone grow with level?
+- Round 5: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-5 (`plan/mockups-ball/r/117-5-stone-ring.html`). Round 4 with the grey ring in warm stone colours, still unlit and 1 HP; the Grey control is now Stone. Layout, colour A to E and combo X, Y or Z as before.
+  - **Stones** (my call), all from Endesga 64 but Taupe:
+    - Umber `5d2c28` (default): a dark red-brown, free; the family of level 3's rust walls, so it sits quieter there.
+    - Taupe `775d64`: a warm grey-brown, clay `8a4836` and slate `657392` mixed; outside Endesga 64, as the level tints are, so palette.md would need an exception.
+    - Sandstone `bf6f4a`: Speed's dim, seen only on the web; the brightest, and nearest the explosive brick's orange-red.
+    - Plum `3b1443`: the boss's inner square, otherwise free; the darkest, close to the base's own violet, so the ring reads as part of the backdrop.
+    - Shale `134c4c`: a dark teal, the player's old cyan dim, free since 097.
+  - **Level** (new): the play screen on each level's tint (Columns violet, Pairs sea, Checkerboard rust), since a brown ring sits differently on each.
+  - **Stones sheet** (new, under Kinds): every stone on all three tints, the ring opened, beside a plain and an explosive brick.
+- Round 5 questions (round 4's 1, 3 and 4 and the earlier ones still open):
+  1. Which stone: Umber, Taupe, Sandstone, Plum or Shale? Or none, and a different direction?
+  2. If Taupe: is an off-palette neutral fine (it would go under Neutrals in palette.md), or keep to Endesga 64?
+  3. If Sandstone: does it sit too close to the explosive brick?
