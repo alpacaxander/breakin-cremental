@@ -1,7 +1,7 @@
 ---
 id: 122
 title: Docs: one home for each fact, and the new layout
-status: running
+status: done
 kind: build
 blocked_by: [121]
 ---
@@ -34,3 +34,8 @@ The second half of 105's follow-up: each fact stated in several docs is kept in 
 ## Feedback
 
 ## Notes
+
+- Each of 105's section 3 rows has one home: design.md's Key mechanics is one line each with a link and no numbers, and names the four categories; the HP and boss numbers live only in levels.md's table (bricks.md keeps the formula, architecture.md names the fields, overview.md links); the upgrade screen section left upgrades.md (art.md already held all of it); art.md's Summary keeps the buttons' look and links overview.md for which show; the save's rules are in overview.md (the "turned into another" refund rule moved there), the file format in architecture.md, one link from upgrades.md and design.md; the combo numbers moved into design.md's open question 2, and upgrades.md's other open questions that repeated design.md's went.
+- Also cut as repeats: bricks.md's splitter, shove and Fracture upgrade tables and the procs table's Upgrades column (upgrades.md lists them), demo-release.md's "loop is complete" status line and design.md's "Status: WIP".
+- My call: onboarding went into design.md, Onboarding (105's proposal: one file fewer, and the hints are design). The O-list, "What the game already says" and the cut line moved whole; "Rules for every hint" folded into the section's opening paragraph. demo-release.md items 9 and 14 link it.
+- CLAUDE.md's Docs list is updated. `tests/run.sh test` passes; a link and anchor check over docs/ and CLAUDE.md finds nothing broken.

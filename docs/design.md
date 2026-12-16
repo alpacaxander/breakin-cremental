@@ -2,7 +2,7 @@
 
 **Hook:** chain reactions. A breakout-style incremental game whose upgrades keep getting stronger, until one hit sets off a cascade that clears the screen. The logline is still to be written.
 
-*Status: WIP. Every decision below is provisional. Details are in `docs/design/`: `overview.md` (flow, ending a round, coins, save), `levels.md` (grid, the advance, the boss, layouts), `physics.md` (ball, paddle and the Shield), `bricks.md` (brick HP, damage, procs and chains) and `upgrades.md` (web, categories, the list). Sound is in `docs/audio.md` and the code structure is in `docs/architecture.md`.*
+*Every decision below is provisional. Details are in `docs/design/`: `overview.md` (flow, ending a round, coins, save), `levels.md` (grid, the advance, the boss, layouts), `physics.md` (ball, paddle and the Shield), `bricks.md` (brick HP, damage, procs and chains) and `upgrades.md` (web, categories, the list). Sound is in `docs/audio.md` and the code structure is in `docs/architecture.md`.*
 
 ## Unique selling point
 
@@ -20,24 +20,22 @@ Feel the build come together: a stubborn wall of bricks turns into a cascade of 
 
 ## Key mechanics
 
-- **Arena:** horizontal. The paddle sits on the left edge and moves up and down; the back wall is on the right; the paddle side is open. The board is a grid whose size is set per level: a level picks its row count (a multiple of 4), columns are rows × 3.75, and the view zooms to fit. The base size is 60 × 16.
-- **Bricks:** a brick is 1 column × 2 rows and has HP, the damage needed to break it, which grows from the front of a level's field to its back and from one level to the next ([bricks.md](design/bricks.md#brick-hp)). Its HP shows only as a hole sized by the share it has lost; no number shows. Every level brick is plain.
-- **Levels:** each level is a hand-painted pattern (one Godot scene each) that the round repeats up to an end distance, then a moat and the boss (see [levels.md](design/levels.md)).
-- **The advance:** there is no timer. The whole field, the boss included, steps toward the paddle on a beat set per level, which no upgrade changes. Only Shove pushes it back. The loss line is 4 brick widths right of the paddle. A level brick that crosses it breaks, paying nothing, and the field goes on.
-- **The boss:** a big brick with a lot of HP at the far end of the field. Every kind of damage hurts it, once per hit. Killing it wins the round and pays a lump sum.
-- **Ball:** it moves at a constant speed, which Ball Speed raises, and only changes direction when it bounces. The angle off the paddle depends on where the ball hits it, as in classic Breakout. With the Return Lane a ball coming back by the paddle is slowed, so a fast ball stays returnable. With Boss Rush each hit on the boss speeds the ball up for the rest of the round. Each hit deals the ball's damage, which may crit. Multiball follows each launch with more balls down the same line, and a splitter brick splits a ball that hits it.
-- **The paddle's HP:** its length. Each step that carries level bricks across the loss line takes a quarter of its full length (Paddle Size's), down to a brick's length at least; 3 s after the last crossing it grows back 2% of its full length a second. Regen and Recovery speed that up. It lasts only the round.
-- **Losing:** a round is lost when the boss crosses the loss line, or when the last ball gets past the paddle and the Shield with nothing keeping the round alive ([overview.md](design/overview.md)). Every round pays for what it broke, won or lost.
-- **Procs:** each has its own trigger and its own damage upgrade. Explosion: explosive bricks, made by chance as the field comes in, blast a square round them when they break. Chain Lightning: a ball's hit has a low chance to send an arc jumping brick to brick, raised by a static charge that builds while the ball is away from the paddle. Frag: the paddle loads the ball with charges, and each of its next brick hits throws shards a moment later. Burn: while the combo is high, a ball's hit sets the brick burning, damage over time that spreads when it breaks. Each deals a share of the hit's damage ([bricks.md](design/bricks.md#procs)).
-- **Chains:** the triggers chain on their own: a blast that breaks an explosive brick sets it off, a burning brick spreads its fire as it breaks, and every proc's hit grows the combo that keeps Burn on, so one hit can set off a chain across the field. Each step lands 0.15 s after the one before, so a chain can be followed step by step ([bricks.md](design/bricks.md#chains)).
+Each in one line; the rules and numbers are in the doc it links.
+
+- **Arena:** horizontal. The paddle sits on the left edge and moves up and down, the back wall is on the right and the paddle side is open; each level sets the grid's size, and the view zooms to fit ([levels.md](design/levels.md#rules)).
+- **Bricks:** each has HP, which grows deeper into the field and from level to level, shown only as a hole sized by the share lost ([bricks.md](design/bricks.md#brick-hp)).
+- **Levels:** each is a hand-painted pattern that the round repeats up to an end distance, then a moat and the boss ([levels.md](design/levels.md#building-a-level)).
+- **The advance:** there is no timer. The whole field steps toward the paddle on a beat set per level, and a level brick that crosses the loss line breaks and shrinks the paddle ([levels.md](design/levels.md#the-advance)).
+- **The boss:** a big brick at the field's far end; killing it wins the round and pays a lump sum ([levels.md](design/levels.md#the-boss)).
+- **Ball:** constant speed, a new direction only on a bounce, and its damage on every hit, which may crit ([physics.md](design/physics.md#ball)).
+- **The paddle's HP:** its length, which crossings shrink and which grows back after a pause ([physics.md](design/physics.md#paddle)).
+- **Losing:** the boss crosses the loss line, or the last ball is lost with nothing keeping the round alive; every round pays, won or lost ([overview.md](design/overview.md#level-phases)).
+- **Procs:** Explosion, Chain Lightning, Frag and Burn, each with its own trigger and its own damage upgrade ([bricks.md](design/bricks.md#procs)).
+- **Chains:** the procs set each other off, a step at a time, so one hit can set off a chain across the field ([bricks.md](design/bricks.md#chains)).
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
-- **Coins:** the main currency; the other is keys (below). Every point of HP taken off a level brick pays 1 coin, multiplied by the combo, plus the boss's lump sum.
-- **Combos:** off at the start, then unlocked and upgraded through Damage upgrades. Each hit on a level brick within the combo window, a proc's included, whether it breaks the brick or not, extends the combo and raises its multiplier, which multiplies the coins of every hit in that combo. The window shrinks as the combo grows, so long combos need dense hits. If the window runs out, the combo resets. Combo Window widens it, and Combo Damage, late, makes a running combo raise damage too.
-- **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. Each node holds one upgrade, which can be bought one or more times, each copy more expensive than the last. The first boss kill on levels 1, 2 and 3 pays 1, 3 and 5 keys, which gate two mechanics with no coins: Chain Lightning on level 2 for 1 key and Frag on level 3 for 3. A copy can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 38 upgrades on a 38-node web, in four categories mixed across it so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
-  - **Damage:** what a hit does, and what there is to hit: Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage, Fracture, Fault Lines, Arena Size.
-  - **Speed:** how often it hits: Ball Speed, Multiball, Splitter, Splitter Health, Splitter Split, Return Lane, Boss Rush.
-  - **Procs:** what sets off more damage: Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage.
-  - **Survival:** holding the field: Paddle Speed, Paddle Size, Regen, Recovery, Shield, Shove.
+- **Coins:** the main currency, paid for the HP taken off level bricks, times the combo, plus the boss's lump sum ([overview.md](design/overview.md#coins)).
+- **Combos:** hits close together build a multiplier on their coins, with a window that shrinks as the combo grows and ends the combo when it runs out ("Open questions", 2).
+- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and keys from first boss kills gate two mechanics. Four categories: Damage, Speed, Procs and Survival ([upgrades.md](design/upgrades.md)).
 
 ## Progression
 
@@ -65,7 +63,7 @@ Feel the build come together: a stubborn wall of bricks turns into a cascade of 
 - **How it is measured:** the balance bot's campaign (`tests/run.sh bot campaign`) prints a stages table. Stage 1 ends on the first round its good player wins 10% of tries; stage 2 ends on the first round its clumsy player wins half. It also prints what a round pays on the new level and on the old one when the new level is reached. The goals above are `STAGE_GOALS` in `tests/balance.gd`; change them in both places. The bot's skills differ in their reaction time and aim. The bot is a stand-in, and playing the game by hand settles it.
 - **Where it stands:** set by arithmetic, not measured. The ball build's brick HP, boss HP, lump sums and prices come from the small model in 072's spec (`plan/mockups-ball/r/072-1-upgrade-list.html`), whose average player buys the cheapest copy after each round; it ends stage 1 late on levels 2 and 3, accepted for now ([upgrades.md](design/upgrades.md#the-list)). Ticket 096 measures them with the bot, and the owner rebalances after playing.
 - Any unlocked level can be replayed. There is no deliberate payout curve, but later levels' bricks have more HP and their bosses pay a bigger lump sum, so they pay more.
-- There is one save slot. It holds the coin balance, the upgrade ranks, the highest level unlocked and how many times each hint has shown.
+- There is one save slot ([overview.md](design/overview.md#save-data)).
 - There is no prestige or reset layer; that is out of scope for the demo.
 
 ## Win / lose
@@ -79,7 +77,51 @@ Win the demo by killing the final level's boss. There is no loss state beyond th
 
 ## Onboarding
 
-There is no tutorial. A new player learns from hints: a line of text, or a control that swells, each shown at the moment it is about (the first round's launch, the first visit to the upgrades) and gone when the player does the thing it asks. A hint never pauses the round and never needs a click to dismiss, and each shows only a few times in a save's life. The list of hints, what each says and when, is the table at the top of `src/autoload/hints.gd`; how they are drawn is in `docs/art.md`.
+There is no tutorial. A new player learns from hints: a line of text, or a control that swells, each shown at the moment it is about and gone when the player does the thing it asks. A hint never pauses the round and never needs a click to dismiss, and each shows only a few times in a save's life (the save counts them, so a reset brings them back). It goes in a place that exists: the hint line in the top bar, a line on the Summary, a pulse on a control; no new panels. One shows at a place at a time: if two are due, the later one waits. What each says and when is the table at the top of `src/autoload/hints.gd`; how they are drawn is in `docs/art.md`. The ids below are fixed: a cut one stays retired.
+
+### What the game already says
+
+Always on, in small secondary text:
+
+- **Waiting to launch:** in the top bar's middle, "Click, or press Space, to launch the ball" and how to move the paddle.
+- **Play:** no labels. The top bar holds the combo, the keys and the coins; the boss's HP shows only as the hole in it.
+- **Summary:** why the round ended (LEVEL CLEARED, LINE CROSSED or BALL LOST) and the boss's HP left on a loss.
+- **Upgrade screen:** no text hints. A node's card, while the pointer is on it, says what the upgrade does and costs; a key node is framed, and a locked level shows a padlock in the level dialog.
+
+So the controls are covered. What is missing is the goal, the loop, and a few mechanics that do nothing unless the player knows to act.
+
+### Priority 1: without these a new player is stuck or misreads the game
+
+- **O1. The goal.** Nothing says before the first round what clearing a level takes, and a Breakout player assumes it is breaking every brick. As level 1's first round waits on its launch, the hint line says "Defeat the boss to clear the level", ahead of the launch line.
+- **O2. Losing is the plan.** After the first round that doesn't clear: "You keep the coins. Spend them in Upgrades", and make Upgrades the first button rather than Retry while the player can afford a node. A player who retries six times with nothing bought has not found the game.
+- **O3. The first purchase.** The first time the upgrade screen can buy the seed node, pulse it. After the first purchase, pulse PLAY until the next purchase or round, since nothing else points back to the level. (The line "Buying a node opens the ones next to it" went with the hub's text hints.)
+- **O5. Hints that can be read.** The hint lines are 14 px secondary text under the CRT. For the first three rounds, or until the action has been done once, show the line that matters in primary text.
+
+### Priority 2: once each, at the moment a mechanic first appears
+
+- **O8. The combo.** The first round after Combo is bought: "Keep hitting bricks to hold the combo. It multiplies every point." The counter and the multiplier are on the HUD, but nothing says the window closes.
+- **O9. The key.** A first clear pays keys. Its Summary says "Spend keys on a framed node in Upgrades", and the next visit to the upgrade screen that can buy one pulses the key nodes.
+- **O10. A lost ball still pays.** The first "BALL LOST" Summary: "Everything you hit still pays". It can share O2's line when both fall on the same round.
+
+### Priority 3: quiet, and only on request
+
+- **O13. A controls list.** A static page in Settings and on the pause panel. Nobody sees it who doesn't ask.
+- **O14. A nudge when stuck.** Three rounds in a row on one level with nothing bought and a node affordable: repeat O2's line once.
+- **O15. How long it is.** On the main menu or the store page: three levels, about 35 minutes.
+
+### The cut line
+
+Below this, a hint costs more attention than it returns. A round moves fast and the field keeps coming; anything that takes reading during one is lost, and anything that stops one breaks the thing the demo is testing.
+
+- **A scripted tutorial level**, or steps that lock input until the player does as told. Level 1's boss is meant to fall in a few rounds; it is the tutorial.
+- **Pop-ups that pause the round** to explain what just happened.
+- **A tour of the HUD.** The top bar holds only the combo, the keys and the coins.
+- **An explainer for each special brick** as it first appears. An upgrade's card says what it does at the moment it is bought.
+- **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
+- **Physics notes**: bounce angles off the paddle, what ends a boost, the boost cap. They are felt in a few rounds.
+- **Animated previews** of each upgrade in its card. Good, and a lot of work for 38 upgrades; a later build.
+- **A codex or help screen** listing every brick and proc.
+- **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.
 
 ## Target audience & platform
 
@@ -122,7 +164,7 @@ The demo exists to test whether the ball build, its chain reactions and combos a
 The demo gives the first two a first value, not yet set by a person. Playing the demo is what settles them:
 
 1. **The coin formula.** How the tally turns into coins. The upgrade costs move with it. First value: every point of HP taken off a level brick pays 1 coin, each combo's coins times the multiplier that combo reached, and the boss's lump sum added flat (`docs/design/overview.md`, "Coins"). The formula is `Coins.total` in `src/sim/coins.gd`; its numbers are in `data/balance.tres` and each level's `boss_pay`.
-2. **Combo numbers.** The window, how it shrinks and how the multiplier steps. First values: the `combo_` numbers in `data/balance.tres`, and the copies and prices of Combo in `data/upgrades/combo.tres`. What they come to is in `docs/design/upgrades.md`, "Open questions".
+2. **Combo numbers.** The window, how it shrinks and how the multiplier steps. First values, the `combo_` numbers in `data/balance.tres`: the window is 2.4 s, and each Combo Window copy adds 1 s; the multiplier is 1 + ⌊count ÷ 5⌋, counting hits on level bricks (a break is one, and a proc's hit is one), so it steps at 5, 10, 15 and so on; each step cuts the window to 0.8 of what it was, down to 0.1 s. Procs make long combos easy; nothing has measured how long.
 3. **A ceiling on arena size.** First value: 32 rows. Very big levels shrink the ball and bricks to a few pixels (see `docs/art.md`, "Arena zoom"). The demo's largest level is 20 rows, and Arena Size's 3 copies of 4 rows take it to 32 (zoom 0.59: a brick 8.3 × 36.8 px, the ball 7.1 px; see `docs/design/levels.md`, "Arena size"). Whether that still reads is unseen.
 4. **The balance.** Brick HP, boss HP, the lump sums and the prices were set by arithmetic, not measured (see "Where it stands").
 5. **Screens with no mockup.** Answered by building them: the Summary, the main menu and Settings are described in `docs/art.md` as built. Nobody has judged their look yet.

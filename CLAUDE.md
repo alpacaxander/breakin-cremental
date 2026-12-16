@@ -46,18 +46,18 @@ nix develop -c godot          # open the editor
 
 Every value in the docs is provisional. Where the docs give no number, pick a sensible starting value and keep it easy to tune.
 
-- `docs/design.md`: the summary. Pitch, loop, mechanics, controls, onboarding, the demo's scope and the open questions (coin formula, combo numbers, arena size ceiling, balance, screens with no mockup).
-- `docs/design/overview.md`: screen flow (menu → play scene switching between Upgrades and Level), the round (play → summary, with Retry) and its end conditions, how coins and keys are paid, save contents.
-- `docs/design/levels.md`: grid rules, per-level arena size and zoom, how a level is built, the advance, the loss line, the boss, and the three demo layouts.
+- `docs/design.md`: the summary. Pitch, loop, a line on each mechanic with a link to its doc, progression, controls, the onboarding hints (O1 to O15 and the cut line), the demo's scope, the open questions (coin formula, combo numbers, arena size ceiling, balance, screens with no mockup) and the risks.
+- `docs/design/overview.md`: screen flow (menu → play scene switching between Upgrades and Level), the round (play → summary, with Retry) and its end conditions, how coins and keys are paid, the save and its refund rules.
+- `docs/design/levels.md`: grid rules, per-level arena size and zoom, how a level is built, the advance, the loss line, the boss (with the one table of each level's brick HP and boss numbers), and the three demo layouts.
 - `docs/design/physics.md`: ball and paddle behaviour (constant speed, Ball Speed, the Return Lane, paddle bounce angle, minimum angles, launch, collision, a split ball, the Shield).
-- `docs/design/bricks.md`: brick HP, damage and crit, the procs (Explosion, Chain Lightning, Frag, Burn), splitters and Shove, and how they chain.
-- `docs/design/upgrades.md`: the upgrade web, its four categories (Damage, Speed, Procs, Survival) and the upgrade screen, with keys, previews and undo. It gives the mechanics by level and lists the 38 upgrades with effects and costs.
-- `docs/art.md`: every size, position, effect, font and UI rule, in pixels at a 1280 × 720 frame. It links the mockup artifacts; if they disagree, fix whichever is wrong so they match. It lists where the mockups are behind the docs.
+- `docs/design/bricks.md`: the brick HP formula, damage and crit, the procs (Explosion, Chain Lightning, Frag, Burn), splitter, shove and Fracture bricks, and how they chain.
+- `docs/design/upgrades.md`: the upgrade web and its rules (keys, previews, undo) and its four categories (Damage, Speed, Procs, Survival). It gives the mechanics by level and lists the 38 upgrades with effects and costs.
+- `docs/art.md`: every size, position, effect, font and UI rule, in pixels at a 1280 × 720 frame, and how the upgrade screen behaves. It links the mockup artifacts; if they disagree, fix whichever is wrong so they match. It lists where the mockups are behind the docs.
 - `docs/devtools.md`: the Admin panel and the dev tools still to build. `docs/demo-release.md`: what is left before the demo is released.
 - `docs/business/`: the business side. `release-and-marketing.md` (storefronts, pricing, marketing, the timeline to launch), `store-kit.md` (store tags and stated length, privacy policy, creator outreach, festivals, name candidates: drafts) and `media/` (store screenshots and clips; see demo-release.md item 27).
 - `docs/palette.md`: the only place colours are defined, each hue tied to one meaning.
 - `docs/audio.md`: how sound is synthesised by a script (reused from the purged build), the cue list, playback rules, and how the music is made and played.
-- `docs/architecture.md`: how the code is organised. Rules (`src/sim/`, no nodes) are kept apart from screens and data; it gives the scene tree, autoloads, the round's signals, the file layout and the tests. Follow it when writing code.
+- `docs/architecture.md`: how the code is organised. Rules (`src/sim/`, no nodes) are kept apart from screens and data; it gives the scene tree, autoloads (with the save file's format), the round's signals, the hints' contract, the file layout and the tests. Follow it when writing code.
 
 ## Design constraints that shape the code
 

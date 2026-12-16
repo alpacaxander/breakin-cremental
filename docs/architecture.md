@@ -209,9 +209,9 @@ A render spike settled this in Godot 4.7.2 before any screen was built.
 | `Settings` | CRT, reduce flashing, fullscreen, music volume, sound volume, mute in background. It also sets the two bus volumes, and mutes Master while the window is out of focus if asked | `changed` |
 | `Sfx` | A constant for every cue, `play(cue, pitch)`, `music(level, screen)` (the level's piece, its base stems set by the screen and its heat by the combo; `music_targets` and `music_step` are the rules as pure functions), `payoff(count)` (a combo's cash-out tier), and `connect_round(round)`, which wires a round's signals to their cues and the combo count to the heat so no scene holds audio glue (see [audio.md](audio.md), "Music playback"). It also plays the click of every button itself, by listening for buttons entering the tree, except those in the group `Sfx.QUIET`; the header of `sfx.gd` says which screen plays each other UI cue. `Sfx.combo_pitch(count)` is the brick break's pitch at a combo count. A cue in `Sfx.GAP` (cue to seconds: the boss hit's booster shot blast) plays at most once per its gap, and a play inside it is dropped | `played(cue, player)`, for tests |
 
-- The save is `user://save.json` with a `version` field, so a later build can read an older save (version 1 had no node names, so its ranks are refunded as coins; version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth). Whatever its version, an upgrade with no node in `web.tscn` is dropped and refunded every copy at today's prices (`Progress.web_nodes()` reads the scene's nodes; a renamed node keeps its copies, which are its upgrade's ranks), an older file's `owned` list of node names is ignored, and an upgrade with no file is dropped and refunded at the prices in `Progress.GONE` ([overview.md](design/overview.md#save-data), "Saves across tweaks"). Its shape is written at the top of `src/autoload/progress.gd`. Settings are `user://settings.cfg`.
+- The save is `user://save.json` with a `version` field, so a later build can read an older save (version 1 had no node names, so its ranks are refunded as coins; version 3 removed Wall Segment, Growth, Growth Reach, Growth Pulses and Overgrowth). The refund rules are in [overview.md](design/overview.md#save-data), "Saves across tweaks": `Progress.web_nodes()` reads `web.tscn`'s nodes for them, and `Progress.GONE` holds a removed upgrade's prices. An older file's `owned` (node names, which the ranks give) and `layouts` (from when items were placed) are ignored on load and dropped at the next save, with no version bump. Its shape is written at the top of `src/autoload/progress.gd`. Settings are `user://settings.cfg`.
 - `user://` is `~/.local/share/breakin-cremental/` on Linux (a custom user dir), so the purged build's files under `godot/app_userdata/` are never read.
-- `Progress` saves after every purchase and undo and after every round. An older file's `layouts` (from when items were placed) is ignored on load and dropped at the next save, with no version bump.
+- `Progress` saves after every purchase and undo and after every round.
 - `Progress.use(path)` and `Settings.use(path)` switch to another file. Tests and the screenshot harness call them, so they never touch the player's files.
 - Audio buses (`default_bus_layout.tres`): `Music` and `Sfx` feed `Master`, which has a limiter.
 - Nothing in `src/sim/` touches an autoload.
@@ -294,19 +294,19 @@ build/        what `tests/run.sh export` writes; ignored by git and by Godot
 
 The theme is built in code (`UiTheme.build()` in `src/ui/theme.gd`), because a theme saved with colours in it would be a second place that defines them. `build()` always returns the same `Theme`, and `Main` puts it on `Screen`. A theme only passes down through `Control` nodes, so text under a `Node2D` (the effects' pop-ups) takes its font from `UiTheme.numbers()` and its size from `UiTheme.number_size(px)`. The top of `theme.gd` lists the type variations and shared widgets by name. A screen picks a look with `theme_type_variation` and never restyles a control. The two pixel fonts only come in the sizes where every stem is the same width (see [art.md](art.md#type)), so lay out against the sizes `theme.gd` gives, not the ones a mockup shows.
 
-A level scene's root is a `TileMapLayer` with `levels/level.gd` and the tile set `levels/bricks.tres`. The scene paints phase 1's pattern; the round builds the rest from its fields ([The level as built](#the-level-as-built)):
+A level scene's root is a `TileMapLayer` with `levels/level.gd` and the tile set `levels/bricks.tres`. The scene paints phase 1's pattern; the round builds the rest from its fields ([The level as built](#the-level-as-built)), and each level's values are in [levels.md](design/levels.md):
 
-| Field | What it is | Columns, Pairs, Checkerboard |
-|---|---|---|
-| `title` | The name in the hub's level dialog | |
-| `rows` | Grid rows, a multiple of 4; columns are rows × 3.75 | 12, 16, 20 |
-| `moves` | One `LevelMove` (`src/sim/level_move.gd`): the whole field, stepping `by` 1 column at `first` s and every `every` s after | every 1.0, 1.2, 0.8 s |
-| `repeat` | The pattern's width in columns (`Board.repeat`) | 8, 4, 8 |
-| `length` | The end distance in columns as painted: where the pattern ends and the boss stands (`Board.length`) | 72, 88, 120 |
-| `boss_hp` | The boss's HP (`Board.boss_hp`); 0 for no boss | 125, 6,000, 80,000 |
-| `boss_pay` | The boss's lump sum in coins (`Board.boss_pay`) | 100, 2,000, 30,000 |
-| `keys` | The keys the boss's first kill pays, read alone by `Levels.keys(n)` | 1, 3, 5 |
-| `tint`, `motif` | The screen's colours (`Palette.TINTS`) and the backdrop's faint pattern | |
+| Field | What it is |
+|---|---|
+| `title` | The name in the hub's level dialog |
+| `rows` | Grid rows, a multiple of 4; columns are rows × 3.75 |
+| `moves` | One `LevelMove` (`src/sim/level_move.gd`): the whole field, stepping `by` 1 column at `first` s and every `every` s after |
+| `repeat` | The pattern's width in columns (`Board.repeat`) |
+| `length` | The end distance in columns as painted: where the pattern ends and the boss stands (`Board.length`) |
+| `boss_hp` | The boss's HP (`Board.boss_hp`); 0 for no boss |
+| `boss_pay` | The boss's lump sum in coins (`Board.boss_pay`) |
+| `keys` | The keys the boss's first kill pays, read alone by `Levels.keys(n)` |
+| `tint`, `motif` | The screen's colours (`Palette.TINTS`) and the backdrop's faint pattern |
 
 A tile is one brick cell. Its custom data `hp` is the brick's HP. The tile with `hp` 0 is no brick but a cell the bot aims at (`LevelData.aims`; no level marks one now). The tile picture is white with the HP as a digit, and `level.gd` tints it in the editor (`Palette.BRICK` for 1 HP, `TOUGH` above, `PLAYER` for an aim mark), so no colour is stored in `levels/`.
 

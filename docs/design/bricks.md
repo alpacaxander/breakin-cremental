@@ -8,13 +8,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
 
 - **Every painted level brick is plain.** Nothing is placed by counts. The four other kinds are made by chance as a brick is made, thrown ones too: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), the shove brick, which Shove makes (see "Shove bricks"), and the Fracture brick, which Fracture makes (see "Fracture bricks"); a brick is never two of them. A plain brick is magenta, a Fracture brick magenta too with a hairline across it, an explosive one red, a splitter blue, a shove brick green, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
-- **HP grows with each level**, about ×8 to ×10 from one to the next:
-
-  | Level | Front HP | Back HP | Columns | Boss HP |
-  |---|---|---|---|---|
-  | 1 Columns | 1 | 5 | 34 to 67 | 125 |
-  | 2 Pairs | 8 | 32 | 24 to 83 | 6,000 |
-  | 3 Checkerboard | 75 | 300 | 48 to 115 | 80,000 |
+- **HP grows with each level**, about ×8 to ×10 from one to the next: each level's front and back HP are in the table in [levels.md](levels.md#the-boss).
 
 - **HP shows only as the hole.** No number shows, on a hit or anywhere: the hole is sized by the share of its HP a brick has lost ([art.md](../art.md#level-screen)).
 
@@ -34,12 +28,12 @@ Each proc has its own trigger, not a shared chance on a hit: Explosion comes fro
 - **Proc damage.** Each proc deals a share of the damage of the ball's hit that started its chain (that hit's crit and Combo Damage included): 50% to start, and each copy of its own damage upgrade adds 25% of it (Explosion Damage, Lightning Damage, Frag Damage, Burn Damage; 150% with four, 125% with three). Burn's ticks deal half of Burn's share.
 - **A proc's hit is a hit.** It takes HP, pays, grows the combo and restarts its window as a ball's does. It never crits or splits a ball (but a proc that breaks a splitter lets a ball out; see "Splitters"), never rolls Chain Lightning, spends no Frag charge and sets no brick burning: only a ball's hit does those. Whatever breaks a brick, a proc's hit included, sets off an explosive brick and spreads a burning one's fire (see "Chains").
 
-| Proc | Trigger | What it does | Upgrades |
-|---|---|---|---|
-| **Explosion** | **Explosive bricks.** Each level brick rolls once, as it is made (the painted ones as the round opens, each copy of the pattern just before it comes in at the back), to be explosive: 0.75% chance per Explosion copy. The boss never is | An explosive brick blasts when it breaks, however it broke: the blast is a square centred on the brick, reaching 4 grid squares (64 units; a grid square is 16 units, so a brick is 1 × 4) from its centre on every side, and every level brick it overlaps takes a proc hit: 4 columns to each side and 1 brick row above and below. Each Explosion Size copy reaches 2 grid squares (32 units) further on every side | Explosion (+0.75%, 3 copies), Explosion Size (2), Explosion Damage (4) |
-| **Chain Lightning** | **A chance, raised by static.** A ball's hit on a level brick (the boss included) has 2% chance per Chain Lightning copy, plus its ball's static charge. Each ball holds its own charge: it grows 2% a second while the ball is in play, up to 10%, and goes back to 0 when the paddle's face touches the ball. Each Static copy adds 2% a second to the growth, each Capacitor copy 10% to the cap (46% at most, with everything owned) | An arc jumps from the brick hit to 3 more bricks, one after another, 0.15 s a jump, the first 0.15 s after the hit. Each jump goes to a random level brick in view 90 to 200 units from the last one (centre to centre; the boss is in reach if one of its cells is) that this arc has not struck yet, which takes a proc hit; with none in reach the arc ends. Each Arcs copy adds 2 jumps. Its first copy costs a key ([upgrades.md](upgrades.md#rules)) | Chain Lightning (+2%, 3), Static (3), Capacitor (3), Arcs (2), Lightning Damage (4) |
-| **Frag** | **Charges the paddle loads.** When the paddle's face touches a ball, or a ball waits on it to launch, it loads the ball with Frag's charges: 1, plus 1 per Magazine copy (a load fills the ball up, it doesn't add). Each of that ball's next hits on a level brick (the boss included), break or not, spends one | 0.15 s after the hit, the brick throws 3 shards from its cell's centre (from where it stood, if it broke), fanned 30° apart about the way the ball was going before it bounced, each turned up to 8° at random. A shard is a needle that flies 450 units a second for up to 260 units, bouncing off the top and bottom walls and passing through balls and the paddle; the first level brick it meets other than the one that threw it takes a proc hit, and the shard is gone. It is also gone at the back wall or the open side. Each Shards copy adds 2 shards. Its first copy costs keys | Frag (1), Magazine (3), Shards (2), Frag Damage (3) |
-| **Burn** | **A high combo.** While the combo's multiplier is ×7 or more, a ball's hit on a level brick (the boss included) sets it burning. Each Kindling copy lowers the threshold by 2 (×5, ×3). It needs Combo | The brick burns: 3 ticks, 0.5 s apart, each a proc hit. A burning brick doesn't catch again. When a burning brick breaks, however it broke, every level brick in view beside it (sharing an edge) catches 0.15 s later, whatever the combo | Burn (1), Kindling (2), Burn Damage (3) |
+| Proc | Trigger | What it does |
+|---|---|---|
+| **Explosion** | **Explosive bricks.** Each level brick rolls once, as it is made (the painted ones as the round opens, each copy of the pattern just before it comes in at the back), to be explosive: 0.75% chance per Explosion copy. The boss never is | An explosive brick blasts when it breaks, however it broke: the blast is a square centred on the brick, reaching 4 grid squares (64 units; a grid square is 16 units, so a brick is 1 × 4) from its centre on every side, and every level brick it overlaps takes a proc hit: 4 columns to each side and 1 brick row above and below. Each Explosion Size copy reaches 2 grid squares (32 units) further on every side |
+| **Chain Lightning** | **A chance, raised by static.** A ball's hit on a level brick (the boss included) has 2% chance per Chain Lightning copy, plus its ball's static charge. Each ball holds its own charge: it grows 2% a second while the ball is in play, up to 10%, and goes back to 0 when the paddle's face touches the ball. Each Static copy adds 2% a second to the growth, each Capacitor copy 10% to the cap (46% at most, with everything owned) | An arc jumps from the brick hit to 3 more bricks, one after another, 0.15 s a jump, the first 0.15 s after the hit. Each jump goes to a random level brick in view 90 to 200 units from the last one (centre to centre; the boss is in reach if one of its cells is) that this arc has not struck yet, which takes a proc hit; with none in reach the arc ends. Each Arcs copy adds 2 jumps. Its first copy costs a key ([upgrades.md](upgrades.md#rules)) |
+| **Frag** | **Charges the paddle loads.** When the paddle's face touches a ball, or a ball waits on it to launch, it loads the ball with Frag's charges: 1, plus 1 per Magazine copy (a load fills the ball up, it doesn't add). Each of that ball's next hits on a level brick (the boss included), break or not, spends one | 0.15 s after the hit, the brick throws 3 shards from its cell's centre (from where it stood, if it broke), fanned 30° apart about the way the ball was going before it bounced, each turned up to 8° at random. A shard is a needle that flies 450 units a second for up to 260 units, bouncing off the top and bottom walls and passing through balls and the paddle; the first level brick it meets other than the one that threw it takes a proc hit, and the shard is gone. It is also gone at the back wall or the open side. Each Shards copy adds 2 shards. Its first copy costs keys |
+| **Burn** | **A high combo.** While the combo's multiplier is ×7 or more, a ball's hit on a level brick (the boss included) sets it burning. Each Kindling copy lowers the threshold by 2 (×5, ×3). It needs Combo | The brick burns: 3 ticks, 0.5 s apart, each a proc hit. A burning brick doesn't catch again. When a burning brick breaks, however it broke, every level brick in view beside it (sharing an edge) catches 0.15 s later, whatever the combo |
 
 ## Splitters
 
@@ -49,19 +43,9 @@ Each proc has its own trigger, not a shared chance on a hit: Explosion comes fro
 - **A proc's hit only dents it**, but one that breaks it lets a ball out of its cell's centre, along the way the hit went.
 - **Splitter Split.** A splitter breaks as a Fracture brick does (see "Fracture bricks"), once: when its hits are gone it breaks into 2 small splitters, its top and bottom halves (1 × 2 grid squares each), each with half its hits, so a 1-hit splitter's take 1 hit each and a 3-hit one's 2 each. A hit still takes at most 1, so each small one pays half of what its splitter did and the two pay it again, as a Fracture brick's halves do. A small one splits a ball as a splitter does, but leaves nothing when it breaks, so the chain ends. A ball's hit takes the one it struck, a proc's the top one, and the cell counts one break, when its last one goes. Fault Lines and Fracture don't apply to splitters. It looks as a Fracture brick does, in blue: a hairline across it while whole, one hole a small one.
 
-| Upgrade | Each copy |
-|---|---|
-| Splitter | +2% chance a brick is a splitter (3 copies) |
-| Splitter Health | A splitter takes 1 more hit to break (2) |
-| Splitter Split | A broken splitter leaves 2 small ones in its place (1) |
-
 ## Shove bricks
 
 Shove makes shove bricks: a level brick that is neither explosive nor a splitter has 2% chance per copy to be one, rolled as it is made, after the explosive and splitter rolls. A shove brick has its column's HP, as a plain one does. Its break, whatever broke it (a proc's included), pushes the whole field, the boss with it, back 1 column at the end of the step ([levels.md](levels.md#the-advance)); breaks in one step add up. No other break pushes. A small splitter is a splitter, so never a shove brick.
-
-| Upgrade | Effect |
-|---|---|
-| Shove | +2% chance a brick is a shove brick (3 copies) |
 
 ## Fracture bricks
 
@@ -72,11 +56,6 @@ Fracture makes bricks that break into smaller bricks, so the field holds more to
 - **Every piece pays its HP.** Each HP taken off a piece pays as off any brick, so the whole brick pays its HP, its halves pay it again and, with Fault Lines, its quarters a third time.
 - **The procs.** A ball's hit takes the piece it struck. A proc's (a blast's, an arc's, a shard's, a burn's tick) hits the cell once, as any brick, and takes its top piece. The cell counts as one brick: Chain Lightning strikes it once, a burn on it keeps burning its pieces, and its fire spreads, and its break counts, only when its last piece goes. It is never explosive, so pieces don't add explosive bricks to a blast's reach.
 - **Looks** ([art.md](../art.md#level-screen)): a plain magenta brick with a hairline across its middle, the break it takes next. Each piece is drawn as a brick, with its own hole and, if it has a break left, its own hairline.
-
-| Upgrade | Effect |
-|---|---|
-| Fracture | +4% chance a brick is a Fracture brick (4 copies) |
-| Fault Lines | A Fracture brick's halves break in two again (1) |
 
 ## Chains
 

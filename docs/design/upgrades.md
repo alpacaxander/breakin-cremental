@@ -20,19 +20,19 @@ From the broadest to the narrowest:
 
 ## Rules
 
-- Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it only as a dimmed preview, and only if it is next to a node on offer other than the unbought seed (a fresh save shows the seed alone), or up to 3 links behind a key node that is on offer or owned; every other node is hidden, with its lines. Until the first key is paid the key nodes are hidden too, with what lies behind them, and the screen says nothing of keys.
+- Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it at most as a dimmed preview, and until the first key is paid the key nodes are hidden, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
 - **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
 - **Keys.** Each level's first boss kill pays keys: 1 for level 1, 3 for level 2 and 5 for level 3, 9 in the demo. They gate two mechanics: **Chain Lightning**, level 2's, costs 1 key, and **Frag**, level 3's, costs 3. A key option's first copy costs its keys and no coins, and its later copies cost coins on a ladder that starts at its first price. Level 3's 5 keys buy nothing in the demo; they are a level 4's.
   - **The key rule:** the keys paid up to each level's first boss kill cover the key option of every level up to the next one (1 ≥ 1, 4 ≥ 1 + 3). `tests/cases/contracts.gd` checks it.
   - Every level can be won without its key option. The option makes the level faster to win, not possible.
   - Undo gives keys back.
-- **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so do Backspace and Delete on the selected node.
+- **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned.
 - **The web's layout** is a best guess that the owner will rebalance: one node per upgrade, the categories mixed across the web, so every path out picks up some of each. Four arms leave the seed, each a chain of groups, an upgrade and what hangs off it, in rising price: right Damage, the Return Lane and Chain Lightning; up Paddle Size, Explosion, Damage % (with Fracture to its left), Multiball and the Splitter, with Arena Size to the right of Paddle Size; left Ball Speed, Crit, Regen (with Recovery), the Shield and Frag; down Combo, Boss Rush, Shove and Burn. It is a tree, with no loops. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Splitter Health and Splitter Split off Splitter; Fault Lines off Fracture). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. `src/hub/web.tscn` is the source.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (and its keys, on a key option)
   - its maximum rank, how many copies its node holds
   - its effect: the stat it changes and how much each copy adds
-- **Removed upgrades are refunded.** A save that owns copies of an upgrade whose file is gone gets their coins back at the old prices in `Progress.GONE`, which lists every cut upgrade. An upgrade that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over. A web node that no longer exists is dropped, and an upgrade left owning more copies than its node holds is refunded the extra at today's prices; a key option's first copy refunds no coins, since its keys come back by themselves.
+- **Removed upgrades are refunded** ([overview.md](overview.md#save-data), "Saves across tweaks").
 
 ## Categories
 
@@ -131,36 +131,10 @@ A price is the first price times the growth for every copy owned, rounded to a w
 
 - That is 38 upgrades on 38 nodes, 119 copies, 4,627,997 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove, Fracture), [levels.md](levels.md#arena-size) (Arena Size) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
-- **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. Under it, the card shows the upgrade's total now and with the next copy (see "Upgrade screen").
-
-## Upgrade screen
-
-Sizes and colours are in [art.md](../art.md#upgrade-screen).
-
-```
-┌─────────────────────────────────────────────────┐
-│ ◄                            ⚷ 1   ● 142  PLAY  │
-├─────────────────────────────────────────────────┤
-│                                                 │
-│     [■]───[■]───[■] ┌─ Explosion ────── 272 ● ┐ │
-│      │           │  │ 1%  ►  2%               │ │
-│     [■]         [▤] │ +1% chance a brick is   │ │
-│      │              │ explosive: it blasts …  │ │
-│     [■]───[□]       └─────────────────────────┘ │
-│                 (web view, pan/zoom)            │
-└─────────────────────────────────────────────────┘
-```
-
-- **The top bar** holds the back button (to the main menu, as Esc does), the keys and the coins, and PLAY at its right end.
-- **The web view** takes the whole width under the top bar (1232 × 608 at (24, 88)). Its tiles are 72 px and icon-only, on a 104 px pitch (a 52 px grid step), with a key node's frame 9 px out. Nothing on the web is text: no labels, no KEY, no hints, no count of copies.
-- **A node with copies** fills from the bottom with its category's dim by the share of its copies owned; full, it has the owned look.
-- **The card** shows the upgrade's name, the next copy's price at the end of its row (coins, or the keys on a key option's first copy, none once maxed; amber when it can be bought now), then a value row: the upgrade's total now in secondary text, a pixel arrow in the category's colour and the total with the next copy in primary text (Damage 5 → 6, Explosion 0.75% → 1.5%, Return Lane ×1 → ×0.75, Shield 0 → 1). Maxed, it shows only the total; Combo, Frag and Burn, on switches, have no value row. It shows no count of copies. Then the upgrade's text. Its top edge is in the category's colour. It shows while the pointer is on a node; after a key is pressed on the web (an arrow, Enter, Backspace) it follows the selection instead, until the pointer moves on a node again. It sits 12 px right of the node (past the key frame on a key node), flips to the left where the view's right edge is too near, and stays 4 px inside the view top to bottom. It takes no clicks, so the nodes under it can still be pointed at.
-- **Buying.** A click on a node buys its next copy and a right click undoes its last, each counting only if the pointer stays within 4 px of the press (more is a pan); Enter or Space buys on the selected node and Backspace or Delete undoes. A click on a maxed node does nothing; on a preview, or one the coins or keys don't cover, it plays the can't-afford cue. On touch a tap buys at once; a first tap that only shows the card waits for a touch build.
-- **The level dialog**, opened by PLAY: one picture per level, then BACK and PLAY. A click picks a level and a double click plays it; PLAY plays the picked one, with the focus on it when the dialog opens; BACK, Esc and a click on the dim close it. The arrows and Tab stay in the dialog. A locked level's picture shows at 30% under a padlock and can't be picked or focused; a won one has a tick. The hub plays the bed of the level picked, and a newly unlocked level is picked.
+- **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. The card is in [art.md](../art.md#upgrade-screen).
 
 ## Open questions
 
-- **The balance.** Every price, the brick HP, the boss numbers and the stages are arithmetic, not measured. Ticket 096 measures them with the bot, and the owner rebalances after playing.
-- **The coin formula.** Each point of HP taken off a level brick pays 1 coin, times the combo's multiplier, plus the boss's lump sum, flat (see [overview.md](overview.md#coins)). The costs above move with it.
-- **Combo numbers.** The window length, how it shrinks, and the multiplier. The values now, in `data/balance.tres`: the window is 2.4 s, and Combo Window adds 1 s; the multiplier is 1 + ⌊count ÷ 5⌋, counting hits on level bricks (a break is one, and a proc's hit is one), so it steps at 5, 10, 15 and so on; each step of the multiplier cuts the window to 0.8 of what it was, down to 0.1 s. Procs make long combos easy; nothing has measured how long.
+The balance, the coin formula and the combo numbers are in [design.md](../design.md#open-questions).
+
 - **Undo is one copy at a time.** Taking back an early choice costs a walk back, node by node. Nobody has tried whether players want more than that.
