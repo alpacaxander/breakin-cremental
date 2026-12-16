@@ -1,7 +1,7 @@
 ---
 id: 105
 title: Audit the docs and propose what to purge and reorganize
-status: needs-input
+status: done
 kind: explore
 blocked_by: [095]
 ---
@@ -28,6 +28,8 @@ Audit the current documentation, with the goal of purging and reorganizing it. L
 - `CLAUDE.md`, "Docs" section: the current index of what each doc is for.
 
 ## Feedback
+- On the 5 questions (after the planner explained each with its own take: 1 yes, 2 delete, 3 the root batch and the four cut-mechanic files now and the rest at item 27, 4 its own file `design/onboarding.md`, 5 yes): "Lean toward deleting for all of these. Split to separate tickets as needed."
+- Follow-ups: 121 (fix the wrong facts and delete the history), 122 (one home for each fact), 123 (old media), 124 (code leftovers).
 
 ## Notes
 
