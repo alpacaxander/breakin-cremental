@@ -51,7 +51,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 14. **Round readout overlay.** Live hits, breaks, combo, multiplier, ball speed, boosts, and the coins the round would pay now.
 15. **Collision overlay.** The swept path, the edge each hit resolved against, the paddle lane and the loss line.
-16. **What keeps the round alive.** A volley pending or a Spare Ball left, for when a round fails to end.
+16. **What keeps the round alive.** A volley pending or a chain still to land, for when a round fails to end.
 
 ## Bot and save
 

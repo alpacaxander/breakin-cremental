@@ -15,7 +15,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "settings_up_from_crt", "setup": _settings_up},
 		{"name": "settings_crt_clicked_off", "setup": _settings_crt_click},
 		{"name": "hub_after_clearing_level_1", "setup": _clear_level_1},
-		{"name": "hub_click_node", "save": "mid", "crt": false, "setup": _select.bind(&"SpareBall")},
+		{"name": "hub_click_node", "save": "mid", "crt": false, "setup": _select.bind(&"Crit")},
 		{"name": "hub_mid_combo_card", "save": "mid", "crt": false, "setup": _select.bind(&"Combo")},
 		{"name": "hub_maxed_coins", "save": "maxed", "crt": false, "setup": _rich},
 	]

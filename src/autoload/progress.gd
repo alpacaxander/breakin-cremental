@@ -46,7 +46,8 @@ const VERSION := 3
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
 ## Ticket 080, the cut of the powers, added those from power_brick to multiply; ticket 081, the cut of the special
 ## bricks, those from booster to splitter_spread; ticket 082 (Catch, the Guide, the Rear Paddle, Combo Reach and
-## Pierce) those after it; ticket 099 Proc Damage (and made explosion_damage, once Blast Damage, an upgrade again).
+## Pierce) those after it; ticket 099 Proc Damage (and made explosion_damage, once Blast Damage, an upgrade
+## again); ticket 111 Spare Ball.
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
 		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
 		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
@@ -59,7 +60,8 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"cannon_pierce": [7500, 22500], &"splitter": [250, 450, 810, 1458, 2624], &"splitter_health": [550, 1815],
 		&"splitter_spread": [4000, 10000, 25000], &"catch": [4500], &"guide": [250, 550, 1210, 2662],
 		&"guide_bounces": [400], &"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
-		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000]}
+		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],
+		&"spare_ball": [40, 400, 4000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 

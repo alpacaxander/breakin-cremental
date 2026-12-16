@@ -70,7 +70,6 @@ A price that changes refunds nothing: what was bought stays bought. After a refu
 - **Win:** the boss dies. That clears the level, unlocks the next one, and a level's first clear pays its keys (1, 3 and 5 for levels 1 to 3; see [upgrades.md](upgrades.md#rules)). A board with no boss (the bot's and the tests' own) clears when every level brick is broken.
 - **Lose:** the boss crosses the loss line ([levels.md](levels.md#the-advance)), or the last ball is lost. A level brick that crosses it does not end the round: it breaks, paying nothing, and the paddle, whose length is its HP, shrinks, growing back after a pause ([physics.md](physics.md#paddle)).
 - **Ball loss:** with several balls, only losing the last one ends the round. These keep it going: a ball waiting on the paddle, a chain still to land (an arc with jumps left, a shard in flight, a burning brick, a proc waiting its 0.15 s; [bricks.md](bricks.md#chains)), and a Multiball volley with balls still to come (see [physics.md](physics.md#ball)).
-- **Spare Ball:** when the last ball is lost and a Spare Ball is left (one per copy of the upgrade), a new ball is held on the paddle as at the start of the round instead: the field, the clock and the combo wait for its launch, which brings Multiball's volley again.
 - **The Shield:** while a layer stands behind the paddle, a ball the paddle misses bounces off it instead of being lost ([physics.md](physics.md#the-shield)).
 
 ## Coins

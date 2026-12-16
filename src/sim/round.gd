@@ -36,9 +36,7 @@ extends RefCounted
 ##      MOVING LEVELS). Then the boss throws if its time has come (THE BOSS).
 ##   5. If the level moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
-##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). But while a Spare Ball
-##      is left (int(stats.spare_ball), less those used) one is used instead: a new ball is held on the paddle as at
-##      the start of the round (hold()), and its launch brings the opening volley again. It is cleared only if it ended CLEARED. The
+##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## MOVING LEVELS. A board with `moves` moves in groups: each LevelMove's bricks (Brick.group is its index) step
@@ -379,7 +377,7 @@ var rng := RandomNumberGenerator.new()
 var balls: Array[Ball] = []
 ## Every shard of Frag in flight (PROCS AND CHAINS).
 var shards: Array[Shard] = []
-## The ball riding the paddle until launch(): the first one (hold()) or a Spare Ball. Null for none. It is
+## The ball riding the paddle until launch(): the first one (hold()). Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
 var paddle := Paddle.new()
@@ -416,7 +414,6 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
-var _spared := 0  # Spare Balls used (ONE STEP, 6)
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
 # Columns of Shove due at the end of the step (KNOCKBACK).
@@ -652,12 +649,7 @@ func step(delta: float, paddle_target: float) -> void:
 	elif boss_crossed:
 		_end(End.LINE)
 	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty():
-		if _spared < int(stats.spare_ball):
-			_spared += 1
-			_spawn(Vector2.ZERO, Vector2.RIGHT, 1.0)
-			hold()
-		else:
-			_end(End.BALL_LOST)
+		_end(End.BALL_LOST)
 
 
 ## Step 1 of step() alone: the paddle moves toward `paddle_target` at stats.paddle_speed, and nothing else moves.

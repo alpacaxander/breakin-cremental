@@ -3,7 +3,7 @@ class_name PlayLog
 ## beside the bot's rounds per level. The level screen calls add() once per round: as it ends, or as it is left
 ## from the pause panel (Retry or Upgrades). A line reads:
 ##     {"time": 1796000000, "level": 2, "round": 5, "outcome": "line crossed", "score": 1210, "boss": 140,
-##      "coins": 980, "combo": 23, "first_clear": false, "bought": ["PaddleSize", "SpareBall"], "owned": [...]}
+##      "coins": 980, "combo": 23, "first_clear": false, "bought": ["PaddleSize", "Crit"], "owned": [...]}
 ##   round        the how-manyth round on that level, counted over the whole log (a reset save keeps counting)
 ##   outcome      cleared (the boss died), else why it ended (Round.End): line crossed or ball lost; or left, from
 ##                the pause panel (it paid nothing). boss, the boss's HP left

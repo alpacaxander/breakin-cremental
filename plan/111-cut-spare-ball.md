@@ -1,7 +1,7 @@
 ---
 id: 111
 title: Cut the Spare Ball upgrade
-status: running
+status: done
 kind: build
 blocked_by: [110]
 ---
@@ -33,3 +33,7 @@ The Spare Ball upgrade is removed from the game: its upgrade, its node on the we
 ## Feedback
 
 ## Notes
+- Cut: `data/upgrades/spare_ball.tres`, its web node, the `loop` badge glyph, `Balance.spare_ball`, and Round's held-spare branch (`_spared`): losing the last ball now ends the round `BALL_LOST`. A save's copies are refunded through `Progress.GONE` at the shipped prices (40, 400, 4,000; state test added). Docs and CLAUDE.md now say 35 upgrades, 35 nodes, 111 copies, 4,516,997 coins.
+- Web: Crit hangs off Ball Speed, and the rest of the left arm (Crit, Crit Damage, Regen, Recovery, Shield, Frag and its three) moved 3 cells right into the gap, so the web is 31 × 19 steps (art.md updated). Level 1 gets nothing in its place: it introduces Combo, Crit and Explosion, closer to the goal's few.
+- Phase table: the three SpareBall copies dropped, nothing added. Bot buyer: nothing named it (only the `ranks` example and a comment in `tests/balance.gd`). Hints: none name it; the hints_hub/hub "near" lists just lose it. Tests that used it as a stand-in node now use Crit; the fuzz's Spare Ball bookkeeping is gone; `tests/clips/mechanic.gd`'s BASE loses it (clip not re-rendered).
+- Checked: `test`, `boot` and `bot check` pass. Shots not re-run (`hub_click_node` now selects Crit).

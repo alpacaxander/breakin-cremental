@@ -33,7 +33,6 @@ const S := {
 	&"fast": [2, 0, 1, 1,  3, 1, 1, 1,  0, 2, 5, 1,  3, 3, 1, 1,  2, 4, 1, 1],
 	&"grow": [2, 0, 3, 1,  3, 1, 2, 1,  0, 2, 1, 1,  2, 2, 1, 1,  4, 2, 1, 1,  0, 3, 2, 1,  0, 4, 3, 1],
 	&"clock": [0, 0, 5, 1,  0, 4, 5, 1,  0, 1, 1, 3,  4, 1, 1, 3,  2, 1, 1, 2],
-	&"loop": [1, 0, 4, 1,  0, 1, 1, 3,  4, 1, 1, 3,  0, 4, 4, 1],
 	&"pair": [0, 1, 2, 2,  3, 1, 2, 2,  0, 4, 5, 1],
 	&"hit": [1, 1, 3, 3,  0, 0, 1, 1,  4, 0, 1, 1,  0, 4, 1, 1,  4, 4, 1, 1],  # the damage glyph, small
 	&"hp": [0, 0, 5, 1,  0, 2, 5, 1,  0, 4, 5, 1],  # three bars: more hits
@@ -46,7 +45,6 @@ const ICON := {
 	&"multiball": [&"ball", &"plus"],
 	&"combo": [&"combo"],
 	&"combo_window": [&"combo", &"clock"],
-	&"spare_ball": [&"ball", &"loop"],
 	&"damage": [&"damage", &"plus"],
 	&"damage_percent": [&"damage", &"grow"],
 	&"crit": [&"crit", &"plus"],

@@ -18,10 +18,10 @@ class_name Phases
 const ADDS := {
 	1: [
 		[],
-		[&"PaddleSpeed", &"Combo", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage", &"SpareBall",
+		[&"PaddleSpeed", &"Combo", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage",
 			&"ComboWindow", &"BallSpeed", &"Crit", &"PaddleSize", &"Explosion"],
 		[&"Damage", &"BallSpeed", &"PaddleSpeed", &"Crit", &"Damage", &"Explosion", &"BallSpeed", &"PaddleSize",
-			&"Regen", &"SpareBall", &"DamagePercent", &"Damage", &"Multiball"],
+			&"Regen", &"DamagePercent", &"Damage", &"Multiball"],
 	],
 	2: [
 		[],
@@ -29,7 +29,7 @@ const ADDS := {
 			&"Damage", &"Explosion", &"ChainLightning", &"PaddleSize", &"DamagePercent", &"Multiball", &"Regen",
 			&"BossRush", &"BallSpeed", &"Crit", &"Damage", &"ExplosionDamage", &"Static", &"LightningDamage", &"Shove",
 			&"CritDamage", &"Multiball", &"Shield", &"Capacitor", &"DamagePercent", &"ChainLightning", &"BallSpeed",
-			&"SpareBall", &"ReturnLane", &"Recovery", &"PaddleSize", &"Damage", &"Crit", &"BossRush",
+			&"ReturnLane", &"Recovery", &"PaddleSize", &"Damage", &"Crit", &"BossRush",
 			&"ExplosionDamage", &"Static", &"LightningDamage", &"DamagePercent", &"BallSpeed", &"Damage"],
 		[&"Shove", &"CritDamage", &"Capacitor", &"Crit", &"Shield"],
 	],

@@ -363,7 +363,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			volley[1] = sent.pos
 			volley[2] = round.launch_dir()
 			volley[3] = round.clock
-			volley[4] = 0  # a Spare Ball's launch starts a new volley
 			round.launch()
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it
@@ -389,8 +388,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seen.contacts += contacts[0]
 		seen.balls = maxi(seen.balls, balls.size())
 		var w := round.waiting
-		if w and not known.has(w.id):  # a Spare Ball
-			known[w.id] = true
 		if w and not round.held:
 			_say(wrong, "a ball waits on the paddle while none is held", "%s: ball %d" % [tag, w.id])
 		for ball in balls:

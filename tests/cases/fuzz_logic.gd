@@ -12,7 +12,7 @@ const SOLID := 1000000
 const FAR := Vector2i(59, 0)
 ## data/balance.tres as it was when this was written, so tuning moves no check here.
 const NUMBERS := {
-	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"spare_ball": 0.0, &"combo_rank": 0.0,
+	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"combo_rank": 0.0,
 	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0,
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
@@ -243,16 +243,6 @@ func _ends() -> void:
 			round.step(1.0 / 60.0, round.paddle.y)
 		var ends := log.filter(func(e: Array) -> bool: return e[0] == "ended")
 		t.check(ends.size() == 1 and ends[0][1] == why and round.reason == why and log.back()[0] == "ended", "the round ends once, by %s, and `ended` is the last thing it says" % Round.End.keys()[why])
-	# Spare Ball: losing the last ball holds a new one on the paddle, once per copy; the next loss ends the round.
-	var spare := Round.new(board, _stats({&"spare_ball": 1.0}), 1)
-	for life in 2:
-		spare.balls[0].put(Vector2(-40, 100), Vector2(-0.8, 0.6))
-		for i in 30:
-			spare.step(1.0 / 60.0, spare.paddle.y)
-		if life == 0:
-			t.check(not spare.over and spare.held and spare.balls.size() == 1 and spare.waiting == spare.balls[0], "with a Spare Ball, losing the last ball holds a new one on the paddle")
-			spare.launch()
-	t.check(spare.over and spare.reason == Round.End.BALL_LOST, "with its one Spare Ball used, losing the last ball ends the round")
 	# Round ONE STEP 5: "A board with no level bricks is cleared on its first step".
 	var bare := _board()
 	var round := Round.new(bare, _stats(), 1)

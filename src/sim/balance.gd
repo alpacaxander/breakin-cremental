@@ -22,7 +22,6 @@ extends Resource
 @export var crit_chance: float  ## The chance a ball's hit crits: 0.05 is 5%
 @export var crit_damage: float  ## A crit deals this many times the hit's damage: 2 is double
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
-@export var spare_ball: float  ## Balls that launch from the paddle, one at a time, as the last ball is lost (Round, ONE STEP 6)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var explosion_chance: float  ## The chance each level brick is explosive, rolled as it is made: 0.01 is 1% (Round, PROCS AND CHAINS)
 @export var explosion_reach: float  ## How far an explosive brick's blast reaches from its centre on every side, in units: a square

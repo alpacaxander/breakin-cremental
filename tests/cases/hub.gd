@@ -194,7 +194,7 @@ func run(t: Node) -> void:
 	right.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var preview: HubNode = at.call(&"SpareBall")  # a preview: the Ball Speed it hangs off is on offer
+	var preview: HubNode = at.call(&"Crit")  # a preview: the Ball Speed it hangs off is on offer
 	_point(t, preview)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
@@ -255,7 +255,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
 	# hidden, even with the coin node next to the key node owned.
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"SpareBall", &"Crit", &"Regen", &"Shield"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Crit", &"Regen", &"Shield"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
@@ -321,7 +321,7 @@ func run(t: Node) -> void:
 	Progress.unlocked = 1
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"ReturnLane", true], [&"Regen", true], [&"DamagePercent", true], [&"Combo", true], [&"SpareBall", false],
+	for pair: Array in [[&"ReturnLane", true], [&"Regen", true], [&"DamagePercent", true], [&"Combo", true], [&"Crit", false],
 			[&"PaddleSize", false], [&"PaddleSpeed", false], [&"Explosion", false], [&"Damage", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
 	web.own([&"PaddleSpeed", &"PaddleSize", &"PaddleSize", &"Explosion"])
@@ -337,7 +337,7 @@ func run(t: Node) -> void:
 	# A right click undoes a copy: Paddle Size's third of three gives back the last price paid, the node stays owned
 	# and selected, and asks that price again. Then its last copy, which Explosion hangs off, can't be undone.
 	var held: Array[StringName] = [&"PaddleSpeed", &"Combo", &"ComboWindow", &"PaddleSize", &"PaddleSize", &"PaddleSize", &"Explosion",
-			&"BallSpeed", &"SpareBall", &"Crit", &"Regen", &"Shield", &"Frag"]  # the key node among them, with the keys of levels 1 and 2
+			&"BallSpeed", &"Crit", &"Regen", &"Shield", &"Frag"]  # the key node among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3
 	Progress.rank_changed.emit(seed.upgrade)

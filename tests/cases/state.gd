@@ -13,7 +13,6 @@ const TABLE := {
 	&"combo": [D, 1, 4, &"combo_rank", 1.0, false],
 	&"combo_window": [D, 2, 40, &"combo_rank", 1.0, false],
 	&"multiball": [S, 3, 450, &"multiball", 1.0, false],
-	&"spare_ball": [V, 3, 40, &"spare_ball", 1.0, false],
 	&"damage": [D, 10, 8, &"damage", 1.0, false],
 	&"damage_percent": [D, 7, 400, &"damage_percent", 0.25, false],
 	&"crit": [D, 6, 60, &"crit_chance", 0.05, false],
@@ -86,7 +85,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 114, "the web holds 114 purchases, not %d" % purchases)
+	t.check(purchases == 111, "the web holds 111 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -217,14 +216,14 @@ func _round_trip(t: Node) -> void:
 	Progress.reset()
 	Progress.coins = 142
 	Progress.ranks[&"multiball"] = 1
-	Progress.ranks[&"spare_ball"] = 1
+	Progress.ranks[&"crit"] = 1
 	Progress.unlocked = 2
 	Progress.save()
 	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked]
 	Progress.use(Progress.path)
 	t.check(Progress.coins == want[0] and Progress.ranks == want[1] and Progress.unlocked == want[2], "coins, ranks and the highest level come back from the file")
 	var copies := Progress.copies()
-	t.check(copies.size() == 2 and &"Multiball" in copies and &"SpareBall" in copies, "and so do the nodes owned, from the ranks: %s" % [copies])
+	t.check(copies.size() == 2 and &"Multiball" in copies and &"Crit" in copies, "and so do the nodes owned, from the ranks: %s" % [copies])
 	var file := _saved()
 	t.check(file.get("version") == Progress.VERSION and not file.has("layouts") and not file.has("owned"),
 			"the file has its version, no layouts (nothing is placed) and no list of nodes (the ranks say it)")
@@ -296,6 +295,11 @@ func _bad_saves(t: Node) -> void:
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 10450 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
 			"a save's cut skill tools are dropped and refunded: %d coins, not %d" % [50 + 10450, Progress.coins])
+	# Ticket 111 cut Spare Ball: three copies (40 + 400 + 4,000).
+	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 1, "ranks": {"spare_ball": 3, "paddle_speed": 1}}))
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 4440 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
+			"a save's Spare Balls are dropped and refunded: %d coins, not %d" % [50 + 4440, Progress.coins])
 
 	# A file's "owned" (before 108) is ignored: its old node names (PaddleSize2 was a copy's own node before 093) drop
 	# nothing, and every copy and coin stays. An upgrade whose web node was removed (one made here, on no node) is
@@ -306,10 +310,10 @@ func _bad_saves(t: Node) -> void:
 	orphan.max_rank = 3
 	Progress._all()[orphan.id] = orphan
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3,
-			"ranks": {"paddle_size": 3, "multiball": 1, "spare_ball": 2, "orphan": 2}, "owned": ["PaddleSize", "PaddleSize2", "SpareBallOld", "Orphan"]}))
+			"ranks": {"paddle_size": 3, "multiball": 1, "crit": 2, "orphan": 2}, "owned": ["PaddleSize", "PaddleSize2", "CritOld", "Orphan"]}))
 	Progress.use(path)
 	Progress._all().erase(orphan.id)
-	t.check(Progress.ranks == ({&"paddle_size": 3, &"multiball": 1, &"spare_ball": 2} as Dictionary[StringName, int]) and Progress.keys() == 2,
+	t.check(Progress.ranks == ({&"paddle_size": 3, &"multiball": 1, &"crit": 2} as Dictionary[StringName, int]) and Progress.keys() == 2,
 			"a file's node list is ignored: the ranks are the copies (%s)" % [Progress.ranks])
 	t.check(Progress.coins == 50 + orphan.cost(0) + orphan.cost(1),
 			"and an upgrade on no web node is dropped and refunded: %d coins, not %d" % [50 + orphan.cost(0) + orphan.cost(1), Progress.coins])

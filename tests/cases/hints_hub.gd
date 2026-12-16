@@ -72,7 +72,7 @@ func _o3() -> void:
 ## Frag's key node, whose 3 keys level 1's one is short of; Chain Lightning's stays off offer, its neighbour unowned.
 func _o9() -> void:
 	# The coin nodes on the way to the key node owned, up to Shield, by Frag.
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"SpareBall", &"Crit", &"Regen", &"Shield"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Crit", &"Regen", &"Shield"]
 	Progress.reset()
 	Progress.unlocked = 2  # before the first key, every key node is hidden
 	_own(near)

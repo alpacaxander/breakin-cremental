@@ -13,7 +13,7 @@ extends Node
 ##
 ## Keys (all optional):
 ##   level   a level number, or all. 0 is a test board: no bricks but one that cannot break, at the back (_board)
-##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,spare_ball:1 (applied left to right)
+##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
 ##   skill   clumsy, average, good, or all (a campaign then plays as average)
 ##   seeds   rounds per line in a batch
 ##   rounds  the campaign's round limit
@@ -299,7 +299,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		lost[1] += int(absf(b.pos.y - t[2]) > reach))
 	var stop := CHECK_TIME if level <= 0 else INF
 	while not round.over and steps[0] * STEP < stop:
-		round.launch()  # a ball held on the paddle, the first or a Spare Ball: the game's launch, at once
+		round.launch()  # the ball held on the paddle: the game's launch, at once
 		for ball in round.balls:
 			if turned.get(ball.id, [null])[0] != ball.from:
 				turned[ball.id] = [ball.from, steps[0], round.paddle.y]

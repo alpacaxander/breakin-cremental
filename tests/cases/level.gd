@@ -22,8 +22,7 @@ func run(p_t: Node) -> void:
 		Progress.ranks[u.id] = 1  # one rank of each
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
-	Progress.ranks[&"spare_ball"] = 0  # so losing the last ball ends the round (_ends)
-	Progress.ranks[&"shield"] = 0  # and no Shield sends it back
+	Progress.ranks[&"shield"] = 0  # so no Shield sends the last ball back, and losing it ends the round (_ends)
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	var on_played := func(cue: StringName, _player: AudioStreamPlayer) -> void: heard.append(cue)
