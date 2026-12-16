@@ -1,7 +1,7 @@
 ---
 id: 109
 title: Find out why a splitter sometimes seems to make no new ball, and fix it
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
