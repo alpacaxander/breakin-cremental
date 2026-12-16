@@ -1,7 +1,7 @@
 ---
 id: 130
 title: Bricks as bodies on a square grid
-status: ready
+status: running
 kind: build
 parent: 129
 blocked_by: [128]
