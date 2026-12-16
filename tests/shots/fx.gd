@@ -141,7 +141,7 @@ static func soften(round: Round) -> void:
 			brick.hp = 1.0
 			brick.max_hp = 1.0
 			brick.worth = 1.0
-			brick.fracture = 0
+			brick.pieces.clear()
 
 
 ## The level bricks of the board with `hp` (not the boss), top to bottom from the paddle side.

@@ -24,14 +24,15 @@ var splitter := false
 ## (Palette.brick).
 var shove := false
 ## A pair of small splitters (Splitter Split), one Brick in one cell: which halves still stand, 1 the top, 2 the
-## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rect is what stands.
+## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rects is what stands.
 # ponytail: a cell holds one Brick, so two small bricks share one; give Board half cells if more small bricks come.
 var halves := 0
-## A Fracture brick (Round, FRACTURE): how many more times it breaks into two smaller bricks once its HP is gone, 1,
-## or 2 with Fault Lines; 0 for any other kind. Each piece has its own.
+## A Fracture brick's piece (Round, FRACTURE): how many more times it breaks into two smaller pieces once its HP is
+## gone, 1, or 2 with Fault Lines, for the piece a whole one starts as; 0 for any other.
 var fracture := 0
-## A broken Fracture brick: the pieces standing in its cell, top first, each a Brick with its own hp, max_hp,
-## fracture and span; empty while whole. Its hp is theirs added up. Board.brick_rects is what stands.
+## A Fracture brick: the pieces standing in its cell, top first, each a Brick with its own hp, max_hp, fracture and
+## span; one, the whole cell, while it is whole; empty for any other kind. Its hp is theirs added up.
+## Board.brick_rects is what stands.
 var pieces: Array[Brick] = []
 ## A piece's place in its cell, in quarters of it from the top: Vector2i(first, count). (0, 4) is the whole cell.
 var span := Vector2i(0, 4)

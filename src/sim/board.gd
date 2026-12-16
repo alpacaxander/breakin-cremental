@@ -114,18 +114,12 @@ func cell_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * BRICK, BRICK)
 
 
-## What of the brick at `cell` stands, in units: its cell_rect, or on a pair of small splitters (Brick.halves) the
-## halves left; a broken Fracture brick's is brick_rects.
-func brick_rect(cell: Vector2i) -> Rect2:
-	return half(cell_rect(cell), bricks[cell].halves)
-
-
-## What of the brick at `cell` stands, as rectangles in units: each piece of a broken Fracture brick
-## (Brick.pieces), else its brick_rect. The sweep and bricks_in go by these.
+## What of the brick at `cell` stands, as rectangles in units: each piece of a Fracture brick (Brick.pieces), else
+## its cell_rect, or on a pair of small splitters (Brick.halves) the halves left. The rules hit, sweep and reach it by these.
 func brick_rects(cell: Vector2i) -> Array[Rect2]:
 	var brick := bricks[cell]
 	if brick.pieces.is_empty():
-		return [brick_rect(cell)]
+		return [half(cell_rect(cell), brick.halves)]
 	var out: Array[Rect2] = []
 	for p in brick.pieces:
 		out.append(part(cell_rect(cell), p.span))
