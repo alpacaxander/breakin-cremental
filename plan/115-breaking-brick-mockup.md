@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -61,3 +61,5 @@ Show the user what this brick could look like and how it breaks apart, so they c
 - Round 2 questions: round 1's seven stand. Also: B's break barely shows (nothing moves): enough, or should B take another look's opening? And under First hit, is a 12 HP brick that pays only 12 worth having, given the ask was more to break and more pay?
 - Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-3 (`plan/mockups-ball/r/115-3-breaking-brick.html`). Round 2 as it was, with one more choice in the bar, for the play screens and the Kinds sheet alike: **One hole a piece** (new, on by default) or **A hole a square** (round 2's). With one hole a piece, each thing that takes damage (the whole brick, then each half, then each square) has one hole, sized to that whole piece across its seams by the share of its HP lost, as a plain brick's hole is; the seams run through it. So a hurt whole brick looks like a hurt plain brick with seams, and its break reads as the one big hole giving way to fresh, unholed pieces, which also gives B (Mosaic) a visible break.
 - Round 3 questions: round 1's seven and round 2's two stand. Also: one hole a piece or a hole a square? With one hole, does a whole brick still read as its pieces once its tall hole has eaten the middle of its seams?
+- Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-4 (`plan/mockups-ball/r/115-4-breaking-brick.html`). Round 3 as it was, with one more choice in the bar for every look, play screens and Kinds sheet alike: **Next break only** (new, on by default) or **Every break left** (round 3's). With next break only, a piece shows just the break it takes next: a whole brick shows one break line, and once it breaks each half shows one of its own, which opens from nothing over the 0.12 s (C's hairline 0 to 1 unit, D's notches bite in halfway). A was already this; B (Mosaic) becomes A, so the real choice is A, C or D: an open gap, a hairline or notches.
+- Round 4 questions: the earlier ones stand. Also: next break only or every break left? If next only, is B dropped (it is A), and which of A, C, D draws the one line?
