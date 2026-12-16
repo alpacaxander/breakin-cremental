@@ -1,7 +1,7 @@
 ---
 id: 123
 title: Delete the committed media from before the redesign
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
