@@ -1,7 +1,7 @@
 ---
 id: 106
 title: The paddle's length is its HP: bricks crossing the loss line take it, and it regenerates
-status: ready
+status: running
 kind: build
 blocked_by: [092]
 ---
