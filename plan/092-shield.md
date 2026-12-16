@@ -1,7 +1,7 @@
 ---
 id: 092
 title: The Shield behind the paddle
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [091]
