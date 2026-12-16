@@ -1,7 +1,7 @@
 ---
 id: 116
 title: The magenta brick that breaks into smaller bricks
-status: ready
+status: running
 kind: build
 parent: 113
 blocked_by: [115]
