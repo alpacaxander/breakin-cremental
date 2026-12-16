@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: needs-input
+status: ready
 kind: explore
 parent: 113
 ---
@@ -35,6 +35,9 @@ Show the user what this brick and its resource could look like (on the board, wh
 - `docs/palette.md`, `docs/art.md` (HUD, Summary, upgrade screen), `docs/design/overview.md` ("Coins"), `docs/design/upgrades.md` (keys).
 
 ## Feedback
+> Vault idea sounds good for 117. Update it and mark it as ready for a new version.
+
+(Planner: the Vault, from the chat, is a ring of bricks around one core brick; the core is the prize, so the ball has to break through the ring to reach it. This answers round 1's question 4 (shape): round 2 draws it as a Vault. The other questions are still open.)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-1 (`plan/mockups-ball/r/117-1-third-resource.html`). Live: a ball plays a level 1 field (magenta, with explosive, splitter and shove bricks), and the new brick pays its resource as it breaks: the pay pops out of the brick, flies to its own counter (left of the keys, dimmed at 0) and lands with a swell, as the boss's keys do. Below it: the kinds side by side (plain, explosive, splitter, shove, boss, then A to E), the Summary and the upgrade screen with cards priced in the resource.
