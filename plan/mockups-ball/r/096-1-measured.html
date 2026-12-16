@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ball build measured round 1</title>
+<meta name="claude:search" content="The balance bot's measurements of a breakout incremental game's ball build: where each level's stages end against their goals and against an arithmetic model, the progression over 20 campaigns, what a round pays, each phase's clear rate and the maxed build's boss HP left. Bars of each campaign round's pay on a log scale. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--blue:#0098dc;--red:#e83b3b;--green:#99e65f;--boss:#7a09fa;--l1:#657392;--l2:#0098dc;--l3:#c86f4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px;overflow-x:clip}
+h1{font:400 46px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 14px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:34px 0 10px;color:var(--gold)}
+.lab{font:12px/1.3 Silkscreen,monospace;color:var(--dim)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi>div{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.kpi b{display:block;font:400 44px/1 "Jersey 10",monospace;color:var(--c,var(--cyan))}
+.kpi span{display:block;font-size:14px;color:var(--dim);margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font:12px/1.3 Silkscreen,monospace;color:var(--dim);text-align:left;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--wall);font-size:15px;white-space:nowrap}
+td.n{font:400 22px/1 "Jersey 10",monospace}
+.off{color:var(--red)}.ok{color:var(--green)}.m{color:var(--dim)}
+.sq{display:inline-block;width:12px;height:12px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.rounds{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;align-items:end;height:130px;margin-top:6px;border-bottom:2px solid var(--line)}
+.rounds div{background:var(--c);position:relative}
+.rounds div.w::after{content:"";position:absolute;left:0;right:0;top:-8px;height:5px;background:var(--cyan)}
+.rx{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;font:11px Silkscreen,monospace;color:var(--dim);text-align:center;margin-top:4px}
+.bl{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;margin-top:4px}
+.bl div{height:10px;background:var(--wall);position:relative}.bl div i{position:absolute;inset:0 auto 0 0;background:var(--boss)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.q{background:var(--panel);border:2px solid var(--line);padding:12px 16px;margin:0;counter-reset:q;list-style:none}
+.q li{padding:8px 0;border-bottom:1px solid var(--wall);counter-increment:q}
+.q li:last-child{border:0}
+.q li::before{content:counter(q);font:400 26px/1 "Jersey 10",monospace;color:var(--cyan);margin-right:10px}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:900px){.kpi{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Level 3 can't be won: maxed, its boss reaches the line with a third of its HP left</h1>
+<div class="kpi" id="kpi"></div>
+
+<h2>Stages</h2>
+<div class="scroll"><table id="stages"></table></div>
+
+<h2>20 campaigns</h2>
+<div class="scroll"><table id="prog"></table></div>
+
+<h2>What a round pays</h2>
+<div class="pair">
+  <div><div class="lab">Bot, base 0</div><div class="rounds" id="rb"></div><div class="bl" id="bb"></div><div class="rx" id="xb"></div></div>
+  <div><div class="lab">072's model</div><div class="rounds" id="rm"></div><div class="bl"></div><div class="rx" id="xm"></div></div>
+</div>
+<div class="key lab" id="rkey"></div>
+<div class="scroll" style="margin-top:14px"><table id="arrive"></table></div>
+
+<h2>Phases</h2>
+<div class="scroll"><table id="phases"></table></div>
+
+<h2>Maxed</h2>
+<div class="scroll"><table id="max"></table></div>
+
+<h2>Questions</h2>
+<ol class="q">
+  <li>Level 3's boss (80,000 HP) is the wall: with all 114 copies the bot clears it 0%, 0% and 5% (clumsy, average, good), with 45%, 33% and 32% of its HP left. Rebalance level 3 now from these numbers, or play it first?</li>
+  <li>Level 2 takes 13.5 rounds (goal 5 to 10, model 7); from its 5th round the boss reaches the line, 7% to 52% alive, while each round buys one or two copies. Shorten it before you play?</li>
+  <li>Coins outrun prices on level 3: its rounds pay about 1M, the whole web costs 4.5M, so every copy is bought by round 24 with 449k left over. Raise the late prices, cut level 3's pay, or leave it until the boss can die?</li>
+  <li>Reaching level 2 pays 15 times a round of level 1 (16,042 against 1,086; the model had 569 against 328), and the first level 2 round buys 16 copies at once. Is that jump wanted?</li>
+</ol>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en', { maximumFractionDigits: n < 100 ? 1 : 0 });
+const LC = ['', 'var(--l1)', 'var(--l2)', 'var(--l3)'];
+
+$('kpi').innerHTML = [
+  ['5.5', 'Level 1 cleared, median round (model 3)', 'var(--green)'],
+  ['18.5', 'Level 2 cleared, median round (model 10)', 'var(--gold)'],
+  ['never', 'Level 3 cleared in 20 of 20 campaigns (model 19)', 'var(--red)'],
+  ['24', 'Round the bot owns all 114 copies', 'var(--cyan)'],
+].map(([b, s, c]) => `<div style="--c:${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+
+// Stages, in rounds from the level's first: [bot, goal, model]. Bot: campaign skill=average, probe=10, base 0.
+const ST = [[1, [3, 2, 2], [7, 6, 5]], [2, [8, 4, 7], [13, 10, 10]], [3, [null, 6, 9], [null, 16, 14]]];
+const cell = (v, g) => v == null ? '<td class="n off">never</td>' : `<td class="n ${Math.abs(v - g) > g / 2 ? 'off' : 'ok'}">${v}</td>`;
+$('stages').innerHTML = '<tr><th>Level</th><th>Stage 1 ends</th><th>Goal</th><th>Model</th><th>Stage 2 ends</th><th>Goal</th><th>Model</th></tr>'
+  + ST.map(([l, a, b]) => `<tr><td><span class="sq" style="--c:${LC[l]}"></span>${l}</td>${cell(a[0], a[1])}<td class="n m">${a[1]}</td><td class="n m">${a[2]}</td>${cell(b[0], b[1])}<td class="n m">${b[1]}</td><td class="n m">${b[2]}</td></tr>`).join('');
+
+// campaign skill=average bases=20 (merged from 4 runs of bases=5 at base 0, 500, 1000, 1500): min, p25, median, p75, max, mean.
+const PG = [
+  ['Level 1 clear, round', [4, 5, 5.5, 6, 8, 5.5], '3-6', 3],
+  ['Level 2 start, round', [5, 6, 6.5, 7, 9, 6.5], '4-7', 4],
+  ['Level 2 clear, round', [13, 17, 18.5, 20, 23, 18.5], '8-16', 10, 1],
+  ['Level 3 start, round', [14, 18, 19.5, 21, 24, 19.5], '9-17', 11, 1],
+  ['Level 3 clear', null, '', 19, 1],
+  ['Rounds on level 2', [9, 11, 13.5, 14.2, 17, 12.9], '5-10', 7, 1],
+  ['Coins at level 2 clear', [169615, 220147, 249619, 270099, 323086, 245387], '', ''],
+  ['Copies at level 2 clear', [69, 73, 74, 75, 77, 73.7], '', ''],
+  ['Copies at level 3 start', [72, 75, 76, 77, 79, 75.8], '', ''],
+];
+$('prog').innerHTML = '<tr><th></th><th>Min</th><th>p25</th><th>Median</th><th>p75</th><th>Max</th><th>Goal</th><th>Model</th></tr>'
+  + PG.map(([n, v, g, m, off]) => `<tr><td>${n}</td>${v ? v.slice(0, 5).map((x, i) => `<td class="n ${i == 2 && off ? 'off' : ''}">${fmt(x)}</td>`).join('') : '<td class="n off" colspan="5">0 of 20</td>'}<td class="n m">${g}</td><td class="n m">${m === '' ? '' : fmt(m)}</td></tr>`).join('');
+
+// Each round of the base-0 campaign: [level, cleared, coins, boss HP left]; then 072's model campaign (its page's run).
+const BOT = [[1,0,72,1],[1,0,422,1],[1,0,751,.84],[1,0,932,.23],[1,0,1020,.42],[1,1,961,0],[2,0,14255,.91],[2,0,22100,.88],[2,0,17992,.69],[2,0,22575,.64],[2,0,19604,.52],[2,0,20789,.45],[2,0,15802,.46],[2,0,17501,.51],[2,0,15222,.18],[2,0,19023,.07],[2,0,17937,.22],[2,1,20693,0],[3,0,155726,1],[3,0,460332,1],[3,0,1089820,.84],[3,0,961497,.67],[3,0,890967,.51],[3,0,1143081,.45]];
+const MOD = [[1,0,49],[1,0,212],[1,1,328],[2,0,569],[2,0,827],[2,0,1387],[2,0,2648],[2,0,4213],[2,0,4486],[2,1,6486],[3,0,10340],[3,0,12657],[3,0,19541],[3,0,49276],[3,0,80466],[3,0,119182],[3,0,119182],[3,0,119182],[3,1,149182]];
+const top = Math.log10(2e6);
+const bars = rs => rs.map(([l, w, c]) => `<div class="${w ? 'w' : ''}" style="--c:${LC[l]};height:${Math.max(2, Math.log10(c) / top * 100)}%" title="${fmt(c)}"></div>`).join('');
+$('rb').innerHTML = bars(BOT); $('rm').innerHTML = bars(MOD);
+$('bb').innerHTML = BOT.map(r => `<div><i style="width:${r[3] * 100}%"></i></div>`).join('');
+const ticks = n => Array.from({ length: n }, (_, i) => `<span>${(i + 1) % 5 == 0 || i == 0 ? i + 1 : ''}</span>`).join('');
+$('xb').innerHTML = ticks(BOT.length); $('xm').innerHTML = ticks(MOD.length);
+$('rkey').innerHTML = [['var(--l1)', 'Level 1'], ['var(--l2)', 'Level 2'], ['var(--l3)', 'Level 3'], ['var(--cyan)', 'Cleared'], ['var(--boss)', 'Boss HP left']]
+  .map(([c, t]) => `<span><span class="sq" style="--c:${c}"></span>${t}</span>`).join('') + '<span>Log scale, 1 to 2M</span>';
+
+$('arrive').innerHTML = '<tr><th>Reaching</th><th>A round of it pays</th><th>A round of the last</th><th>Model</th></tr>'
+  + [[2, 16042, 1086, '569 / 328'], [3, 236255, 20062, '10,340 / 6,486']]
+    .map(([l, a, b, m]) => `<tr><td><span class="sq" style="--c:${LC[l]}"></span>Level ${l}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}</td><td class="n m">${m}</td></tr>`).join('');
+
+// bot phases level=all skill=all seeds=20: [level, phase, copies, [coins, clear] clumsy, average, good].
+const PH = [[1,1,0,[7,0],[35,0],[67,0]],[1,2,13,[607,0],[859,0],[864,5]],[1,3,26,[1006,65],[1042,100],[902,100]],
+  [2,1,26,[13411,0],[13629,0],[15375,0]],[2,2,68,[18505,0],[19427,5],[19391,20]],[2,3,73,[18380,5],[19615,25],[19576,80]],
+  [3,1,75,[152885,0],[211310,0],[423982,0]],[3,2,92,[1455288,0],[1086947,0],[1256718,0]],[3,3,114,[930236,0],[885435,0],[904640,5]]];
+const clr = p => `<td class="n ${p >= 50 ? 'ok' : p == 0 ? 'm' : ''}">${p}%</td>`;
+$('phases').innerHTML = '<tr><th>Level</th><th>Phase</th><th>Copies</th><th>Clumsy pays</th><th>Clears</th><th>Average pays</th><th>Clears</th><th>Good pays</th><th>Clears</th></tr>'
+  + PH.map(([l, p, n, ...s]) => `<tr><td><span class="sq" style="--c:${LC[l]}"></span>${l}</td><td class="n">${p}</td><td class="n">${n}</td>${s.map(([c, k]) => `<td class="n">${fmt(c)}</td>${clr(k)}`).join('')}</tr>`).join('');
+
+// bot batch level=all ranks=max skill=all seeds=20, with the boss's HP left at the round's end (median).
+const MX = [[1, [100, 0], [100, 0], [100, 0], 33], [2, [100, 0], [100, 0], [100, 0], 56], [3, [0, 45], [0, 33], [5, 32], 116]];
+$('max').innerHTML = '<tr><th>Level</th><th>Clumsy clears</th><th>Boss left</th><th>Average clears</th><th>Boss left</th><th>Good clears</th><th>Boss left</th><th>Seconds</th></tr>'
+  + MX.map(([l, ...r]) => `<tr><td><span class="sq" style="--c:${LC[l]}"></span>${l}</td>${r.slice(0, 3).map(([c, b]) => `${clr(c)}<td class="n ${b ? 'off' : 'm'}">${b}%</td>`).join('')}<td class="n">${r[3]}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
