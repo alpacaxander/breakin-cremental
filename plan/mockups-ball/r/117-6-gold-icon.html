@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Third resource brick round 6: the gold icon</title>
+<meta name="claude:search" content="Seven pixel-square icons for gold, a third currency in a horizontal breakout game, each shown in the top bar left of the keys and the coins, in upgrade card prices and on the round's Summary, plus a live play screen where Vaults (a gold core in a ring of magenta squares) pay gold that flies to its counter. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--gold:#ffc825;--amber:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>*{position:absolute}
+#icons{display:flex;gap:28px;align-items:flex-end;padding:20px 24px;outline:2px solid var(--line);max-width:1280px;flex-wrap:wrap}
+#icons .k{display:flex;flex-direction:column;align-items:center;gap:14px;font:400 24px/1 "Jersey 10",monospace;color:var(--dim);cursor:pointer;padding:8px;border:2px solid transparent}
+#icons .k.on{color:var(--ink);border-color:var(--blue)}
+#icons .big{height:112px;display:grid;place-items:center}
+#cmp{outline:2px solid var(--line);max-width:1280px;overflow-x:auto}
+#cmp .r{display:flex;gap:24px;align-items:center;padding:10px 24px;border-bottom:2px solid var(--wall);min-width:1180px}
+#cmp .r.on{background:#1a193280}
+#cmp .nm{width:90px;font:400 28px/1 "Jersey 10",monospace}
+.bar{display:flex;justify-content:flex-end;align-items:center;gap:28px;width:400px;height:64px;flex:none}
+.n{font:400 37px/1 "Jersey 10",monospace;white-space:nowrap;display:inline-flex;align-items:center;gap:10px}
+.tag{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim)}
+.panel{background:var(--panel);border:2px solid var(--line)}
+.row{display:grid;grid-template-columns:6px 1fr auto auto;gap:12px;align-items:center;font-size:16px;height:30px}
+.row b{font-weight:400;color:var(--dim);font-family:"Jersey 10",monospace;font-size:24px}
+.pr{font:400 24px/1 "Jersey 10",monospace;display:flex;align-items:center;gap:6px;justify-content:flex-end;min-width:90px}
+.btn{height:56px;padding:0 26px;font:400 36px/56px "Jersey 10",monospace;border:2px solid var(--blue);color:var(--blue)}
+.btn.p{background:var(--blue);color:var(--bg);box-shadow:0 0 6px var(--blue),0 0 15px #0098dc80}
+.tile{width:72px;height:72px;border:2px solid var(--c);display:grid;place-items:center;background:var(--bg)}
+.card{width:304px;background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--c);padding:8px 16px 12px;flex:none}
+.cnr{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 4px}
+.cn{font:400 40px/1 "Jersey 10",monospace}
+.cv{display:flex;align-items:center;gap:10px;font:400 36px/1 "Jersey 10",monospace;margin:2px 0 6px}
+.ce{font-size:15px;line-height:1.35}
+</style>
+</head>
+<body>
+<h1>Gold icon, round 6</h1>
+<div class="ctl">
+<div class="grp" id="ico"></div>
+<div class="grp" id="txt"><span>COUNT</span><button data-v="G">Gold</button><button data-v="P">Primary</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+
+<section><h2>Icons</h2><div id="icons"></div></section>
+<section><h2>Side by side</h2><div id="cmp"></div></section>
+<section><h2>Play</h2><div class="fr"><canvas class="s" id="cv" width="1280" height="720"></canvas></div></section>
+<section><h2>Summary</h2><div class="fr"><div class="s" id="sum"></div></div></section>
+<section><h2>Upgrades</h2><div class="fr"><div class="s" id="upg"></div></div></section>
+
+<script>
+{
+const GOLD = '#ffc825', MAG = '#ff6afe', DIM = '#92a1b9', INK = '#c7cfdd', AMBER = '#ffa214', VIOLET = '#7d09ff';
+// pixel glyphs: '#' gold, 'm' magenta (a plain brick's); u: px a unit in the top bar (the key is 3, the coin's square 2.8 × 4)
+const KEY = ['####.....', '#..######', '#..#..#.#', '####.....'];
+const ICONS = {
+  ingot:  {name: 'Ingot', u: 3, m: ['..####..', '.######.', '########', '########']},
+  stack:  {name: 'Stack', u: 2, m: ['....#####....', '...#######...', '.............', '.#####.#####.', '######.######', '######.######']},
+  nugget: {name: 'Nugget', u: 2, m: ['..###....', '.######..', '########.', '#########', '.#######.', '..####...']},
+  gem:    {name: 'Gem', u: 3, m: ['.###.', '#####', '.###.', '..#..']},
+  block:  {name: 'Block', u: 3, m: ['####', '####', '####', '####']},
+  core:   {name: 'Core', u: 2, m: ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######']},
+  vault:  {name: 'Vault', u: 2, m: ['mm.mm.mm', 'mm.mm.mm', '........', 'mm.##.mm', 'mm.##.mm', '........', 'mm.mm.mm', 'mm.mm.mm']},
+};
+const st = {ico: 'ingot', txt: 'P'};
+const I = () => ICONS[st.ico];
+const txtCol = () => st.txt === 'G' ? GOLD : INK;
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+
+// ---------- html glyphs ----------
+function svg(m, unit, dim = false, glow = true) {
+  const w = m[0].length, h = m.length;
+  const rects = c => m.flatMap((row, y) => [...row].map((ch, x) => ch === c ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('');
+  const g = c => dim ? DIM : c, sh = c => glow && !dim ? `filter:drop-shadow(0 0 3px ${c})` : '';
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w * unit}" height="${h * unit}" shape-rendering="crispEdges" style="flex:none;display:block;${sh(GOLD)}"><g fill="${g(GOLD)}">${rects('#')}</g><g fill="${g(MAG)}">${rects('m')}</g></svg>`;
+}
+const coinG = (u, col = AMBER, glow = true) => `<i style="display:inline-block;flex:none;width:${u * 4}px;height:${u * 4}px;background:${col};transform:rotate(45deg);margin:0 ${u * .8}px;${glow ? `box-shadow:0 0 8px ${col}` : ''}"></i>`;
+function keySvg(u, dim = false) {
+  const r = KEY.flatMap((row, y) => [...row].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('');
+  return `<svg viewBox="0 0 9 4" width="${9 * u}" height="${4 * u}" fill="${dim ? DIM : VIOLET}" shape-rendering="crispEdges" style="flex:none;display:block;${dim ? '' : `filter:drop-shadow(0 0 3px ${VIOLET})`}">${r}</svg>`;
+}
+// a gold amount: the icon scaled to the number's size (k = 1 in the top bar's 37 px), the count gold or primary
+function goldNum(ic, n, size, {dim = false, can = true, prefix = ''} = {}) {
+  const k = size / 37, c = dim || !can ? DIM : txtCol(), sh = c === GOLD ? `text-shadow:0 0 6px ${GOLD}` : '';
+  return `<span style="display:inline-flex;align-items:center;gap:${Math.round(10 * k)}px;font:400 ${size}px/1 'Jersey 10',monospace;color:${c};${sh}">${svg(ic.m, ic.u * k, dim || !can)}${prefix}${n}</span>`;
+}
+const coinNum = (n, size, can = true) => `<span style="display:inline-flex;align-items:center;gap:${Math.round(10 * size / 37)}px;font:400 ${size}px/1 'Jersey 10',monospace;color:${can ? AMBER : DIM};${can ? 'text-shadow:0 0 6px #ffa214' : ''}">${coinG(2.8 * size / 37, can ? AMBER : DIM, can)}${n}</span>`;
+const keyNum = (n, size) => `<span class="n" style="font-size:${size}px;color:${n ? INK : DIM}">${keySvg(3 * size / 37, !n)}${n}</span>`;
+// the top bar's right end: gold, keys, coins
+const topBar = (ic, gold, keys, coins) => `<div class="bar">${goldNum(ic, gold, 37, {dim: !gold})}${keyNum(keys, 37)}${coinNum(fmt(coins), 37)}</div>`;
+
+// ---------- icons sheet and side by side ----------
+const arrow = col => `<svg width="18" height="14" viewBox="0 0 9 7" fill="${col}" shape-rendering="crispEdges"><rect x="0" y="3" width="6" height="1"/><rect x="5" y="2" width="1" height="3"/><rect x="6" y="1" width="1" height="5"/><rect x="7" y="2" width="1" height="3"/><rect x="8" y="3" width="1" height="1"/></svg>`;
+const card = (cat, name, pr, now, next, text) => `<div class="card" style="--c:${cat}"><div class="cnr"><span class="cn">${name}</span>${pr}</div><div class="cv"><span style="color:var(--dim)">${now}</span>${arrow(cat)}<span>${next}</span></div>${text ? `<div class="ce">${text}</div>` : ''}</div>`;
+function sheets() {
+  document.getElementById('icons').innerHTML = Object.entries(ICONS).map(([k, ic]) => `<div class="k${k === st.ico ? ' on' : ''}" data-v="${k}">
+    <div class="big">${svg(ic.m, Math.min(14, 104 / Math.max(ic.m[0].length, ic.m.length)))}</div>
+    ${goldNum(ic, 24, 37)}${goldNum(ic, 0, 37, {dim: true})}<span>${ic.name}</span></div>`).join('');
+  document.getElementById('cmp').innerHTML = Object.entries(ICONS).map(([k, ic]) => `<div class="r${k === st.ico ? ' on' : ''}">
+    <span class="nm">${ic.name}</span>${topBar(ic, 24, 2, 3412)}
+    ${card(GOLD, 'Arena Size', goldNum(ic, 12, 34), '16', '20', '')}
+    ${card(GOLD, 'Vault Rate', goldNum(ic, 40, 34, {can: false}), '1', '2', '')}
+    <span style="display:flex;gap:16px;align-items:center">${goldNum(ic, 3, 36, {prefix: '+'})}${goldNum(ic, 31, 52)}</span></div>`).join('');
+}
+
+// ---------- play: a small live round ----------
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const Z = 1.1875, AWU = 58 + 60 * 16, AX = 1256 - (AWU * Z + 6), AY = 88, TOP = AY + 6, H = 512, W = AWU;
+const S = 500, BS = 12, PX = 18, PL = 96;
+const rnd = (c, r, k = 0) => { let h = (c * 73856093 ^ r * 19349663 ^ k * 83492791) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000; };
+let pieces, ball, pad, combo, coins, keys, gold, parts, tokens, swell, seed = 0;
+
+// a Vault: a 1 HP gold core of 16 × 16 units, the 8 squares round it and 0 to 4 more touching them, all 1 HP plain magenta
+function vaultCells(x0, y0, k) {
+  const out = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) out.push({x: x0 + i * 16, y: y0 + j * 16, core: i === 1 && j === 1});
+  const extra = [0, 1, 2].flatMap(i => [[x0 + i * 16, y0 - 16], [x0 + i * 16, y0 + 48], [x0 - 16, y0 + i * 16], [x0 + 48, y0 + i * 16]]);
+  extra.sort((a, b) => rnd(a[0], a[1], k) - rnd(b[0], b[1], k));
+  for (const [x, y] of extra.slice(0, Math.floor(rnd(k, 7, seed) * 5))) out.push({x, y});
+  return out;
+}
+function build() {
+  seed++;
+  const vc = [1, 3, 5].flatMap(k => vaultCells(160 + 4 * k * 16, 16 + 16 * Math.floor(rnd(k, 9, seed) * ((H - 80) / 16 + 1)), k * 31 + seed));
+  const inV = (x, y, w, h) => vc.some(q => x < q.x + 16 && x + w > q.x && y < q.y + 16 && y + h > q.y);
+  const pc = (x, y, w, h, kind) => ({x: x + 1, y: y + 1, w: w - 2, h: h - 2, kind, hp: kind === 'brick' ? 3 : 1, max: kind === 'brick' ? 3 : 1});
+  pieces = [];
+  for (let c = 0; c < 30; c++) {
+    if (c % 4 > 1) continue;
+    for (let r = 0; r < 8; r++) {
+      const x = 160 + c * 16, y = r * 64;
+      // a brick a vault overlaps keeps its uncovered squares as 1 × 1 plain bricks
+      if (inV(x, y, 16, 64)) { for (let j = 0; j < 4; j++) if (!inV(x, y + j * 16, 16, 16)) pieces.push(pc(x, y + j * 16, 16, 16, 'ring')); continue; }
+      pieces.push(pc(x, y, 16, 64, 'brick'));
+    }
+  }
+  for (const q of vc) pieces.push(pc(q.x, q.y, 16, 16, q.core ? 'core' : 'ring'));
+  ball = {x: 40, y: 250, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+  pad = {y: 256, len: PL};
+  combo = {n: 0, t: 0, mult: 1};
+  coins = 3412; keys = 2; gold = 0;
+  parts = []; tokens = []; swell = 0;
+}
+function hit(p) {
+  p.hp--;
+  // the core leaves the combo alone and pays no coins; every other piece is a level brick
+  if (p.kind !== 'core') { combo.n++; combo.t = 4; combo.mult = 1 + Math.floor(combo.n / 8); coins += p.max * combo.mult; }
+  if (p.hp > 0) return;
+  pieces.splice(pieces.indexOf(p), 1);
+  const col = p.kind === 'core' ? GOLD : MAG;
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+    parts.push({x: p.x + p.w / 2, y: p.y + p.h / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3});
+  }
+  if (p.kind === 'core') tokens.push({x: AX + (p.x + p.w / 2) * Z, y: TOP + (p.y + p.h / 2) * Z, t: 0}); // pays 1
+}
+function physics(dt) {
+  const n = Math.ceil(S * dt / 3), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.x += ball.vx * h; ball.y += ball.vy * h;
+    if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+    if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+    if (ball.x + BS > W) { ball.x = W - BS; ball.vx = -Math.abs(ball.vx); }
+    if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) {
+      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * 1.05;
+      ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PX + 12;
+    }
+    if (ball.x < -40) { ball.x = PX + 12; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+    for (const p of pieces) {
+      if (ball.x + BS <= p.x || ball.x >= p.x + p.w || ball.y + BS <= p.y || ball.y >= p.y + p.h) continue;
+      const ox = Math.min(ball.x + BS - p.x, p.x + p.w - ball.x), oy = Math.min(ball.y + BS - p.y, p.y + p.h - ball.y);
+      if (ox < oy) { const l = ball.x + BS / 2 < p.x + p.w / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+      else { const u = ball.y + BS / 2 < p.y + p.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+      hit(p); break;
+    }
+    if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+  }
+  const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+  pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+  pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
+}
+function update(dt) {
+  physics(dt);
+  if (combo.n) { combo.t -= dt; if (combo.t <= 0) combo = {n: 0, t: 0, mult: 1}; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  swell = Math.max(0, swell - dt * 4);
+  const tgt = spots().gold;
+  for (const t of tokens) {
+    t.t += dt;
+    if (t.t >= .9 && !t.done) {
+      t.done = true; gold++; swell = 1;
+      for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28; parts.push({sx: tgt.x, sy: tgt.y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, life: .35, max: .35, col: GOLD, s: 4, screen: true}); }
+    }
+  }
+  tokens = tokens.filter(t => !t.done);
+  for (const p of parts) if (p.screen) { p.sx += p.vx * dt; p.sy += p.vy * dt; }
+  if (!pieces.some(p => p.kind === 'core')) build();
+}
+function lit(col, blur = 10) { cx.shadowColor = col; cx.shadowBlur = blur; }
+function unlit() { cx.shadowBlur = 0; }
+function glyph(m, x, y, u, dim = false, col = GOLD) { // x, y: left, centre line; returns its width
+  const h = m.length;
+  for (const [ch, c] of [['#', col], ['m', MAG], ['k', VIOLET]]) {
+    cx.fillStyle = dim ? DIM : c; if (!dim) lit(c, 6);
+    m.forEach((row, j) => [...row].forEach((v, i) => { if (v === ch) cx.fillRect(x + i * u, y - h * u / 2 + j * u, u, u); }));
+  }
+  unlit(); return m[0].length * u;
+}
+const NUM = '37px "Jersey 10"', GAP = 10, SEP = 28;
+// right-aligned counters: coins, keys, gold; each glyph's centre
+function spots() {
+  cx.font = NUM;
+  const ic = I(), out = {};
+  let x = 1256;
+  x -= cx.measureText(fmt(coins)).width + GAP + 15.7; out.coin = {gx: x};
+  x -= SEP + cx.measureText(String(keys)).width + GAP + 27; out.key = {gx: x};
+  const gw = ic.m[0].length * ic.u; x -= SEP + cx.measureText(String(gold)).width + GAP + gw; out.gold = {gx: x, x: x + gw / 2, y: 42};
+  return out;
+}
+function counter(draw, gx, cy, txt, col, dim, sw) {
+  cx.save(); const s = 1 + sw * .3; cx.translate(gx, cy); cx.scale(s, s); cx.translate(-gx, -cy);
+  const gw = draw(gx);
+  cx.font = NUM; cx.textBaseline = 'middle'; cx.fillStyle = dim ? DIM : col;
+  if (!dim && col !== INK) lit(col, 8);
+  cx.fillText(txt, gx + gw + GAP, cy + 2); unlit(); cx.restore();
+}
+function hud() {
+  const sp = spots(), ic = I();
+  cx.strokeStyle = '#0098dc'; cx.lineWidth = 2; cx.strokeRect(25, 21, 42, 42); cx.fillStyle = '#0098dc'; cx.fillRect(36, 32, 6, 20); cx.fillRect(50, 32, 6, 20);
+  cx.textBaseline = 'alphabetic';
+  const on = combo.n > 0, fire = '#ffb31c';
+  cx.font = '56px "Jersey 10"'; const m = '×' + combo.mult, mw = cx.measureText(m).width;
+  cx.fillStyle = on ? fire : '#8a4836'; if (on) lit(fire, 10); cx.fillText(m, 640 - mw / 2, 50); unlit();
+  if (on) { cx.font = '24px "Jersey 10"'; cx.fillStyle = fire; lit(fire, 6); cx.fillText(String(combo.n), 640 + mw / 2 + 8, 50); unlit(); }
+  cx.fillStyle = '#8a4836'; cx.fillRect(580, 60, 120, 6);
+  if (on) { cx.fillStyle = AMBER; lit(AMBER, 8); cx.fillRect(580, 60, 120 * combo.t / 4, 6); unlit(); }
+  counter(gx => { cx.save(); cx.translate(gx + 7.85, 42); cx.rotate(Math.PI / 4); lit(AMBER, 8); cx.fillStyle = AMBER; cx.fillRect(-5.6, -5.6, 11.2, 11.2); cx.restore(); unlit(); return 15.7; }, sp.coin.gx, 42, fmt(coins), AMBER, false, 0);
+  counter(gx => glyph(KEY, gx, 42, 3, keys === 0, VIOLET), sp.key.gx, 42, String(keys), INK, keys === 0, 0);
+  counter(gx => glyph(ic.m, gx, 42, ic.u, gold === 0), sp.gold.gx, 42, String(gold), txtCol(), gold === 0, swell);
+}
+function piece(p) {
+  const col = p.kind === 'core' ? GOLD : MAG;
+  cx.fillStyle = col; lit(col, 9); cx.fillRect(p.x, p.y, p.w, p.h); unlit();
+  if (p.hp < p.max) { const s = 1 - p.hp / p.max, d = (Math.min(p.w, p.h) / 2 - .5) * (1 - s) + s; cx.fillStyle = '#0e071b'; cx.fillRect(p.x + d, p.y + d, p.w - 2 * d, p.h - 2 * d); }
+}
+function draw() {
+  cx.fillStyle = '#0e071b'; cx.fillRect(0, 0, 1280, 720);
+  hud();
+  const aw = AWU * Z;
+  cx.fillStyle = '#2a2f4e'; cx.fillRect(AX, AY, aw + 6, 6); cx.fillRect(AX, TOP + H * Z, aw + 6, 6); cx.fillRect(AX + aw, TOP, 6, H * Z);
+  cx.save(); cx.beginPath(); cx.rect(AX, TOP, aw, H * Z); cx.clip(); cx.translate(AX, TOP); cx.scale(Z, Z);
+  for (const p of pieces) piece(p);
+  for (const p of parts) if (!p.screen) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  cx.globalAlpha = 1; unlit();
+  cx.fillStyle = '#657392'; cx.fillRect(PX, pad.y - pad.len / 2, 8, pad.len);
+  cx.fillStyle = '#0098dc'; lit('#0098dc', 6); cx.fillRect(PX + 8, pad.y - pad.len / 2, 4, pad.len); unlit();
+  const ux = ball.vx / S, uy = ball.vy / S;
+  [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([k, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * k * 12 - s / 2, ball.y + 6 - uy * k * 12 - s / 2, s, s); });
+  cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+  cx.restore();
+  // the gold pops up out of the core, then flies to its counter
+  const ic = I(), tgt = spots().gold;
+  for (const t of tokens) {
+    let x, y, s = 1.6;
+    if (t.t < .3) { const k = t.t / .3; x = t.x; y = t.y - 26 * (1 - (1 - k) ** 2); }
+    else { const k = Math.min(1, (t.t - .3) / .6), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; x = t.x + (tgt.x - t.x) * e; y = (t.y - 26) + (tgt.y - t.y + 26) * e + Math.sin(e * Math.PI) * 40; s = 1.6 - .6 * e; }
+    glyph(ic.m, x - ic.m[0].length * ic.u * s / 2, y, ic.u * s);
+  }
+  for (const p of parts) if (p.screen) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; cx.fillRect(p.sx - 2, p.sy - 2, p.s, p.s); }
+  cx.globalAlpha = 1;
+}
+let last = 0;
+function frame(t) { const dt = Math.min(.033, (t - last) / 1000 || 0); last = t; update(dt); draw(); requestAnimationFrame(frame); }
+
+// ---------- summary ----------
+const pos = (x, y, w, h, extra = '') => `position:absolute;left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}${extra}`;
+function summary() {
+  const ic = I(), broke = 3;
+  const sw = c => `<i style="width:6px;height:18px;background:${c};box-shadow:0 0 6px ${c}"></i>`;
+  const amber = n => `<span class="pr" style="color:var(--amber)">${coinG(2.6)}${n}</span>`;
+  const rows = [[sw(MAG), 'Bricks', 84, amber('1,040')], [sw(GOLD), 'Vaults', broke, `<span class="pr">${goldNum(ic, broke, 24, {prefix: '+'})}</span>`]];
+  const right = [['Combo ×6', 41, '1,880'], ['Combo ×3', 19, '402'], ['Combo ×2', 9, '96']];
+  const row = r => `<div class="row">${r[0]}<span>${r[1]}</span><b>${r[2]}</b>${r[3]}</div>`;
+  const head = `
+    <div class="tag" style="${pos(32, 24)}">LEVEL 1 · COLUMNS</div>
+    <div style="${pos(32, 44)};font:400 56px/1 'Jersey 10',monospace">BALL LOST</div>
+    <div style="${pos(576, 24, 272)};text-align:right"><div class="tag">BOSS</div><div style="font:400 36px/1.1 'Jersey 10',monospace">1,840 / 4,000</div><div style="width:240px;height:6px;background:#2a2f4e;margin-left:auto;margin-top:4px"><i style="display:block;width:46%;height:6px;background:#c7cfdd"></i></div></div>`;
+  const tally = `<div style="${pos(32, 124, 392)}">${rows.map(row).join('')}</div>
+    <div style="${pos(456, 124, 392)}">${right.map(r => row(['<i></i>', r[0], r[1], amber(r[2])])).join('')}</div>`;
+  const totals = `
+    <div style="${pos(32, 240, 816)};display:flex;align-items:flex-end;gap:16px">
+      <span class="tag" style="margin-bottom:12px">COINS</span>
+      <span style="font:400 36px/1 'Jersey 10',monospace;color:var(--amber);margin-bottom:6px">+3,418</span>
+      <span class="n" style="font-size:68px;color:var(--amber);text-shadow:0 0 8px #ffa214">${coinG(4.6)}6,830</span>
+      <span style="flex:1"></span>
+      <span class="tag" style="margin-bottom:12px">GOLD</span>
+      <span style="margin-bottom:6px">${goldNum(ic, broke, 36, {prefix: '+'})}</span>
+      <span style="margin-bottom:6px">${goldNum(ic, 31, 52)}</span>
+    </div>`;
+  const btns = `<div style="${pos(32, 340)};display:flex;gap:16px"><span class="btn p">UPGRADES</span><span class="btn">RETRY</span></div>`;
+  document.getElementById('sum').innerHTML = `<div class="panel" style="${pos(200, 150, 880, 424)}">${head}${tally}${totals}${btns}</div>`;
+}
+
+// ---------- upgrades ----------
+function upgrades() {
+  const ic = I();
+  const vaultTile = svg(ICONS.vault.m, 6, false, false);
+  const arena = `<svg width="44" height="44" viewBox="0 0 11 11" fill="none" stroke="#c7cfdd" shape-rendering="crispEdges"><rect x="2.5" y="2.5" width="6" height="6"/><path d="M.5 3.5v-3h3M7.5.5h3v3M10.5 7.5v3h-3M3.5 10.5h-3v-3"/></svg>`;
+  const top = `
+    <div style="${pos(24, 20, 44, 44)};border:2px solid var(--blue);display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 10 10" fill="#0098dc" shape-rendering="crispEdges"><rect x="1" y="4" width="8" height="2"/><rect x="2" y="3" width="1" height="4"/><rect x="3" y="2" width="1" height="6"/></svg></div>
+    <div style="${pos(88, 14)};font:400 56px/1 'Jersey 10',monospace">UPGRADES</div>
+    <div style="${pos(0, 20, 1256)};display:flex;justify-content:flex-end;align-items:center;gap:28px;height:44px">
+      ${goldNum(ic, 31, 37)}${keyNum(2, 37)}${coinNum('6,830', 37)}<span class="btn p" style="margin-left:4px">PLAY</span>
+    </div>`;
+  const view = `<div style="${pos(24, 88, 1232, 608)};border:2px solid #2a2f4e;background-image:radial-gradient(#2a2f4e 1.5px,transparent 1.6px);background-size:32px 32px">
+      <div class="tile" style="${pos(60, 60)};--c:${GOLD};box-shadow:0 0 6px ${GOLD}">${arena}</div>
+      <div style="${pos(144, 40)}">${card(GOLD, 'Arena Size', goldNum(ic, 12, 34), '16', '20', 'The arena takes 4 more rows, and a level brings in more bricks.')}</div>
+      <div class="tile" style="${pos(470, 60)};--c:${GOLD}">${vaultTile}</div>
+      <div style="${pos(554, 40)}">${card(GOLD, 'Vault Rate', goldNum(ic, 40, 34, {can: false}), '1%', '2%', 'Vaults turn up more often.')}</div>
+      <div class="tile" style="${pos(60, 340)};--c:#0098dc">${vaultTile}</div>
+      <div style="${pos(144, 320)}">${card('#0098dc', 'Vault', coinNum(240, 34), '0', '1', 'Now and then a ring of bricks around a core that pays gold.')}</div>
+    </div>`;
+  document.getElementById('upg').innerHTML = top + view;
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+$('ico').innerHTML = '<span>ICON</span>' + Object.entries(ICONS).map(([k, ic]) => `<button data-v="${k}">${svg(ic.m, 22 / ic.m.length, false, false)}${ic.name}</button>`).join('');
+function render() {
+  $('ico').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.ico));
+  $('txt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.txt));
+  sheets(); summary(); upgrades();
+}
+$('ico').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.ico = b.dataset.v; render(); } });
+$('icons').addEventListener('click', e => { const b = e.target.closest('.k'); if (b) { st.ico = b.dataset.v; render(); } });
+$('txt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.txt = b.dataset.v; render(); } });
+$('again').addEventListener('click', () => build());
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+build(); render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
