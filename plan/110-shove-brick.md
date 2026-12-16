@@ -1,7 +1,7 @@
 ---
 id: 110
 title: Shove becomes a green special brick, like the explosive brick
-status: running
+status: done
 kind: build
 blocked_by: [109]
 ---
@@ -39,3 +39,7 @@ Shove (the cut Knockback's successor) stops being a chance on every break. Inste
 ## Feedback
 
 ## Notes
+- Built: `Brick.shove`; `Round._make` rolls `stats.shove` after the explosive and splitter rolls, so a brick is never two kinds; `hit_brick` pushes on a shove brick's break, not on any break. `Palette.SHOVE` is Survival's `99e65f` (`Palette.brick` draws it everywhere bricks are drawn). Rules test `_knockback` covers the roll (never with explosive or splitter, no draw at 0) and the push; docs updated (bricks.md "Shove bricks", upgrades.md, palette.md, art.md, levels.md, architecture.md).
+- Your call: 2% a copy, 3 copies and the prices kept, so pushes come about as often as the old 2% a break did. Any break of a shove brick shoves, a proc's included (as before). Thrown bricks roll like any made brick, so they can be shove bricks; small splitters are splitters, so never.
+- The fuzz's speed x time check failed once a shove brick's push carried a ball back (a carry moves a ball outside a contact); it now skips balls on a step back, as it does after a blast. It passed before only by luck of the seeds.
+- Not seen: no screenshot taken of the green brick on the board.

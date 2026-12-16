@@ -56,6 +56,7 @@ const SPEED := Color("ffeb57")  ## Lemon: Speed nodes
 const SPEED_DIM := Color("bf6f4a")
 const SURVIVAL := Color("99e65f")  ## Green: Survival nodes
 const SURVIVAL_DIM := Color("1e6f50")
+const SHOVE := SURVIVAL  ## and a shove brick (Shove, a Survival upgrade; docs/palette.md)
 
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {
@@ -128,9 +129,9 @@ static func fire_text(heat: float) -> Color:
 
 
 ## The palette colour of a brick, never by its HP: TOUGH for the boss, EXPLOSIVE for an explosive one, PLAYER for a
-## splitter, BRICK for any other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
+## splitter, SHOVE for a shove brick, BRICK for any other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
-	return TOUGH if b.boss else EXPLOSIVE if b.explosive else PLAYER if b.splitter else BRICK
+	return TOUGH if b.boss else EXPLOSIVE if b.explosive else PLAYER if b.splitter else SHOVE if b.shove else BRICK
 
 
 ## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as

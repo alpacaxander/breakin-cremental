@@ -45,7 +45,7 @@ const TABLE := {
 	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 8, "+10% ball speed", 20, 2.4],
 	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 500, 8.0],
 	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 3, "Each boss hit speeds the ball up 2% for the round, to ×1.5", 1500, 4.0],
-	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 3, "+2% chance a break pushes the field back a column", 2000, 5.0],
+	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 3, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 2000, 5.0],
 	&"shield": ["Shield", Upgrade.Category.SURVIVAL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 3000, 5.0],
 	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
 	&"splitter_hits": ["Splitter Health", Upgrade.Category.SPEED, 2, "A splitter takes 1 more hit to break", 30000, 4.0],

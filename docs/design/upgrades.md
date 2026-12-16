@@ -124,7 +124,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Recovery | Survival | A shrunk paddle starts growing back 1 s sooner | 2 | ×5 | 800, 4,000 |
 | Spare Ball | Survival | When the last ball is lost, a new one waits on the paddle | 3 | ×12 | 50, 600, 7,200 |
 | Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×5 | 3,000, 15,000, 75,000 |
-| Shove | Survival | +2% chance a break pushes the field back a column | 3 | ×5 | 2,000, 10,000, 50,000 |
+| Shove | Survival | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 3 | ×5 | 2,000, 10,000, 50,000 |
 
 - That is 36 upgrades on 36 nodes, 114 copies, 4,524,847 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on the list before 098's triggers (25 upgrades, Proc Damage and Cascade in), its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).

@@ -20,6 +20,9 @@ var thrown := false
 ## True for a splitter (Splitter): it takes 1 damage a hit whatever the hit's and splits a ball that hits it (Round,
 ## SPLITTERS), and is drawn blue (Palette.brick).
 var splitter := false
+## True for a shove brick (Shove): its break pushes the field back a column (Round, KNOCKBACK), and it is drawn green
+## (Palette.brick).
+var shove := false
 ## A pair of small splitters (Splitter Split), one Brick in one cell: which halves still stand, 1 the top, 2 the
 ## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rect is what stands.
 # ponytail: a cell holds one Brick, so two small bricks share one; give Board half cells if more small bricks come.
@@ -42,6 +45,7 @@ func copy() -> Brick:
 	b.explosive = explosive
 	b.thrown = thrown
 	b.splitter = splitter
+	b.shove = shove
 	b.halves = halves
 	b.worth = worth
 	b.group = group

@@ -1,12 +1,12 @@
 # Bricks, damage and procs
 
-Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit and Shove are chances, and Splitter makes splitter bricks that split the ball. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
+Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit is a chance, Splitter makes splitter bricks that split the ball, and Shove makes shove bricks that push the field back. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
 
 See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physics.md).
 
 ## Brick HP
 
-- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The two other kinds are made by chance as a brick is made: the explosive brick, which Explosion makes (see "Procs"), and the splitter, which Splitter makes (see "Splitters"); a brick is never both. A plain brick is magenta, an explosive one red, a splitter blue, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
+- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The three other kinds are made by chance as a brick is made, thrown ones too: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), and the shove brick, which Shove makes (see "Shove bricks"); a brick is never two of them. A plain brick is magenta, an explosive one red, a splitter blue, a shove brick green, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
 - **HP grows with each level**, about ×8 to ×10 from one to the next:
 
@@ -57,11 +57,13 @@ The cut Splitter (ticket 081) comes back in place of Split (104), as a brick a p
 | Splitter Health | A splitter takes 1 more hit to break (2) |
 | Splitter Split | A broken splitter leaves 2 small ones in its place (1) |
 
-## Other chances
+## Shove bricks
 
-| Chance | What it does | Upgrade |
-|---|---|---|
-| **Shove** | Every break, whatever broke it, has 2% chance per copy to push the whole field, the boss with it, back 1 column at the end of the step, as the cut Knockback did ([levels.md](levels.md#the-advance)) | Shove (3) |
+Shove makes shove bricks: a level brick that is neither explosive nor a splitter has 2% chance per copy to be one, rolled as it is made, after the explosive and splitter rolls. A shove brick has its column's HP, as a plain one does. Its break, whatever broke it (a proc's included), pushes the whole field, the boss with it, back 1 column at the end of the step, as the cut Knockback did ([levels.md](levels.md#the-advance)); breaks in one step add up. No other break pushes. A small splitter is a splitter, so never a shove brick.
+
+| Upgrade | Effect |
+|---|---|
+| Shove | +2% chance a brick is a shove brick (3 copies) |
 
 ## Chains
 

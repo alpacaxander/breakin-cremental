@@ -70,8 +70,9 @@ extends RefCounted
 ## seconds of play since the last crossing, and from stats.paddle_regen_delay on it grows back stats.paddle_regen
 ## of stats.paddle_size a second, to its full length.
 ##
-## KNOCKBACK (Shove). A level brick's break, whatever broke it, rolls stats.shove (ONE BRICK HIT; one rng draw, none
-## for a chance of 0). Each that comes up pushes the field back a column at the end of the step, before the moves
+## KNOCKBACK (Shove). A level brick that is neither explosive nor a splitter rolls stats.shove as it is made (_make;
+## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
+## it (ONE BRICK HIT), pushes the field back a column at the end of the step, before the moves
 ## (ONE STEP, 4): each group makes a move of -columns, as MOVING LEVELS has it, the boss with group 0, so `moved` drops
 ## by as many and the pattern's copies keep their places. A move back carries a ball in its way the same distance,
 ## stopping short of the back wall, where a move forward waits for it. The beat keeps its time.
@@ -130,7 +131,7 @@ extends RefCounted
 ##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is erased from the board (a splitter may leave small ones; SPLITTERS). The tally and `coins` are
-##   updated. A level brick rolls Shove (KNOCKBACK).
+##   updated. A shove brick pushes the field back (KNOCKBACK).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
@@ -728,7 +729,7 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, half :
 	else:
 		board.bricks.erase(cell)
 		tally.broken += 1
-		if _rolls(stats.shove):
+		if brick.shove:
 			_knock += 1
 		if brick.splitter and brick.halves == 0 and stats.splitter_split > 0.0:  # two small splitters in its place
 			var small := brick.copy()
@@ -1032,8 +1033,8 @@ func _repeat(g: int) -> void:
 			seed[0] += Vector2i(board.repeat, 0)
 
 
-# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its roll to
-# be explosive (PROCS AND CHAINS). Returns it.
+# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its rolls to
+# be explosive (PROCS AND CHAINS), else a splitter (SPLITTERS), else a shove brick (KNOCKBACK). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
@@ -1047,6 +1048,8 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.worth = brick.hp / hits
 		brick.hp = hits
 		brick.max_hp = hits
+	elif _rolls(stats.shove):
+		brick.shove = true
 	return brick
 
 

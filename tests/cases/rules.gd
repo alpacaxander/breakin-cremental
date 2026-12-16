@@ -1320,37 +1320,48 @@ func _moving_groups() -> void:
 			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
 
 
-## Shove (KNOCKBACK): a level brick's break at stats.shove pushes every moving group back a column at the step's
-## end, carrying a ball in the way; breaks in a step add up, and the beat keeps its time.
+## Shove (KNOCKBACK): at stats.shove a level brick that is neither explosive nor a splitter is made a shove brick, and
+## at 0 none is and no number is drawn. A shove brick's break pushes every moving group back a column at the step's
+## end, carrying a ball in the way; breaks in a step add up, the beat keeps its time, and other breaks push nothing.
 func _knockback() -> void:
+	var cell := Vector2i(20, 3)
+	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}]:
+		odds[&"shove"] = 1.0
+		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board.brick(cell)
+		t.check(not special.shove, "an explosive brick or a splitter is never a shove brick too")
+	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
+	var fresh := RandomNumberGenerator.new()
+	fresh.seed = 1
+	t.check(not none.board.brick(cell).shove and none.rng.state == fresh.state, "with no Shove no brick is a shove brick and no number is drawn")
 	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
-	for cell in [Vector2i(20, 1), Vector2i(30, 3)]:
-		board.brick(cell).group = 0
+	for c in [Vector2i(20, 1), Vector2i(30, 3)]:
+		board.brick(c).group = 0
 	var breaks: Array[Vector2i] = [Vector2i(40, 1), Vector2i(40, 3), Vector2i(40, 5), Vector2i(40, 7)]
-	for cell in breaks:
-		board.bricks[cell] = Brick.new(1)
+	for c in breaks:
+		board.bricks[c] = Brick.new(1)
 	var stats := _sealed(board, {&"shove": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
+	t.check(round.board.bricks.values().all(func(x: Brick) -> bool: return x.shove), "at a 100% chance every level brick is a shove brick")
 	round.balls[0].put(Vector2(344, 96), Vector2.RIGHT)  # in the gap right of (20, 1)
 	var heard: Array = []
 	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void: heard.append([cells, columns]))
-	for cell in breaks.slice(0, 3):
-		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
+	for c in breaks.slice(0, 3):
+		round.hit_brick(c, Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.board.brick(Vector2i(20, 1)) != null and heard.is_empty(), "the push waits for the step's end")
 	_run(round, TICK)
 	var b := round.board
 	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR) != null,
-			"three shoves in a step push every moving brick back three columns, and a brick in no group stays")
+			"three shove bricks broken in a step push every moving brick back three columns, and a brick in no group stays")
 	t.check(heard.size() == 1 and heard[0][1] == -3 and Vector2i(23, 1) in heard[0][0] and round.moved == ([-3] as Array[int]),
 			"shifted says where they are, with -3 columns; moved goes back with them")
 	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
 	t.check(is_equal_approx(round.next_shift(0), 1.0), "the beat keeps its time")
-	stats.shove = 0.0
+	b.brick(breaks[3]).shove = false
 	round.hit_brick(breaks[3], Round.Cause.BLAST, Vector2.RIGHT)
 	_run(round, 1.0)
-	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "with no Shove a break pushes nothing, and the field steps on")
+	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
 
 
 

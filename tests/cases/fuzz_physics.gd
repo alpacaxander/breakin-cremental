@@ -306,9 +306,12 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.ended.connect(func(why: Round.End) -> void:
 		if why == Round.End.BALL_LOST and (round.waiting or volley[0] > 0):
 			me._say(wrong, "the round ends BALL_LOST with a ball waiting or a volley ball left", "%s: waiting %s, %d to come" % [tag, round.waiting, volley[0]]))
-	round.shifted.connect(func(cells: Array[Vector2i], _columns: int) -> void:
+	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void:
 		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
-			grown[c] = true)
+			grown[c] = true
+		if columns < 0:  # a Shove carries a ball in its way back with the field (Round, KNOCKBACK)
+			for ball: Ball in balls:
+				skip[ball.id] = true)
 	round.ball_lost.connect(func(ball: Ball) -> void:
 		if absf(ball.pos.x - (-board.lane() - h)) > 0.05:
 			me._say(wrong, "a ball is lost somewhere other than wholly past the open side", "%s: %s" % [tag, ball.pos])

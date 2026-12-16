@@ -56,15 +56,15 @@ The ball build (060's option B, ticket 097 in the code): the player turns blue, 
 | Boss and keys (deep violet, `Palette.KEYS`) | `7a09fa` | | The boss, its kill (its shockwaves and squares), and the keys it drops: the key glyph everywhere (the counters, key prices, the Summary's key line) and the squares where a key lands. Violet reads at about 3:1, so a key count beside the glyph is primary text. On screen, lit, it shows as `7d09ff` |
 | Damage nodes (coral, `Palette.DAMAGE`) | `f5555d` | `571c27` | Damage upgrade nodes, and nothing in play. 077 drew them in the player's cyan, which went; 093 took coral, 060 round 2's pick for red bricks, which stays apart from danger's `ff0040` and the heat's `ea323c` by being lighter and warmer, and neither shows on the upgrade screen. Lit, it shows as `ff6b75`. Not yet seen by the user |
 | Speed nodes (lemon, `Palette.SPEED`) | `ffeb57` | `bf6f4a` | Speed upgrade nodes, as 077's mockup drew them. The dim reads rust-tan, near the combo's heat; only an owned node's fill takes it |
-| Survival nodes (green, `Palette.SURVIVAL`) | `99e65f` | `1e6f50` | Survival upgrade nodes, as 077's mockup drew them |
+| Survival nodes (green, `Palette.SURVIVAL`) | `99e65f` | `1e6f50` | Survival upgrade nodes, as 077's mockup drew them, and the shove brick (`Palette.SHOVE`, 110): Shove is a Survival upgrade, so its brick takes Survival's green. No other brick or thing in play is green. Not yet seen by the user |
 
 "Dim" is for inactive states, such as an owned node's fill in that category or an empty slot.
 
-Crit (073's A, Heavy) has no hue: the ball swells in its own white and the chips are the brick's. Shove has none either: the field's step back is the advance's look.
+Crit (073's A, Heavy) has no hue: the ball swells in its own white and the chips are the brick's. Shove's push has none either: the field's step back is the advance's look; only the shove brick is green.
 
 ## Brick colour
 
-A brick's colour is its kind, never its HP (`Palette.brick`): every plain level brick is magenta, an explosive one brick red, a splitter blue (the player's: it is good for the player), the boss deep violet. HP shows as a hole sized by the share of its HP lost (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
+A brick's colour is its kind, never its HP (`Palette.brick`): every plain level brick is magenta, an explosive one brick red, a splitter blue (the player's: it is good for the player), a shove brick green (Survival's), the boss deep violet. HP shows as a hole sized by the share of its HP lost (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
 
 Until the hole (plan 050), HP showed as colour steps: 1 HP magenta, 2 `db3ffd`, 3 `f389f5` and 4 and up deep violet. The top step was `fdd2ed` once: lit, it showed as `ffd4ef`, almost white, and level 3's two rows of it outshone the ball. Before the ball build the special bricks took their meanings' colours (gold, the tough brick's violet, the items' blue, the Knockback's green, the powers' lemon); they are cut.
 
