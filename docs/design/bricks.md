@@ -1,12 +1,12 @@
 # Bricks, damage and procs
 
-Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit, Split and Shove are chances. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
+Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit and Shove are chances, and Splitter makes splitter bricks that split the ball. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
 
 See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physics.md).
 
 ## Brick HP
 
-- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Splitter, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The one other kind is the explosive brick, which Explosion makes by chance as it is made (see "Procs"). A plain brick is magenta, an explosive one red, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does.
+- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The two other kinds are made by chance as a brick is made: the explosive brick, which Explosion makes (see "Procs"), and the splitter, which Splitter makes (see "Splitters"); a brick is never both. A plain brick is magenta, an explosive one red, a splitter blue, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
 - **HP grows with each level**, about ×8 to ×10 from one to the next:
 
@@ -32,7 +32,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
 Each proc has its own trigger (078, "Proc triggers"), not a shared chance on a hit: Explosion comes from explosive bricks on the field, Chain Lightning from a chance that a static charge raises while the ball is away from the paddle, Frag from charges the paddle loads, and Burn from a high combo.
 
 - **Proc damage.** Each proc deals a share of the damage of the ball's hit that started its chain (that hit's crit and Combo Damage included): 50% to start, and each copy of its own damage upgrade adds 25% of it (Explosion Damage, Lightning Damage, Frag Damage, Burn Damage; 150% with four, 125% with three). Burn's ticks deal half of Burn's share.
-- **A proc's hit is a hit.** It takes HP, pays, grows the combo and restarts its window as a ball's does. It never crits or splits, never rolls Chain Lightning, spends no Frag charge and sets no brick burning: only a ball's hit does those. Whatever breaks a brick, a proc's hit included, sets off an explosive brick and spreads a burning one's fire (see "Chains").
+- **A proc's hit is a hit.** It takes HP, pays, grows the combo and restarts its window as a ball's does. It never crits or splits a ball (but a proc that breaks a splitter lets a ball out; see "Splitters"), never rolls Chain Lightning, spends no Frag charge and sets no brick burning: only a ball's hit does those. Whatever breaks a brick, a proc's hit included, sets off an explosive brick and spreads a burning one's fire (see "Chains").
 
 | Proc | Trigger | What it does | Upgrades |
 |---|---|---|---|
@@ -41,11 +41,26 @@ Each proc has its own trigger (078, "Proc triggers"), not a shared chance on a h
 | **Frag** | **Charges the paddle loads.** When the paddle's face touches a ball, or a ball waits on it to launch, it loads the ball with Frag's charges: 1, plus 1 per Magazine copy (a load fills the ball up, it doesn't add). Each of that ball's next hits on a level brick (the boss included), break or not, spends one | 0.15 s after the hit, the brick throws 3 shards from its cell's centre (from where it stood, if it broke), fanned 30° apart about the way the ball was going before it bounced, each turned up to 8° at random. A shard is a needle that flies 450 units a second for up to 260 units, bouncing off the top and bottom walls and passing through balls and the paddle; the first level brick it meets other than the one that threw it takes a proc hit, and the shard is gone. It is also gone at the back wall or the open side. Each Shards copy adds 2 shards. Its first copy costs keys | Frag (1), Magazine (3), Shards (2), Frag Damage (3) |
 | **Burn** | **A high combo.** While the combo's multiplier is ×7 or more, a ball's hit on a level brick (the boss included) sets it burning. Each Kindling copy lowers the threshold by 2 (×5, ×3). It needs Combo | The brick burns: 3 ticks, 0.5 s apart, each a proc hit. A burning brick doesn't catch again. When a burning brick breaks, however it broke, every level brick in view beside it (sharing an edge) catches 0.15 s later, whatever the combo | Burn (1), Kindling (2), Burn Damage (3) |
 
+## Splitters
+
+The cut Splitter (ticket 081) comes back in place of Split (104), as a brick a plain one has a chance to be.
+
+- **Where they come from.** Each level brick that did not roll explosive rolls once, as it is made (when explosive bricks roll), to be a splitter: 2% chance per Splitter copy. The boss never is; a thrown brick can be, and pays nothing as any thrown brick.
+- **Its HP counts hits.** A splitter takes 1 damage a hit, whatever the hit's damage, crit, Combo Damage or upgrades: it breaks on its first hit, plus 1 hit per Splitter Health copy. Each hit pays its share of the HP its column gives a plain brick (a 3-hit splitter in a 30-HP column pays 10 a hit), so a splitter pays as the brick it replaced would.
+- **A ball that hits it splits** ([physics.md](physics.md#ball)): a copy goes on the way the ball came in. No split while 8 balls are in play.
+- **A proc's hit only dents it**, but one that breaks it lets a ball out of its cell's centre, along the way the hit went.
+- **Splitter Split.** A splitter that breaks leaves 2 small splitters in its place, its top and bottom halves (1 × 2 grid squares each), 1 hit each. A small one splits a ball as a splitter does and pays a hit's worth as its splitter did, but leaves nothing when it breaks, so the chain ends. A proc's hit takes the top one first.
+
+| Upgrade | Each copy |
+|---|---|
+| Splitter | +2% chance a brick is a splitter (3 copies) |
+| Splitter Health | A splitter takes 1 more hit to break (2) |
+| Splitter Split | A broken splitter leaves 2 small ones in its place (1) |
+
 ## Other chances
 
 | Chance | What it does | Upgrade |
 |---|---|---|
-| **Split** | A ball's hit on a level brick has 3% chance per copy to split the ball: a copy leaves from where it struck ([physics.md](physics.md#ball)). No split while 8 balls are in play | Split (2 copies) |
 | **Shove** | Every break, whatever broke it, has 2% chance per copy to push the whole field, the boss with it, back 1 column at the end of the step, as the cut Knockback did ([levels.md](levels.md#the-advance)) | Shove (3) |
 
 ## Chains

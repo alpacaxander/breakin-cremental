@@ -42,6 +42,9 @@ extends Resource
 @export var boss_boost: float  ## A ball's hit on the boss raises its Ball.boost by this, to boost_cap (Round, ONE BOUNCE)
 @export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
 @export var shove: float  ## The chance a level brick's break pushes the field back a column at the end of the step: 0.02 is 2% (Round, KNOCKBACK)
+@export var splitter_chance: float  ## The chance each level brick that is not explosive is a splitter, rolled as it is made (Round, SPLITTERS)
+@export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
+@export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
 @export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
 
 @export_group("Ball")

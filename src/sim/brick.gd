@@ -17,6 +17,15 @@ var explosive := false
 var burn := 0.0
 ## Thrown by the boss (Round, THE BOSS): a level brick whose HP pays nothing.
 var thrown := false
+## True for a splitter (Splitter): it takes 1 damage a hit whatever the hit's and splits a ball that hits it (Round,
+## SPLITTERS), and is drawn blue (Palette.brick).
+var splitter := false
+## A pair of small splitters (Splitter Split), one Brick in one cell: which halves still stand, 1 the top, 2 the
+## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rect is what stands.
+# ponytail: a cell holds one Brick, so two small bricks share one; give Board half cells if more small bricks come.
+var halves := 0
+## Points each HP taken off it pays (Round, ONE BRICK HIT): 1, but a splitter's few hits pay its column's HP between them.
+var worth := 1.0
 ## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
 var group := -1
 
@@ -32,5 +41,8 @@ func copy() -> Brick:
 	b.boss = boss
 	b.explosive = explosive
 	b.thrown = thrown
+	b.splitter = splitter
+	b.halves = halves
+	b.worth = worth
 	b.group = group
 	return b

@@ -44,6 +44,7 @@ func run(p_t: Node) -> void:
 	_moving()
 	_moving_groups()
 	_knockback()
+	_splitters()
 	_repeating()
 	_balls()
 	_combo()
@@ -1326,6 +1327,52 @@ func _knockback() -> void:
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "with no Shove a break pushes nothing, and the field steps on")
 
+
+
+## Splitters (Round, SPLITTERS): a brick rolled a splitter takes 1 HP a hit whatever the hit's damage, pays its
+## column's HP over its hits, splits a ball that hits it out of its far side, and lets a ball out of its centre when
+## a proc breaks it; with Splitter Split it leaves two small ones, each broken by one hit on its own half.
+func _splitters() -> void:
+	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
+	var both := Round.new(_board({cell: 6}), _sealed(_board(), {&"explosion_chance": 1.0, &"splitter_chance": 1.0}), 1)
+	t.check(both.board.brick(cell).explosive and not both.board.brick(cell).splitter, "an explosive brick is never a splitter too")
+	var stats := _sealed(_board(), {&"splitter_chance": 1.0, &"splitter_hits": 3.0, &"damage": 50.0})
+	var round := Round.new(_board({cell: 6}), stats, 1)
+	var s := round.board.brick(cell)
+	t.check(s.splitter and s.hp == 3.0 and s.max_hp == 3.0 and s.worth == 2.0, "a splitter has splitter_hits HP, each worth its column's HP over them")
+	var coming := Vector2.from_angle(deg_to_rad(10.0))
+	round.balls[0].put(Vector2(264, 215), coming)
+	round.balls[0].frag_charges = 2
+	var charged := []
+	round.ball_added.connect(func(b: Ball) -> void: charged.append(b.static_charge + b.frag_charges))
+	_run(round, 0.1)
+	t.check(s.hp == 2.0 and round.tally.taken == 2.0 and round.balls.size() == 2, "a ball's hit of 50 takes 1 HP, pays 2 points and splits the ball")
+	var copy := round.balls[1]
+	t.check(copy.dir.x > 0.0 and copy.pos.x > 336.0 and charged == [0.0],
+			"the new ball goes on the way the ball came, out of the far side, with no static and no Frag charges")
+	round.blast(cell, 1.0)
+	t.check(s.hp == 1.0 and round.balls.size() == 2, "a proc's hit that only dents it splits nothing")
+	round.blast(cell, 1.0)
+	t.check(round.board.brick(cell) == null and round.balls.size() == 3, "a proc's hit that breaks it lets a ball out of its centre")
+
+	stats.splitter_hits = 1.0
+	stats.splitter_split = 1.0
+	round = Round.new(_board({cell: 6, FAR: 1}), stats, 1)
+	round.balls[0].put(Vector2(264, 215), coming)
+	_run(round, 0.1)
+	var small := round.board.brick(cell)
+	t.check(small != null and small.splitter and small.halves == 3 and small.hp == 2.0 and round.balls.size() == 2,
+			"with Splitter Split a broken splitter leaves two small ones in its cell, and still splits the ball")
+	round.balls[1].put(Vector2(300, 250), Vector2.from_angle(deg_to_rad(-10.0)))
+	round.balls[0].put(Vector2(100, 100), Vector2.UP)
+	_run(round, 0.05)
+	t.check(small.halves == 1 and small.hp == 1.0 and round.balls.size() == 3, "a ball's hit on the bottom one breaks it, and splits the ball")
+	for i in Round.MAX_BALLS - round.balls.size():
+		round.add_ball(Vector2(100, 100), Vector2.UP)
+	round.balls[0].put(Vector2(300, 200), Vector2.from_angle(deg_to_rad(10.0)))
+	_run(round, 0.05)
+	t.check(round.board.brick(cell) == null and round.balls.size() == Round.MAX_BALLS,
+			"the top one breaks on its hit, leaves nothing, and splits no ball past MAX_BALLS")
 
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made
 ## off screen as it moves.

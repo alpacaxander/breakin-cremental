@@ -15,7 +15,7 @@ extends RefCounted
 ##
 ## BUILDING, in this order:
 ##   1. The board is copied, its level bricks take their column's HP (BRICK HP) and roll to be explosive (PROCS AND
-##      CHAINS), and phase 2 brings in the boss (THE BOSS).
+##      CHAINS) or a splitter (SPLITTERS), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ##      Every layer of the Shield is up (THE SHIELD).
@@ -102,14 +102,26 @@ extends RefCounted
 ## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never ends a round. `thrown` is emitted with
 ## where they landed, if any did.
 ##
+## SPLITTERS (docs/design/bricks.md, "Splitters"). A level brick that did not roll explosive rolls stats.splitter_chance
+## (one rng draw, none for a chance of 0) as it is made (_make): a splitter has int(stats.splitter_hits) HP, each hit
+## takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth). After a ball's hit
+## on one, and the procs that hit rolls, the ball splits (_split), while fewer than MAX_BALLS are in play: a new ball at
+## its boost, with no static and no Frag charges, goes on the way the ball came in. A proc's hit that breaks one, and
+## leaves nothing, lets a new ball out of its cell's centre along the hit; one that only dents it splits nothing.
+## With stats.splitter_split, a splitter that breaks leaves in its cell one Brick holding two small splitters, its top
+## and bottom halves (Brick.halves), 1 HP each and paying as it did; it is hit, swept and reached by what stands
+## (Board.brick_rect). A ball's hit takes the half it struck, a proc's the top one first. A small one splits a ball as
+## any splitter does, but leaves nothing when it breaks.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken.
+##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
-##   Every point of HP taken off a level brick scores 1 point (Tally, into the running combo's worth too); the boss's
-##   scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
+##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
+##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
-##   If not: it is erased from the board. The tally and `coins` are updated. A level brick rolls Shove (KNOCKBACK).
+##   If not: it is erased from the board (a splitter may leave small ones; SPLITTERS). The tally and `coins` are
+##   updated. A level brick rolls Shove (KNOCKBACK).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
@@ -235,6 +247,8 @@ const LAUNCH_ANGLE := 45.0
 const ADVANCE_WAIT := 2.0
 ## Seconds from a proc's hit to the explosive brick it breaks blasting, and between an arc's jumps (PROCS AND CHAINS).
 const CHAIN_DELAY := 0.15
+## The most balls in play a splitter splits up to (SPLITTERS).
+const MAX_BALLS := 8
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
 const ARC_REACH := Vector2(90.0, 200.0)
 ## Frag (PROCS AND CHAINS): a shard's speed in units a second and the farthest it flies, and in degrees the fan's
@@ -635,8 +649,11 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 	var brick := board.brick(cell)
 	if brick == null:
 		return
-	var taken := minf(damage, brick.hp)
+	var pair := brick.halves > 0
+	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
 	brick.hp -= taken
+	brick.halves &= brick.halves - 1  # a pair loses its top half; _bounce gives a ball's hit the half it struck
+	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
 	if stats.combo_rank >= 1.0:
@@ -657,6 +674,14 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 		tally.broken += 1
 		if _rolls(stats.shove):
 			_knock += 1
+		if brick.splitter and not pair and stats.splitter_split > 0.0:  # two small splitters in its place
+			var small := Brick.new(2.0)
+			small.splitter = true
+			small.halves = 3
+			small.worth = brick.worth
+			small.thrown = brick.thrown
+			small.group = brick.group
+			board.bricks[cell] = small
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
@@ -693,6 +718,26 @@ func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damag
 			_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
 		if brick.burn > 0.0:
 			_spread(cell, brick.burn)
+		if brick.splitter and cause != Cause.BALL and not board.bricks.has(cell) and balls.size() < MAX_BALLS:
+			add_ball(board.cell_rect(cell).get_center(), dir)
+
+
+## `ball` hit the splitter at `cell` coming along `dir`, and has bounced (SPLITTERS): a new ball goes on along `dir`
+## out of the far side of what stands there, or through the gap if nothing does. If the far side is a brick or past
+## a wall, it leaves the near side instead, mirrored to the bounced ball along the face.
+func _split(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
+	if balls.size() >= MAX_BALLS:
+		return
+	var pos := ball.pos
+	var way := dir if ball.dir != dir else Vector2(-dir.x, dir.y)
+	if board.bricks.has(cell):
+		var axis := Vector2(1, 0) if signf(ball.dir.x) != signf(dir.x) else Vector2(0, 1)  # x flipped: a side face
+		pos = ball.pos - 2.0 * axis * (ball.pos - board.brick_rect(cell).get_center()).dot(axis)
+		var box := Rect2(pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
+		if not board.grid().encloses(box) or not board.bricks_in(box).is_empty():
+			pos = ball.pos
+			way = ball.dir * (axis * 2.0 - Vector2.ONE)
+	add_ball(pos, way, ball.boost)
 
 
 ## True at chance `p`: one rng draw, none for a chance of 0.
@@ -937,6 +982,12 @@ func _make(brick: Brick, column: int) -> Brick:
 	brick.max_hp = brick.hp
 	if _rolls(stats.explosion_chance):
 		brick.explosive = true
+	elif _rolls(stats.splitter_chance):
+		var hits := float(maxi(int(stats.splitter_hits), 1))
+		brick.splitter = true
+		brick.worth = brick.hp / hits
+		brick.hp = hits
+		brick.max_hp = hits
 	return brick
 
 
@@ -969,8 +1020,8 @@ func next_shift(g := -1) -> float:
 	return _shift_at[g] if g >= 0 and g < _shift_at.size() else INF
 
 
-## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added.
-# ponytail: nothing in play calls it since the Splitter went (ticket 081); Split (ticket 091) builds on it.
+## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added. A splitter
+## calls it (SPLITTERS).
 func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 	var ball := _spawn(pos, _legal(dir), boost)
 	ball_added.emit(ball)
@@ -1072,14 +1123,20 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
-		if boss and board.bricks.get(hit.cell) == boss:
+		var brick: Brick = board.bricks[hit.cell]
+		if brick == boss:
 			set_boost(ball, ball.boost + stats.boss_boost)
 		var damage := ball_damage()
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
+		var both := brick.halves == 3
 		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
+		if both and hit.point.y > board.cell_rect(hit.cell).get_center().y:
+			brick.halves = 1  # it struck the bottom one
 		_roll(ball, hit.cell, damage, was)
+		if brick.splitter:
+			_split(ball, hit.cell, was)
 		return
 	ball_bounced.emit(ball, hit)
 

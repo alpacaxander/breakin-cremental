@@ -238,7 +238,7 @@ func _names(t: Node) -> void:
 const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
 		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"static": &"chain_lightning", &"capacitor": &"chain_lightning",
 		&"lightning_damage": &"chain_lightning", &"shards": &"frag", &"magazine": &"frag", &"frag_damage": &"frag",
-		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn"}
+		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn", &"splitter_hits": &"splitter_chance", &"splitter_split": &"splitter_chance"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has a node per rank, one seed,

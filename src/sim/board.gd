@@ -114,6 +114,20 @@ func cell_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * BRICK, BRICK)
 
 
+## What of the brick at `cell` stands, in units: its cell_rect, or on a pair of small splitters (Brick.halves) the
+## halves left. The rules hit, sweep and reach it by this.
+func brick_rect(cell: Vector2i) -> Rect2:
+	return half(cell_rect(cell), bricks[cell].halves)
+
+
+## The part of `rect` that `halves` (Brick.halves) names: the top half for 1, the bottom for 2, else all of it.
+static func half(rect: Rect2, halves: int) -> Rect2:
+	if halves == 1 or halves == 2:
+		rect.size.y *= 0.5
+		rect.position.y += rect.size.y * (halves - 1)
+	return rect
+
+
 ## The brick cell that contains a point. It may be outside the board; check with has_cell().
 func cell_at(point: Vector2) -> Vector2i:
 	return Vector2i((point / BRICK).floor())
@@ -134,7 +148,7 @@ func bricks_in(area: Rect2) -> Array[Vector2i]:
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
 			var c := Vector2i(x, y)
-			if bricks.has(c) and not seen.has(bricks[c]) and cell_rect(c).intersects(area):
+			if bricks.has(c) and not seen.has(bricks[c]) and brick_rect(c).intersects(area):
 				seen[bricks[c]] = true
 				cells.append(c)
 	return cells

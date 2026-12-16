@@ -1,7 +1,7 @@
 ---
 id: 104
 title: The splitter brick replaces Split
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [091]
@@ -49,3 +49,8 @@ Split, a chance on any hit to split the ball, goes. In its place the splitter br
 ## Feedback
 
 ## Notes
+- Built: `Brick.splitter`, rolled in `Round._make` after the explosive roll fails (never both), 2% a Splitter copy; it has `splitter_hits` HP (1, +1 a Splitter Health copy), each hit takes 1, and `Brick.worth` makes each hit pay its column's HP over its hits. Split was never built, so nothing to delete; upgrades are new ids (`splitter_chance`, `splitter_hits`, `splitter_split`, nodes `SplitterChance`...) so the old Splitter's `GONE` refund and save node names stay apart. Web: six nodes under Multiball3 at (16..18, 4..10). Docs say 34 upgrades, 110 copies, 4,518,547 coins (CLAUDE.md too).
+- My calls: the split is the cut Splitter's (far side, near side mirrored if blocked, through the gap if broken; copy keeps boost, no static or Frag; 8 balls at most). A proc's hit only dents; one that breaks it lets a ball out of its centre, unless small ones are left there. Prices 25,000 ×4 (3), 30,000 ×4 (2), 60,000 (1), in Speed. Small splitters: one `Brick` with `halves` (top/bottom, 1 hit each, a proc takes the top first), swept by `Board.brick_rect`; they split balls but leave nothing. A small one's break is a `brick_hit` until the last half goes, so the first plays no break effect.
+- Look, not seen by the user: a splitter is a plain brick in lit player blue with the usual hole; small ones are its halves drawn whole in blue. Icon: the cut Splitter's glyph with plus, three bars and pair badges.
+- Fuzz: `fuzz_physics` learns splits (a ball added after a splitter hit), half-cell faces, and its tick-rate check zeroes `splitter_chance` and `shove` (Shove's push lands at a step's end, rate-dependent like the procs). A 80-seed hunt (100..179) still fails "speed x time" on seeds 124 (on a Shove step) and 173 (also without splitters): Shove's carry, not this ticket.
+- Checked: `tests/run.sh test`, `boot`, `bot check` pass; `shots level` shows blue splitters on maxed level 1.

@@ -33,6 +33,9 @@
 [ext_resource type="Resource" path="res://data/upgrades/boss_rush.tres" id="boss_rush"]
 [ext_resource type="Resource" path="res://data/upgrades/shove.tres" id="shove"]
 [ext_resource type="Resource" path="res://data/upgrades/shield.tres" id="shield"]
+[ext_resource type="Resource" path="res://data/upgrades/splitter_chance.tres" id="splitter_chance"]
+[ext_resource type="Resource" path="res://data/upgrades/splitter_hits.tres" id="splitter_hits"]
+[ext_resource type="Resource" path="res://data/upgrades/splitter_split.tres" id="splitter_split"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -560,3 +563,33 @@ links = Array[NodePath]([NodePath("../Shield")])
 upgrade = ExtResource("shield")
 cell = Vector2i(13, -5)
 links = Array[NodePath]([NodePath("../Shield2")])
+
+[node name="SplitterChance" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_chance")
+cell = Vector2i(18, 4)
+links = Array[NodePath]([NodePath("../Multiball3")])
+
+[node name="SplitterChance2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_chance")
+cell = Vector2i(18, 6)
+links = Array[NodePath]([NodePath("../SplitterChance")])
+
+[node name="SplitterChance3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_chance")
+cell = Vector2i(18, 8)
+links = Array[NodePath]([NodePath("../SplitterChance2")])
+
+[node name="SplitterHits" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_hits")
+cell = Vector2i(16, 6)
+links = Array[NodePath]([NodePath("../SplitterChance")])
+
+[node name="SplitterHits2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_hits")
+cell = Vector2i(16, 8)
+links = Array[NodePath]([NodePath("../SplitterHits")])
+
+[node name="SplitterSplit" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_split")
+cell = Vector2i(18, 10)
+links = Array[NodePath]([NodePath("../SplitterChance3")])

@@ -91,7 +91,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	for column in range(first.x, last.x + 1):
 		for row in range(first.y, last.y + 1):
 			var brick: Brick = board.bricks.get(Vector2i(column, row))
-			if brick and not grown.has(Vector2i(column, row)):
+			if brick and not grown.has(Vector2i(column, row)) and board.brick_rect(Vector2i(column, row)).intersects(square):
 				return "brick %s" % Vector2i(column, row)
 	return ""
 
@@ -185,6 +185,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	# The balls seen so far, and the opening volley: [balls still to come, from, way, clock at the launch, balls come].
 	var known := {round.balls[0].id: true}
 	var volley := [0, Vector2.ZERO, Vector2.ZERO, 0.0, 0]
+	var splits := [0]  # splitters a ball struck or a proc broke this step: each may add a ball (Round, SPLITTERS)
 	var me := self
 	var follow := func(why: String) -> void:
 		contacts[0] += 1
@@ -268,16 +269,29 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				me._say(wrong, "a brick bounce is not a mirror", "%s: ball %d %s off %s gave %s" % [tag, ball.id, was, cell, ball.dir])
 			var n := Vector2i(int(signf(ball.dir.x)), 0) if flip_x else Vector2i(0, int(signf(ball.dir.y)))
 			var cover := round.board.brick(cell + n)
+			var face := round.board.cell_rect(cell).grow(h)
+			if flip_y and absf(ball.pos.y - (face.position.y if n.y < 0 else face.end.y)) > SLACK:
+				cover = null  # a face inside the cell: a small splitter's (Brick.halves), which nothing beside it covers
+			if cover and cover.halves and not round.board.brick_rect(cell + n).grow(h).has_point(ball.pos):
+				cover = null  # small splitters beside the face: only the half the ball is by covers it
 			if cover:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, cell, n])
 	round.brick_hit.connect(func(c: Vector2i, _hp: float, cause: Round.Cause) -> void:
+		if cause == Round.Cause.BALL and round.board.brick(c).splitter:
+			splits[0] += 1
 		seam.call(c, cause)
 		follow.call("brick hit"))
-	round.brick_broken.connect(func(c: Vector2i, _b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
+	round.brick_broken.connect(func(c: Vector2i, b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
+		if b.splitter:
+			splits[0] += 1
 		seam.call(c, cause)
 		follow.call("brick broken"))
 	round.ball_added.connect(func(b: Ball) -> void:
 		known[b.id] = true
+		if splits[0] > 0:  # a split: legal, from where the ball struck or the cell it left
+			splits[0] -= 1
+			follow.call("split")
+			return
 		# Round, launch(): the opening volley, int(multiball) balls multiball_gap s apart, from where the first left
 		# and the same way. Its k-th ball comes in the step that passes k * multiball_gap s after the launch.
 		volley[4] += 1
@@ -362,6 +376,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		for ball in balls:
 			if Rect2(ball.pos, Vector2.ZERO).grow(h - Collide.SKIN).intersects(pr):  # as deep as the sweep lets a ball out
 				inside_paddle[ball.id] = true
+		splits[0] = 0
 		round.step(dt, target)
 		step += 1
 		lasted += dt
@@ -435,13 +450,15 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	rng.seed = p_seed + 1000
 	var board := _random_board(rng)
 	var stats := _random_stats(rng)
-	stats.put(&"multiball", 0)  # one ball: no volley
+	stats.put(&"multiball", 0)  # one ball: no volley, and no splitter to add one
+	stats.put(&"splitter_chance", 0)
 	# An arc, a blast and a burn's tick land at the end of a step, and a shard moves before the balls do (Round,
-	# PROCS AND CHAINS): the rate moves them.
+	# PROCS AND CHAINS), and so does a Shove's push (KNOCKBACK): the rate moves them.
 	stats.put(&"lightning_chance", 0)
 	stats.put(&"frag_charges", 0)
 	stats.put(&"explosion_chance", 0)
 	stats.put(&"burn", 0)
+	stats.put(&"shove", 0)
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var start := Vector2.ZERO

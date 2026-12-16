@@ -412,6 +412,7 @@ func _draw_bricks() -> void:
 	var px := 1.0 / board.zoom()
 	var lit := Palette.lit(Palette.BRICK)  # every brick but the boss, lit once a draw
 	var hot := Palette.lit(Palette.EXPLOSIVE)
+	var split := Palette.lit(Palette.PLAYER)
 	_burns = false
 	for cell: Vector2i in board.bricks:
 		if not board.has_cell(cell):
@@ -428,7 +429,12 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
-		holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, hot if brick.explosive else lit)
+		if brick.halves:  # small splitters, each drawn whole: its one hit breaks it
+			for h in [1, 2]:
+				if brick.halves & h:
+					_bricks.draw_rect(Board.half(rect, h).grow(-1.0), split)
+		else:
+			holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, hot if brick.explosive else split if brick.splitter else lit)
 		if brick.burn > 0.0:
 			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, cell.x + cell.y)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it

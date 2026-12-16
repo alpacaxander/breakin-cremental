@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Splitter Health"
+category = 0
+text = "A splitter takes 1 more hit to break"
+first_cost = 30000
+growth = 4.0
+max_rank = 2
+stat = &"splitter_hits"
+amount = 1.0

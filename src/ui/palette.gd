@@ -116,10 +116,10 @@ static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
-## The palette colour of a brick, never by its HP: TOUGH for the boss, EXPLOSIVE for an explosive one, BRICK for any
-## other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
+## The palette colour of a brick, never by its HP: TOUGH for the boss, EXPLOSIVE for an explosive one, PLAYER for a
+## splitter, BRICK for any other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
-	return TOUGH if b.boss else EXPLOSIVE if b.explosive else BRICK
+	return TOUGH if b.boss else EXPLOSIVE if b.explosive else PLAYER if b.splitter else BRICK
 
 
 ## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as
