@@ -121,8 +121,20 @@ extends RefCounted
 ## (Board.brick_rect). A ball's hit takes the half it struck, a proc's the top one first. A small one splits a ball as
 ## any splitter does, but leaves nothing when it breaks.
 ##
+## FRACTURE (docs/design/bricks.md, "Fracture bricks"). A level brick that is none of the other kinds rolls
+## stats.fracture (one rng draw, none for a chance of 0) as it is made (_make), last: a Fracture brick has its
+## column's HP as a plain one does, and Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once its HP is
+## gone it breaks into its top and bottom halves (_fracture), each a piece (Brick.pieces, its place Brick.span) with
+## half its HP, full; a piece with a break left breaks the same way into quarters, and one with none leaves the cell.
+## Each HP taken off a piece pays as off any brick, so each break pays the brick's HP again. The cell keeps one Brick,
+## whose hp is its pieces' added up; a piece's break is a brick_hit, and only the last one's is a brick_broken, so it
+## counts as one break and sets off its burn's spread only then. A ball's hit takes the piece it struck, a proc's the
+## top one (_piece): a blast, an arc and a burn tick hit the cell once, as any brick. Board.brick_rects is what
+## stands: the sweep and bricks_in go by its pieces.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS).
+##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS);
+##   a broken Fracture brick's piece loses it, and may break (FRACTURE).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
@@ -693,15 +705,19 @@ func ball_damage() -> float:
 
 ## Gives the brick at `cell` one hit of `damage`, as described at the top. Does nothing if the cell is empty.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-## `half` is the small splitter (Brick.halves) a hit on a pair takes: the top, unless a ball's struck the bottom.
-func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, half := 1) -> void:
+## `at` is where a ball struck it: on a pair of small splitters (Brick.halves) or a broken Fracture brick
+## (Brick.pieces) the hit takes the half or piece there; a proc's, with none, takes the top one.
+func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, at := Vector2(-INF, -INF)) -> void:
 	var brick := board.brick(cell)
 	if brick == null:
 		return
-	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
-	brick.hp -= taken
+	var piece := _piece(cell, at.y)
+	var taken := minf(1.0 if brick.splitter else damage, piece.hp)
+	piece.hp -= taken
+	if piece != brick or (piece.hp <= 0.0 and piece.fracture > 0):
+		_fracture(brick, piece)
 	if brick.halves == 3:
-		brick.halves = 3 - half
+		brick.halves = 1 if at.y > board.cell_rect(cell).get_center().y else 2  # the half not struck stands
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -734,6 +750,40 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, half :
 	brick_broken.emit(cell, brick, cause, dir, paid)
 
 
+## What of the brick at `cell` a hit at height `y` takes (FRACTURE): the piece of a broken Fracture brick nearest
+## it, the top one for -INF; any other brick is itself.
+func _piece(cell: Vector2i, y: float) -> Brick:
+	var brick := board.bricks[cell]
+	var best := brick
+	var off := INF
+	for p in brick.pieces:
+		var r := Board.part(board.cell_rect(cell), p.span)
+		var d := maxf(r.position.y - y, y - r.end.y)
+		if d < off or best == brick:
+			best = p
+			off = d
+	return best
+
+
+## A hit took HP off `piece` of the Fracture brick `brick`, or off it whole (FRACTURE): a piece with none left
+## leaves the cell, its two halves, of half its HP each, in its place if it has a break left. The brick's hp is its
+## pieces' again.
+func _fracture(brick: Brick, piece: Brick) -> void:
+	if piece.hp <= 0.0:
+		var i := maxi(brick.pieces.find(piece), 0)
+		brick.pieces.erase(piece)
+		@warning_ignore("integer_division")
+		var size := piece.span.y / 2
+		for k in (2 if piece.fracture > 0 else 0):
+			var half := Brick.new(piece.max_hp * 0.5)
+			half.fracture = piece.fracture - 1
+			half.span = Vector2i(piece.span.x + k * size, size)
+			brick.pieces.insert(i + k, half)
+	brick.hp = 0.0
+	for p in brick.pieces:
+		brick.hp += p.hp
+
+
 ## An explosion from the brick cell `cell`: a square centred on the cell's centre, reaching `reach` units from it
 ## on every side. A brick is hit if its cell rectangle overlaps that square; touching edges do not count. At a reach
 ## of 64 (4 grid squares of 16) that is 4 columns to each side and 1 brick row above and below; every 32 more adds 2
@@ -757,10 +807,10 @@ func blast_area(cell: Vector2i, reach: float) -> Rect2:
 
 ## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
-## `half` goes to hit_brick.
-func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false, half := 1) -> void:
+## `at` goes to hit_brick.
+func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false, at := Vector2(-INF, -INF)) -> void:
 	var brick := board.brick(cell)
-	hit_brick(cell, cause, dir, damage, half)
+	hit_brick(cell, cause, dir, damage, at)
 	if brick and brick.hp <= 0.0:
 		if brick.explosive:
 			_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
@@ -1024,9 +1074,9 @@ func _repeat(g: int) -> void:
 				board.bricks[seed[0]] = _make(brick.copy(), seed[0].x + painted)
 			seed[0] += Vector2i(board.repeat, 0)
 
-
 # A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its rolls to
-# be explosive (PROCS AND CHAINS), else a splitter (SPLITTERS), else a shove brick (KNOCKBACK). Returns it.
+# be explosive (PROCS AND CHAINS), else a splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick
+# (FRACTURE). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
@@ -1042,6 +1092,8 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.max_hp = hits
 	elif _rolls(stats.shove):
 		brick.shove = true
+	elif _rolls(stats.fracture):
+		brick.fracture = 1 + int(stats.fault_lines)
 	return brick
 
 
@@ -1184,8 +1236,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
 			crit.emit(ball, hit.cell)
-		var half := 2 if hit.point.y > board.cell_rect(hit.cell).get_center().y else 1  # the small splitter it struck
-		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true, half)
+		_hit(hit.cell, Cause.BALL, was, damage, damage * stats.explosion_damage, true, hit.point)
 		_roll(ball, hit.cell, damage, was)
 		if brick.splitter:
 			_split(ball, hit.cell, was)

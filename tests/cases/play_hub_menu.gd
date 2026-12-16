@@ -23,6 +23,8 @@ const TABLE := {
 	&"multiball": ["Multiball", Upgrade.Category.SPEED, 3, "One more ball", 450, 2.5],
 	&"damage": ["Damage", Upgrade.Category.DAMAGE, 10, "+1 damage a hit", 8, 2.2],
 	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 7, "+25% damage", 400, 2.8],
+	&"fracture": ["Fracture", Upgrade.Category.DAMAGE, 4, "+4% chance a brick is a Fracture brick: it breaks into two halves that pay again", 1500, 3.0],
+	&"fault_lines": ["Fault Lines", Upgrade.Category.DAMAGE, 1, "A Fracture brick's halves break in two again", 20000, 1.8],
 	&"crit": ["Crit", Upgrade.Category.DAMAGE, 6, "+5% chance a hit crits, for double damage", 60, 3.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 4, "A crit does +50% damage more", 2500, 4.0],
 	&"combo_damage": ["Combo Damage", Upgrade.Category.DAMAGE, 2, "Damage grows by 10% of the combo's multiplier above ×1", 100000, 3.0],
@@ -72,7 +74,8 @@ const DRAWN := {
 	&"Magazine": [Vector2i(-15, -2), &"Frag"], &"Arcs": [Vector2i(11, -2), &"LightningDamage"],
 	&"Shards": [Vector2i(-15, 2), &"Frag"], &"Burn": [Vector2i(3, 9), &"Shove"],
 	&"BurnDamage": [Vector2i(5, 9), &"Burn"], &"Kindling": [Vector2i(7, 9), &"BurnDamage"],
-	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"]
+	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"],
+	&"Fracture": [Vector2i(-3, -9), &"DamagePercent"], &"FaultLines": [Vector2i(-5, -9), &"Fracture"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL]

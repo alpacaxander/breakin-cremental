@@ -37,6 +37,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/kindling.tres" id="kindling"]
 [ext_resource type="Resource" path="res://data/upgrades/splitter_split.tres" id="splitter_split"]
 [ext_resource type="Resource" path="res://data/upgrades/combo_damage.tres" id="combo_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/fracture.tres" id="fracture"]
+[ext_resource type="Resource" path="res://data/upgrades/fault_lines.tres" id="fault_lines"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -219,3 +221,13 @@ links = Array[NodePath]([NodePath("../SplitterHits")])
 upgrade = ExtResource("combo_damage")
 cell = Vector2i(4, 3)
 links = Array[NodePath]([NodePath("../ComboWindow")])
+
+[node name="Fracture" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("fracture")
+cell = Vector2i(-3, -9)
+links = Array[NodePath]([NodePath("../DamagePercent")])
+
+[node name="FaultLines" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("fault_lines")
+cell = Vector2i(-5, -9)
+links = Array[NodePath]([NodePath("../Fracture")])

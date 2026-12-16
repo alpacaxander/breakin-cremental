@@ -103,20 +103,20 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 			var c := Vector2i(cx, cy)
 			if not bricks.has(c):
 				continue
-			var r := round.board.brick_rect(c)
-			e = _slab(r.position.x - h, r.position.y - h, r.end.x + h, r.end.y + h, a, d, gone)
-			if e == INF or e > t:
-				continue
-			var at := a + d * e
-			var on := (minf(at.y + h, r.end.y) - maxf(at.y - h, r.position.y)) if _normal.x != 0.0 \
-					else (minf(at.x + h, r.end.x) - maxf(at.x - h, r.position.x))
-			if e < t or (surface == Hit.Surface.BRICK and on > share):
-				t = e
-				share = on
-				normal = _normal
-				plane = _plane
-				surface = Hit.Surface.BRICK
-				cell = c
+			for r in round.board.brick_rects(c):
+				e = _slab(r.position.x - h, r.position.y - h, r.end.x + h, r.end.y + h, a, d, gone)
+				if e == INF or e > t:
+					continue
+				var at := a + d * e
+				var on := (minf(at.y + h, r.end.y) - maxf(at.y - h, r.position.y)) if _normal.x != 0.0 \
+						else (minf(at.x + h, r.end.x) - maxf(at.x - h, r.position.x))
+				if e < t or (surface == Hit.Surface.BRICK and on > share):
+					t = e
+					share = on
+					normal = _normal
+					plane = _plane
+					surface = Hit.Surface.BRICK
+					cell = c
 
 	if t > limit:
 		return null

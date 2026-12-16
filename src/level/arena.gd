@@ -430,8 +430,11 @@ func _draw_bricks() -> void:
 		if brick.halves:  # small splitters, each drawn whole: its one hit breaks it
 			for h in ([1, 2] if brick.halves == 3 else [brick.halves]):
 				_bricks.draw_rect(Board.half(rect, h).grow(-1.0), colour)
+		elif brick.pieces:  # a broken Fracture brick: each piece drawn as a brick, with its own hole
+			for p in brick.pieces:
+				_brick(Board.part(rect, p.span), p, px, colour)
 		else:
-			holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
+			_brick(rect, brick, px, colour)
 		if brick.burn > 0.0:
 			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, cell.x + cell.y)
 		var glow := _glow(brick.group) if brick.group >= 0 else 0.0  # only a group that moves glows before it
@@ -440,6 +443,16 @@ func _draw_bricks() -> void:
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
 	if boss.has_area():  # one big square with a square hole, as a brick's
 		_boss(boss, px)
+
+
+## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. One with a Fracture break left
+## (Brick.fracture) shows that break only: a hairline across its middle, in the background's colour, one unit and at
+## least a pixel thick (115's look C).
+func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
+	holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
+	if brick.fracture > 0:
+		var seam := maxf(1.0, px)
+		_bricks.draw_rect(Rect2(rect.position.x, rect.get_center().y - seam * 0.5, rect.size.x, seam), Palette.BASE)
 
 
 ## The boss, `cells` on screen, with its last hit (Fx, the BOSS_ constants): knocked back and squashed, swelling

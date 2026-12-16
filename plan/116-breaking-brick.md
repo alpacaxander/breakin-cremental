@@ -1,7 +1,7 @@
 ---
 id: 116
 title: The magenta brick that breaks into smaller bricks
-status: running
+status: done
 kind: build
 parent: 113
 blocked_by: [115]
@@ -50,3 +50,7 @@ Build the brick 115's mockup settled: magenta like a plain brick but told apart 
 ## Feedback
 
 ## Notes
+- Built: `Brick.fracture` (breaks left), rolled last in `Round._make` (never with another kind); once a piece's HP is gone `Round._fracture` puts its two halves (`Brick.pieces`, `Brick.span` in quarters) of half its HP in its place, so every tier pays the brick's HP again. One `Brick` holds the cell (hp = its pieces'); `Board.brick_rects` is what stands for the sweep and `bricks_in`. `hit_brick`'s `half` became `at` (the ball's hit point), shared with small splitters. Arena draws look C: a 1-unit (at least 1 px) hairline in `Palette.BASE` for the next break only, one hole per piece. Rules test `_fracture`; docs (bricks.md, upgrades.md, art.md, palette.md, architecture.md, design.md, CLAUDE.md: 37 upgrades, 116 copies).
+- My calls: two Damage upgrades, Fracture (+4% a copy, 4 copies, 1,500 ×3) and Fault Lines (1 copy, 20,000), on the web left of Damage % at (-3, -9) and (-5, -9); icon a tall brick with a hairline and two chips (plus / pair badges). A piece's break is a `brick_hit` (as small splitters'), only the last a `brick_broken`, so the cell counts one break and its burn spreads then. Procs hit the cell once and take its top piece (blast, arc, shard, burn tick); Chain Lightning strikes the cell once. It is never explosive, so the blasts-die-out contract is unchanged. Not in `src/debug/phases.gd` yet: the next campaign cut places it.
+- Test helpers: `soften` (tests/shots/fx.gd) now also clears `fracture` and sets `worth` 1, so a softened brick breaks on one hit and pays 1 (a softened splitter kept its column's worth, which the extra roll exposed in level.gd's cash-out).
+- Checked: `tests/run.sh test`, `boot`, `bot check` pass; `shots level` shows the hairlines on maxed levels 1 and 3. Not seen by the user: the brick in the game, its pieces, the icon. Skipped: the seam opening over 0.12 s and the break's chips per piece (a piece's break shows a hit's flash and chips). At level 3's zoom, under the CRT, the hairline is faint, as 115 warned.

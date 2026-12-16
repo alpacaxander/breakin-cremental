@@ -115,9 +115,27 @@ func cell_rect(cell: Vector2i) -> Rect2:
 
 
 ## What of the brick at `cell` stands, in units: its cell_rect, or on a pair of small splitters (Brick.halves) the
-## halves left. The rules hit, sweep and reach it by this.
+## halves left; a broken Fracture brick's is brick_rects.
 func brick_rect(cell: Vector2i) -> Rect2:
 	return half(cell_rect(cell), bricks[cell].halves)
+
+
+## What of the brick at `cell` stands, as rectangles in units: each piece of a broken Fracture brick
+## (Brick.pieces), else its brick_rect. The sweep and bricks_in go by these.
+func brick_rects(cell: Vector2i) -> Array[Rect2]:
+	var brick := bricks[cell]
+	if brick.pieces.is_empty():
+		return [brick_rect(cell)]
+	var out: Array[Rect2] = []
+	for p in brick.pieces:
+		out.append(part(cell_rect(cell), p.span))
+	return out
+
+
+## The part of `rect` a Fracture piece's span (Brick.span) names, in quarters of it from the top.
+static func part(rect: Rect2, span: Vector2i) -> Rect2:
+	var quarter := rect.size.y * 0.25
+	return Rect2(rect.position.x, rect.position.y + span.x * quarter, rect.size.x, span.y * quarter)
 
 
 ## The part of `rect` that `halves` (Brick.halves) names: the top half for 1, the bottom for 2, else all of it.
@@ -148,7 +166,7 @@ func bricks_in(area: Rect2) -> Array[Vector2i]:
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
 			var c := Vector2i(x, y)
-			if bricks.has(c) and not seen.has(bricks[c]) and brick_rect(c).intersects(area):
+			if bricks.has(c) and not seen.has(bricks[c]) and brick_rects(c).any(func(r: Rect2) -> bool: return r.intersects(area)):
 				seen[bricks[c]] = true
 				cells.append(c)
 	return cells

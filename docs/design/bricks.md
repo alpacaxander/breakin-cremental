@@ -1,12 +1,12 @@
 # Bricks, damage and procs
 
-Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit is a chance, Splitter makes splitter bricks that split the ball, and Shove makes shove bricks that push the field back. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
+Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit is a chance, Splitter makes splitter bricks that split the ball, Shove makes shove bricks that push the field back, and Fracture makes Fracture bricks that break into smaller bricks that pay again. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional: the numbers are the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1), set by arithmetic in its model, not measured, and the procs' triggers are 098's best guesses.
 
 See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physics.md).
 
 ## Brick HP
 
-- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The three other kinds are made by chance as a brick is made, thrown ones too: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), and the shove brick, which Shove makes (see "Shove bricks"); a brick is never two of them. A plain brick is magenta, an explosive one red, a splitter blue, a shove brick green, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
+- **Every painted level brick is plain.** There are no special kinds to paint or place: no gold, tough, Booster, Knockback, Black Hole, Cannon or power bricks, and nothing is placed by counts. The four other kinds are made by chance as a brick is made, thrown ones too: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), the shove brick, which Shove makes (see "Shove bricks"), and the Fracture brick, which Fracture makes (see "Fracture bricks"); a brick is never two of them. A plain brick is magenta, a Fracture brick magenta too with a hairline across it, an explosive one red, a splitter blue, a shove brick green, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick has its column's HP, as a plain one does; a splitter counts hits instead.
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
 - **HP grows with each level**, about ×8 to ×10 from one to the next:
 
@@ -64,6 +64,21 @@ Shove makes shove bricks: a level brick that is neither explosive nor a splitter
 | Upgrade | Effect |
 |---|---|
 | Shove | +2% chance a brick is a shove brick (3 copies) |
+
+## Fracture bricks
+
+Fracture (113, 116; its look is 115's) makes bricks that break into smaller bricks, so the field holds more to break and pay for.
+
+- **Where they come from.** A level brick that rolled none of the other kinds rolls once more, last, as it is made: 4% chance per Fracture copy. The boss never is; a thrown brick can be, and pays nothing as any thrown brick. Explosive bricks, splitters and shove bricks never are: it is a plain brick's.
+- **It breaks once its HP is gone.** It has its column's HP, as a plain brick does. When its HP is gone it breaks into its top and bottom halves (1 × 2 grid squares each), each a brick with half its HP, full. With Fault Lines each half, once its own HP is gone, breaks the same way into its quarters (1 × 1 grid square), each with a quarter; without it, or for a quarter, a piece's break leaves its place empty. A ball passes where a piece has gone.
+- **Every piece pays its HP.** Each HP taken off a piece pays as off any brick, so the whole brick pays its HP, its halves pay it again and, with Fault Lines, its quarters a third time.
+- **The procs.** A ball's hit takes the piece it struck. A proc's (a blast's, an arc's, a shard's, a burn's tick) hits the cell once, as any brick, and takes its top piece. The cell counts as one brick: Chain Lightning strikes it once, a burn on it keeps burning its pieces, and its fire spreads, and its break counts, only when its last piece goes. It is never explosive, so pieces don't add explosive bricks to a blast's reach.
+- **Looks** ([art.md](../art.md#level-screen)): a plain magenta brick with a hairline across its middle, the break it takes next. Each piece is drawn as a brick, with its own hole and, if it has a break left, its own hairline.
+
+| Upgrade | Effect |
+|---|---|
+| Fracture | +4% chance a brick is a Fracture brick (4 copies) |
+| Fault Lines | A Fracture brick's halves break in two again (1) |
 
 ## Chains
 

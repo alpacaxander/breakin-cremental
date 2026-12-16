@@ -27,6 +27,14 @@ var shove := false
 ## bottom, 3 both, each 1 hit (hp counts them); 0 for a whole brick. Board.brick_rect is what stands.
 # ponytail: a cell holds one Brick, so two small bricks share one; give Board half cells if more small bricks come.
 var halves := 0
+## A Fracture brick (Round, FRACTURE): how many more times it breaks into two smaller bricks once its HP is gone, 1,
+## or 2 with Fault Lines; 0 for any other kind. Each piece has its own.
+var fracture := 0
+## A broken Fracture brick: the pieces standing in its cell, top first, each a Brick with its own hp, max_hp,
+## fracture and span; empty while whole. Its hp is theirs added up. Board.brick_rects is what stands.
+var pieces: Array[Brick] = []
+## A piece's place in its cell, in quarters of it from the top: Vector2i(first, count). (0, 4) is the whole cell.
+var span := Vector2i(0, 4)
 ## Points each HP taken off it pays (Round, ONE BRICK HIT): 1, but a splitter's few hits pay its column's HP between them.
 var worth := 1.0
 ## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
@@ -47,6 +55,10 @@ func copy() -> Brick:
 	b.splitter = splitter
 	b.shove = shove
 	b.halves = halves
+	b.fracture = fracture
+	b.span = span
+	for p in pieces:
+		b.pieces.append(p.copy())
 	b.worth = worth
 	b.group = group
 	return b

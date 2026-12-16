@@ -45,6 +45,7 @@ func run(p_t: Node) -> void:
 	_moving_groups()
 	_knockback()
 	_splitters()
+	_fracture()
 	_repeating()
 	_balls()
 	_combo()
@@ -1422,6 +1423,56 @@ func _splitters() -> void:
 	t.check(round.board.brick(cell) == null and round.balls.size() == Round.MAX_BALLS,
 			"the top one breaks on its hit, leaves nothing, and splits no ball past MAX_BALLS")
 
+
+
+## Fracture (Round, FRACTURE): a plain brick rolled a Fracture brick breaks once its HP is gone into its halves, each
+## with half its HP, and with Fault Lines each half into its quarters; every HP taken off a piece pays, a ball's hit
+## takes the piece it struck, and the cell is broken once the last piece is.
+func _fracture() -> void:
+	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
+	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
+		odds[&"fracture"] = 1.0
+		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board.brick(cell)
+		t.check(special.fracture == 0, "an explosive, splitter or shove brick is never a Fracture brick too")
+	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
+	var fresh := RandomNumberGenerator.new()
+	fresh.seed = 1
+	t.check(none.board.brick(cell).fracture == 0 and none.rng.state == fresh.state, "with no Fracture no brick is one and no number is drawn")
+
+	var round := Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"damage": 4.0}), 1)
+	var f := round.board.brick(cell)
+	t.check(f.fracture == 1 and f.hp == 8.0 and f.pieces.is_empty(), "at a 100% chance a plain brick is a Fracture brick with one break and its column's HP")
+	var broken := [0]
+	round.brick_broken.connect(func(_c: Vector2i, _b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: broken[0] += 1)
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	var spans := f.pieces.map(func(p: Brick) -> Vector2i: return p.span)
+	t.check(round.board.brick(cell) == f and spans == [Vector2i(0, 2), Vector2i(2, 2)] and f.pieces.all(func(p: Brick) -> bool: return p.hp == 4.0 and p.max_hp == 4.0 and p.fracture == 0),
+			"once its HP is gone it breaks into its top and bottom halves, each with half its HP, full")
+	t.check(f.hp == 8.0 and round.tally.taken == 8.0 and broken[0] == 0 and round.tally.broken == 0, "its break pays its HP and leaves the cell standing, with its pieces' HP")
+	t.check(round.board.brick_rects(cell) == ([Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 32)] as Array[Rect2]), "brick_rects is its pieces")
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
+	t.check(f.pieces.size() == 1 and f.pieces[0].span == Vector2i(2, 2) and f.hp == 4.0 and round.tally.taken == 12.0,
+			"a proc's hit takes the top piece, and a piece with no break left leaves the cell")
+	round.balls[0].put(Vector2(300, 200), Vector2.RIGHT)  # through where the top half was
+	_run(round, 0.1)
+	t.check(f.hp == 4.0 and round.balls[0].pos.x > 336.0, "a ball passes through where a piece has gone")
+	round.balls[0].put(Vector2(300, 240), Vector2.RIGHT)
+	_run(round, 0.1)
+	t.check(round.board.brick(cell) == null and round.tally.taken == 16.0 and broken[0] == 1 and round.tally.broken == 1,
+			"a ball's hit breaks the bottom piece: the cell is broken once, and the brick paid its HP twice")
+
+	round = Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"fault_lines": 1.0}), 1)
+	f = round.board.brick(cell)
+	t.check(f.fracture == 2, "with Fault Lines it has two breaks")
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 8.0)
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 4.0, Vector2(314, 240))
+	spans = f.pieces.map(func(p: Brick) -> Vector2i: return p.span)
+	t.check(spans == [Vector2i(0, 2), Vector2i(2, 1), Vector2i(3, 1)] and f.pieces[1].hp == 2.0 and f.pieces[2].max_hp == 2.0 and f.hp == 8.0,
+			"a ball's hit on the bottom half breaks it into its quarters, a quarter of the HP each, and only it")
+	for i in 5:
+		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 4.0)
+	t.check(round.board.brick(cell) == null and round.tally.taken == 24.0, "its pieces gone, it paid its HP once whole, once as halves and once as quarters")
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made
 ## off screen as it moves.
 func _repeating() -> void:

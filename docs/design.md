@@ -33,7 +33,7 @@ Feel the build come together: a stubborn wall of bricks turns into a cascade of 
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
 - **Coins:** the main currency; the other is keys (below). Every point of HP taken off a level brick pays 1 coin, multiplied by the combo, plus the boss's lump sum.
 - **Combos:** off at the start, then unlocked and upgraded through Damage upgrades. Each hit on a level brick within the combo window, a proc's included, whether it breaks the brick or not, extends the combo and raises its multiplier, which multiplies the coins of every hit in that combo. The window shrinks as the combo grows, so long combos need dense hits. If the window runs out, the combo resets. Combo Window widens it, and Combo Damage, late, makes a running combo raise damage too.
-- **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. Each node holds one upgrade, which can be bought one or more times, each copy more expensive than the last. The first boss kill on levels 1, 2 and 3 pays 1, 3 and 5 keys, which gate two mechanics with no coins: Chain Lightning on level 2 for 1 key and Frag on level 3 for 3. A copy can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 35 upgrades on a 35-node web, in four categories mixed across it so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
+- **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. Each node holds one upgrade, which can be bought one or more times, each copy more expensive than the last. The first boss kill on levels 1, 2 and 3 pays 1, 3 and 5 keys, which gate two mechanics with no coins: Chain Lightning on level 2 for 1 key and Frag on level 3 for 3. A copy can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 37 upgrades on a 37-node web, in four categories mixed across it so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
   - **Damage:** what a hit does: Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage.
   - **Speed:** how often it hits: Ball Speed, Multiball, Splitter, Splitter Health, Splitter Split, Return Lane, Boss Rush.
   - **Procs:** what sets off more damage: Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage.
@@ -106,7 +106,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 35 upgrades are in `docs/design/upgrades.md`.
+- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 37 upgrades are in `docs/design/upgrades.md`.
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, and keys for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.

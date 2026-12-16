@@ -14,7 +14,7 @@ Its special bricks, powers and their upgrades are cut by the ball build below. T
 
 Decided in tickets 070 to 078 and written into the docs by 079, which now describe it as the game; tickets 080 to 101 build it (098 gave each proc its own trigger). Upgrades stop changing the field (special bricks placed by counts and chances, powers caught into a queue) and build the ball instead: damage against brick HP that grows deeper into the field and with each level, ball speed, and procs (Explosion, Chain Lightning, Frag, Burn), each with its own trigger, that chain on their own.
 
-- The list of 34 upgrades, its numbers, keys, what is cut and the upgrade screen: [upgrades.md](upgrades.md).
+- The list of 37 upgrades, its numbers, keys, what is cut and the upgrade screen: [upgrades.md](upgrades.md).
 - Brick HP, damage, crit, the procs, splitters, Shove and chains: [bricks.md](bricks.md).
 - Ball Speed, the Return Lane, a split ball and the Shield: [physics.md](physics.md).
 - Coins from HP: [overview.md](overview.md#coins). HP per level and the bosses: [levels.md](levels.md).
