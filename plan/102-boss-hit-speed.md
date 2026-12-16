@@ -1,7 +1,7 @@
 ---
 id: 102
 title: Upgrades that speed the ball up after it hits the boss
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [090]
