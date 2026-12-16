@@ -62,6 +62,7 @@ Show the user what this brick and its resource could look like (on the board, wh
   >
   > Give me some mock ups of the icon used to represent 'gold'.
 - (Planner) Round 6 is the gold icon: a few looks for the symbol that stands for gold (its counter left of the keys, prices on cards, the Summary). For 118 and 119, answers 10 and 11 need reading together: gold buys "spawn rate and arena size modifiers", while the Vault's own unlock and spawn are always coins.
+- Round 6: "117. Use stack. Anything else for this ticket?"
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-1 (`plan/mockups-ball/r/117-1-third-resource.html`). Live: a ball plays a level 1 field (magenta, with explosive, splitter and shove bricks), and the new brick pays its resource as it breaks: the pay pops out of the brick, flies to its own counter (left of the keys, dimmed at 0) and lands with a swell, as the boss's keys do. Below it: the kinds side by side (plain, explosive, splitter, shove, boss, then A to E), the Summary and the upgrade screen with cards priced in the resource.
