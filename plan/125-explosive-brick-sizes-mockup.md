@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Mockup of a 1×1 explosive brick that grows to 2×2 and 4×4, and its cluster blast
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -62,3 +62,25 @@ Questions:
 5. Sub bricks: which count, distance, landing rule and firing rule? Does the explosive also blast when it has the upgrade?
 6. Do sub bricks scale with the parent (more of them, or bigger, for a 4×4) or stay fixed? Can a sub blast set off another explosive brick (by the chain rule it would)?
 7. Do sub bricks that land in empty squares count as bricks the ball can hit, or are they only fuses?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m125-2 (`plan/mockups-ball/r/125-2-explosive-cascade.html`). Round 1's feedback, built as one rule: an explosive of size s blasts at s's reach and, past 1×1, throws 4 fragments of half its size, each going off as it lands. So 1×1 is one small blast; 2×2 one medium and 4 small; 4×4 one large, 4 medium and 16 small. The 1×1 and 2×2 panels are as round 1 (24 columns, 4 brick rows); the 4×4's is twice as wide and 8 brick rows, a whole level-2 field's height, at the same zoom, since its cascade covers most of it. The round-1 sub-brick row and its Count, Fire and Reach-from controls are gone: fragments are now part of the size.
+
+My calls:
+- **The blast now grows with the brick.** The feedback's small, medium and large blasts replace Decided's "Brick only" (blast reach stays Explosion Size's).
+- **Fragments** are explosive bricks in miniature: brick red, the size of a 1×1 or 2×2 explosive (14 or 30 units) with a 1 unit rim so they show over magenta, a short trail, and they pass through bricks to a grid-aligned spot, then go off at once. Spread: 4 at even angles with jitter, as round 1's.
+- **Defaults**: reach 32, 64, 128 (2×2 is today's Explosion), the 4×4 blasts too, Near, Anywhere, 0.35 s, Cut.
+
+Variants (each restarts the panels):
+- **Reach** by size (1×1, 2×2, 4×4 from the centre): 32 48 72 (×1.5 a size), 32 64 128 (×2, 2×2 today's), 64 128 256 (×2, 1×1 today's; the 4×4 clears most of the field).
+- **4×4 blasts.** Yes: a large blast, then the 2×2s. No: it only throws them ("explode into 4 2×2 bricks" read literally).
+- **Go.** Near: round 1's 36 to 64 units, times half the thrower's size (72 to 128 for the 4×4's), so they land inside the thrower's blast. Past edge: just beyond it, so each size reaches further.
+- **Land.** Anywhere, or only on squares no brick covers (a 2×2 needs 2×2 free squares, so these drift to the gaps and the dug-out front).
+- **Fly.** 0.35 s, or the chain's 0.15 s step.
+- **Place.** Cut or Clear, as round 1.
+
+Questions:
+1. Reach: which set, and does Explosion Size still add 32 to each, or grow the sizes?
+2. Does the 4×4 blast itself, or only throw its 2×2s?
+3. Go Near or Past edge, Land Anywhere or Empty, Fly 0.35 s or 0.15 s?
+4. Is it still two upgrades (2×2, then 4×4), so a copy both grows the brick and adds a level of fragments? And round 1's open placement and HP questions: Cut or Clear, and does an explosive's HP scale with its area?
+5. Do fragments set off other explosive bricks they blast (the chain rule says yes), and do fragments of a 4×4 that land in the boss hurt it once each?
