@@ -31,6 +31,8 @@ const TABLE := {
 	&"explosion": ["Explosion", Upgrade.Category.PROCS, 3, "+0.75% chance a brick is explosive: it blasts the bricks around it when it breaks", 80, 3.4],
 	&"explosion_size": ["Explosion Size", Upgrade.Category.PROCS, 2, "Blasts reach 2 grid squares further", 30000, 5.0],
 	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 4, "Blasts do +25% of the hit's damage", 500, 4.0],
+	&"cluster": ["Cluster", Upgrade.Category.PROCS, 1, "Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives", 6000, 1.8],
+	&"payload": ["Payload", Upgrade.Category.PROCS, 1, "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives", 60000, 1.8],
 	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 3, "+2% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance", 1000, 3.2],
 	&"static": ["Static", Upgrade.Category.PROCS, 3, "Static charge grows 2% a second faster", 2000, 4.0],
 	&"capacitor": ["Capacitor", Upgrade.Category.PROCS, 3, "Static charge holds 10% more", 3000, 4.0],
@@ -78,7 +80,8 @@ const DRAWN := {
 	&"BurnDamage": [Vector2i(5, 9), &"Burn"], &"Kindling": [Vector2i(7, 9), &"BurnDamage"],
 	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"],
 	&"Fracture": [Vector2i(-3, -9), &"DamagePercent"], &"FaultLines": [Vector2i(-5, -9), &"Fracture"],
-	&"Vault": [Vector2i(2, -3), &"PaddleSize"], &"ArenaSize": [Vector2i(4, -3), &"Vault"]
+	&"Vault": [Vector2i(2, -3), &"PaddleSize"], &"ArenaSize": [Vector2i(4, -3), &"Vault"],
+	&"Cluster": [Vector2i(2, -6), &"Explosion"], &"Payload": [Vector2i(4, -6), &"Cluster"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]

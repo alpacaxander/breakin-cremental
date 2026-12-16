@@ -75,6 +75,9 @@ static func value(u: Upgrade, r: int) -> String:
 			return "–" if share == INF else "×%s" % _num(share)
 		&"explosion_reach":  # in grid squares
 			v /= Board.CELL.x
+		&"explosive_grow":  # the explosive brick's size
+			var side := Round.explosive_size(v)
+			return "%d × %d" % [side, side]
 	if u.percent:
 		v /= base
 	match u.shows:

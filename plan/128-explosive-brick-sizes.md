@@ -1,7 +1,7 @@
 ---
 id: 128
 title: The explosive brick at 1×1, 2×2 and 4×4, and its cluster blast
-status: running
+status: done
 kind: build
 blocked_by: [125]
 cleanup: simplify
@@ -50,3 +50,6 @@ From 125's Feedback:
 ## Feedback
 
 ## Notes
+- Built: a rolled explosive brick is cut (`Round._cuts`/`_cut`) out of its brick and the plain bricks of its row toward the paddle: one `Brick` (`size` 1, 2, 4 from `stats.explosive_grow`), the first piece of each cell it covers, the rest of each cell shorter plain pieces; HP by area (a quarter of a brick's a square), so the field's HP is unchanged. Going off (`_detonate`) is `explode()` at its centre reaching 64, 128, 256 (`Round.reach_of`: +64 a size step, plus Explosion Size's +32s), then `Round.fragments` of half its size that land 0.5 s later through the chain. Arena draws it whole, Fx draws fragments in flight (red square, 1 unit background rim, no trail). Rules test `_explosives`; shots `play_explosives` and `play_explosives_go` (level 3); docs bricks.md ("Explosive bricks"), upgrades.md, art.md, architecture.md, design.md, CLAUDE.md (41 upgrades, 122 copies).
+- My calls: Cluster (6,000, level 2) and Payload (60,000, level 3, off Cluster), Procs, right of Explosion at (2, -6) and (4, -6), icons the blast with a pair and three-bar badge. Where a 2 × 2 or 4 × 4 does not fit on plain bricks (gap, edge, special or already cut) it shrinks to the biggest that does. Fragments land 36 to 64 units out times half the thrower's size, 90° apart with 20° jitter, clamped to the grid, so a cascade stays inside its thrower's blast. The roll chance is divided by the size squared, so the red share of the field stays the same and the blasts-die-out contract holds at every size (now checked per size, and that fragments land inside: worst 0.95, 0.49, 0.19 on Checkerboard).
+- Side effects: a proc's hit on a cell takes its explosive piece first (as a Vault's core), so a blast over a 4 × 4 hits it once per cell (4 hits, for 4 bricks' HP). Painted `explosive` bricks (tests) stay whole 1 × 4 and blast as before. Not seen by the user: the sizes, fragments and icons in the game. Skipped: a 4 × 4's break debris is magenta (its cells' colour), and hits on an explosive piece flash magenta; Phases do not include Cluster or Payload yet.

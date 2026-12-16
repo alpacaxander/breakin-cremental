@@ -23,8 +23,9 @@ extends Resource
 @export var crit_damage: float  ## A crit deals this many times the hit's damage: 2 is double
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
-@export var explosion_chance: float  ## The chance each level brick is explosive, rolled as it is made: 0.01 is 1% (Round, PROCS AND CHAINS)
-@export var explosion_reach: float  ## How far an explosive brick's blast reaches from its centre on every side, in units: a square
+@export var explosion_chance: float  ## The chance each level brick holds a 1 x 1 explosive brick, rolled as it is made: 0.01 is 1%; over the size squared at bigger sizes (Round, PROCS AND CHAINS)
+@export var explosion_reach: float  ## How far a 1 x 1 explosive brick's blast reaches from its centre on every side, in units: a square (Round.reach_of for the bigger ones)
+@export var explosive_grow: float  ## Cluster and Payload copies: an explosive brick is 1, 2 or 4 grid squares a side
 @export var explosion_damage: float  ## A blast deals this share of the damage of the ball's hit that started its chain
 @export var lightning_chance: float  ## The chance a ball's hit sets off Chain Lightning, before static (Round, PROCS AND CHAINS)
 @export var static_growth: float  ## A ball's static charge grows this much a second in play (Ball.static_charge)

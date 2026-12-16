@@ -56,6 +56,8 @@ const ICON := {
 	&"explosion": [&"blast", &"plus"],
 	&"explosion_size": [&"blast", &"grow"],
 	&"explosion_damage": [&"blast", &"hit"],
+	&"cluster": [&"blast", &"pair"],
+	&"payload": [&"blast", &"hp"],
 	&"chain_lightning": [&"zap", &"plus"],
 	&"static": [&"zap", &"fast"],
 	&"capacitor": [&"zap", &"cell"],

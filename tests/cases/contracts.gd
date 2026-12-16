@@ -236,7 +236,7 @@ const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_dam
 		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"static": &"chain_lightning", &"capacitor": &"chain_lightning",
 		&"lightning_damage": &"chain_lightning", &"shards": &"frag", &"magazine": &"frag", &"frag_damage": &"frag",
 		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn", &"splitter_hits": &"splitter_chance", &"splitter_split": &"splitter_chance",
-		&"fault_lines": &"fracture"}
+		&"fault_lines": &"fracture", &"cluster": &"explosion", &"payload": &"cluster"}
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
@@ -329,22 +329,29 @@ func _reach(web: HubWeb, open: Callable) -> Array[HubNode]:
 	return seen
 
 
-## docs/design/bricks.md, "The blasts die out": with every Explosion and Explosion Size copy owned, a blast sets off
-## fewer than one other explosive brick on average on every level. By arithmetic from the upgrade files: the most
-## other level bricks a blast reaches on the level, times the chance each is explosive.
+## docs/design/bricks.md, "The blasts die out": with every Explosion and Explosion Size copy owned, an explosive brick
+## of each size going off sets off fewer than one other explosive brick on average on every level. By arithmetic from
+## the upgrade files: its fragments, and theirs, land inside its blast and blast inside it (Round, FRAGMENT_GO), so its
+## cascade reaches no brick its blast does not; then the most other level bricks that blast reaches on the level,
+## times the chance each holds an explosive brick of that size.
 func _blasts_die_out(t: Node) -> void:
 	var explosion := Progress.upgrade(&"explosion")
-	var size := Progress.upgrade(&"explosion_size")
+	var grow := Progress.upgrade(&"explosion_size")
 	var chance := explosion.amount * explosion.max_rank
-	var reach := Progress.balance.explosion_reach + size.amount * size.max_rank
+	var reach := Progress.balance.explosion_reach + grow.amount * grow.max_rank
+	for size: int in [2, 4]:
+		t.check(Round.FRAGMENT_GO.y * size * 0.5 + Round.reach_of(reach, size >> 1) <= Round.reach_of(reach, size) + 1e-6,
+				"a %d x %d explosive brick's fragments land and blast inside its blast" % [size, size])
 	for n in range(1, Levels.count() + 1):
 		var round := Round.new(Levels.read(n).board, Progress.balance, n)
 		var level := func(c: Vector2i) -> bool: return round.board.bricks[c] != round.boss
-		var most := 0
-		for cell: Vector2i in round.board.bricks.keys().filter(level):
-			most = maxi(most, round.board.bricks_in(round.blast_area(cell, reach)).filter(level).size() - 1)
-		t.check(most * chance < 1.0, "on level %d a blast reaching %d units sets off fewer than one explosive brick at %.2f%%: %d x %.2f%% = %.2f"
-				% [n, reach, chance * 100, most, chance * 100, most * chance])
+		for size: int in [1, 2, 4]:
+			var most := 0
+			for cell: Vector2i in round.board.bricks.keys().filter(level):
+				most = maxi(most, round.board.bricks_in(round.blast_area(cell, Round.reach_of(reach, size))).filter(level).size() - 1)
+			var odds := chance / (size * size)
+			t.check(most * odds < 1.0, "on level %d a %d x %d explosive brick sets off fewer than one other at %.3f%%: %d x %.3f%% = %.2f"
+					% [n, size, size, odds * 100, most, odds * 100, most * odds])
 
 
 ## The key rule (upgrades.md, "Keys"): the keys levels 1 to k-1 pay cover the cheapest key option of each of

@@ -41,6 +41,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/fault_lines.tres" id="fault_lines"]
 [ext_resource type="Resource" path="res://data/upgrades/arena_size.tres" id="arena_size"]
 [ext_resource type="Resource" path="res://data/upgrades/vault.tres" id="vault"]
+[ext_resource type="Resource" path="res://data/upgrades/cluster.tres" id="cluster"]
+[ext_resource type="Resource" path="res://data/upgrades/payload.tres" id="payload"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -243,3 +245,13 @@ links = Array[NodePath]([NodePath("../PaddleSize")])
 upgrade = ExtResource("arena_size")
 cell = Vector2i(4, -3)
 links = Array[NodePath]([NodePath("../Vault")])
+
+[node name="Cluster" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("cluster")
+cell = Vector2i(2, -6)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="Payload" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("payload")
+cell = Vector2i(4, -6)
+links = Array[NodePath]([NodePath("../Cluster")])

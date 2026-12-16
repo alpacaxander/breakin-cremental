@@ -31,6 +31,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
 		{"name": "play_vault", "save": "maxed", "crt": false, "setup": _vault},
+		{"name": "play_explosives", "crt": false, "setup": _explosives},
+		{"name": "play_explosives_go", "crt": false, "setup": _explosives.bind(true), "settle": 0, "frames": 6, "every": 12},
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
 		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
@@ -208,6 +210,28 @@ func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):
 				ball = other
 		round.step(1.0 / 120.0, ball.pos.y)
+
+
+## Level 3 in Play with an explosive brick of each size (Round, PROCS AND CHAINS), 1 x 1, 2 x 2 and 4 x 4, each cut
+## into the frontmost plain bricks it fits, in a row of its own. With `fly`, the 4 x 4 set off: a strip of its blast,
+## its fragments flying out and theirs.
+func _explosives(main: Main, fly := false) -> void:
+	var level := await _play(main, 3, 0, 0)
+	var round: Round = level.get("round")
+	var cells := round.board.bricks.keys().filter(func(c: Vector2i) -> bool: return round.board.has_cell(c))
+	cells.sort()
+	var rows := []
+	var big := Vector2i.ZERO
+	for size: int in [1, 2, 4]:
+		for cell: Vector2i in cells:
+			if not cell.y in rows and range(size).all(func(i: int) -> bool: return round.call("_plain", round.board.brick(cell - Vector2i(i, 0)), round.board.brick(cell))):
+				round.call("_cut", cell, size)
+				rows.append(cell.y)
+				big = cell
+				break
+	if fly:
+		round.launch()
+		round.blast(big, 1.0, 1.0e9)
 
 
 ## Level 2 in Play with two Vaults (Round, VAULTS) in its empty brick rows, one whole and one with its core broken,

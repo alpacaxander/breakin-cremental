@@ -409,6 +409,7 @@ func _draw_bricks() -> void:
 	var slide := _slide()
 	var fly := _fly()
 	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
+	var bombs: Dictionary[Brick, Rect2] = {}  # an explosive brick's, the same
 	var px := 1.0 / board.zoom()
 	_burns = false
 	for cell: Vector2i in board.bricks:
@@ -429,7 +430,10 @@ func _draw_bricks() -> void:
 		var colour := Palette.lit_brick(brick)
 		if brick.pieces:  # a Fracture brick, a Splitter Split one or a Vault's cell: each piece drawn as a brick, with its own hole
 			for p in brick.pieces:
-				_brick(Board.part(rect, p.span), p, px, Palette.lit_brick(p) if p.core else colour)
+				if p.explosive:  # one brick over its cells, drawn whole after the loop
+					bombs[p] = bombs[p].merge(Board.part(rect, p.span)) if bombs.has(p) else Board.part(rect, p.span)
+				else:
+					_brick(Board.part(rect, p.span), p, px, Palette.lit_brick(p) if p.core else colour)
 		else:
 			_brick(rect, brick, px, colour)
 		if brick.burn > 0.0:
@@ -438,6 +442,8 @@ func _draw_bricks() -> void:
 		if glow > 0.0:
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+	for p: Brick in bombs:
+		_brick(bombs[p], p, px, Palette.lit_brick(p))
 	if boss.has_area():  # one big square with a square hole, as a brick's
 		_boss(boss, px)
 

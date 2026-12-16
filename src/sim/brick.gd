@@ -12,6 +12,9 @@ var boss := false
 ## True for an explosive brick (Explosion): it blasts the bricks around it when it breaks (Round, PROCS AND CHAINS), and
 ## is drawn red (Palette.brick).
 var explosive := false
+## An explosive brick's side in grid squares, 1, 2 or 4 (Round, PROCS AND CHAINS). One the round cuts is a piece of
+## every cell it covers, the same Brick in each. 1 for any other.
+var size := 1
 ## Burning (Burn): the damage of the ball's hit that started its chain, which its ticks deal a share of (Round,
 ## PROCS AND CHAINS); 0 while it is not burning.
 var burn := 0.0
@@ -48,11 +51,13 @@ func _init(p_hp := 1.0) -> void:
 	max_hp = p_hp
 
 
+# ponytail: an explosive brick of several cells is copied once a cell; only boards before a round cuts them are copied.
 func copy() -> Brick:
 	var b := Brick.new(hp)
 	b.max_hp = max_hp
 	b.boss = boss
 	b.explosive = explosive
+	b.size = size
 	b.thrown = thrown
 	b.splitter = splitter
 	b.shove = shove

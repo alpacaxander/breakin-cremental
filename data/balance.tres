@@ -15,6 +15,7 @@ combo_damage = 0.0
 combo_rank = 0.0
 explosion_chance = 0.0
 explosion_reach = 64.0
+explosive_grow = 0.0
 explosion_damage = 0.5
 lightning_damage = 0.5
 frag_damage = 0.5

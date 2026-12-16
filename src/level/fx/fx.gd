@@ -41,6 +41,7 @@ extends Node2D
 ##   pools     the light under an explosion
 ##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
 ##   shards    Frag's, read from round.shards every frame (_draw_sparks)
+##   fragments an explosive brick's in flight, read from round.fragments every frame (_draw_sparks)
 ##   cinders   Burn's spread: squares arcing from a burning brick that broke to the ones beside it (_draw_sparks)
 ##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
@@ -207,6 +208,7 @@ const SHARD_SWELL_TIME := 0.12
 const SHARD_CHIPS := 3  ## Blue squares where it lands, flying back the way it came
 const SHARD_CHIP_SIZE := Vector2(2, 3)
 const SHARD_THROW := Vector2(8, 30)
+const FRAGMENT_RIM := 1.0  ## Units of the background colour round an explosive brick's fragment in flight, so it shows over magenta
 
 # Burn (docs/art.md: 073's C, smoulder). LevelArena draws the glowing hole edge; Fx a tick and the spread.
 const BURN_EDGE := 1.5  ## Units: the orange line round the hole
@@ -1223,6 +1225,11 @@ func _draw_sparks() -> void:
 				_sparks.draw_rect(Rect2(Vector2(-tail.x, 0.0) - size * 0.5, size), _lit(Palette.PLAYER, boost * tail.z))
 			_sparks.draw_rect(Rect2(-SHARD * grow * 0.5, SHARD * grow), lit)
 		_sparks.draw_set_transform(Vector2.ZERO)
+		for f: Round.Fragment in _round.fragments:  # an explosive brick's, flying to where it goes off, rimmed to show over bricks
+			var at := f.to.lerp(f.from, clampf((f.at - _round.clock) / Round.FRAGMENT_FLY, 0.0, 1.0))
+			var side := Vector2.ONE * (Board.CELL.x * f.size - 2.0)
+			_sparks.draw_rect(Rect2(at - side * 0.5, side).grow(FRAGMENT_RIM), Palette.BASE)
+			_sparks.draw_rect(Rect2(at - side * 0.5, side), Palette.lit(Palette.EXPLOSIVE))
 	if _kill < KILL_SLOW:  # the dead boss swelling, its frame thickening and lighting, before it explodes
 		var u := _kill / KILL_SLOW
 		var width := lerpf(_px, KILL_FRAME, u)

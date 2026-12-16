@@ -46,6 +46,7 @@ func run(p_t: Node) -> void:
 	_knockback()
 	_splitters()
 	_fracture()
+	_explosives()
 	_vaults()
 	_arena()
 	_repeating()
@@ -1374,7 +1375,7 @@ func _knockback() -> void:
 func _splitters() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	var both := Round.new(_board({cell: 6}), _sealed(_board(), {&"explosion_chance": 1.0, &"splitter_chance": 1.0}), 1)
-	t.check(both.board.brick(cell).explosive and not both.board.brick(cell).splitter, "an explosive brick is never a splitter too")
+	t.check(both.board.brick(cell).pieces[0].explosive and not both.board.brick(cell).splitter, "a brick holding an explosive brick is never a splitter too")
 	var stats := _sealed(_board(), {&"splitter_chance": 1.0, &"splitter_hits": 3.0, &"damage": 50.0})
 	var round := Round.new(_board({cell: 6}), stats, 1)
 	var s := round.board.brick(cell)
@@ -1440,7 +1441,7 @@ func _fracture() -> void:
 	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
 		odds[&"fracture"] = 1.0
 		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board.brick(cell)
-		t.check(special.pieces.is_empty(), "an explosive, splitter or shove brick is never a Fracture brick too")
+		t.check(special.pieces.all(func(p: Brick) -> bool: return p.fracture == 0), "an explosive, splitter or shove brick is never a Fracture brick too")
 	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
 	var fresh := RandomNumberGenerator.new()
 	fresh.seed = 1
@@ -1481,6 +1482,96 @@ func _fracture() -> void:
 	for i in 5:
 		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 4.0)
 	t.check(round.board.brick(cell) == null and round.tally.taken == 24.0, "its pieces gone, it paid its HP once whole, once as halves and once as quarters")
+
+
+## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 grid squares a side is cut out of the plain
+## bricks it sits in, which keep the rest as pieces, and its HP is theirs by area; where it does not fit it is the
+## biggest that does. Going off it blasts at its size's reach and, past 1 x 1, throws FRAGMENTS fragments of half its
+## size that fly FRAGMENT_FLY s, land near it and go off as an explosive brick of their size does. A fragment's blast
+## sets off an explosive brick it reaches and hurts the boss once.
+func _explosives() -> void:
+	var row := {FAR: SOLID}
+	for x in range(20, 24):
+		row[Vector2i(x, 3)] = 8  # (320, 192) to (384, 256): 2 HP a square
+	var quarters := func(b: Brick) -> Array:
+		var out := []
+		for p in b.pieces:
+			out.append_array(range(p.span.x, p.span.x + p.span.y))
+		out.sort()
+		return out
+	for size: int in [1, 2, 4]:
+		var round := Round.new(_board(row), _sealed(_board()), 1)
+		round._cut(Vector2i(23, 3), size)
+		var bomb := round.board.brick(Vector2i(23, 3)).pieces[0]
+		var hosts := range(24 - size, 24).map(func(x: int) -> Brick: return round.board.brick(Vector2i(x, 3)))
+		t.check(bomb.explosive and bomb.size == size and bomb.span.y == size and bomb.hp == 2.0 * size * size and bomb.max_hp == bomb.hp
+				and hosts.all(func(h: Brick) -> bool: return h.pieces[0] == bomb and quarters.call(h) == [0, 1, 2, 3] and h.hp == bomb.hp + 2.0 * (4 - size) and h.max_hp == h.hp)
+				and (size == 4 or round.board.brick(Vector2i(23 - size, 3)).pieces.is_empty()),
+				"a %d x %d explosive brick is one brick cut out of the %d brick(s) it sits in, which keep the rest as pieces, with their HP by area (%s HP)" % [size, size, size, bomb.hp])
+		var went := []
+		var ticks := [0]
+		round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Vector2i]) -> void: went.append([pos, reach, ticks[0] * TICK]))
+		var centre := Rect2(Vector2(24 - size, 12 + bomb.span.x) * 16.0, Vector2.ONE * 16.0 * size).get_center()
+		round.balls.clear()
+		round.blast(Vector2i(23, 3), 1.0, 1000.0)  # a proc's hit that breaks it, so it goes off CHAIN_DELAY s later
+		var flying := []
+		while not round.over and ticks[0] < 600:
+			ticks[0] += 1
+			round.step(TICK, round.paddle.y)
+			if round.fragments and flying.is_empty():
+				flying = round.fragments.duplicate()
+		var reaches := went.map(func(e: Array) -> float: return e[1])
+		var want := [1.0, 64.0 * size]
+		var n := 1
+		var side := size
+		while side > 1:  # each generation of fragments: 4 times as many, half the size
+			n *= Round.FRAGMENTS
+			side >>= 1
+			for i in n:
+				want.append(64.0 * side)
+		var thrown := flying.all(func(f: Round.Fragment) -> bool:
+				var way := f.from.distance_to(f.to)
+				return f.size == size >> 1 and f.from.is_equal_approx(centre) and way >= Round.FRAGMENT_GO.x * size * 0.5 - NEAR and way <= Round.FRAGMENT_GO.y * size * 0.5 + NEAR)
+		var late := went.slice(2).all(func(e: Array) -> bool: return absf(e[2] - went[1][2] - Round.FRAGMENT_FLY * roundf(log(went[1][1] / e[1]) / log(2.0))) < TICK * 1.5)
+		t.check(reaches == want and went[1][0].is_equal_approx(centre) and flying.size() == (Round.FRAGMENTS if size > 1 else 0) and thrown and late
+				and round.fragments.is_empty() and round.over,
+				"a %d x %d goes off at its centre reaching %d and %s (%s)" % [size, size, 64 * size,
+				"throws nothing" if size == 1 else "throws 4 fragments of half its size that land near it and go off FRAGMENT_FLY s later, as one of their size; the round waits for them", reaches])
+
+	var gap := row.duplicate()
+	gap.erase(Vector2i(21, 3))
+	var round := Round.new(_board(gap), _sealed(_board()), 1)
+	round._cut(Vector2i(23, 3), 4)
+	round._cut(Vector2i(20, 3), 2)
+	t.check(round.board.brick(Vector2i(23, 3)).pieces[0].size == 2 and round.board.brick(Vector2i(20, 3)).pieces[0].size == 1,
+			"where it does not fit on plain bricks it is the biggest that does: a 2 x 2 before a gap, a 1 x 1 by one")
+
+	round = Round.new(_board({Vector2i(10, 3): 8, FAR: SOLID}), _sealed(_board()), 1)
+	round._cut(Vector2i(10, 3), 1)
+	var bomb := round.board.brick(Vector2i(10, 3)).pieces[0]
+	var count := [0]
+	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Vector2i]) -> void: count[0] += 1)
+	var f := Round.Fragment.new()
+	f.to = Vector2(230, 224)  # 62 units left of the explosive brick's column
+	f.size = 1
+	round._land_fragment(f, 1000.0)
+	_run(round, 0.2)
+	t.check(bomb.hp <= 0.0 and count[0] == 2, "a fragment's blast sets off an explosive brick it reaches")
+
+	var board := _board({FAR: SOLID})
+	board.length = 20
+	board.boss_hp = 1000
+	round = Round.new(board, _sealed(board), 1)
+	var reached := [0]
+	var face := round.boss_rect().position.x
+	round.exploded.connect(func(pos: Vector2, reach: float, _c: Array[Vector2i]) -> void: reached[0] += int(pos.x + reach > face))
+	f = Round.Fragment.new()
+	f.to = Vector2(face - 40.0, 224.0)
+	f.size = 2
+	round.balls.clear()  # only the blasts hurt it
+	round._land_fragment(f, 1.0)
+	_run(round, 1.0)
+	t.check(round.boss.hp == 1000 - reached[0] and reached[0] >= 2, "each of a fragment's blasts that reaches the boss hurts it once (%d)" % reached[0])
 
 
 ## Round, VAULTS: placed on cells the pattern leaves empty, a 1 HP core in its 8 squares and up to 4 more; the core
@@ -1575,9 +1666,9 @@ func _repeating() -> void:
 		made = round.board.bricks.values().filter(func(x: Brick) -> bool: return x != round.boss)
 		var fresh := RandomNumberGenerator.new()
 		fresh.seed = 1
-		t.check(made.size() == 5 and made.all(func(x: Brick) -> bool: return x.explosive == (chance > 0.0)) and not round.boss.explosive
+		t.check(made.size() == 5 and made.all(func(x: Brick) -> bool: return (x.pieces and x.pieces[0].explosive) == (chance > 0.0)) and not round.boss.explosive
 				and (chance > 0.0 or round.rng.state == fresh.state),
-				"at a %d%% Explosion chance %s" % [chance * 100, "every level brick is explosive, copies too, and the boss is not" if chance else "no brick is explosive and no number is drawn"])
+				"at a %d%% Explosion chance %s" % [chance * 100, "every level brick holds an explosive brick, copies too, and the boss does not" if chance else "no brick is explosive and no number is drawn"])
 
 
 # --- the boss ---------------------------------------------------------------------------------------------------

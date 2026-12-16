@@ -26,6 +26,8 @@ const TABLE := {
 	&"explosion": [P, 3, 80, &"explosion_chance", 0.0075, false],
 	&"explosion_size": [P, 2, 30000, &"explosion_reach", 32.0, false],
 	&"explosion_damage": [P, 4, 500, &"explosion_damage", 0.25, false],
+	&"cluster": [P, 1, 6000, &"explosive_grow", 1.0, false],
+	&"payload": [P, 1, 60000, &"explosive_grow", 1.0, false],
 	&"chain_lightning": [P, 3, 1000, &"lightning_chance", 0.02, false],
 	&"static": [P, 3, 2000, &"static_growth", 0.02, false],
 	&"capacitor": [P, 3, 3000, &"static_cap", 0.1, false],
@@ -91,7 +93,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 120, "the web holds 120 purchases, not %d" % purchases)
+	t.check(purchases == 122, "the web holds 122 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

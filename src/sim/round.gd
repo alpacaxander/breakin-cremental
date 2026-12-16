@@ -166,12 +166,25 @@ extends RefCounted
 ##
 ## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). Each proc deals its share of the damage of the
 ## ball's hit that started its chain (the base), its crit included: no decay.
-##   Explosion        Each level brick is made explosive at stats.explosion_chance (one rng draw a brick, none for
-##                    a chance of 0, never the boss): the painted ones as the round is built, each copy of a repeating
-##                    pattern as it is made (_make). An explosive brick that breaks, whatever broke it, blasts
-##                    (blast(cell, stats.explosion_reach, base * stats.explosion_damage)): at once if a ball's hit
-##                    broke it, CHAIN_DELAY s later if a proc's did (_hit). A blast's hit that breaks an explosive
-##                    brick sets it off for the same damage.
+##   Explosion        Each level brick rolls stats.explosion_chance over its size squared (one rng draw a
+##                    brick, none for a chance of 0, never the boss): the painted ones as the round is built, each
+##                    copy of a repeating pattern as it is made (_make), so the share of the field that is explosive
+##                    is the same at every size. One that comes up holds an explosive brick (_cut): a square of
+##                    explosive_size() grid squares a side (1, 2 or 4: Cluster, Payload), the brick its back
+##                    column, at a random height in its brick row (one draw), cut out of it and of the plain level
+##                    bricks of its group beside it toward the paddle, which keep what is left as shorter pieces
+##                    (Brick.pieces, as FRACTURE's, with no breaks). Where those are not all plain bricks it is the
+##                    biggest size that fits. It is one Brick (Brick.size), a piece of every cell it covers and
+##                    their first, so a proc's hit on one takes it first, as a Vault's core; its HP is theirs by
+##                    area, a quarter of a brick's a square. An explosive brick that breaks, whatever broke it, goes
+##                    off (_detonate) at its centre for base * stats.explosion_damage: at once if a ball's hit broke
+##                    it, CHAIN_DELAY s later if a proc's did (_hit). Going off is a blast (explode) reaching
+##                    reach_of(stats.explosion_reach, size) and then, past 1 x 1, FRAGMENTS fragments of half its
+##                    size (`fragments`), FRAGMENTS_APART degrees apart from a random turn (one draw), each turned
+##                    up to FRAGMENT_TURN more and landing FRAGMENT_GO times half its thrower's size out (one draw
+##                    each), on the grid. Each flies FRAGMENT_FLY s through everything and goes off where it lands
+##                    as an explosive brick of its size does, its own fragments and all. A blast's hit that breaks
+##                    an explosive brick sets it off for the same damage.
 ## A ball's hit then rolls the other procs (_roll), in this order, one rng draw each, and none for a chance of 0:
 ##   Chain Lightning  with Chain Lightning owned (lightning_chance > 0), lightning_chance plus the ball's static
 ##                    charge (Ball.static_charge: it grows stats.static_growth a second in _move, up to
@@ -200,7 +213,8 @@ extends RefCounted
 ## A proc's hit is a hit_brick like any (it pays and grows the combo), with its proc's Cause. It rolls nothing; it
 ## only sets off an explosive brick it breaks and spreads a burning one's fire. What a proc's hit sets off is due
 ## CHAIN_DELAY s of `clock` later and goes off at the end of the first step whose clock reaches it (ONE STEP, 4), so
-## it is the same every run. A chain still to land, a burn's ticks included, keeps the round from ending BALL_LOST.
+## it is the same every run. A chain still to land, a burn's ticks and a fragment in flight included, keeps the round
+## from ending BALL_LOST.
 ##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
@@ -317,6 +331,16 @@ const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
 ## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
 const VAULT_MORE := 4
+## Explosion (PROCS AND CHAINS): units each grid square of an explosive brick's size past the first adds to its
+## blast's reach (64, 128 and 256 for 1, 2 and 4 at a 64 explosion_reach); the fragments one past 1 x 1 throws, and
+## degrees apart; the most degrees one is turned more at random; units out it lands, times half its thrower's size,
+## so it and what it throws stay inside its thrower's blast; and seconds it flies.
+const BLAST_GROW := 64.0
+const FRAGMENTS := 4
+const FRAGMENTS_APART := 90.0
+const FRAGMENT_TURN := 20.0
+const FRAGMENT_GO := Vector2(36.0, 64.0)
+const FRAGMENT_FLY := 0.5
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -326,6 +350,14 @@ class Shard:
 	var left: float  ## Units it may still fly
 	var base: float  ## The damage of the ball's hit that threw it
 	var thrower: Brick  ## The brick that threw it, which it flies through; null if that hit broke it
+
+
+## A fragment of an explosive brick in flight (PROCS AND CHAINS). Views read it.
+class Fragment:
+	var from: Vector2  ## Its thrower's centre, in units
+	var to: Vector2  ## Where it lands and goes off
+	var size: int  ## Grid squares a side
+	var at: float  ## The clock it lands at
 
 
 ## A brick took a hit and is still there. `hp_left` is its hp after the hit; board.brick(cell) is the brick.
@@ -357,7 +389,7 @@ signal ball_added(ball: Ball)
 signal ball_lost(ball: Ball)
 
 ## An explosion went off. Emitted before its hits land, so every brick in `cells` is still on the board.
-##   pos    the centre of the blast's brick cell (blast()), in units
+##   pos    the blast's centre (explode()), in units
 ##   reach  how far the blast reaches from that centre on every side, in units: it is a square
 ##   cells  every brick cell the blast is about to hit, by column from the paddle side and then down
 signal exploded(pos: Vector2, reach: float, cells: Array[Vector2i])
@@ -406,6 +438,8 @@ var rng := RandomNumberGenerator.new()
 var balls: Array[Ball] = []
 ## Every shard of Frag in flight (PROCS AND CHAINS).
 var shards: Array[Shard] = []
+## Every fragment of an explosive brick in flight (PROCS AND CHAINS).
+var fragments: Array[Fragment] = []
 ## The ball riding the paddle until launch(): the first one (hold()). Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
@@ -458,6 +492,7 @@ var _chain: Array[Array] = []
 var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
 var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
+var _bombs: Array[Vector2i] = []  # cells whose brick rolled explosive as it was made, to cut (_cuts)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -475,7 +510,8 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	for cell in board.bricks:
 		if board.repeat > 0 and cell.x > _rightmost - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
-		_make(board.bricks[cell], cell.x)
+		_make(board.bricks[cell], cell.x, cell)
+	_cuts()
 	if board.repeat > 0 and board.boss_hp > 0:
 		var pattern := {}  # by columns past the moat's front, round the pattern
 		for seed in _seeds:
@@ -741,6 +777,10 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 	piece.hp -= taken
 	if brick.pieces:
 		_fracture(brick, piece)
+		for c in _holders(cell, piece):  # an explosive brick's other cells
+			_fracture(board.bricks[c], piece)
+			if board.bricks[c].pieces.is_empty():
+				board.bricks.erase(c)
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -788,6 +828,27 @@ func _piece(cell: Vector2i, y: float) -> Brick:
 	return best
 
 
+## The cells but `cell` that hold `piece` of the brick at `cell` as a piece too: an explosive brick's other cells in
+## its row (PROCS AND CHAINS); none for any other.
+func _holders(cell: Vector2i, piece: Brick) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in range(cell.x - piece.size + 1, cell.x + piece.size):
+		var c := Vector2i(x, cell.y)
+		if c != cell and board.bricks.has(c) and board.bricks[c].pieces.has(piece):
+			out.append(c)
+	return out
+
+
+## Where `piece` of the brick at `cell` stands, in units, across every cell that holds it (_holders).
+func _piece_rect(cell: Vector2i, piece: Brick) -> Rect2:
+	var left := cell.x
+	for c in _holders(cell, piece):
+		left = mini(left, c.x)
+	var rect := Board.part(board.cell_rect(Vector2i(left, cell.y)), piece.span)
+	rect.size.x = Board.BRICK.x * piece.size
+	return rect
+
+
 ## A hit took HP off `piece` of the brick of pieces `brick` (FRACTURE): a piece with none left leaves the cell, its
 ## two halves, of half its HP each, in its place if it has a break left. The brick's hp is its pieces' again.
 func _fracture(brick: Brick, piece: Brick) -> void:
@@ -810,16 +871,43 @@ func _fracture(brick: Brick, piece: Brick) -> void:
 ## on every side. A brick is hit if its cell rectangle overlaps that square; touching edges do not count. At a reach
 ## of 64 (4 grid squares of 16) that is 4 columns to each side and 1 brick row above and below; every 32 more adds 2
 ## columns, and a brick row each 64.
-## Emits `exploded`, then gives each of those bricks a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS);
-## an explosive brick one of them breaks blasts for `damage` too. `cell` itself may be empty; if it still stands,
-## it is in the blast too. An explosive brick that breaks sets one off (_hit).
+## `cell` itself may be empty; if it still stands, it is in the blast too. See explode().
 func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
-	var centre := board.cell_rect(cell).get_center()
-	var cells := board.bricks_in(blast_area(cell, reach))
+	explode(board.cell_rect(cell).get_center(), reach, damage)
+
+
+## An explosion at `centre`, a square reaching `reach` units from it on every side: emits `exploded`, then gives each
+## brick it overlaps a proc's hit of `damage` with Cause.BLAST (PROCS AND CHAINS); an explosive brick one of them
+## breaks goes off for `damage` too (_hit).
+func explode(centre: Vector2, reach: float, damage := 1.0) -> void:
+	var cells := board.bricks_in(Rect2(centre, Vector2.ZERO).grow(reach))
 	exploded.emit(centre, reach, cells)
 	for c in cells:
 		var away := board.cell_rect(c).get_center() - centre
 		_hit(c, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
+
+
+## An explosive brick of `size` grid squares a side goes off at `at` for `damage` (PROCS AND CHAINS): its blast, and
+## past 1 x 1 its fragments, each going off as it lands.
+func _detonate(at: Vector2, size: int, damage: float) -> void:
+	explode(at, reach_of(stats.explosion_reach, size), damage)
+	if size < 2:
+		return
+	var turn := rng.randf_range(0.0, FRAGMENTS_APART)
+	for i in FRAGMENTS:
+		var f := Fragment.new()
+		var way := Vector2.RIGHT.rotated(deg_to_rad(turn + FRAGMENTS_APART * i + rng.randf_range(-FRAGMENT_TURN, FRAGMENT_TURN)))
+		f.from = at
+		f.to = (at + way * rng.randf_range(FRAGMENT_GO.x, FRAGMENT_GO.y) * size * 0.5).clamp(Vector2.ZERO, Vector2(back_wall(), board.size().y))
+		f.size = size >> 1
+		f.at = clock + FRAGMENT_FLY
+		fragments.append(f)
+		_go(false, _land_fragment.bind(f, damage), FRAGMENT_FLY)
+
+
+func _land_fragment(f: Fragment, damage: float) -> void:
+	fragments.erase(f)
+	_detonate(f.to, f.size, damage)
 
 
 ## The square a blast from `cell` reaching `reach` covers (blast()).
@@ -827,15 +915,19 @@ func blast_area(cell: Vector2i, reach: float) -> Rect2:
 	return Rect2(board.cell_rect(cell).get_center(), Vector2.ZERO).grow(reach)
 
 
-## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks blasts for
+## A hit of `damage` on `cell` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
 ## `y` goes to hit_brick.
 func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false, y := -INF) -> void:
 	var brick := board.brick(cell)
+	if brick == null:
+		return
+	var piece := _piece(cell, y)  # the brick itself, but on a brick of pieces
+	var at := _piece_rect(cell, piece).get_center() if piece.explosive else Vector2.ZERO
 	hit_brick(cell, cause, dir, damage, y)
-	if brick and brick.hp <= 0.0:
-		if brick.explosive:
-			_go(now, blast.bind(cell, stats.explosion_reach, blast_damage))
+	if piece.explosive and piece.hp <= 0.0:
+		_go(now, _detonate.bind(at, piece.size, blast_damage))
+	if brick.hp <= 0.0:
 		if brick.burn > 0.0:
 			_spread(cell, brick.burn)
 		if brick.splitter and cause != Cause.BALL and not board.bricks.has(cell) and balls.size() < MAX_BALLS:
@@ -1093,21 +1185,24 @@ func _repeat(g: int) -> void:
 		var painted: int = moved[brick.group] if brick.group >= 0 else 0  # seed[0] plus this is its column as painted
 		while seed[0].x < reach and (board.length == 0 or seed[0].x + painted < end):
 			if not board.bricks.has(seed[0]):  # never into the boss
-				board.bricks[seed[0]] = _make(brick.copy(), seed[0].x + painted)
+				board.bricks[seed[0]] = _make(brick.copy(), seed[0].x + painted, seed[0])
 			seed[0] += Vector2i(board.repeat, 0)
+	_cuts()
 
 
-# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its rolls to
-# be explosive (PROCS AND CHAINS), else a splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick
-# (FRACTURE). Returns it.
+# A level brick as it is made for `cell`: its painted HP times its column's (BRICK HP), `column` as painted, and its
+# rolls to hold an explosive brick (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a splitter
+# (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
-func _make(brick: Brick, column: int) -> Brick:
+func _make(brick: Brick, column: int, cell: Vector2i) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
 	var breaks := 0  # a Fracture brick's or Splitter Split splitter's (FRACTURE)
-	if _rolls(stats.explosion_chance):
+	var size := explosive_size(stats.explosive_grow)
+	if _rolls(stats.explosion_chance / (size * size)):
 		brick.explosive = true
+		_bombs.append(cell)
 	elif _rolls(stats.splitter_chance):
 		var hits := float(maxi(int(stats.splitter_hits), 1))
 		brick.splitter = true
@@ -1124,6 +1219,61 @@ func _make(brick: Brick, column: int) -> Brick:
 		whole.fracture = breaks
 		brick.pieces.append(whole)
 	return brick
+
+
+## An explosive brick's side in grid squares (PROCS AND CHAINS) for `grow`, stats.explosive_grow: 1, 2 with Cluster, 4
+## with Payload as well.
+static func explosive_size(grow: float) -> int:
+	return 1 << clampi(int(grow), 0, 2)
+
+
+## How far the blast of an explosive brick of `size` grid squares reaches (PROCS AND CHAINS), from `reach`, a 1 x 1's.
+static func reach_of(reach: float, size: int) -> float:
+	return reach + BLAST_GROW * (size - 1)
+
+
+# The explosive bricks rolled since the last call (_bombs) are cut, from the paddle side on, so the cells each takes
+# toward the paddle are made and any cut before it is already in its way.
+func _cuts() -> void:
+	_bombs.sort()
+	for cell in _bombs:
+		_cut(cell, explosive_size(stats.explosive_grow))
+	_bombs.clear()
+
+
+## The level brick at `cell` holds an explosive brick of `size` grid squares a side, or the biggest that fits
+## (PROCS AND CHAINS): it and the plain bricks beside it toward the paddle give up its squares, at a random height in
+## the row (one draw), and keep the rest as pieces.
+func _cut(cell: Vector2i, size: int) -> void:
+	var brick := board.bricks[cell]
+	brick.explosive = false
+	while size > 1 and not range(1, size).all(func(i: int) -> bool: return _plain(board.brick(cell - Vector2i(i, 0)), brick)):
+		size >>= 1
+	var bomb := Brick.new(0.0)
+	bomb.explosive = true
+	bomb.size = size
+	bomb.span = Vector2i(rng.randi_range(0, 4 - size), size)
+	var hosts: Array[Brick] = []
+	for i in size:
+		hosts.append(board.bricks[cell - Vector2i(i, 0)])
+		bomb.hp += hosts[i].hp * size * 0.25
+	bomb.max_hp = bomb.hp
+	for host in hosts:
+		var square := host.hp * 0.25
+		host.pieces.append(bomb)
+		for rest: Vector2i in [Vector2i(0, bomb.span.x), Vector2i(bomb.span.x + size, 4 - bomb.span.x - size)]:
+			if rest.y > 0:
+				var piece := Brick.new(square * rest.y)
+				piece.span = rest
+				host.pieces.append(piece)
+		host.hp = bomb.hp + square * (4 - size)
+		host.max_hp = host.hp
+
+
+# True if `b` is a plain level brick that an explosive brick cut from `like` may take squares of too (_cut).
+func _plain(b: Brick, like: Brick) -> bool:
+	return b != null and b.group == like.group and b.thrown == like.thrown and b.pieces.is_empty() \
+			and not (b.boss or b.explosive or b.splitter or b.shove)
 
 
 ## A Vault (VAULTS) with its core at `core`, in squares: Vector2i(column, quarter of a brick row from the top), into
@@ -1179,11 +1329,12 @@ func _throw_bricks() -> void:
 			var rect := board.cell_rect(cell)
 			if board.has_cell(cell) and not board.bricks.has(cell) and rect.position.x >= clear \
 					and not balls.any(func(b: Ball) -> bool: return Collide.overlap(rect, b.rect())):
-				var brick := _make(seed[1].copy(), board.length)  # past the pattern's last column: its back HP
+				var brick := _make(seed[1].copy(), board.length, cell)  # past the pattern's last column: its back HP
 				brick.thrown = true
 				brick.group = boss.group
 				board.bricks[cell] = brick
 				cells.append(cell)
+	_cuts()
 	_thrown += THROW_COLUMNS
 	if cells:
 		thrown.emit(cells)
