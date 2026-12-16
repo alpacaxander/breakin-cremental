@@ -1,7 +1,7 @@
 ---
 id: 103
 title: The boss throws bricks that match its level
-status: ready
+status: running
 kind: build
 parent: 078
 blocked_by: [102]
