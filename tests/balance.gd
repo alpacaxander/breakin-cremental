@@ -330,7 +330,7 @@ func _batches(levels: Array, ranks: String, skills: Array, seeds: int) -> Array:
 			var line := {"level": level, "ranks": ranks, "skill": skill, "of": _board(level).bricks.size(), "rounds": rounds}
 			for key: String in ["bricks", "coins", "time", "best_combo"]:
 				line[key] = _spread(rounds.map(func(r: Dictionary) -> float: return r[key]))
-			var ends := {"time": 0, "ball_lost": 0, "cleared": 0}
+			var ends := {"line": 0, "ball_lost": 0, "cleared": 0, "stopped": 0}
 			for key: String in ["lost", "hopeless"]:  # summed over the rounds
 				line[key] = 0
 			for r: Dictionary in rounds:
@@ -394,11 +394,11 @@ func _show(s: Dictionary) -> String:
 
 
 ## From a fresh save, as a player would: play the highest level unlocked, take the coins, then buy. Stops after
-## `limit` rounds, or once the last level is cleared and every level's stages are measured (_stages) or every
-## rank is bought: until then it goes on playing the last level, as a player farming it would. Buying: while
-## anything is affordable, the cheapest node the web offers (HubWeb.buyable: the seed, or one linked to a node
-## owned); a tie goes to the first in the scene. A key node costs no coins, so it goes first while the keys cover it,
-## and the one `key` names before any other (_price).
+## `limit` rounds, once every rank is bought (stuck, if the last level is still not cleared), or once the last level
+## is cleared and every level's stages are measured (_stages): until then it goes on playing the last level, as a
+## player farming it would. Buying: while anything is affordable, the cheapest node the web offers (HubWeb.buyable:
+## the seed, or one linked to a node owned); a tie goes to the first in the scene. A key node costs no coins, so it
+## goes first while the keys cover it, and the one `key` names before any other (_price).
 # ponytail: cheapest first is one sensible player, not the best one. Add a smarter buyer (save up for a node
 # that unlocks a kind, say) if the campaign's pace looks wrong for a reason the buying explains.
 func _campaign(skill: String, limit: int) -> Dictionary:
@@ -420,9 +420,9 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 		var stats := Progress.snapshot()
 		if probe > 0:
 			_stages(stages, i + 1, probe)
-		if done_on and (stages.values().all(func(s: Dictionary) -> bool: return s.stage2 > 0)
-				or Progress.upgrades().all(func(u: Upgrade) -> bool: return Progress.rank(u) >= u.max_rank)):
-			break  # measured, or nothing left to buy that could change it
+		if Progress.upgrades().all(func(u: Upgrade) -> bool: return Progress.rank(u) >= u.max_rank) or (done_on
+				and stages.values().all(func(s: Dictionary) -> bool: return s.stage2 > 0)):
+			break  # nothing left to buy that could change it (stuck, if the last level is not cleared yet), or measured
 		var r := _play(level, stats, skill, int(_args.base) + i + 1)
 		r.level = level
 		rounds.append(r)
