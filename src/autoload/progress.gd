@@ -6,28 +6,26 @@ extends Node
 ##       "version": 3,
 ##       "coins": 142,
 ##       "ranks": {"paddle_speed": 2, "combo": 1},
-##       "owned": ["PaddleSpeed", "Combo"],
 ##       "unlocked": 2,
 ##       "hints": {"target": 1, "launch": 3}
 ##     }
 ##   version   VERSION of the build that wrote it. A later build reads an older file by upgrading it step by step.
 ##   ranks     upgrade id -> ranks owned. A missing id is rank 0. Each rank is a copy, bought on the upgrade's one
-##             web node. An id with no file is dropped (and refunded if it is in GONE), and a rank above the
-##             upgrade's max_rank is lowered to it and the copies above it refunded.
-##   owned     the names of the web nodes owned (nodes of the hub's web.tscn), each from its first copy, as buy()
-##             was told them. A name that is no node of the web is dropped, and with it every copy of an upgrade
-##             whose node is no longer owned is refunded (see _load). Otherwise Progress only records them: whether
-##             the web still hangs together is the hub's business.
+##             web node, so the ranks also say which nodes are owned (copies()); whether the web still hangs
+##             together is the hub's business. An id with no file is dropped (and refunded if it is in GONE), an
+##             upgrade with no node in the web is dropped and refunded, and a rank above the upgrade's max_rank is
+##             lowered to it and the copies above it refunded.
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
-## A missing file is a fresh save: 0 coins, no ranks, no nodes, level 1 unlocked. A version 1 file
-## (or one with no version) had ranks and no node names: its ranks are dropped and refunded (see _load). Whatever
-## version it is, a web node or upgrade renamed or removed since the file was written is dropped and refunded (the
-## refund rule in _load). A file that cannot be read, or whose version is newer than VERSION, is renamed to
-## <path>.bad and the game starts fresh. An older file's "layouts" (from when items were placed) is ignored.
+## A missing file is a fresh save: 0 coins, no ranks, level 1 unlocked. A version 1 file (or one with no version)
+## had ranks and no node names: its ranks are dropped and refunded (see _load). Whatever version it is, an upgrade
+## removed since the file was written, or whose web node was, is dropped and refunded (the refund rule in _load). A
+## file that cannot be read, or whose version is newer than VERSION, is renamed to <path>.bad and the game starts
+## fresh. An older file's "layouts" (from when items were placed) and "owned" (the nodes owned, which the ranks
+## have said since 093 gave each upgrade one node) are ignored.
 ##
 ## It saves after every purchase (buy) and undo (undo), and after every round (finish_round).
 ## Changing a field directly does not save.
@@ -75,8 +73,6 @@ var coins := 0:
 		coins_changed.emit(coins)
 ## Upgrade id -> ranks owned. Read it with rank().
 var ranks: Dictionary[StringName, int] = {}
-## The names of the web nodes owned, in the order of their first copies, as buy() and undo() were told them.
-var owned: Array[StringName] = []
 ## The highest level unlocked, counted from 1. It is level_count + 1 once the last level is cleared, so it is
 ## not always a level: ask is_unlocked and is_cleared, and clamp it before showing it as one.
 var unlocked := 1
@@ -109,7 +105,6 @@ func use(new_path: String) -> void:
 ## Back to a fresh save in memory. Does not write the file.
 func reset() -> void:
 	ranks = {}
-	owned = []
 	unlocked = 1
 	hints = {}
 	coins = 0
@@ -117,7 +112,7 @@ func reset() -> void:
 
 ## Writes the save to `path`.
 func save() -> void:
-	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "owned": owned, "unlocked": unlocked, "hints": hints}
+	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "unlocked": unlocked, "hints": hints}
 	# Written beside the save and then moved over it, so a crash mid-write never leaves half a save.
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -144,6 +139,11 @@ func upgrade(id: StringName) -> Upgrade:
 ## Ranks owned of an upgrade.
 func rank(u: Upgrade) -> int:
 	return ranks.get(u.id, 0)
+
+
+## How many upgrades have a copy owned, so how many web nodes (one per upgrade). A rank set to 0 counts none.
+func owned_count() -> int:
+	return ranks.values().filter(func(r: int) -> bool: return r > 0).size()
 
 
 ## True if every rank is owned.
@@ -182,15 +182,12 @@ func can_buy(u: Upgrade) -> bool:
 
 
 ## Buys the next rank if can_buy: takes the coins (a key upgrade's first copy takes none: owning it spends its keys), raises
-## the rank, records `node` in `owned` when given and not there yet, saves, and emits coins_changed and rank_changed.
-## Returns false and changes nothing otherwise.
-func buy(u: Upgrade, node := &"") -> bool:
+## the rank, saves, and emits coins_changed and rank_changed. Returns false and changes nothing otherwise.
+func buy(u: Upgrade) -> bool:
 	if not can_buy(u):
 		return false
 	var price := cost(u)
 	ranks[u.id] = rank(u) + 1
-	if node and node not in owned:
-		owned.append(node)
 	coins -= price
 	save()
 	rank_changed.emit(u)
@@ -198,18 +195,17 @@ func buy(u: Upgrade, node := &"") -> bool:
 
 
 ## Undoes one copy: lowers the rank by one, gives back what that copy cost (u.cost of the new rank; nothing for a
-## key upgrade's first copy, whose keys come back through keys()), forgets `node` when given and that was the last
-## copy, saves, and emits coins_changed and rank_changed. Needs a copy owned, and `node` in `owned` when given; returns false and changes nothing
-## otherwise. Whether the web still hangs together without the node is the hub's question, not this one's.
-func undo(u: Upgrade, node := &"") -> bool:
-	if rank(u) == 0 or (node and node not in owned):
+## key upgrade's first copy, whose keys come back through keys()), saves, and emits coins_changed and rank_changed.
+## Needs a copy owned; returns false and changes nothing otherwise. Whether the web still hangs together without
+## the node is the hub's question, not this one's.
+func undo(u: Upgrade) -> bool:
+	if rank(u) == 0:
 		return false
 	var r := rank(u) - 1
 	if r > 0:
 		ranks[u.id] = r
 	else:
 		ranks.erase(u.id)
-		owned.erase(node)
 	coins += u.cost(r)
 	save()
 	rank_changed.emit(u)
@@ -306,30 +302,19 @@ func _load() -> void:
 			elif _num(r):
 				for price: int in GONE.get(StringName(str(id)), []).slice(0, maxi(0, int(r))):
 					coins += price
-	# ponytail: a version 1 file (or one with no version) has ranks but no node names, so it cannot say which web
-	# nodes are owned. Its ranks are dropped and refunded. The next format change adds its step here too.
+	# ponytail: a version 1 file (or one with no version) is from before the web, when a rank meant no node. Its
+	# ranks are dropped and refunded. The next format change adds its step here too.
 	if not _num(version) or version < 2:
 		for id: StringName in ranks:
 			_refund(upgrade(id), 0, ranks[id])
 		ranks = {}
-	var saved_owned: Variant = data.get("owned")
-	if saved_owned is Array and not saved_owned.is_empty():
-		var web := web_nodes()
-		var dropped := false
-		for n: Variant in saved_owned:
-			if n is String and StringName(n) in web:
-				owned.append(StringName(n))
-			else:
-				dropped = true
-		# A node renamed or removed in web.tscn was dropped above (the copies' own nodes, PaddleSize2 and on, before
-		# 093 gave each upgrade one node). An upgrade whose node is no longer owned is refunded every copy.
-		# ponytail: only when a name was dropped, since tests and the bot set ranks with no nodes; a player's ranks
-		# always match their nodes (buy and undo keep them so). Square them always if a save ever drifts otherwise.
-		if dropped:
-			for u: Upgrade in _all().values():
-				if rank(u) > 0 and not owned.any(func(n: StringName) -> bool: return web[n] == u.id):
-					_refund(u, 0, rank(u))
-					ranks.erase(u.id)
+	# An upgrade whose node was removed from web.tscn is refunded every copy. A node renamed keeps its copies: they
+	# are its upgrade's ranks. An older file's "owned" names no more than the ranks do, and is ignored.
+	var sold := web_nodes().values()
+	for id: StringName in ranks.keys():
+		if id not in sold:
+			_refund(upgrade(id), 0, ranks[id])
+			ranks.erase(id)
 	var saved_hints: Variant = data.get("hints")
 	if saved_hints is Dictionary:
 		for id: Variant in saved_hints:
@@ -344,12 +329,12 @@ func _refund(u: Upgrade, from: int, to: int) -> void:
 		coins += u.cost(r)
 
 
-## The nodes owned, each once per copy of its upgrade owned: the purchases, as HubWeb.own takes them.
+## The nodes owned, in scene order, each once per copy of its upgrade owned: the purchases, as HubWeb.own takes them.
 func copies() -> Array[StringName]:
 	var web := web_nodes()
 	var out: Array[StringName] = []
-	for n in owned:
-		for i in rank(upgrade(web[n])):
+	for n in web:
+		for i in ranks.get(web[n], 0):
 			out.append(n)
 	return out
 

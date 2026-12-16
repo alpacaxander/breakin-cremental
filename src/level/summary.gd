@@ -156,7 +156,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	if first_clear:
 		order = [["Upgrades", back_pressed]]
 	elif _can_buy():
-		if Progress.owned.is_empty():
+		if Progress.owned_count() == 0:
 			order = [["Upgrades", back_pressed]]
 		elif order[0][0] == "Retry":
 			order.reverse()

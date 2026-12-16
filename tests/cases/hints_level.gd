@@ -68,11 +68,11 @@ func _o1_o2_o10() -> void:
 	t.check(_line(summary) == LOST, "O10: the first BALL LOST says everything hit still pays (%s)" % _line(summary))
 	t.check(_buttons(summary) == ["Upgrades"] and (summary.find_child("Upgrades", true, false) as Button).has_focus()
 			and summary.find_child("Back", true, false) != null, "until the first purchase, a Summary that can buy a node offers only Upgrades (and Back)")
-	Progress.owned.append(&"PaddleSpeed")
+	Progress.ranks[&"paddle_speed"] = 1
 	summary = await _end(Round.End.LINE)
 	t.check(_buttons(summary) == ["Upgrades", "Retry"] and (summary.find_child("Upgrades", true, false) as Button).has_focus(),
 			"O2: once a node is bought, while one can be bought Upgrades is first and focused, so Space or Enter goes there")
-	Progress.owned.clear()
+	Progress.ranks.erase(&"paddle_speed")
 	summary = await _end(Round.End.LINE)
 	t.check(_line(summary) == "" and _text(summary, "BOSS"), "each line shows once; the boss's HP stays")
 
@@ -95,7 +95,7 @@ func _o9() -> void:
 	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == KEY, "O9: the first clear shows the key and where to spend it")
 	t.check(not _text(summary, "BOSS") and summary.find_child("Bar", true, false) == null, "a clear has no boss bar")
 	t.check(_buttons(summary) == ["Upgrades"], "a first clear, which pays keys, offers only Upgrades")
-	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Upgrades-only rule of the first purchase is out of it
+	Progress.ranks[&"paddle_speed"] = 1  # a node bought, so the Upgrades-only rule of the first purchase is out of it
 	summary = await _end(Round.End.CLEARED)
 	t.check(_key_text(summary) == "" and _buttons(summary)[0] == "Next", "a level cleared before pays no key, shows none, and keeps Next first")
 	Progress.unlocked = 2

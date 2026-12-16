@@ -213,12 +213,13 @@ func _paths() -> void:
 			var before := Progress.coins
 			var price := 0 if n.upgrade.keys else roundi(TABLE[n.upgrade.id][4])  # a key upgrade's first copy costs its keys
 			await _click(n)
-			t.check(Progress.rank(n.upgrade) == 1 and StringName(step) in Progress.owned and before - Progress.coins == price,
+			t.check(Progress.rank(n.upgrade) == 1 and before - Progress.coins == price,
 					"on the path to %s, a click on %s buys its first copy for %d" % [leaf, step, price])
 			var want: Array[String] = []
+			var owned := Progress.copies()
 			for m in _web().nodes():
 				var id := StringName(m.name)
-				if id not in Progress.owned and _docs_neighbours(id).any(func(o: StringName) -> bool: return o in Progress.owned):
+				if id not in owned and _docs_neighbours(id).any(func(o: StringName) -> bool: return o in owned):
 					want.append(m.name)
 			var have: Array[String] = []
 			for m in _web().nodes():
@@ -443,7 +444,6 @@ func _double_clicks() -> void:
 	await _double_click_at(at)
 	t.check(_hub().selected == combo, "a double click that starts in the hub is not dropped: the node under it is selected")
 	Progress.ranks.clear()
-	Progress.owned.clear()
 	Progress.rank_changed.emit(_web().seed_node().upgrade)
 
 

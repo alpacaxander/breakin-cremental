@@ -27,7 +27,7 @@ extends Node
 ##             while the Summary's hint still shows, and its text must not change under it
 ##   HUB       the hub, each time it comes on screen. ctx: seed (the seed can be bought now), keys (a key node can
 ##             be bought now)
-##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned). ctx: upgrade
+##   BOUGHT    Progress.rank_changed: a node bought, or undone (read Progress.owned_count). ctx: upgrade
 ## On a moment, first every showing row whose `until` it is retires. Then each place that has a row `on` it is
 ## decided again: what showed there goes, and the first row in the table that is `on` it, meets `when` and has
 ## times to spare shows. A row that is due while another wins its place waits for its moment's next time.
@@ -81,7 +81,7 @@ var rows: Array[Dictionary] = [
 	{"id": &"seed", "on": HUB, "at": &"hub_seed", "pulse": ["PaddleSpeed"], "until": BOUGHT,
 			"when": func(c: Dictionary) -> bool: return c.seed},  # O3: the first visit that can buy it
 	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": WAITING,
-			"when": func(_c: Dictionary) -> bool: return Progress.owned.size() == 1},  # O3: until the next purchase or round
+			"when": func(_c: Dictionary) -> bool: return Progress.owned_count() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
 	# Upgrades): the first visit after it that can buy a key node.
 	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["ChainLightning", "Frag"], "times": 999,

@@ -63,10 +63,10 @@ func _o3() -> void:
 	hub.buy(web.get_node("Combo"))
 	t.check(web.owns(web.get_node("Combo")) and _swelling().is_empty(), "the second purchase shows nothing")
 	# Undo works with hints about, and an undo back to nothing owned does not show O3 again.
-	Progress.undo(web.get_node("Combo").upgrade, &"Combo")
-	Progress.undo(seed.upgrade, &"PaddleSpeed")
+	Progress.undo(web.get_node("Combo").upgrade)
+	Progress.undo(seed.upgrade)
 	await _open_hub()
-	t.check(Progress.owned.is_empty() and _swelling().is_empty(), "O3 shows once in a save's life")
+	t.check(Progress.owned_count() == 0 and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
 ## Frag's key node, whose 3 keys level 1's one is short of; Chain Lightning's stays off offer, its neighbour unowned.
@@ -98,7 +98,7 @@ func _o9() -> void:
 	await _open_hub()
 	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
-	Progress.undo(hole.upgrade, &"Frag")
+	Progress.undo(hole.upgrade)
 	Progress.unlocked = Progress.level_count + 1
 	await _open_hub()
 	web = _hub().get_node("Web")

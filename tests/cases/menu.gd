@@ -216,7 +216,7 @@ func run(t: Node) -> void:
 	(settings.get_node(^"%Erase") as Button).pressed.emit()
 	t.check(_screen(main).scene_file_path == Main.MENU, "ERASE goes to the main menu")
 	Progress.use(Progress.path)
-	t.check(Progress.coins == 0 and Progress.unlocked == 1 and Progress.owned.is_empty() and Progress.hints.is_empty(),
+	t.check(Progress.coins == 0 and Progress.unlocked == 1 and Progress.ranks.is_empty() and Progress.hints.is_empty(),
 			"ERASE leaves a fresh save on disk, hints included")
 
 	for file in ["main_menu.gd", "settings.gd", "cursor.gd"]:

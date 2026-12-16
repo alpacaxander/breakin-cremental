@@ -63,7 +63,7 @@ func select(node: HubNode) -> void:
 func buy(node: HubNode) -> void:
 	select(node)
 	if _web.on_offer(node):
-		Sfx.play(Sfx.BUY if Progress.buy(node.upgrade, node.name) else Sfx.CANT_AFFORD)
+		Sfx.play(Sfx.BUY if Progress.buy(node.upgrade) else Sfx.CANT_AFFORD)
 	elif _web.state(node) == HubNode.State.PREVIEW:
 		Sfx.play(Sfx.CANT_AFFORD)
 
@@ -73,7 +73,7 @@ func buy(node: HubNode) -> void:
 func undo(node: HubNode) -> void:
 	select(node)
 	if _web.owns(node):
-		Sfx.play(Sfx.PLACE_ITEM if _web.can_undo(node) and Progress.undo(node.upgrade, node.name) else Sfx.CANT_AFFORD)
+		Sfx.play(Sfx.PLACE_ITEM if _web.can_undo(node) and Progress.undo(node.upgrade) else Sfx.CANT_AFFORD)
 
 
 ## Redraws, and gives the selected node the keyboard focus: a keyboard player arrives here by Esc in the Summary or

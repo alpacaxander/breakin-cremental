@@ -105,7 +105,6 @@ func run(t: Node) -> void:
 			and web.nodes().all(func(n: HubNode) -> bool: return web.get_global_rect().encloses(n.get_global_rect())),
 			"with every node shown, fit() fits the web, centred on it (zoom %.2f)" % web.zoom)
 	Progress.ranks.clear()
-	Progress.owned.clear()
 	Main.show_menu()
 	Main.show_hub()
 	await t.tree().process_frame
@@ -148,7 +147,7 @@ func run(t: Node) -> void:
 	_heard.clear()
 	await _click(t, seed)
 	await t.tree().create_timer(0.15).timeout
-	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 100 - price and Progress.owned == [&"PaddleSpeed"], "a click takes the price, adds a copy and owns the node")
+	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 100 - price and Progress.copies() == [&"PaddleSpeed"], "a click takes the price, adds a copy and owns the node")
 	t.check(Sfx.BUY in _heard and not Sfx.CLICK in _heard, "it plays the buy cue and no click (heard %s)" % [_heard])
 	t.check(card.visible and card_price.visible and card_price.amount == seed.upgrade.cost(1) and card_price.dim,
 			"a part-owned node's card asks the next copy's price, %d, grey while the coins are short" % seed.upgrade.cost(1))
@@ -261,7 +260,6 @@ func run(t: Node) -> void:
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
 	t.check(not hub.get_node("Bar/Keys").visible and key_shown.is_empty(), "no level cleared: no key counter or key node (%s)" % [key_shown])
-	Progress.owned.clear()
 	Progress.ranks.clear()
 	Progress.rank_changed.emit(seed.upgrade)
 

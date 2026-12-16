@@ -74,7 +74,7 @@ func _bands() -> Array[Dictionary]:
 				var u: Upgrade = (nodes[name] as HubNode).upgrade
 				Progress.coins = 1 << 40
 				band.coins += Progress.cost(u) if not (nodes[name] as HubNode).keyed else 0
-				Progress.buy(u, name)
+				Progress.buy(u)
 				band.names.append(name)
 		out.append(band)
 	web.own([])

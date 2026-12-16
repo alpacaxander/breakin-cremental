@@ -1,7 +1,7 @@
 ---
 id: 108
 title: The save drops its list of owned nodes; copies owned say it
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -32,3 +32,6 @@ Since 093 the web has one node per upgrade, so the copies owned (`Progress.ranks
 ## Feedback
 
 ## Notes
+- `Progress.owned` is gone and the save writes no `owned`; an older file's list is ignored, so its copies and coins load unchanged (state.gd checks it). `buy` and `undo` lost their node argument; `HubWeb.owns` asks `Progress.rank`, `copies()` derives from the ranks in scene order, and a new `Progress.owned_count()` serves the summary and hint O3 (tests set ranks to 0, so `ranks.is_empty()` would lie).
+- Refund rule: a renamed node keeps its copies (they are its upgrade's ranks); an upgrade with a file but no node in `web.tscn` is refunded every copy at today's prices, checked on every load. overview.md and architecture.md say so.
+- `tests/run.sh test`, `boot` and `bot check` pass.

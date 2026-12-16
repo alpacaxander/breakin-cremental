@@ -83,7 +83,7 @@ func record(main: Main) -> void:
 		web.zoom = lerpf(z0, HubWeb.ZOOM_MIN, t)
 		web.pan = p0.lerp(p1, t)
 		web.call("_layout")
-	print("owned %d of %d, %d coins left" % [Progress.owned.size(), web.nodes().size(), Progress.coins])
+	print("owned %d of %d, %d coins left" % [Progress.owned_count(), web.nodes().size(), Progress.coins])
 	await Hand.wait(main, 2.0)
 
 
@@ -104,7 +104,7 @@ func _order(web: HubWeb, start: Array) -> Array[HubNode]:
 		if i < out.size():
 			var n := out[i]
 			total += 0 if n.keyed else Progress.cost(n.upgrade)
-			if not Progress.buy(n.upgrade, n.name):
+			if not Progress.buy(n.upgrade):
 				push_error("can't buy %s" % n.name)
 			i += 1
 			continue

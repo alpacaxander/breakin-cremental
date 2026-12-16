@@ -452,7 +452,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 				break
 			var u := pick.upgrade
 			var price := Progress.cost(u)
-			Progress.buy(u, pick.name)
+			Progress.buy(u)
 			last_progress = i + 1
 			purchases.append({"round": i + 1, "node": String(pick.name), "id": String(u.id), "rank": Progress.rank(u), "cost": price})
 			print("round %d: bought %s (%s rank %d) for %d" % [i + 1, pick.name, u.id, Progress.rank(u), price])

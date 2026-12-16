@@ -325,7 +325,6 @@ func _ends() -> void:
 
 	# Next: clear level 1 again, and Next opens level 2. A node owned, or a Summary that can buy one offers only
 	# Upgrades (O2): this round's coins cover the seed's next copy.
-	Progress.owned.assign([&"PaddleSpeed"])
 	await _open(1)
 	round = level.round
 	for cell: Vector2i in round.board.bricks.keys():

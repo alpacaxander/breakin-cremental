@@ -36,15 +36,15 @@ See also: [levels.md](levels.md), [physics.md](physics.md), [bricks.md](bricks.m
 There is one save slot. It holds:
 
 - the coin balance
-- the rank of each upgrade (each upgrade is one node of the web, which holds all its copies; an owned copy can be undone for a refund)
+- the rank of each upgrade (each upgrade is one node of the web, which holds all its copies, so the ranks also say which nodes are owned; an owned copy can be undone for a refund)
 - the highest level unlocked. Clearing the last level counts one past it, which is how the save knows the game is won
 - how many times each onboarding hint has shown (see [design.md](../design.md#onboarding)), so a hint shows only so often in a save's life, and whether the end of the demo has shown (`demo_end`, with them)
 
-Nothing else about a level in progress is saved. The keys are not saved: they are counted from the levels cleared and the key upgrades owned. Settings are stored separately from the save slot. An older file's `layouts` (from when items were placed) is ignored on load and dropped at the next save.
+Nothing else about a level in progress is saved. The keys are not saved: they are counted from the levels cleared and the key upgrades owned. Settings are stored separately from the save slot. An older file's `layouts` (from when items were placed) and `owned` (the names of the nodes owned, which the ranks give) are ignored on load and dropped at the next save.
 
 **Saves across tweaks.** The numbers and the web will change after release, and a save from an older build still loads. The save has a version, and an older file is upgraded step by step; a file that cannot be read, or one from a newer build, is set aside (renamed `.bad`) and the game starts fresh. What a player bought that the game no longer has is dropped and refunded as coins, as the version 1 upgrade does:
 
-- a web node renamed or removed: its name is dropped, and an upgrade whose node is then not owned has every copy refunded at today's prices. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
+- a web node removed: its upgrade has every copy refunded at today's prices. A node renamed keeps its copies, since they are its upgrade's ranks. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
 - an upgrade removed: its copies are refunded at the prices it had, which the developer adds to a table in the code (`Progress.GONE`) when removing it;
 - an upgrade's top rank lowered: the copies above it are refunded at today's prices.
 

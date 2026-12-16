@@ -9,7 +9,7 @@ extends Control
 ## nodes in a group sit 2 steps apart and groups at least 3) and its Links (the node or nodes it hangs off). No code
 ## changes. tests/cases/contracts.gd checks the nodes, the seed and what each node needs first.
 ##
-## A node is owned from its first copy (its name goes into Progress.owned) and sells its next copy until it is
+## A node is owned from its first copy (Progress.rank above 0) and sells its next copy until it is
 ## maxed. An unowned node is on offer once a node it links to is owned; the seed is on offer from the start. A
 ## node's last copy can be undone while the rest stay joined to the seed without it (can_undo); its others any
 ## time. That is decided here, from the links, never by Progress (which only checks price, key and max rank). A node
@@ -84,16 +84,14 @@ static func own_named(names: Array) -> void:
 
 
 ## Owns exactly the purchases named, and nothing else: each name is one copy of its node's upgrade, so a name twice
-## is two copies (Progress.copies() gives a save's back). Sets Progress.owned to the nodes named (in scene order; a
-## name that is no node is dropped) and Progress.ranks to the copies, up to max_rank. Joined to the seed or not, so
-## can_undo may then refuse what the web would never have sold. Takes no coins, no keys, does not save or emit.
+## is two copies (Progress.copies() gives a save's back). Sets Progress.ranks to the copies, up to max_rank (a name
+## that is no node is dropped). Joined to the seed or not, so can_undo may then refuse what the web would never
+## have sold. Takes no coins, no keys, does not save or emit.
 ## For tests, screenshots and the Admin panel; a player buys with Progress.buy.
 func own(names: Array) -> void:
-	Progress.owned.clear()
 	Progress.ranks.clear()
 	for n in nodes():
 		if n.name in names:
-			Progress.owned.append(n.name)
 			Progress.ranks[n.upgrade.id] = mini(names.count(n.name), n.upgrade.max_rank)
 
 
@@ -198,7 +196,7 @@ func _offered(n: HubNode) -> bool:
 
 ## True if a copy of this node's upgrade is owned.
 func owns(n: HubNode) -> bool:
-	return n.name in Progress.owned
+	return Progress.rank(n.upgrade) > 0
 
 
 ## True if the owned node's last copy can be undone: always while it holds another copy; its only one while every

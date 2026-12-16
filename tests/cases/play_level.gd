@@ -35,8 +35,7 @@ func run(p_t: Node) -> void:
 func _own_one_of_each() -> void:
 	Progress.unlocked = 1
 	for u in Progress.upgrades():
-		Progress.ranks[u.id] = 1  # one rank of each
-	Progress.owned.append(&"PaddleSpeed")  # a node bought, so the Summary offers Retry and Next as well as Upgrades
+		Progress.ranks[u.id] = 1  # one rank of each, so the Summary offers Retry and Next as well as Upgrades
 	Progress.save()
 
 

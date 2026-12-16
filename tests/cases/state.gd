@@ -142,9 +142,9 @@ func _keys(t: Node) -> void:
 	t.check(Progress.keys() == 1, "clearing it again pays no second key")
 	Progress.finish_round(2, 0, true)
 	t.check(Progress.keys() == 4 and Progress.can_buy(hole), "level 2's first clear pays 3 more")
-	t.check(Progress.buy(hole, &"Multiball") and Progress.rank(hole) == 1 and Progress.coins == 99999, "the key upgrade costs 2 keys and no coins")
+	t.check(Progress.buy(hole) and Progress.rank(hole) == 1 and Progress.coins == 99999, "the key upgrade costs 2 keys and no coins")
 	t.check(Progress.keys() == 2, "2 keys are left")
-	t.check(Progress.owned == ([&"Multiball"] as Array[StringName]), "buy records the node it was given")
+	t.check(Progress.copies() == ([&"Multiball"] as Array[StringName]), "the copy is on the upgrade's node")
 	Progress.unlocked = 9
 	t.check(Progress.keys() == 7, "keys count only the levels there are: 9 from 3 cleared, less the key upgrade's 2")
 	# A key upgrade of three copies: 2 keys and no coins, then 450 and 1,125 coins and no key.
@@ -152,13 +152,14 @@ func _keys(t: Node) -> void:
 	Progress.level_count = 3
 	Progress.unlocked = 3
 	Progress.coins = 1575
-	t.check(Progress.cost(hole) == 0 and Progress.buy(hole, &"Multiball") and Progress.coins == 1575 and Progress.keys() == 2,
+	t.check(Progress.cost(hole) == 0 and Progress.buy(hole) and Progress.coins == 1575 and Progress.keys() == 2,
 			"the key upgrade's first copy takes 2 keys")
-	t.check(Progress.buy(hole, &"Multiball") and Progress.cost(hole) == 1125 and Progress.buy(hole, &"Multiball") and Progress.coins == 0
-			and Progress.maxed(hole) and Progress.owned == ([&"Multiball"] as Array[StringName]), "its second costs 450 coins and its third 1,125, on the same node")
-	t.check(Progress.undo(hole, &"Multiball") and Progress.coins == 1125 and Progress.rank(hole) == 2, "undoing the third gives back 1,125")
-	t.check(Progress.undo(hole, &"Multiball") and Progress.owned == ([&"Multiball"] as Array[StringName]) and Progress.undo(hole, &"Multiball")
-			and Progress.coins == 1575 and Progress.keys() == 4 and Progress.owned.is_empty(), "and undoing the first gives back the keys and no coins, and the node")
+	t.check(Progress.buy(hole) and Progress.cost(hole) == 1125 and Progress.buy(hole) and Progress.coins == 0
+			and Progress.maxed(hole) and Progress.copies() == ([&"Multiball", &"Multiball", &"Multiball"] as Array[StringName]),
+			"its second costs 450 coins and its third 1,125, on the same node")
+	t.check(Progress.undo(hole) and Progress.coins == 1125 and Progress.rank(hole) == 2, "undoing the third gives back 1,125")
+	t.check(Progress.undo(hole) and Progress.owned_count() == 1 and Progress.undo(hole)
+			and Progress.coins == 1575 and Progress.keys() == 4 and Progress.owned_count() == 0, "and undoing the first gives back the keys and no coins, and the node")
 	Progress.reset()
 
 
@@ -173,19 +174,17 @@ func _undo(t: Node) -> void:
 	Progress.rank_changed.connect(on_rank)
 	t.check(not Progress.undo(u) and heard.is_empty(), "undo refuses with no copy owned")
 	Progress.coins = u.cost(0) + u.cost(1)
-	Progress.buy(u, &"PaddleSize")
-	Progress.buy(u, &"PaddleSize")
-	Progress.buy(hole, &"Multiball")
+	Progress.buy(u)
+	Progress.buy(u)
+	Progress.buy(hole)
 	heard.clear()
-	t.check(not Progress.undo(u, &"Nope") and Progress.rank(u) == 2 and heard.is_empty(), "undo refuses a node that is not owned")
-	t.check(Progress.undo(u, &"PaddleSize") and Progress.rank(u) == 1 and Progress.coins == u.cost(1) and heard == [u],
+	t.check(Progress.undo(u) and Progress.rank(u) == 1 and Progress.coins == u.cost(1) and heard == [u],
 			"undo gives back what the last copy cost (%d)" % u.cost(1))
-	t.check(Progress.owned == ([&"PaddleSize", &"Multiball"] as Array[StringName]) and _saved().get("owned") == ["PaddleSize", "Multiball"],
-			"and keeps the node while a copy is left, and saves")
-	t.check(Progress.undo(hole, &"Multiball") and Progress.owned == ([&"PaddleSize"] as Array[StringName]), "the node goes with its last copy")
+	t.check(Progress.owned_count() == 2 and _saved().get("ranks") == {"paddle_size": 1.0, "multiball": 1.0} and not _saved().has("owned"),
+			"and keeps the node while a copy is left, and saves the ranks and no list of nodes")
+	t.check(Progress.undo(hole) and Progress.copies() == ([&"PaddleSize"] as Array[StringName]), "the node goes with its last copy")
 	t.check(Progress.keys() == 4 and Progress.coins == u.cost(1), "undoing the key upgrade gives back its keys and no coins")
 	t.check(Progress.undo(u) and not Progress.ranks.has(u.id) and Progress.coins == u.cost(0) + u.cost(1), "the last copy undone leaves no rank and every coin back")
-	t.check(Progress.owned == ([&"PaddleSize"] as Array[StringName]), "an undo with no node leaves owned alone")
 	Progress.rank_changed.disconnect(on_rank)
 	Progress.reset()
 
@@ -219,17 +218,18 @@ func _round_trip(t: Node) -> void:
 	Progress.coins = 142
 	Progress.ranks[&"multiball"] = 1
 	Progress.ranks[&"spare_ball"] = 1
-	Progress.owned.assign([&"Multiball", &"SpareBall"])
 	Progress.unlocked = 2
 	Progress.save()
-	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked, Progress.owned.duplicate()]
+	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked]
 	Progress.use(Progress.path)
 	t.check(Progress.coins == want[0] and Progress.ranks == want[1] and Progress.unlocked == want[2], "coins, ranks and the highest level come back from the file")
-	t.check(Progress.owned == want[3], "the owned nodes come back from the file: %s" % [Progress.owned])
+	var copies := Progress.copies()
+	t.check(copies.size() == 2 and &"Multiball" in copies and &"SpareBall" in copies, "and so do the nodes owned, from the ranks: %s" % [copies])
 	var file := _saved()
-	t.check(file.get("version") == Progress.VERSION and not file.has("layouts"), "the file has its version, and no layouts: nothing is placed")
+	t.check(file.get("version") == Progress.VERSION and not file.has("layouts") and not file.has("owned"),
+			"the file has its version, no layouts (nothing is placed) and no list of nodes (the ranks say it)")
 	Progress.reset()
-	t.check(Progress.coins == 0 and Progress.ranks.is_empty() and Progress.owned.is_empty(), "reset forgets everything in memory")
+	t.check(Progress.coins == 0 and Progress.ranks.is_empty(), "reset forgets everything in memory")
 
 
 func _bad_saves(t: Node) -> void:
@@ -242,7 +242,6 @@ func _bad_saves(t: Node) -> void:
 	var extra: int = range(1, 9).reduce(func(sum: int, r: int) -> int: return sum + Progress.upgrade(&"combo").cost(r), 0)
 	t.check(Progress.coins == 50 + extra and Progress.unlocked == 2, "a save with an unknown field keeps coins and level, and the copies above the top are refunded")
 	t.check(Progress.ranks == ({&"combo": 1} as Dictionary[StringName, int]), "a rank above the top is lowered, and unknown ids and bad ranks are dropped")
-	t.check(Progress.owned == ([&"Combo"] as Array[StringName]), "a node name that is not a string is dropped")
 	t.check(not FileAccess.file_exists(bad), "a readable save is not set aside")
 
 	# Version 1 had ranks and no node names: its ranks are refunded at today's prices, keys refund nothing.
@@ -254,7 +253,7 @@ func _bad_saves(t: Node) -> void:
 			v1.version = version
 		_write(path, JSON.stringify(v1))
 		Progress.use(path)
-		t.check(Progress.ranks.is_empty() and Progress.owned.is_empty() and Progress.coins == 50 + refund,
+		t.check(Progress.ranks.is_empty() and Progress.coins == 50 + refund,
 				"a version %s save's ranks are dropped and refunded: %d coins, not %d" % [version, 50 + refund, Progress.coins])
 		t.check(Progress.unlocked == 3 and Progress.keys() == 4, "and it keeps the levels and so the keys: 1 + 3 for levels 1 and 2 (%d)" % Progress.keys())
 
@@ -268,8 +267,7 @@ func _bad_saves(t: Node) -> void:
 				{"kind": "bumper", "x": 500.0, "y": 300.0, "rot": 0.0}]}}))
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 4840, "a version 2 save's copies of the removed upgrades are refunded: %d coins, not %d" % [50 + 4840, Progress.coins])
-	t.check(Progress.owned == ([&"PaddleSpeed", &"Multiball"] as Array[StringName]) and Progress.ranks == ({&"multiball": 1} as Dictionary[StringName, int]),
-			"and their nodes and ranks are dropped (%s, %s)" % [Progress.owned, Progress.ranks])
+	t.check(Progress.ranks == ({&"multiball": 1} as Dictionary[StringName, int]), "and their ranks are dropped (%s)" % [Progress.ranks])
 	t.check(Progress.keys() == 7, "and Overgrowth's key is free again: 3 levels cleared (9), the key upgrade owned (2), 7 keys (%d)" % Progress.keys())
 	Progress.save()
 	t.check(not _saved().has("layouts"), "an old save's layouts are dropped when it is written again")
@@ -281,14 +279,14 @@ func _bad_saves(t: Node) -> void:
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3,
 			"ranks": {"power_brick": 2, "zap": 1, "valve": 2, "paddle_speed": 1}, "owned": ["PowerBrick", "PowerBrick2", "Zap", "Valve", "Valve2", "PaddleSpeed"]}))
 	Progress.use(path)
-	t.check(Progress.coins == 50 + 3750 and Progress.owned == ([&"PaddleSpeed"] as Array[StringName]) and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int])
+	t.check(Progress.coins == 50 + 3750 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int])
 			and Progress.keys() == 4, "a save's cut powers are dropped and refunded: %d coins and 4 keys, not %d and %d" % [50 + 3750, Progress.coins, Progress.keys()])
 	# Ticket 081 cut the special bricks the same way: two Splitters (250 + 450), the Black Hole's key copy (nothing)
 	# and a Black Hole Speed (3,000).
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3,
 			"ranks": {"splitter": 2, "black_hole": 1, "black_hole_speed": 1}, "owned": ["Splitter", "Splitter2", "BlackHole", "BlackHoleSpeed"]}))
 	Progress.use(path)
-	t.check(Progress.coins == 50 + 3700 and Progress.owned.is_empty() and Progress.ranks.is_empty() and Progress.keys() == 4,
+	t.check(Progress.coins == 50 + 3700 and Progress.ranks.is_empty() and Progress.keys() == 4,
 			"a save's cut special bricks are dropped and refunded: %d coins and 4 keys, not %d and %d" % [50 + 3700, Progress.coins, Progress.keys()])
 	# Ticket 082 cut Catch, the Guide, the Rear Paddle, Combo Reach and Pierce: two Guides (250 + 550), Guide Bounces
 	# (400), a Rear Paddle (450), a Combo Reach (300), a Pierce (4,000) and Catch (4,500).
@@ -296,21 +294,25 @@ func _bad_saves(t: Node) -> void:
 			"ranks": {"guide": 2, "guide_bounces": 1, "rear_paddle": 1, "combo_reach": 1, "pierce": 1, "catch": 1, "paddle_speed": 1},
 			"owned": ["PaddleSpeed", "Guide", "Guide2", "GuideBounces", "RearPaddle", "ComboReach", "Pierce", "Catch"]}))
 	Progress.use(path)
-	t.check(Progress.coins == 50 + 10450 and Progress.owned == ([&"PaddleSpeed"] as Array[StringName]) and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
+	t.check(Progress.coins == 50 + 10450 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
 			"a save's cut skill tools are dropped and refunded: %d coins, not %d" % [50 + 10450, Progress.coins])
 
-	# A web node renamed or removed since the save was written: its name is dropped, and an upgrade whose node is no
-	# longer owned is refunded every copy at today's prices (two Spare Balls), and a key node's keys come back (the key
-	# upgrade's 2: levels 1 and 2 paid 1 + 3). Paddle Size keeps its three copies on its one node: PaddleSize2 was a
-	# copy's own node before 093.
-	var sb := Progress.upgrade(&"spare_ball")
-	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3, "ranks": {"paddle_size": 3, "multiball": 1, "spare_ball": 2},
-			"owned": ["PaddleSize", "PaddleSize2", "SpareBallOld", "MultiballOld"]}))
+	# A file's "owned" (before 108) is ignored: its old node names (PaddleSize2 was a copy's own node before 093) drop
+	# nothing, and every copy and coin stays. An upgrade whose web node was removed (one made here, on no node) is
+	# refunded every copy at today's prices.
+	var orphan := Upgrade.new()
+	orphan.id = &"orphan"
+	orphan.first_cost = 100
+	orphan.max_rank = 3
+	Progress._all()[orphan.id] = orphan
+	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3,
+			"ranks": {"paddle_size": 3, "multiball": 1, "spare_ball": 2, "orphan": 2}, "owned": ["PaddleSize", "PaddleSize2", "SpareBallOld", "Orphan"]}))
 	Progress.use(path)
-	t.check(Progress.owned == ([&"PaddleSize"] as Array[StringName]) and Progress.ranks == ({&"paddle_size": 3} as Dictionary[StringName, int]),
-			"a node no longer in the web is dropped, with the copies of an upgrade whose node is not owned (%s, %s)" % [Progress.owned, Progress.ranks])
-	t.check(Progress.coins == 50 + sb.cost(0) + sb.cost(1) and Progress.keys() == 4,
-			"and refunded: %d coins and 4 keys, not %d and %d" % [50 + sb.cost(0) + sb.cost(1), Progress.coins, Progress.keys()])
+	Progress._all().erase(orphan.id)
+	t.check(Progress.ranks == ({&"paddle_size": 3, &"multiball": 1, &"spare_ball": 2} as Dictionary[StringName, int]) and Progress.keys() == 2,
+			"a file's node list is ignored: the ranks are the copies (%s)" % [Progress.ranks])
+	t.check(Progress.coins == 50 + orphan.cost(0) + orphan.cost(1),
+			"and an upgrade on no web node is dropped and refunded: %d coins, not %d" % [50 + orphan.cost(0) + orphan.cost(1), Progress.coins])
 
 	_write(path, JSON.stringify({"version": 1, "coins": "lots", "unlocked": 3}))
 	Progress.use(path)
