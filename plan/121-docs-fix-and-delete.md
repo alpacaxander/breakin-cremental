@@ -1,7 +1,7 @@
 ---
 id: 121
 title: Docs: fix what is wrong and delete the history
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
