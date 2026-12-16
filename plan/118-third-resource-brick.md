@@ -1,7 +1,7 @@
 ---
 id: 118
 title: The Vault, the brick that pays a third resource
-status: ready
+status: running
 kind: build
 parent: 113
 blocked_by: [117]
