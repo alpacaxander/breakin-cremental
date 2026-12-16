@@ -1,7 +1,7 @@
 ---
 id: 119
 title: Upgrades priced in the third resource
-status: ready
+status: running
 kind: build
 parent: 113
 blocked_by: [118]
