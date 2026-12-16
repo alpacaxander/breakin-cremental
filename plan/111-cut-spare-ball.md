@@ -1,7 +1,7 @@
 ---
 id: 111
 title: Cut the Spare Ball upgrade
-status: ready
+status: running
 kind: build
 blocked_by: [110]
 ---
