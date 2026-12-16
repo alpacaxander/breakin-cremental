@@ -20,7 +20,7 @@ func run(t: Node) -> void:
 
 
 func _project(t: Node) -> void:
-	for action: StringName in [&"paddle_up", &"paddle_down", &"rotate_cw", &"rotate_ccw"]:
+	for action: StringName in [&"paddle_up", &"paddle_down"]:
 		t.check(InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty(), "the input map has %s" % action)
 	for bus: StringName in [Settings.BUS_MUSIC, Settings.BUS_SOUND]:
 		t.check(AudioServer.get_bus_index(bus) > 0, "the bus layout has a %s bus" % bus)
@@ -180,14 +180,11 @@ func _input(t: Node, main: Main) -> void:
 	await t.tree().process_frame
 	t.check(behind_tip.heard == 0 and main.view.find_children("*", "PopupPanel", true, false).is_empty(), "a key pressed while a tooltip shows closes the tooltip and goes no further")
 	behind_tip.free()
-	for key: Key in [KEY_W, KEY_UP, KEY_S, KEY_DOWN, KEY_Q, KEY_E]:
+	for key: Key in [KEY_W, KEY_UP, KEY_S, KEY_DOWN]:
 		var press := InputEventKey.new()
 		press.physical_keycode = key
-		var action: StringName = {KEY_W: &"paddle_up", KEY_UP: &"paddle_up", KEY_S: &"paddle_down", KEY_DOWN: &"paddle_down", KEY_Q: &"rotate_ccw", KEY_E: &"rotate_cw"}[key]
+		var action: StringName = {KEY_W: &"paddle_up", KEY_UP: &"paddle_up", KEY_S: &"paddle_down", KEY_DOWN: &"paddle_down"}[key]
 		t.check(press.is_action(action), "%s is %s" % [OS.get_keycode_string(key), action])
-	var wheel := InputEventMouseButton.new()
-	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-	t.check(wheel.is_action(&"rotate_cw"), "the wheel rotates too")
 	# Back (see main.gd): Esc reaches a screen's _unhandled_input, and a handled Esc stops at the first screen.
 	var behind := EscListener.new()
 	var front := EscListener.new()

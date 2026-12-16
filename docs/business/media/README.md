@@ -19,36 +19,8 @@ Recorded masters in `raw/`: 1920 × 1080, 60 fps, H.264 CRF 16 with AAC, true pe
 | File | What |
 |---|---|
 | `raw/cash_out_l3.mp4` | 15 s. Level 3 maxed, every item placed, played to the clear, then the Summary |
-| `raw/l3_chaos.mp4` | 10 s. Level 3 maxed: dozens of balls, a x49 combo, the board nearly emptied |
-| `raw/black_hole_release.mp4` | 5.5 s. Level 1, three Black Holes fill and release in a burst |
-| `raw/gold_break.mp4` | 6.5 s. Level 3: two Gold Bricks break, the combo climbs to x46 and cashes out |
-| `raw/fresh_l2.mp4` | 10 s. Level 2 with early upgrades, seed 2 (left half of fresh against maxed) |
-| `raw/maxed_l2.mp4` | 10 s. Level 2 with every node owned, the same seed and layout (right half) |
-| `raw/level_columns.mp4` | 9 s. Level 1 Columns stepping, two or three balls |
-| `raw/level_pairs.mp4` | 9 s. Level 2 Pairs sliding while Splitters break in |
-| `raw/level_checkerboard.mp4` | 8 s. Level 3 Checkerboard stepping in its stagger |
-| `raw/first_clear.mp4` | 9 s. Level 3's first clear, then the Summary with +5 KEYS and the key hint |
-| `raw/timer_summary.mp4` | 9.5 s. Level 2: the timer runs out with ~20 balls in play, then the Summary |
-| `raw/retry.mp4` | 11.7 s. Level 1 falls short, Retry, a Booster placed, the second round clears |
-| `raw/setup_drag.mp4` | 6 s. A Booster dragged from the tray, turned and dropped |
-| `raw/setup_brick.mp4` | 5.4 s. A Splitter brick snapping to an empty cell |
-| `raw/launch.mp4` | 5.9 s. Start, aim, launch and the opening volley on level 2 |
 | `raw/paddle_return.mp4` | 6 s. A fresh paddle races to meet a returning ball |
-| `raw/web_buy.mp4` | 6 s. A web node selected and bought; its neighbours appear |
-| `raw/web_key.mp4` | 6 s. A key node bought with a key |
 | `raw/web_fill.mp4` | 55.7 s. The web filling from a fresh save to all 64 phase-table nodes |
-| `raw/ability_pick.mp4` | 9.1 s. A Power Brick charge caught, the pick turned to Blast and fired (the pick is at ~6 s) |
-| `raw/pierce.mp4` | 7 s. Pierce drills a tunnel into the checkerboard |
-| `raw/catch.mp4` | 8 s. Four balls caught on the paddle, then fired together |
-| `raw/cannon.mp4` | 7 s. A Cannon fires piercing shots through a Booster |
-| `raw/valve.mp4` | 7 s. Level 1: balls pass two Valves going in and bounce off them coming out |
-| `raw/black_hole_hold.mp4` | 7 s. Two Black Holes capture, hold and relaunch balls |
-| `raw/wormhole.mp4` | 7 s. A ball taken in one Black Hole comes out of the others |
-| `raw/splitter.mp4` | 7 s. A wall of Splitters turns two balls into about twenty |
-| `raw/booster.mp4` | 7 s. The volley through two Boosters, long trails |
-| `raw/shockwave.mp4` | 7 s. A Blast with Shockwave blows a hole and throws the balls |
-| `raw/rear_paddle.mp4` | 7 s. Level 1: the Rear Paddle returns and speeds up balls at the back wall |
-| `raw/combo_peak.mp4` | 8 s. Every upgrade maxed: the combo climbs past x33 with every effect lit (no cash-out; `cash_at=150` gives one) |
 
 The main trailer also uses its own masters, `raw/tb_*.mp4`: each `tests/clips/tb_*.gd` is recorded with `tests/run.sh clip <name>`, then `tests/media/beats/b2b.sh` remaps `tb_b2b_one_take` into `tb_b2b_take`, `b4c.sh` wipes `fresh_l2` into `maxed_l2` as `tb_b4c_wipe`, and `ecc.sh render` renders `tests/renders/tb_ecc.gd` into the end card `tb_ecc_card`. Which part of which master plays where is in `tests/media/trailer/main.txt`.
 
@@ -146,7 +118,7 @@ Found with `grep -rnI "cremental\|[Bb]reak[Ii]n\b\|BREAKIN"` (outside `tests/out
 
 Everything here was rendered with llvmpipe. Bloom is computed at render resolution, so the 4K frames glow tighter than the game at 1080p. On a machine with a GPU:
 
-1. `for f in tests/clips/*.gd; do n=$(basename "$f" .gd); [[ $n == _kit || $n == hand || $n == mechanic ]] || tests/run.sh clip "$n"; done` (one at a time; two clips in one checkout collide).
+1. `for f in tests/clips/*.gd; do n=$(basename "$f" .gd); [[ $n == hand ]] || tests/run.sh clip "$n"; done` (one at a time; two clips in one checkout collide).
 2. `tests/media/trailers.sh && tests/media/shorts.sh`.
 3. `tests/media/brand.sh render`, then check `tests/out/shots/brand/` (it copies frames 00 and 27 by number).
 4. `tests/run.sh shots store_hd` and pick the screenshot frames again.

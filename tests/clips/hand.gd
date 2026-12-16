@@ -9,7 +9,6 @@ extends RefCounted
 ##     Hand.pointer(main, Vector2(640, 360))  # after navigating
 ##     await Hand.glide(main, to, 0.6)        # eased, one motion a frame
 ##     await Hand.click(main)                 # press and release where the pointer is
-##     await Hand.key(main, KEY_E)
 
 static var at := Vector2(640, 360)
 static var _pointer: Pointer
@@ -85,17 +84,6 @@ static func click(main: Main, index := MOUSE_BUTTON_LEFT) -> void:
 	await wait(main, 0.08)
 	button(main, false, index)
 	await main.get_tree().process_frame
-
-
-## Presses and releases a key, a few frames apart.
-static func key(main: Main, code: Key) -> void:
-	for down: bool in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = down
-		main.view.push_input(event, true)
-		await wait(main, 0.08)
 
 
 static func wait(main: Main, seconds: float) -> void:
