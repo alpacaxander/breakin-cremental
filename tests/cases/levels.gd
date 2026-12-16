@@ -105,3 +105,51 @@ func run(t: Node) -> void:
 		for cell: Vector2i in GROUPS[n]:
 			var b := board.brick(cell)
 			t.check(b != null and b.group == GROUPS[n][cell], "level %d's brick at %s moves with group %d" % [n, cell, GROUPS[n][cell]])
+		_throws(t, n, board)
+
+
+## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's
+## columns are columns the level painted, between them every kind it painted, with the pattern's back HP; none lands
+## nearer the line than THROW_CLEAR columns, so none ends the round; and breaking them pays nothing, combos on.
+static func _throws(t: Node, n: int, board: Board) -> void:
+	var painted := {}  # the brick rows of each painted column
+	for cell: Vector2i in board.bricks:
+		painted.get_or_add(cell.x, []).append(cell.y)
+	for x: int in painted:
+		painted[x].sort()
+	var stats := Balance.new()
+	stats.combo_rank = 1.0
+	var round := Round.new(board, stats, 1)
+	round.balls.clear()  # nothing for a step to wait for or a throw to miss
+	var line := Round.loss_line(round.board, stats)
+	var shapes := {}
+	var landed := 0
+	var cells: Array[Vector2i] = []  # where the last throw landed
+	round.thrown.connect(cells.append_array)
+	var ok := true
+	while round._shift(0, 1):
+		for cell: Vector2i in round.board.bricks.keys():
+			if not round.board.bricks[cell].boss:
+				round.board.bricks.erase(cell)  # the field cleared
+		cells.clear()
+		round._throw_bricks()
+		var columns := {}
+		var moat := int(round.boss_rect().position.x / Board.BRICK.x) - Board.MOAT  # the moat's front column
+		for cell in cells:
+			var b := round.board.brick(cell)
+			columns.get_or_add(cell.x, []).append(cell.y)
+			ok = ok and b.thrown and b.hp == board.back_hp and cell.x < moat and cell.x >= moat - Round.THROW_COLUMNS \
+					and round.board.cell_rect(cell).position.x >= line + Round.THROW_CLEAR * Board.BRICK.x
+			while round.board.brick(cell):
+				round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 1e9)
+		for x: int in columns:
+			columns[x].sort()
+			shapes[columns[x]] = true
+			ok = ok and painted.values().has(columns[x])
+		landed += 1 if cells else 0
+	var kinds := {}
+	for rows: Array in painted.values():
+		kinds[rows] = true
+	t.check(ok and landed >= 5 and shapes.size() == kinds.size() and round.coins == 0 and round.tally.broken > 0 and round.combo.count > 0,
+			"level %d's boss throws its painted columns (%d kinds) just in front of the moat, with the back HP, never within %d columns of the loss line, paying nothing (%d throws landed)"
+			% [n, kinds.size(), Round.THROW_CLEAR, landed])

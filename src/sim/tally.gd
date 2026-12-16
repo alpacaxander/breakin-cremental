@@ -4,7 +4,7 @@ extends RefCounted
 ## brick, and the summary screen shows it.
 ##
 ## Every point of HP a hit takes off a level brick scores 1 point, the hit that breaks it too. So a brick with n HP
-## scores n in all. The boss's HP scores nothing; its kill pays its lump sum.
+## scores n in all. The boss's HP scores nothing, nor a brick it throws (Brick.thrown); its kill pays its lump sum.
 
 ## One combo: every point scored while it ran is paid again at its multiplier (Coins.total).
 class Run:

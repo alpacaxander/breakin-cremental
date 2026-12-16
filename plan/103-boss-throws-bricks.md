@@ -1,7 +1,7 @@
 ---
 id: 103
 title: The boss throws bricks that match its level
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [102]
@@ -40,3 +40,8 @@ Once the field in front of the boss is cleared, the fight goes slack: long trips
 ## Feedback
 
 ## Notes
+- Built: `Round._throw_bricks` (THE BOSS), `Brick.thrown`, the `thrown` signal and the arena's flight; tests in `rules.gd` (`_boss`: cadence, landing, no pay) and `levels.gd` (`_throws`: each level's throws are its painted columns, back HP, never within 6 columns of the line, pay nothing); shot strips `play_throw_1..3` in `tests/shots/level.gd`. Docs: levels.md "The boss", art.md "Boss throw", overview.md coins, architecture.md signals.
+- Matching: as suggested, each throw is the next 2 pattern columns that hold bricks, carried on from the moat and wrapping round `repeat` (empty columns skipped, so level 1 always throws its 2-wide wall; level 2 alternates its two pair rows; level 3 alternates half-squares of the checkerboard). Lands in the 2 columns just in front of the moat, skipping cells off the grid, on a brick, on a ball, or within 6 columns of the loss line (`THROW_CLEAR`).
+- Cadence as suggested: every 6 s of clock from the round's start, every 3 s below a third of the boss's HP (attempts before the landing columns are on the grid land nothing).
+- Pay: thrown bricks are level bricks (back HP, explosive roll, combo, procs, Shove) but their HP pays nothing, like the boss's: the simplest rule that makes farming them worth zero. If they should pay, a cap or share is the next step, with a bot measure.
+- Unseen look: the throw flies from the boss's face across the moat to its cell over 0.25 s, easing out, with no flash, sound or shake; the owner has not seen it in motion (stills in `tests/out/shots/level/play_throw_*`).

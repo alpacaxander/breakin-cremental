@@ -15,7 +15,8 @@ extends Node2D
 ## before a group's step its bricks' paddle-side faces glow brighter, holding while the step waits for a ball. On
 ## `shifted` everything that moved is drawn from the columns it moved back, easing onto its place over Fx.SHIFT_SLIDE s by
 ## the round's clock: the picture lags the rules, so a ball can meet a face drawn a little behind, never pass
-## through a drawn brick. Fx lands it.
+## through a drawn brick. Fx lands it. On `thrown` the boss's throw is drawn the same way, each brick flying in from
+## the boss's face to its cell over THROW_FLY s.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the balls                                 every frame of Play
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
@@ -67,6 +68,8 @@ const LINE_NEAR := Round.LOSS_LINE
 const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
+## A brick the boss throws (Round, THE BOSS) flies in from its face to its cell over this many seconds, easing out.
+const THROW_FLY := 0.25
 
 var round: Round
 
@@ -76,6 +79,8 @@ var _was_paddle := 0.0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid_cells: Dictionary[Vector2i, int] = {}  # what moved at the last step, and how many columns
 var _slid_at := -INF
+var _flying: Dictionary[Vector2i, float] = {}  # the bricks of the last throw: units right of its cell each starts
+var _thrown_at := -INF
 var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), and how far it moved then, in units
 var _wall_slid := 0.0
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
@@ -117,8 +122,10 @@ func show_round(p_round: Round) -> void:
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(5))
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
+	round.thrown.connect(_on_thrown)
 	_slid_cells.clear()
 	_slid_at = -INF
+	_flying.clear()
 	_wall = round.back_wall()
 	_wall_slid = 0.0
 	_moved_was = round.moved.duplicate()
@@ -174,7 +181,7 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var moving := _slide() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns  # the boss's shove, a burn's flicker
+	var moving := _slide() > 0.0 or _fly() > 0.0 or _glow(-1) > 0.0 or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns  # the boss's shove, a burn's flicker
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -195,7 +202,22 @@ func _on_shifted(cells: Array[Vector2i], columns: int) -> void:
 			_stepped[g] += round.moved[g] - _moved_was[g]
 			_moved_was[g] = round.moved[g]
 			_moved_at[g] = _time
+	_flying.clear()  # ponytail: a throw still in flight lands at once when the field steps under it
 	_bricks.queue_redraw()
+
+
+func _on_thrown(cells: Array[Vector2i]) -> void:
+	_flying.clear()
+	for c in cells:
+		_flying[c] = round.boss_rect().position.x - round.board.cell_rect(c).end.x  # its back on the boss's face
+	_thrown_at = round.clock
+	_bricks.queue_redraw()
+
+
+## How much of its flight the last throw has still to go: 1 easing out to 0 over THROW_FLY s.
+func _fly() -> float:
+	var u := (round.clock - _thrown_at) / THROW_FLY
+	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
 
 
 ## How much of its step what moved at the last step is still drawn back: 1 easing out to 0. Times the columns it
@@ -385,6 +407,7 @@ func _step_clusters() -> void:
 func _draw_bricks() -> void:
 	var board := round.board
 	var slide := _slide()
+	var fly := _fly()
 	var boss := Rect2()  # the boss's cells on screen, drawn as one after the loop
 	var px := 1.0 / board.zoom()
 	var lit := Palette.lit(Palette.BRICK)  # every brick but the boss, lit once a draw
@@ -400,6 +423,8 @@ func _draw_bricks() -> void:
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
 			if rect.size.x <= 2.0:
 				continue  # still wholly behind it
+		if fly > 0.0 and _flying.has(cell):
+			rect.position.x += fly * _flying[cell]
 		if brick == round.boss:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue

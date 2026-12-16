@@ -32,7 +32,7 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, and the Shield's layer growing back grows by it (THE SHIELD). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
-##      MOVING LEVELS).
+##      MOVING LEVELS). Then the boss throws if its time has come (THE BOSS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). But while a Spare Ball
@@ -93,13 +93,21 @@ extends RefCounted
 ## brick.
 ## When it breaks, all its cells go, its HP pays nothing, it pays Board.boss_pay as a lump sum
 ## (tally.boss), and the round ends CLEARED at the end of the step.
+## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
+## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, last in ONE STEP's 4. A throw is the next
+## THROW_COLUMNS columns of the pattern that hold bricks, carried on from the moat and wrapping round the pattern's
+## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
+## is a level brick in the boss's group with the pattern's back HP (BRICK HP) and its roll to be explosive, but its HP
+## pays nothing (Brick.thrown), so stalling the boss to farm them earns no coins. None lands off the grid, on a brick,
+## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never ends a round. `thrown` is emitted with
+## where they landed, if any did.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken.
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   Every point of HP taken off a level brick scores 1 point (Tally, into the running combo's worth too); the boss's
-##   scores none. If it has HP left, `coins` is updated.
+##   scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is erased from the board. The tally and `coins` are updated. A level brick rolls Shove (KNOCKBACK).
 ##   brick_broken is emitted.
@@ -245,6 +253,13 @@ const SHIELD_LAYERS := 3
 const SHIELD_STRIP := 3.0
 const SHIELD_PITCH := 4.5
 const SHIELD_GAP := 3.0
+## The boss's throws (THE BOSS): seconds between them, and below THROW_RAGE of its HP; columns a throw; and the fewest
+## columns from the loss line to a thrown brick's face.
+const THROW_EVERY := 6.0
+const THROW_FAST := 3.0
+const THROW_RAGE := 1.0 / 3.0
+const THROW_COLUMNS := 2
+const THROW_CLEAR := 6
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -311,6 +326,9 @@ signal spread(cell: Vector2i, cells: Array[Vector2i])
 ## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
 signal shifted(cells: Array[Vector2i], columns: int)
 
+## The boss threw bricks onto `cells` (THE BOSS). The arena flies them in from its face (LevelArena).
+signal thrown(cells: Array[Vector2i])
+
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
 
@@ -374,6 +392,9 @@ var _first := 0
 var _last := 0
 # The chain still to land (PROCS AND CHAINS): [the clock it is due at, the proc], soonest first.
 var _chain: Array[Array] = []
+var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
+var _thrown := 0  # columns of _throws thrown
+var _throw_at := THROW_EVERY
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -391,6 +412,13 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		if board.repeat > 0 and cell.x > last - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
 		_make(board.bricks[cell], cell.x)
+	if board.repeat > 0 and board.boss_hp > 0:
+		var pattern := {}  # by columns past the moat's front, round the pattern
+		for seed in _seeds:
+			pattern.get_or_add(posmod(seed[0].x - board.pattern_end(), board.repeat), []).append(seed)
+		for k in board.repeat:
+			if pattern.has(k):
+				_throws.append(pattern[k])
 	if board.repeat > 0:
 		_repeat(-1)  # as if painted
 	if board.boss_hp > 0:
@@ -551,6 +579,9 @@ func step(delta: float, paddle_target: float) -> void:
 			if _shift_at[g] <= clock + TIME_SLOP and _shift(g, board.moves[g].by):
 				_shift_at[g] += board.moves[g].every
 				shifted = true
+		if _throws and boss.hp > 0 and _throw_at <= clock + TIME_SLOP:
+			_throw_bricks()
+			_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
 	elif shifted and line_gap() < 0.0:
@@ -606,8 +637,8 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 		return
 	var taken := minf(damage, brick.hp)
 	brick.hp -= taken
-	if brick == boss:
-		taken = 0.0  # the boss's HP pays nothing
+	if brick == boss or brick.thrown:
+		taken = 0.0  # the boss's HP pays nothing, nor what it throws
 	if stats.combo_rank >= 1.0:
 		combo.add(stats)
 		combo_changed.emit(combo.count, combo.multiplier)
@@ -907,6 +938,27 @@ func _make(brick: Brick, column: int) -> Brick:
 	if _rolls(stats.explosion_chance):
 		brick.explosive = true
 	return brick
+
+
+## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
+func _throw_bricks() -> void:
+	var front := int(boss_rect().position.x / Board.BRICK.x) - Board.MOAT - THROW_COLUMNS
+	var clear := loss_line(board, stats) + THROW_CLEAR * Board.BRICK.x
+	var cells: Array[Vector2i] = []
+	for i in THROW_COLUMNS:
+		for seed: Array in _throws[(_thrown + i) % _throws.size()]:
+			var cell := Vector2i(front + i, seed[0].y)
+			var rect := board.cell_rect(cell)
+			if board.has_cell(cell) and not board.bricks.has(cell) and rect.position.x >= clear \
+					and not balls.any(func(b: Ball) -> bool: return Collide.overlap(rect, b.rect())):
+				var brick := _make(seed[1].copy(), board.length)  # past the pattern's last column: its back HP
+				brick.thrown = true
+				brick.group = boss.group
+				board.bricks[cell] = brick
+				cells.append(cell)
+	_thrown += THROW_COLUMNS
+	if cells:
+		thrown.emit(cells)
 
 
 ## The clock the next move of group `g` (Board.moves) is due at, or with -1 the soonest of any group: in the past

@@ -79,6 +79,7 @@ There is no global event bus. A round's events are signals on the `Round` object
 | `caught(cell)` | The brick at `cell` caught fire (Burn): `Brick.burn` is set. LevelArena draws its glowing hole edge while it burns |
 | `spread(cell, cells)` | A burning brick at `cell` broke; the bricks at `cells`, beside it, catch a `CHAIN_DELAY` later. Fx sends 073 C's orange squares arcing to them |
 | `shifted(cells, columns)` | The field stepped `columns` columns toward the paddle (the advance), or back for a knockback (`columns` negative): `cells` are where every brick that moved now is, off-grid ones too. Copies the pattern made are not in it. The arena slides them in from `columns` back, Fx lands them with a shake and squares, Sfx plays place item pitched down as they land. `round.next_shift()` is when the next step is due; the arena's glow before it reads that |
+| `thrown(cells)` | The boss threw bricks onto `cells` (levels.md, "The boss"). The arena flies them in from its face over `LevelArena.THROW_FLY` |
 | `combo_changed(count, multiplier)` | The combo grew or reset |
 | `ended(reason)` | The round is over, once. `reason` is a `Round.End`: `CLEARED` (the boss died), `LINE` (a level brick crossed the loss line) or `BALL_LOST` (see [Ending](#the-level-as-built)) |
 

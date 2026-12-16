@@ -1430,6 +1430,28 @@ func _boss() -> void:
 	_run(round, 1.01)
 	t.check(round.over and round.reason == Round.End.LINE and not round.tally.cleared, "the boss crossing the loss line loses the round")
 
+	# Its throws: every THROW_EVERY s, THROW_FAST s below THROW_RAGE of its HP, the pattern's next columns landed just
+	# in front of the moat. Broken, they pay nothing, combos on. levels.gd checks them on the levels.
+	board = _board({Vector2i(9, 0): 1})  # copied every 4 columns to 33, short of where the throws land
+	board.moves = [_move(1, 1000.0, 1000.0)]  # a field that stands still while the check runs
+	board.repeat = 4
+	board.length = 40
+	board.boss_hp = 30
+	round = Round.new(board, _sealed(board, {&"ball_speed": 0.0, &"combo_rank": 1.0}), 1)
+	var throws := []
+	var catch := func(at: Array[Vector2i]) -> void:
+		throws.append([snappedf(round.clock, 0.01), at])
+		for c in at:
+			round.hit_brick(c, Round.Cause.BALL, Vector2.RIGHT, 100.0)
+	round.thrown.connect(catch)
+	_run(round, 12.01)
+	round.boss.hp = 9
+	_run(round, 9.01)
+	round.thrown.disconnect(catch)  # it holds the round: left connected, neither is ever freed
+	var landed: Array[Vector2i] = [Vector2i(34, 0), Vector2i(35, 0)]
+	t.check(throws == [[6.0, landed], [12.0, landed], [18.0, landed], [21.0, landed]] and round.coins == 0 and round.tally.broken == 8,
+			"the boss throws every %d s, every %d s below a third of its HP, in front of the moat, and its throws pay nothing (%s)" % [Round.THROW_EVERY, Round.THROW_FAST, throws])
+
 	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall). The boss spans every
 	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a ball waits.
 	board = _board()

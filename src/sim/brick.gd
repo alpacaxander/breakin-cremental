@@ -15,6 +15,8 @@ var explosive := false
 ## Burning (Burn): the damage of the ball's hit that started its chain, which its ticks deal a share of (Round,
 ## PROCS AND CHAINS); 0 while it is not burning.
 var burn := 0.0
+## Thrown by the boss (Round, THE BOSS): a level brick whose HP pays nothing.
+var thrown := false
 ## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
 var group := -1
 
@@ -29,5 +31,6 @@ func copy() -> Brick:
 	b.max_hp = max_hp
 	b.boss = boss
 	b.explosive = explosive
+	b.thrown = thrown
 	b.group = group
 	return b
