@@ -1,7 +1,7 @@
 ---
 id: 128
 title: The explosive brick at 1×1, 2×2 and 4×4, and its cluster blast
-status: ready
+status: running
 kind: build
 blocked_by: [125]
 cleanup: simplify
