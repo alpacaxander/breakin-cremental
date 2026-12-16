@@ -1,7 +1,7 @@
 ---
 id: 112
 title: Fix the web scene parse error on quitting a level
-status: running
+status: done
 kind: build
 blocked_by: [111]
 ---
@@ -43,3 +43,7 @@ Quitting a level logs the round to the play log, which reads the web scene; `src
 ## Feedback
 
 ## Notes
+- Cause: 111's half-done edit of `web.tscn`. With the `spare_ball` ext_resource line gone, the SpareBall node's header moved to line 73; deleting that node's lines through `links = Array` left `[NodePath]([NodePath("../BallSpeed")])` at line 73, which the text loader reads as a tag. Reproduced in a scratch copy: exactly "web.tscn:73 - Parse Error: Unknown tag 'NodePath'". It does not happen on main after 111 (a871020): `web.tscn` loads, and no code changed.
+- Test: none added. The quit path is already walked by `tests/cases/level.gd` (pause panel's Upgrades → `Level._quit` → `PlayLog.add` → `Progress.copies`) and `tests/cases/play_hub_menu.gd` (Esc through `Main._input`, then Upgrades), and a Godot error fails a case, so a scene that fails to parse fails both.
+- Guard: none in `web_nodes()`. A web scene that fails to load is a broken build; a guard would turn the loud error into an empty web and a play log with nothing owned. The tests catch it.
+- `tests/run.sh test`, `boot` and `bot check` pass on main.
