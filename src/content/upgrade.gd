@@ -5,7 +5,8 @@ extends Resource
 ## the hub's web scene, not here.
 ## The demo's are listed in docs/design/upgrades.md.
 
-enum Category { DAMAGE, SPEED, PROCS, SURVIVAL }
+## GOLD is priced in gold (in_gold); every other category in coins.
+enum Category { DAMAGE, SPEED, PROCS, SURVIVAL, GOLD }
 ## How the card reads the upgrade's total (HubCard.value): no value row (an on switch), a count, a share, a
 ## multiplier or seconds.
 enum Shows { NONE, COUNT, PERCENT, TIMES, SECONDS }
@@ -41,7 +42,7 @@ var id: StringName:
 @export var shows: Shows
 
 
-## The coins the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
+## The coins (or gold, in_gold) the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
 ## whole coin. Paddle Size (20, 3.8) costs 20, 76, 289 ... A key upgrade's first copy costs 0 and the ladder
 ## starts on its second: one of 2 keys at (3000, 2.5) costs 2 keys, then 3000, 7500.
 func cost(owned: int) -> int:
@@ -63,4 +64,9 @@ func per_copy(base: float) -> float:
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.
 ## Procs take the player's blue, as their effects on the field do.
 func meaning() -> StringName:
-	return [&"damage", &"speed", &"player", &"survival"][category]
+	return [&"damage", &"speed", &"player", &"survival", &"gold"][category]
+
+
+## True if its copies are paid in gold (Progress.gold), not coins: its category is GOLD.
+func in_gold() -> bool:
+	return category == Category.GOLD

@@ -1,7 +1,7 @@
 ---
 id: 119
 title: Upgrades priced in the third resource
-status: running
+status: done
 kind: build
 parent: 113
 blocked_by: [118]
@@ -35,3 +35,7 @@ Let the resource 118 pays be spent: the upgrades 117's feedback picked cost it o
 ## Feedback
 
 ## Notes
+- Built: `Upgrade.Category.GOLD` (meaning `&"gold"`, `Palette.GOLD` with dim umber `5d2c28`); a GOLD upgrade is priced in gold (`Upgrade.in_gold`), and `Progress.can_buy`, `buy`, `undo` and the refund path (`_pay`) use its currency. Save version 4: an older file's Arena Size copies are dropped and refunded 1,000 + 5,000 + 25,000 coins (`Progress.REGOLD`). The card prices it with the Stack; the hub's top bar has a gold counter left of the keys, shown as in the HUD (Vault owned or gold held), dim at 0. The bot passes each round's gold on. Tests: state `_gold` (buy, undo, short) and the version 3 refund; hub (card, top bar, click buy, right-click undo).
+- My calls: the category is named Gold; Arena Size costs 3, 8, 19 gold (3 × 2.5^n; at about 1 Vault a round, some 30 rounds for all three). On the web the Vault and Arena Size swapped places: the Vault at (2, -3) off Paddle Size, Arena Size at (4, -3) off the Vault, since gold only comes once the Vault is owned.
+- Checked: `tests/run.sh test`, `boot` and `bot check` pass. Docs: upgrades.md (terms, a Gold rule, layout, categories, list, totals 4,598,997 coins and 30 gold), overview.md (refund rule), art.md, palette.md, bricks.md, design.md, architecture.md, CLAUDE.md.
+- Unseen by the user in the game: the gold counter in the hub's top bar, a gold price on a card, the Gold nodes' gold border and umber fill (gold sits near Speed's lemon on the web).

@@ -1,7 +1,7 @@
 class_name HubCard
 extends PanelContainer
 ## A web node's card (plan/mockups/r/049-6-upgrade-web-back.html, A, with 077's value row): the upgrade's name with
-## the price at the end of its row (the next copy's coins, or 1 KEY, 3 KEYS on a key node's first copy; none once
+## the price at the end of its row (the next copy's coins, its gold beside the Stack on a gold node, or 1 KEY, 3 KEYS on a key node's first copy; none once
 ## maxed), amber when it can be bought now and secondary text otherwise; then the upgrade's total now, an arrow and
 ## the total with the next copy (only the total once maxed, no row on an on switch: Upgrade.shows); then what a copy
 ## does. No count of copies. Its top edge is in the node's category colour. It takes no clicks, so the nodes under
@@ -41,6 +41,7 @@ func show_node(node: HubNode) -> void:
 	var price: UiPrice = %Price
 	price.visible = not maxed
 	price.key = u.key_cost(r) > 0
+	price.gold = u.in_gold()
 	price.amount = Progress.cost(u)
 	if price.key:
 		price.text = UiPrice.keys(u.keys)

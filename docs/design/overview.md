@@ -47,6 +47,9 @@ Nothing else about a level in progress is saved. The keys are not saved: they ar
 - a web node removed: its upgrade has every copy refunded at today's prices. A node renamed keeps its copies, since they are its upgrade's ranks. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
 - an upgrade removed: its copies are refunded at the prices it had, which the developer adds to a table in the code (`Progress.GONE`) when removing it. One that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over;
 - an upgrade's top rank lowered: the copies above it are refunded at today's prices.
+- an upgrade moved from coins to gold (Arena Size, in version 4): an older save's copies of it, bought with coins, are dropped and refunded in coins at the prices they had (`Progress.REGOLD`).
+
+A gold upgrade's copies dropped or lowered by the rules above are refunded in gold.
 
 A price that changes refunds nothing: what was bought stays bought. After a refund the player buys again where the web now has it.
 

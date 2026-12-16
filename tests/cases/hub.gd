@@ -124,6 +124,7 @@ func run(t: Node) -> void:
 		t.check(web.state(n) == want and n.visible == (want != HubNode.State.LOCKED),
 				"on a fresh save %s is %s (is %s, %s)" % [n.name, HubNode.State.keys()[want], HubNode.State.keys()[web.state(n)], "shown" if n.visible else "hidden"])
 	t.check((hub.get_node("Bar/Keys") as UiPrice).amount == 0 and (hub.get_node("Bar/Keys") as UiPrice).dim, "the top bar shows no keys, dim")
+	t.check(not hub.get_node("Bar/Gold").visible, "and no gold counter while there is no Vault and no gold")
 
 	# The card: nothing shows until the pointer is on a node. On the seed it gives its name and its price, gold when
 	# the coins cover it, and the effect.
@@ -312,6 +313,23 @@ func run(t: Node) -> void:
 	await t.tree().create_timer(0.15).timeout
 	t.check(web.owns(hole) and Progress.coins == 0 and Progress.keys() == 1 and keys.amount == 1 and Sfx.BUY in _heard,
 			"a click owns the key node, spends 3 keys and no coins (heard %s)" % [_heard])
+
+	# Gold: with the Vault owned the top bar counts it beside the Stack, and Arena Size's card asks its price in gold.
+	var gold: UiPrice = hub.get_node("Bar/Gold")
+	web.own([&"PaddleSpeed", &"PaddleSize", &"Vault"])
+	Progress.gold = 2
+	Progress.rank_changed.emit(seed.upgrade)
+	var arena: HubNode = at.call(&"ArenaSize")
+	_point(t, arena)
+	t.check(gold.visible and gold.gold and gold.amount == 2 and card_price.gold and card_price.amount == 3 and card_price.dim,
+			"the top bar shows 2 gold, and Arena Size's card asks 3 gold, grey while the gold is short")
+	Progress.gold = 3
+	Progress.rank_changed.emit(seed.upgrade)
+	await _drag(t, arena, MOUSE_BUTTON_LEFT)
+	t.check(web.owns(arena) and Progress.gold == 0 and gold.amount == 0 and gold.dim and Progress.coins == 0,
+			"a click buys Arena Size for 3 gold and no coins, and the gold counter dims at 0")
+	await _drag(t, arena, MOUSE_BUTTON_RIGHT)
+	t.check(not web.owns(arena) and Progress.gold == 3 and gold.amount == 3 and Progress.coins == 0, "a right click undoes it and gives the 3 gold back")
 
 	# Undo. The rule: a node's other copies can always be undone; its last only when every other owned node still
 	# reaches the seed through owned nodes without it. With one copy of each of the first 11 nodes owned, the leaves

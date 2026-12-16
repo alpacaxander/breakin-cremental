@@ -1,5 +1,5 @@
 extends Control
-## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html; docs/design/upgrades.md): the top bar (the keys
+## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html; docs/design/upgrades.md): the top bar (the gold and the keys
 ## held, the coins and PLAY), the web, a node's card and the level dialog PLAY opens.
 ##
 ## Everything on it is drawn from Progress: it redraws on coins_changed, rank_changed and level_unlocked, and
@@ -171,6 +171,10 @@ func _on_levels() -> void:
 
 func _refresh() -> void:
 	($Bar/Coins as UiPrice).amount = Progress.coins
+	var gold: UiPrice = $Bar/Gold
+	gold.amount = Progress.gold
+	gold.dim = gold.amount <= 0
+	gold.visible = Progress.stat(&"vault") > 0.0 or gold.amount > 0  # as the HUD's
 	var keys: UiPrice = $Bar/Keys
 	keys.amount = Progress.keys()
 	keys.dim = keys.amount <= 0

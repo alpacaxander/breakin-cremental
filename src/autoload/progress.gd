@@ -3,7 +3,7 @@ extends Node
 ##
 ## THE SAVE is one JSON file:
 ##     {
-##       "version": 3,
+##       "version": 4,
 ##       "coins": 142,
 ##       "gold": 3,
 ##       "ranks": {"paddle_speed": 2, "combo": 1},
@@ -16,14 +16,16 @@ extends Node
 ##             together is the hub's business. An id with no file is dropped (and refunded if it is in GONE), an
 ##             upgrade with no node in the web is dropped and refunded, and a rank above the upgrade's max_rank is
 ##             lowered to it and the copies above it refunded.
-##   gold      the gold the Vaults' cores paid (Round, VAULTS). A file with none, as one from before 118, holds 0.
+##   gold      the gold the Vaults' cores paid (Round, VAULTS), less what the gold upgrades (Upgrade.in_gold) took.
+##             A file with none, as one from before 118, holds 0.
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, level 1 unlocked. A version 1 file (or one with no version)
-## had ranks and no node names: its ranks are dropped and refunded (see _load). Whatever version it is, an upgrade
+## had ranks and no node names: its ranks are dropped and refunded (see _load). A file older than version 4 has its
+## copies of the upgrades now priced in gold (REGOLD) dropped and their coins refunded. Whatever version it is, an upgrade
 ## removed since the file was written, or whose web node was, is dropped and refunded (the refund rule in _load). A
 ## file that cannot be read, or whose version is newer than VERSION, is renamed to <path>.bad and the game starts
 ## fresh. An older file's "layouts" (from when items were placed) and "owned" (the nodes owned, which the ranks
@@ -42,7 +44,7 @@ signal rank_changed(upgrade: Upgrade)
 ## A level was unlocked. `level` is the new highest level, and it exists: clearing the last level emits nothing.
 signal level_unlocked(level: int)
 
-const VERSION := 3
+const VERSION := 4
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
 ## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is 0: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
@@ -64,6 +66,9 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"guide_bounces": [400], &"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
 		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],
 		&"spare_ball": [40, 400, 4000]}
+## Upgrades moved from coins to gold: id -> the coin price of each copy then, for the refund. Version 4 (ticket 119)
+## moved Arena Size.
+const REGOLD := {&"arena_size": [1000, 5000, 25000]}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 
@@ -75,7 +80,7 @@ var coins := 0:
 	set(v):
 		coins = v
 		coins_changed.emit(coins)
-## The gold balance (Round, VAULTS). Nothing spends it yet.
+## The gold balance (Round, VAULTS). A gold upgrade (Upgrade.in_gold) spends it, as the others spend coins.
 var gold := 0
 ## Upgrade id -> ranks owned. Read it with rank().
 var ranks: Dictionary[StringName, int] = {}
@@ -181,27 +186,27 @@ func keys_unlocked() -> bool:
 	return unlocked > 1
 
 
-## True if the next rank exists and the keys (for a key upgrade's first copy) and the coins cover it. Whether the node is
+## True if the next rank exists and the keys (for a key upgrade's first copy) and the coins (gold, in_gold) cover it. Whether the node is
 ## reachable in the web is the hub's business: the web scene holds the connections, and the hub only offers a
 ## node whose neighbour is owned.
 func can_buy(u: Upgrade) -> bool:
-	return not maxed(u) and keys() >= u.key_cost(rank(u)) and coins >= cost(u)
+	return not maxed(u) and keys() >= u.key_cost(rank(u)) and (gold if u.in_gold() else coins) >= cost(u)
 
 
-## Buys the next rank if can_buy: takes the coins (a key upgrade's first copy takes none: owning it spends its keys), raises
+## Buys the next rank if can_buy: takes the coins, or the gold (in_gold) (a key upgrade's first copy takes none: owning it spends its keys), raises
 ## the rank, saves, and emits coins_changed and rank_changed. Returns false and changes nothing otherwise.
 func buy(u: Upgrade) -> bool:
 	if not can_buy(u):
 		return false
 	var price := cost(u)
 	ranks[u.id] = rank(u) + 1
-	coins -= price
+	_pay(u, -price)
 	save()
 	rank_changed.emit(u)
 	return true
 
 
-## Undoes one copy: lowers the rank by one, gives back what that copy cost (u.cost of the new rank; nothing for a
+## Undoes one copy: lowers the rank by one, gives back what that copy cost in its currency (u.cost of the new rank; nothing for a
 ## key upgrade's first copy, whose keys come back through keys()), saves, and emits coins_changed and rank_changed.
 ## Needs a copy owned; returns false and changes nothing otherwise. Whether the web still hangs together without
 ## the node is the hub's question, not this one's.
@@ -213,7 +218,7 @@ func undo(u: Upgrade) -> bool:
 		ranks[u.id] = r
 	else:
 		ranks.erase(u.id)
-	coins += u.cost(r)
+	_pay(u, u.cost(r))
 	save()
 	rank_changed.emit(u)
 	return true
@@ -298,8 +303,8 @@ func _load() -> void:
 	if _num(data.get("unlocked")):
 		unlocked = maxi(1, int(data.unlocked))
 	# THE REFUND RULE, for a save that outlives a change to the web. Whatever was bought and no longer exists is
-	# dropped, and what it cost goes back into the coins: through _refund, at today's prices, for an upgrade that
-	# still has a file; at GONE's prices for one that does not. A key upgrade's first copy refunds no coins: once it
+	# dropped, and what it cost goes back into the coins (the gold, for a gold upgrade): through _refund, at today's prices, for an upgrade that
+	# still has a file; at GONE's prices for one that does not; at REGOLD's, in coins, for one bought before it cost gold. A key upgrade's first copy refunds no coins: once it
 	# is dropped its keys come back by themselves (keys()). The version 1 step below refunds the same way.
 	var saved_ranks: Variant = data.get("ranks")
 	if saved_ranks is Dictionary:
@@ -318,6 +323,13 @@ func _load() -> void:
 		for id: StringName in ranks:
 			_refund(upgrade(id), 0, ranks[id])
 		ranks = {}
+	# Version 4 priced REGOLD's upgrades in gold: an older file's copies of them, bought with coins, are dropped and
+	# those coins refunded.
+	if not _num(version) or version < 4:
+		for id: StringName in REGOLD:
+			for price: int in REGOLD[id].slice(0, ranks.get(id, 0)):
+				coins += price
+			ranks.erase(id)
 	# An upgrade whose node was removed from web.tscn is refunded every copy. A node renamed keeps its copies: they
 	# are its upgrade's ranks. An older file's "owned" names no more than the ranks do, and is ignored.
 	var sold := web_nodes().values()
@@ -332,11 +344,19 @@ func _load() -> void:
 				hints[StringName(str(id))] = int(saved_hints[id])
 
 
-## Adds to the coins what copies `from` to `to` - 1 of `u` cost at today's prices (Upgrade.cost; a key upgrade's
-## first copy costs none). The one refund path of _load.
+## Adds to the coins (the gold, for a gold upgrade) what copies `from` to `to` - 1 of `u` cost at today's prices
+## (Upgrade.cost; a key upgrade's first copy costs none). The one refund path of _load but REGOLD's.
 func _refund(u: Upgrade, from: int, to: int) -> void:
 	for r in range(from, to):
-		coins += u.cost(r)
+		_pay(u, u.cost(r))
+
+
+## Adds `n` to the balance `u` is priced in: the gold for a gold upgrade (Upgrade.in_gold), the coins otherwise.
+func _pay(u: Upgrade, n: int) -> void:
+	if u.in_gold():
+		gold += n
+	else:
+		coins += n
 
 
 ## The nodes owned, in scene order, each once per copy of its upgrade owned: the purchases, as HubWeb.own takes them.

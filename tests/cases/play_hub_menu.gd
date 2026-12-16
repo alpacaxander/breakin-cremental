@@ -53,7 +53,7 @@ const TABLE := {
 	&"splitter_split": ["Splitter Split", Upgrade.Category.SPEED, 1, "A broken splitter leaves 2 small ones in its place", 60000, 1.8],
 	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
 	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
-	&"arena_size": ["Arena Size", Upgrade.Category.DAMAGE, 3, "+4 rows of arena: every column holds more bricks", 1000, 5.0],
+	&"arena_size": ["Arena Size", Upgrade.Category.GOLD, 3, "+4 rows of arena: every column holds more bricks", 3, 2.5],
 	&"vault": ["Vault", Upgrade.Category.DAMAGE, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.8],
 }
 ## The demo's web (ticket 093's layout: one node per upgrade, the categories mixed), by web node: its cell (column,
@@ -78,10 +78,10 @@ const DRAWN := {
 	&"BurnDamage": [Vector2i(5, 9), &"Burn"], &"Kindling": [Vector2i(7, 9), &"BurnDamage"],
 	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"],
 	&"Fracture": [Vector2i(-3, -9), &"DamagePercent"], &"FaultLines": [Vector2i(-5, -9), &"Fracture"],
-	&"ArenaSize": [Vector2i(2, -3), &"PaddleSize"], &"Vault": [Vector2i(4, -3), &"ArenaSize"]
+	&"Vault": [Vector2i(2, -3), &"PaddleSize"], &"ArenaSize": [Vector2i(4, -3), &"Vault"]
 }
-## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green.
-const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL]
+## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
+const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]
 const WEB := Rect2(24, 88, 1232, 608)  ## the web view: the whole width under the top bar (mockup 049, round 6)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
@@ -197,7 +197,7 @@ func _details(save: String) -> void:
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
 ## by the first one it hangs off: after each buy the open nodes are exactly the unbought ones with a bought
-## neighbour on the drawn web, and each first copy costs the table's first price (a key node's, its keys).
+## neighbour on the drawn web, and each first copy costs the table's first price (a key node's, its keys; a gold node's, in gold).
 func _paths() -> void:
 	var hung := []
 	for k: StringName in DRAWN:
@@ -210,15 +210,16 @@ func _paths() -> void:
 			path.push_front(DRAWN[path[0]][1])
 		_seed("fresh")
 		Progress.coins = 999999
+		Progress.gold = 999
 		Progress.unlocked = Progress.level_count + 1  # every level cleared: 8 keys, enough for every key node
 		await _fresh_hub()
 		for step: StringName in path:
 			var n: HubNode = _web().get_node(String(step))
 			_web().refresh(n)
-			var before := Progress.coins
+			var before := Progress.gold if n.upgrade.in_gold() else Progress.coins
 			var price := 0 if n.upgrade.keys else roundi(TABLE[n.upgrade.id][4])  # a key upgrade's first copy costs its keys
 			await _click(n)
-			t.check(Progress.rank(n.upgrade) == 1 and before - Progress.coins == price,
+			t.check(Progress.rank(n.upgrade) == 1 and before - (Progress.gold if n.upgrade.in_gold() else Progress.coins) == price,
 					"on the path to %s, a click on %s buys its first copy for %d" % [leaf, step, price])
 			var want: Array[String] = []
 			var owned := Progress.copies()

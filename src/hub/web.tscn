@@ -234,12 +234,12 @@ upgrade = ExtResource("fault_lines")
 cell = Vector2i(-5, -9)
 links = Array[NodePath]([NodePath("../Fracture")])
 
-[node name="ArenaSize" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("arena_size")
+[node name="Vault" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("vault")
 cell = Vector2i(2, -3)
 links = Array[NodePath]([NodePath("../PaddleSize")])
 
-[node name="Vault" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("vault")
+[node name="ArenaSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arena_size")
 cell = Vector2i(4, -3)
-links = Array[NodePath]([NodePath("../ArenaSize")])
+links = Array[NodePath]([NodePath("../Vault")])

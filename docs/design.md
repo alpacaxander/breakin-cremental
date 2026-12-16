@@ -35,7 +35,7 @@ Each in one line; the rules and numbers are in the doc it links.
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
 - **Coins:** the main currency, paid for the HP taken off level bricks, times the combo, plus the boss's lump sum ([overview.md](design/overview.md#coins)).
 - **Combos:** hits close together build a multiplier on their coins, with a window that shrinks as the combo grows and ends the combo when it runs out ("Open questions", 2).
-- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and keys from first boss kills gate two mechanics. Four categories: Damage, Speed, Procs and Survival ([upgrades.md](design/upgrades.md)).
+- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and keys from first boss kills gate two mechanics. Five categories: Damage, Speed, Procs, Survival and Gold, whose upgrades (Arena Size) cost gold ([upgrades.md](design/upgrades.md)).
 
 ## Progression
 
@@ -148,7 +148,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 39 upgrades are in `docs/design/upgrades.md`.
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 39 upgrades are in `docs/design/upgrades.md`.
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, and keys for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.

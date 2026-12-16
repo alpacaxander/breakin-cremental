@@ -8,7 +8,7 @@ See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overvi
 
 From the broadest to the narrowest:
 
-- **Category**: what kind of thing an upgrade is: Damage, Speed, Procs or Survival (see [Categories](#categories)). It sets the node's colour.
+- **Category**: what kind of thing an upgrade is: Damage, Speed, Procs, Survival or Gold (see [Categories](#categories)). It sets the node's colour, and Gold's are priced in gold.
 - **Mechanic**: one thing in play that upgrades bring in or change: Crit, Explosion, the Shield, the paddle. Every upgrade belongs to exactly one, and **its icon's primary glyph names it** (`UpgradeIcon.ICON`): Explosion and Explosion Size both draw the explosion glyph, and the badge says what each does to it. A new mechanic gets a new glyph; an upgrade that changes an existing mechanic reuses that mechanic's glyph. A mechanic's upgrades share one category.
   - **Base mechanic**: one in play from the first round with nothing owned: the paddle, the ball (its damage and speed) and the level's bricks. Its upgrades all extend it.
   - **Unlock**: the upgrade that brings a mechanic into play, such as Combo, Explosion or the Shield. A mechanic is **introduced** by its unlock's first copy.
@@ -26,8 +26,9 @@ From the broadest to the narrowest:
   - **The key rule:** the keys paid up to each level's first boss kill cover the key option of every level up to the next one (1 ≥ 1, 4 ≥ 1 + 3). `tests/cases/contracts.gd` checks it.
   - Every level can be won without its key option. The option makes the level faster to win, not possible.
   - Undo gives keys back.
+- **Gold.** A Vault's core pays 1 gold ([bricks.md](bricks.md#vaults)). The Gold category's upgrades, Arena Size alone for now, are priced in gold and nothing else; every other upgrade, the Vault's own included, in coins. A save that can't cover the next copy's gold can't buy it, and undo gives the gold back. The upgrade screen's top bar counts the gold left of the keys with the Stack once the Vault is owned or there is gold ([art.md](../art.md#upgrade-screen)).
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned.
-- **The web's layout** is a best guess that the owner will rebalance: one node per upgrade, the categories mixed across the web, so every path out picks up some of each. Four arms leave the seed, each a chain of groups, an upgrade and what hangs off it, in rising price: right Damage, the Return Lane and Chain Lightning; up Paddle Size, Explosion, Damage % (with Fracture to its left), Multiball and the Splitter, with Arena Size to the right of Paddle Size and the Vault to its right; left Ball Speed, Crit, Regen (with Recovery), the Shield and Frag; down Combo, Boss Rush, Shove and Burn. It is a tree, with no loops. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Splitter Health and Splitter Split off Splitter; Fault Lines off Fracture). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. `src/hub/web.tscn` is the source.
+- **The web's layout** is a best guess that the owner will rebalance: one node per upgrade, the categories mixed across the web, so every path out picks up some of each. Four arms leave the seed, each a chain of groups, an upgrade and what hangs off it, in rising price: right Damage, the Return Lane and Chain Lightning; up Paddle Size, Explosion, Damage % (with Fracture to its left), Multiball and the Splitter, with the Vault to the right of Paddle Size and Arena Size to its right (it costs gold, which only the Vault pays); left Ball Speed, Crit, Regen (with Recovery), the Shield and Frag; down Combo, Boss Rush, Shove and Burn. It is a tree, with no loops. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Splitter Health and Splitter Split off Splitter; Fault Lines off Fracture). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. `src/hub/web.tscn` is the source.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (and its keys, on a key option)
   - its maximum rank, how many copies its node holds
@@ -38,12 +39,13 @@ From the broadest to the narrowest:
 
 | Category | What it does | Upgrades |
 |---|---|---|
-| **Damage** | What a hit does, and what there is to hit | Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage, Fracture, Fault Lines, Arena Size, Vault |
+| **Damage** | What a hit does, and what there is to hit | Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage, Fracture, Fault Lines, Vault |
 | **Speed** | How often it hits | Ball Speed, Multiball, Splitter, Splitter Health, Splitter Split, Return Lane, Boss Rush |
 | **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage |
 | **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Regen, Recovery, Shield, Shove |
+| **Gold** | Priced in gold: what there is to break | Arena Size |
 
-Procs nodes are blue, as their effects are on the field. Speed is lemon, Survival green and Damage coral ([palette.md](../palette.md#meanings)).
+Procs nodes are blue, as their effects are on the field. Speed is lemon, Survival green, Damage coral and Gold gold ([palette.md](../palette.md#meanings)).
 
 ## Speed
 
@@ -72,7 +74,7 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 | 2, key | Chain Lightning | Procs | Chain Lightning (1 key); Static (2,000), Lightning Damage (2,000), Capacitor (3,000) from level 2, Arcs (40,000) on level 3 |
 | 2 | Shove | Survival | Shove (2,000) |
 | 2 | Fracture | Damage | Fracture (1,500); Fault Lines (20,000) on level 3 |
-| 2 | Arena Size | Damage | Arena Size (1,000) |
+| 2 | Arena Size | Gold | Arena Size (3 gold), once the Vault has paid it |
 | 2 | Vault | Damage | Vault (2,000) |
 | 3 | Shield | Survival | Shield (3,000) |
 | 3, key | Frag | Procs | Frag (3 keys), Frag Damage (20,000), Magazine (30,000), Shards (40,000) |
@@ -100,7 +102,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Combo Damage | Damage | Damage grows by 10% of the combo's multiplier above ×1 | 2 | ×3 | 100,000, 300,000 |
 | Fracture | Damage | +4% chance a brick is a Fracture brick: it breaks into two halves that pay again | 4 | ×3 | 1,500, 4,500, 13,500, 40,500 |
 | Fault Lines | Damage | A Fracture brick's halves break in two again | 1 |  | 20,000 |
-| Arena Size | Damage | +4 rows of arena: every column holds more bricks | 3 | ×5 | 1,000, 5,000, 25,000 |
+| Arena Size | Gold | +4 rows of arena: every column holds more bricks | 3 | ×2.5 | 3, 8, 19 gold |
 | Vault | Damage | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
 | Ball Speed | Speed | +10% ball speed | 8 | ×2.4 | 20, 48, 115, 276, 664, 1,593, 3,822, 9,173 |
 | Multiball | Speed | One more ball in the opening volley | 3 | ×5.5 | 800, 4,400, 24,200 |
@@ -131,7 +133,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×5 | 3,000, 15,000, 75,000 |
 | Shove | Survival | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 3 | ×5 | 2,000, 10,000, 50,000 |
 
-- That is 39 upgrades on 39 nodes, 120 copies, 4,629,997 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove, Fracture, Vaults), [levels.md](levels.md#arena-size) (Arena Size) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
+- That is 39 upgrades on 39 nodes, 120 copies, 4,598,997 coins, 30 gold and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove, Fracture, Vaults), [levels.md](levels.md#arena-size) (Arena Size) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. The card is in [art.md](../art.md#upgrade-screen).
 

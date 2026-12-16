@@ -5,6 +5,7 @@ const D := Upgrade.Category.DAMAGE
 const S := Upgrade.Category.SPEED
 const P := Upgrade.Category.PROCS
 const V := Upgrade.Category.SURVIVAL
+const G := Upgrade.Category.GOLD
 ## The sketched web (docs/design/upgrades.md): id -> [category, ranks, first cost, stat, amount, percent]. Every
 ## node's ranks and prices are first values, set with the balance bot.
 const TABLE := {
@@ -17,7 +18,7 @@ const TABLE := {
 	&"damage_percent": [D, 7, 400, &"damage_percent", 0.25, false],
 	&"fracture": [D, 4, 1500, &"fracture", 0.04, false],
 	&"fault_lines": [D, 1, 20000, &"fault_lines", 1.0, false],
-	&"arena_size": [D, 3, 1000, &"arena_rows", 4.0, false],
+	&"arena_size": [G, 3, 3, &"arena_rows", 4.0, false],
 	&"vault": [D, 1, 2000, &"vault", 0.04, false],
 	&"crit": [D, 6, 60, &"crit_chance", 0.05, false],
 	&"crit_damage": [D, 4, 2500, &"crit_damage", 0.5, false],
@@ -63,6 +64,7 @@ func run(t: Node) -> void:
 	key.keys = 2
 	_keys(t)
 	_undo(t)
+	_gold(t)
 	_finish_round(t)
 	_round_trip(t)
 	_bad_saves(t)
@@ -192,6 +194,22 @@ func _undo(t: Node) -> void:
 	Progress.reset()
 
 
+## Arena Size is priced in gold (ticket 119): 3, 8 and 19 gold, and no coins.
+func _gold(t: Node) -> void:
+	Progress.reset()
+	var u := Progress.upgrade(&"arena_size")
+	Progress.coins = 99999
+	Progress.gold = 2
+	t.check(u.in_gold() and not Progress.can_buy(u) and not Progress.buy(u) and Progress.rank(u) == 0, "coins can't buy Arena Size, nor 2 gold")
+	Progress.gold = 11
+	t.check(Progress.buy(u) and Progress.gold == 8 and Progress.coins == 99999, "its first copy takes 3 gold and no coins")
+	t.check(_saved().get("gold") == 8.0, "and the save holds the gold left")
+	t.check(Progress.buy(u) and Progress.gold == 0 and not Progress.can_buy(u), "its second takes 8, and 0 gold buys no third")
+	t.check(Progress.undo(u) and Progress.gold == 8 and Progress.rank(u) == 1 and Progress.coins == 99999, "undo gives the 8 gold back, and no coins")
+	t.check(Progress.undo(u) and Progress.gold == 11 and Progress.rank(u) == 0, "and undoing the first gives back its 3")
+	Progress.reset()
+
+
 func _finish_round(t: Node) -> void:
 	Progress.reset()
 	Progress.level_count = 3
@@ -280,7 +298,17 @@ func _bad_saves(t: Node) -> void:
 	Progress.save()
 	t.check(not _saved().has("layouts"), "an old save's layouts are dropped when it is written again")
 	Progress.use(path)
-	t.check(Progress.coins == 50 + 4840, "a version 3 file refunds nothing again")
+	t.check(Progress.coins == 50 + 4840, "the file, saved again, refunds nothing again")
+
+	# Version 4 priced Arena Size in gold: a version 3 save's copies of it, bought with coins, are dropped and
+	# refunded in coins at the prices they had (1,000 + 5,000), and its gold is kept.
+	_write(path, JSON.stringify({"version": 3, "coins": 50, "gold": 4, "ranks": {"arena_size": 2, "paddle_speed": 1}}))
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 6000 and Progress.gold == 4 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
+			"a version 3 save's Arena Size copies are dropped and refunded: %d coins and 4 gold, not %d and %d" % [50 + 6000, Progress.coins, Progress.gold])
+	Progress.save()
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 6000, "and saved again, it refunds nothing again")
 
 	# Ticket 080 cut the powers: a save's copies of them are refunded at GONE's prices (two Power Bricks, 250 + 500;
 	# a Valve's second copy, 3,000; a key copy, nothing), their nodes are dropped, and the keys come back.

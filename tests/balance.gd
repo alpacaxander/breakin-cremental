@@ -308,7 +308,7 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])
 		round.step(STEP, target)
 		steps[0] += 1
-	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "time": steps[0] * STEP,
+	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "gold": round.tally.gold, "time": steps[0] * STEP,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,
 			"cleared": round.tally.cleared, "lost": lost[0], "hopeless": lost[1]}
 
@@ -442,7 +442,7 @@ func _campaign(skill: String, limit: int) -> Dictionary:
 				print("round %d: cleared level %d, %d rounds and %d coins after first playing it" % [i + 1, level,
 						first.rounds, first.coins])
 		levels[level] = first
-		Progress.finish_round(level, r.coins, r.cleared)
+		Progress.finish_round(level, r.coins, r.cleared, r.gold)
 		while true:
 			var pick: HubNode = null
 			for n in _web.nodes():
