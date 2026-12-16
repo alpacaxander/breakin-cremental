@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -37,3 +37,24 @@ Show the user what this brick and its resource could look like (on the board, wh
 ## Feedback
 
 ## Notes
+- Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-1 (`plan/mockups-ball/r/117-1-third-resource.html`). Live: a ball plays a level 1 field (magenta, with explosive, splitter and shove bricks), and the new brick pays its resource as it breaks: the pay pops out of the brick, flies to its own counter (left of the keys, dimmed at 0) and lands with a swell, as the boss's keys do. Below it: the kinds side by side (plain, explosive, splitter, shove, boss, then A to E), the Summary and the upgrade screen with cards priced in the resource.
+- Variants (my call; any name goes with any colour):
+  - A Vein · Ore, gold `ffc825`. Clashes with the coins' amber in the HUD and on prices; the brick itself stands apart on the field.
+  - B Geode · Gems, rose `c85086`. On the field it reads as a dimmer magenta, close to a holed plain brick. Its numbers can't be rose text (about 3.5:1), so they are primary text beside a rose glyph, as keys are.
+  - C Bit brick · Bits, lime `d3fc7e`. Brightest on the field; next to the shove brick's green they are two greens.
+  - D Prism · Light, sky `00cdf9`. Reads apart from magenta, but sits close to the splitter's and the paddle's blue.
+  - E Lockbox · Keys, deep violet: the resource is keys, so no third counter; the brick pays keys, the Summary shows "+n keys" and the cards price in keys. Its brick is the boss's colour.
+- Shape: Plain draws it as a plain brick in its colour; Breaking draws 115's shape as a placeholder (115 was running: four squares with seams, breaking into halves then squares), with some magenta breaking bricks beside it. Each piece's break pays 1 here, so a breaking one pays 7 against the plain one's 1; just a placeholder.
+- Combo rules on screen: X, its hits leave the combo alone (no growth, its window keeps draining) and its pay is flat; Y, its hits grow the combo but its pay stays flat; Z, its hits leave the combo alone but its pay is multiplied by the running ×N. In all three it pays no coins.
+- Summary: a row under Bricks with its swatch, name, count broken and "+n" in the resource, and the resource's gain and balance at the right of the COINS line.
+- Cards: Arena Size and Crumble (115's stand-in name) priced in the resource, each node framed in its colour; the brick's own unlock priced in coins (nobody has the resource before it), and a "Rate" upgrade priced in the resource.
+- Questions:
+  1. Which colour and which name (any colour with any name)? Or E, merged with keys? Merging means keys get stored, not counted from the levels cleared as today, and the boss's violet then also means "a brick that pays keys".
+  2. What does it buy: the field upgrades (Arena Size, the breaking brick, its own rate), or more?
+  3. "Does not contribute to the combo": X, Y or Z? And does it pay coins for its HP on top, or only its resource?
+  4. Plain or breaking shape? If breaking, does each piece pay, or only the last pieces?
+  5. Can procs break it (an explosion, lightning, Frag, Burn), and does a proc's kill pay the same?
+  6. Is its unlock priced in coins with the later copies (rate, more pay) in the resource, as drawn?
+  7. How much does one pay: 1 a brick, or growing with level or depth like HP?
+  8. Do the field upgrades get a category of their own on the web, in the resource's colour as drawn, or go in Survival or another existing one?
+  9. Where does its counter go: left of the keys as drawn, or between keys and coins?
