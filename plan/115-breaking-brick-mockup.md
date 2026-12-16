@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -36,3 +36,18 @@ Show the user what this brick could look like and how it breaks apart, so they c
 ## Feedback
 
 ## Notes
+- Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-1 (`plan/mockups-ball/r/115-1-breaking-brick.html`). Four live play screens (076's frame and field, Pairs' columns), about a third of the bricks being the new kind, plus a few explosive, splitter and shove bricks (they act as plain bricks here, only their looks matter). The buttons set the rule for all four: breaks when HP is gone or on the first hit, 1 or 2 breaks, and ¼× speed. Below, a sheet per look: a plain brick, the new one whole, hurt, broken once and twice, then each other kind plain beside the same kind drawn in the look; the blue group ends with Splitter Split's two small splitters.
+- Every look draws the brick as the pieces it will become, in the plain magenta, with the background showing through the seams. A piece's HP is its share of the brick's: under "HP gone" each piece starts full, so each tier pays the brick's HP again; under "First hit" the hit breaks it, lands on the half it struck and the halves share what HP is left. Once broken, every piece is a real brick drawn as any brick (1 unit inset, its own hole); a new piece opens its seam over 0.12 s and throws a few chips.
+  - **A Cluster:** open 2-unit seams for the next break only: whole, it is two half-bricks; each half shows its two squares. Reads clearly. In blue it looks exactly like Splitter Split's two small splitters.
+  - **B Mosaic:** open 2-unit seams for every break left: whole, four squares. The loudest; with 1 break it is A. A half and two squares look the same.
+  - **C Fracture:** B with 1-unit hairline seams: reads as one brick with cracks. Quieter; about 1 px in the game, so it may vanish at small zooms (level 3).
+  - **D Crumble:** no seams; 3 × 2-unit bites out of both edges at each break line, like perforation. The most "whole brick"; reads as dotted lines from afar.
+- Each look combines with every kind as its colour plus its seams (sheet), so colour stays the kind and the seams the shape.
+- Questions:
+  1. Which look (A to D), and which name (Cluster, Mosaic, Fracture, Crumble, Brittle)? The names follow the looks but are free to swap.
+  2. Does it break apart once its HP is gone, or on its first hit?
+  3. One break (halves) or two (halves then squares)? If two, is the second break an upgrade (Fault Lines) or there from the start?
+  4. Each piece takes its share of the brick's HP, so each tier pays the brick's HP again (two tiers: the brick pays 3 times)? Or should pieces pay less?
+  5. Can it also be explosive, a splitter or a shove brick? If explosive, does each piece blast, or only the whole brick? If shove, does every piece push?
+  6. Splitter Split already leaves 2 small splitters, which is look A in blue: fold Splitter Split into this (a splitter that rolls this kind breaks into small splitters), or keep both?
+  7. Its upgrades: one to unlock it with a spawn chance (say 2% a copy, 3 copies, rolled as the plain ones are), plus Fault Lines (one more break)? Which category: Damage (more to hit) or Procs?
