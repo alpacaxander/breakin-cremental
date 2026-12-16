@@ -23,6 +23,7 @@ func run(p_t: Node) -> void:
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
 	Progress.ranks[&"shield"] = 0  # so no Shield sends the last ball back, and losing it ends the round (_ends)
+	Progress.ranks[&"arena_size"] = 0  # level 3 at its own 20 rows
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
 	var on_played := func(cue: StringName, _player: AudioStreamPlayer) -> void: heard.append(cue)

@@ -33,8 +33,8 @@ Feel the build come together: a stubborn wall of bricks turns into a cascade of 
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
 - **Coins:** the main currency; the other is keys (below). Every point of HP taken off a level brick pays 1 coin, multiplied by the combo, plus the boss's lump sum.
 - **Combos:** off at the start, then unlocked and upgraded through Damage upgrades. Each hit on a level brick within the combo window, a proc's included, whether it breaks the brick or not, extends the combo and raises its multiplier, which multiplies the coins of every hit in that combo. The window shrinks as the combo grows, so long combos need dense hits. If the window runs out, the combo resets. Combo Window widens it, and Combo Damage, late, makes a running combo raise damage too.
-- **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. Each node holds one upgrade, which can be bought one or more times, each copy more expensive than the last. The first boss kill on levels 1, 2 and 3 pays 1, 3 and 5 keys, which gate two mechanics with no coins: Chain Lightning on level 2 for 1 key and Frag on level 3 for 3. A copy can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 37 upgrades on a 37-node web, in four categories mixed across it so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
-  - **Damage:** what a hit does: Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage.
+- **Upgrade web:** grows out from one seed node, paddle speed. Buying a node unlocks its neighbours. Each node holds one upgrade, which can be bought one or more times, each copy more expensive than the last. The first boss kill on levels 1, 2 and 3 pays 1, 3 and 5 keys, which gate two mechanics with no coins: Chain Lightning on level 2 for 1 key and Frag on level 3 for 3. A copy can be undone for what it cost, as long as every other owned node still reaches the seed without it. The demo has 38 upgrades on a 38-node web, in four categories mixed across it so every path out picks up some of each. Each level introduces its own mechanics (see "Progression"):
+  - **Damage:** what a hit does, and what there is to hit: Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage, Fracture, Fault Lines, Arena Size.
   - **Speed:** how often it hits: Ball Speed, Multiball, Splitter, Splitter Health, Splitter Split, Return Lane, Boss Rush.
   - **Procs:** what sets off more damage: Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage.
   - **Survival:** holding the field: Paddle Speed, Paddle Size, Regen, Recovery, Shield, Shove.
@@ -106,7 +106,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 37 upgrades are in `docs/design/upgrades.md`.
+- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 38 upgrades are in `docs/design/upgrades.md`.
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, and keys for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.
@@ -123,7 +123,7 @@ The demo gives the first two a first value, not yet set by a person. Playing the
 
 1. **The coin formula.** How the tally turns into coins. The upgrade costs move with it. First value: every point of HP taken off a level brick pays 1 coin, each combo's coins times the multiplier that combo reached, and the boss's lump sum added flat (`docs/design/overview.md`, "Coins"). The formula is `Coins.total` in `src/sim/coins.gd`; its numbers are in `data/balance.tres` and each level's `boss_pay`.
 2. **Combo numbers.** The window, how it shrinks and how the multiplier steps. First values: the `combo_` numbers in `data/balance.tres`, and the copies and prices of Combo in `data/upgrades/combo.tres`. What they come to is in `docs/design/upgrades.md`, "Open questions".
-3. **A ceiling on arena size.** Still open. Very big levels shrink the ball and bricks to a few pixels (see `docs/art.md`, "Arena zoom"). The demo's largest level is 20 rows (see `docs/design/levels.md`).
+3. **A ceiling on arena size.** First value: 32 rows. Very big levels shrink the ball and bricks to a few pixels (see `docs/art.md`, "Arena zoom"). The demo's largest level is 20 rows, and Arena Size's 3 copies of 4 rows take it to 32 (zoom 0.59: a brick 8.3 × 36.8 px, the ball 7.1 px; see `docs/design/levels.md`, "Arena size"). Whether that still reads is unseen.
 4. **The balance.** Brick HP, boss HP, the lump sums and the prices were set by arithmetic, not measured (see "Where it stands").
 5. **Screens with no mockup.** Answered by building them: the Summary, the main menu and Settings are described in `docs/art.md` as built. Nobody has judged their look yet.
 

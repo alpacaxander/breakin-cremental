@@ -26,6 +26,7 @@ const FLAME_BLOCK := Vector2i(3, 5)
 const FLAME_STEPS := 48.0  ## and cools to nothing in about this many steps: 1.6 s, 192 units up
 const FLAME_CELL := 4.0
 const FLAME_SQUARE := 2.0
+const MOST_HEIGHT := 640.0  ## A field taller than this, in units (20 rows; Arena Size), gets cells that grow with it, so a step costs no more
 const STEP := 30.0  ## Steps a second
 const HOT := 0.24  ## A cell at this or more is lit fire: gold at 1, the combo's fire at HOT
 const FAINT := 0.05  ## Under HOT a cell is the dim COINS_DIM, fading to nothing at this
@@ -180,8 +181,9 @@ func _init() -> void:
 
 ## Builds the grids over `field` (Board.field(), in units), with nothing burning.
 func start(field: Rect2) -> void:
-	ground = Grid.new(field, CELL)
-	flames = Grid.new(field, FLAME_CELL)
+	var grow := maxf(1.0, field.size.y / MOST_HEIGHT)  # ponytail: coarser cells past 20 rows; a GPU automaton if bigger fields need its detail
+	ground = Grid.new(field, CELL * grow)
+	flames = Grid.new(field, FLAME_CELL * grow)
 	stop()
 
 
@@ -240,7 +242,7 @@ func process(delta: float, heat: float) -> void:
 		var lift := randf_range(EMBER_BIG, 1.0) if big else randf_range(0.0, EMBER_BIG)  # a big one rises faster
 		var rise := EMBER_RISE.x + lift * EMBER_RISE.y * (0.5 + heat)
 		var x := randf_range(ground.rect.position.x, ground.rect.end.x)
-		e.pos = Vector2(x, ground.rect.end.y - randf() * _rows * CELL * EMBER_LOW)
+		e.pos = Vector2(x, ground.rect.end.y - randf() * _rows * ground.cell * EMBER_LOW)
 		e.vel = Vector2(randf_range(-EMBER_DRIFT, EMBER_DRIFT), -rise)
 		e.size = EMBER_SIZE.y if big else EMBER_SIZE.x
 		e.life = randf_range(EMBER_LIFE.x, EMBER_LIFE.y)

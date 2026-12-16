@@ -39,6 +39,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/combo_damage.tres" id="combo_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/fracture.tres" id="fracture"]
 [ext_resource type="Resource" path="res://data/upgrades/fault_lines.tres" id="fault_lines"]
+[ext_resource type="Resource" path="res://data/upgrades/arena_size.tres" id="arena_size"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -231,3 +232,8 @@ links = Array[NodePath]([NodePath("../DamagePercent")])
 upgrade = ExtResource("fault_lines")
 cell = Vector2i(-5, -9)
 links = Array[NodePath]([NodePath("../Fracture")])
+
+[node name="ArenaSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arena_size")
+cell = Vector2i(2, -3)
+links = Array[NodePath]([NodePath("../PaddleSize")])

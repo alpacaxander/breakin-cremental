@@ -1,7 +1,7 @@
 ---
 id: 114
 title: Arena Size, an upgrade that makes the play area bigger
-status: running
+status: done
 kind: build
 parent: 113
 cleanup: simplify
@@ -48,3 +48,7 @@ An upgrade, Arena Size, whose copies make the play area bigger, so more bricks c
 ## Feedback
 
 ## Notes
+- Built: `arena_rows` stat; `Board.grow` (run first in `Round._init`) adds 4 rows a copy, tiles the painted pattern down and grows `length` by the columns added, so the boss still enters from as far past the back wall (rounds get that many beats longer); painted columns keep their place, so first contact comes 1 to 3 beats sooner. The boss grows with the rows, same HP and pay. `Round.loss_line` now sits one column into the grid at least (from 28 rows it fell on or off the grid's edge), and `ComboFire` coarsens its cells past 20 rows (fx's 1 ms budget test failed at 4.3 ms). Rules test `_arena`; the fuzz now checks against the round's grown board.
+- My calls: 3 copies of +4 rows, Damage, 1,000 ×5 (1,000, 5,000, 25,000), hanging off Paddle Size at (2, -3), glyph the arena's walls round two bricks with a grow badge, card counts the rows added. No smaller-size picker (undo is the way back). Level dialog and Summary unchanged.
+- Ceiling 32 rows (level 3 maxed, zoom 0.59): a brick draws 8.3 x 36.8 px, the ball 7.1 px. Every "maxed" shot and the bot's maxed runs now play on the bigger arena (store shots too, not re-shot).
+- Unseen by the user: the bigger arenas (`play_maxed_1`, `play_maxed_3`, `play_boss` shots), the node's glyph, the coarser fire past 20 rows.

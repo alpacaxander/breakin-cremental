@@ -160,6 +160,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		targets.append(Vector2(rng.randi_range(0, board.cols), rng.randi_range(0, board.rows / 2)) * Board.BRICK)
 	var dt: float = cfg.dt if cfg.has("dt") else [1.0 / 240.0, 1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0, 0.1][rng.randi() % 6]
 	var round := Round.new(board, stats, p_seed)
+	board = round.board  # its geometry, grown by Arena Size (Board.grow)
 	var rest := round.balls[0].pos
 	var rng_c := RandomNumberGenerator.new()  # its own, so the draws above stay as they were for older seeds
 	rng_c.seed = p_seed + 77

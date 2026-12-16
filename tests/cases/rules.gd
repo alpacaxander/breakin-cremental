@@ -46,6 +46,7 @@ func run(p_t: Node) -> void:
 	_knockback()
 	_splitters()
 	_fracture()
+	_arena()
 	_repeating()
 	_balls()
 	_combo()
@@ -1677,3 +1678,27 @@ func _shield() -> void:
 	ball.put(Vector2(back - 20.0, 30.0), Vector2.LEFT)
 	_run(round, 0.1)
 	t.check(round.balls.is_empty() and round.shield == 1, "a ball already past the Shield's face goes on out")
+
+
+# --- Arena Size -------------------------------------------------------------------------------------------------
+
+## Round, BUILDING, and Board.grow: stats.arena_rows more rows, so more columns, the painted bricks tiled down into
+## them, the boss across every row; the loss line stays inside the grid however wide the lane gets.
+func _arena() -> void:
+	var board := _board({Vector2i(31, 0): 1}, 12)
+	for y in 6:
+		board.bricks[Vector2i(30, y)] = Brick.new(1)
+	board.length = 50
+	board.boss_hp = 10
+	var stats := _stats({&"arena_rows": 8.0})
+	var round := Round.new(board, stats, 1)
+	var b := round.board
+	t.check(board.rows == 12 and b.rows == 20 and b.cols == 75, "8 rows of Arena Size make a 12-row level 75 x 20, and leave the level's own board alone")
+	var count := func(x: int) -> int: return b.bricks.keys().filter(func(c: Vector2i) -> bool: return c.x == x).size()
+	t.check(count.call(30) == 10 and count.call(31) == 2 and b.brick(Vector2i(31, 6)) != null,
+			"the pattern tiles down: a full column holds 10 bricks, not 6, and a lone brick repeats 6 brick rows down")
+	t.check(b.length == 80 and b.boss_size() == Vector2i(40, 10) and b.brick(Vector2i(80, 9)) == round.boss and b.brick(Vector2i(119, 0)) == round.boss,
+			"the boss starts the 30 columns added further on, as far past the back wall, and spans every row")
+	var wide := Board.new(32)
+	t.check(Round.loss_line(Board.new(20), stats) == 32.0 and Round.loss_line(wide, stats) == Board.BRICK.x,
+			"the loss line is one column into the grid at least, on 32 rows where the lane would put it off the grid")

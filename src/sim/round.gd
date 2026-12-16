@@ -14,8 +14,9 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied, its level bricks take their column's HP (BRICK HP) and roll to be explosive (PROCS AND
-##      CHAINS) or a splitter (SPLITTERS), and phase 2 brings in the boss (THE BOSS).
+##   1. The board is copied and grows int(stats.arena_rows) rows (Board.grow, Arena Size), its level bricks take their
+##      column's HP (BRICK HP) and roll to be explosive (PROCS AND CHAINS) or a splitter (SPLITTERS), and phase 2
+##      brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ##      Every layer of the Shield is up (THE SHIELD).
@@ -55,9 +56,10 @@ extends RefCounted
 ## ever. A copy is a level brick like any.
 ## The rules move it at once; only the picture slides (LevelArena). next_shift() says when the next move is due.
 ##
-## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face
-## (loss_line()), so a level, moving whole columns, brings a brick's paddle-side face onto it: that brick touches the
-## line and the round goes on. A brick whose face is left of it has crossed it, and a level only gets there by
+## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
+## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
+## brings a brick's paddle-side face onto it: that brick touches the line and the round goes on. A brick whose face is
+## left of it has crossed it, and a level only gets there by
 ## moving (ONE STEP, 5). A step that carries level bricks across breaks them (_cross): they pay nothing, count as no
 ## break and set nothing off, and the paddle loses CROSS_TAKE of its full length once, however many crossed; then
 ## `crossed` is emitted. The field goes on. A step that carries the boss across ends the round (LINE). line_gap()
@@ -445,6 +447,7 @@ var _throw_at := THROW_EVERY
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	board = p_board.copy()
 	stats = p_stats
+	board.grow(int(stats.arena_rows))
 	rng.seed = p_seed
 	for move in board.moves:
 		_shift_at.append(move.first)
@@ -521,9 +524,10 @@ func _cross() -> bool:
 
 
 ## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
-## the paddle's face.
+## the paddle's face, and one column into the grid at least: on 28 rows and more (Arena Size) the wide lane would put it
+## on or left of the grid's edge.
 static func loss_line(p_board: Board, p_stats: Balance) -> float:
-	return ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.BRICK.x) * Board.BRICK.x
+	return maxf(ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.BRICK.x), 1.0) * Board.BRICK.x
 
 
 ## Units from the loss line to the paddle-side face of the nearest brick, the boss included, below 0 once one stands

@@ -163,6 +163,20 @@ func pattern_end() -> int:
 	return length - (MOAT if boss_hp > 0 else 0)
 
 
+## Arena Size (Round, BUILDING): `extra` more rows, a multiple of 4, so more columns too, and the bricks as painted
+## tiled down into the new rows, each copy a brick like the one it copies. A length grows by the columns added, so the
+## boss still starts as far past the back wall; it grows with the rows (boss_size).
+func grow(extra: int) -> void:
+	var period := rows / 2  # brick rows as painted
+	var was := cols
+	rows += extra
+	if length > 0:
+		length += cols - was
+	for cell: Vector2i in bricks.keys():
+		for y in range(cell.y + period, rows / 2, period):
+			bricks[Vector2i(cell.x, y)] = bricks[cell].copy()
+
+
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
