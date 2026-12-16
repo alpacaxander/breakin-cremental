@@ -1,7 +1,7 @@
 ---
 id: 113
 title: More bricks a round, the field upgrades
-status: draft
+status: ready
 kind: group
 ---
 
