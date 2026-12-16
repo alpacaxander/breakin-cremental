@@ -50,7 +50,6 @@ const SPLITTER := &"splitter"
 # Bricks
 const BRICK_HIT := &"brick_hit"
 const BRICK_BREAK := &"brick_break"
-# ponytail: nothing plays it since the Knockback Brick went (ticket 081); Shove (ticket 091) will, with knock_back.
 const KNOCKBACK_BRICK := &"knockback_brick"
 # Blasts
 const EXPLOSION := &"explosion"
@@ -269,9 +268,11 @@ func connect_round(p_round: Round) -> void:
 	p_round.ball_added.connect(func(_ball: Ball) -> void: play(SPLITTER))
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _cells: Array[Vector2i]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
-	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE).
+	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE); a Shove sounds as it starts.
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	p_round.shifted.connect(func(_cells: Array[Vector2i], _columns: int) -> void:
+	p_round.shifted.connect(func(_cells: Array[Vector2i], columns: int) -> void:
+		if columns < 0:
+			play(KNOCKBACK_BRICK)
 		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
 			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)

@@ -40,6 +40,7 @@ extends Resource
 @export var burn_damage: float  ## A burn deals this share of the damage of the ball's hit that started its chain, a tick Round.BURN_SHARE of it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
+@export var shove: float  ## The chance a level brick's break pushes the field back a column at the end of the step: 0.02 is 2% (Round, KNOCKBACK)
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square

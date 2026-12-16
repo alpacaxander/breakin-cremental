@@ -1293,38 +1293,37 @@ func _moving_groups() -> void:
 			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
 
 
-## Round.knock_back (KNOCKBACK): at the step's end every moving group goes back its columns, carrying a ball in the
-## way, and the advance pauses; two in a step add up.
+## Shove (KNOCKBACK): a level brick's break at stats.shove pushes every moving group back a column at the step's
+## end, carrying a ball in the way; breaks in a step add up, and the beat keeps its time.
 func _knockback() -> void:
 	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
 	board.moves = [_move(1, 1.0, 1.0)]
 	for cell in [Vector2i(20, 1), Vector2i(30, 3)]:
 		board.brick(cell).group = 0
-	var stats := _sealed(board)
+	var breaks: Array[Vector2i] = [Vector2i(40, 1), Vector2i(40, 3), Vector2i(40, 5), Vector2i(40, 7)]
+	for cell in breaks:
+		board.bricks[cell] = Brick.new(1)
+	var stats := _sealed(board, {&"shove": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
 	round.balls[0].put(Vector2(344, 96), Vector2.RIGHT)  # in the gap right of (20, 1)
 	var heard: Array = []
 	round.shifted.connect(func(cells: Array[Vector2i], columns: int) -> void: heard.append([cells, columns]))
-	round.knock_back(3, 2.0)
+	for cell in breaks.slice(0, 3):
+		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT)
 	t.check(round.board.brick(Vector2i(20, 1)) != null and heard.is_empty(), "the push waits for the step's end")
 	_run(round, TICK)
 	var b := round.board
 	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR) != null,
-			"a knockback pushes every moving brick back its columns, and a brick in no group stays")
+			"three shoves in a step push every moving brick back three columns, and a brick in no group stays")
 	t.check(heard.size() == 1 and heard[0][1] == -3 and Vector2i(23, 1) in heard[0][0] and round.moved == ([-3] as Array[int]),
 			"shifted says where they are, with -3 columns; moved goes back with them")
 	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
-	t.check(is_equal_approx(round.next_shift(0), 3.0), "the next step is put off by the pause")
-	_run(round, 2.8)
-	t.check(b.brick(Vector2i(23, 1)) != null, "the field stands still through the pause")
-	_run(round, 0.3)
-	t.check(b.brick(Vector2i(22, 1)) != null, "and steps again after it")
-	var due := round.next_shift(0)
-	round.knock_back(3, 2.0)
-	round.knock_back(3, 1.0)
-	_run(round, TICK)
-	t.check(b.brick(Vector2i(28, 1)) != null and is_equal_approx(round.next_shift(0), due + 3.0), "two knockbacks in a step add their columns and their pauses")
+	t.check(is_equal_approx(round.next_shift(0), 1.0), "the beat keeps its time")
+	stats.shove = 0.0
+	round.hit_brick(breaks[3], Round.Cause.BLAST, Vector2.RIGHT)
+	_run(round, 1.0)
+	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "with no Shove a break pushes nothing, and the field steps on")
 
 
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made

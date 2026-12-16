@@ -30,6 +30,7 @@ burn_threshold = 7.0
 burn_damage = 0.5
 multiball = 0.0
 return_lane = 0.0
+shove = 0.0
 ball_size = 12.0
 base_speed = 500.0
 launch_gap = 128.0

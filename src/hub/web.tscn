@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/burn_damage.tres" id="burn_damage"]
 [ext_resource type="Resource" path="res://data/upgrades/ball_speed.tres" id="ball_speed"]
 [ext_resource type="Resource" path="res://data/upgrades/return_lane.tres" id="return_lane"]
+[ext_resource type="Resource" path="res://data/upgrades/shove.tres" id="shove"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -512,3 +513,18 @@ links = Array[NodePath]([NodePath("../ReturnLane")])
 upgrade = ExtResource("return_lane")
 cell = Vector2i(-16, -2)
 links = Array[NodePath]([NodePath("../ReturnLane2")])
+
+[node name="Shove" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shove")
+cell = Vector2i(9, -3)
+links = Array[NodePath]([NodePath("../SpareBall3")])
+
+[node name="Shove2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shove")
+cell = Vector2i(11, -3)
+links = Array[NodePath]([NodePath("../Shove")])
+
+[node name="Shove3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shove")
+cell = Vector2i(13, -3)
+links = Array[NodePath]([NodePath("../Shove2")])

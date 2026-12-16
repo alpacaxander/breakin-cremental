@@ -61,12 +61,12 @@ extends RefCounted
 ## moving (ONE STEP, 5), so the round ends on the step that would carry a brick past the line. line_gap() says how far
 ## the nearest level brick is from it.
 ##
-## KNOCKBACK. knock_back() puts each group's next move off by the pause at once (from now if it was already due), and
-## pushes the field back at the end of the step, before the moves (ONE STEP, 4): each group makes a move of -columns,
-## as MOVING LEVELS has it, the boss with group 0, so `moved` drops by as many and the pattern's copies keep their
-## places. A move back carries a ball in its way the same distance, stopping short of the back wall, where a move
-## forward waits for it.
-## Knockbacks in the same step add up, and so does each pause. `shifted` is emitted with -columns.
+## KNOCKBACK (Shove). A level brick's break, whatever broke it, rolls stats.shove (ONE BRICK HIT; one rng draw, none
+## for a chance of 0). Each that comes up pushes the field back a column at the end of the step, before the moves
+## (ONE STEP, 4): each group makes a move of -columns, as MOVING LEVELS has it, the boss with group 0, so `moved` drops
+## by as many and the pattern's copies keep their places. A move back carries a ball in its way the same distance,
+## stopping short of the back wall, where a move forward waits for it. The beat keeps its time.
+## Shoves in the same step add up. `shifted` is emitted with -columns.
 ##
 ## BRICK HP. Each level brick's HP is its painted HP times its column's (as painted), for a pattern from the
 ## leftmost level brick's column to the last before Board.pattern_end() (on a board with no length, the rightmost
@@ -91,7 +91,8 @@ extends RefCounted
 ##   Every point of HP taken off a level brick scores 1 point (Tally, into the running combo's worth too); the boss's
 ##   scores none. If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
-##   If not: it is erased from the board. The tally and `coins` are updated. brick_broken is emitted.
+##   If not: it is erased from the board. The tally and `coins` are updated. A level brick rolls Shove (KNOCKBACK).
+##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
 ## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit. With stats.crit_chance > 0
@@ -340,7 +341,7 @@ var _volley_dir: Vector2
 var _spared := 0  # Spare Balls used (ONE STEP, 6)
 # A moving level: for each group (Board.moves), the clock its next move is due at (INF for never).
 var _shift_at: Array[float] = []
-# Columns of knockback due at the end of the step (KNOCKBACK).
+# Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
@@ -581,6 +582,8 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0) -> voi
 	else:
 		board.bricks.erase(cell)
 		tally.broken += 1
+		if _rolls(stats.shove):
+			_knock += 1
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(cell, brick, cause, dir, paid)
@@ -870,14 +873,6 @@ func next_shift(g := -1) -> float:
 	if g == -1:
 		return _shift_at.min() if _shift_at else INF
 	return _shift_at[g] if g >= 0 and g < _shift_at.size() else INF
-
-
-## Pushes the field back `columns` columns at the end of the step and pauses the advance `pause` s from now (KNOCKBACK).
-# ponytail: nothing in play calls it since the Knockback Brick went (ticket 081); Shove (ticket 091) builds on it.
-func knock_back(columns: int, pause: float) -> void:
-	_knock += columns
-	for g in _shift_at.size():
-		_shift_at[g] = maxf(_shift_at[g], clock) + pause
 
 
 ## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added.
