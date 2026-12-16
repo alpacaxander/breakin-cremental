@@ -1,7 +1,7 @@
 ---
 id: 126
 title: Mockup of Moss, a 1×1 brick that spawns new 1×1 bricks nearby
-status: needs-input
+status: backlog
 kind: explore
 parent: 113
 ---
@@ -33,6 +33,7 @@ Show the user Moss growing through a level's field, so they can judge its look a
 ## Feedback
 - Round 1: "126 moss should be 1x1 bricks. Show me some better green options."
 - Round 2: "126 the moss should be a 1x1 square, not the size / shape of 1 brick."
+- Round 3: "Mark moss as backlog to come back to in the future."
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m126-1 (`plan/mockups-ball/r/126-1-moss.html`). Live on level 2's Pairs, advancing on its 1.2 s beat with the loss line; the ball plays itself. Moss is a 1×1 cell (16 × 32 units, half a brick); a pair brick that rolls Moss (7% here) becomes two moss cells. A new cell grows out of the edge it shares with its parent over 0.25 s, and a cell glows up for 0.3 s before it grows. It never grows onto the ball, past the loss line or out of view. Moss has 1 HP and pays 1 a hit times the combo, as the bricks' hits do; a moss cell that crosses the line breaks in danger red, as a brick does (the paddle doesn't shrink in the mockup). No boss.
