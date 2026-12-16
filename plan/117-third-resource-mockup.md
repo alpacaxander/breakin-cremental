@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -61,3 +61,17 @@ Show the user what this brick and its resource could look like (on the board, wh
   7. How much does one pay: 1 a brick, or growing with level or depth like HP?
   8. Do the field upgrades get a category of their own on the web, in the resource's colour as drawn, or go in Survival or another existing one?
   9. Where does its counter go: left of the keys as drawn, or between keys and coins?
+- Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-2 (`plan/mockups-ball/r/117-2-vault.html`). Round 1 with the brick drawn as a Vault, the Shape choice gone:
+  - **The Vault** (my call): 3 columns × 3 bricks, a ring of 8 ordinary bricks around one core in the resource's colour. On Columns it takes a column pair and the gap after it. The 2-unit seams are narrower than the ball, so the core can only be reached once a ring brick is gone (stage 2 in Kinds). The ring bricks are level bricks in every way: they pay coins, grow the combo and take its column's HP. Only the core pays the resource (3 here, a placeholder), and the combo rule (X, Y, Z, as in round 1) applies to the core alone. Three on the field, so each round shows one get opened.
+  - **Ring:** Magenta (lit, plain bricks; the Vault reads as a core sitting in the field), Tinted (the core's hue darkened toward the base, unlit; the whole Vault reads as one thing of that colour) or Slate (the paddle body's `657392`, unlit; reads as armour, maybe as a wall that can't be broken).
+  - **Kinds:** the plain kinds and the boss, then the picked variant's four stages (1 whole, 2 a ring brick gone, 3 the core hurt, 4 the core broken), then A to E whole.
+  - **Names:** the brick is the Vault in every variant; the resource candidates now fit it: A Bullion gold, B Gems rose, C Bits lime, D Crystals sky, E Keys violet (merged with keys, as in round 1).
+  - **Cards:** Arena Size and Fracture priced in the resource, the Vault's unlock in coins (one a stretch) and Vault Rate (one more a stretch) in the resource. 116 built Fracture in Damage, priced in coins, so its card here is question 2.
+- Round 2 questions (round 1's 1 to 3 and 5 to 9 stand; 4 is answered by the Vault):
+  1. Which colour and resource name (A to E)?
+  2. Which ring: Magenta, Tinted or Slate? Are the ring bricks ordinary bricks (coins, combo, HP) as drawn, or tougher, or do they pay nothing?
+  3. Its size: 3 × 3 always, or larger at later levels or with an upgrade (a 5 × 3 with a thicker ring)?
+  4. How many: a count a stretch (as drawn) or a chance a brick? A Vault needs 3 free columns, so a count fits the pattern better than a roll.
+  5. Can a proc reach the core through a whole ring (an explosion's blast, a lightning arc, Burn's spread), or must the ring be broken first?
+  6. Does the core's HP match its column's, or more, as the prize?
+  7. Should Fracture move onto the resource with Arena Size, or stay on coins as built?
