@@ -37,6 +37,7 @@ The first half of 105's follow-up: every fact 105 found wrong is fixed, and what
 - `docs/`, `CLAUDE.md`; the comments citing combo-effects ids are in `src/level/hud.gd`, `src/level/level.gd`, `src/level/fx/fx.gd`, `src/level/fx/fire.gd` and `tests/cases/level.gd` (105's list; grep for the rest).
 
 ## Feedback
+- On CLAUDE.md now saying to find out which is wrong where the code and docs disagree, instead of "the docs are the target": "Claude.md keep 'find out which is wrong'"
 
 ## Notes
 
