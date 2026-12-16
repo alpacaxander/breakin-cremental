@@ -35,6 +35,7 @@ const TABLE := {
 	&"burn_damage": [C, 3, 40000, &"burn_damage", 0.25, false],
 	&"ball_speed": [A, 8, 20, &"ball_speed", 0.1, true],
 	&"return_lane": [A, 3, 500, &"return_lane", 1.0, false],
+	&"boss_rush": [A, 3, 1500, &"boss_boost", 0.02, false],
 	&"shove": [A, 3, 2000, &"shove", 0.02, false],
 	&"shield": [A, 3, 3000, &"shield", 1.0, false],
 }
@@ -79,7 +80,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 101, "the web holds 101 purchases, not %d" % purchases)
+	t.check(purchases == 104, "the web holds 104 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

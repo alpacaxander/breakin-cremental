@@ -11,8 +11,8 @@ var dir: Vector2
 ## The side of its square, in units (Balance.ball_size).
 var size: float
 ## Speed as a multiple of the base speed: 1 is no boost. The ball's speed is always stats.ball_speed * boost
-## (see Round.speed_of). Round.set_boost sets it, capped at stats.boost_cap. When
-## the ball next touches the paddle it drops back to 1.
+## (see Round.speed_of). Round.set_boost sets it, capped at stats.boost_cap: each of its hits
+## on the boss raises it by stats.boss_boost (Boss Rush), and it lasts as long as the ball.
 var boost := 1.0
 ## Chain Lightning's static charge, added to its chance on this ball's hits (Round, PROCS AND CHAINS). 0 at the start.
 var static_charge := 0.0

@@ -297,7 +297,7 @@ func _paddle() -> void:
 			_run(round, 0.05)
 			t.check(hits.size() == 1 and hits[0].surface == Hit.Surface.PADDLE and hits[0].normal == Vector2.RIGHT and hits[0].point.distance_to(land) < NEAR,
 					"a ball aimed %.2f of the way along the paddle lands there" % where)
-			t.check(ball.boost == 1.0, "touching the paddle ends a boost")
+			t.check(ball.boost == 2.0, "touching the paddle keeps a boost")
 			out.append(ball.dir)
 		var want := Vector2.RIGHT.rotated(deg_to_rad(clampf(where, -1.0, 1.0) * stats.paddle_max_angle))
 		if where == 0.0:
@@ -1404,6 +1404,22 @@ func _boss() -> void:
 	round.step(0.01, round.paddle.y)
 	t.check(round.over and round.reason == Round.End.CLEARED and round.tally.cleared and round.board.bricks.size() == 2,
 			"killing it clears the level, with other bricks still standing")
+
+	# Boss Rush: each ball hit on the boss raises that ball's boost by boss_boost, to boost_cap; a level brick's does not.
+	board = _board({FAR: SOLID, Vector2i(10, 4): SOLID})
+	board.length = 20
+	board.boss_hp = SOLID
+	round = Round.new(board, _sealed(board, {&"boss_boost": 0.5}), 1)
+	var rushed := round.balls[0]
+	rushed.put(Vector2(140, 288), Vector2.RIGHT)
+	_run(round, 0.05)
+	t.check(rushed.boost == 1.0 and rushed.dir.x < 0.0, "a ball's hit on a level brick leaves its speed alone")
+	var boosts: Array[float] = []
+	for i in 5:
+		rushed.put(Vector2(300, 256), Vector2.RIGHT)
+		_run(round, 0.05)
+		boosts.append(rushed.boost)
+	t.check(boosts == [1.5, 2.0, 2.5, 3.0, 3.0], "each hit on the boss speeds the ball up by boss_boost, to boost_cap (%s)" % [boosts])
 
 	board = _board({FAR: SOLID})
 	board.moves = [_move(1, 0.5, 0.5)]

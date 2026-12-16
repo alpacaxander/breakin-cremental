@@ -44,6 +44,7 @@ const TABLE := {
 	&"burn_damage": ["Burn Damage", Upgrade.Category.POWERS, 3, "Burns do +25% of the hit's damage", 40000, 3.0],
 	&"ball_speed": ["Ball Speed", Upgrade.Category.ARENA, 8, "+10% ball speed", 20, 2.4],
 	&"return_lane": ["Return Lane", Upgrade.Category.ARENA, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 500, 8.0],
+	&"boss_rush": ["Boss Rush", Upgrade.Category.ARENA, 3, "Each boss hit speeds the ball up 2% for the round, to ×1.5", 1500, 4.0],
 	&"shove": ["Shove", Upgrade.Category.ARENA, 3, "+2% chance a break pushes the field back a column", 2000, 5.0],
 	&"shield": ["Shield", Upgrade.Category.ARENA, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 3000, 5.0],
 }
@@ -101,6 +102,8 @@ const DRAWN := {
 	&"BallSpeed7": [Vector2i(-16, -4), &"BallSpeed6"], &"BallSpeed8": [Vector2i(-18, -4), &"BallSpeed7"],
 	&"ReturnLane": [Vector2i(-12, -2), &"BallSpeed5"], &"ReturnLane2": [Vector2i(-14, -2), &"ReturnLane"],
 	&"ReturnLane3": [Vector2i(-16, -2), &"ReturnLane2"],
+	&"BossRush": [Vector2i(-8, -6), &"BallSpeed3"], &"BossRush2": [Vector2i(-10, -6), &"BossRush"],
+	&"BossRush3": [Vector2i(-12, -6), &"BossRush2"],
 	&"Shove": [Vector2i(9, -3), &"SpareBall3"], &"Shove2": [Vector2i(11, -3), &"Shove"], &"Shove3": [Vector2i(13, -3), &"Shove2"],
 	&"Shield": [Vector2i(9, -5), &"Shove"], &"Shield2": [Vector2i(11, -5), &"Shield"], &"Shield3": [Vector2i(13, -5), &"Shield2"]
 }

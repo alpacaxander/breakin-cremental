@@ -39,7 +39,7 @@ From the broadest to the narrowest:
 | Category | What it does | Upgrades |
 |---|---|---|
 | **Damage** | What a hit does | Damage, Damage %, Crit, Crit Damage, Combo, Combo Window, Combo Damage |
-| **Speed** | How often it hits | Ball Speed, Multiball, Split, Return Lane |
+| **Speed** | How often it hits | Ball Speed, Multiball, Split, Return Lane, Boss Rush |
 | **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage |
 | **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Spare Ball, Shield, Shove |
 
@@ -47,7 +47,7 @@ Procs nodes are blue, as their effects are on the field. The other three colours
 
 ## Speed
 
-The ball and the paddle both start slow, and upgrades speed them up. The ball's speed is constant during play, the same for every ball, except that the Return Lane caps it on its way in (see [physics.md](physics.md#ball)). The advance has its own speed per level, and only Shove pushes it back.
+The ball and the paddle both start slow, and upgrades speed them up. The ball's speed is constant during play, the same for every ball, except that the Return Lane caps it on its way in and Boss Rush raises a ball's with each of its hits on the boss, for the rest of the round (see [physics.md](physics.md#ball)). The advance has its own speed per level, and only Shove pushes it back.
 
 ## Mechanics by level
 
@@ -68,6 +68,7 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 | 1 | Crit | Damage | Crit (60); Crit Damage (2,500) from level 2 |
 | 1 | Explosion | Procs | Explosion (80); Explosion Damage (500) from level 2, Explosion Size (30,000) on level 3 |
 | 2 | Return Lane | Speed | Return Lane (500) |
+| 2 | Boss Rush | Speed | Boss Rush (1,500) |
 | 2 | Multiball | Speed | Multiball (800) |
 | 2, key | Chain Lightning | Procs | Chain Lightning (1 key); Static (2,000), Lightning Damage (2,000), Capacitor (3,000) from level 2, Arcs (40,000) on level 3 |
 | 2 | Shove | Survival | Shove (2,000) |
@@ -77,7 +78,7 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 | 3 | Burn | Procs | Burn (60,000), Burn Damage (40,000), Kindling (50,000) |
 
 - **Level 1** introduces Combo, Spare Ball, Crit and Explosion on top of the paddle and the ball's damage and speed: more than the goal's few, accepted for now, since each is one cheap node and the first proc comes early.
-- **Level 2** introduces three mechanics and its key option, Chain Lightning, with its static, and extends damage, the combo, Crit and Explosion.
+- **Level 2** introduces four mechanics and its key option, Chain Lightning, with its static, and extends damage, the combo, Crit and Explosion.
 - **Level 3** introduces three mechanics and its key option, Frag, and holds the late extensions: Explosion Size, Arcs, Combo Damage, and Frag's and Burn's own. Burn Damage (40,000) is cheaper than Burn (60,000) but hangs off it, so it comes after.
 
 **Phases.** Each level has three phases, the stages in [design.md](../design.md#progression) (almost unbeatable, beatable with skill, easy), each given as what is owned when it starts. `src/debug/phases.gd` (`Phases`) lists them; the Admin panel's presets and `bot phases` read it. Its table is the old web's until ticket 095 picks the ball build's from 072's model: stage 1 is what the model's average player owns on a level's first round, stage 2 what it owns when its good player first wins, stage 3 when its clumsy one does.
@@ -99,6 +100,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Multiball | Speed | One more ball in the opening volley | 3 | ×5.5 | 800, 4,400, 24,200 |
 | Split | Speed | +3% chance a hit splits the ball (8 balls at most) | 2 | ×4 | 50,000, 200,000 |
 | Return Lane | Speed | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×8 | 500, 4,000, 32,000 |
+| Boss Rush | Speed | Each boss hit speeds the ball up 2% for the round, to ×1.5 | 3 | ×4 | 1,500, 6,000, 24,000 |
 | Explosion | Procs | +0.75% chance a brick is explosive: it blasts the bricks around it when it breaks | 3 | ×3.4 | 80, 272, 925 |
 | Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×5 | 30,000, 150,000 |
 | Explosion Damage | Procs | Blasts do +25% of the hit's damage | 4 | ×4 | 500, 2,000, 8,000, 32,000 |
@@ -120,7 +122,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×5 | 3,000, 15,000, 75,000 |
 | Shove | Survival | +2% chance a break pushes the field back a column | 3 | ×5 | 2,000, 10,000, 50,000 |
 
-- That is 31 upgrades on 31 nodes, 103 copies, 4,002,047 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, Split, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Multiball, the Shield, the paddle).
+- That is 32 upgrades on 32 nodes, 106 copies, 4,033,547 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, Split, Shove) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle).
 - **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on the list before 098's triggers (25 upgrades, Proc Damage and Cascade in), its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. Under it, the card shows the upgrade's total now and with the next copy (see "Upgrade screen").

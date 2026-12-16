@@ -151,8 +151,9 @@ extends RefCounted
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   shield        as a wall, and the face layer breaks (THE SHIELD)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
-##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1 and its
-##                 static charge to 0, and it is loaded with Frag charges.
+##                 1 at the bottom end. The angle it came in at does not matter. Its static charge goes back to 0
+##                 and it is loaded with Frag charges; its boost stays, for as long as the ball lasts.
+##   the boss      as a brick, and the ball's boost rises by stats.boss_boost, to stats.boost_cap (Boss Rush).
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -924,10 +925,7 @@ func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 	return ball
 
 
-## Sets a ball's boost, kept between 1 and stats.boost_cap; the paddle resets it to 1.
-# ponytail: nothing in play boosts a ball since the Rear Paddle went (ticket 082); it stays as the rules' one way to
-# raise a ball's speed, for a speed proc (the Return Lane caps in speed_of instead). Cut Ball.boost and boost_cap if
-# none comes.
+## Sets a ball's boost, kept between 1 and stats.boost_cap. A hit on the boss raises it (ONE BOUNCE).
 func set_boost(ball: Ball, boost: float) -> void:
 	ball.boost = clampf(boost, 1.0, maxf(stats.boost_cap, 1.0))
 
@@ -995,15 +993,14 @@ func _move(ball: Ball, time: float) -> void:
 		last = hit.normal
 
 
-## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its boost
-## and its static charge, and loads its Frag charges.
+## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its static
+## charge and loads its Frag charges, and the boss raises its boost.
 func _bounce(ball: Ball, hit: Hit) -> void:
 	var was := ball.dir
 	var n := hit.normal
 	if hit.surface == Hit.Surface.PADDLE:
 		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
 		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
-		set_boost(ball, 1.0)
 		ball.static_charge = 0.0
 		ball.frag_charges = int(stats.frag_charges)
 	elif was.dot(n) < 0.0:
@@ -1023,6 +1020,8 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:
+		if boss and board.bricks.get(hit.cell) == boss:
+			set_boost(ball, ball.boost + stats.boss_boost)
 		var damage := ball_damage()
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage

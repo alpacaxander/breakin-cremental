@@ -66,6 +66,7 @@ const ICON := {
 	&"burn_damage": [&"burn", &"hit"],
 	&"ball_speed": [&"booster", &"plus"],
 	&"return_lane": [&"lane"],
+	&"boss_rush": [&"booster", &"hit"],
 	&"shove": [&"shove", &"plus"],
 	&"shield": [&"shield"],
 }

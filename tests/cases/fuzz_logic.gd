@@ -156,12 +156,12 @@ func _blast_reach() -> void:
 func _boosts() -> void:
 	var board := _board({FAR: SOLID})
 	var stats := _sealed(board)
-	# A ball that touches the paddle loses its boost.
+	# A ball keeps its boost through the paddle: Boss Rush's lasts the round.
 	var round := Round.new(board, stats, 1)
 	var ball := round.balls[0]
 	round.set_boost(ball, 2.0)
 	_run(round, 0.2)
-	t.check(ball.boost == 1.0 and ball.dir.x > 0.0, "a boosted ball drops back to base speed when it touches the paddle (physics.md)")
+	t.check(ball.boost == 2.0 and ball.dir.x > 0.0, "a boosted ball keeps its speed when it touches the paddle (physics.md)")
 
 
 # --- combos ----------------------------------------------------------------------------------------------------

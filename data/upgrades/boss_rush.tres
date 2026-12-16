@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Boss Rush"
+category = 0
+text = "Each boss hit speeds the ball up 2% for the round, to ×1.5"
+first_cost = 1500
+growth = 4.0
+max_rank = 3
+stat = &"boss_boost"
+amount = 0.02
