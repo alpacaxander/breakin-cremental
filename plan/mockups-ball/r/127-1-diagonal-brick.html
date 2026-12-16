@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagonal brick round 1</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 with a new brick shaped as a diagonal square built from grid squares, so its sides are jagged steps. Shown live on the three levels' patterns, by the walls, alone in open field and in four sizes, with a ball bouncing off it and breaking it. Variants for the step size, the bounce, the break and the look. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.fr.k{aspect-ratio:1280/560}
+.s{position:absolute;left:0;top:0;width:1280px;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Diagonal brick, round 1</h1>
+<div class="ctl">
+<div class="grp" id="step"><span>STEP</span><button data-v="16">A 16</button><button data-v="32">B 32</button></div>
+<div class="grp" id="bounce"><span>BOUNCE</span><button data-v="X">X Steps</button><button data-v="Y">Y Smooth</button></div>
+<div class="grp" id="brk"><span>BREAK</span><button data-v="whole">Whole</button><button data-v="rings">Rings</button></div>
+<div class="grp" id="look"><span>LOOK</span><button data-v="solid">Solid</button><button data-v="tiled">Tiled</button></div>
+<div class="grp" id="spd"><span>SPEED</span><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div id="scenes"></div>
+<section><h2>Kinds</h2><div class="fr k"><canvas class="s" id="kinds" width="1280" height="560"></canvas></div></section>
+
+<script>
+{
+const st = {step: '16', bounce: 'X', brk: 'whole', look: 'solid', spd: '1'};
+const TINT = {
+  violet: {bg: '#0e071b', light: '#2a2f4e', wall: '#2a2f4e'},
+  sea: {bg: '#050f1c', light: '#0c2e44', wall: '#123448'},
+  rust: {bg: '#120909', light: '#391f21', wall: '#44261f'},
+};
+const MAG = '#ff6afe', FLASH = '#ffb4ff', BLUE = '#0098dc', AMBER = '#ffa214';
+const SPEED = 500, BS = 12, PX = 18, PL = 96;
+const key = (i, j) => i + ',' + j;
+
+// ---------- scenes: c is a grid column (the diamond's centre), y in units, n its size in 16-unit steps ----------
+const range = (a, b, d = 1) => { const r = []; for (let i = a; i < b; i += d) r.push(i); return r; };
+const pairs = (from, R) => [0, 2, 4, 6].filter(br => br < R / 2).flatMap(br => range(from + (br % 4 ? 2 : 0), R * 3.75 - 1, 4).flatMap(c => [[c, br], [c + 1, br]]));
+const SCENES = [
+  {h: 'Columns', R: 12, tint: 'violet', motif: 'cols',
+    bricks: R => [6, 14, 22, 30, 38].flatMap(c => range(0, 6).flatMap(br => [[c, br], [c + 1, br]])),
+    dias: [{c: 11, y: 192, n: 2}, {c: 23, y: 96, n: 3}, {c: 34, y: 290, n: 2}]},
+  {h: 'Pairs', R: 16, tint: 'sea', motif: 'pairs',
+    bricks: R => pairs(6, R),
+    dias: [{c: 25, y: 256, n: 3}, {c: 45, y: 128, n: 2}, {c: 13, y: 384, n: 2}]},
+  {h: 'Checkerboard', R: 20, tint: 'rust', motif: 'checker',
+    bricks: R => range(0, 15).flatMap(a => range(0, 10).filter(b => (a + b) % 2 === 0).flatMap(b => range(0, 4).map(k => [16 + a * 4 + k, b]))),
+    dias: [{c: 18, y: 352, n: 3}, {c: 30, y: 96, n: 2}, {c: 52, y: 224, n: 5}]},
+  {h: 'Walls', R: 16, tint: 'sea', motif: 'pairs',
+    bricks: R => [...range(0, 8).flatMap(br => [[10, br], [11, br]]), ...range(2, 6).flatMap(br => [[30, br], [31, br]])],
+    dias: [{c: 20, y: 0, n: 4}, {c: 40, y: 456, n: 3}, {c: 59.5, y: 192, n: 3}]},
+  {h: 'Open field', R: 16, tint: 'sea', motif: 'pairs',
+    bricks: R => [],
+    dias: [{c: 36, y: 256, n: 6}]},
+  {h: 'Sizes', R: 16, tint: 'sea', motif: 'pairs',
+    bricks: R => pairs(6, R),
+    dias: [{c: 12, y: 128, n: 2}, {c: 22, y: 352, n: 3}, {c: 36, y: 160, n: 5}, {c: 50, y: 320, n: 7}]},
+];
+
+// ---------- the diamond: squares |i|+|j| <= n around a centre square snapped to the grid ----------
+const nOf = (n16, s) => s === 16 ? n16 : Math.max(2, Math.round(n16 / 2));
+function makeDia(ux, uy, n16, s, box) {
+  const n = nOf(n16, s), vy = s === 16 ? 16 : 32;
+  const ox = box.L + Math.round((ux - box.L - s / 2) / 16) * 16, oy = Math.round((uy - s / 2) / vy) * vy;
+  const sq = new Map();
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    if (Math.abs(i) + Math.abs(j) > n) continue;
+    const x = ox + i * s, y = oy + j * s;
+    if (x < box.L || y < 0 || x + s > box.W || y + s > box.H) continue;
+    sq.set(key(i, j), {i, j, x, y});
+  }
+  const hits = 3 + n16;
+  return {sq, n, s, cx: ox + s / 2, cy: oy + s / 2, hp: hits, max: hits, outer: n, flash: 0, cool: 0, path: null};
+}
+function diaPath(d) {
+  const p = new Path2D(), s = d.s, has = (q, di, dj) => d.sq.has(key(q.i + di, q.j + dj));
+  for (const q of d.sq.values()) {
+    if (st.look === 'tiled') { p.rect(q.x + 1, q.y + 1, s - 2, s - 2); continue; }
+    const x0 = q.x + (has(q, -1, 0) ? 0 : 1), x1 = q.x + s - (has(q, 1, 0) ? 0 : 1);
+    const y0 = q.y + (has(q, 0, -1) ? 0 : 1), y1 = q.y + s - (has(q, 0, 1) ? 0 : 1);
+    p.rect(x0, y0, x1 - x0, y1 - y0);
+  }
+  return p;
+}
+function drawDia(cx, d, bg) {
+  d.path ??= diaPath(d);
+  cx.fillStyle = d.flash > 0 ? FLASH : MAG; cx.shadowColor = MAG; cx.shadowBlur = d.flash > 0 ? 18 : 10;
+  cx.fill(d.path); cx.shadowBlur = 0;
+  const lost = 1 - d.hp / d.max;
+  if (st.brk === 'whole' && lost > 0) { // the hole: the same outline, scaled about the centre by the share lost
+    const span = (2 * d.n + 1) * d.s, f = lost * (1 - 3 / span);
+    cx.save(); cx.translate(d.cx, d.cy); cx.scale(f, f); cx.translate(-d.cx, -d.cy);
+    cx.fillStyle = bg; cx.fill(d.path); cx.restore();
+  }
+}
+
+// ---------- one live round ----------
+function scene(spec, el) {
+  const R = spec.R, Z = 1.1875 * 16 / R, H = R * 32, L = 58 * R / 16, W = L + R * 3.75 * 16;
+  const AX = 1256 - (W * Z + 6), TOP = 94, T = TINT[spec.tint];
+  const cx = el.getContext('2d'), box = {L, W, H};
+  let bricks, dias, parts, ball, pad, combo, coins, wait, seen = true;
+  function build() {
+    const s = +st.step;
+    dias = spec.dias.map(o => makeDia(L + o.c * 16, o.y, o.n, s, box));
+    bricks = spec.bricks(R).map(([c, br]) => ({x: L + c * 16 + 1, y: br * 64 + 1, w: 14, h: 62, hp: 3, max: 3}))
+      .filter(b => b.x + b.w < W && !dias.some(d => [...d.sq.values()].some(q => b.x < q.x + s && b.x + b.w > q.x && b.y < q.y + s && b.y + b.h > q.y)));
+    parts = []; pad = {y: H / 2, len: PL}; combo = {n: 0, t: 0, mult: 1}; coins = 2840; wait = 0;
+    serve();
+  }
+  function serve() { ball = {x: PX + 12, y: pad.y - BS / 2, vx: 0, vy: 0}; aim(); }
+  function aim() { // the bot aims at a diamond more often than not
+    let a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))) * .785;
+    if (dias.length && Math.random() < .65) {
+      const d = dias[Math.floor(Math.random() * dias.length)], qs = [...d.sq.values()], q = qs[Math.floor(Math.random() * qs.length)];
+      a = Math.max(-.785, Math.min(.785, Math.atan2(q.y + d.s / 2 - ball.y - BS / 2, q.x + d.s / 2 - ball.x - BS / 2)));
+    }
+    ball.vx = SPEED * Math.cos(a); ball.vy = SPEED * Math.sin(a);
+  }
+  const ov = (x, y, w, h) => ball.x < x + w && ball.x + BS > x && ball.y < y + h && ball.y + BS > y;
+  const overlapsDia = d => [...d.sq.values()].some(q => ov(q.x, q.y, d.s, d.s));
+  function chips(x, y, s, col, ox, oy, n = 1) {
+    for (let k = 0; k < n; k++) {
+      let dx = x - ox, dy = y - oy, m = Math.hypot(dx, dy) || 1, sp = 60 + Math.random() * 140, a = Math.random() * 6.28;
+      parts.push({x, y, vx: dx / m * sp + Math.cos(a) * 40, vy: dy / m * sp + Math.sin(a) * 40, life: .5, max: .5, col, s});
+    }
+  }
+  function pay() { combo.n++; combo.t = 4; combo.mult = 1 + Math.floor(combo.n / 8); coins += 6 * combo.mult; }
+  function hitBrick(b) {
+    b.hp--; pay();
+    if (b.hp > 0) return;
+    bricks.splice(bricks.indexOf(b), 1);
+    chips(b.x + 7, b.y + 31, 3, MAG, b.x + 7 + Math.random() - .5, b.y + 31 + Math.random() - .5, 8);
+  }
+  function popRing(d, r) {
+    for (const [k, q] of d.sq) if (Math.abs(q.i) + Math.abs(q.j) === r) { d.sq.delete(k); chips(q.x + d.s / 2, q.y + d.s / 2, d.s * .6, MAG, d.cx, d.cy); }
+    d.path = null;
+  }
+  function hitDia(d) {
+    d.hp--; d.flash = .08; pay();
+    if (st.brk === 'rings') { // each ring holds an equal share of HP; the outer one goes when its share is gone
+      const lost = 1 - d.hp / d.max;
+      while (d.outer >= 0 && lost >= (d.n - d.outer + 1) / (d.n + 1) - 1e-9) popRing(d, d.outer--);
+    }
+    if (d.hp > 0 && d.sq.size) return;
+    for (const q of d.sq.values()) chips(q.x + d.s / 2, q.y + d.s / 2, d.s * .6, MAG, d.cx, d.cy);
+    dias.splice(dias.indexOf(d), 1);
+  }
+  function bounceDia(d) {
+    if (st.bounce === 'X') { // off each step as it is: the nearest exposed face the ball moves into
+      let best = null;
+      const cand = (pen, ax, sg) => { if (!best || pen < best.pen) best = {pen, ax, sg}; };
+      for (const q of d.sq.values()) {
+        if (!ov(q.x, q.y, d.s, d.s)) continue;
+        const nb = (di, dj) => d.sq.has(key(q.i + di, q.j + dj));
+        if (ball.vx > 0 && !nb(-1, 0)) cand(ball.x + BS - q.x, 'x', -1);
+        if (ball.vx < 0 && !nb(1, 0)) cand(q.x + d.s - ball.x, 'x', 1);
+        if (ball.vy > 0 && !nb(0, -1)) cand(ball.y + BS - q.y, 'y', -1);
+        if (ball.vy < 0 && !nb(0, 1)) cand(q.y + d.s - ball.y, 'y', 1);
+      }
+      if (!best) return false;
+      if (best.ax === 'x') { ball.vx = best.sg * Math.abs(ball.vx); ball.x += best.sg * best.pen; }
+      else { ball.vy = best.sg * Math.abs(ball.vy); ball.y += best.sg * best.pen; }
+      return true;
+    }
+    // as if off a smooth diagonal: the face of the quadrant the ball is in
+    if (!overlapsDia(d)) return false;
+    const sx = Math.sign(ball.x + BS / 2 - d.cx) || -Math.sign(ball.vx) || 1, sy = Math.sign(ball.y + BS / 2 - d.cy) || -Math.sign(ball.vy) || 1;
+    const nx = sx * Math.SQRT1_2, ny = sy * Math.SQRT1_2, vn = ball.vx * nx + ball.vy * ny;
+    if (vn < 0) { ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny; }
+    for (let k = 0; k < 80 && overlapsDia(d); k++) { ball.x += nx; ball.y += ny; }
+    return vn < 0;
+  }
+  function minAngle() { // never near vertical nor near level
+    const ax = Math.abs(ball.vx), ay = Math.abs(ball.vy);
+    if (ax < SPEED * .35) { ball.vx = Math.sign(ball.vx || 1) * SPEED * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(SPEED * SPEED - ball.vx * ball.vx); }
+    else if (ay < SPEED * .1) { ball.vy = Math.sign(ball.vy || 1) * SPEED * .1; ball.vx = Math.sign(ball.vx) * Math.sqrt(SPEED * SPEED - ball.vy * ball.vy); }
+  }
+  function physics(dt) {
+    const n = Math.ceil(SPEED * dt / 3), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > W) { ball.x = W - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) { ball.x = PX + 12; aim(); }
+      if (ball.x < -40) serve();
+      for (const b of bricks) {
+        if (!ov(b.x, b.y, b.w, b.h)) continue;
+        const ox = Math.min(ball.x + BS - b.x, b.x + b.w - ball.x), oy = Math.min(ball.y + BS - b.y, b.y + b.h - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < b.x + b.w / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < b.y + b.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hitBrick(b); break;
+      }
+      for (const d of dias) if (bounceDia(d)) { if (d.cool <= 0) { d.cool = .06; hitDia(d); } break; }
+      minAngle();
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
+  }
+  function update(dt) {
+    physics(dt);
+    for (const d of dias) { d.flash -= dt; d.cool -= dt; }
+    if (combo.n) { combo.t -= dt; if (combo.t <= 0) combo = {n: 0, t: 0, mult: 1}; }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .93; p.vy *= .93; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+    if (!dias.length && (wait += dt) > 1.4) build();
+  }
+  function motif() {
+    cx.globalAlpha = .28; cx.fillStyle = T.light;
+    if (spec.motif === 'cols') for (let c = 0; c < R * 3.75; c += 4) cx.fillRect(L + c * 16, 0, 16, H);
+    if (spec.motif === 'pairs') for (let br = 1; br < R / 2; br += 2) for (let c = 0; c < R * 3.75; c += 4) { cx.fillRect(L + c * 16, br * 64 + 24, 32, 1); cx.fillRect(L + c * 16, br * 64 + 40, 32, 1); }
+    if (spec.motif === 'checker') for (let a = 0; a < R * 3.75 / 4; a++) for (let b = 0; b < R / 2; b++) if ((a + b) % 2) cx.fillRect(L + a * 64, b * 64, 64, 64);
+    cx.globalAlpha = 1;
+  }
+  function hud() {
+    cx.strokeStyle = BLUE; cx.lineWidth = 2; cx.strokeRect(25, 21, 42, 42); cx.fillStyle = BLUE; cx.fillRect(36, 32, 6, 20); cx.fillRect(50, 32, 6, 20);
+    const on = combo.n > 0, fire = '#ffb31c';
+    cx.font = '56px "Jersey 10"'; cx.textBaseline = 'alphabetic'; const m = '×' + combo.mult, mw = cx.measureText(m).width;
+    cx.fillStyle = on ? fire : '#8a4836'; cx.shadowColor = fire; cx.shadowBlur = on ? 10 : 0; cx.fillText(m, 640 - mw / 2, 50);
+    if (on) { cx.font = '24px "Jersey 10"'; cx.fillText(String(combo.n), 640 + mw / 2 + 8, 50); }
+    cx.shadowBlur = 0; cx.fillStyle = '#8a4836'; cx.fillRect(580, 60, 120, 6);
+    if (on) { cx.fillStyle = AMBER; cx.shadowColor = AMBER; cx.shadowBlur = 8; cx.fillRect(580, 60, 120 * combo.t / 4, 6); cx.shadowBlur = 0; }
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; const t = coins.toLocaleString('en-US'), tw = cx.measureText(t).width;
+    cx.fillStyle = AMBER; cx.shadowColor = AMBER; cx.shadowBlur = 8; cx.fillText(t, 1256 - tw, 44);
+    cx.save(); cx.translate(1256 - tw - 18, 42); cx.rotate(Math.PI / 4); cx.fillRect(-5.6, -5.6, 11.2, 11.2); cx.restore(); cx.shadowBlur = 0;
+  }
+  function draw() {
+    cx.fillStyle = T.bg; cx.fillRect(0, 0, 1280, 720);
+    hud();
+    const aw = W * Z;
+    cx.fillStyle = T.wall; cx.fillRect(AX, TOP - 6, aw + 6, 6); cx.fillRect(AX, TOP + H * Z, aw + 6, 6); cx.fillRect(AX + aw, TOP, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(AX, TOP, aw, H * Z); cx.clip(); cx.translate(AX, TOP); cx.scale(Z, Z);
+    motif();
+    const bp = new Path2D(); for (const b of bricks) bp.rect(b.x, b.y, b.w, b.h);
+    cx.fillStyle = MAG; cx.shadowColor = MAG; cx.shadowBlur = 9; cx.fill(bp); cx.shadowBlur = 0;
+    cx.fillStyle = T.bg;
+    for (const b of bricks) if (b.hp < b.max) { const s = 1 - b.hp / b.max, d = (b.w / 2 - .5) * (1 - s) + s; cx.fillRect(b.x + d, b.y + d, b.w - 2 * d, b.h - 2 * d); }
+    for (const d of dias) drawDia(cx, d, T.bg);
+    for (const p of parts) { const k = p.life / p.max, s = p.s * (.4 + .6 * k); cx.globalAlpha = Math.min(1, k * 1.6); cx.fillStyle = p.col; cx.shadowColor = p.col; cx.shadowBlur = 6 * k; cx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+    cx.globalAlpha = 1; cx.shadowBlur = 0;
+    cx.fillStyle = '#657392'; cx.fillRect(PX, pad.y - pad.len / 2, 8, pad.len);
+    cx.fillStyle = BLUE; cx.shadowColor = BLUE; cx.shadowBlur = 6; cx.fillRect(PX + 8, pad.y - pad.len / 2, 4, pad.len); cx.shadowBlur = 0;
+    const ux = ball.vx / SPEED, uy = ball.vy / SPEED;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([k, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * k * 12 - s / 2, ball.y + 6 - uy * k * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.shadowColor = '#fff'; cx.shadowBlur = 14; cx.fillRect(ball.x, ball.y, BS, BS); cx.shadowBlur = 0;
+    cx.restore();
+  }
+  new IntersectionObserver(es => es.forEach(e => seen = e.isIntersecting)).observe(el);
+  build();
+  return {build, tick: dt => { if (!seen) return; update(dt); draw(); }, restyle: () => dias.forEach(d => d.path = null)};
+}
+
+// ---------- the sheet: a plain brick and the four sizes, then one diamond's damage ----------
+function kinds() {
+  const el = document.getElementById('kinds'), cx = el.getContext('2d'), s = +st.step, bg = TINT.violet.bg, U = s === 16 ? 1.3 : 1, [y1, y2] = s === 16 ? [130, 330] : [160, 400];
+  cx.fillStyle = bg; cx.fillRect(0, 0, 1280, 560);
+  cx.save(); cx.scale(U, U);
+  const box = {L: -1e4, W: 1e4, H: 1e4};
+  cx.fillStyle = MAG; cx.shadowColor = MAG; cx.shadowBlur = 9; cx.fillRect(25, y1 - 31, 14, 62); cx.shadowBlur = 0;
+  let x = 70;
+  for (const n of [2, 3, 5, 7]) { const span = (2 * nOf(n, s) + 1) * s; drawDia(cx, makeDia(x + span / 2, y1, n, s, box), bg); x += span + 34; }
+  x = 70;
+  for (let k = 0; k < 6; k++) {
+    const span = (2 * nOf(3, s) + 1) * s, d = makeDia(x + span / 2, y2, 3, s, box);
+    d.hp = Math.round(d.max * (1 - [0, .2, .4, .6, .8, .95][k]));
+    if (st.brk === 'rings') { const lost = 1 - d.hp / d.max; for (let r = d.n; r >= 0 && lost >= (d.n - r + 1) / (d.n + 1); r--) for (const [kk, q] of d.sq) if (Math.abs(q.i) + Math.abs(q.j) === r) d.sq.delete(kk); }
+    drawDia(cx, d, bg); x += span + 34;
+  }
+  cx.restore();
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+$('scenes').innerHTML = SCENES.map((s, i) => `<section><h2>${s.h}</h2><div class="fr"><canvas class="s" id="sc${i}" width="1280" height="720"></canvas></div></section>`).join('');
+const live = SCENES.map((s, i) => scene(s, $('sc' + i)));
+const GROUPS = {step: true, bounce: false, brk: true, look: false, spd: false}; // true: the change rebuilds the rounds
+function render() { for (const g in GROUPS) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g])); kinds(); }
+for (const g in GROUPS) $(g).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; st[g] = b.dataset.v;
+  live.forEach(l => GROUPS[g] ? l.build() : l.restyle()); render();
+});
+$('again').addEventListener('click', () => live.forEach(l => l.build()));
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+document.fonts.ready.then(render); render();
+let last = 0;
+function frame(t) { const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.spd; last = t; live.forEach(l => l.tick(dt)); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
