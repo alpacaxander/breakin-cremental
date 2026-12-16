@@ -11,6 +11,7 @@ extends Control
 ## (the cash-out, docs/art.md, "HUD numbers"): its ×N and count grow, smash together into one number, its coins, and
 ## that number flies to the counter, which takes it. The smash's ring and squares and the landing's squares are the
 ## HUD's own (_effects, over everything in it, not shaken); the smash's bloom and shake are Fx's, through `smashed`.
+## The gold in hand is left of the keys once a Vault can turn up or there is gold, and counts each core's as it breaks.
 ## The keys in hand are always left of the coins. The boss's kill drops what it pays (plan/063, mockup 059 round 1's
 ## A): its keys pop out of it, hang and fly one by one to the key counter, which counts each as it lands, and its
 ## lump sum is slammed in gold where it stood and flies to the coins once the cash-out has landed. Nothing travels
@@ -126,6 +127,9 @@ var _base := 0
 var _keys := UiPrice.new()
 var _purse := HBoxContainer.new()
 var _key_base := 0
+## The gold counter, left of the keys, and the gold in hand as the round began: it shows it plus the round's.
+var _gold := UiPrice.new()
+var _gold_base := 0
 var _kill_age := INF  ## Seconds since the boss died; INF while it lives
 var _kill_at := Vector2.ZERO  ## Where the centre of its part in view was, in the HUD's pixels
 ## The big ×N, centred, and the count to its right. _process sets their text, position and scale, nowhere else.
@@ -155,8 +159,12 @@ func _ready() -> void:
 	_coins.style = &"Number"
 	_keys.style = _coins.style
 	_keys.key = true
+	_gold.style = _coins.style
+	_gold.gold = true
 	_purse.alignment = BoxContainer.ALIGNMENT_END
 	_purse.add_theme_constant_override(&"separation", int(KEY_GAP))
+	_purse.grow_horizontal = GROW_DIRECTION_BEGIN  # a wide purse grows left, toward the combo
+	_purse.add_child(_gold)
 	_purse.add_child(_keys)
 	_purse.add_child(_coins)
 	_place(_purse, Rect2(RIGHT - COLUMN, 0, COLUMN, 0))
@@ -187,6 +195,8 @@ func show_round(round: Round) -> void:
 		_base = Progress.coins
 		_coins.amount = _base + round.coins
 		_key_base = Progress.keys()
+		_gold_base = Progress.gold
+		_gold.visible = round.stats.vault > 0.0 or _gold_base > 0
 		_kill_age = INF
 	_round = round
 	_count_was = 0
@@ -244,6 +254,11 @@ func _process(delta: float) -> void:
 		UiTheme.pulse(_keys)
 	_keys.amount = keys
 	_keys.dim = keys <= 0
+	var gold := _gold_base + _round.tally.gold
+	if gold > _gold.amount:
+		UiTheme.pulse(_gold)
+	_gold.amount = gold
+	_gold.dim = gold <= 0
 	if _times.visible:
 		var combo := _round.combo if not _round.over else Combo.new()  # the round's end ends its combo
 		# The combo's fire (Palette.fire): the bar runs the whole ramp, the numbers run behind it and stop between amber and orange (fire_text).

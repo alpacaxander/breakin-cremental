@@ -1,7 +1,7 @@
 ---
 id: 118
 title: The Vault, the brick that pays a third resource
-status: running
+status: done
 kind: build
 parent: 113
 blocked_by: [117]
@@ -52,3 +52,7 @@ Build the brick 117's mockup settled and the resource it pays: earned in a round
 ## Feedback
 
 ## Notes
+- Built: the Vault upgrade (`data/upgrades/vault.tres`, Damage, 1 copy, 2,000 coins, on the web right of Arena Size at (4, -3), its icon a core in a ring of eight squares). As the round is built each pattern column rolls `stats.vault` (4%) and `Round._vault` places a Vault on cells the pattern leaves empty (`_open` folds a repeating pattern's unmade columns back onto its painted ones): a 1 HP gold core, its 8 squares and 0 to 4 more touching them, each a 1 HP quarter-cell piece (`Brick.pieces`, core first, `Brick.core`). The core pays 1 gold into `tally.gold` and skips the combo and the coins; a proc on its cell takes the core first, so procs reach it through the ring. Gold is saved (`Progress.gold`, `"gold"` in the save; an older file loads with 0, no version bump), counted in the HUD left of the keys with the Stack (`UiCoin.gold`, `UiPrice.gold`), and the Summary has a Vaults row with "+n". Rules test `_vaults`; shots `play_vault` and `summary_vault`; docs in bricks.md, upgrades.md, overview.md, art.md, palette.md (gold `ffc825`), architecture.md, design.md and CLAUDE.md (39 upgrades, 120 copies).
+- My calls: Vaults go only on empty cells inside the pattern's columns, at 4% a column (about 1 a round on Pairs and Checkerboard, fewer on Columns). The ring squares are full level bricks: each pays 1 coin times the combo and grows it. The count is primary text, the Stack as tall as the key, and the counter shows only once the Vault is owned or the save holds gold. The node icon is the Vault shape, not the Stack.
+- Checked: `tests/run.sh test`, `boot` and `bot check` pass; `shots level` shows two Vaults (one opened) with the gold counter at 1, and the Summary's Vaults row. Not built: gold flying to its counter (it only swells), a gold counter in the hub's top bar (119, with spending), the Vault in `src/debug/phases.gd`.
+- Not yet seen by the user in the game: the Vault on the field, the Stack in the HUD and the Summary, the Vault node's icon.

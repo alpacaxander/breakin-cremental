@@ -1,6 +1,6 @@
 # Bricks, damage and procs
 
-Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit is a chance, Splitter makes splitter bricks that split the ball, Shove makes shove bricks that push the field back, and Fracture makes Fracture bricks that break into smaller bricks that pay again. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional, set by arithmetic, not measured.
+Bricks have HP, the ball deals damage, and upgrades bring in procs, each with its own trigger: Explosion, Chain Lightning, Frag and Burn. Crit is a chance, Splitter makes splitter bricks that split the ball, Shove makes shove bricks that push the field back, and Fracture makes Fracture bricks that break into smaller bricks that pay again; the Vault brings in Vaults, a gold core in a ring of small bricks, which pay gold. The [upgrade web](upgrades.md) brings them in and improves them. Every value is provisional, set by arithmetic, not measured.
 
 See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physics.md).
 
@@ -56,6 +56,17 @@ Fracture makes bricks that break into smaller bricks, so the field holds more to
 - **Every piece pays its HP.** Each HP taken off a piece pays as off any brick, so the whole brick pays its HP, its halves pay it again and, with Fault Lines, its quarters a third time.
 - **The procs.** A ball's hit takes the piece it struck. A proc's (a blast's, an arc's, a shard's, a burn's tick) hits the cell once, as any brick, and takes its top piece. The cell counts as one brick: Chain Lightning strikes it once, a burn on it keeps burning its pieces, and its fire spreads, and its break counts, only when its last piece goes. It is never explosive, so pieces don't add explosive bricks to a blast's reach.
 - **Looks** ([art.md](../art.md#level-screen)): a plain magenta brick with a hairline across its middle, the break it takes next. Each piece is drawn as a brick, with its own hole and, if it has a break left, its own hairline.
+
+## Vaults
+
+The Vault upgrade brings in Vaults: a gold core in a ring of bricks that the ball has to break through, paying gold, a third resource beside coins and keys (mocked up in 117).
+
+- **Where they come from.** With the Vault owned, as the round is built, each column of the pattern, front to last, has a 4% chance to bring one in, its core in the next column at a random height. A Vault goes only on cells the pattern and the other Vaults leave empty, so it never takes a plain brick's place: on Columns in the gaps between the walls, on Pairs in the empty rows, on Checkerboard in the empty squares. If its 3 × 3 does not fit there, there is none. It moves with the field.
+- **The shape.** Squares of 1 × 1 grid square (16 × 16 units, a quarter of a brick, the size of a Fault Lines quarter), each 1 HP at every level: the core, the 8 round it, and 0 to 4 more touching those at random (8 to 12 in the ring), any that would not fit left out. The seams between them are narrower than the ball, so the ball reaches the core only through a gap it has broken.
+- **The ring** is level bricks in all but their size and HP: each square pays 1 coin times the combo and grows the combo, and the procs hit them as any brick.
+- **The core** pays 1 gold when it breaks, whatever broke it, and leaves the combo alone: its hit neither grows nor restarts it, and pays no coins. A proc reaches it through the ring: a blast, an arc, a shard or a burn's tick on its cell takes the core first. A ball's hit takes the square it struck.
+- **Gold** shows left of the keys in the HUD with the Stack, and the Summary counts the cores broken and the gold they paid ([art.md](../art.md#hud-numbers)). It is saved. Spending it is 119's.
+- **Looks** ([art.md](../art.md#level-screen)): each square drawn as a brick, lit, the ring plain magenta and the core gold (`ffc825`, [palette.md](../palette.md#meanings)).
 
 ## Chains
 

@@ -23,6 +23,8 @@ var combos: Array[Run] = []
 var best_combo := 0
 ## The boss's lump sum in points: its Board.boss_pay, once it has died (Round, THE BOSS). 0 before then.
 var boss := 0
+## Gold the Vaults' cores paid (Round, VAULTS): 1 a core, outside the coins and the combo.
+var gold := 0
 ## How the round ended, set once when it does (Round._end).
 var score := 0.0  ## The score (Coins.points)
 var cleared := false  ## The level is cleared: the boss died (Round.End.CLEARED)

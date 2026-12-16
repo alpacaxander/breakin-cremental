@@ -37,6 +37,7 @@ splitter_split = 0.0
 fracture = 0.0
 fault_lines = 0.0
 arena_rows = 0.0
+vault = 0.0
 shield = 0.0
 paddle_regen = 0.02
 paddle_regen_delay = 3.0

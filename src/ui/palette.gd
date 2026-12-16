@@ -48,6 +48,7 @@ const TOUGH := Color("7a09fa")  ## Deep violet: the boss
 const EXPLOSIVE := Color("c64524")  ## Brick red: an explosive brick (Explosion), apart from DANGER's pinker red
 const BURN := HEAT[1]  ## Orange, the heat's: a burning brick's glowing hole edge and its sparks (Burn; docs/palette.md)
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
+const GOLD := Color("ffc825")  ## Gold: a Vault's core and the gold it pays (Round, VAULTS): the Stack glyph, lit; a gold count is primary text
 
 # The upgrade web's categories (Upgrade.meaning()); Procs take the player's blue.
 const DAMAGE := Color("f5555d")  ## Coral: Damage nodes
@@ -128,10 +129,10 @@ static func fire_text(heat: float) -> Color:
 	return fire(heat - HEAT_TEXT_LAG, HEAT_TEXT)
 
 
-## The palette colour of a brick, never by its HP: TOUGH for the boss, EXPLOSIVE for an explosive one, PLAYER for a
+## The palette colour of a brick, never by its HP: TOUGH for the boss, GOLD for a Vault's core, EXPLOSIVE for an explosive one, PLAYER for a
 ## splitter, SHOVE for a shove brick, BRICK for any other. The board, the thumbnail, the Summary and the break particles all use this, so they always agree.
 static func brick(b: Brick) -> Color:
-	return TOUGH if b.boss else EXPLOSIVE if b.explosive else PLAYER if b.splitter else SHOVE if b.shove else BRICK
+	return TOUGH if b.boss else GOLD if b.core else EXPLOSIVE if b.explosive else PLAYER if b.splitter else SHOVE if b.shove else BRICK
 
 
 ## The colour to draw a brick in on the board: lit(brick(b)). Every brick is lit at the same boost (BRICK shows as

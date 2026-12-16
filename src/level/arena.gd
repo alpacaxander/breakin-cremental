@@ -427,9 +427,9 @@ func _draw_bricks() -> void:
 			boss = boss.merge(rect) if boss.has_area() else rect
 			continue
 		var colour := Palette.lit_brick(brick)
-		if brick.pieces:  # a Fracture brick or a Splitter Split one: each piece drawn as a brick, with its own hole
+		if brick.pieces:  # a Fracture brick, a Splitter Split one or a Vault's cell: each piece drawn as a brick, with its own hole
 			for p in brick.pieces:
-				_brick(Board.part(rect, p.span), p, px, colour)
+				_brick(Board.part(rect, p.span), p, px, Palette.lit_brick(p) if p.core else colour)
 		else:
 			_brick(rect, brick, px, colour)
 		if brick.burn > 0.0:

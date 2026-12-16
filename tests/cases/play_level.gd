@@ -196,10 +196,11 @@ func _check_summary(title: String) -> void:
 			var last := grid.get_child(i + 3)
 			rows[name_text] = [int((grid.get_child(i + 2) as Label).text), (last as UiPrice).amount if last is UiPrice else (last as Label).text if last is Label else ""]
 		for price in grid.get_children():
-			if price is UiPrice:
+			if price is UiPrice and not (price as UiPrice).gold:  # the Vaults' row pays gold, not coins
 				sum += (price as UiPrice).amount  # the bricks, the hits and the combos
 	var row: Array = rows.get("Bricks", [])
 	t.check(row.size() == 2 and row[0] == round.tally.broken or not round.tally.broken and row.is_empty(), "the Bricks row counts %d" % round.tally.broken)
+	t.check(rows.get("Vaults", [0, 0]) == [round.tally.gold, round.tally.gold], "the Vaults row counts the cores broken and the gold they paid (%d)" % round.tally.gold)
 	t.check(rows.keys().all(func(k: String) -> bool: return rows[k][1] is int), "every row pays: no row is a bare stat (%s)" % [rows.keys()])
 	var total := summary.find_children("*", "UiPrice", true, false).filter(func(p: UiPrice) -> bool: return p.style == &"HudNumber")
 	var gain := summary.find_child("Gain", true, false) as UiPrice

@@ -46,6 +46,7 @@ func run(p_t: Node) -> void:
 	_knockback()
 	_splitters()
 	_fracture()
+	_vaults()
 	_arena()
 	_repeating()
 	_balls()
@@ -1480,6 +1481,53 @@ func _fracture() -> void:
 	for i in 5:
 		round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 4.0)
 	t.check(round.board.brick(cell) == null and round.tally.taken == 24.0, "its pieces gone, it paid its HP once whole, once as halves and once as quarters")
+
+
+## Round, VAULTS: placed on cells the pattern leaves empty, a 1 HP core in its 8 squares and up to 4 more; the core
+## pays 1 gold and leaves the combo alone, the ring squares are level bricks.
+func _vaults() -> void:
+	var pattern := {Vector2i(5, 0): SOLID, Vector2i(30, 3): 1, FAR: SOLID}
+	var none := Round.new(_board(pattern), _sealed(_board()), 1)
+	var fresh := RandomNumberGenerator.new()
+	fresh.seed = 1
+	t.check(none.board.bricks.size() == 3 and none.rng.state == fresh.state, "with no Vault none is placed and no number is drawn")
+	var all := Round.new(_board(pattern), _sealed(_board(), {&"vault": 1.0}), 1)
+	var cores := 0
+	var squares := 0
+	var whole := true  # every core in its 8 squares
+	for cell: Vector2i in all.board.bricks:
+		for p in all.board.bricks[cell].pieces:
+			squares += 1
+			if p.core:
+				cores += 1
+				for i in 9:  # the core and its 8, in squares
+					var s := Vector2i(cell.x, cell.y * 4 + p.span.x) + Vector2i(i % 3 - 1, floori(i / 3.0) - 1)
+					var b := all.board.brick(Vector2i(s.x, s.y >> 2))
+					whole = whole and b != null and b.pieces.any(func(q: Brick) -> bool: return q.span == Vector2i(s.y & 3, 1) and q.hp == 1.0)
+	t.check(cores > 0 and whole and squares >= 9 * cores and squares <= 13 * cores,
+			"at a 100%% chance Vaults come in, each a core in its 8 squares and up to 4 more (%d cores, %d squares)" % [cores, squares])
+	t.check(pattern.keys().all(func(c: Vector2i) -> bool: return all.board.brick(c).pieces.is_empty() and all.board.brick(c).hp == pattern[c]),
+			"a Vault never takes a level brick's place")
+
+	var round := Round.new(_board(pattern), _sealed(_board(), {&"combo_rank": 1.0}), 1)
+	t.check(not round.call("_vault", Vector2i(31, 13), round.board.bricks) and round.board.bricks.size() == 3,
+			"a Vault whose 3 x 3 would fall on a brick is not made")
+	t.check(round.call("_vault", Vector2i(20, 13), round.board.bricks), "one on empty cells is")
+	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256): the core is its second quarter, 208 to 224
+	var v := round.board.brick(cell)
+	t.check(v.pieces[0].core and v.pieces[0].span == Vector2i(1, 1) and v.pieces[0].hp == 1.0 and not v.pieces[1].core
+			and round.board.brick(Vector2i(19, 3)) and round.board.brick(Vector2i(21, 3)), "its core is the first piece of its cell, the ring round it")
+	var combos := [0]
+	round.combo_changed.connect(func(_c: int, _m: int) -> void: combos[0] += 1)
+	round.hit_brick(cell, Round.Cause.BALL, Vector2.RIGHT, 1.0, 200.0)
+	var window := round.combo.time_left
+	t.check(round.combo.count == 1 and round.tally.taken == 1.0 and round.coins == 1 and round.tally.gold == 0,
+			"a ring square is a level brick: its hit grows the combo and pays a coin")
+	round.hit_brick(cell, Round.Cause.BLAST, Vector2.RIGHT, 1.0)
+	t.check(round.tally.gold == 1 and not v.pieces.any(func(p: Brick) -> bool: return p.core) and round.board.brick(cell) == v,
+			"a proc reaches the core through the ring, and its break pays 1 gold")
+	t.check(round.combo.count == 1 and round.combo.time_left == window and combos[0] == 1 and round.tally.taken == 1.0 and round.coins == 1,
+			"the core leaves the combo alone, neither growing nor restarting it, and pays no coins")
 
 
 ## A pattern that repeats (Board.repeat) goes on, for ever or to Board.length: copies of its last `repeat` columns are made

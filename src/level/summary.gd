@@ -1,7 +1,7 @@
 class_name LevelSummary
 extends Control
 ## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the boss died,
-## the tally by brick type, the hits that broke nothing, the boss's lump sum, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
+## the tally by brick type, the hits that broke nothing, the gold the Vaults paid, the boss's lump sum, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where the top bar has it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
@@ -109,6 +109,12 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var rows: Array[Array] = []
 	if round.tally.taken:
 		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(Coins.pay(round.tally.taken, round.stats))))
+	# The Vaults' cores broken and the gold they paid, 1 each (Round, VAULTS).
+	if round.tally.gold:
+		var gold := _price(round.tally.gold)
+		gold.gold = true
+		gold.text = "+%d" % round.tally.gold
+		rows.append(_row(grid, Palette.GOLD, "Vaults", str(round.tally.gold), gold))
 	# The boss's lump sum, in its body's colour, as the arena draws it.
 	if round.tally.boss:
 		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))

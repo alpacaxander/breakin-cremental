@@ -15,8 +15,8 @@ extends RefCounted
 ##
 ## BUILDING, in this order:
 ##   1. The board is copied and grows int(stats.arena_rows) rows (Board.grow, Arena Size), its level bricks take their
-##      column's HP (BRICK HP) and roll to be explosive (PROCS AND CHAINS) or a splitter (SPLITTERS), and phase 2
-##      brings in the boss (THE BOSS).
+##      column's HP (BRICK HP) and roll to be explosive (PROCS AND CHAINS) or a splitter (SPLITTERS), the Vaults come
+##      in (VAULTS), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
 ##      Every layer of the Shield is up (THE SHIELD).
@@ -134,9 +134,22 @@ extends RefCounted
 ## top one (_piece): a blast, an arc and a burn tick hit the cell once, as any brick. Board.brick_rects is what
 ## stands: the sweep and bricks_in go by its pieces.
 ##
+## VAULTS (docs/design/bricks.md, "Vaults"). With stats.vault, as the round is built, each column of the pattern
+## (BRICK HP's, front to last) rolls it (one rng draw a column), and one that comes up tries a Vault there (_vault):
+## its core in the next column at a random quarter of a brick row (one draw), the 8 squares round it, and 0 to
+## VAULT_MORE more touching those (one draw, then one a square), each a 1 HP square of a quarter of a brick cell
+## (Board.part), on cells the pattern and the other Vaults leave empty, so it never takes a level brick's place. If the
+## 3 x 3 does not fit there is no Vault; a square more that does not fit is left out. Its squares are pieces of the
+## cells they fall in (Brick.pieces, as FRACTURE's, with no breaks), one level Brick a cell, in group 0 on a moving
+## level: the sweep goes by them, a ball's hit takes the square it struck and a proc's the cell's core first (its
+## first piece), so a blast, an arc, a shard or a burn reaches the core through the ring. The ring's squares are
+## level bricks of 1 HP. The core (Brick.core) pays 1 gold (tally.gold) as it breaks, whatever broke it; its hits
+## score nothing and leave the combo alone: it neither grows nor restarts, and no combo_changed.
+##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS);
 ##   a broken Fracture brick's or Splitter Split splitter's piece loses it, and may break (FRACTURE).
+##   A Vault's core skips the next two steps, and pays its gold if it broke (VAULTS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
@@ -302,6 +315,8 @@ const THROW_FAST := 3.0
 const THROW_RAGE := 1.0 / 3.0
 const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
+## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
+const VAULT_MORE := 4
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -434,9 +449,10 @@ var _shift_at: Array[float] = []
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the cell its next copy goes to, the brick].
 var _seeds: Array[Array] = []
-# The pattern's front and last columns as painted (BRICK HP).
+# The pattern's front and last columns as painted (BRICK HP), and its rightmost level brick's (a seed's, MOVING LEVELS).
 var _first := 0
 var _last := 0
+var _rightmost := -1
 # The chain still to land (PROCS AND CHAINS): [the clock it is due at, the proc], soonest first.
 var _chain: Array[Array] = []
 var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
@@ -454,10 +470,10 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		moved.append(0)
 	var columns := board.bricks.keys().map(func(c: Vector2i) -> int: return c.x)
 	_first = columns.min() if columns else 0
-	var last: int = columns.max() if columns else -1  # the rightmost level brick's column
-	_last = board.pattern_end() - 1 if board.length > 0 else last
+	_rightmost = columns.max() if columns else -1
+	_last = board.pattern_end() - 1 if board.length > 0 else _rightmost
 	for cell in board.bricks:
-		if board.repeat > 0 and cell.x > last - board.repeat:  # a seed keeps the painted HP
+		if board.repeat > 0 and cell.x > _rightmost - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([cell + Vector2i(board.repeat, 0), board.bricks[cell].copy()])
 		_make(board.bricks[cell], cell.x)
 	if board.repeat > 0 and board.boss_hp > 0:
@@ -469,6 +485,11 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 				_throws.append(pattern[k])
 	if board.repeat > 0:
 		_repeat(-1)  # as if painted
+	var vaults: Dictionary[Vector2i, Brick] = {}  # apart until all are made, so none reads as the pattern (_open)
+	for x in range(_first, _last + 1):
+		if _rolls(stats.vault):
+			_vault(Vector2i(x + 1, rng.randi_range(1, board.rows * 2 - 2)), vaults)
+	board.bricks.merge(vaults)
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp)
 		boss.boss = true
@@ -723,10 +744,13 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
-	if stats.combo_rank >= 1.0:
-		combo.add(stats)
-		combo_changed.emit(combo.count, combo.multiplier)
-	tally.hit(combo, taken)
+	if piece.core:
+		tally.gold += 1 if piece.hp <= 0.0 else 0
+	else:
+		if stats.combo_rank >= 1.0:
+			combo.add(stats)
+			combo_changed.emit(combo.count, combo.multiplier)
+		tally.hit(combo, taken)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(cell, brick.hp, cause)
@@ -747,7 +771,7 @@ func hit_brick(cell: Vector2i, cause: Cause, dir: Vector2, damage := 1.0, y := -
 
 
 ## What of the brick at `cell` a hit at height `y` takes (FRACTURE): the piece of a brick of pieces nearest it, the
-## top one for -INF; any other brick is itself.
+## first one for -INF (the top one, or a Vault's core, VAULTS); any other brick is itself.
 func _piece(cell: Vector2i, y: float) -> Brick:
 	var brick := board.bricks[cell]
 	if brick.pieces.is_empty():
@@ -1099,6 +1123,47 @@ func _make(brick: Brick, column: int) -> Brick:
 		whole.fracture = breaks
 		brick.pieces.append(whole)
 	return brick
+
+
+## A Vault (VAULTS) with its core at `core`, in squares: Vector2i(column, quarter of a brick row from the top), into
+## `into` (cell -> Brick), if its 3 x 3 squares are all _open. Returns whether it was made.
+func _vault(core: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
+	var squares: Array[Vector2i] = [core]  # the core first, so it is its cell's first piece
+	var more: Array[Vector2i] = []
+	for i in 3:
+		for j in 3:
+			if i != 1 or j != 1:
+				squares.append(core + Vector2i(i - 1, j - 1))
+		more.append_array([core + Vector2i(i - 1, -2), core + Vector2i(i - 1, 2), core + Vector2i(-2, i - 1), core + Vector2i(2, i - 1)])
+	if not squares.all(_open.bind(into)):
+		return false
+	more = more.filter(_open.bind(into))
+	for n in mini(rng.randi_range(0, VAULT_MORE), more.size()):
+		squares.append(more.pop_at(rng.randi_range(0, more.size() - 1)))
+	for square in squares:
+		var cell := Vector2i(square.x, square.y >> 2)
+		if not into.has(cell):
+			into[cell] = Brick.new(0.0)
+			into[cell].group = 0 if board.moves else -1  # ponytail: every level moves in one group; take the column's if one ever has more
+		var piece := Brick.new(1.0)
+		piece.span = Vector2i(square.y & 3, 1)
+		piece.core = square == core
+		into[cell].pieces.append(piece)
+		into[cell].hp += 1.0
+		into[cell].max_hp = into[cell].hp
+	return true
+
+
+## True if a Vault's square (_vault) may go at `square`: on the board's rows, in the pattern's columns (BRICK HP's,
+## front to last), and on a cell that neither `into` nor the pattern as built holds; past the rightmost painted column
+## a repeating pattern's cell is its copy's, `repeat` columns back, whether made yet or not.
+func _open(square: Vector2i, into: Dictionary[Vector2i, Brick]) -> bool:
+	var cell := Vector2i(square.x, square.y >> 2)
+	if square.y < 0 or square.y >= board.rows * 2 or cell.x < _first or cell.x > _last or into.has(cell):
+		return false
+	if board.repeat > 0 and cell.x > _rightmost:
+		cell.x -= ceili(float(cell.x - _rightmost) / board.repeat) * board.repeat
+	return not board.bricks.has(cell)
 
 
 ## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.

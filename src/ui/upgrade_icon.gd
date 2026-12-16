@@ -23,6 +23,7 @@ const P := {
 	&"fracture": [5, 0, 6, 7,  5, 8, 6, 8,  1, 5, 2, 2,  13, 9, 2, 2],  # a brick with a hairline across it, and two chips
 	&"shield": [0, 1, 2, 14,  3, 1, 2, 14,  6, 1, 2, 14,  9, 1, 4, 14,  14, 1, 2, 14],  # three layers behind a paddle
 	&"arena": [0, 0, 16, 2,  0, 14, 16, 2,  0, 2, 2, 12,  14, 2, 2, 12,  5, 4, 2, 6,  9, 4, 2, 6],  # the arena's walls round two bricks
+	&"vault": [0, 0, 4, 4,  6, 0, 4, 4,  12, 0, 4, 4,  0, 6, 4, 4,  12, 6, 4, 4,  0, 12, 4, 4,  6, 12, 4, 4,  12, 12, 4, 4,  6, 6, 4, 4],  # the Vault: a core in its ring of squares
 	&"combo": [0, 5, 2, 2,  4, 5, 2, 2,  2, 7, 2, 2,  0, 9, 2, 2,  4, 9, 2, 2,  8, 3, 7, 2,  13, 5, 2, 3,  8, 7, 7, 2,  8, 9, 2, 2,  8, 11, 7, 2],
 	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick, and the card's arrow.
 	&"lock": [4, 1, 8, 2,  3, 3, 2, 5,  11, 3, 2, 5,  2, 8, 12, 7],
@@ -78,6 +79,7 @@ const ICON := {
 	&"fracture": [&"fracture", &"plus"],
 	&"fault_lines": [&"fracture", &"pair"],
 	&"arena_size": [&"arena", &"grow"],
+	&"vault": [&"vault"],
 	&"regen": [&"paddle", &"cell"],
 	&"recovery": [&"paddle", &"clock"],
 }

@@ -8,6 +8,8 @@ extends HBoxContainer
 ## With `key` the glyph is the key instead, lit violet, and the amount primary text, since violet reads at about 3:1
 ## (the key counters, a key node's price); set `text` after `amount` to show a word in place of the number ("KEY",
 ## "2 KEYS").
+## With `gold` the glyph is the Stack, lit gold, and the amount primary text too, since gold text beside the coins'
+## amber would read as coins (the gold counter).
 
 @export var amount := 0:
 	set(v):
@@ -25,6 +27,11 @@ extends HBoxContainer
 	set(v):
 		key = v
 		_coin.key = v
+		_paint()
+@export var gold := false:
+	set(v):
+		gold = v
+		_coin.gold = v
 		_paint()
 ## What the label shows: `amount`, unless set to something else after it.
 var text: String:
@@ -58,7 +65,7 @@ func _paint() -> void:
 	_coin.side = maxf(6.0, roundf(px / 4.0))
 	_coin.dim = dim
 	add_theme_constant_override(&"separation", int(maxf(6.0, _coin.side * 0.8)))
-	if dim or key:
+	if dim or key or gold:
 		_label.add_theme_color_override(&"font_color", Palette.TEXT_DIM if dim else Palette.TEXT)
 	else:
 		UiTheme.light(_label, Palette.COINS)

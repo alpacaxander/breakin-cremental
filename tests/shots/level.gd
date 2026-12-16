@@ -1,7 +1,7 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
 ## hit, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
-## and paused, and the Summary for each of the three ends and with several combos, and level 1 after it has moved four times (Board.moves)
+## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after it has moved four times (Board.moves)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
@@ -30,6 +30,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
+		{"name": "play_vault", "save": "maxed", "crt": false, "setup": _vault},
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
 		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
@@ -42,6 +43,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "summary_line", "save": "mid", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 110 + CASH_WAIT},
 		{"name": "summary_ball_lost", "crt": false, "setup": _end.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "summary_combos", "save": "maxed", "crt": false, "setup": _combos, "settle": 140},
+		{"name": "summary_vault", "save": "maxed", "crt": false, "setup": _vault.bind(true), "settle": 110 + KILL_WAIT},
 		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + KILL_WAIT, "frames": 4, "every": 8},
 		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens.
 		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 0, "frames": 4, "every": 15},
@@ -134,9 +136,10 @@ func _paused(main: Main) -> void:
 	level.call("pause", true)
 
 
-## Plays level 1 for a moment and ends the round the given way.
-func _end(main: Main, how: Round.End) -> void:
-	var level := await _play(main, 1, 30, 0)
+## Plays level 1 for a moment and ends the round the given way; or ends `level`'s round, if given.
+func _end(main: Main, how: Round.End, level: Control = null) -> void:
+	if level == null:
+		level = await _play(main, 1, 30, 0)
 	var round: Round = level.get("round")
 	match how:
 		Round.End.CLEARED:
@@ -205,3 +208,18 @@ func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):
 				ball = other
 		round.step(1.0 / 120.0, ball.pos.y)
+
+
+## Level 2 in Play with two Vaults (Round, VAULTS) in its empty brick rows, one whole and one with its core broken,
+## so the gold counter left of the keys has 1. With `end`, level 1 cleared with a Vault opened: the Summary's
+## Vaults row.
+func _vault(main: Main, end := false) -> void:
+	var level := await _play(main, 1 if end else 2, 30 if end else 0, 0)
+	var round: Round = level.get("round")
+	if end:
+		round.call("_vault", Vector2i(38, 9), round.board.bricks)
+		await _end(main, Round.End.CLEARED, level)
+		return
+	round.call("_vault", Vector2i(30, 5), round.board.bricks)
+	round.call("_vault", Vector2i(40, 14), round.board.bricks)
+	round.hit_brick(Vector2i(40, 3), Round.Cause.BLAST, Vector2.RIGHT)  # a proc takes the core first

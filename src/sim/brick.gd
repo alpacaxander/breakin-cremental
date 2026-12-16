@@ -23,6 +23,9 @@ var splitter := false
 ## True for a shove brick (Shove): its break pushes the field back a column (Round, KNOCKBACK), and it is drawn green
 ## (Palette.brick).
 var shove := false
+## A Vault's core (Round, VAULTS): a piece of 1 HP whose break pays 1 gold and that leaves the combo alone; drawn gold
+## (Palette.brick).
+var core := false
 ## A piece of a Fracture brick, or of a splitter with Splitter Split (Round, FRACTURE): how many more times it breaks
 ## into two smaller pieces once its HP is gone, 1, or 2 with Fault Lines on a Fracture brick, for the piece a whole one
 ## starts as; 0 for any other.
@@ -53,6 +56,7 @@ func copy() -> Brick:
 	b.thrown = thrown
 	b.splitter = splitter
 	b.shove = shove
+	b.core = core
 	b.fracture = fracture
 	b.span = span
 	for p in pieces:

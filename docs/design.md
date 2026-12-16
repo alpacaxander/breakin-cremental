@@ -119,7 +119,7 @@ Below this, a hint costs more attention than it returns. A round moves fast and 
 - **An explainer for each special brick** as it first appears. An upgrade's card says what it does at the moment it is bought.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost, the boost cap. They are felt in a few rounds.
-- **Animated previews** of each upgrade in its card. Good, and a lot of work for 38 upgrades; a later build.
+- **Animated previews** of each upgrade in its card. Good, and a lot of work for 39 upgrades; a later build.
 - **A codex or help screen** listing every brick and proc.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.
 
@@ -148,7 +148,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 38 upgrades are in `docs/design/upgrades.md`.
+- The upgrade web, with its four categories: Damage, Speed, Procs and Survival. The 39 upgrades are in `docs/design/upgrades.md`.
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, and keys for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.

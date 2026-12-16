@@ -209,7 +209,7 @@ func _on_retry() -> void:
 func _on_ended(_reason: Round.End) -> void:
 	phase = Phase.SUMMARY
 	var before := Progress.unlocked
-	Progress.finish_round(level, round.coins, round.tally.cleared)
+	Progress.finish_round(level, round.coins, round.tally.cleared, round.tally.gold)
 	_hud.show_round(round)
 	_pause_button.hide()  # the Summary's back button takes its place
 	# The last level's first clear raises `unlocked` too (it is how the win is saved), but opens no level.

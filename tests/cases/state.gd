@@ -18,6 +18,7 @@ const TABLE := {
 	&"fracture": [D, 4, 1500, &"fracture", 0.04, false],
 	&"fault_lines": [D, 1, 20000, &"fault_lines", 1.0, false],
 	&"arena_size": [D, 3, 1000, &"arena_rows", 4.0, false],
+	&"vault": [D, 1, 2000, &"vault", 0.04, false],
 	&"crit": [D, 6, 60, &"crit_chance", 0.05, false],
 	&"crit_damage": [D, 4, 2500, &"crit_damage", 0.5, false],
 	&"combo_damage": [D, 2, 100000, &"combo_damage", 0.1, false],
@@ -88,7 +89,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == roundi(u.first_cost * (1.0 if u.keys else u.growth)), "%s's first rank costs its first cost, or a key and no coins, and the ladder goes on from first_cost" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 119, "the web holds 119 purchases, not %d" % purchases)
+	t.check(purchases == 120, "the web holds 120 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -209,6 +210,9 @@ func _finish_round(t: Node) -> void:
 	t.check(Progress.is_cleared(2) and not Progress.is_cleared(3), "the last level is open and not cleared yet")
 	Progress.finish_round(3, 5, true)
 	t.check(Progress.is_cleared(3) and unlocked == [2, 3] and Progress.coins == 32, "clearing the last level is recorded, and announces no level")
+	Progress.finish_round(3, 0, false, 2)
+	Progress.finish_round(3, 0, false, 1)
+	t.check(Progress.gold == 3 and _saved().get("gold") == 3.0, "a round adds the gold it paid to the balance, and saves it")
 	t.check(_saved().get("unlocked") == 4.0, "the win is saved: unlocked is one past the last level")
 	Progress.use(Progress.path)
 	t.check(Progress.is_cleared(3), "and it comes back from the file")
@@ -218,20 +222,21 @@ func _finish_round(t: Node) -> void:
 func _round_trip(t: Node) -> void:
 	Progress.reset()
 	Progress.coins = 142
+	Progress.gold = 9
 	Progress.ranks[&"multiball"] = 1
 	Progress.ranks[&"crit"] = 1
 	Progress.unlocked = 2
 	Progress.save()
-	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked]
+	var want := [Progress.coins, Progress.ranks.duplicate(), Progress.unlocked, Progress.gold]
 	Progress.use(Progress.path)
-	t.check(Progress.coins == want[0] and Progress.ranks == want[1] and Progress.unlocked == want[2], "coins, ranks and the highest level come back from the file")
+	t.check(Progress.coins == want[0] and Progress.ranks == want[1] and Progress.unlocked == want[2] and Progress.gold == want[3], "coins, gold, ranks and the highest level come back from the file")
 	var copies := Progress.copies()
 	t.check(copies.size() == 2 and &"Multiball" in copies and &"Crit" in copies, "and so do the nodes owned, from the ranks: %s" % [copies])
 	var file := _saved()
 	t.check(file.get("version") == Progress.VERSION and not file.has("layouts") and not file.has("owned"),
 			"the file has its version, no layouts (nothing is placed) and no list of nodes (the ranks say it)")
 	Progress.reset()
-	t.check(Progress.coins == 0 and Progress.ranks.is_empty(), "reset forgets everything in memory")
+	t.check(Progress.coins == 0 and Progress.gold == 0 and Progress.ranks.is_empty(), "reset forgets everything in memory")
 
 
 func _bad_saves(t: Node) -> void:
@@ -243,6 +248,7 @@ func _bad_saves(t: Node) -> void:
 	Progress.use(path)
 	var extra: int = range(1, 9).reduce(func(sum: int, r: int) -> int: return sum + Progress.upgrade(&"combo").cost(r), 0)
 	t.check(Progress.coins == 50 + extra and Progress.unlocked == 2, "a save with an unknown field keeps coins and level, and the copies above the top are refunded")
+	t.check(Progress.gold == 0, "a save from before gold (118) loads with none")
 	t.check(Progress.ranks == ({&"combo": 1} as Dictionary[StringName, int]), "a rank above the top is lowered, and unknown ids and bad ranks are dropped")
 	t.check(not FileAccess.file_exists(bad), "a readable save is not set aside")
 

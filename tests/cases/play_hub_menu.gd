@@ -54,6 +54,7 @@ const TABLE := {
 	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
 	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
 	&"arena_size": ["Arena Size", Upgrade.Category.DAMAGE, 3, "+4 rows of arena: every column holds more bricks", 1000, 5.0],
+	&"vault": ["Vault", Upgrade.Category.DAMAGE, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.8],
 }
 ## The demo's web (ticket 093's layout: one node per upgrade, the categories mixed), by web node: its cell (column,
 ## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -77,7 +78,7 @@ const DRAWN := {
 	&"BurnDamage": [Vector2i(5, 9), &"Burn"], &"Kindling": [Vector2i(7, 9), &"BurnDamage"],
 	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"],
 	&"Fracture": [Vector2i(-3, -9), &"DamagePercent"], &"FaultLines": [Vector2i(-5, -9), &"Fracture"],
-	&"ArenaSize": [Vector2i(2, -3), &"PaddleSize"]
+	&"ArenaSize": [Vector2i(2, -3), &"PaddleSize"], &"Vault": [Vector2i(4, -3), &"ArenaSize"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL]

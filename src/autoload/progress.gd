@@ -5,6 +5,7 @@ extends Node
 ##     {
 ##       "version": 3,
 ##       "coins": 142,
+##       "gold": 3,
 ##       "ranks": {"paddle_speed": 2, "combo": 1},
 ##       "unlocked": 2,
 ##       "hints": {"target": 1, "launch": 3}
@@ -15,6 +16,7 @@ extends Node
 ##             together is the hub's business. An id with no file is dropped (and refunded if it is in GONE), an
 ##             upgrade with no node in the web is dropped and refunded, and a rank above the upgrade's max_rank is
 ##             lowered to it and the copies above it refunded.
+##   gold      the gold the Vaults' cores paid (Round, VAULTS). A file with none, as one from before 118, holds 0.
 ##   unlocked  the highest level unlocked, counted from 1: one more than the highest level cleared. So once the
 ##             last level is cleared it is one past the last level. That is how the win is saved, and a level
 ##             added later is then already open.
@@ -73,6 +75,8 @@ var coins := 0:
 	set(v):
 		coins = v
 		coins_changed.emit(coins)
+## The gold balance (Round, VAULTS). Nothing spends it yet.
+var gold := 0
 ## Upgrade id -> ranks owned. Read it with rank().
 var ranks: Dictionary[StringName, int] = {}
 ## The highest level unlocked, counted from 1. It is level_count + 1 once the last level is cleared, so it is
@@ -110,11 +114,12 @@ func reset() -> void:
 	unlocked = 1
 	hints = {}
 	coins = 0
+	gold = 0
 
 
 ## Writes the save to `path`.
 func save() -> void:
-	var data := {"version": VERSION, "coins": coins, "ranks": ranks, "unlocked": unlocked, "hints": hints}
+	var data := {"version": VERSION, "coins": coins, "gold": gold, "ranks": ranks, "unlocked": unlocked, "hints": hints}
 	# Written beside the save and then moved over it, so a crash mid-write never leaves half a save.
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -245,10 +250,11 @@ func is_cleared(level: int) -> bool:
 	return level < unlocked
 
 
-## Called once when a round ends, however it ends: adds `earned` coins, and on a level's first clear raises
+## Called once when a round ends, however it ends: adds `earned` coins and `p_gold` gold, and on a level's first clear raises
 ## `unlocked` to level + 1, emitting level_unlocked if that level exists (level < level_count). Then it saves.
-func finish_round(level: int, earned: int, cleared: bool) -> void:
+func finish_round(level: int, earned: int, cleared: bool, p_gold := 0) -> void:
 	coins += earned
+	gold += p_gold
 	if cleared and level >= unlocked:
 		unlocked = level + 1
 		if level < level_count:
@@ -287,6 +293,8 @@ func _load() -> void:
 		return
 	if _num(data.get("coins")):
 		coins = maxi(0, int(data.coins))
+	if _num(data.get("gold")):
+		gold = maxi(0, int(data.gold))
 	if _num(data.get("unlocked")):
 		unlocked = maxi(1, int(data.unlocked))
 	# THE REFUND RULE, for a save that outlives a change to the web. Whatever was bought and no longer exists is
