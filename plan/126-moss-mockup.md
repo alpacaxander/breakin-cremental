@@ -1,7 +1,7 @@
 ---
 id: 126
 title: Mockup of Moss, a 1×1 brick that spawns new 1×1 bricks nearby
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -48,3 +48,8 @@ Show the user Moss growing through a level's field, so they can judge its look a
   7. Does a moss cell that crosses the loss line shrink the paddle as a level brick does? At Creep's rate it would cross often.
   8. Its upgrades: a chance per copy (Moss), a faster rate, more children, or richer moss? Which category: Survival (its green), or a new one for the 113 bricks?
   9. With the procs: does Burn's spread pass through moss (it shares edges), and does Explosion's blast clear it?
+- Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m126-2 (`plan/mockups-ball/r/126-2-moss-bricks.html`). Round 1 with each moss a whole brick: 16 × 64 units, drawn at 14 × 62 as a plain brick, on the bricks' own grid. Read "1x1 bricks" as one brick by one brick, not a 16 × 16 square (117's "1 × 1 squares"); say if you meant the square. A moss brick grows into the free brick-sized cell beside it: a column either side, or a brick (2 rows) up or down. A pair brick that rolls Moss is one moss brick. Spread A/B/C, where X/Y/Z, the rate, the 1 HP, the pay and the loss line are as in round 1.
+- **Greens** (all Endesga 64; the Kinds sheet shows each as a 2 × 2 cluster beside the plain, explosive, splitter and shove bricks): 1 Survival `99e65f` lit, the same green as the shove brick. 2 Emerald `33984b` lit, deeper and cooler than the shove brick, so the two read apart. 3 Pine rim: a dark `1e6f50` body inside a lit 2-unit `99e65f` rim. 4 Lichen: lit `33984b` with five lit 2 × 2 lime `d3fc7e` specks, fixed for each cell. 5 Matte: `1e6f50` unlit, a dull growth that never glows, so it sits under the lit bricks. 6 Hollow: a lit `5ac54f` outline around the backdrop. Round 1's `5ac54f` fill and lime were dropped.
+- Round 2 questions (round 1's questions 1, 2 and 4 to 9 are still open):
+  1. Which green, 1 to 6? If 1, does the shove brick change colour, or do the two share Survival's green?
+  2. Is moss lit like every other brick (1 to 4, 6), or is it the one brick that stays unlit (5)? palette.md says every brick is lit alike.
