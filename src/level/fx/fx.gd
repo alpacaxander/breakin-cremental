@@ -155,6 +155,10 @@ const SPECIAL_TIME := 0.3
 const PADDLE_RING := 34.0
 const PADDLE_TIME := 0.25
 const PADDLE_SPARKS := 5.0
+## The Shield (docs/art.md, 076's C): the squares its face layer breaks into, thrown back toward the paddle, and the
+## seconds a layer that grew back glows twice as wide as it lights (LevelArena draws it from shield_up).
+const SHIELD_SQUARES := 6.0
+const SHIELD_FLASH := 0.15
 const GROW_TIME := 0.5  ## A brick coming into view on a moving level flashes over this
 
 # The explosion (docs/art.md: 073's C, a light blast in blue, since the proc fires often). Sizes are for the base
@@ -281,7 +285,7 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"ended"]
+		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -374,6 +378,8 @@ var shake := Vector2.ZERO
 var heat := 0.0
 ## Seconds since the last hit on the boss, on this script's clock (slowed in the kill); INF before one.
 var boss_hit := INF
+## Seconds since a layer of the Shield last grew back; INF before one.
+var shield_up := INF
 ## The share of its HP the boss had lost before that hit: the lit strip's inner edge.
 var boss_was := 0.0
 var _boss_lost := 0.0  ## The share the boss had lost after the last hit Fx saw: the next one's boss_was
@@ -503,6 +509,7 @@ func clear() -> void:
 	_landing.clear()
 	_landing_at = INF
 	boss_hit = INF
+	shield_up = INF
 	boss_was = 0.0
 	_boss_lost = 0.0
 	_knock_from = 0.0
@@ -591,6 +598,7 @@ func _process(delta: float) -> void:
 			_explode()
 		delta *= KILL_PACE
 	boss_hit += delta
+	shield_up += delta
 	for id in _swells.keys():
 		_swells[id] += delta
 		if _swells[id] >= CRIT_BALL_TIME:
@@ -870,7 +878,15 @@ func _land() -> void:
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 	if hit.surface == Hit.Surface.PADDLE:
 		_paddle_hit(hit.point - hit.normal * ball.size * 0.5, ball.dir)
+	elif hit.surface == Hit.Surface.SHIELD:  # the face layer breaks; the ball leaves with the paddle hit's ring
+		var face := hit.point.x - ball.size * 0.5
+		_ask(Rect2(face - Round.SHIELD_STRIP, _field.position.y, Round.SHIELD_STRIP, _field.size.y), Palette.PLAYER, Vector2.RIGHT, SHIELD_SQUARES, HIT_THROW)
+		_ring(Vector2(face, hit.point.y), PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
+
+
+func _on_shield_grew() -> void:
+	shield_up = 0.0
 
 
 func _paddle_hit(at: Vector2, dir: Vector2) -> void:

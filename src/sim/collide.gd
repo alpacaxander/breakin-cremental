@@ -15,8 +15,10 @@ class_name Collide
 ##   - A brick is hit on the face the ray enters through: one of LEFT, RIGHT, UP, DOWN. An exact corner takes
 ##     the side face. When the ball lands across two bricks at once, the one more of the ball is on takes the
 ##     hit, so a seam inside a wall of bricks is never an edge.
-##   - The paddle is solid on every side, so its ends save a ball too. If the paddle moves onto a ball that is
-##     heading out, the ball bounces where it is and is then let out of the paddle.
+##   - The paddle meets only a ball not moving right, on its face and its ends, so its ends save a ball too and
+##     a ball moving right, such as one the Shield sent back, passes through it from behind. If the paddle moves
+##     onto a ball that is heading out, the ball bounces where it is and is then let out of the paddle.
+##   - The Shield's face (Round, THE SHIELD) is a wall for a ball moving left that is not already past it.
 ##   - A ball that is already inside something by more than SKIN is let out of it, never pushed.
 
 ## How deep, in units, a ball may be inside something and still bounce off it. It only has to cover rounding;
@@ -61,13 +63,22 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 			t = back
 			normal = Vector2.LEFT
 			plane = wall - h
+	elif d.x < 0.0 and round.shield > 0:
+		var face := round.shield_face(round.shield - 1) + h
+		if a.x + d.x * gone >= face - SKIN:  # one already past it is behind the Shield and goes on out
+			var at := maxf((face - a.x) / d.x, gone)
+			if at < t:
+				t = at
+				normal = Vector2.RIGHT
+				plane = face
+				surface = Hit.Surface.SHIELD
 
 	var far := minf(limit, t)
 	var p := a + d * gone
 	var q := a + d * far
 
 	var pad := round.paddle.rect(round.board.size().y).grow(h)
-	var e := _slab(pad.position.x, pad.position.y, pad.end.x, pad.end.y, a, d, gone)
+	var e := _slab(pad.position.x, pad.position.y, pad.end.x, pad.end.y, a, d, gone) if d.x <= 0.0 else INF
 	if e == INF and d.x < 0.0 and pad.grow(-SKIN).has_point(p):
 		e = gone  # the paddle moved onto a ball that is heading out
 		_plane = NAN

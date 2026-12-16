@@ -18,6 +18,7 @@ extends RefCounted
 ##      CHAINS), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
+##      Every layer of the Shield is up (THE SHIELD).
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
 ##
 ## ONE STEP, in this order:
@@ -30,7 +31,7 @@ extends RefCounted
 ##      that is due is made at the launch point and ball_added is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
-##   4. `clock` goes up by delta. Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
+##   4. `clock` goes up by delta, and the Shield's layer growing back grows by it (THE SHIELD). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the level moves if its time has come (see
 ##      MOVING LEVELS).
 ##   5. If the level moved in 4 and a level brick now stands past the loss line (THE LOSS LINE), the line is crossed.
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the line was crossed in 5 (LINE), else if no ball is left and no ball
@@ -73,6 +74,15 @@ extends RefCounted
 ## brick's): Board.front_hp at the first, Board.back_hp at the last and past it, the same factor each column between,
 ## rounded to a whole number (docs/design/bricks.md, "Brick HP"). The pattern's copies take their own column's. A
 ## board with front_hp and back_hp 1 keeps its painted HP.
+##
+## THE SHIELD (docs/design/physics.md). shield_layers() layers, all up as the round starts; `shield` counts those
+## up. They stand behind the paddle: layer i (0 the backmost) is a strip SHIELD_STRIP wide whose
+## paddle-side face is shield_face(i), and the frontmost one up is the face. A ball moving left that reaches the
+## face bounces off it as off a wall (Hit.Surface.SHIELD), and the face layer breaks: `shield` drops by 1 before
+## ball_bounced. A ball moving right, or one already past the face, goes on. While fewer than all are up, the next
+## one grows back: shield_charge counts the seconds of play it has grown, and at stats.shield_recharge it is up,
+## shield_charge goes back to 0 and shield_grew is emitted. A break does not set back the one growing.
+## The paddle only meets balls not moving right, so a ball the Shield sent back passes through it from behind.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, put in
 ## Board.boss_size() cells as it is built, from column Board.length (phase 1's end) across every brick row; every one
@@ -139,6 +149,7 @@ extends RefCounted
 ##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
+##   shield        as a wall, and the face layer breaks (THE SHIELD)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
 ##                 1 at the bottom end. The angle it came in at does not matter. Its boost goes back to 1 and its
 ##                 static charge to 0, and it is loaded with Frag charges.
@@ -227,6 +238,12 @@ const SHARD_TURN := 8.0
 const BURN_TICKS := 3
 const BURN_GAP := 0.5
 const BURN_SHARE := 0.5
+## The Shield (THE SHIELD): its most layers, and in units a layer's strip width, the step from one strip to the
+## next and the gap from the frontmost strip's face to the paddle's back.
+const SHIELD_LAYERS := 3
+const SHIELD_STRIP := 3.0
+const SHIELD_PITCH := 4.5
+const SHIELD_GAP := 3.0
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -255,7 +272,7 @@ signal brick_broken(cell: Vector2i, brick: Brick, cause: Cause, dir: Vector2, co
 ## the ball has already bounced: it is on the brick's face with its new dir.
 signal crit(ball: Ball, cell: Vector2i)
 
-## A ball bounced off a wall or the paddle. Not emitted for bricks: those give brick_hit or brick_broken. ball.dir
+## A ball bounced off a wall, the paddle or the Shield. Not emitted for bricks: those give brick_hit or brick_broken. ball.dir
 ## is the new direction.
 signal ball_bounced(ball: Ball, hit: Hit)
 
@@ -296,6 +313,9 @@ signal shifted(cells: Array[Vector2i], columns: int)
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
 
+## A layer of the Shield grew back (THE SHIELD): `shield` layers are up now.
+signal shield_grew()
+
 ## The round is over. Emitted once.
 signal ended(reason: End)
 
@@ -327,6 +347,9 @@ var held: bool:
 	get: return waiting != null
 ## The boss (THE BOSS): null on a board with no boss. It stays set once it has broken, with hp 0.
 var boss: Brick
+## Layers of the Shield up, and seconds the one growing back has grown (THE SHIELD).
+var shield := 0
+var shield_charge := 0.0
 ## A moving level: how many columns each group (Board.moves) has stepped so far. The backdrop's motif follows it.
 var moved: Array[int] = []
 ## Seconds a ball has waited on the paddle, from a random start: launch_dir() sways with it.
@@ -381,12 +404,24 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
 	paddle.y = board.size().y * 0.5
+	shield = shield_layers()
 	_spawn(ball_start(board, stats), Vector2.LEFT, 1.0)
 
 
 ## The x of the paddle's face on a board. Round places things from it.
 static func paddle_face(p_board: Board, p_stats: Balance) -> float:
 	return -p_board.lane() + p_stats.paddle_inset + p_stats.paddle_thickness
+
+
+## The Shield's layers when all are up (THE SHIELD).
+func shield_layers() -> int:
+	return mini(int(stats.shield), SHIELD_LAYERS)
+
+
+## The x of the paddle-side face of the Shield's layer `i`, 0 the backmost (THE SHIELD). With every layer up the
+## frontmost's is SHIELD_GAP behind the paddle's back, however many there are.
+func shield_face(i: int) -> float:
+	return paddle.x - paddle.thickness - SHIELD_GAP - SHIELD_PITCH * (shield_layers() - 1 - i)
 
 
 ## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
@@ -499,6 +534,12 @@ func step(delta: float, paddle_target: float) -> void:
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		clock += delta
+		if shield < shield_layers():
+			shield_charge += delta
+			if shield_charge >= stats.shield_recharge - TIME_SLOP:
+				shield_charge = 0.0
+				shield += 1
+				shield_grew.emit()
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
 		if _knock > 0:
@@ -977,6 +1018,8 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 				out *= Vector2(-1.0, 1.0) if absf(out.y) > absf(out.x) else Vector2(1.0, -1.0)
 			ball.back = not ball.back
 		ball.put(ball.pos, out)
+		if hit.surface == Hit.Surface.SHIELD:
+			shield -= 1
 	else:
 		ball.put(ball.pos, was)
 	if hit.surface == Hit.Surface.BRICK:

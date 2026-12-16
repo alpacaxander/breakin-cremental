@@ -31,6 +31,7 @@ func run(p_t: Node) -> void:
 	_build()
 	_speed()
 	_return_lane()
+	_shield()
 	_paddle()
 	_angles()
 	_tunnelling()
@@ -1454,3 +1455,33 @@ func _return_lane() -> void:
 	var slow := Round.new(_board({FAR: SOLID}), _stats({&"ball_speed": 400.0, &"base_speed": 500.0, &"return_lane": 1.0}), 1)
 	slow.balls[0].put(Vector2(0.0, 256.0), Vector2.LEFT)
 	t.check(slow.speed_of(slow.balls[0]) == 400.0, "the cap never speeds a ball up")
+
+
+## The Shield (docs/design/physics.md): its layers stand behind the paddle; the face one sends back a ball the
+## paddle missed and breaks, the layer behind it is the face then, and the next grows back after shield_recharge.
+## A ball it sent back passes through the paddle from behind.
+func _shield() -> void:
+	t.check(Round.new(_board({FAR: SOLID}), _stats({&"shield": 5.0}), 1).shield == Round.SHIELD_LAYERS, "the Shield has at most 3 layers, all up as a round starts")
+	var round := Round.new(_board({FAR: SOLID}), _stats({&"shield": 2.0, &"shield_recharge": 0.5}), 1)
+	var ball := round.balls[0]
+	var hits: Array[Hit] = []
+	var grew := [0]
+	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: hits.append(hit))
+	round.shield_grew.connect(func() -> void: grew[0] += 1)
+	var back := round.paddle.x - round.paddle.thickness
+	t.check(round.shield == 2 and round.shield_face(1) == back - 3.0 and round.shield_face(0) == back - 7.5, "two layers: the face 3 units behind the paddle, the next 4.5 behind it")
+	ball.put(Vector2(0.0, 30.0), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(hits.size() == 1 and hits[0].surface == Hit.Surface.SHIELD and hits[0].normal == Vector2.RIGHT and is_equal_approx(hits[0].point.x, back - 3.0 + 6.0)
+			and ball.dir.x > 0.0 and round.shield == 1, "a ball the paddle misses bounces off the Shield's face and breaks that layer")
+	ball.put(Vector2(0.0, 30.0), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(hits.size() == 2 and is_equal_approx(hits[1].point.x, back - 7.5 + 6.0) and round.shield == 0 and grew[0] == 0, "the layer behind is the face then")
+	_run(round, 0.2)
+	t.check(round.shield == 1 and grew[0] == 1 and round.shield_charge < 0.1, "a broken layer grows back after shield_recharge, one at a time")
+	ball.put(Vector2(back - 8.0, round.paddle.y), Vector2.RIGHT)
+	_run(round, 0.1)
+	t.check(hits.size() == 2 and ball.pos.x > round.paddle.x, "a ball moving right passes through the paddle from behind")
+	ball.put(Vector2(back - 20.0, 30.0), Vector2.LEFT)
+	_run(round, 0.1)
+	t.check(round.balls.is_empty() and round.shield == 1, "a ball already past the Shield's face goes on out")

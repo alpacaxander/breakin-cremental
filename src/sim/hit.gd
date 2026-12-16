@@ -6,6 +6,7 @@ extends RefCounted
 enum Surface {
 	WALL,  ## The top, bottom or back wall. `normal` says which: DOWN, UP or LEFT
 	PADDLE,
+	SHIELD,  ## The Shield's face layer (Round, THE SHIELD). `normal` is RIGHT
 	BRICK,  ## `cell` is set
 }
 

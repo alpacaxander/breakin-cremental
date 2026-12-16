@@ -1,7 +1,7 @@
 ---
 id: 092
 title: The Shield behind the paddle
-status: running
+status: done
 kind: build
 parent: 078
 blocked_by: [091]
@@ -32,3 +32,7 @@ The Shield is 076's option C, three layers that each stop one ball and recharge,
 ## Feedback
 
 ## Notes
+- Built the Shield: `stats.shield` layers (≤ 3) behind the paddle in `Round` (`shield`, `shield_charge`, `shield_face`, `shield_grew`), a `Hit.Surface.SHIELD` wall in `Collide` for balls moving left, recharge 10 s (`shield_recharge` in balance.tres), `data/upgrades/shield.tres` (3,000, ×5, 3 copies) on the web at (9, -5) to (13, -5) off Shove; the arena draws 076's C strips, Fx throws 6 squares and the blue ring on a break and flashes a regrown layer. The paddle now meets only balls not moving right, so a sent-back ball passes through it (physics.md already said so).
+- Your call: the paddle and the loss line don't move; the Shield fits in the 18 units behind the paddle on every level (physics.md says so now).
+- Layer order follows physics.md over the mockup: owned layers are the front strips; a break moves the face back 4.5 units, and the layer growing back grows in front of those up, keeping its progress through a break. Shield cues stay on the wall bounce until the cues ticket.
+- Checked: `tests/run.sh test` all ok (new `_shield` rules case), boot ok, `shots fx` has a `shield` strip that matches 076's C. Not played by hand.

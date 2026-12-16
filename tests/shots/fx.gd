@@ -83,6 +83,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
 		# The Return Lane (075's B): its dashed edge, a fast ball slowed past it on its way in and one leaving at full speed.
 		{"name": "return_lane", "save": "maxed", "crt": false, "setup": _return_lane, "settle": 0, "frames": 3, "every": 4},
+		# The Shield (076's C): a ball the paddle missed breaks the face layer, one layer up and the next half grown back.
+		{"name": "shield", "save": "maxed", "crt": false, "setup": _shield, "settle": 0, "frames": 3, "every": 3},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
@@ -233,6 +235,19 @@ func _boost(main: Main) -> void:
 	round.balls[0].put(Vector2(60, 150), Vector2(1, 0.15).normalized())
 	round.set_boost(round.add_ball(Vector2(60, 300), Vector2(1, 0.15).normalized()), 3.0)
 	for i in 10:
+		await main.get_tree().physics_frame
+
+
+## On a maxed save (all three Shield layers), with two up and the third half grown: a ball the paddle missed reaches
+## the face, high above the paddle.
+func _shield(main: Main) -> void:
+	var round := await _start(main, 1)
+	round.stats.multiball = 0.0
+	round.launch()
+	round.shield = 2
+	round.shield_charge = round.stats.shield_recharge * 0.5
+	round.balls[0].put(Vector2(round.shield_face(1) + 30.0, 10.0), Vector2(-1, 0.3).normalized())
+	for i in 3:
 		await main.get_tree().physics_frame
 
 

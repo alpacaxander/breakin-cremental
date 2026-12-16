@@ -33,10 +33,10 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [bricks.md](bricks
 
 A failsafe behind the paddle, from ticket 076's option C: layers that each send back one ball the paddle missed, then come back by themselves.
 
-- **Where.** The board's full height, in the 18 units between the arena's left edge and the paddle's back: three strips 3 units wide on a 4.5 unit pitch, the outermost (the face) on the right, its face 3 units behind the paddle. It fits there on every level, so the paddle and the loss line stay where they are; if building it shows it needs more room, they move right and this file says by how much.
-- **Layers.** Each Shield copy is one layer (3 at most). A round starts with every layer up.
+- **Where.** The board's full height, in the 18 units between the arena's left edge and the paddle's back: three strips 3 units wide on a 4.5 unit pitch, the outermost (the face) on the right, its face 3 units behind the paddle. It fits there on every level, so the paddle and the loss line stay where they are.
+- **Layers.** Each Shield copy is one layer (3 at most), the front strips first, so the face of a full Shield is always 3 units behind the paddle. A round starts with every layer up.
 - **Bounce.** A ball moving left that reaches the Shield's face bounces off it as off a wall, kept to the minimum angles, and the face layer breaks; the layer behind it is the face now. A ball moving right passes through it. With no layer up the side is open, as without the Shield.
-- **Recharge.** A broken layer grows back on its own, one layer at a time, over 10 s each (`shield_recharge`, a first value; the mockup's 2.5 s loop was for show).
+- **Recharge.** A broken layer grows back on its own, in front of those still up, one layer at a time, over 10 s each of play (`shield_recharge`, a first value; the mockup's 2.5 s loop was for show).
 - **Only balls.** It guards against lost balls only: a brick crossing the loss line still loses the round.
 - It stays put: the advance and a Shove pass it by.
 

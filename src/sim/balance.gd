@@ -41,6 +41,7 @@ extends Resource
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
 @export var shove: float  ## The chance a level brick's break pushes the field back a column at the end of the step: 0.02 is 2% (Round, KNOCKBACK)
+@export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square
@@ -56,6 +57,7 @@ extends Resource
 @export var paddle_thickness: float
 @export var paddle_inset: float  ## From the open side to the paddle's back edge
 @export var paddle_max_angle: float  ## The angle from horizontal a ball leaves at when it hits the very end of the paddle
+@export var shield_recharge: float  ## Seconds a broken Shield layer takes to grow back, one at a time (Round, THE SHIELD)
 
 @export_group("Combo")
 # multiplier = 1 + count / combo_breaks_per_step, in whole numbers: it steps at combo_breaks_per_step, twice it, ...

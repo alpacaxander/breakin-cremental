@@ -66,6 +66,7 @@ const LINE_NEAR := Round.LOSS_LINE
 ## The Return Lane's edge (Round.return_edge), with a copy owned: a dashed line of unlit dim blue, in units.
 const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
+const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
 
 var round: Round
 
@@ -242,6 +243,7 @@ func _draw_backdrop() -> void:
 		while y < size.y:
 			_backdrop.draw_rect(Rect2(x, y, LANE_WIDTH, minf(LANE_DASH.x, size.y - y)), Palette.PLAYER_DIM)
 			y += LANE_DASH.y
+	_draw_shield(size.y)
 	# The walls keep their place and thickness on screen at every zoom. The back wall rides on the boss (_back), with
 	# the screen's own tint behind it, so the arena shrinks.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)
@@ -251,6 +253,27 @@ func _draw_backdrop() -> void:
 	_backdrop.draw_rect(Rect2(frame.position, Vector2(frame.size.x, WALL * px)), tint[2])
 	_backdrop.draw_rect(Rect2(frame.position.x, size.y, frame.size.x, WALL * px), tint[2])
 	_backdrop.draw_rect(Rect2(back, frame.position.y, WALL * px, frame.size.y), tint[2])
+
+
+## The Shield (076's C; Round, THE SHIELD): each layer up a lit blue strip; the one growing back a dim body growing
+## from its middle out, with a lit cap at each growing end; as it lights it glows twice as wide for Fx.SHIELD_FLASH.
+func _draw_shield(height: float) -> void:
+	var lit := Palette.lit(Palette.PLAYER)
+	var w := Round.SHIELD_STRIP
+	for i in round.shield:
+		_backdrop.draw_rect(Rect2(round.shield_face(i) - w, 0.0, w, height), lit)
+	if round.shield < round.shield_layers():
+		var grown := height * round.shield_charge / round.stats.shield_recharge
+		var body := Rect2(round.shield_face(round.shield) - w, (height - grown) * 0.5, w, grown)
+		_backdrop.draw_rect(body, Palette.PLAYER_DIM)
+		if grown > SHIELD_CAP * 2.0:
+			_backdrop.draw_rect(Rect2(body.position, Vector2(w, SHIELD_CAP)), lit)
+			_backdrop.draw_rect(Rect2(body.position.x, body.end.y - SHIELD_CAP, w, SHIELD_CAP), lit)
+	var flash := 1.0 - fx.shield_up / Fx.SHIELD_FLASH
+	if flash > 0.0 and round.shield > 0:
+		var boost := Palette.LIT if Settings.reduce_flashing else Fx.RING_BOOST
+		_backdrop.draw_rect(Rect2(round.shield_face(round.shield - 1) - w * 1.5, 0.0, w * 2.0, height),
+				Palette.lit(Color(Palette.PLAYER, flash), boost))
 
 
 ## The back wall's x as drawn: Round.back_wall, still sliding in with what moved at the last step (_slide), and

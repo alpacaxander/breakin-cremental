@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Shield"
+category = 0
+text = "One more layer behind the paddle that sends back a ball it missed, then grows back"
+first_cost = 3000
+growth = 5.0
+max_rank = 3
+stat = &"shield"
+amount = 1.0

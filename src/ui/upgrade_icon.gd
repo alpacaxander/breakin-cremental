@@ -19,6 +19,7 @@ const P := {
 	&"booster": [7, 0, 2, 5,  7, 11, 2, 5,  1, 7, 12, 2,  11, 5, 2, 2,  11, 9, 2, 2,  13, 7, 2, 2],
 	&"lane": [1, 1, 3, 14,  7, 1, 1, 2,  7, 5, 1, 2,  7, 9, 1, 2,  7, 13, 1, 2,  10, 6, 4, 4],  # the paddle, a dashed lane and a ball
 	&"shove": [1, 3, 2, 2,  3, 5, 2, 2,  5, 7, 2, 2,  3, 9, 2, 2,  1, 11, 2, 2,  6, 3, 2, 2,  8, 5, 2, 2,  10, 7, 2, 2,  8, 9, 2, 2,  6, 11, 2, 2,  13, 1, 2, 14],  # the Knockback's: two chevrons into a wall
+	&"shield": [0, 1, 2, 14,  3, 1, 2, 14,  6, 1, 2, 14,  9, 1, 4, 14,  14, 1, 2, 14],  # three layers behind a paddle
 	&"combo": [0, 5, 2, 2,  4, 5, 2, 2,  2, 7, 2, 2,  0, 9, 2, 2,  4, 9, 2, 2,  8, 3, 7, 2,  13, 5, 2, 3,  8, 7, 7, 2,  8, 9, 2, 2,  8, 11, 7, 2],
 	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick.
 	&"lock": [4, 1, 8, 2,  3, 3, 2, 5,  11, 3, 2, 5,  2, 8, 12, 7],
@@ -66,6 +67,7 @@ const ICON := {
 	&"ball_speed": [&"booster", &"plus"],
 	&"return_lane": [&"lane"],
 	&"shove": [&"shove", &"plus"],
+	&"shield": [&"shield"],
 }
 
 
