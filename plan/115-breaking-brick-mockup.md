@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: needs-input
+status: done
 kind: explore
 parent: 113
 ---
@@ -56,6 +56,7 @@ Show the user what this brick could look like and how it breaks apart, so they c
   >
   > Explain question #3
 - (Planner) Question 3 was explained as answered by 1 and 6: B is dropped and C draws the one line. The name is still open.
+- Name: "Fracture is good. Mark this as ready."
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-1 (`plan/mockups-ball/r/115-1-breaking-brick.html`). Four live play screens (076's frame and field, Pairs' columns), about a third of the bricks being the new kind, plus a few explosive, splitter and shove bricks (they act as plain bricks here, only their looks matter). The buttons set the rule for all four: breaks when HP is gone or on the first hit, 1 or 2 breaks, and ¼× speed. Below, a sheet per look: a plain brick, the new one whole, hurt, broken once and twice, then each other kind plain beside the same kind drawn in the look; the blue group ends with Splitter Split's two small splitters.
