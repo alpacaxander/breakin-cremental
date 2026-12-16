@@ -114,7 +114,8 @@ extends RefCounted
 ## (one rng draw, none for a chance of 0) as it is made (_make): a splitter has int(stats.splitter_hits) HP, each hit
 ## takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth). After a ball's hit
 ## on one, and the procs that hit rolls, the ball splits (_split), while fewer than MAX_BALLS are in play: a new ball at
-## its boost, with no static and no Frag charges, goes on the way the ball came in. A proc's hit that breaks one, and
+## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the cell's far side, or
+## from beside the ball if there is no room there. A proc's hit that breaks one, and
 ## leaves nothing, lets a new ball out of its cell's centre along the hit; one that only dents it splits nothing.
 ## With stats.splitter_split, a splitter that breaks leaves in its cell one Brick holding two small splitters, its top
 ## and bottom halves (Brick.halves), 1 HP each and paying as it did; it is hit, swept and reached by what stands
@@ -261,6 +262,8 @@ const ADVANCE_WAIT := 2.0
 const CHAIN_DELAY := 0.15
 ## The most balls in play a splitter splits up to (SPLITTERS).
 const MAX_BALLS := 8
+## Ball sizes, centre to centre, a split's copy that leaves the near side starts from the ball (SPLITTERS).
+const SPLIT_APART := 2.0
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
 const ARC_REACH := Vector2(90.0, 200.0)
 ## Frag (PROCS AND CHAINS): a shard's speed in units a second and the farthest it flies, and in degrees the fan's
@@ -775,21 +778,25 @@ func _hit(cell: Vector2i, cause: Cause, dir: Vector2, damage: float, blast_damag
 
 
 ## `ball` hit the splitter at `cell` coming along `dir`, and has bounced (SPLITTERS): a new ball goes on along `dir`
-## out of the far side of what stands there, or through the gap if nothing does. If the far side is a brick or past
-## a wall, it leaves the near side instead, mirrored to the bounced ball along the face.
+## out of the far side of the cell, whether or not anything still stands in it. If there is no room there (a brick
+## or a wall), it leaves the near side, mirrored to the bounced ball along the face, SPLIT_APART ball sizes from it
+## along the face the way it goes; with no room that way either, as far the other way, going the ball's way. It is
+## on the ball only with no room for any of those, so a bounce that sends the two the same way leaves them apart (109).
 func _split(ball: Ball, cell: Vector2i, dir: Vector2) -> void:
 	if balls.size() >= MAX_BALLS:
 		return
-	var pos := ball.pos
-	var way := dir if ball.dir != dir else Vector2(-dir.x, dir.y)
-	if board.bricks.has(cell):
-		var axis := Vector2(1, 0) if signf(ball.dir.x) != signf(dir.x) else Vector2(0, 1)  # x flipped: a side face
-		pos = ball.pos - 2.0 * axis * (ball.pos - board.brick_rect(cell).get_center()).dot(axis)
-		var box := Rect2(pos - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
-		if not board.grid().encloses(box) or not board.bricks_in(box).is_empty():
-			pos = ball.pos
-			way = ball.dir.reflect(axis)
-	add_ball(pos, way, ball.boost)
+	var axis := Vector2(1, 0) if signf(ball.dir.x) != signf(dir.x) else Vector2(0, 1)  # x flipped: a side face
+	var near := ball.dir.reflect(axis)
+	var along := Vector2(axis.y, axis.x) * signf(near.dot(Vector2(axis.y, axis.x)))
+	var apart := along * SPLIT_APART * ball.size
+	var spots := [[ball.pos - 2.0 * axis * (ball.pos - board.cell_rect(cell).get_center()).dot(axis), dir],
+			[ball.pos + apart, near], [ball.pos - apart, ball.dir]]
+	for spot: Array in spots:
+		var box := Rect2(spot[0] - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
+		if board.grid().encloses(box) and board.bricks_in(box).is_empty():
+			add_ball(spot[0], spot[1], ball.boost)
+			return
+	add_ball(ball.pos, near, ball.boost)  # ponytail: no room anywhere (1 split in 300 in the 109 probe): on it; more spots if that shows
 
 
 ## True at chance `p`: one rng draw, none for a chance of 0.

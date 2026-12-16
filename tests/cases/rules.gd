@@ -1379,6 +1379,18 @@ func _splitters() -> void:
 	t.check(s.hp == 1.0 and round.balls.size() == 2, "a proc's hit that only dents it splits nothing")
 	round.blast(cell, 1.0)
 	t.check(round.board.brick(cell) == null and round.balls.size() == 3, "a proc's hit that breaks it lets a ball out of its centre")
+	# Ticket 109: with a brick behind it the copy leaves the near side, never on the ball, so a bounce that sends
+	# the two the same way leaves them on tracks apart. Before, a broken splitter's copy went into the gap it left
+	# and came straight back on the ball's track, and a dented one's by a wall bounced off it onto the ball's.
+	for at: Vector2i in [cell, Vector2i(20, 7)]:
+		stats.splitter_hits = 1.0 if at == cell else 2.0
+		round = Round.new(_board({at: 6}), stats, 1)
+		round.board.bricks[at + Vector2i.RIGHT] = Brick.new(SOLID)
+		round.balls[0].put(Vector2(264, 215.0 if at == cell else 497.0), coming)
+		_run(round, 0.3)
+		var a := round.balls[0]
+		t.check(round.balls.size() == 2 and absf((round.balls[1].pos - a.pos).cross(a.dir)) >= 1.5 * stats.ball_size,
+				"a split %s with a brick behind it leaves the copy off the ball's track" % ("in the open" if at == cell else "by the bottom wall"))
 
 	stats.splitter_hits = 1.0
 	stats.splitter_split = 1.0
