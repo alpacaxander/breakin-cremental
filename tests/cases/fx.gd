@@ -276,7 +276,7 @@ func _combo_marks() -> void:
 			plain.append(cell)
 	plain.sort()
 	var rings := func() -> Array[Fx.Shape]: return fx._marks.filter(func(s: Fx.Shape) -> bool: return s.width > 0.0)
-	# Fix 1: a hit that holds has the mark, smaller; with no combo yet there is none.
+	# A hit that holds has the mark, smaller; with no combo yet there is none.
 	round.board.brick(plain[0]).hp = 3
 	round.hit_brick(plain[0], Round.Cause.BALL, Vector2.RIGHT)
 	t.check(round.combo.count == 1 and rings.call().is_empty(), "the hit that starts a combo has no mark")
@@ -293,7 +293,7 @@ func _combo_marks() -> void:
 	t.check(ring != null and ring.colour == Palette.fire(Fx.heat_of(31)) and is_equal_approx(ring.to.x, lerpf(Fx.HOT_RING.x, Fx.HOT_RING.y, Fx.heat_of(31))),
 			"a break rings at the full size")
 
-	# Fix 2: a ring more for each doubling, each DOUBLING_GAP further out and a little longer.
+	# A ring more for each doubling, each DOUBLING_GAP further out and a little longer.
 	t.check([39, 40, 79, 80, 159, 160, 320, 640].map(Fx.doublings) == [0, 1, 1, 2, 2, 3, 4, 5], "the count doubles from 40 at 40, 80, 160, 320 and 640")
 	_combo(round, 639)
 	fx._marks.clear()
@@ -311,7 +311,7 @@ func _combo_marks() -> void:
 	t.check(fx._marks.size() == Fx.SHAPES and fx._marks[-1].at == last and fx._marks.filter(func(s: Fx.Shape) -> bool: return s.at == last).size() == 7,
 			"a burst at 640 fills the %d marks and keeps the newest: the last brick's flash, ring and doublings" % Fx.SHAPES)
 
-	# Fix 3: a multiplier step flares a plus, and no special ring; the flash stays.
+	# A multiplier step flares a plus, and no special ring; the flash stays.
 	fx._process(1.0)
 	fx._kick = 0.0
 	var shapes := fx._shapes.size()
@@ -328,7 +328,7 @@ func _combo_marks() -> void:
 			"a row's arm, a column's arm %.1f of it, and a square shrinking to nothing" % Fx.FLARE_TALL)
 	t.check(not fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to.x == Fx.SPECIAL_RING) and fx._kick > 0.0, "no special ring, and the flash stays")
 
-	# Fix 5: at full heat a break adds BREAK_SHAKE, no more, and breaks stop at BREAK_SHAKE_TOP; a blast goes past it,
+	# At full heat a break adds BREAK_SHAKE, no more, and breaks stop at BREAK_SHAKE_TOP; a blast goes past it,
 	# heat and all, but procs alone stop at PROC_SHAKE_TOP; a crit goes past that.
 	_combo(round, Fx.COMBO_TOP)
 	fx._strength = 0.0
@@ -483,7 +483,7 @@ func _milestones() -> void:
 
 
 ## Coin pop-ups from bricks side by side join, and a pop-up is drawn in screen pixels on a zoomed level.
-## Coin pop-ups show only outside a combo (G2), so these checks play with combos off.
+## Coin pop-ups show only outside a combo, so these checks play with combos off.
 func _pop_ups() -> void:
 	await _play(1)
 	round.stats.combo_rank = 0.0
@@ -523,7 +523,7 @@ func _pop_ups() -> void:
 func _calm() -> void:
 	await _play(1)
 	Settings.reduce_flashing = true
-	round.stats.combo_rank = 0.0  # so the coins pop up (G2)
+	round.stats.combo_rank = 0.0  # so the coins pop up
 	round.blast(Vector2i(46, 4), 64.0)
 	fx._process(1.0 / 60.0)
 	t.check(fx._pools.is_empty(), "reduce flashing: no light pool")

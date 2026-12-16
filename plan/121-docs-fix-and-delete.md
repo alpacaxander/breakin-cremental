@@ -1,7 +1,7 @@
 ---
 id: 121
 title: Docs: fix what is wrong and delete the history
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -39,3 +39,8 @@ The first half of 105's follow-up: every fact 105 found wrong is fixed, and what
 ## Feedback
 
 ## Notes
+
+- Fixed every "Wrong today" row against the code as it is now (38 upgrades on 38 nodes, Spare Ball gone, Shove a brick): CLAUDE.md, design.md, architecture.md (categories, the level fields, the contracts paragraph, `ball_added`), art.md (intro, 38 nodes), demo-release.md (intro, items 9, 13, 14, cut line), devtools.md item 32 (4 keys), release-and-marketing.md.
+- Deleted `design/redesign.md` and `combo-effects.md`; the combo fire is a "Combo fire" row in art.md's Effects, and the code and test comments that cited combo-effects' letters now cite art.md (or just name the effect). Cut history, provenance, the pre-redesign mockup links, "Build order" (its "Class names are global" kept under File layout), O4, O6, O7, O11, O12 and the Pierce and Catch hint are gone; store-kit's numbers table, short descriptions, About text and email body are gone, with a line saying they are still to be written.
+- My call on the records kept: one line each. Cuts: `Progress.GONE` (upgrades.md, Rules). Provenance: design.md's "Where it stands" keeps its 072 line. Old mockups: one line in art.md's "behind the docs" list. The redesign spec's git refs went into CLAUDE.md's History, beside the purge's.
+- CLAUDE.md's intro is now a short "what is built" paragraph and says to find out which is wrong where code and docs disagree, since the docs are no longer ahead of the code. `tests/run.sh test` passes; a link and anchor check over docs/ and CLAUDE.md finds nothing broken.

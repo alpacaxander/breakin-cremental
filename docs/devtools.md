@@ -79,7 +79,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 29. **Web editor.** Drag nodes on the grid, draw and cut connections, assign an upgrade to a node, and mark key nodes.
 30. **Web checks while editing.** Every node reaches the seed, each upgrade has as many nodes as its max rank, the copies are in buying order, and nothing overlaps.
 31. **Upgrade editor.** Cost, growth, max rank and effect values in one form, with the price ladder it produces shown beside it.
-32. **Economy table.** Every upgrade in one table with prices by band and the totals (6 keys; the coin total is to be counted again after the redesign), editable in place.
+32. **Economy table.** Every upgrade in one table with prices by band and the totals (4 keys; the coin total is under [upgrades.md](design/upgrades.md#the-list)'s list), editable in place.
 33. **Kind editor.** Each brick kind's HP, worth, size, count and chance, with its colour picked from the palette.
 
 ## Other editors

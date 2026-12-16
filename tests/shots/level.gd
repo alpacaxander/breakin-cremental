@@ -43,7 +43,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "summary_ball_lost", "crt": false, "setup": _end.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "summary_combos", "save": "maxed", "crt": false, "setup": _combos, "settle": 140},
 		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + KILL_WAIT, "frames": 4, "every": 8},
-		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens (G2).
+		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens.
 		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 0, "frames": 4, "every": 15},
 	]
 

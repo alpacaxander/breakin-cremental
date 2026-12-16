@@ -28,7 +28,7 @@ extends Node2D
 ## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
 ## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs and reads Settings.reduce_flashing. It never changes the round,
-## the HUD or anything else the level screen draws. The HUD's cash-out (G2) draws its own effects and asks Fx
+## the HUD or anything else the level screen draws. The HUD's cash-out draws its own effects and asks Fx
 ## only for a bloom and a shake, through kick(), which the level screen connects to LevelHud.smashed.
 ##
 ## WHAT IS IN HERE. One script and five layers, each drawn from a plain list. There is no scene per effect.
@@ -744,7 +744,7 @@ func _on_brick_broken(cell: Vector2i, brick: Brick, cause: Round.Cause, dir: Vec
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
 		_mark(rect, -dir, 1.0)
-	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out (G2).
+	# A brick hit in a combo has none: the combo's coins arrive at its end, in the HUD's cash-out.
 	if coins > 0 and _round.combo.count == 0:
 		# ponytail: one pop-up for everything a frame pays, where its first brick broke, so a blast reads "+12"
 		# and not twelve "+1". Two balls that break bricks far apart in the same frame share it; give each
@@ -964,7 +964,7 @@ func _freeze(seconds: float) -> void:
 	_rest = seconds + FREEZE_GAP
 
 
-## The combo reached a milestone (F): a freeze, the bloom kicked to the top, a big shake, the count stamped
+## The combo reached a milestone: a freeze, the bloom kicked to the top, a big shake, the count stamped
 ## behind the bricks, the arena flashing fire and a shockwave from the ball across it. Reduce flashing drops the
 ## kick and the flash, and halves the shake as it does every shake.
 func _mark_milestone(count: int) -> void:
@@ -1054,8 +1054,7 @@ func _mark(area: Rect2, dir: Vector2, share: float) -> void:
 ## they thin, round a square that shrinks to nothing. A shape nothing else draws: the special ring means only
 ## special things.
 # Three filled shapes from _shapes, so it eases out and fades as every shape does (a square ease, and brightness
-# then alpha), not the mockup's cubic ease and straight fade: the owner kept the game's curve for every shape
-# (docs/combo-effects.md).
+# then alpha), not the mockup's cubic ease and straight fade: the owner kept the game's curve for every shape.
 func _flare(at: Vector2) -> void:
 	var fire := Palette.fire(heat)
 	var arm := FLARE_ARM * 2.0

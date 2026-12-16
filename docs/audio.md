@@ -16,14 +16,14 @@ Every sound is synthesised by one script. Nothing is recorded or downloaded.
 
 ## Sound cues
 
-The ball build's cues are below. The cuts drop the cues only cut mechanics played (pierce, ball catch, catch release, gold brick, booster, black hole capture, black hole launch, wormhole, cannon fire, shot pierce, valve bounce, valve pass, catch, zap, bumper), each with its file and its `Sfx` constant, unless a new cue reuses it; ticket 094 synthesised the ones marked *new*. Explosion and booster shot blast stay, since the boss plays them. The boss has no cue of its own: its hit and kill reuse two, pitched (see "Playback rules").
+The cues are below. The boss has no cue of its own: its hit and kill reuse booster shot blast and the explosion, pitched (see "Playback rules").
 
 | Group | Cues |
 |---|---|
 | Ball and paddle | paddle hit, wall bounce, ball lost |
 | Bricks | brick hit, brick break. Every brick is plain, so a break always plays brick break |
-| Procs | explosion, when an Explosion goes off (today's Blast cue, made lighter if it tires as a proc that fires often). Chain lightning *new*, a crackle (high-passed noise over a wobbling thin square) for each jump. Frag *new*, a light tick when a shard lands. Burn *new*, a soft hiss at each tick, a tick that breaks its brick included. Crit *new*, a heavier brick hit (the break's square, lower, over a sine thump), in place of brick hit or brick break; on a break it climbs with the combo as brick break would. A proc's hit on a brick plays nothing more, the boss included: the proc's cue stands for it. A break plays brick break whatever caused it |
-| Ball, field and Shield | splitter, for every new ball in play (Multiball's volley, a splitter's ball). Knockback brick, the old hourglass sound, when a Shove pushes the field back. Ball lost, too, when level bricks cross the loss line and the paddle shrinks. Shield bounce *new*, a glassy falling chime, when a ball bounces off a layer and breaks it (in place of wall bounce); shield up *new*, a quiet rising sine, when a layer grows back. The Return Lane has no cue: its cap acts on every inbound ball and would be a constant sound |
+| Procs | explosion, when an Explosion goes off (today's Blast cue, made lighter if it tires as a proc that fires often). Chain lightning, a crackle (high-passed noise over a wobbling thin square) for each jump. Frag, a light tick when a shard lands. Burn, a soft hiss at each tick, a tick that breaks its brick included. Crit, a heavier brick hit (the break's square, lower, over a sine thump), in place of brick hit or brick break; on a break it climbs with the combo as brick break would. A proc's hit on a brick plays nothing more, the boss included: the proc's cue stands for it. A break plays brick break whatever caused it |
+| Ball, field and Shield | splitter, for every new ball in play (Multiball's volley, a splitter's ball). Knockback brick, the old hourglass sound, when a Shove pushes the field back. Ball lost, too, when level bricks cross the loss line and the paddle shrinks. Shield bounce, a glassy falling chime, when a ball bounces off a layer and breaks it (in place of wall bounce); shield up, a quiet rising sine, when a layer grows back. The Return Lane has no cue: its cap acts on every inbound ball and would be a constant sound |
 | Round | round start, level cleared (the boss killed), summary tally tick. Each step of the advance, and a Shove, lands with place item pitched down (0.7) as its slide ends |
 | UI | click, buy, can't afford, place item (an undo in the hub) |
 

@@ -38,7 +38,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "l3_chain_x40", "save": "maxed", "crt": false, "setup": _chain.bind(3, 40)},
 		# One link of it, every 0.2 s from 0.07 s after its newer hit: its fade on screen (tests/cases/fx.gd, _chain).
 		{"name": "chain_link_x12", "save": "maxed", "crt": false, "setup": _chain.bind(1, 12, 2), "settle": 0, "frames": 6, "every": 12},
-		# The milestone stamp (item F), from the hit that reached it: low on level 1, high on level 3, and calm. The
+		# The milestone stamp, from the hit that reached it: low on level 1, high on level 3, and calm. The
 		# first strip's frames are 0.02, 0.12 ... 1.02 s after the hit, the times of the mockup's table in _milestones.
 		{"name": "milestone_x10", "save": "maxed", "crt": false, "setup": _milestone.bind(1, 10), "settle": 1, "frames": 11, "every": 6},
 		{"name": "l3_milestone_x250_crt", "save": "maxed", "setup": _milestone.bind(3, 250), "settle": 0, "frames": 8, "every": 6},

@@ -5,10 +5,10 @@ extends Control
 ## and its window bar under both, and the coins are on the right (the balance, plus the round's coins as they come).
 ## The pause button on the left is the level screen's own (level.gd). There are no labels and no footer. It only
 ## reads the round. A number swells for a moment when it goes up (UiTheme.pulse): the coins. The combo's two numbers
-## punch on their own (docs/combo-effects.md, B): the ×N is the big one and slams on a step, the count beside it
+## punch on their own (docs/art.md, "HUD numbers"): the ×N is the big one and slams on a step, the count beside it
 ## kicks on every hit and trembles once the combo is hot.
 ## With the Combo upgrade the coin counter leaves out the running combo's coins and shows them arriving when it ends
-## (docs/combo-effects.md, G2, the cash-out): its ×N and count grow, smash together into one number, its coins, and
+## (the cash-out, docs/art.md, "HUD numbers"): its ×N and count grow, smash together into one number, its coins, and
 ## that number flies to the counter, which takes it. The smash's ring and squares and the landing's squares are the
 ## HUD's own (_effects, over everything in it, not shaken); the smash's bloom and shake are Fx's, through `smashed`.
 ## The keys in hand are always left of the coins. The boss's kill drops what it pays (plan/063, mockup 059 round 1's
@@ -28,7 +28,7 @@ const COUNT_Y := 30.0  ## The count's label's top, so its digits end on the ×N'
 const BAR_Y := 63.0  ## The window bar's top
 const COMBO_BAR := 120.0
 const COUNT_GAP := 8.0  ## From the big ×N's right edge to the count
-## The counter punch (docs/combo-effects.md, B), first values
+## The counter punch (docs/art.md, "HUD numbers"), first values
 const KICK := 1.3  ## How far the count swells on every hit
 const KICK_SETTLE := 7.0  ## and how fast it settles: the whole swell in 1/7 s
 const SLAM := 1.7  ## How far the ×N swells when the multiplier steps up
@@ -38,7 +38,7 @@ const TREMBLE := 8.0  ## px of tremble per unit of heat past TREMBLE_FROM: 4.4 a
 const TREMBLE_CALM := 0.5  ## With reduce flashing on, as Fx's shake
 const BLINK_UNDER := 0.3  ## The window bar blinks once less than this share of the window is left
 const BLINK := 0.16  ## s from one blink to the next; the fill is off for half of each
-## The cash-out (docs/combo-effects.md, G2), first values. Seconds from the combo's end: its two numbers grow until
+## The cash-out (docs/art.md, "HUD numbers"), first values. Seconds from the combo's end: its two numbers grow until
 ## CASH_SMASH, rush together until CASH_NUMBER, are one number until CASH_FLY, and it lands on the coins at CASH_LAND.
 const CASH_SMASH := 0.3
 const CASH_NUMBER := 0.45
@@ -92,7 +92,7 @@ const DROP_BEAT := 0.2  ## The Summary's panel waits this long once the drop has
 
 const LAUNCH_HINT := "Click, or press Space, to launch the ball\nThe mouse, W / S or the arrow keys move the paddle"
 
-## The cash-out's two numbers have met (G2): the level screen hands this to Fx.kick, which owns the bloom and shake.
+## The cash-out's two numbers have met: the level screen hands this to Fx.kick, which owns the bloom and shake.
 signal smashed(bloom: float, shake: float)
 ## A cash-out starts, once for each, the round's last too: `count` is what its combo ended at (for the payoff's sound).
 signal cashed(count: int)
@@ -103,7 +103,7 @@ var _count_was := 0  ## What the combo and multiplier were a frame ago
 var _times_was := 1
 var _kick := 0.0  ## 1 on a hit, settling to 0: how far into its kick the count is
 var _slam := 0.0  ## 1 on a step, settling to 0
-## The cash-out (G2). The tally's combos before _banked have ended and been shown; _cash is the one cashing out.
+## The cash-out. The tally's combos before _banked have ended and been shown; _cash is the one cashing out.
 var _banked := 0
 var _cash: Tally.Run = null
 var _cash_coins := 0  ## What it pays
@@ -176,8 +176,8 @@ func _ready() -> void:
 	_effects.draw.connect(_draw_effects)
 
 
-## Shows `round`. The Summary keeps the same HUD, and the same round's cash-out plays on into it (G2, the
-## round's end).
+## Shows `round`. The Summary keeps the same HUD, and the same round's cash-out plays on into it
+## (docs/art.md, "HUD numbers", "The round's end").
 func show_round(round: Round) -> void:
 	if round != _round:
 		_banked = round.tally.combos.size()
@@ -285,7 +285,7 @@ func _process(delta: float) -> void:
 
 
 ## What the coin counter leaves out of round.coins now: the boss's lump sum until it lands, and with the Combo
-## upgrade (G2) the running combo's coins and those of the one cashing out.
+## upgrade the running combo's coins and those of the one cashing out.
 ## ponytail: each part is floored on its own, so with a coins_per_brick that is not whole the counter can dip by 1
 ## as a combo grows; it is 1.0. Hold back points rather than coins if that changes.
 func held() -> int:

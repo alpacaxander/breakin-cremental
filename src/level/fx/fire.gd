@@ -1,6 +1,6 @@
 class_name ComboFire
 extends RefCounted
-## The combo's fire (docs/combo-effects.md, J). From HOT (FROM) a fire burns up from the arena's floor, under
+## The combo's fire (docs/art.md, "Combo fire"). From HOT (FROM) a fire burns up from the arena's floor, under
 ## the bricks, taller as the heat climbs: nothing but its bottom row as it lights, the whole field at COMBO_TOP
 ## (TALL). Every brick a ball breaks while it burns sends up a flame, and sparks fly up off the floor fire.
 ##

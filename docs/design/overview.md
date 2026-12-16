@@ -48,8 +48,6 @@ Nothing else about a level in progress is saved. The keys are not saved: they ar
 - an upgrade removed: its copies are refunded at the prices it had, which the developer adds to a table in the code (`Progress.GONE`) when removing it;
 - an upgrade's top rank lowered: the copies above it are refunded at today's prices.
 
-The ball build's save upgrade is the biggest so far: every upgrade it cuts is refunded at its old prices, and the old web's nodes are dropped ([upgrades.md](upgrades.md#rules)), so an old save comes back as its coins plus the six upgrades that stay.
-
 A price that changes refunds nothing: what was bought stays bought. After a refund the player buys again where the web now has it.
 
 ## Level phases
@@ -76,7 +74,7 @@ A price that changes refunds nothing: what was bought stays bought. After a refu
 
 - Coins are calculated from the round's tally: the HP taken off level bricks, the combos and the boss's lump sum.
 - Every round pays, won or lost: the tally pays out however the round ends.
-- The HUD's coin counter is the balance: the save's as the round starts, rising during Play as the round's coins come in, and ending on the balance the round leaves. A round left from the pause panel pays nothing, and a Retry from there puts the counter back to the balance. With the Combo upgrade it leaves a running combo's coins out until the combo ends, then shows them arriving (the cash-out, [combo-effects.md](../combo-effects.md), G2), and it holds the boss's lump sum back until that has flown to it. This is display only: the round's coins and the Summary are as before. A combo still running when the round ends is cashed out too, and the Summary opens once its coins (and after a kill, the boss's keys and lump sum) have landed; the round is paid at its end all the same.
+- The HUD's coin counter is the balance: the save's as the round starts, rising during Play as the round's coins come in, and ending on the balance the round leaves. A round left from the pause panel pays nothing, and a Retry from there puts the counter back to the balance. With the Combo upgrade it leaves a running combo's coins out until the combo ends, then shows them arriving (the cash-out, [art.md](../art.md#level-screen)), and it holds the boss's lump sum back until that has flown to it. This is display only: the round's coins and the Summary are as before. A combo still running when the round ends is cashed out too, and the Summary opens once its coins (and after a kill, the boss's keys and lump sum) have landed; the round is paid at its end all the same.
 - **Coins follow HP.** Every point of HP a hit takes off a level brick, a proc's hit included, pays 1 coin, never more than the HP the brick had left, so a brick pays its HP once, however it broke. Fractions add up, and the round's coins are rounded down. Every hit grows the combo and restarts its window, as a break does. A combo multiplies every coin it pays by the multiplier the combo reached, so a hit that raises the multiplier raises it for the whole combo. HP taken off the boss pays nothing, nor HP taken off the bricks it throws ([levels.md](levels.md#the-boss)), though their hits grow the combo.
 - **The boss's lump sum:** killing the boss pays its level's `boss_pay` in coins (100, 2,000 and 30,000), once, flat: never multiplied by the combo.
 - Besides the lump sum there are no end-of-round bonuses: the round pays its HP taken, its combos and its boss, nothing more.

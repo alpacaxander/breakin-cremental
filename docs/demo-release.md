@@ -1,6 +1,6 @@
 # Demo release
 
-What is left before the demo goes to people who have never seen it. The loop is complete and has been played by hand; it is good enough to show and will keep being tweaked. Nothing here is built unless it says so.
+What is left before the demo goes to people who have never seen it. The loop is complete, though nobody has played it by hand yet, and it will keep being tweaked. Nothing here is built unless it says so.
 
 The numbers are fixed ids: refer to an item by its number, and don't renumber when one is done or dropped. Tick the box when an item is done.
 
@@ -30,7 +30,7 @@ What the build left for a person, gathered when the release branches merged (202
 - Items 1 and 2, which the links above wait on.
 - Whether a renamed or removed node refunding at today's price, and a removed upgrade at its `Progress.GONE` prices, is what a save is owed; a changed price on a node that still exists refunds nothing (16).
 - A name from `docs/business/store-kit.md` section 5, then a full trademark clearance search, since the doc's was only a knockout check; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
-- One of the three short descriptions in `docs/business/store-kit.md` section 1, and the seven tags and their order (17).
+- A short description, to be written from the new logline (`docs/business/store-kit.md` section 1), and the seven tags and their order (17).
 - Which festivals to apply to (Journiarc's itch.io showcase closes Dec 15, 2026, MGN Feb 28, 2027, Monochropoly Mar 2, 2027); most need a public Steam page first. Set a reminder for the 2027 An Event About Incrementals, Short Games Showcase and Tiny Teams.
 - The demo's length (O15): this list says 35 minutes, the store kit 30, the bot ~20 rounds (about 25 minutes, measured on the old 20 s rounds, before the redesign). Time a fresh save by hand.
 - .pck beside the binary or embedded (`binary_format/embed_pck`; antivirus tools flag some embedded ones), and whether an unsigned Windows .exe is acceptable (SmartScreen warns) (3).
@@ -114,7 +114,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Teaching the game
 
-- [x] **9. Onboarding, priority 1.** Items O1 to O5 under "Onboarding" below. Built (the hint table at the top of `src/autoload/hints.gd`); O4 went with Setup. Nobody has seen them in motion.
+- [x] **9. Onboarding, priority 1.** Items O1, O2, O3 and O5 under "Onboarding" below. Built (the hint table at the top of `src/autoload/hints.gd`). Nobody has seen them in motion.
 
 ### Hearing back
 
@@ -129,13 +129,13 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Yours
 
-- [ ] **13. Level 3.** Checkerboard is tuned by arithmetic only, not yet measured since the redesign: its boss (150 HP, a lump sum of 18,000), its advance (a column every 0.8 s), its painted Gold Bricks, and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
+- [ ] **13. Level 3.** Checkerboard is tuned by arithmetic only, not yet measured since the redesign: its boss (80,000 HP, a lump sum of 30,000), its advance (a column every 0.8 s) and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
 
 ## Should have
 
 The demo works without these, and is noticeably worse.
 
-- [x] **14. Onboarding, priority 2.** Items O6 to O12, less whatever item 11 shows nobody needs. All built but O12, which went with the hub's text hints, and O11, cut since with the other always-on lines; item 11 decides which stay.
+- [x] **14. Onboarding, priority 2.** Items O8 to O10, less whatever item 11 shows nobody needs. Built; item 11 decides which stay.
 - [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
 - [x] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do). Built (the refund rule in `src/autoload/progress.gd`: a dropped node refunds at today's price, a removed upgrade at its `Progress.GONE` prices); tested headless only. Whoever removes an upgrade adds its prices to `GONE`.
 - [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu and in the project ("Bust the Brick") should match what the page calls it. Partly built: drafts in `docs/business/store-kit.md`; screenshots, clips, trailers and capsules in `docs/business/media/` (item 27). The three sentences and the name are still to do, and the cover waits on the name.
@@ -181,20 +181,13 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 - **O1. The goal.** Nothing says before the first round what clearing a level takes, and a Breakout player assumes it is breaking every brick. As level 1's first round waits on its launch, the hint line says "Defeat the boss to clear the level", ahead of the launch line.
 - **O2. Losing is the plan.** After the first round that doesn't clear: "You keep the coins. Spend them in Upgrades", and make Upgrades the first button rather than Retry while the player can afford a node. A player who retries six times with nothing bought has not found the game.
 - **O3. The first purchase.** The first time the upgrade screen can buy the seed node, pulse it. After the first purchase, pulse PLAY until the next purchase or round, since nothing else points back to the level. (The line "Buying a node opens the ones next to it" went with the hub's text hints.)
-- **O4. The first item to place.** *Gone with Setup:* nothing is placed.
 - **O5. Hints that can be read.** The hint lines are 14 px secondary text under the CRT. For the first three rounds, or until the action has been done once, show the line that matters in primary text.
 
 ### Priority 2: once each, at the moment a mechanic first appears
 
-- **O6. Catch the drop.** The first three drops to fall, until one is caught: a label that travels with it, "CATCH IT". A missed drop is a mechanic that silently did nothing, and the upgrade's text is by then a screen away.
-- **O7. Fire the power.** The first three powers caught, until one is fired: "CLICK TO FIRE ZAP", naming the queue's next power, above its icon in the queue behind the paddle.
 - **O8. The combo.** The first round after Combo is bought: "Keep hitting bricks to hold the combo. It multiplies every point." The counter and the multiplier are on the HUD, but nothing says the window closes.
 - **O9. The key.** A first clear pays keys. Its Summary says "Spend keys on a framed node in Upgrades", and the next visit to the upgrade screen that can buy one pulses the key nodes.
 - **O10. A lost ball still pays.** The first "BALL LOST" Summary: "Everything you hit still pays". It can share O2's line when both fall on the same round.
-- **O11. Leaving a round pays nothing.** On the pause panel, always: a line under Retry and Upgrades. *Cut* with the other always-on explanatory lines: the pause panel shows none.
-- **O12. The web moves.** "Drag to pan, wheel to zoom", until the player had done either. *Cut* with the hub's other text hints: the upgrade screen shows none.
-
-Beside these, the hint line told Pierce and Catch before the first round that had them, and the arena showed "CLICK TO FIRE" over caught balls the first three times. *Cut* with Pierce and Catch (ticket 082).
 
 ### Priority 3: quiet, and only on request
 
@@ -206,12 +199,12 @@ Beside these, the hint line told Pierce and Catch before the first round that ha
 
 Below this, a hint costs more attention than it returns. A round moves fast and the field keeps coming; anything that takes reading during one is lost, and anything that stops one breaks the thing the demo is testing.
 
-- **A scripted tutorial level**, or steps that lock input until the player does as told. Level 1's boss has 25 HP and is meant to fall in a few rounds; it is the tutorial.
+- **A scripted tutorial level**, or steps that lock input until the player does as told. Level 1's boss has 125 HP and is meant to fall in a few rounds; it is the tutorial.
 - **Pop-ups that pause the round** to explain what just happened.
 - **A tour of the HUD.** The top bar holds only the combo, the keys and the coins.
 - **An explainer for each special brick** as it first appears. An upgrade's card says what it does at the moment it is bought.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost, the boost cap. They are felt in a few rounds.
-- **Animated previews** of each upgrade in its card. Good, and a lot of work for 41 upgrades; a later build.
-- **A codex or help screen** listing every brick and power.
+- **Animated previews** of each upgrade in its card. Good, and a lot of work for 38 upgrades; a later build.
+- **A codex or help screen** listing every brick and proc.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.

@@ -4,61 +4,9 @@ Drafts for the store page, the privacy policy, creator emails, festivals and the
 
 The game's name is still open (see "Name" below), so the drafts say **[Name]**.
 
-## The numbers the copy uses
-
-| What | Value | Source |
-|---|---|---|
-| Levels in the demo | 3: Columns, Pairs, Checkerboard, each a painted pattern built into a field when the round starts, with a boss at its end | `docs/design/levels.md` |
-| Upgrades | 41, in three categories (Arena, Bricks, Powers) | `docs/design/upgrades.md` |
-| Upgrade web | 92 nodes, grown from one seed node (Paddle Speed); undo gives back the last price paid, as long as no other bought node is cut off | `docs/design/upgrades.md` |
-| Round | no timer: the field, boss included, advances toward the paddle. It is won when the boss dies, lost when a brick crosses the loss line or the last ball is lost; every round pays | `docs/design.md` |
-| Special bricks | Splitter (splits the ball), Booster (a gate that speeds it), Black Hole (spawns holes), Cannon (drops a cannon that fires along its row), Knockback (pushes the field back), Gold (worth 20), Tough (3 HP), and a brick for each power. Everything chains: a special brick goes off however it breaks | `docs/design/bricks.md` |
-| Powers | dropped by their bricks, caught with the paddle and fired in order from a queue: Zap (hits the rest of the row), Blast (an explosion), Valve (a wall on the loss line for a few seconds), Volley (a fan of three balls), Multiply (every ball becomes two) | `docs/design/bricks.md#powers` |
-| Demo length | about 30 minutes: the design aims at ~30 rounds and ~35 minutes; the bot's average campaign cleared it in ~20 rounds, about 25 minutes at ~1¼ minutes a round, measured before the redesign (timed 20 s rounds) and not since | `docs/design.md`, "Progression" |
-| Full game length | not built; the plan says three to five hours | `docs/business/release-and-marketing.md` |
-
 ## 1. Store page
 
-*Needs rewriting.* The short descriptions, the About text and the email below pitch the game before its redesign: placing items on the board before a timed 20-second round, "set up the board, then break it". That hook is retired. The new one is chain reactions (one hit sets off a cascade that clears the screen), and its logline is still to be written; rewrite these drafts from it. The table above is current.
-
-### Short description
-
-Steam's limit is about 300 characters. The hits lead with genre, length and verb ("a short, experimental incremental game about busting nodes", "A short active incremental game"). Each variant below is under 260 characters, so a word can still be added. None says "Breakout"; "brick-breaker" is the generic word.
-
-**A. Genre first**
-
-> A short, active incremental with a paddle. Set up the board, then break it in 20 seconds: place boosters, splitters and black holes, chain hits into combos, and spend every coin in a 92-node upgrade web. Losing still pays.
-
-**B. The hook first**
-
-> Build the board, then break it. A short brick-breaker incremental: place items on a hand-made level, play a 20-second round, and turn every hit into coins for a sprawling upgrade web. Three levels, about half an hour.
-
-**C. The spectacle first**
-
-> A short brick-breaker incremental about setting up the shot. Place boosters, cannons and black holes, hold the combo for 20 seconds, cash out, upgrade, and go again, until the screen is one long chain reaction.
-
-B names the demo's length; on the full game's page its last sentence becomes the full game's length.
-
-### About this game
-
-> **[Name] is a short incremental game you play with a paddle.**
->
-> Before each round you set up the board. Place Boosters that speed the ball up, Splitters that turn one ball into two, Cannons that fire through a row when the ball hits them, one-way Valves, and Black Holes that swallow the ball and throw it back faster. Then you have 20 seconds to break what you can. Every hit pays, and a running combo multiplies every point.
->
-> Missing the target is part of the plan. A round that falls short still pays for everything it hit, and the coins go into an upgrade web that grows out from a single node: a faster, longer paddle, longer rounds, more balls, Gold Bricks worth twenty, and Power Bricks whose charges you catch and fire back as balls that zap a row or blow a hole.
->
-> **Features**
->
-> - Three hand-made levels, each bringing in its own mechanics
-> - 41 upgrades on a 92-node web, bought one node at a time, and a node you regret can be undone for what it cost
-> - Combos that turn a quiet board into a light show
-> - Nothing plays itself: you hold the paddle in every round
-> - Flat shapes, bloom and a CRT filter; square-wave sounds that climb with the combo, over music that heats up with it
-> - A "reduce flashing" setting
->
-> The demo is the first three levels and takes about half an hour.
-
-For the full game, the features list takes the full game's level and node counts and its length.
+The short description and the About text are still to be written, from the chain-reaction hook once its logline is. Steam's limit for the short description is about 300 characters; lead with genre, length and verb ("a short, active incremental game"), and say "brick-breaker", never "Breakout".
 
 ### Tags
 
@@ -90,24 +38,9 @@ Change the folder name if the game is renamed (`config/custom_user_dir_name` in 
 
 ### The email
 
-*Needs rewriting* for the chain-reaction hook, as the store page does (see section 1): its pitch line describes placing items before a 20-second round. Short, personal, one game, no attachments. It goes to the channel's business address (in the channel's About tab) or through Keymailer. Every link carries a UTM tag so the Steam page's UTM report shows which channel sent the visits, for example `?utm_source=youtube&utm_campaign=<channel>`.
+Still to be written from the chain-reaction hook, as the store page is (see section 1): short, personal, one game, no attachments. It goes to the channel's business address (in the channel's About tab) or through Keymailer. Every link carries a UTM tag so the Steam page's UTM report shows which channel sent the visits, for example `?utm_source=youtube&utm_campaign=<channel>`.
 
-> **Subject:** [Name]: a short brick-breaker incremental ([free demo on Steam / in Next Fest / out now])
->
-> Hi [first name],
->
-> I enjoyed your [video title], especially [one specific moment in it]. I made a game I think fits your channel: [Name], a short, active incremental where you set up the board before you break it. You place boosters, splitters and black holes on a hand-made level, then play a 20-second round, and every hit pays into an upgrade web.
->
-> [GIF: 5 to 10 seconds of a big combo cashing out, inline, under 5 MB]
->
-> [The line for the moment, below.]
->
-> No need to reply. If you'd like keys, footage or anything else, just ask.
->
-> [Your first name]
-> [Steam page link with UTM]
-
-The line for each moment:
+The email's line for each moment:
 
 - **Steam demo release** (the week the demo goes live, inside its 14-day wishlist-email window): "The free demo came out on Steam today: [demo link]. It's three levels and about half an hour."
 - **Next Fest press preview** (about a week before the fest): "It's in Steam Next Fest, June 14 to 21, and the demo is playable now for press and creators: [demo link]. It goes public on the 14th."

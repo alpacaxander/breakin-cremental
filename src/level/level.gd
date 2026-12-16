@@ -1,6 +1,6 @@
 extends Control
 ## The level screen: one level, from Play to the Summary, and into a new round on Retry
-## (docs/design/redesign.md, "Loop"). Play (src/play.gd) makes one for every visit and frees it on the
+## (docs/design/overview.md). Play (src/play.gd) makes one for every visit and frees it on the
 ## way back to the hub.
 ##
 ## It owns the clock and the phase and nothing of the rules: it builds a Round, steps it on the physics tick,
@@ -50,7 +50,7 @@ var _pause_button := Button.new()
 
 func _ready() -> void:
 	fx = _arena.fx
-	_hud.smashed.connect(fx.kick)  # the HUD's cash-out (G2) asks Fx for its bloom and shake
+	_hud.smashed.connect(fx.kick)  # the HUD's cash-out asks Fx for its bloom and shake
 	_hud.cashed.connect(Sfx.payoff)  # and its sound (Jackpot) starts with it, the hit and coins baked in at CASH_NUMBER, CASH_LAND
 	_data = Levels.read(level)
 	_arena.level = _data
@@ -218,7 +218,7 @@ func _on_ended(_reason: Round.End) -> void:
 	ctx.first_clear = Progress.unlocked > before
 	ctx.reason = round.reason
 	PlayLog.add(level, round, ctx.first_clear)
-	# A combo still running is paid with its cash-out (docs/combo-effects.md, G2), and the Summary's panel waits
+	# A combo still running is paid with its cash-out (docs/art.md, "HUD numbers"), and the Summary's panel waits
 	# for it to land: it shows LevelHud.CASH_END after the end, not LevelSummary.DELAY. The round is paid already,
 	# so leaving meanwhile (Esc) loses nothing. The tween is this screen's: it goes when the screen does.
 	# A boss's kill plays out first: its explosion and its drop (LevelHud.boss_end).

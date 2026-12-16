@@ -1,6 +1,6 @@
 # Upgrades
 
-The ball build: upgrades build the ball (its damage, its speed and the procs its hits set off) and what keeps it in play. The list is the 072 spec's (`plan/mockups-ball/r/072-1-upgrade-list.html`, gallery #m072-1; keep it for later iteration) as 075, 076 and 077 changed it, and 098 gave each proc its own trigger and damage upgrade (078, "Proc triggers").
+Upgrades build the ball (its damage, its speed and the procs its hits set off) and what keeps it in play.
 
 See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overview.md).
 
@@ -21,18 +21,18 @@ From the broadest to the narrowest:
 ## Rules
 
 - Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it only as a dimmed preview, and only if it is next to a node on offer other than the unbought seed (a fresh save shows the seed alone), or up to 3 links behind a key node that is on offer or owned; every other node is hidden, with its lines. Until the first key is paid the key nodes are hidden too, with what lies behind them, and the screen says nothing of keys.
-- **One node per upgrade** (077's option B). A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
-- **Keys.** Each level's first boss kill pays keys: 1 for level 1, 3 for level 2 and 5 for level 3, 9 in the demo. They gate two mechanics (072's option B): **Chain Lightning**, level 2's, costs 1 key, and **Frag**, level 3's, costs 3. A key option's first copy costs its keys and no coins, and its later copies cost coins on a ladder that starts at its first price. Level 3's 5 keys buy nothing in the demo; they are a level 4's.
+- **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
+- **Keys.** Each level's first boss kill pays keys: 1 for level 1, 3 for level 2 and 5 for level 3, 9 in the demo. They gate two mechanics: **Chain Lightning**, level 2's, costs 1 key, and **Frag**, level 3's, costs 3. A key option's first copy costs its keys and no coins, and its later copies cost coins on a ladder that starts at its first price. Level 3's 5 keys buy nothing in the demo; they are a level 4's.
   - **The key rule:** the keys paid up to each level's first boss kill cover the key option of every level up to the next one (1 ≥ 1, 4 ≥ 1 + 3). `tests/cases/contracts.gd` checks it.
   - Every level can be won without its key option. The option makes the level faster to win, not possible.
   - Undo gives keys back.
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned. In the upgrade screen a right click undoes, and so do Backspace and Delete on the selected node.
-- **The web's layout** is ticket 093's, a best guess from 077's mockup that the owner will rebalance: one node per upgrade, the categories mixed across the web, so every path out picks up some of each. Four arms leave the seed, each a chain of groups, an upgrade and what hangs off it, in rising price: right Damage, the Return Lane and Chain Lightning; up Paddle Size, Explosion, Damage % (with Fracture to its left), Multiball and the Splitter, with Arena Size to the right of Paddle Size; left Ball Speed, Crit, Regen (with Recovery), the Shield and Frag; down Combo, Boss Rush, Shove and Burn. It is a tree, with no loops. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Splitter Health and Splitter Split off Splitter; Fault Lines off Fracture). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. `src/hub/web.tscn` is the source.
+- **The web's layout** is a best guess that the owner will rebalance: one node per upgrade, the categories mixed across the web, so every path out picks up some of each. Four arms leave the seed, each a chain of groups, an upgrade and what hangs off it, in rising price: right Damage, the Return Lane and Chain Lightning; up Paddle Size, Explosion, Damage % (with Fracture to its left), Multiball and the Splitter, with Arena Size to the right of Paddle Size; left Ball Speed, Crit, Regen (with Recovery), the Shield and Frag; down Combo, Boss Rush, Shove and Burn. It is a tree, with no loops. An extension hangs off its unlock (Explosion Size and Explosion Damage off Explosion; Arcs, Static, Capacitor and Lightning Damage off Chain Lightning; Shards, Magazine and Frag Damage off Frag; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Splitter Health and Splitter Split off Splitter; Fault Lines off Fracture). `tests/cases/contracts.gd` lists the pairs, and undo keeps them so, because what hangs off a node has to be undone first. `src/hub/web.tscn` is the source.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (and its keys, on a key option)
   - its maximum rank, how many copies its node holds
   - its effect: the stat it changes and how much each copy adds
-- **Removed upgrades are refunded.** A save that owns copies of an upgrade whose file is gone gets their coins back at the old prices in `Progress.GONE`; the ball build adds every one of the 35 it cuts (see "What is cut"), and Proc Damage, built and then cut by 098, each with its old prices. An upgrade that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over. A web node that no longer exists is dropped, and an upgrade left owning more copies than its node holds is refunded the extra at today's prices; a key option's first copy refunds no coins, since its keys come back by themselves.
+- **Removed upgrades are refunded.** A save that owns copies of an upgrade whose file is gone gets their coins back at the old prices in `Progress.GONE`, which lists every cut upgrade. An upgrade that turned into another (the Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over. A web node that no longer exists is dropped, and an upgrade left owning more copies than its node holds is refunded the extra at today's prices; a key option's first copy refunds no coins, since its keys come back by themselves.
 
 ## Categories
 
@@ -43,7 +43,7 @@ From the broadest to the narrowest:
 | **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Chain Lightning, Static, Capacitor, Arcs, Lightning Damage, Frag, Magazine, Shards, Frag Damage, Burn, Kindling, Burn Damage |
 | **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Regen, Recovery, Shield, Shove |
 
-Procs nodes are blue, as their effects are on the field. Speed is lemon and Survival green, as 077's mockup drew them; Damage, which it drew in the player's old cyan, is coral (093; [palette.md](../palette.md#meanings)).
+Procs nodes are blue, as their effects are on the field. Speed is lemon, Survival green and Damage coral ([palette.md](../palette.md#meanings)).
 
 ## Speed
 
@@ -56,7 +56,7 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 - A mechanic belongs to the level whose rounds pay for its unlock's first copy. A key option belongs to the level where the player can first buy it: the one after the level whose boss kill pays the key.
 - Only prices put a mechanic on a level. A player who farms an earlier level can buy ahead. Where a mechanic needs a hard gate, a key provides it.
 
-**The plan.** *Italic* marks a base mechanic, in play from the first round. The level is where 072's model of an average player (it buys the cheapest copy on offer after each round, and moves on at its first win) buys the first copy. Extensions of a mechanic can land on any level from its own on, and their prices set which.
+**The plan.** *Italic* marks a base mechanic, in play from the first round. The level is where a model of an average player (it buys the cheapest copy on offer after each round, and moves on at its first win) buys the first copy. Extensions of a mechanic can land on any level from its own on, and their prices set which.
 
 | Level | Mechanic | Category | Upgrades (first price) |
 |---|---|---|---|
@@ -82,11 +82,11 @@ The ball and the paddle both start slow, and upgrades speed them up. The ball's 
 - **Level 2** introduces six mechanics, Fracture and Arena Size among them, and its key option, Chain Lightning, with its static, and extends damage, the combo, Crit and Explosion.
 - **Level 3** introduces three mechanics and its key option, Frag, and holds the late extensions: Explosion Size, Arcs, Combo Damage, and Frag's and Burn's own. Burn Damage (40,000) is cheaper than Burn (60,000) but hangs off it, so it comes after.
 
-**Phases.** Each level has three phases, the stages in [design.md](../design.md#progression) (almost unbeatable, beatable with skill, easy), each given as what is owned when it starts. `src/debug/phases.gd` (`Phases`) lists them; the Admin panel's presets and `bot phases` read it. Its table is the bot's campaign's purchases (cheapest first, as 072's model buys), cut where its stages table ends each stage: stage 1 is what its average player owns on a level's first round, stage 2 what it owns when its good player first clears 10% of tries, stage 3 when its clumsy one first clears half. In the campaign of ticket 095, level 3's stages never end (even maxed, its good player clears 5%), so its stages 2 and 3 there are picked by hand from its first rounds' purchases. Fracture and Fault Lines (116) and Arena Size (114) came after that campaign and are in no phase yet; the next cut places them.
+**Phases.** Each level has three phases, the stages in [design.md](../design.md#progression) (almost unbeatable, beatable with skill, easy), each given as what is owned when it starts. `src/debug/phases.gd` (`Phases`) lists them; the Admin panel's presets and `bot phases` read it. Its table is the bot's campaign's purchases (cheapest first), cut where its stages table ends each stage: stage 1 is what its average player owns on a level's first round, stage 2 what it owns when its good player first clears 10% of tries, stage 3 when its clumsy one first clears half. In the campaign the table was cut from, level 3's stages never end (even maxed, its good player clears 5%), so its stages 2 and 3 there are picked by hand from its first rounds' purchases. Fracture, Fault Lines and Arena Size came after that campaign and are in no phase yet; the next cut places them.
 
 ## The list
 
-A price is the first price times the growth for every copy owned, rounded to a whole coin. A key option's first copy costs keys, and its coin ladder starts on its second. The copies and prices are first values from 072's model; the owner rebalances them after playing.
+A price is the first price times the growth for every copy owned, rounded to a whole coin. A key option's first copy costs keys, and its coin ladder starts on its second. The copies and prices are first values; the owner rebalances them after playing.
 
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
 |---|---|---|---|---|---|
@@ -130,24 +130,12 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shove | Survival | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 3 | ×5 | 2,000, 10,000, 50,000 |
 
 - That is 38 upgrades on 38 nodes, 119 copies, 4,627,997 coins and 4 keys in all. What each does in play is in [bricks.md](bricks.md) (damage, procs, splitters, Shove, Fracture), [levels.md](levels.md#arena-size) (Arena Size) and [physics.md](physics.md) (Ball Speed, the Return Lane, Boss Rush, Multiball, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
-- **What 072's model gives** (arithmetic, not measured): its page, drawn with Overkill and Echo still in, ends stage 1 at 2, 7 and 9 rounds from each level's first (goals 2, 4 and 6) and stage 2 at 5, 10 and 14 (goals 6, 10 and 16), so stage 1 runs long on levels 2 and 3, accepted for now. Run on the list before 098's triggers (25 upgrades, Proc Damage and Cascade in), its average player first wins level 1 on round 3, level 2 on round 11 and level 3 on round 21, and the first round of a new level pays more than a win on the old one (569 against 328, and 11,457 against 6,486).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. Under it, the card shows the upgrade's total now and with the next copy (see "Upgrade screen").
 
-## What is cut
-
-Of the 41 upgrades before the ball build, 6 stay (Paddle Speed, Paddle Size, Combo, Combo Window, Spare Ball, Multiball), and 35 go with the mechanics they belong to:
-
-- **The special bricks and their placement:** Booster, Booster Speed, Splitter, Splitter Health, Splitter Spread, Knockback Brick, Knockback Distance, Knockback Freeze, Cannon, Cannon Pierce, Booster Shot, Black Hole, Black Hole Speed, Wormhole, Gold Brick and Tough Brick, with the Bumper and the Refresh block left in the code and the placeable kinds.
-- **The powers, their drops and the queue:** Power Brick, Zap, Zap Range, Zap Damage, Blast, Blast Size, Blast Damage, Shockwave, Valve, Valve Duration, Valve Kick, Volley and Multiply.
-- **The skill tools:** Combo Reach, Rear Paddle, Guide, Guide Bounces, Catch and Pierce.
-- **Spare Ball,** one of the 6 that stayed, was cut later (111): losing the last ball ends the round.
-
-Eleven of them live on as ten new upgrades with new rules: the Booster as Ball Speed, the Splitter as Split (which 104 replaced with the Splitter again, as a brick a plain one has a chance to be), the Knockback as Shove, Zap, Zap Range and Zap Damage as Chain Lightning, Arcs and Lightning Damage, Blast, Blast Size and Blast Damage as Explosion, Explosion Size and Explosion Damage, the Valve and Valve Duration as the Shield. Overkill (from Pierce) and Echo were drawn in 072 and scrapped; Proc Damage (built) and Cascade (not) were cut by 098, when each proc got its own trigger and damage upgrade. Storm, an arc that splits at each jump, could be a later upgrade.
-
 ## Upgrade screen
 
-The screen is mockup 049's round 6 (`plan/mockups/r/049-6-upgrade-web-back.html`), with 077's nodes and card (`plan/mockups-ball/r/077-1-upgrade-web.html`, gallery #m077-1). Sizes and colours are in [art.md](../art.md#upgrade-screen).
+Sizes and colours are in [art.md](../art.md#upgrade-screen).
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -172,7 +160,7 @@ The screen is mockup 049's round 6 (`plan/mockups/r/049-6-upgrade-web-back.html`
 
 ## Open questions
 
-- **The balance.** Every price, the brick HP, the boss numbers and the stages are 072's arithmetic, not measured. Ticket 096 measures them with the bot, and the owner rebalances after playing.
+- **The balance.** Every price, the brick HP, the boss numbers and the stages are arithmetic, not measured. Ticket 096 measures them with the bot, and the owner rebalances after playing.
 - **The coin formula.** Each point of HP taken off a level brick pays 1 coin, times the combo's multiplier, plus the boss's lump sum, flat (see [overview.md](overview.md#coins)). The costs above move with it.
 - **Combo numbers.** The window length, how it shrinks, and the multiplier. The values now, in `data/balance.tres`: the window is 2.4 s, and Combo Window adds 1 s; the multiplier is 1 + ⌊count ÷ 5⌋, counting hits on level bricks (a break is one, and a proc's hit is one), so it steps at 5, 10, 15 and so on; each step of the multiplier cuts the window to 0.8 of what it was, down to 0.1 s. Procs make long combos easy; nothing has measured how long.
 - **Undo is one copy at a time.** Taking back an early choice costs a walk back, node by node. Nobody has tried whether players want more than that.

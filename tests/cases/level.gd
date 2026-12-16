@@ -169,7 +169,7 @@ func _heat() -> void:
 	t.check(hud._times.get_theme_color(&"font_color") == Palette.COINS_DIM, "no combo is gold's dim")
 
 
-## The counter punch (docs/combo-effects.md, Big ×N and B): the ×N is the big number and the count the small one
+## The counter punch (docs/art.md, "HUD numbers"): the ×N is the big number and the count the small one
 ## beside it, "×1" dim at no combo; the count kicks on a hit and trembles when hot, the ×N slams on a step and
 ## the window's bar blinks when it runs low.
 func _punch() -> void:
@@ -351,7 +351,7 @@ func _ends() -> void:
 	t.check(play._hub.visible and not is_instance_valid(was) and paid[0] == 0 and Progress.coins == coins, "the pause panel's Upgrades goes to the hub and pays nothing")
 
 
-## The cash-out (docs/combo-effects.md, G2). The round is driven by hand and the HUD's clock too (hud._process),
+## The cash-out (docs/art.md, "HUD numbers"). The round is driven by hand and the HUD's clock too (hud._process),
 ## with no frame awaited until the round's end, so each phase is checked at an exact time.
 func _cash_out() -> void:
 	Progress.coins = 0  # the counter is the balance plus the round: at 0 it is the round's alone, as these checks count

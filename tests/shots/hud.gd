@@ -1,5 +1,5 @@
 extends RefCounted
-## The level HUD's combo column (docs/art.md, "HUD numbers"; docs/combo-effects.md, Big ×N, B and G2): no combo, a low
+## The level HUD's combo column (docs/art.md, "HUD numbers"): no combo, a low
 ## one, each tier, the widest numbers, a step's slam, the window's bar blinking off, and the cash-out. Level 1 with every upgrade,
 ## the ball launched and the round held still (Level.paused, without the pause panel), so the numbers rest. Then the
 ## boss's drop of keys and its lump sum, on level 2.
@@ -57,7 +57,7 @@ func _combo(main: Main, count: int, times := 0, left := 0.0) -> void:
 	round.combo_changed.emit(count, round.combo.multiplier)
 
 
-## The cash-out (G2) of a real combo of `count` hits on one brick, `at` seconds after it ended: the HUD and Fx are
+## The cash-out of a real combo of `count` hits on one brick, `at` seconds after it ended: the HUD and Fx are
 ## run by hand to that moment, the round held still. With `again`, a new combo of 12 has started at 0.5 s, so it
 ## shows faint behind the number and comes back as the number flies.
 func _cash(main: Main, count: int, at: float, again := false) -> void:

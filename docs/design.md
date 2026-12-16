@@ -2,7 +2,7 @@
 
 **Hook:** chain reactions. A breakout-style incremental game whose upgrades keep getting stronger, until one hit sets off a cascade that clears the screen. The logline is still to be written.
 
-*Status: WIP. Every decision below is provisional. Details are in `docs/design/`: `overview.md` (flow, ending a round, coins, save), `levels.md` (grid, the advance, the boss, layouts), `physics.md` (ball, paddle and the Shield), `bricks.md` (brick HP, damage, procs and chains) and `upgrades.md` (web, categories, the list). Sound is in `docs/audio.md` and the code structure is in `docs/architecture.md`. The ball build (2026-12-14) is written into these docs and is being built (tickets 080 to 097; see `docs/design/redesign.md`).*
+*Status: WIP. Every decision below is provisional. Details are in `docs/design/`: `overview.md` (flow, ending a round, coins, save), `levels.md` (grid, the advance, the boss, layouts), `physics.md` (ball, paddle and the Shield), `bricks.md` (brick HP, damage, procs and chains) and `upgrades.md` (web, categories, the list). Sound is in `docs/audio.md` and the code structure is in `docs/architecture.md`.*
 
 ## Unique selling point
 
@@ -79,7 +79,7 @@ Win the demo by killing the final level's boss. There is no loss state beyond th
 
 ## Onboarding
 
-There is no tutorial. A new player learns from hints: a line of text, or a control that swells, each shown at the moment it is about (the first round's launch, the first visit to the upgrades) and gone when the player does the thing it asks. A hint never pauses the round and never needs a click to dismiss, and each shows only a few times in a save's life. The list of hints, what each says and when, is the table at the top of `src/autoload/hints.gd`; how they are drawn is in `docs/art.md`. The hints about powers and catching go with them.
+There is no tutorial. A new player learns from hints: a line of text, or a control that swells, each shown at the moment it is about (the first round's launch, the first visit to the upgrades) and gone when the player does the thing it asks. A hint never pauses the round and never needs a click to dismiss, and each shows only a few times in a save's life. The list of hints, what each says and when, is the table at the top of `src/autoload/hints.gd`; how they are drawn is in `docs/art.md`.
 
 ## Target audience & platform
 
