@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Mockup of the magenta brick that breaks into smaller bricks
-status: needs-input
+status: running
 kind: explore
 parent: 113
 ---
@@ -35,6 +35,7 @@ Show the user what this brick could look like and how it breaks apart, so they c
 
 ## Feedback
 - Round 1: "For the breaking brick mockup. Expand the 'kinds' section to show different healths for each stage and more description on transitioning different stages."
+- Round 2: "Add another version of these options where the damage hole is the size of the brick. So for a single entity that can take damge, there should be one hole. Does that make sense?"
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m115-1 (`plan/mockups-ball/r/115-1-breaking-brick.html`). Four live play screens (076's frame and field, Pairs' columns), about a third of the bricks being the new kind, plus a few explosive, splitter and shove bricks (they act as plain bricks here, only their looks matter). The buttons set the rule for all four: breaks when HP is gone or on the first hit, 1 or 2 breaks, and ¼× speed. Below, a sheet per look: a plain brick, the new one whole, hurt, broken once and twice, then each other kind plain beside the same kind drawn in the look; the blue group ends with Splitter Split's two small splitters.
