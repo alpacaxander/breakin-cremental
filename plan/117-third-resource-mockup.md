@@ -1,7 +1,7 @@
 ---
 id: 117
 title: Mockup of the brick that pays a third resource
-status: running
+status: needs-input
 kind: explore
 parent: 113
 ---
@@ -135,3 +135,15 @@ Show the user what this brick and its resource could look like (on the board, wh
   1. Which stone: Umber, Taupe, Sandstone, Plum or Shale? Or none, and a different direction?
   2. If Taupe: is an off-palette neutral fine (it would go under Neutrals in palette.md), or keep to Endesga 64?
   3. If Sandstone: does it sit too close to the explosive brick?
+- Round 6: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m117-6 (`plan/mockups-ball/r/117-6-gold-icon.html`). The gold icon, in gold `ffc825`, lit, drawn from squares like the key:
+  - **Icons** (my call): Ingot (a bar seen from the side, 8 × 4 units), Stack (three bars, two under one), Nugget (a lumpy cluster), Gem (round 2's gem shape in gold), Block (an upright gold square: the coin is a turned amber one), Core (a square inside a square ring) and Vault (the Vault itself in little: a gold square in 8 magenta ones). Sized so each is about as tall as the key in the top bar.
+  - **Icons sheet:** each one large, then at the top bar's size held (24) and at 0 (dimmed to secondary text, as the keys are).
+  - **Side by side:** every icon in each place at once: the top bar's right end (gold, keys, coins) at 1:1, the Arena Size card's price when it can be paid, the Vault Rate card's price when it can't, and the Summary's "+3" and balance.
+  - **Count** control: Gold (the number in lit gold) or Primary (primary text, the way the keys' count is drawn; the default). Gold text sits right beside the coins' amber, so Primary leaves the icon alone to carry the colour.
+  - **Play** is live with the answers so far: Vaults of a 1 HP gold core in its 8 squares plus 0 to 4 more touching them, all 1 HP plain magenta (the ring is a level brick in colour only). The core leaves the combo alone and pays 1 gold, which pops out, flies to its counter left of the keys and lands with a swell and gold squares. Not seen in a browser this round: Chrome didn't respond, and only the script's syntax was checked.
+  - **Upgrades:** gold's category in gold (answer 12); Arena Size and Vault Rate priced in gold, and the Vault's unlock in coins (answers 10 and 11, drawn as the planner reads them).
+- Round 6 questions:
+  1. Which icon: Ingot, Stack, Nugget, Gem, Block, Core or Vault?
+  2. Should the count be gold or primary text?
+  3. Should the icon's size or detail change (a bigger icon than the key, a two-tone ingot with a lighter top face)?
+  4. Vault and Core echo the brick, so they could also serve as the Vault upgrade's node icon. Should the node icon and the currency icon be the same?
