@@ -430,10 +430,11 @@ func _draw_bricks() -> void:
 		var colour := Palette.lit_brick(brick)
 		if brick.pieces:  # a Fracture brick, a Splitter Split one or a Vault's cell: each piece drawn as a brick, with its own hole
 			for p in brick.pieces:
+				var part := Board.part(rect, p.span)
 				if p.explosive:  # one brick over its cells, drawn whole after the loop
-					bombs[p] = bombs[p].merge(Board.part(rect, p.span)) if bombs.has(p) else Board.part(rect, p.span)
+					bombs[p] = bombs.get(p, part).merge(part)
 				else:
-					_brick(Board.part(rect, p.span), p, px, Palette.lit_brick(p) if p.core else colour)
+					_brick(part, p, px, Palette.lit_brick(p) if p.core else colour)
 		else:
 			_brick(rect, brick, px, colour)
 		if brick.burn > 0.0:
