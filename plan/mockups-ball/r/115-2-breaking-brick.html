@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breaking brick round 2</title>
+<meta name="claude:search" content="Four live rounds of a horizontal breakout game at 1280 by 720, each with a magenta brick drawn as the pieces it breaks into: open seams, a mosaic of squares, hairline cracks or notched edges. A ball breaks it into halves and then squares. Below, per look, every kind at each stage and health (whole, halves, squares), and the break step by step with captions. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--blue:#0098dc;--gold:#ffc825;--fire:#ffb31c;--heat:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 12px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 b{color:var(--cyan);font-weight:400;margin-right:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 20px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.ctl div{display:flex;gap:4px}
+.ctl button{font:inherit;color:var(--ink);background:none;border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--blue);color:#fff}
+.ctl button:focus-visible{outline:2px solid var(--cyan)}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.sh{width:100%;max-width:1280px;position:relative;overflow:hidden;outline:2px solid var(--line)}
+.sh canvas{display:block;width:100%;height:auto}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.s>*{position:absolute;display:block}
+.wall{background:var(--wall)}
+.n{font-family:"Jersey 10",monospace;line-height:.8;white-space:nowrap;color:var(--fire);text-shadow:0 0 6px var(--fire),0 0 15px rgba(255,179,28,.5)}
+.n small{font-size:24px;margin-left:8px}
+.c{color:var(--gold);text-shadow:0 0 6px var(--gold),0 0 15px rgba(255,200,37,.5)}
+.c::before{content:"";display:inline-block;width:11px;height:11px;background:var(--gold);transform:rotate(45deg);margin-right:10px;vertical-align:5px;box-shadow:0 0 8px var(--gold)}
+.bar{height:6px;background:#8a4836;position:relative;margin-top:8px}
+.bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--heat);box-shadow:0 0 8px var(--heat)}
+.hud{display:flex!important;align-items:center;top:0;height:84px}
+.pause{width:44px;height:44px;border:2px solid var(--blue);display:flex;gap:8px;justify-content:center;align-items:center}
+.look{margin:0 0 36px}
+.look h3{font:400 28px/1 "Jersey 10",monospace;color:var(--gold);margin:0 0 4px}
+.look h3 b{color:var(--cyan);font-weight:400;margin-right:8px}
+.look p,.pay{margin:0 0 10px;max-width:72ch;color:var(--dim)}
+.grid{border-collapse:collapse;margin:0 0 14px}
+.grid th{font:400 13px/1.2 "Chakra Petch",sans-serif;color:var(--dim);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line)}
+.grid th.k{color:var(--ink);font-size:14px;border:0;padding-right:12px;vertical-align:middle}
+.grid td{padding:6px 4px;text-align:center;vertical-align:top;font:12px/1.2 "Chakra Petch",sans-serif}
+.grid .gap{border-left:2px solid var(--line)}
+.grid canvas,.steps canvas{display:block;margin:0 auto 4px}
+.grid .no{opacity:.22}
+.steps{display:flex;flex-wrap:wrap;gap:12px}
+.steps figure{margin:0;width:150px;font-size:13px;line-height:1.35}
+.steps figcaption b{color:var(--cyan);font-weight:600}
+.pause i{width:6px;height:20px;background:var(--blue)}
+</style>
+</head>
+<body>
+<h1>Breaking brick, round 2</h1>
+<div class="ctl">
+  <div><button data-k="rule" data-v="hp" aria-pressed="true">HP gone</button><button data-k="rule" data-v="hit" aria-pressed="false">First hit</button></div>
+  <div><button data-k="tiers" data-v="1" aria-pressed="false">1 break</button><button data-k="tiers" data-v="2" aria-pressed="true">2 breaks</button></div>
+  <div><button data-k="slow" data-v="1" aria-pressed="false">¼×</button></div>
+</div>
+<section><h2><b>A</b>Cluster</h2><div class="fr"><div class="s" data-v="A"></div></div></section>
+<section><h2><b>B</b>Mosaic</h2><div class="fr"><div class="s" data-v="B"></div></div></section>
+<section><h2><b>C</b>Fracture</h2><div class="fr"><div class="s" data-v="C"></div></div></section>
+<section><h2><b>D</b>Crumble</h2><div class="fr"><div class="s" data-v="D"></div></div></section>
+<section><h2>Kinds</h2><p class="pay" id="pay"></p><div id="sheet"></div></section>
+<script>
+{
+// arena units; the frame, HUD and zoom are 076 round 1's (047 round 4's play screen)
+const Z = 1.1875, W = 1018, H = 512, LOSS = 94, PF = 30, PH = 48;
+const BG = '#0e071b', VIO = '#7d09ff', RED = '#ff0040';
+// a kind's lit colour and its hit flash (palette.md: magenta, brick red, blue, Survival's green)
+const KIND = {plain: ['#ff6afe', '#ffc4ff'], exp: ['#ff6a3a', '#ffc2a8'], spl: ['#00b1ff', '#a8e4ff'], shv: ['#b4ff6e', '#e4ffc8']};
+const SPEED = 380, BOSS_C = 42, REGROW = 8, OPEN = .12;
+// the looks: how many pieces a whole one shows (next break or every break left), the seam between them, notches
+const LOOK = {A: {next: true, gap: 2}, B: {gap: 2}, C: {gap: 1}, D: {gap: 0, notch: true}};
+const S = {rule: 'hp', tiers: 2, slow: false};
+const AW = W * Z + 6, AX = 1256 - AW, AY = 88, TOP = AY + 6;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const rnd = (c, r) => { let h = (c * 73856093 ^ r * 19349663) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000; };
+const box = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+const evenRim = (x, y, w, h, f) => {
+  if (f <= 0) return null;
+  const half = Math.min(w, h) / 2, t = Math.min(Math.max(1, Math.round(half * (1 - f))), half - 1);
+  return [x + t, y + t, w - 2 * t, h - 2 * t];
+};
+
+// a piece spans squares s .. s+n of its cell (4 squares, 16 units each); can it break again?
+const canBreak = (b, p) => b.crumb && (p.n === 4 || (p.n === 2 && S.tiers === 2));
+// how many pieces a piece shows: the breaks it has left (A: only the next one)
+const shows = (look, b, p) => {
+  if (!b.crumb) return 1;
+  const left = p.n === 4 ? (S.tiers === 2 ? 4 : 2) : p.n === 2 && S.tiers === 2 ? 2 : 1;
+  return LOOK[look].next ? Math.min(2, left) : left;
+};
+
+// draw one piece of a brick: its segments, each with the piece's hole; seams opening as it is born
+function drawPiece(ctx, look, b, p, x, cellY, col, age, rect) {
+  const L = LOOK[look], k = shows(look, b, p);
+  const e = age < OPEN ? (1 - age / OPEN) : 0;                     // 1 at the break, 0 once its seams are open
+  const g = k > 1 ? (L.next ? L.gap * (1 - e) : L.gap) : 0;        // A's new inner seams open from nothing
+  const grow = e * (1 - L.gap / 2);                                // the break line starts as wide as the parent's seam there
+  let y = cellY + p.s * 16 + 1, h = p.n * 16 - 2;
+  if (p.cut < 0) y -= grow;                                        // cut: which edge is the break line, -1 top, 1 bottom
+  if (p.cut) h += grow;
+  const sh = (h - (k - 1) * g) / k, f = 1 - p.hp / p.max;
+  for (let i = 0; i < k; i++) {
+    const sy = y + i * (sh + g);
+    rect(x, sy, 14, sh, p.flash > 0 ? col[1] : col[0], 10);
+    const hole = evenRim(x, sy, 14, sh, f);
+    if (hole) rect(...hole, BG);
+  }
+  if (L.notch) for (let i = 1; i < k; i++) {                       // D: 3 x 2 bites at both edges of each seam
+    const sy = y + i * sh - 1;
+    rect(x, sy, 3, 2, BG); rect(x + 11, sy, 3, 2, BG);
+  }
+  if (L.notch && p.cut && e) {                                     // D: the notches stay on the break line until it opens
+    const ey = p.cut < 0 ? y : y + h - 1;
+    rect(x, ey, 3, 1, BG); rect(x + 11, ey, 3, 1, BG);
+  }
+}
+
+function scene(root, look) {
+  root.innerHTML =
+    `<div class="hud" style="left:24px;width:400px"><div class="pause"><i></i><i></i></div></div>`
+    + `<div class="hud" style="left:440px;width:400px;justify-content:center"><div><div class="n" style="font-size:56px"><small style="margin:0 8px 0 0;visibility:hidden">30</small>×7<small>30</small></div><div class="bar"></div></div></div>`
+    + `<div class="hud" style="left:856px;width:400px;justify-content:flex-end"><div class="n c" style="font-size:40px">3,412</div></div>`
+    + `<div class="wall" style="${box(AX, AY, AW, 6)}"></div><div class="wall" style="${box(AX, TOP + H * Z, AW, 6)}"></div><div class="wall" style="${box(AX + W * Z, TOP, 6, H * Z)}"></div>`
+    + `<canvas width="${Math.round(W * Z * 2)}" height="${Math.round(H * Z * 2)}" style="${box(AX, TOP, W * Z, H * Z)}"></canvas>`;
+  const cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), coinsEl = root.querySelector('.c');
+  let coins = 3412, shown = coins, now = 0;
+
+  // the field: Pairs' columns, HP growing with depth; about 3 in 10 break apart, a few are the other kinds
+  const bricks = new Map();
+  const whole = b => [{s: 0, n: 4, hp: b.max, max: b.max, flash: 0, born: -9}];
+  const brick = (c, r) => {
+    const k = c * 8 + r;
+    if (!bricks.has(k)) {
+      const on = c >= 0 && c % 8 < 2 && rnd(c, r) >= .15 && c < 34;
+      const max = 2 + Math.floor(c / 8) % 4 + (rnd(c + 9, r) < .4 ? 1 : 0);
+      const u = rnd(c + 5, r + 11), kind = u < .06 ? 'exp' : u < .12 ? 'spl' : u < .18 ? 'shv' : 'plain';
+      const crumb = kind === 'plain' ? rnd(c + 3, r + 7) < .32 : rnd(c + 3, r + 7) < .5;
+      const b = on ? {c, r, kind, crumb, max, regrow: 0} : null;
+      if (b) b.pieces = whole(b);
+      bricks.set(k, b);
+    }
+    return bricks.get(k);
+  };
+  const boss = {hp: 300, max: 300, flash: 0};
+  const o = 16, bx = c => LOSS + o + c * 16;
+
+  const parts = [];
+  const burst = (x, y, col, n, spread = 1) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 120) * spread;
+      parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .45, max: .45, col, s: 3});
+    }
+  };
+
+  const ball = {x: 200, y: 180, vx: SPEED * .8, vy: -SPEED * .6, trail: []};
+  let py = 256, aim = 0;
+
+  // a piece breaks into its two halves: full HP each when its HP ran out, its HP shared when the hit broke it
+  function split(b, p) {
+    const kids = [0, 1].map(i => ({cut: i ? -1 : 1, s: p.s + i * p.n / 2, n: p.n / 2, max: p.max / 2, hp: S.rule === 'hp' ? p.max / 2 : p.hp / 2, flash: .1, born: now}));
+    b.pieces.splice(b.pieces.indexOf(p), 1, ...kids);
+    burst(bx(b.c) + 8, b.r * 64 + (p.s + p.n / 2) * 16, KIND[b.kind][0], 6, .5);
+    return kids;
+  }
+  function hitPiece(b, p, y) {
+    if (S.rule === 'hit' && canBreak(b, p)) {                       // the hit breaks it and lands on the half it struck
+      const kids = split(b, p), mid = b.r * 64 + (p.s + p.n / 2) * 16;
+      p = kids[y < mid ? 0 : 1];
+    }
+    const d = Math.min(1, p.hp); p.hp -= 1; p.flash = .08; coins += d;
+    if (p.hp <= 1e-9) {
+      if (S.rule === 'hp' && canBreak(b, p)) split(b, p);
+      else {
+        b.pieces.splice(b.pieces.indexOf(p), 1);
+        burst(bx(b.c) + 8, b.r * 64 + (p.s + p.n / 2) * 16, KIND[b.kind][0], p.n * 2 + 2);
+        if (!b.pieces.length) b.regrow = REGROW;
+      }
+    }
+  }
+
+  const solids = (x, y) => {
+    const out = [], c0 = Math.floor((x - LOSS - o) / 16) - 1;
+    for (let c = c0; c <= c0 + 2; c++) for (let r = Math.floor(y / 64) - 1; r <= Math.floor(y / 64) + 1; r++) {
+      if (r < 0 || r > 7) continue;
+      const b = brick(c, r);
+      if (b) for (const p of b.pieces) out.push([bx(c) + 1, r * 64 + p.s * 16 + 1, 14, p.n * 16 - 2, b, p]);
+    }
+    out.push([bx(BOSS_C) + 1, 1, 510, 510, boss]);
+    return out;
+  };
+  const overlap = (x, y, s) => x + 12 > s[0] && x < s[0] + s[2] && y + 12 > s[1] && y < s[1] + s[3];
+  const hitAny = (x, y) => solids(x + 6, y + 6).find(s => overlap(x, y, s));
+  const hitIt = s => { if (s[4] === boss) { boss.hp--; boss.flash = .08; if (!boss.hp) boss.hp = boss.max; } else hitPiece(s[4], s[5], ball.y + 6); };
+  const minAngle = () => { if (Math.abs(ball.vx) < SPEED * .35) { ball.vx = Math.sign(ball.vx || 1) * SPEED * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(SPEED * SPEED - ball.vx * ball.vx); } };
+
+  function step(dt) {
+    now += dt;
+    // bricks grow back whole so the loop runs on
+    for (const b of bricks.values()) if (b) {
+      for (const p of b.pieces) p.flash = Math.max(0, p.flash - dt);
+      if (b.regrow > 0 && (b.regrow -= dt) <= 0) {
+        b.regrow = 0;
+        if (overlap(ball.x, ball.y, [bx(b.c) + 1, b.r * 64 + 1, 14, 62])) b.regrow = 1; else b.pieces = whole(b);
+      }
+    }
+    boss.flash = Math.max(0, boss.flash - dt);
+
+    // the ball, axis by axis
+    let nx = ball.x + ball.vx * dt;
+    if (ball.vx < 0 && ball.x >= PF && nx < PF && ball.y + 12 > py - PH && ball.y < py + PH) {
+      const a = Math.max(-1, Math.min(1, (ball.y + 6 - py) / PH)) * 1.05;
+      ball.vx = SPEED * Math.cos(a); ball.vy = SPEED * Math.sin(a); nx = PF;
+    }
+    let s = hitAny(nx, ball.y);
+    if (s) { hitIt(s); ball.vx = -ball.vx; nx = ball.x; }
+    if (nx + 12 > W) { nx = W - 12; ball.vx = -Math.abs(ball.vx); }
+    ball.x = nx;
+    let ny = ball.y + ball.vy * dt;
+    s = hitAny(ball.x, ny);
+    if (s) { hitIt(s); ball.vy = -ball.vy; ny = ball.y; }
+    if (ny < 0) { ny = 0; ball.vy = Math.abs(ball.vy); }
+    if (ny + 12 > H) { ny = H - 12; ball.vy = -Math.abs(ball.vy); }
+    ball.y = ny;
+    minAngle();
+    if (ball.x < -16) { ball.x = PF + 2; ball.y = py - 6; ball.vx = SPEED * .8; ball.vy = -SPEED * .6; }
+
+    // the paddle chases the ball, aiming a little off centre
+    if (ball.vx > 0) aim = (Math.random() - .5) * 60;
+    const want = ball.vx < 0 ? ball.y + 6 + aim : 256 + (ball.y - 256) * .4;
+    py += Math.max(-900 * dt, Math.min(900 * dt, want - py));
+    py = Math.max(PH, Math.min(H - PH, py));
+
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+  }
+
+  const rect = (x, y, w, h, col, blur = 0) => { ctx.shadowBlur = blur; ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+
+  function draw() {
+    ctx.setTransform(Z * 2, 0, 0, Z * 2, 0, 0);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(42,47,78,.28)';
+    for (let x = 0; x < W; x += 64) ctx.fillRect(x, 0, 16, H);
+
+    for (let c = 0; c < 34; c++) for (let r = 0; r < 8; r++) {
+      const b = brick(c, r); if (!b) continue;
+      for (const p of b.pieces) drawPiece(ctx, look, b, p, bx(c) + 1, r * 64, KIND[b.kind], now - p.born, rect);
+    }
+    const x = bx(BOSS_C) + 1;
+    rect(x, 1, 510, 510, boss.flash ? '#b77dff' : VIO, 22);
+    const hole = evenRim(x, 1, 510, 510, 1 - boss.hp / boss.max);
+    if (hole) rect(...hole, '#3b1443');
+
+    rect(18, py - PH, 8, PH * 2, '#657392');
+    rect(26, py - PH, 4, PH * 2, '#00b1ff', 8);
+    for (const p of parts) { ctx.globalAlpha = p.life / p.max; rect(p.x, p.y, p.s, p.s, p.col, 6); }
+    ctx.globalAlpha = 1;
+    ball.trail.unshift([ball.x, ball.y]); ball.trail.length = Math.min(ball.trail.length, 10);
+    [[6, 6, .15], [4, 8, .3], [2, 10, .5]].forEach(([i, s, a]) => { const p = ball.trail[i]; if (p) { ctx.globalAlpha = a; rect(p[0] + (12 - s) / 2, p[1] + (12 - s) / 2, s, s, '#fff'); } });
+    ctx.globalAlpha = 1;
+    rect(ball.x, ball.y, 12, 12, '#fff', 16);
+
+    const cn = Math.floor(coins);
+    if (cn !== shown) { shown = cn; coinsEl.textContent = cn.toLocaleString('en-US'); }
+  }
+
+  // a new rule starts the field whole
+  root.reset = () => { for (const b of bricks.values()) if (b) { b.pieces = whole(b); b.regrow = 0; } };
+
+  let last = performance.now(), acc = 0;
+  const frame = t => {
+    acc += Math.min(.05, (t - last) / 1000) * (S.slow ? .25 : 1); last = t;
+    while (acc >= 1 / 240) { step(1 / 240); acc -= 1 / 240; }
+    draw();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// the sheet: per look, each kind at each stage and health, then one break step by step under the rule set above
+const NAME = {A: 'Cluster', B: 'Mosaic', C: 'Fracture', D: 'Crumble'};
+const KINDS = [['plain', 'Plain'], ['exp', 'Explosive'], ['spl', 'Splitter'], ['shv', 'Shove']];
+// what the break line does over its 0.12 s, per look (A with 1 break shows only its halves, so it reads as B)
+const OPENS = {
+  A: 'The seam between the halves was already there and stays; inside each half a new 2-unit seam, to its squares, opens from nothing.',
+  B: 'No seam moves: it already showed every piece. The flash, the chips and the hole, now one per piece, are all that say it broke.',
+  C: 'The hairline at the break widens from 1 unit to 2; the hairlines still to break stay thin.',
+  D: 'The notches at the break tear open into a 2-unit gap; the notches still to break stay.',
+};
+const P = (s, n, hp, max, o = {}) => ({s, n, hp, max, flash: 0, ...o});
+const NEW = (cut, age) => ({cut, age, flash: age < .1 ? 1 : 0});
+
+// one brick on a small canvas, 2 px a unit; room on the left for the ball touching its face
+function fig(look, kind, crumb, pieces, {w = 20, ball = null, chips = null} = {}) {
+  const cv = document.createElement('canvas'), R = 4, H = 68, x0 = w - 18, b = {kind, crumb};
+  cv.width = w * R; cv.height = H * R; cv.style.width = w * 2 + 'px'; cv.style.height = H * 2 + 'px';
+  const ctx = cv.getContext('2d');
+  const rect = (x, y, ww, hh, col, blur = 0) => { ctx.shadowBlur = blur * R / 2; ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillRect(x * R, y * R, ww * R, hh * R); };
+  for (const p of pieces) if (p) drawPiece(ctx, look, b, p, x0 + 1, 2, KIND[kind], p.age ?? 9, rect);
+  if (chips) {
+    const [line, age, n] = chips, d = 3 + age * 80;
+    ctx.globalAlpha = Math.max(0, 1 - age / .45);
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .4; rect(x0 + 6.5 + Math.cos(a) * d, line + .5 + Math.sin(a) * d * .7, 3, 3, KIND[kind][0], 6); }
+    ctx.globalAlpha = 1;
+  }
+  if (ball != null) rect(x0 - 12, 2 + ball, 12, 12, '#fff', 16);
+  return cv;
+}
+
+// each stage at a few healths: [header, squares a piece spans, its HP, healths top to bottom (null: broken)]
+const STAGES = [
+  ['Whole, of 12 HP', 4, 12, [[12], [8], [4], [1]]],
+  ['Halves, of 6 HP each', 2, 6, [[6, 6], [6, 3], [2, 5], [null, 4]]],
+  ['Squares, of 3 HP each', 1, 3, [[3, 3, 3, 3], [3, 2, 3, 1], [null, 3, 1, null], [null, null, 2, null]]],
+];
+function grid(look) {
+  const t = document.createElement('table'), stages = STAGES.slice(0, S.tiers + 1);
+  t.className = 'grid';
+  t.innerHTML = '<tr><th></th><th>As now</th>' + stages.map(s => `<th class="gap" colspan="4">${s[0]}</th>`).join('') + '</tr>';
+  for (const [kind, label] of KINDS) {
+    const tr = t.insertRow();
+    tr.innerHTML = `<th class="k">${label}</th>`;
+    const cell = (cv, cap, cls) => { const td = tr.insertCell(); td.className = cls; td.append(cv, cap); };
+    cell(fig(look, kind, false, [P(0, 4, 12, 12)]), '12', '');
+    stages.forEach(([, n, max, hs]) => hs.forEach((h, i) => {
+      const never = S.rule === 'hit' && n === 4 && i > 0;          // the first hit breaks it, so a hurt whole never shows
+      cell(fig(look, kind, true, h.map((v, j) => v == null ? null : P(j * n, n, v, max))),
+        never ? 'never' : h.map(v => v ?? '–').join(' '), (i ? '' : 'gap') + (never ? ' no' : ''));
+    }));
+  }
+  return t;
+}
+
+// one 12 HP brick under a ball of 2 damage, frame by frame
+function steps(look) {
+  const open = look === 'A' && S.tiers === 1 ? OPENS.B : OPENS[look], F = [];
+  const f = (pieces, cap, o = {}) => F.push([pieces, cap, o]);
+  if (S.rule === 'hp') {
+    f([P(0, 4, 12, 12)], '<b>Whole</b>, 12 HP. Each hit takes 2 and pays 2; the hole grows with the share lost.');
+    f([P(0, 4, 2, 12)], '<b>2 HP left</b> after five hits.');
+    f([P(0, 2, 6, 6, NEW(1, 0)), P(2, 2, 6, 6, NEW(-1, 0))], '<b>0 s</b> · The hit takes the last 2. It flashes and is two halves, each full at 6 HP; the break line is still as it was.', {ball: 10});
+    f([P(0, 2, 6, 6, NEW(1, .06)), P(2, 2, 6, 6, NEW(-1, .06))], '<b>0.06 s</b> · ' + open, {chips: [32, .06, 6]});
+    f([P(0, 2, 6, 6), P(2, 2, 6, 6)], '<b>0.12 s</b> · Open: two bricks, each with its own HP and hole.', {chips: [32, .12, 6]});
+    f([P(0, 2, 2, 6), P(2, 2, 6, 6)], '<b>The top half</b> at 2 after two hits; the bottom one untouched.');
+    if (S.tiers === 2) {
+      f([P(0, 1, 3, 3, NEW(1, 0)), P(1, 1, 3, 3, NEW(-1, 0)), P(2, 2, 6, 6)], '<b>0 s</b> · Its last 2 go: two squares, full at 3 HP, opening the same way over 0.12 s.', {ball: 10});
+      f([P(0, 1, 3, 3), P(1, 1, 3, 3), P(2, 2, 6, 6)], '<b>0.12 s</b> · Squares break no further.', {chips: [16, .12, 4]});
+      f([null, P(1, 1, 3, 3), P(2, 2, 6, 6)], '<b>A square</b> at 0 after two hits: gone in a burst. Each stage paid 12, so the brick pays 36.', {chips: [9, .08, 8]});
+    } else f([null, P(2, 2, 6, 6)], '<b>The top half</b> at 0: gone in a burst; halves break no further. The brick pays 12 + 12 = 24.', {chips: [17, .08, 8]});
+  } else {
+    f([P(0, 4, 12, 12)], '<b>Whole</b>, 12 HP. It never takes a hit whole.');
+    f([P(0, 2, 4, 6, NEW(1, 0)), P(2, 2, 6, 6, NEW(-1, 0))], '<b>0 s</b> · The first hit breaks it: the halves share its 12 HP, 6 each, and the hit lands on the one struck, 4 of 6.', {ball: 10});
+    f([P(0, 2, 4, 6, NEW(1, .06)), P(2, 2, 6, 6, NEW(-1, .06))], '<b>0.06 s</b> · ' + open, {chips: [32, .06, 6]});
+    f([P(0, 2, 4, 6), P(2, 2, 6, 6)], '<b>0.12 s</b> · Open: two bricks, the struck one holed by a third.', {chips: [32, .12, 6]});
+    if (S.tiers === 2) {
+      f([P(0, 2, 4, 6), P(2, 1, 1, 3, NEW(1, 0)), P(3, 1, 3, 3, NEW(-1, 0))], '<b>0 s</b> · The bottom half\'s first hit breaks it too: two squares of 3, the struck one at 1.', {ball: 34});
+      f([P(0, 2, 4, 6), P(2, 1, 1, 3), P(3, 1, 3, 3)], '<b>0.12 s</b> · Squares break no further; hits only take HP.', {chips: [48, .12, 4]});
+      f([P(0, 2, 4, 6), null, P(3, 1, 3, 3)], '<b>Its next hit</b> takes the last 1: gone. The breaks only split its HP, so it pays 12, as a plain brick does.', {chips: [41, .08, 8]});
+    } else {
+      f([P(0, 2, 4, 6), P(2, 2, 2, 6)], '<b>Halves</b> break no further: two hits took the bottom one to 2.');
+      f([P(0, 2, 4, 6), null], '<b>The bottom half</b> at 0: gone. The break only split its HP, so it pays 12, as a plain brick does.', {chips: [49, .08, 8]});
+    }
+  }
+  const d = document.createElement('div');
+  d.className = 'steps';
+  for (const [pieces, cap, o] of F) {
+    const fg = document.createElement('figure'), fc = document.createElement('figcaption');
+    fc.innerHTML = cap;
+    fg.append(fig(look, 'plain', true, pieces, {w: 34, ...o}), fc);
+    d.append(fg);
+  }
+  return d;
+}
+
+function sheet() {
+  const root = document.getElementById('sheet');
+  root.innerHTML = '';
+  document.getElementById('pay').textContent = (S.rule === 'hp'
+    ? `HP gone: a piece breaks once its HP is gone, and each new piece starts full, so a 12 HP brick pays 12 a stage, ${12 * (S.tiers + 1)} in all.`
+    : 'First hit: a piece breaks on its first hit and the new pieces share what HP it had, so a 12 HP brick pays 12 in all, and a hurt whole never shows.')
+    + ' A hole shows the share of its own piece\'s HP lost. Drawn at 2 px a unit, about 1.7 times level 1.';
+  for (const look of Object.keys(LOOK)) {
+    const d = document.createElement('div'), p = document.createElement('p');
+    d.className = 'look';
+    d.innerHTML = `<h3><b>${look}</b>${NAME[look]}</h3>`;
+    p.textContent = 'The break: one 12 HP brick under a ball of 2 damage.';
+    d.append(grid(look), p, steps(look));
+    root.append(d);
+  }
+}
+
+const scenes = [...document.querySelectorAll('.s')];
+scenes.forEach(s => scene(s, s.dataset.v));
+document.fonts.ready.then(sheet);
+document.querySelector('.ctl').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const k = btn.dataset.k;
+  if (k === 'slow') S.slow = !S.slow, btn.setAttribute('aria-pressed', S.slow);
+  else {
+    S[k] = k === 'tiers' ? +btn.dataset.v : btn.dataset.v;
+    document.querySelectorAll(`[data-k=${k}]`).forEach(x => x.setAttribute('aria-pressed', x === btn));
+    scenes.forEach(s => s.reset());
+    sheet();
+  }
+});
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+}
+</script>
+</body>
+</html>
