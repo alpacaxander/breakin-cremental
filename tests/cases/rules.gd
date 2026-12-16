@@ -30,6 +30,7 @@ func run(p_t: Node) -> void:
 	_shipped()
 	_build()
 	_speed()
+	_return_lane()
 	_paddle()
 	_angles()
 	_tunnelling()
@@ -1434,3 +1435,23 @@ func _boss() -> void:
 	ball.put(Vector2(200, 256), Vector2.LEFT)
 	_run(round, TICK * 2.0)
 	t.check(round.back_wall() == 912.0, "and goes once the ball is out of its way (%s)" % round.back_wall())
+
+
+## The Return Lane (docs/design/physics.md): with k copies a ball heading for the paddle past its edge goes at most
+## RETURN_CAPS[k - 1] of base speed, stepping down at the edge; a ball heading away goes at full speed.
+func _return_lane() -> void:
+	for k in 4:
+		var round := Round.new(_board({FAR: SOLID}), _stats({&"ball_speed": 1000.0, &"base_speed": 500.0, &"return_lane": k}), 1)
+		var ball := round.balls[0]
+		var edge := round.return_edge()
+		var cap := 1000.0 if k == 0 else 500.0 * Round.RETURN_CAPS[k - 1]
+		ball.put(Vector2(edge + 5.0, 256.0), Vector2.LEFT)
+		round.step(TICK, round.paddle.y)
+		t.check(is_equal_approx(edge, 22.0) and absf(ball.pos.x - (edge - (TICK - 5.0 / 1000.0) * cap)) < NEAR,
+				"with %d Return Lane copies an inbound ball crossing the edge goes on at %d units a second from it" % [k, cap])
+		ball.put(Vector2(edge - 30.0, 256.0), Vector2.RIGHT)
+		round.step(TICK, round.paddle.y)
+		t.check(absf(ball.pos.x - (edge - 30.0 + 1000.0 * TICK)) < NEAR, "with %d copies a ball heading away from the paddle in the lane is not slowed" % k)
+	var slow := Round.new(_board({FAR: SOLID}), _stats({&"ball_speed": 400.0, &"base_speed": 500.0, &"return_lane": 1.0}), 1)
+	slow.balls[0].put(Vector2(0.0, 256.0), Vector2.LEFT)
+	t.check(slow.speed_of(slow.balls[0]) == 400.0, "the cap never speeds a ball up")

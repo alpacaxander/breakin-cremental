@@ -23,9 +23,9 @@ extends RefCounted
 ## ONE STEP, in this order:
 ##   1. The paddle moves toward paddle_target at stats.paddle_speed.
 ##   2. Each shard of Frag in flight moves (_fly; PROCS AND CHAINS): one thrown during this step starts on the next.
-##      Each ball, in `balls` order, moves speed_of(ball) * delta along its dir. Movement is swept, so nothing is
-##      passed through. Every contact is resolved where it happens and its signals are emitted then. A ball made
-##      during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
+##      Each ball, in `balls` order, moves speed_of(ball) * delta along its dir, stepping down at the Return Lane's
+##      edge (speed_of). Movement is swept, so nothing is passed through. Every contact is resolved where it happens
+##      and its signals are emitted then. A ball made during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then, while the opening volley has balls to come (launch), its countdown runs and a ball
 ##      that is due is made at the launch point and ball_added is emitted.
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
@@ -202,6 +202,12 @@ const WEDGE_TRAVEL := 0.5
 const TIME_SLOP := 1e-6
 ## Units from the paddle's face to the loss line at least (THE LOSS LINE): 4 brick widths, the same on every level.
 const LOSS_LINE := 64.0
+## The Return Lane (docs/design/physics.md): its edge in units right of the arena's left edge, the cap on an inbound
+## ball past it as a share of stats.base_speed for 1, 2 and 3 copies (speed_of), and units of position that count as
+## on the edge, so a ball stopped there by _move is past it.
+const RETURN_LANE := 80.0
+const RETURN_CAPS: Array[float] = [1.0, 0.75, 0.5]
+const EDGE_SLOP := 1e-3
 ## The launch sways at most this many degrees above or below level: a 90 degree spread (see launch_dir).
 const LAUNCH_ANGLE := 45.0
 ## Seconds a moving level's step waits for balls in its way before it carries them instead (MOVING LEVELS).
@@ -522,9 +528,25 @@ func move_paddle(delta: float, paddle_target: float) -> void:
 	_glue()
 
 
-## A ball's speed in units per second: stats.ball_speed * ball.boost.
+## A ball's speed in units per second: stats.ball_speed * ball.boost, except that a ball heading for the paddle
+## (dir.x < 0) on the paddle's side of the Return Lane's edge goes at most return_cap(). _move stops a ball at the
+## edge to change it there, so it steps, not eases; a ball heading away goes at full speed anywhere.
 func speed_of(ball: Ball) -> float:
-	return stats.ball_speed * ball.boost
+	var speed := stats.ball_speed * ball.boost
+	if ball.dir.x < 0.0 and ball.pos.x <= return_edge() + EDGE_SLOP:
+		return minf(speed, return_cap())
+	return speed
+
+
+## The Return Lane's edge, the x RETURN_LANE units right of the arena's left edge (the open side).
+func return_edge() -> float:
+	return -board.lane() + RETURN_LANE
+
+
+## The Return Lane's cap in units per second: stats.base_speed times RETURN_CAPS by the copies owned, INF with none.
+func return_cap() -> float:
+	var copies := mini(int(stats.return_lane), RETURN_CAPS.size())
+	return INF if copies < 1 else stats.base_speed * RETURN_CAPS[copies - 1]
 
 
 ## The damage of a ball's hit before a crit: stats.damage times 1 + stats.damage_percent, times 1 +
@@ -868,7 +890,8 @@ func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
 
 ## Sets a ball's boost, kept between 1 and stats.boost_cap; the paddle resets it to 1.
 # ponytail: nothing in play boosts a ball since the Rear Paddle went (ticket 082); it stays as the rules' one way to
-# change a ball's speed, for a speed proc or the Return Lane. Cut Ball.boost and boost_cap if neither uses it.
+# raise a ball's speed, for a speed proc (the Return Lane caps in speed_of instead). Cut Ball.boost and boost_cap if
+# none comes.
 func set_boost(ball: Ball, boost: float) -> void:
 	ball.boost = clampf(boost, 1.0, maxf(stats.boost_cap, 1.0))
 
@@ -896,6 +919,14 @@ func _move(ball: Ball, time: float) -> void:
 		var speed := speed_of(ball)
 		var reach := speed * time
 		var hit := Collide.sweep(self, ball, reach)
+		# The Return Lane's edge: an inbound ball faster than its cap stops on it, and the rest of the move goes at the cap.
+		if ball.dir.x < 0.0 and speed > return_cap():
+			var edge := (return_edge() - ball.from.x) / ball.dir.x - ball.gone
+			if edge < reach and (hit == null or edge < hit.travel):
+				ball.gone += edge
+				ball.pos = ball.from + ball.dir * ball.gone
+				time -= edge / speed
+				continue
 		# The open side: the ball is lost once all of it is past the line.
 		if ball.dir.x < 0.0:
 			var out := (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone

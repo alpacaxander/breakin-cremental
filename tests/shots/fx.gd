@@ -81,6 +81,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "crit", "crt": false, "setup": _crit},
 		# A boosted ball, the paddle, a ball lost, the last brick, the field over the loss line.
 		{"name": "boost", "save": "maxed", "crt": false, "setup": _boost, "settle": 0, "frames": 3, "every": 4},
+		# The Return Lane (075's B): its dashed edge, a fast ball slowed past it on its way in and one leaving at full speed.
+		{"name": "return_lane", "save": "maxed", "crt": false, "setup": _return_lane, "settle": 0, "frames": 3, "every": 4},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
@@ -230,6 +232,17 @@ func _boost(main: Main) -> void:
 	var round := await _start(main, 1)
 	round.balls[0].put(Vector2(60, 150), Vector2(1, 0.15).normalized())
 	round.set_boost(round.add_ball(Vector2(60, 300), Vector2(1, 0.15).normalized()), 3.0)
+	for i in 10:
+		await main.get_tree().physics_frame
+
+
+## On a maxed save (every Ball Speed and Return Lane copy): one ball just in the lane on its way in, one leaving it.
+func _return_lane(main: Main) -> void:
+	var round := await _start(main, 1)
+	round.stats.multiball = 0.0  # no volley after it
+	round.launch()
+	round.balls[0].put(Vector2(round.return_edge() + 70.0, 150), Vector2(-1, 0.15).normalized())
+	round.add_ball(Vector2(round.return_edge() - 20.0, 300), Vector2(1, 0.15).normalized())
 	for i in 10:
 		await main.get_tree().physics_frame
 

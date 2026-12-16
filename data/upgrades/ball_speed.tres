@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ball Speed"
+category = 0
+text = "+10% ball speed"
+first_cost = 20
+growth = 2.4
+max_rank = 8
+stat = &"ball_speed"
+amount = 0.1
+percent = true

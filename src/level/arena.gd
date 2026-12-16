@@ -63,6 +63,9 @@ const THIN := 128.0
 ## comes within LINE_NEAR units of it (4 brick widths) and gone while none is that close.
 const LINE_WIDTH := 2.0
 const LINE_NEAR := Round.LOSS_LINE
+## The Return Lane's edge (Round.return_edge), with a copy owned: a dashed line of unlit dim blue, in units.
+const LANE_WIDTH := 2.0
+const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 
 var round: Round
 
@@ -233,6 +236,12 @@ func _draw_backdrop() -> void:
 	if near > 0.0:
 		_backdrop.draw_rect(Rect2(Round.loss_line(round.board, round.stats) - LINE_WIDTH * px * 0.5, 0.0, LINE_WIDTH * px, size.y),
 				Palette.lit(Color(Palette.DANGER, minf(near, 1.0))))
+	if round.stats.return_lane >= 1.0:  # the Return Lane's edge
+		var x := round.return_edge() - LANE_WIDTH * 0.5
+		var y := 0.0
+		while y < size.y:
+			_backdrop.draw_rect(Rect2(x, y, LANE_WIDTH, minf(LANE_DASH.x, size.y - y)), Palette.PLAYER_DIM)
+			y += LANE_DASH.y
 	# The walls keep their place and thickness on screen at every zoom. The back wall rides on the boss (_back), with
 	# the screen's own tint behind it, so the arena shrinks.
 	var frame := Rect2((FRAME.position - ORIGIN) * px, FRAME.size * px)

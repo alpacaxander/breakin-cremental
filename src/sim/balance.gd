@@ -39,9 +39,11 @@ extends Resource
 @export var burn_threshold: float  ## The combo's multiplier from which a ball's hit sets the brick burning
 @export var burn_damage: float  ## A burn deals this share of the damage of the ball's hit that started its chain, a tick Round.BURN_SHARE of it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
+@export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
 
 @export_group("Ball")
 @export var ball_size: float  ## The side of the ball's square
+@export var base_speed: float  ## The ball's speed before Ball Speed: the Return Lane caps at shares of it, and the trail is 7 squares at it
 @export var launch_gap: float  ## At rest, the gap between the paddle's face and the ball's near edge
 @export var min_angle_vertical: float  ## After a bounce or a throw, the direction is at least this far from straight up or down
 @export var min_angle_horizontal: float  ## ...and at least this far from straight left or right

@@ -212,7 +212,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			still[ball.id] = still[ball.id] + 1 if a.distance_to(ball.pos) < Round.WEDGE_TRAVEL else 0
 			if still[ball.id] == 3:
 				seen.tight = seen.get(&"tight", 0) + 1
-			used[ball.id] += a.distance_to(ball.pos) / (stats.ball_speed * boost[ball.id])
+			used[ball.id] += me._piece_time(round, a, ball.pos, dirs[ball.id], stats.ball_speed * boost[ball.id])
 			at[ball.id] = ball.pos
 			boost[ball.id] = ball.boost
 			dirs[ball.id] = ball.dir
@@ -385,8 +385,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				continue
 			if not skip.has(ball.id) and absf(used[ball.id] - dt) * round.speed_of(ball) > 0.02 and still.get(ball.id, 0) < Round.WEDGED - 1:
 				_say(wrong, "a ball does not cover speed x time in a step", "%s: ball %d ran %f s, not %f (%d contacts, boost %f)" % [tag, ball.id, used[ball.id], dt, contacts[0], ball.boost])
-			if not is_equal_approx(round.speed_of(ball), stats.ball_speed * ball.boost):
-				_say(wrong, "speed_of is not ball_speed x boost", tag)
+			var speed := round.speed_of(ball)
+			var lane := ball.dir.x < 0.0 and ball.pos.x <= round.return_edge() + Round.EDGE_SLOP
+			if not is_equal_approx(speed, stats.ball_speed * ball.boost) and not (lane and is_equal_approx(speed, round.return_cap())):
+				_say(wrong, "speed_of is not ball_speed x boost, or the Return Lane's cap on an inbound ball in it", tag)
 			if ball.pos.x < -board.lane() - h - SLACK:
 				_say(wrong, "a ball is past the open side and not lost", "%s: %s" % [tag, ball.pos])
 			# Stuck: still in a box 2 units across after a second.
@@ -548,3 +550,14 @@ func _drop(round: Round) -> void:
 	for sig in round.get_signal_list():
 		for c in round.get_signal_connection_list(sig.name):
 			round.disconnect(sig.name, c.callable)
+
+
+## Seconds a ball takes from `a` to `b` along `dir` at `speed`: at the Return Lane's cap once past its edge on its way
+## in (Round.speed_of), at `speed` before.
+func _piece_time(round: Round, a: Vector2, b: Vector2, dir: Vector2, speed: float) -> float:
+	var d := a.distance_to(b)
+	var cap := minf(speed, round.return_cap())
+	if dir.x >= 0.0:
+		return d / speed
+	var full := clampf((a.x - round.return_edge()) / -dir.x, 0.0, d)
+	return full / speed + (d - full) / cap

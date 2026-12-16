@@ -111,7 +111,7 @@ The web scene (`src/hub/web.tscn`) holds only layout: where each node sits (`cel
 
 ### Other numbers
 
-- `data/balance.tres` also holds the numbers that are not stats: ball and paddle sizes, the launch gap, the minimum angles, the paddle's steepest angle, the boost cap, the launch sway, the combo numbers, coins per brick, the gap between the opening volley's balls (`multiball_gap`). The defaults in `balance.gd` are 0, so a number can only come from the file. A level's own numbers (the step's beat, the end distance, the boss's HP and pay) are in its scene. The rules' fixed numbers are constants on `Round` (`LOSS_LINE`, `ADVANCE_WAIT` ...) and `Board` (`MOAT`, `SCALE`).
+- `data/balance.tres` also holds the numbers that are not stats: ball and paddle sizes, the launch gap, the minimum angles, the paddle's steepest angle, the boost cap, the launch sway, the base ball speed the Return Lane caps at shares of (`base_speed`), the combo numbers, coins per brick, the gap between the opening volley's balls (`multiball_gap`). The defaults in `balance.gd` are 0, so a number can only come from the file. A level's own numbers (the step's beat, the end distance, the boss's HP and pay) are in its scene. The rules' fixed numbers are constants on `Round` (`LOSS_LINE`, `ADVANCE_WAIT` ...) and `Board` (`MOAT`, `SCALE`).
 - The coin formula is one function, `Coins.total(tally, stats)` in `src/sim/coins.gd`. It turns a tally into coins, the boss's lump sum (`tally.boss`) added flat.
 - Colours are constants in `src/ui/palette.gd`, copied from [palette.md](palette.md). No other file contains a colour value, scenes and resources included: a script assigns the colour.
 

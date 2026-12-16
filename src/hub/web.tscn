@@ -28,6 +28,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/burn.tres" id="burn"]
 [ext_resource type="Resource" path="res://data/upgrades/kindling.tres" id="kindling"]
 [ext_resource type="Resource" path="res://data/upgrades/burn_damage.tres" id="burn_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/ball_speed.tres" id="ball_speed"]
+[ext_resource type="Resource" path="res://data/upgrades/return_lane.tres" id="return_lane"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -455,3 +457,58 @@ links = Array[NodePath]([NodePath("../BurnDamage")])
 upgrade = ExtResource("burn_damage")
 cell = Vector2i(11, 9)
 links = Array[NodePath]([NodePath("../BurnDamage2")])
+
+[node name="BallSpeed" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-4, -4)
+links = Array[NodePath]([NodePath("../PaddleSpeed2")])
+
+[node name="BallSpeed2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-6, -4)
+links = Array[NodePath]([NodePath("../BallSpeed")])
+
+[node name="BallSpeed3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-8, -4)
+links = Array[NodePath]([NodePath("../BallSpeed2")])
+
+[node name="BallSpeed4" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-10, -4)
+links = Array[NodePath]([NodePath("../BallSpeed3")])
+
+[node name="BallSpeed5" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-12, -4)
+links = Array[NodePath]([NodePath("../BallSpeed4")])
+
+[node name="BallSpeed6" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-14, -4)
+links = Array[NodePath]([NodePath("../BallSpeed5")])
+
+[node name="BallSpeed7" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-16, -4)
+links = Array[NodePath]([NodePath("../BallSpeed6")])
+
+[node name="BallSpeed8" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("ball_speed")
+cell = Vector2i(-18, -4)
+links = Array[NodePath]([NodePath("../BallSpeed7")])
+
+[node name="ReturnLane" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("return_lane")
+cell = Vector2i(-12, -2)
+links = Array[NodePath]([NodePath("../BallSpeed5")])
+
+[node name="ReturnLane2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("return_lane")
+cell = Vector2i(-14, -2)
+links = Array[NodePath]([NodePath("../ReturnLane")])
+
+[node name="ReturnLane3" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("return_lane")
+cell = Vector2i(-16, -2)
+links = Array[NodePath]([NodePath("../ReturnLane2")])

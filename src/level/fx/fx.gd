@@ -226,7 +226,7 @@ const STATIC_THROW := Vector2(6, 14)
 const STATIC_SIZE := Vector2(2, 2)
 const STATIC_LIFE := 0.2
 
-# The ball's trail (docs/art.md): 7 squares at the base speed, and more behind a boosted ball.
+# The ball's trail (docs/art.md): 7 squares at the base speed (Balance.base_speed), more behind a faster ball.
 const TRAIL := 7
 const TRAIL_GAP := 13.0
 const TRAIL_SIZE := Vector2(11, 5)  ## From the first square to the last
@@ -1243,8 +1243,8 @@ func _draw_trail() -> void:
 		var path: PackedVector2Array = _paths.get(ball.id, PackedVector2Array())
 		if path.size() < 2:
 			continue
-		# The trail lasts a fixed time, so a boosted ball's is longer: the same squares at the same gap, more of them.
-		var count := roundi(TRAIL * ball.boost)
+		# The trail lasts a fixed time, so a faster ball's is longer: the same squares at the same gap, more of them.
+		var count := roundi(TRAIL * _round.speed_of(ball) / _round.stats.base_speed)
 		var at := path[1].lerp(path[0], between)  # where Arena draws the ball
 		var next := 1
 		var gap := TRAIL_GAP
