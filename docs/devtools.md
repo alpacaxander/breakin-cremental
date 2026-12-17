@@ -9,7 +9,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - add coins or zero them;
 - set the highest level unlocked;
 - open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
-- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear;
+- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear. *(Planned, 143.)* The table is recut from the bot's default strategy's path, at the phase changes it marks;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all.
 
@@ -55,10 +55,10 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Bot and save
 
-17. **Watch the bot play.** Run the balance bot's player in the real level screen at a chosen skill, to see why a round pays what it does.
+17. **Watch the bot play.** Run the balance bot's player in the real level screen, to see why a round pays what it does.
 18. **Replay a seed.** Play the round the bot played on a given seed.
 19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
-20. **Presets for the other skills.** The clumsy and good players' campaigns beside the average one.
+20. *Cut with the bot's skills and campaign (ticket 133).* The phase presets come from the bot's paths instead; a preset per strategy is the same idea, if one is wanted.
 
 ## Smaller conveniences
 
@@ -72,7 +72,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 25. **Play from the editor.** One key to start a round on the level as painted and generated, and one to come back to where you were painting.
 26. **Level readout.** Bricks up to the end distance, total hits, the highest possible score and the boss's lump sum as a share of it, when the boss comes into view and reaches the line, updated as you paint.
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
-28. **Bot run on this level.** Run a batch from the editor and show the first boss kill and what a round pays for each skill.
+28. **Bot run on this level.** Run the round sampler from the editor on the save's upgrades and show what a round pays, how far it gets and whether it kills the boss.
 
 ## Web and upgrade editors
 
@@ -85,7 +85,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 ## Other editors
 
 34. **Seed library.** Save, name and replay round seeds worth seeing again, including ones the bot finds.
-35. **Preset capture.** Save the current nodes and levels as an Admin preset, replacing the hand copy from `tests/out/bot/campaign.json`.
+35. **Preset capture.** Save the current nodes and levels as an Admin preset, replacing the hand copy from the bot's path JSON in `tests/out/bot/`.
 36. **Cue editor.** Change a synthesised cue's parameters and hear it at once, then write them back to the script.
 
 ## Where the editors should live

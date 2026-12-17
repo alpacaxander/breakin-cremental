@@ -27,41 +27,44 @@ Each in one line; the rules and numbers are in the doc it links.
 - **Levels:** each is a hand-painted pattern that the round repeats up to an end distance, then a moat and the boss ([levels.md](design/levels.md#building-a-level)).
 - **The advance:** there is no timer. The whole field steps toward the paddle on a beat set per level, and a level brick that crosses the loss line breaks and shrinks the paddle ([levels.md](design/levels.md#the-advance)).
 - **The boss:** a big brick at the field's far end; killing it wins the round and pays a lump sum ([levels.md](design/levels.md#the-boss)).
-- **Ball:** constant speed, a new direction only on a bounce, and its damage on every hit, which may crit ([physics.md](design/physics.md#ball)).
-- **The paddle's HP:** its length, which crossings shrink and which grows back after a pause ([physics.md](design/physics.md#paddle)).
-- **Losing:** the boss crosses the loss line, or the last ball is lost with nothing keeping the round alive; every round pays, won or lost ([overview.md](design/overview.md#level-phases)).
+- **Ball:** its speed set by Ball Speed plus flat boosts from Boss Rush and booster bricks *(planned, 140)*, a new direction only on a bounce, and its damage on every hit, which may crit or be raised by a conditional damage ([physics.md](design/physics.md#ball)).
+- **The paddle's HP:** its length, which each crossing brick shrinks, down to nothing *(planned, 135)*, and which grows back after a pause ([physics.md](design/physics.md#paddle)).
+- **Losing:** the boss crosses the loss line, or the last ball is lost with nothing keeping the round alive, as it is once the bricks have shrunk the paddle to nothing; every round pays, won or lost ([overview.md](design/overview.md#level-phases)).
 - **Procs:** Explosion, Chain Lightning, Frag and Burn, each with its own trigger and its own damage upgrade ([bricks.md](design/bricks.md#procs)).
 - **Chains:** the procs set each other off, a step at a time, so one hit can set off a chain across the field ([bricks.md](design/bricks.md#chains)).
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
 - **Coins:** the main currency, paid for the HP taken off level bricks, times the combo, plus the boss's lump sum ([overview.md](design/overview.md#coins)).
 - **Combos:** hits close together build a multiplier on their coins, with a window that shrinks as the combo grows and ends the combo when it runs out ("Open questions", 2).
-- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and keys from first boss kills gate two mechanics. Five categories: Damage, Speed, Procs, Survival and Gold, whose upgrades (Arena Size) cost gold ([upgrades.md](design/upgrades.md)).
+- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and each first boss kill pays a key for one of four procs, the player's pick *(planned, 142)*. Every upgrade costs one resource. Five categories: Damage, Speed, Procs, Survival and Gold, whose upgrades (each key node's most multiplicative one) cost gold ([upgrades.md](design/upgrades.md)).
 
 ## Progression
 
-- Each level has a boss. The first round that kills it wins the level, unlocks the next one and pays the level's keys.
-- A new level is usually too hard on the first try. Lost rounds still pay out, so upgrades make the retry easier.
-- **Every level goes through three stages**, counted in rounds from the first time the player reaches it, with the upgrades they had then:
-  1. **Almost unbeatable.** The first rounds pay but don't win. Losing still buys upgrades.
-  2. **Beatable with skill.** A few upgrades in, good aim wins it; an average player doesn't yet.
-  3. **Easy.** With the upgrades that are reasonable for this level, winning it takes little skill.
-- **Each stage is longer on each later level.** The goals, in rounds from the level's first round:
+*Planned (133): this section is the incremental pacing design, written ahead of the code (ticket 134; tickets 135 to 143 build it). The ball build's stages and their bot are in `git show c3e443b:docs/design.md`. A doc line marked "planned (13x)" is not in the code yet; that ticket builds it.*
 
-  | Level | Stage 1 ends | Stage 2 ends |
-  |---|---|---|
-  | 1 | 2 | 6 |
-  | 2 | 4 | 10 |
-  | 3 | 6 | 16 |
+- **Number go up.** The game is an incremental roguelite: the player gets ever stronger, earns ever more and buys ever more upgrades because they can afford them.
+- Each level has a boss. The first round that kills it wins the level, unlocks the next one and pays 1 key.
+- **Every level goes through three phases**, counted in rounds:
+  1. **The bricks are too tough.** From the level's first round. Rounds end early, because the bricks are scaled to be hard to break: they reach the line and shrink the paddle to nothing ([overview.md](design/overview.md#level-phases)). Each round gets further because of the upgrades bought between. On level 1 the first round, with nothing owned, clears about one or two walls (a wall of Columns is 2 columns wide): a check of the starting state, not a strict number. The field's starting distance and level 1's front HP are tuned to it.
+  2. **The boss is reached.** From the first round that damages the boss, by any amount, to the first kill. The player keeps buying until a round does enough to it: late in level 1's, Boss Damage and Boss Slow are the buys for it. It lasts about half as many rounds as phase 1. A level with open lanes (a ball down an empty row of Pairs) may start it early; that is accepted, and the bot's report shows the distance reached beside it.
+  3. **The boss is beaten and farmed.** From the first kill to the round on which one round of level N+1 pays more than one clear of level N. Until then a player for whom level N+1's phase 1 is too hard comes back to clear level N for coins, so it overlaps level N+1's phase 1 moderately: level N+1 overtakes N about halfway through its phase 1.
+- **The pace.** Phase 1 of level 1 lasts 10 to 20 rounds; the rounds a phase shrink by about the same factor each level (×0.77) to 1 or 2 at level 10, and level out from there. Guidance, not a hard requirement: levels past 3 don't exist yet.
 
-  The whole demo comes to about 30 rounds. Level 1 is the tutorial, and its stage 1 is a round or two.
-- **Rules that come with the stages:**
-  - **The first round** pays a cheap first upgrade (the seed node, Paddle Speed) even when it is played badly, and with some skill it also pays for a more useful one (Damage, at 8).
-  - **The first few purchases show the core of the game.** Damage breaks bricks, combos make the round exciting and procs make it explode. So they include Damage, Combo and the first proc, Explosion.
-  - **The stages overlap.** A level's stage 3 comes at about the same time as the next level's stage 1, and a lost round on the new level pays more than a round on the old one. Otherwise farming the old level beats trying the new one.
-  - **Each level introduces its own mechanics.** A mechanic is one thing in play that upgrades bring in or change, such as Explosion, and the primary glyph of an upgrade's icon names it. Each level brings in a few on purpose, with few extensions of them on the same level, and later levels mix extensions of earlier mechanics with their own new ones. Only prices put a mechanic on a level; a key is the hard gate where one is needed: Chain Lightning on level 2 (1 key) and Frag on level 3 (3 keys). The terms and the mechanics of each level are in [upgrades.md](design/upgrades.md#mechanics-by-level).
-  - **A round's length comes from the player.** Rounds last longer only because the player deals more damage and holds the field back, and end sooner when it's time to go back and upgrade. Each level's brick HP and its boss's HP are set so a level's late phase can clear the field and kill the boss before it reaches the line and its early phase can't.
-- **How it is measured:** the balance bot's campaign (`tests/run.sh bot campaign`) prints a stages table. Stage 1 ends on the first round its good player wins 10% of tries; stage 2 ends on the first round its clumsy player wins half. It also prints what a round pays on the new level and on the old one when the new level is reached. The goals above are `STAGE_GOALS` in `tests/balance.gd`; change them in both places. The bot's skills differ in their reaction time and aim. The bot is a stand-in, and playing the game by hand settles it.
-- **Where it stands:** set by arithmetic, not measured. The ball build's brick HP, boss HP, lump sums and prices come from the small model in 072's spec (`plan/mockups-ball/r/072-1-upgrade-list.html`), whose average player buys the cheapest copy after each round; it ends stage 1 late on levels 2 and 3, accepted for now ([upgrades.md](design/upgrades.md#the-list)). Ticket 096 measures them with the bot, and the owner rebalances after playing.
+  | Level | Phase 1 | Phase 2 | Phase 3 (to the overtake) |
+  |---|---|---|---|
+  | 1 | 10–20 | 5–10 | 4–8 |
+  | 2 | 8–15 | 4–8 | 3–6 |
+  | 3 | 6–12 | 3–6 | 2–5 |
+  | 10 and on | 1–2 | 1 | 1 |
+
+  The demo's old goal of about 30 rounds is set aside for this experiment on the pace.
+- **Rules that come with the phases:**
+  - **A purchase at least every 2 rounds.** Prices grow gently (×1.15 to ×1.5 a copy for a typical upgrade, with many copies), so every round or two buys something.
+  - **The first round** pays for the seed node (Paddle Speed) even when played badly, and with some skill for Damage too.
+  - **Level 1's ball** does little to the bricks at first and by the level's end breaks its front bricks in one hit and its back ones in two.
+  - **Each level brings in its own kind of power**: level 1 the basic stats, level 2 the fun mechanics and the first key's choice, level 3 the ways to grow exponentially (gold's multipliers, conditional damage and speed). Only prices put a mechanic on a level, and the key nodes sit behind gates priced for their phase; keys give the player a choice, never a hard lockout ([upgrades.md](design/upgrades.md#mechanics-by-level)). Level 1's basic stats stay on sale, at prices that need a decent level 2 round.
+  - **A round's length comes from the player.** Rounds last longer only because the player deals more damage and holds the field back. Each level's brick HP and its boss's HP are set so phase 1 can't reach the boss and phase 3 kills it with ease.
+- **How it is measured** *(planned, 136 to 138)*: the balance bot, one player that plays well (today's good skill: 0.12 s reaction, 8-unit aim error) but moves the paddle at 80% of its upgraded speed, so it drops balls when the paddle has shrunk, the ball is fast or several are in play. A round sampler plays one level with one set of upgrades over many seeds, in many processes at once, and tallies what each round paid, how far it got, whether it damaged and killed the boss, and the damage by source. Paths chain it from a fresh save: sample, take the median pay, spend it by a strategy, repeat, on whichever unlocked level pays more a round. The strategies: cheapest first, best value (power per coin), save up for the next unlock, one category first, and each order of key choices. The report is an HTML page in the ball build gallery: per strategy over rounds, the coins and gold a round, the distance reached, the damage by source, the rounds between purchases and the phase boundaries; the upgrade web at each phase change, with what is owned, on offer and affordable; and flags where a phase is too long or short for its band, more than 2 rounds in a row buy nothing, a level is overtaken too early or too late, or a stat hits its ceiling early. The bot is a stand-in; playing the game by hand settles it.
+- **Where it stands:** set by arithmetic, not measured. The upgrade list's ranks and prices are 134's best guesses from rough price bands for each level ([upgrades.md](design/upgrades.md#the-list)), and the bricks' and bosses' numbers are still the ball build's until 135 and 143 tune them. Ticket 143 runs the bot's paths and tunes toward the goals above, and the owner rebalances after playing.
 - Any unlocked level can be replayed. There is no deliberate payout curve, but later levels' bricks have more HP and their bosses pay a bigger lump sum, so they pay more.
 - There is one save slot ([overview.md](design/overview.md#save-data)).
 - There is no prestige or reset layer; that is out of scope for the demo.
@@ -148,9 +151,9 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 41 upgrades are in `docs/design/upgrades.md`.
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 48 upgrades are in `docs/design/upgrades.md` (41 built; 142 builds the list).
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
-- Coins, and keys for the first boss kill on each level.
+- Coins, gold from Vaults, and a key for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.
 - Main menu, Settings (CRT, reduce flashing, music and sound volume, mute in background) and one save slot.
 - The onboarding hints (see "Onboarding").

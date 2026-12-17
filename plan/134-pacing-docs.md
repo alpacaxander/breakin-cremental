@@ -1,7 +1,7 @@
 ---
 id: 134
 title: Write the incremental pacing design into the docs
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -33,3 +33,9 @@ Write 133's design into `docs/` before any code changes, so every later child bu
 - `plan/079-ball-build-docs.md`: how the last docs-first ticket was done.
 - `docs/design.md`, `docs/design/*.md`, `docs/palette.md`, `docs/devtools.md`, `docs/architecture.md` ("Tests"), `CLAUDE.md`.
 - `data/upgrades/`, `data/balance.tres`: today's numbers.
+
+## Notes
+- Rewrote `upgrades.md` (one-resource rule, 1 key a first clear for one of four 1-key key nodes behind phase-priced gates, gold buying Arcs/Splitter Split/Payload/Shards, mechanics by level, a 48-upgrade list) and design.md's "Progression" (phases, pace table, bot, where it stands); edited `overview.md`, `physics.md`, `bricks.md` (conditional damage, booster bricks), `levels.md` (keys, Boss Slow, loss line), `palette.md` (booster lemon), `devtools.md`, architecture.md's bot row and CLAUDE.md. No code; `tests/run.sh test` passes.
+- Marking: a doc rewritten whole gets a "Planned (133)" banner pointing at its as-built copy (`git show c3e443b:<path>`); single lines get *(planned, 13x)*, naming the ticket that builds it and, where it differs, what the code does today.
+- Numbers: prices set from guessed bands (level 1 to ~600, level 2 to ~8,000, level 3 to ~100,000, ~×10 a level). Typical upgrades ×1.35–1.45, 30–50 copies (Damage 8 ×1.4 ×50); ceiling stats ×5–×10 with few copies (Ball Speed ×6, 20 copies to ×3; Paddle Size +20% to half the arena's height; Crit 10 × 5%; kinds total 39.25%). Execute +20%, Opener +25%, Deep Strike +1% a column a copy, added into one conditional bonus; crossing brick takes 12 units (an eighth of the base paddle); Boss Rush +10 u/s a boss hit a copy, booster +25 u/s a pass (+25 a Booster Speed), 3 passes. Gold: Arcs 3–10, Splitter Split 5, Payload 12, Shards 6–14.
+- Also mine: the Gold category stays as "priced in gold" and holds the four gold upgrades (a mechanic's gold upgrade is the one exception to sharing its category); Arena Size moves to Damage; key nodes are single copies, so their chance is fixed (Explosion 2.25%, Chain Lightning 6%, Splitter 4%). Not yet seen by the user: the booster brick's lemon.
