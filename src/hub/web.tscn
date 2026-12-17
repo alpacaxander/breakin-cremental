@@ -43,6 +43,11 @@
 [ext_resource type="Resource" path="res://data/upgrades/vault.tres" id="vault"]
 [ext_resource type="Resource" path="res://data/upgrades/cluster.tres" id="cluster"]
 [ext_resource type="Resource" path="res://data/upgrades/payload.tres" id="payload"]
+[ext_resource type="Resource" path="res://data/upgrades/boss_damage.tres" id="boss_damage"]
+[ext_resource type="Resource" path="res://data/upgrades/boss_slow.tres" id="boss_slow"]
+[ext_resource type="Resource" path="res://data/upgrades/opener.tres" id="opener"]
+[ext_resource type="Resource" path="res://data/upgrades/execute.tres" id="execute"]
+[ext_resource type="Resource" path="res://data/upgrades/deep_strike.tres" id="deep_strike"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -255,3 +260,28 @@ links = Array[NodePath]([NodePath("../Explosion")])
 upgrade = ExtResource("payload")
 cell = Vector2i(4, -6)
 links = Array[NodePath]([NodePath("../Cluster")])
+
+[node name="BossDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("boss_damage")
+cell = Vector2i(-3, 2)
+links = Array[NodePath]([NodePath("../BallSpeed")])
+
+[node name="BossSlow" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("boss_slow")
+cell = Vector2i(-9, -4)
+links = Array[NodePath]([NodePath("../Recovery")])
+
+[node name="Opener" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("opener")
+cell = Vector2i(-3, 4)
+links = Array[NodePath]([NodePath("../BossDamage")])
+
+[node name="Execute" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("execute")
+cell = Vector2i(-3, 6)
+links = Array[NodePath]([NodePath("../Opener")])
+
+[node name="DeepStrike" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("deep_strike")
+cell = Vector2i(-3, 8)
+links = Array[NodePath]([NodePath("../Execute")])

@@ -4,7 +4,7 @@ Upgrades build the ball (its damage, its speed and the procs its hits set off) a
 
 See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overview.md).
 
-*Planned (133): this doc is the incremental pacing design, written ahead of the code (ticket 134). The game still has the ball build's 41 upgrades, their keys and prices until ticket 142 rebuilds the web to this list and 141's layout; the as-built doc is `git show c3e443b:docs/design/upgrades.md`.*
+*Planned (133): this doc is the incremental pacing design, written ahead of the code (ticket 134). The game still has the ball build's 41 upgrades, their keys and prices, plus 139's five at this list's prices, until ticket 142 rebuilds the web to this list and 141's layout; the as-built doc is `git show c3e443b:docs/design/upgrades.md`.*
 
 ## Terms
 

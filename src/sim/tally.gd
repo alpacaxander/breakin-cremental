@@ -25,7 +25,7 @@ var best_combo := 0
 var boss := 0
 ## Gold the Vaults' cores paid (Round, VAULTS): 1 a core, outside the coins and the combo.
 var gold := 0
-## HP taken off every body, the boss and Vaults included, by source (Round.SOURCES; a crit's extra under &"crit"):
+## HP taken off every body, the boss and Vaults included, by source (Round.SOURCES; a ball hit's extras under Round.EXTRAS):
 ## what each proc upgrade's damage comes to. Overkill is not counted.
 var damage := {}
 ## How the round ended, set once when it does (Round._end).

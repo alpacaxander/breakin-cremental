@@ -52,6 +52,12 @@ const ICON := {
 	&"damage_percent": [&"damage", &"grow"],
 	&"crit": [&"crit", &"plus"],
 	&"crit_damage": [&"crit", &"grow"],
+	# ponytail: 139's five reuse glyphs and badges as placeholders; their own glyphs come with 141's web mockup
+	&"boss_damage": [&"damage", &"hp"],
+	&"execute": [&"damage", &"hit"],
+	&"opener": [&"damage", &"fast"],
+	&"deep_strike": [&"arena", &"hit"],
+	&"boss_slow": [&"arena", &"clock"],
 	&"combo_damage": [&"combo", &"grow"],
 	&"explosion": [&"blast", &"plus"],
 	&"explosion_size": [&"blast", &"grow"],

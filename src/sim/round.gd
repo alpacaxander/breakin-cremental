@@ -53,6 +53,8 @@ extends RefCounted
 ## it ADVANCE_WAIT s (Brick.held); then it goes, carrying the balls in its way its step, as a move back does
 ## (KNOCKBACK). The boss's way includes the back wall riding on it (THE BOSS). The bodies that moved are emitted in
 ## `shifted`, once for each distance moved in the step.
+## Boss Slow (_hold): a ball's hit on the boss, once a cycle, puts every step still due, and the next cycle, back
+## stats.boss_slow s.
 ## With Board.repeat, the pattern goes on: the level bricks in the last `repeat` columns of the board as given are
 ## copied every `repeat` columns further right, made off screen, up to a step past the back wall, at build and as each
 ## cycle is sorted, before it, so each steps into view with its wave; they are counted. With Board.length, no copy
@@ -157,9 +159,13 @@ extends RefCounted
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
-## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit. With stats.crit_chance > 0
-## it rolls a crit (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick.
-## After its hit_brick, an explosive brick it broke blasts and it rolls the other procs (PROCS AND CHAINS).
+## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit, times 1 plus its conditional
+## bonus: stats.execute on a brick below half its HP, stats.opener on one at its full HP, and stats.deep_strike a
+## column of its Brick.depth. With stats.crit_chance > 0 it rolls a crit (rng): a crit deals stats.crit_damage times
+## that, and `crit` is emitted just before its hit_brick. That is the base its procs take their shares of; on the boss
+## the hit itself deals 1 + stats.boss_damage times it. Each extra's share is tallied apart: &"execute", &"opener",
+## &"deep_strike", &"crit" and &"boss" (EXTRAS). After its hit_brick, an explosive brick it broke blasts and it rolls
+## the other procs (PROCS AND CHAINS).
 ##
 ## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). Each proc deals its share of the damage of the
 ## ball's hit that started its chain (the base), its crit included: no decay.
@@ -255,9 +261,11 @@ enum Cause {
 	BURN,  ## A tick of Burn
 }
 
-## The source each Cause's damage is tallied under (Tally.damage); a crit's extra goes under &"crit".
+## The source each Cause's damage is tallied under (Tally.damage); a ball hit's extras under EXTRAS.
 const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
 		Cause.BURN: &"burn"}
+## The extras a ball's hit tallies apart from &"ball" (A BALL'S HIT).
+const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss"]
 
 ## Why the round ended.
 enum End {
@@ -483,6 +491,7 @@ var _volley_dir: Vector2
 # one owes a step: _advance).
 var _cycle_at := INF
 var _advance_at := INF
+var _held := false  # Boss Slow has held the cycle sorted last (_hold)
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to as painted, the brick].
@@ -762,17 +771,20 @@ func ball_damage() -> float:
 
 
 ## Gives `brick` one hit of `damage`, as described at the top. Does nothing if it is not on the board.
-## `dir` is passed on to brick_broken. The order of several calls is the order they were made in. `crit_share` is
-## the share of `damage` that is a crit's extra (Tally.damage).
-func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, crit_share := 0.0) -> void:
+## `dir` is passed on to brick_broken. The order of several calls is the order they were made in. `extras` holds the
+## share of `damage` each extra source added (A BALL'S HIT), tallied apart from the cause's (Tally.damage).
+func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras := {}) -> void:
 	if not board.holds(brick):
 		return
 	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
 	brick.hp -= taken
-	var crit := taken * crit_share
-	tally.dealt(SOURCES[cause], taken - crit)
-	if crit > 0.0:
-		tally.dealt(&"crit", crit)
+	var own := taken
+	for source: StringName in extras:
+		if extras[source] <= 0.0:
+			continue
+		tally.dealt(source, taken * extras[source])
+		own -= taken * extras[source]
+	tally.dealt(SOURCES[cause], own)
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -861,10 +873,10 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 ## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
 func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false,
-		crit_share := 0.0) -> void:
+		extras := {}) -> void:
 	if not board.holds(brick):
 		return
-	hit_brick(brick, cause, dir, damage, crit_share)
+	hit_brick(brick, cause, dir, damage, extras)
 	if brick.hp > 0.0:
 		return
 	var at := brick.rect().get_center()
@@ -1072,6 +1084,19 @@ func _sort() -> void:
 		_advance_at = minf(_advance_at, b.next_at)
 	moved += move.by
 	_cycle_at += move.every
+	_held = false
+
+
+## A ball's hit on the boss with Boss Slow (MOVING LEVELS): once a cycle, the waves of the cycle sorted last still to
+## step, and the next cycle, come stats.boss_slow s later.
+func _hold() -> void:
+	if _held or stats.boss_slow <= 0.0 or not board.advance:
+		return
+	_held = true
+	for b in board.bricks:
+		b.next_at += stats.boss_slow  # INF, none due, stays INF
+	_advance_at += stats.boss_slow  # the soonest due moved with the rest; -INF, one owing now, stays
+	_cycle_at += stats.boss_slow
 
 
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
@@ -1187,14 +1212,15 @@ func _repeat() -> void:
 	_cuts()
 
 
-# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and its rolls to be
-# explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a splitter (SPLITTERS), else a shove
-# brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
+# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, that column's
+# Brick.depth, and its rolls to be explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a
+# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
 	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
+	brick.depth = clampi(column - _first, 0, maxi(_last - _first, 0))
 	var size := explosive_size(stats.explosive_grow)
 	if _rolls(stats.explosion_chance / (size * size)):
 		brick.explosive = true
@@ -1461,13 +1487,21 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		var brick := hit.brick
 		if brick == boss:
 			set_boost(ball, ball.boost + stats.boss_boost)
-		var damage := ball_damage()
-		var crit_share := 0.0
+			_hold()
+		var bonus := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,
+				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}
+		var sum: float = 1.0 + bonus.execute + bonus.opener + bonus.deep_strike
+		var damage := ball_damage() * sum
+		var times := 1.0
 		if _rolls(stats.crit_chance):
-			damage *= stats.crit_damage
-			crit_share = 1.0 - 1.0 / stats.crit_damage
+			times = stats.crit_damage
 			crit.emit(ball, brick)
-		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true, crit_share)
+		damage *= times
+		var boss_by := 1.0 + stats.boss_damage if brick == boss else 1.0
+		var extras := {&"crit": (1.0 - 1.0 / times) / boss_by, &"boss": 1.0 - 1.0 / boss_by}
+		for source: StringName in bonus:
+			extras[source] = bonus[source] / sum / times / boss_by
+		_hit(brick, Cause.BALL, was, damage * boss_by, damage * stats.explosion_damage, true, extras)
 		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)

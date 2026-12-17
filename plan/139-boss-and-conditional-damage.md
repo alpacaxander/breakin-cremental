@@ -1,7 +1,7 @@
 ---
 id: 139
 title: Boss Damage, Boss Slow, Execute, Opener and Deep Strike
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [138]
@@ -30,3 +30,10 @@ Five new upgrades: Boss Damage (+25% damage to the boss a copy), Boss Slow (a ba
 ## Pointers
 - `src/sim/round.gd` (hits, the advance, `_sort`), `src/sim/level_move.gd`, `src/sim/balance.gd`, `data/balance.tres`.
 - `src/hub/web.tscn`, `tests/cases/contracts.gd` (the web's pairs).
+
+## Notes
+- Five upgrade files at 134's numbers, five Balance stats, `Brick.depth` (set in `_make`, the HP's clamped column). A ball's hit (`Round._bounce`) deals base × (1 + Execute + Opener + Deep Strike) × crit, × (1 + Boss Damage) on the boss; `hit_brick` takes a dictionary of extra shares (replacing `crit_share`), tallied under `Round.EXTRAS` (crit, execute, opener, deep_strike, boss). Rules checks in `rules.gd` `_bonuses`.
+- Decided: procs' base excludes Boss Damage (bricks.md lists only crit, conditional bonus and Combo Damage as carried); Execute and Opener also apply on the boss, Deep Strike not (depth 0).
+- Boss Slow (`Round._hold`): on a ball's boss hit, once per cycle (flag reset in `_sort`), every pending `next_at`, `_advance_at` and `_cycle_at` move back `boss_slow` s; `LevelMove` untouched. A hit before the first cycle holds that one.
+- Web (provisional): Boss Damage (-3, 2) off Ball Speed, then Opener (-3, 4), Execute (-3, 6), Deep Strike (-3, 8) in a column; Boss Slow (-9, -4) off Recovery. Icons reuse glyphs as placeholders.
+- `bot check`'s damage-by-source verdict now unions seeds 7–10: with 40 Boss Damage copies seed 7 kills the boss before any explosive brick breaks.

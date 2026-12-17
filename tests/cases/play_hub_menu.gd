@@ -53,6 +53,11 @@ const TABLE := {
 	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
 	&"splitter_hits": ["Splitter Health", Upgrade.Category.SPEED, 2, "A splitter takes 1 more hit to break", 30000, 4.0],
 	&"splitter_split": ["Splitter Split", Upgrade.Category.SPEED, 1, "A broken splitter leaves 2 small ones in its place", 60000, 1.8],
+	&"boss_damage": ["Boss Damage", Upgrade.Category.DAMAGE, 40, "+25% damage to the boss", 250, 1.4],
+	&"boss_slow": ["Boss Slow", Upgrade.Category.SURVIVAL, 5, "A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle", 400, 8.0],
+	&"execute": ["Execute", Upgrade.Category.DAMAGE, 40, "+20% damage to a brick below half its HP", 8000, 1.4],
+	&"opener": ["Opener", Upgrade.Category.DAMAGE, 40, "+25% damage on the first hit on an undamaged brick", 6000, 1.4],
+	&"deep_strike": ["Deep Strike", Upgrade.Category.DAMAGE, 40, "+1% damage for each column a brick stands from the pattern's front", 12000, 1.4],
 	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle grows back 2% of its length a second faster", 300, 4.0],
 	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 2, "A shrunk paddle starts growing back 1 s sooner", 800, 5.0],
 	&"arena_size": ["Arena Size", Upgrade.Category.GOLD, 3, "+4 rows of arena: every column holds more bricks", 3, 2.5],
@@ -81,7 +86,10 @@ const DRAWN := {
 	&"SplitterSplit": [Vector2i(10, -9), &"SplitterHits"], &"ComboDamage": [Vector2i(4, 3), &"ComboWindow"],
 	&"Fracture": [Vector2i(-3, -9), &"DamagePercent"], &"FaultLines": [Vector2i(-5, -9), &"Fracture"],
 	&"Vault": [Vector2i(2, -3), &"PaddleSize"], &"ArenaSize": [Vector2i(4, -3), &"Vault"],
-	&"Cluster": [Vector2i(2, -6), &"Explosion"], &"Payload": [Vector2i(4, -6), &"Cluster"]
+	&"Cluster": [Vector2i(2, -6), &"Explosion"], &"Payload": [Vector2i(4, -6), &"Cluster"],
+	&"BossDamage": [Vector2i(-3, 2), &"BallSpeed"], &"BossSlow": [Vector2i(-9, -4), &"Recovery"],
+	&"Opener": [Vector2i(-3, 4), &"BossDamage"], &"Execute": [Vector2i(-3, 6), &"Opener"],
+	&"DeepStrike": [Vector2i(-3, 8), &"Execute"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]

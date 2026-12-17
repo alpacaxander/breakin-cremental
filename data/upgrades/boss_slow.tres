@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Boss Slow"
+category = 3
+text = "A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle"
+first_cost = 400
+growth = 8.0
+max_rank = 5
+stat = &"boss_slow"
+amount = 0.1
+shows = 4

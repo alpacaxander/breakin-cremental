@@ -21,6 +21,11 @@ extends Resource
 @export var damage_percent: float  ## A ball hit's damage is raised by this share: 0.25 is 25% more
 @export var crit_chance: float  ## The chance a ball's hit crits: 0.05 is 5%
 @export var crit_damage: float  ## A crit deals this many times the hit's damage: 2 is double
+@export var execute: float  ## A ball's hit on a brick below half its HP deals this share more (Round, A BALL'S HIT)
+@export var opener: float  ## A ball's hit on a brick at its full HP deals this share more (Round, A BALL'S HIT)
+@export var deep_strike: float  ## A ball's hit deals this share more for each column its brick stands from the pattern's front (Brick.depth)
+@export var boss_damage: float  ## A ball's hit on the boss deals this share more: 0.25 is 25% (Round, A BALL'S HIT)
+@export var boss_slow: float  ## Seconds a ball's hit on the boss holds the field's cycle, once a cycle (Round, MOVING LEVELS)
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var explosion_chance: float  ## The chance each level brick holds a 1 x 1 explosive brick, rolled as it is made: 0.01 is 1%; over the size squared at bigger sizes (Round, PROCS AND CHAINS)

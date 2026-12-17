@@ -151,7 +151,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 48 upgrades are in `docs/design/upgrades.md` (41 built; 142 builds the list).
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 48 upgrades are in `docs/design/upgrades.md` (46 built; 142 builds the list).
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, gold from Vaults, and a key for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.

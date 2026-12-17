@@ -14,12 +14,12 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
 
 ## Damage
 
-- **A ball's hit deals its damage:** (1 + 1 per Damage copy) × (1 + 25% per Damage % copy) × (1 + its conditional bonus) × its crit, and on the boss × (1 + 25% per Boss Damage copy) *(planned, 139)*. With nothing owned it is 1. Level 1's bricks are scaled so it is too little at first, and the level's Damage copies take it to one hit for a front brick and two for a back one ([design.md](../design.md#progression)).
-- **Conditional damage** *(planned, 139)*. Each adds its share to one bonus for the hit, when its condition holds as the hit lands:
+- **A ball's hit deals its damage:** (1 + 1 per Damage copy) × (1 + 25% per Damage % copy) × (1 + its conditional bonus) × its crit, and on the boss × (1 + 25% per Boss Damage copy), which a proc's share does not carry. With nothing owned it is 1. Level 1's bricks are scaled so it is too little at first, and the level's Damage copies take it to one hit for a front brick and two for a back one ([design.md](../design.md#progression)).
+- **Conditional damage**. Each adds its share to one bonus for the hit, when its condition holds as the hit lands:
   - **Execute:** +20% per copy on a brick below half its HP.
   - **Opener:** +25% per copy on the first hit on an undamaged brick (one at its full HP).
   - **Deep Strike:** +1% per copy for each column the brick stands from the pattern's front, counted as its HP's column is (see "Brick HP"; a thrown brick counts as the pattern's last column), so it answers the HP's growth with depth. The boss takes none; Boss Damage is its.
-  - They are a ball's hit's, as crit is; a proc's share carries them (see "Procs"). The round tallies the damage each adds, as it tallies each proc's, so the bot can report damage by source: the ball, crit's extra, Execute, Opener, Deep Strike, Explosion, Lightning, Frag and Burn.
+  - They are a ball's hit's, as crit is; a proc's share carries them (see "Procs"). The round tallies the damage each adds, as it tallies each proc's, so the bot can report damage by source: the ball, crit's extra, Execute, Opener, Deep Strike, Boss Damage, Explosion, Lightning, Frag and Burn.
 - **Crit.** Each ball hit has 5% chance per Crit copy to crit, 50% at most, dealing twice its damage, plus 25% of it per Crit Damage copy *(planned, 142; today +50% a copy)*.
 - **Combo Damage.** While a combo runs, damage is raised by 10% of the combo's multiplier above ×1 per copy, the multiplier as the hit lands, before the hit grows it: with one copy, ×1.5 at a combo's ×6.
 - **Damage is not rounded.** A brick's HP left can be a fraction; it breaks when that reaches 0. A hit takes off at most the HP left: damage past it is lost (there is no overkill).

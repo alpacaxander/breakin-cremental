@@ -55,6 +55,7 @@ func run(p_t: Node) -> void:
 	_combo()
 	_coins()
 	_damage()
+	_bonuses()
 	_procs()
 	_ends()
 	_boss()
@@ -929,6 +930,63 @@ func _damage() -> void:
 			round.step(TICK, round.paddle.y)
 		t.check(hits == (["crit", 5.0] if chance else [2.0]) and (chance or round.rng.state == draws),
 				"with a %d%% crit chance the first hit is %s (%s)" % [chance * 100, "a crit, then 2 x 2.5" if chance else "2 and draws no number", hits])
+
+
+## Round, A BALL'S HIT: Opener, Execute, Deep Strike and Boss Damage raise a ball's hit, each tallied apart; Boss Slow
+## holds the field's cycle, once a cycle.
+func _bonuses() -> void:
+	var round := Round.new(_board({FAR: SOLID, Vector2i(20, 6): 10}), _stats({&"damage": 2.0, &"opener": 0.5}), 1)
+	var brick := round.board.brick(Vector2i(20, 6))
+	var took := [_strike(round, brick), _strike(round, brick)]
+	t.check(took == [3.0, 2.0] and round.tally.damage == {&"opener": 1.0, &"ball": 4.0},
+			"Opener raises only the first hit on a brick at its full HP, and tallies its extra apart (%s, %s)" % [took, round.tally.damage])
+
+	round = Round.new(_board({FAR: SOLID, Vector2i(20, 6): 10}), _stats({&"damage": 2.0, &"execute": 0.5}), 1)
+	brick = round.board.brick(Vector2i(20, 6))
+	took = [_strike(round, brick), _strike(round, brick), _strike(round, brick), _strike(round, brick)]
+	t.check(took == [2.0, 2.0, 2.0, 3.0] and is_equal_approx(round.tally.damage.execute, 1.0),
+			"Execute raises a hit on a brick below half its HP (%s, %s)" % [took, round.tally.damage])
+
+	round = Round.new(_board({FAR: SOLID, Vector2i(10, 0): 100, Vector2i(14, 0): 100}), _stats({&"deep_strike": 0.1}), 1)
+	took = [_strike(round, round.board.brick(Vector2i(10, 0))), _strike(round, round.board.brick(Vector2i(14, 0)))]
+	t.check(took[0] == 1.0 and is_equal_approx(took[1], 1.4) and is_equal_approx(round.tally.damage.deep_strike, 0.4),
+			"Deep Strike raises a hit by its share for each column from the pattern's front (%s)" % [took])
+
+	var board := _board({FAR: SOLID})
+	board.length = 20
+	board.boss_hp = SOLID
+	board.advance = _move(1, 1.0, 1.0)
+	var stats := _sealed(board, {&"damage": 2.0, &"boss_damage": 0.5, &"deep_strike": 0.1, &"boss_slow": 0.1})
+	stats.ball_speed = 0.0
+	round = Round.new(board, stats, 1)
+	t.check(_strike(round, round.boss) == 3.0 and round.tally.damage == {&"boss": 1.0, &"ball": 2.0},
+			"Boss Damage raises a hit on the boss, Deep Strike not, and tallies its extra apart (%s)" % round.tally.damage)
+	round = Round.new(board, stats, 1)
+	_run(round, 0.7)  # the cycle at 1 s is sorted
+	_strike(round, round.boss)
+	_strike(round, round.boss)
+	_run(round, 0.35)
+	var held := round.boss.at.x == 20
+	_run(round, 0.1)
+	t.check(held and round.boss.at.x == 19, "a hit on the boss before the cycle's step holds it boss_slow s, once a cycle")
+	_run(round, 0.7)  # the next cycle, held too, is sorted at 2.1 - 0.4 s
+	_strike(round, round.boss)
+	_run(round, 0.3)
+	held = round.boss.at.x == 19
+	_run(round, 0.1)
+	t.check(held and round.boss.at.x == 18, "the next cycle comes boss_slow s later, and a hit in it holds it again")
+
+
+## A ball's hit on `brick` as Round._bounce gives it, by the round's first ball: the HP it took.
+func _strike(round: Round, brick: Brick) -> float:
+	var hit := Hit.new()
+	hit.surface = Hit.Surface.BRICK
+	hit.brick = brick
+	hit.normal = Vector2.LEFT
+	hit.point = brick.rect().get_center()
+	var was := brick.hp
+	round._bounce(round.balls[0], hit)
+	return was - brick.hp
 
 
 ## Round, PROCS AND CHAINS: an explosive brick a ball's hit breaks blasts at once, for explosion_damage times the

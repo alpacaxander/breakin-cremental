@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Execute"
+text = "+20% damage to a brick below half its HP"
+first_cost = 8000
+growth = 1.4
+max_rank = 40
+stat = &"execute"
+amount = 0.2
+shows = 2

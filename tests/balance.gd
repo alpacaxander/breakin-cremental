@@ -106,7 +106,7 @@ const PROBES := 5
 ## past that it buys the cheapest instead (save up and <category> first; THE PATHS).
 const SAVE := 3
 
-var _sources: Array = Round.SOURCES.values() + [&"crit"]  # what a round's damage is tallied under (Tally.damage)
+var _sources: Array = Round.SOURCES.values() + Round.EXTRAS  # what a round's damage is tallied under (Tally.damage)
 var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
@@ -531,7 +531,8 @@ func _check() -> Dictionary:
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
 	verdict.call("seed", a == b, "same seed, same line: %s" % ("yes" if a == b else "NO"))
-	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
+	var more := range(8, 11).map(func(s: int) -> Dictionary: return _play(2, stats, s))  # a quick boss kill can leave a source out of one round
+	var missing := _sources.filter(func(s: StringName) -> bool: return ([a] + more).all(func(r: Dictionary) -> bool: return r.damage.get(s, 0.0) <= 0.0))
 	verdict.call("damage", missing.is_empty(), "damage by source, every upgrade owned: %s%s" % [a.damage,
 			", none from %s" % ", ".join(missing) if missing else ""])
 	_args.workers = "2"
