@@ -26,8 +26,8 @@ From the broadest to the narrowest:
 - Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it at most as a dimmed preview, and until the first key is paid the key nodes are hidden, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
 - **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
 - **One resource per upgrade** (a hard rule). Every copy of an upgrade is priced in the same one of coins, gold or keys, never a mix.
-- **Keys.** Each level's first boss kill pays 1 key: 3 in the demo. Keys bring in new procs, the player's choice: four **key nodes**, Chain Lightning, Splitter, Explosion and Frag, each one copy for 1 key, so the demo's three keys buy three of the four.
-  - **No hard lockouts.** A key node is open from the start in principle, but it hangs off a gate priced for its phase, so a player usually meets it there: Chain Lightning and Splitter behind gates of level 2's band, where level 1's key is spent; Explosion and Frag behind gates priced for early phase 3 of level 3 (about 30,000 to 50,000 coins). Which nodes are the gates is the web's layout (141).
+- **Keys.** Each level's first boss kill pays 1 key. Keys bring in new procs, the player's choice: four **key nodes**, Chain Lightning, Splitter, Explosion and Frag, each one copy for 1 key, so the demo's three keys buy three of the four.
+  - **No hard lockouts.** No level locks a key node: it hangs off a gate priced for its phase, so a player usually meets it there: Chain Lightning and Splitter behind gates of level 2's band, where level 1's key is spent; Explosion and Frag behind gates priced for early phase 3 of level 3 (about 30,000 to 50,000 coins). Which nodes are the gates is the web's layout (141).
   - Each key node's coin extensions hang off it: Static, Capacitor and Lightning Damage off Chain Lightning; Splitter Health off Splitter; Explosion Size, Explosion Damage and Cluster off Explosion; Magazine and Frag Damage off Frag. Its gold upgrade hangs off it or its extensions (see "Gold").
   - No proc is meant to be worth more than another, so the pick is the player's; since procs set each other off, each new one multiplies the others.
   - Every level can be won without a key node. A key node makes it faster to win, not possible.
@@ -59,9 +59,9 @@ The ball and the paddle both start slow, and upgrades speed them up. Ball Speed 
 
 ## Mechanics by level
 
-**The goal.** Each level brings in its own kind of power, and only prices put a mechanic on a level, keys aside:
+**The goal.** Each level brings in its own kind of power, and only prices put a mechanic on a level:
 
-- **Level 1: basic stats.** The paddle and the ball's damage and speed, so the player feels stronger round by round: most basic stats have an upgrade here. A fresh save's ball does little to the bricks; by the level's end it breaks the front bricks in one hit and the back ones in two. Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it.
+- **Level 1: basic stats.** The paddle and the ball's damage and speed, so the player feels stronger round by round: most basic stats have an upgrade here. Its damage target is in [design.md](../design.md#progression). Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it.
 - **Level 2: fun mechanics and the first choice.** Combo, Multiball and Fracture (the basic brick split), Damage %, Arena Size, the Return Lane and Shove. Level 1's key picks Chain Lightning or Splitter, each with its own coin extensions behind it. The Vault comes in phase 2, and its gold buys Arcs or Splitter Split. Level 1's basic stats are still on sale, at prices that need a decent level 2 round.
 - **Level 3: exponential growth.** Conditional damage (Crit and Crit Damage, Execute, Opener, Deep Strike), conditional speed (Boss Rush, the booster brick), the Shield, Burn off Combo, and late Combo Damage and Fault Lines. Explosion and Frag are its key nodes, behind gates priced for early phase 3; gold buys their Payload and Shards.
 
@@ -74,7 +74,8 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 1 | *Paddle* | Survival | Paddle Speed (the seed, 5), Paddle Size (30), Regen (60), Recovery (100) |
 | 1 | *Damage* | Damage | Damage (8); Damage % (500) from level 2, Execute (8,000), Opener (6,000) and Deep Strike (12,000) on level 3 |
 | 1 | *Ball speed* | Speed | Ball Speed (20) |
-| 1, late phase 2 | Boss | Damage, Survival | Boss Damage (250), Boss Slow (400) |
+| 1, late phase 2 | Boss Damage | Damage | Boss Damage (250) |
+| 1, late phase 2 | Boss Slow | Survival | Boss Slow (400) |
 | 2 | Combo | Damage | Combo (400), Combo Window (800); Combo Damage (50,000) late on level 3 |
 | 2 | Multiball | Speed | Multiball (1,000) |
 | 2 | Return Lane | Speed | Return Lane (600) |
@@ -94,7 +95,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, the stages in [design.md](../design.md#progression): bricks too tough, the boss reached, the boss beaten and farmed. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. Until 143 recuts it from the default strategy's path ([design.md](../design.md#progression), "How it is measured"), it holds the ball build's cut, from the old campaign's cheapest-first purchases.
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. Until 143 recuts it from the default strategy's path ([design.md](../design.md#progression), "How it is measured"), it holds the ball build's cut, from the old campaign's cheapest-first purchases.
 
 ## The list
 

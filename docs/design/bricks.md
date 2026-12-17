@@ -6,7 +6,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
 
 ## Brick HP
 
-- **Every painted level brick is plain.** Nothing is placed by counts. The five other kinds are made by chance as a brick is made, thrown ones too, in this order: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), the shove brick, which Shove makes (see "Shove bricks"), the booster, which Booster makes (see "Booster bricks"), and last the Fracture brick, which Fracture makes (see "Fracture bricks"); a brick is never two of them. A plain brick is magenta, a Fracture brick magenta too with a hairline across it, an explosive one red, a splitter blue, a shove brick green, a booster lemon, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick is a square cut out of plain bricks, with their HP by its area (see "Explosive bricks"); a splitter counts hits instead.
+- **Every painted level brick is plain.** Nothing is placed by counts. The five other kinds are made by chance as a brick is made, thrown ones too, in this order: the explosive brick, which Explosion makes (see "Procs"), the splitter, which Splitter makes (see "Splitters"), the shove brick, which Shove makes (see "Shove bricks"), the booster, which Booster makes (see "Booster bricks"), and last the Fracture brick, which Fracture makes (see "Fracture bricks"). A brick takes the first kind it rolls, so it is never two of them; the boss never rolls, and a thrown brick, of any kind, pays nothing. A plain brick is magenta, a Fracture brick magenta too with a hairline across it, an explosive one red, a splitter blue, a shove brick green, a booster lemon, the boss deep violet ([palette.md](../palette.md#brick-colour)). An explosive brick is a square cut out of plain bricks, with their HP by its area (see "Explosive bricks"); a splitter counts hits instead.
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
 - **HP grows with each level**, about ×8 to ×10 from one to the next: each level's front and back HP are in the table in [levels.md](levels.md#the-boss).
 
@@ -20,7 +20,7 @@ See also: [overview.md](overview.md), [levels.md](levels.md), [physics.md](physi
   - **Opener:** +25% per copy on the first hit on an undamaged brick (one at its full HP).
   - **Deep Strike:** +1% per copy for each column the brick stands from the pattern's front, counted as its HP's column is (see "Brick HP"; a thrown brick counts as the pattern's last column), so it answers the HP's growth with depth. The boss takes none; Boss Damage is its.
   - They are a ball's hit's, as crit is; a proc's share carries them (see "Procs"). The round tallies the damage each adds, as it tallies each proc's, so the bot can report damage by source: the ball, crit's extra, Execute, Opener, Deep Strike, Explosion, Lightning, Frag and Burn.
-- **Crit** is a conditional damage too, of its own. Each ball hit has 5% chance per Crit copy to crit, 50% at most, dealing twice its damage, plus 25% of it per Crit Damage copy *(planned, 142; today +50% a copy)*.
+- **Crit.** Each ball hit has 5% chance per Crit copy to crit, 50% at most, dealing twice its damage, plus 25% of it per Crit Damage copy *(planned, 142; today +50% a copy)*.
 - **Combo Damage.** While a combo runs, damage is raised by 10% of the combo's multiplier above ×1 per copy, the multiplier as the hit lands, before the hit grows it: with one copy, ×1.5 at a combo's ×6.
 - **Damage is not rounded.** A brick's HP left can be a fraction; it breaks when that reaches 0. A hit takes off at most the HP left: damage past it is lost (there is no overkill).
 - **The boss** takes damage as a brick does, once per hit: an explosion over several of its cells hurts it once.
@@ -52,7 +52,7 @@ Explosion's bricks (ticket 128, from the mockup of 125). An explosive brick is a
 
 ## Splitters
 
-- **Where they come from.** Each level brick that did not roll explosive rolls once, as it is made (when explosive bricks roll), to be a splitter: 4% with Splitter owned *(planned, 142: one key copy; today 2% per copy)*. The boss never is; a thrown brick can be, and pays nothing as any thrown brick.
+- **Where they come from.** A level brick rolls to be a splitter after the explosive roll (see "Brick HP"): 4% with Splitter owned *(planned, 142: one key copy; today 2% per copy)*.
 - **Its HP counts hits.** A splitter takes 1 damage a hit, whatever the hit's damage, crit, Combo Damage or upgrades: it breaks on its first hit, plus 1 hit per Splitter Health copy. Each hit pays its share of the HP its column gives a plain brick (a 3-hit splitter in a 30-HP column pays 10 a hit), so a splitter pays as the brick it replaced would.
 - **A ball that hits it splits** ([physics.md](physics.md#ball)): a copy goes on the way the ball came in. No split while 8 balls are in play.
 - **A proc's hit only dents it**, but one that breaks it lets a ball out of its cell's centre, along the way the hit went.
@@ -66,15 +66,15 @@ Shove makes shove bricks: a level brick that is neither explosive nor a splitter
 
 *Planned (140).* Booster makes booster bricks, for speed (the ball build cut an older booster; this one is new).
 
-- **Where they come from.** A level brick that rolled no explosive, splitter or shove brick rolls once more, before Fracture's roll: 2% chance per Booster copy. The boss never is; a thrown brick can be, and pays nothing as any thrown brick.
-- **Its HP counts passes.** A ball passes through it without bouncing and goes on 25 units/s faster, plus 25 per Booster Speed copy, flat, for the rest of the round and with no cap ([physics.md](physics.md#ball)). Each pass takes 1, whatever the ball's damage, and a proc's hit takes 1 too; it has 3 (a first value) and breaks at 0. Each pass pays its share of the HP its column gives a plain brick, as a splitter's hit does, so it pays as any level brick, and grows the combo and restarts its window. A pass sets off no proc and spends no Frag charge.
+- **Where they come from.** A level brick rolls to be a booster after the shove roll (see "Brick HP"): 2% chance per Booster copy.
+- **Its HP counts passes.** A ball passes through it without bouncing and goes on 25 units/s faster, plus 25 per Booster Speed copy, flat, for the rest of the round and with no cap ([physics.md](physics.md#ball)). Each pass takes 1, whatever the ball's damage, and a proc's hit takes 1 too; it has 3 and breaks at 0. Each pass pays its share of the HP its column gives a plain brick, as a splitter's hit does, so it pays as any level brick, and grows the combo and restarts its window. A pass sets off no proc and spends no Frag charge.
 - **Looks:** lemon, the Speed hue ([palette.md](../palette.md#meanings)), with its HP as its hole; the rest is 140's, not yet seen by the owner.
 
 ## Fracture bricks
 
 Fracture makes bricks that break into smaller bricks, so the field holds more to break and pay for.
 
-- **Where they come from.** A level brick that rolled none of the other kinds rolls once more, last, as it is made: 3% chance per Fracture copy *(planned, 142; today 4%)*. The boss never is; a thrown brick can be, and pays nothing as any thrown brick. Explosive bricks, splitters, shove bricks and boosters never are: it is a plain brick's.
+- **Where they come from.** A level brick rolls to be a Fracture brick last (see "Brick HP"): 3% chance per Fracture copy *(planned, 142; today 4%)*.
 - **It breaks once its HP is gone.** It has its column's HP, as a plain brick does. When its HP is gone it breaks into its top and bottom halves (1 × 2 grid squares each), each a brick with half its HP, full. With Fault Lines each half, once its own HP is gone, breaks the same way into its quarters (1 × 1 grid square), each with a quarter; without it, or for a quarter, a piece's break leaves its place empty. A ball passes where a piece has gone.
 - **Every piece pays its HP.** Each HP taken off a piece pays as off any brick, so the whole brick pays its HP, its halves pay it again and, with Fault Lines, its quarters a third time.
 - **The procs.** A ball's hit takes the piece it struck. A proc's (a blast's, an arc's, a shard's, a burn's tick) hits the cell once, as any brick, and takes its top piece. The cell counts as one brick: Chain Lightning strikes it once, a burn on it keeps burning its pieces, and its fire spreads, and its break counts, only when its last piece goes. It is never explosive, so pieces don't add explosive bricks to a blast's reach.
@@ -88,7 +88,7 @@ The Vault upgrade brings in Vaults: a gold core in a ring of bricks that the bal
 - **The shape.** Squares of 1 × 1 grid square (16 × 16 units, a quarter of a brick, the size of a Fault Lines quarter), each 1 HP at every level: the core, the 8 round it, and 0 to 4 more touching those at random (8 to 12 in the ring), any that would not fit left out. The seams between them are narrower than the ball, so the ball reaches the core only through a gap it has broken.
 - **The ring** is level bricks in all but their size and HP: each square pays 1 coin times the combo and grows the combo, and the procs hit them as any brick.
 - **The core** pays 1 gold when it breaks, whatever broke it, and leaves the combo alone: its hit neither grows nor restarts it, and pays no coins. A proc reaches it through the ring: a blast, an arc, a shard or a burn's tick on its cell takes the core first. A ball's hit takes the square it struck.
-- **Gold** shows left of the keys in the HUD with the Stack, and the Summary counts the cores broken and the gold they paid ([art.md](../art.md#hud-numbers)). It is saved, and it buys the Gold category's upgrades, Arcs, Splitter Split, Payload and Shards, each key node's most multiplicative one *(planned, 142; today Arena Size alone)* ([upgrades.md](upgrades.md#rules), "Gold").
+- **Gold** shows left of the keys in the HUD with the Stack, and the Summary counts the cores broken and the gold they paid ([art.md](../art.md#hud-numbers)). It is saved, and it buys the Gold category's upgrades *(planned, 142; today Arena Size alone)* ([upgrades.md](upgrades.md#rules), "Gold").
 - **Looks** ([art.md](../art.md#level-screen)): each square drawn as a brick, lit, the ring plain magenta and the core gold (`ffc825`, [palette.md](../palette.md#meanings)).
 
 ## Chains

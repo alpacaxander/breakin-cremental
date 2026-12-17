@@ -58,7 +58,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 17. **Watch the bot play.** Run the balance bot's player in the real level screen, to see why a round pays what it does.
 18. **Replay a seed.** Play the round the bot played on a given seed.
 19. **Save slots.** Export and import named saves, wipe the save, and load a version 1 file to test the refund.
-20. *Cut with the bot's skills and campaign (ticket 133).* The phase presets come from the bot's paths instead; a preset per strategy is the same idea, if one is wanted.
+20. *Cut with the bot's skills and campaign (ticket 133).* The phase presets come from the bot's paths instead.
 
 ## Smaller conveniences
 
