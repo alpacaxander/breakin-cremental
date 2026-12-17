@@ -1,7 +1,7 @@
 ---
 id: 132
 title: Each level moves in waves picked by position
-status: ready
+status: running
 kind: build
 parent: 129
 blocked_by: [130, 131]
@@ -27,9 +27,17 @@ Replace the whole-field step with each level's own movement, working for every b
 
 ## Decided
 - From 129: level 1's column is the 2-wide wall; a brick does not move a fixed distance a beat (on a checkerboard about a square's width, depending on the squares' size at that iteration); bodies of any shape in the gaps a level's movement uses must not break it.
+- From 131's Feedback (round 2's mockup, `plan/mockups-ball/r/131-2-wave-movement.html`, and its Notes' model):
+  - Level 1: each wall and the gap behind it step as a lane, front to back, 0.05 s apart, 2 columns a step.
+  - Level 2: the second band of rows steps right after the first, 2 columns a step (the zipper).
+  - Level 3: in each pair of columns of squares the rear steps into the front's holes, and the front follows half a cycle later; the pairs ripple back to front, 0.1 s apart ("Pairs back to front, 0.1s"); the squares are 8 columns ("8 column squares").
+  - A body in a level 3 hole it can't interlock with lags half a cycle and catches up ("This is fine").
+  - Today's speed: the field comes on at today's columns a second.
+  - A body that spans two waves moves with the later one ("Right.").
+  - The warning glow shows on each wave as it is about to step, as now.
 
 ## Your call
-- How a level's scene names its movement (`LevelMove`'s fields, an enum, a script); how a body across two waves moves; how the copies count how far the field has come.
+- How a level's scene names its movement (`LevelMove`'s fields, an enum, a script); how the copies count how far the field has come.
 
 ## Pointers
 - `src/sim/level_move.gd`, `src/sim/round.gd` (MOVING LEVELS, THE LOSS LINE, KNOCKBACK, THE BOSS; `_shift`, `_repeat`, `_seeds`, `moved`, `next_shift`), `src/content/levels.gd`, `levels/level_1.tscn` to `level_3.tscn`.
