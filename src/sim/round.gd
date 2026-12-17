@@ -44,7 +44,7 @@ extends RefCounted
 ## from `first` a cycle begins. WAVE_NOTICE s before it, the cycle is sorted (_sort): every body on the board, the
 ## boss, Vaults and thrown bricks included, is put in a wave by where it stands in the pattern once it has made every
 ## step it owes (its column plus `moved`, less what it owes), never by a group of its own, and is given its next step:
-## `by` columns at the cycle's start plus its wave's time (_wave_at; LevelMove.waves says how a level sorts). A body
+## `by` columns at the cycle's start plus its wave's time (LevelMove.wave_at says how a level sorts). A body
 ## across two waves goes with the later. Then `moved` goes up by `by`.
 ## From its step's time a body owes it (Brick.owed), and on every step of play each body that owes one moves, front
 ## first, as far as it can toward the paddle (_advance): up to the first square of another body in its way, and the
@@ -474,11 +474,11 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
-# A moving level: the clock the next cycle begins at (INF for never), cycles sorted, and the last one a crossing
-# shrank the paddle in (THE LOSS LINE).
+# A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at (-INF while
+# one owes a step: _advance), and whether a crossing has shrunk the paddle this cycle (THE LOSS LINE).
 var _cycle_at := INF
-var _cycle := 0
-var _took := -1
+var _advance_at := INF
+var _took := false
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to as painted, the brick].
@@ -569,8 +569,8 @@ func _cross() -> bool:
 		return boss_crossed
 	for brick in gone:
 		board.take(brick)
-	if _took != _cycle:  # once a cycle, whatever its waves bring across
-		_took = _cycle
+	if not _took:  # once a cycle, whatever its waves bring across
+		_took = true
 		paddle.length = maxf(paddle.length - stats.paddle_size * CROSS_TAKE, minf(PADDLE_FLOOR, stats.paddle_size))
 	paddle_rest = 0.0
 	crossed.emit(gone)
@@ -1050,59 +1050,38 @@ func _sort() -> void:
 	_repeat()
 	var move := board.advance
 	var spans: Dictionary[Brick, Rect2i] = {}  # each body's squares, its columns as painted
-	var front := 1 << 30  # the frontmost lane and the rearmost column of squares of any body (_wave_at)
+	var front := 1 << 30  # the frontmost lane and the rearmost column of squares of any body (LevelMove.wave_at)
 	var rear := -front
 	for b in board.bricks:
-		b.owed += b.next_by  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
-		b.next_by = 0
+		b.owed = _owes(b)  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
 		var r := b.rect()
 		var span := Rect2i(Board.square_at(r.position) + Vector2i(moved - b.owed, 0), Vector2i(r.size / Board.SQUARE))
 		spans[b] = span
-		front = mini(front, _lane(span.end.x - 1))
-		rear = maxi(rear, _lane(span.end.x - 1))
+		front = mini(front, move.lane(span.end.x - 1, _first))
+		rear = maxi(rear, move.lane(span.end.x - 1, _first))
 	for b in spans:
-		b.next_by = move.by
-		b.next_at = _cycle_at + _wave_at(spans[b], front, rear)
+		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear)
+		_advance_at = minf(_advance_at, b.next_at)
 	moved += move.by
-	_cycle += 1
+	_took = false
 	_cycle_at += move.every
-
-
-# The lane or column of squares (LevelMove.size columns from the pattern's front) the column `x` as painted is in.
-func _lane(x: int) -> int:
-	return floori(float(x - _first) / board.advance.size)
-
-
-## Seconds into its cycle that a body whose squares as painted are `span` steps (LevelMove.waves): `front` is the
-## frontmost lane and `rear` the rearmost column of squares of any body. A body across waves goes with the later.
-func _wave_at(span: Rect2i, front: int, rear: int) -> float:
-	var move := board.advance
-	match move.waves:
-		LevelMove.Waves.LANES:  # front to back, by its back column
-			return (_lane(span.end.x - 1) - front) * move.apart
-		LevelMove.Waves.BANDS:  # B after A
-			for y in range(span.position.y, span.end.y):
-				if (y / move.size) % 2 == 1:
-					return move.apart
-		LevelMove.Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
-			var at := 0.0
-			for j in range(_lane(span.position.x), _lane(span.end.x - 1) + 1):
-				at = maxf(at, ((rear >> 1) - (j >> 1)) * move.apart + (move.every * 0.5 if j % 2 == 0 else 0.0))
-			return at
-	return 0.0
 
 
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
 ## its own way, and `shifted` is emitted. Returns whether any moved. A ball in the way holds it `delta` s more.
 func _advance(delta: float) -> bool:
+	if _advance_at > clock + TIME_SLOP:
+		return false  # nothing due, nothing owing
 	var owing: Array[Brick] = []
+	_advance_at = INF
 	for b in board.bricks:
-		if b.next_by != 0 and b.next_at <= clock + TIME_SLOP:
-			b.owed += b.next_by
-			b.next_by = 0
+		if b.next_at <= clock + TIME_SLOP:
+			b.owed += board.advance.by
+			b.next_at = INF
+		_advance_at = minf(_advance_at, b.next_at)
 		if b.owed > 0:
 			owing.append(b)
-	owing.sort_custom(func(a: Brick, b: Brick) -> bool: return a.rect().position.x < b.rect().position.x)
+	owing.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at.x < b.at.x)  # every shape starts at its body's column
 	var went: Dictionary[int, Array] = {}  # columns -> the bodies that moved as far
 	for b in owing:
 		var n := _room(b)
@@ -1112,6 +1091,8 @@ func _advance(delta: float) -> bool:
 		var bodies: Array[Brick] = []
 		bodies.assign(went[n])
 		shifted.emit(bodies, n)
+	if owing.any(func(b: Brick) -> bool: return b.owed > 0):
+		_advance_at = -INF
 	return not went.is_empty()
 
 
@@ -1132,8 +1113,7 @@ func _room(b: Brick) -> int:
 # s, `delta` s more now; past that it carries the balls in its way. Returns whether it moved.
 func _budge(b: Brick, n: int, delta: float) -> bool:
 	var by := -n * Board.SQUARE
-	var rect := b.rect()
-	var way: Array[Rect2] = [rect.merge(Rect2(rect.position + Vector2(by, 0.0), rect.size))]
+	var way: Array[Rect2] = [_sweep(b.rect(), by)]
 	if b == boss and back_wall(by) < back_wall():  # the back wall riding on the boss sweeps the whole height
 		way.append(Rect2(back_wall(by), 0.0, back_wall() - back_wall(by), board.size().y))
 	if balls.any(_in.bind(way)):
@@ -1145,6 +1125,11 @@ func _budge(b: Brick, n: int, delta: float) -> bool:
 	b.owed -= n
 	b.held = 0.0
 	return true
+
+
+# `rect` over the whole way it goes moving `by` units along x.
+static func _sweep(rect: Rect2, by: float) -> Rect2:
+	return rect.merge(Rect2(rect.position + Vector2(by, 0.0), rect.size))
 
 
 # True if `ball` overlaps any of `way`.
@@ -1171,7 +1156,7 @@ func _push(columns: int) -> bool:
 		var rect := b.rect()
 		if rect.position.x + by < 0.0:
 			return false
-		way.append(rect.merge(Rect2(rect.position + Vector2(by, 0.0), rect.size)))
+		way.append(_sweep(rect, by))
 	board.move(board.bricks, Vector2i(-columns, 0))
 	_carry(way, by)
 	moved += columns
@@ -1273,7 +1258,7 @@ func _cut(brick: Brick, size: int) -> void:
 # True if `b` is a plain level brick, whole and in line with `like`, that an explosive brick cut from `like` may take
 # squares of too (_cut).
 func _plain(b: Brick, like: Brick) -> bool:
-	return b != null and b.at.y == like.at.y and b.shape == like.shape and b.owed + b.next_by == like.owed + like.next_by and b.thrown == like.thrown \
+	return b != null and b.at.y == like.at.y and b.shape == like.shape and _owes(b) == _owes(like) and b.thrown == like.thrown \
 			and not (b.boss or b.explosive or b.splitter or b.shove or b.core or b.fracture > 0)
 
 
@@ -1330,7 +1315,6 @@ func _throw_bricks() -> void:
 				var brick := _make(board.put(seed[1].copy(), at), board.length)  # past the pattern's last column: its back HP
 				brick.thrown = true
 				brick.owed = boss.owed  # landed by the boss: until the next cycle sorts it, it steps with the boss
-				brick.next_by = boss.next_by
 				brick.next_at = boss.next_at
 				landed.append(brick)
 	_cuts()
@@ -1356,7 +1340,12 @@ func _now(bricks: Array[Brick]) -> Array[Brick]:
 ## Seconds until `brick`'s next step on a moving level (MOVING LEVELS): 0 while it owes one (it waits, for a ball or
 ## a body in its way), INF while it has none.
 func step_in(brick: Brick) -> float:
-	return 0.0 if brick.owed > 0 else brick.next_at - clock if brick.next_by != 0 else INF
+	return 0.0 if brick.owed > 0 else brick.next_at - clock
+
+
+# The columns `b` owes on a moving level, its step still to come this cycle included (MOVING LEVELS).
+func _owes(b: Brick) -> int:
+	return b.owed + (board.advance.by if b.next_at < INF else 0)
 
 
 ## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added. A splitter

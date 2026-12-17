@@ -23,3 +23,28 @@ enum Waves {
 @export var first := 1.0
 ## Seconds from one cycle to the next.
 @export var every := 1.0
+
+
+## The lane or column of squares (`size` columns from the pattern's front column `first`) the column `x` as painted
+## is in.
+func lane(x: int, first: int) -> int:
+	return floori(float(x - first) / size)
+
+
+## Seconds into its cycle that a body whose squares as painted are `span` steps (`waves`), on a pattern whose front
+## column is `first`: `front` is the frontmost lane and `rear` the rearmost column of squares of any body. A body
+## across waves goes with the later.
+func wave_at(span: Rect2i, first: int, front: int, rear: int) -> float:
+	match waves:
+		Waves.LANES:  # front to back, by its back column
+			return (lane(span.end.x - 1, first) - front) * apart
+		Waves.BANDS:  # B after A
+			for y in range(span.position.y, span.end.y):
+				if (y / size) % 2 == 1:
+					return apart
+		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
+			var at := 0.0
+			for j in range(lane(span.position.x, first), lane(span.end.x - 1, first) + 1):
+				at = maxf(at, ((rear >> 1) - (j >> 1)) * apart + (every * 0.5 if j % 2 == 0 else 0.0))
+			return at
+	return 0.0

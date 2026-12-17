@@ -78,6 +78,7 @@ var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 ## A moving level's last step: what moved, and the clock it moved at.
 var _slid: Dictionary[Brick, Vector2] = {}  # what moved: how many columns, and the round's clock it moved at
+var _slid_until := -INF  # the round's clock the last of them is at rest
 var _flying: Dictionary[Brick, float] = {}  # the bricks of the last throw: units right of its place each starts
 var _thrown_at := -INF
 var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), how far it moved then, in units, and when
@@ -162,13 +163,14 @@ func _process(delta: float) -> void:
 	_crawl += delta
 	var idle := round.over
 	var move := round.board.advance
-	if move and idle and not _idle:
-		_next = _time + move.first
-	elif move and idle and _time >= _next:
-		_stepped += move.by
-		_step_by = move.by
-		_moved_at = _time
-		_next += move.every
+	if move and idle:
+		if not _idle:
+			_next = _time + move.first
+		elif _time >= _next:
+			_stepped += move.by
+			_step_by = move.by
+			_moved_at = _time
+			_next += move.every
 	_idle = idle
 	while _crawl >= 1.0 / CLUSTER_RATE:
 		_crawl -= 1.0 / CLUSTER_RATE
@@ -178,9 +180,8 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	for b in _slid.keys():
-		if _slide(_slid[b].y) <= 0.0:
-			_slid.erase(b)
+	if round.clock >= _slid_until:
+		_slid.clear()
 	var moving := not _slid.is_empty() or _slide(_wall_at) > 0.0 or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns  # the boss's shove, a burn's flicker
 	if moving or _moving:
 		_bricks.queue_redraw()
@@ -194,6 +195,7 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 	_wall = round.back_wall()
 	for b in bricks:  # each wave slides from its own step
 		_slid[b] = Vector2(columns, round.clock)
+	_slid_until = round.clock + Fx.SHIFT_SLIDE
 	if round.moved != _moved_was:
 		_step_by = round.moved - _moved_was
 		_stepped += _step_by

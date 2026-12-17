@@ -1383,7 +1383,7 @@ func _waves() -> void:
 	while not round.over and round.clock < 200.0:
 		_run(round, 0.05, 0.05)
 		for body in round.board.bricks:
-			owed = maxi(owed, body.owed + body.next_by)
+			owed = maxi(owed, round._owes(body))
 	t.check(round.over and round.reason == Round.End.LINE and round.clock < 110.0 and owed <= 16,
 			"odd bodies in level 3's holes never stop its field: the boss crosses at %.1f s, no body owing more than two steps (%d)" % [round.clock, owed])
 
