@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upgrade web for the new pacing, round 1</title>
+<meta name="claude:search" content="Three layouts of the full 48-node upgrade web of a breakout incremental game, where the web paces the upgrades: each node shows its first price and its level, key nodes hang off gates priced for their phase. A road both ways from the seed by price, a pinwheel by price and a pinwheel by hops, every layout free of overlaps and crossings. Two gate sets, a filter by level, a hover card and checks for overlaps, lines over nodes and crossings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Jersey+10&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--border:#424c6e;--sec:#92a1b9;--pri:#c7cfdd;--blue:#0098dc;--amber:#ffa214;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--pri);font:15px/1.45 'Chakra Petch',system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 'Jersey 10',monospace;color:var(--blue);margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:0 0 10px}
+.grp{display:flex;gap:6px;align-items:center;font:400 26px/1 'Jersey 10',monospace;color:var(--sec)}
+.grp button{font:inherit;font-size:22px;color:var(--pri);background:var(--bg);border:2px solid var(--border);min-width:44px;height:40px;padding:0 10px;cursor:pointer}
+.grp button[aria-pressed=true]{border-color:var(--blue)}
+.grp button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#about{color:var(--sec);margin:0 0 6px;max-width:1100px}
+#stats{margin:0 0 10px;font-size:14px;color:var(--sec)}
+#stats b{color:var(--pri);font-weight:600}
+#stats .bad{color:#ff0040}
+.view{border:2px solid var(--wall);overflow:auto;height:calc(100vh - 220px);min-height:420px;background:var(--bg);cursor:grab}
+.view svg{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px;color:var(--sec)}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid;margin-right:6px;vertical-align:-2px}
+#flags{font-size:14px;color:var(--sec);margin:8px 0 0;max-width:1100px}
+#card{position:fixed;z-index:5;width:304px;background:var(--panel);border:2px solid var(--border);border-top:4px solid var(--c);padding:8px 16px 12px;pointer-events:none;display:none}
+#card .n{font:400 34px/1 'Jersey 10',monospace;margin:4px 0}
+#card .m{font-size:13px;color:var(--sec)}
+#card .e{margin:4px 0}
+text{font-family:'Chakra Petch',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<h1>Upgrade web for the new pacing, round 1</h1>
+<div class="ctl">
+ <div class="grp">Layout <button data-k="lay" data-v="A">A Road</button><button data-k="lay" data-v="B">B Pinwheel</button><button data-k="lay" data-v="C">C Hops</button></div>
+ <div class="grp">Gates <button data-k="gates" data-v="I">I</button><button data-k="gates" data-v="II">II</button></div>
+ <div class="grp">Open to <button data-k="upto" data-v="1">L1</button><button data-k="upto" data-v="2">L2</button><button data-k="upto" data-v="3">L3</button></div>
+ <div class="grp">Zoom <button data-k="zoom" data-v="fit">Fit</button><button data-k="zoom" data-v="1">1×</button></div>
+</div>
+<p id="about"></p>
+<p id="stats"></p>
+<div class="view" id="view"></div>
+<div class="legend" id="legend"></div>
+<div id="flags"></div>
+<div id="card"></div>
+
+<script>
+//CORE{
+const CORE = (() => {
+// 134's list (docs/design/upgrades.md). [name, category, level tag, first price, currency c/g/k, copies, growth, a copy]
+// Level tags: the table's level, with the phase where it names one.
+const U = {
+paddleSpeed:['Paddle Speed','V','L1',5,'c',10,6,'+50% paddle speed'],
+paddleSize:['Paddle Size','V','L1',30,'c',10,6,"+20% paddle length, to half the arena's height at most"],
+regen:['Regen','V','L1',60,'c',10,5,'A shrunk paddle grows back 2% of its length a second faster'],
+recovery:['Recovery','V','L1',100,'c',5,6,'A shrunk paddle starts growing back 0.5 s sooner'],
+damage:['Damage','D','L1',8,'c',50,1.4,'+1 damage a hit'],
+ballSpeed:['Ball Speed','S','L1',20,'c',20,6,'+10% ball speed'],
+bossDamage:['Boss Damage','D','L1·p2',250,'c',40,1.4,'+25% damage to the boss'],
+bossSlow:['Boss Slow','V','L1·p2',400,'c',5,8,"A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle"],
+combo:['Combo','D','L2',400,'c',1,1,'Turns combos on'],
+comboWindow:['Combo Window','D','L2',800,'c',6,8,"The combo's window is 0.5 s longer"],
+damagePct:['Damage %','D','L2',500,'c',50,1.35,'+25% damage'],
+returnLane:['Return Lane','S','L2',600,'c',3,10,'A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed'],
+multiball:['Multiball','S','L2',1000,'c',6,8,'One more ball in the opening volley'],
+fracture:['Fracture','D','L2',1500,'c',5,8,'+3% chance a brick is a Fracture brick: it breaks into two halves that pay again'],
+shove:['Shove','V','L2',1500,'c',4,8,'+2% chance a brick is a shove brick: it pushes the field back a column when it breaks'],
+arenaSize:['Arena Size','D','L2',3000,'c',3,8,'+4 rows of arena: every column holds more bricks'],
+vault:['Vault','D','L2·p2',3000,'c',1,1,'Now and then a ring of bricks round a core that pays gold'],
+chainLightning:['Chain Lightning','P','L2',1,'k',1,1,"6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance"],
+lightningDamage:['Lightning Damage','P','L2',1500,'c',30,1.4,"Lightning does +25% of the hit's damage"],
+static:['Static','P','L2',2000,'c',5,8,'Static charge grows 2% a second faster'],
+capacitor:['Capacitor','P','L2',3000,'c',4,8,'Static charge holds 10% more'],
+arcs:['Arcs','G','L2·p2',3,'g',4,1.5,'Lightning jumps 2 bricks further'],
+splitter:['Splitter','S','L2',1,'k',1,1,'4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)'],
+splitterHealth:['Splitter Health','S','L2',2000,'c',4,8,'A splitter takes 1 more hit to break'],
+splitterSplit:['Splitter Split','G','L2·p2',5,'g',1,1,'A broken splitter leaves 2 small ones in its place'],
+crit:['Crit','D','L3',5000,'c',10,8,"+5% chance a ball's hit crits, for double damage"],
+critDamage:['Crit Damage','D','L3',8000,'c',40,1.4,'A crit does +25% damage more'],
+opener:['Opener','D','L3',6000,'c',40,1.4,'+25% damage on the first hit on an undamaged brick'],
+execute:['Execute','D','L3',8000,'c',40,1.4,'+20% damage to a brick below half its HP'],
+deepStrike:['Deep Strike','D','L3',12000,'c',40,1.4,"+1% damage for each column a brick stands from the pattern's front"],
+shield:['Shield','V','L3',5000,'c',3,8,'One more layer behind the paddle that sends back a ball it missed, then grows back'],
+bossRush:['Boss Rush','S','L3',8000,'c',5,8,"Each of a ball's hits on the boss adds 10 units a second to its speed, for the round"],
+booster:['Booster','S','L3',10000,'c',5,8,'+2% chance a brick is a booster: a ball passes through it and speeds up'],
+boosterSpeed:['Booster Speed','S','L3',15000,'c',5,8,'A pass through a booster adds 25 units a second more'],
+burn:['Burn','P','L3',20000,'c',1,1,"While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it"],
+kindling:['Kindling','P','L3',25000,'c',5,8,'Burn starts 1 combo step sooner'],
+burnDamage:['Burn Damage','P','L3',25000,'c',30,1.4,"Burns do +25% of the hit's damage"],
+faultLines:['Fault Lines','D','L3',30000,'c',1,1,"A Fracture brick's halves break in two again"],
+comboDamage:['Combo Damage','D','L3·late',50000,'c',30,1.45,"Damage grows by 10% of the combo's multiplier above ×1"],
+explosion:['Explosion','P','L3·p3',1,'k',1,1,'2.25% chance a brick is explosive: it blasts the bricks around it when it breaks'],
+explosionDamage:['Explosion Damage','P','L3',30000,'c',30,1.4,"Blasts do +25% of the hit's damage"],
+explosionSize:['Explosion Size','P','L3',40000,'c',2,8,'Blasts reach 2 grid squares further'],
+cluster:['Cluster','P','L3',50000,'c',1,1,'Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives'],
+payload:['Payload','G','L3',12,'g',1,1,'Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives'],
+frag:['Frag','P','L3·p3',1,'k',1,1,'The paddle loads the ball with a charge: its next brick hit throws 3 shards'],
+magazine:['Magazine','P','L3',30000,'c',4,8,'The paddle loads one charge more'],
+fragDamage:['Frag Damage','P','L3',30000,'c',30,1.4,"Shards do +25% of the hit's damage"],
+shards:['Shards','G','L3',6,'g',3,1.5,'A frag throws 2 shards more'],
+};
+const SEED = 'paddleSpeed';
+// The tree, shared by every layout: each node's parent. Four arms off the seed, as today: Damage, Combo, Ball Speed and the paddle.
+const BASE = {
+ damage:'paddleSpeed', ballSpeed:'paddleSpeed', paddleSize:'paddleSpeed', combo:'paddleSpeed',
+ regen:'paddleSize', recovery:'regen', shield:'recovery', bossSlow:'paddleSize', shove:'bossSlow',
+ bossDamage:'damage', comboWindow:'combo', comboDamage:'combo', burn:'combo', kindling:'burn', burnDamage:'burn',
+ damagePct:'bossDamage', crit:'damagePct', critDamage:'crit', opener:'damagePct', execute:'opener', deepStrike:'execute',
+ fracture:'damagePct', faultLines:'fracture', arenaSize:'fracture', vault:'arenaSize',
+ returnLane:'ballSpeed', multiball:'ballSpeed', bossRush:'ballSpeed', booster:'returnLane', boosterSpeed:'booster',
+ lightningDamage:'chainLightning', static:'chainLightning', capacitor:'static', arcs:'chainLightning',
+ splitterHealth:'splitter', splitterSplit:'splitterHealth',
+ explosionDamage:'explosion', explosionSize:'explosion', cluster:'explosion', payload:'cluster',
+ magazine:'frag', fragDamage:'frag', shards:'frag',
+};
+// The gates: the coin node each key node hangs off. Only Fault Lines (30,000) and Combo Damage (50,000) are coin nodes priced 30,000 to 50,000 outside the key nodes' own extensions.
+const GATES = {
+ I: {chainLightning:'comboWindow', splitter:'multiball', explosion:'faultLines', frag:'comboDamage'},
+ II:{chainLightning:'returnLane', splitter:'fracture', explosion:'comboDamage', frag:'faultLines'},
+};
+const BANDS = [0, 600, 8000, 100000]; // what a round of level n pays, at most (upgrades.md, "The bands")
+const lvl = id => +U[id][2][1];
+const coin = id => U[id][4] === 'c';
+
+function tree(g) {
+ const P = {...BASE, ...GATES[g]}, K = {};
+ for (const id in U) K[id] = [];
+ for (const id in P) K[P[id]].push(id);
+ return {P, K};
+}
+
+// Rows and columns, a tidy tree packed by contour. col: by hops, or by price.
+// Children go far columns first, so a long line never runs past a sibling's nodes; a node sits on its first child's row.
+function grid(g, mode) {
+ const {P, K} = tree(g), col = {};
+ const order = []; (function walk(n) { order.push(n); K[n].forEach(walk); })(SEED);
+ // 'price': a column per ×PB of first price, so a node's column is its price; a key node goes just past its gate, a gold node past its parent.
+ const pcol = p => Math.round(Math.log(p / 5) / Math.log(PB));
+ for (const n of order) col[n] = n === SEED ? 0 : mode === 'hops' || !coin(n) ? col[P[n]] + 1 : Math.max(col[P[n]] + 1, pcol(U[n][3]));
+ const zs = [0, 0, pcol(BANDS[1]) + .5, pcol(BANDS[2]) + .5]; // where each level's band starts, in columns
+ const key = n => coin(n) ? U[n][3] : U[P[n]] ? U[P[n]][3] + .5 : 0;
+ for (const n in K) K[n].sort((a, b) => col[b] - col[a] || key(a) - key(b));
+ const H = .36, GAP = .64; // a tile's half height and the gap between tiles, in rows
+ const add = (cont, c, lo, hi) => { const v = cont[c]; cont[c] = v ? [Math.min(v[0], lo), Math.max(v[1], hi)] : [lo, hi]; };
+ // what a line takes from each column it passes, its two ends' columns included, as far as a tile's edge reaches into them
+ const sweep = (cont, c0, r0, c1, r1) => { const s = Math.abs(r1 - r0) / (c1 - c0), y = c => r0 + (r1 - r0) * (c - c0) / (c1 - c0);
+  for (let c = c0 + 1; c < c1; c++) add(cont, c, y(c) - H * s - .12, y(c) + H * s + .12);
+  if (r1 !== r0) { const e = y(c1 - H - .06) + Math.sign(r0 - r1) * .08; add(cont, c1, Math.min(r1, e), Math.max(r1, e)); } };
+ const leave = (cont, c0, r0, c1, r1) => add(cont, c0, r0, r0 + (r1 - r0) * H / (c1 - c0) + .15); // the line's start, past its parent's tile
+ // Each subtree keeps two contours, per column: t its tiles, l its lines. Tiles keep GAP from tiles; lines only need to clear.
+ // A parent's own lines fan from one point, so they are tested against tiles and other subtrees' lines, never each other.
+ const below = (a, b, gap) => Object.keys(a).every(c => !b[c] || a[c][0] >= b[c][1] + gap - 1e-9);
+ const shift = (cont, off) => { const o = {}; for (const c in cont) o[c] = [cont[c][0] + off, cont[c][1] + off]; return o; };
+ const merge = (into, cont) => { for (const c in cont) add(into, +c, ...cont[c]); };
+ function place(n) {
+  const kids = K[n];
+  if (!kids.length) return {row: {[n]: 0}, t: {[col[n]]: [-H, H]}, l: {}};
+  const acc = place(kids[0]), pr = acc.row[kids[0]], fan = {};
+  add(acc.t, col[n], pr - H, pr + H); acc.row[n] = pr; sweep(fan, col[n], pr, col[kids[0]], pr);
+  let last = pr;
+  for (const k of kids.slice(1)) {
+   const sub = place(k);
+   for (let off = Math.ceil(last - sub.row[k]) + 1; ; off++) {
+    const t = shift(sub.t, off), l = shift(sub.l, off), line = {};
+    sweep(line, col[n], pr, col[k], sub.row[k] + off);
+    const lines = {...l}; merge(lines, line);
+    if (below(t, acc.t, GAP) && below(t, acc.l, 0) && below(t, fan, 0) && below(lines, acc.t, 0) && below(l, acc.l, 0)) {
+     for (const id in sub.row) acc.row[id] = sub.row[id] + off;
+     merge(acc.t, t); merge(acc.l, l); merge(fan, line); leave(fan, col[n], pr, col[k], sub.row[k] + off);
+     last = sub.row[k] + off; break;
+    }
+   }
+  }
+  merge(acc.l, fan);
+  return acc;
+ }
+ return {P, K, col, zs, mode, place};
+}
+
+const STEP = 52, PITCH = 104;
+var PB = 2;
+// px positions, snapped to the game's 52 px grid. bent: columns become rings round the seed, rows angles.
+function layout(lay, g) {
+ const G = grid(g, lay === 'C' ? 'hops' : 'price');
+ // Each of the seed's children is an arm, packed on its own and turned out from the seed, its subtree all to one side,
+ // so no two arms share a quadrant. [along, across, rows the root sits off the seed's line].
+ const SLOTS = lay === 'A'
+  ? [[[1, 0], [0, 1], 0], [[-1, 0], [0, -1], 0], [[1, 0], [0, -1], 2], [[-1, 0], [0, 1], 2]] // a road both ways
+  : [[[1, 0], [0, 1], 0], [[-1, 0], [0, -1], 0], [[0, -1], [1, 0], 0], [[0, 1], [-1, 0], 0]]; // a pinwheel
+ const arms = G.K[SEED], packed = arms.map(root => G.place(root));
+ const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+ let best = null;
+ // ponytail: tries all 24 ways to give the four arms their directions and keeps the cleanest, then the one that fits the view best
+ for (const order of perms([0, 1, 2, 3])) {
+  const pos = {[SEED]: [0, 0]}, info = [];
+  order.forEach((s, i) => {
+   const [d, e, sh] = SLOTS[s], row = packed[i].row, r0 = row[arms[i]];
+   let vmax = 0;
+   for (const n in row) { const u = G.col[n], v = row[n] - r0 + sh; vmax = Math.max(vmax, v);
+    pos[n] = [(u * d[0] + v * e[0]) * PITCH, (u * d[1] + v * e[1]) * PITCH]; }
+   info.push({root: arms[i], d, e, sh, vmax});
+  });
+  const L = {...G, pos, lay, arms: info}, c = check(L), bad = c.overlap.length + c.over.length + c.cross.length;
+  const xs = Object.values(pos).map(p => p[0]), ys = Object.values(pos).map(p => p[1]);
+  const fit = Math.min(1208 / (Math.max(...xs) - Math.min(...xs) + 72), 584 / (Math.max(...ys) - Math.min(...ys) + 72));
+  if (!best || bad < best.bad || bad === best.bad && fit > best.fit) best = {L, fit, bad};
+ }
+ return best.L;
+}
+
+// Checks: tiles closer than 2 grid steps, lines over a tile, lines that cross.
+function check(L) {
+ const ids = Object.keys(U), p = L.pos, out = {overlap: [], over: [], cross: []};
+ for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+  const a = p[ids[i]], b = p[ids[j]];
+  if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) < PITCH) out.overlap.push([ids[i], ids[j]]);
+ }
+ const E = Object.entries(L.P).map(([c, par]) => [par, c]);
+ const segBox = (a, b, cx, cy, h) => { // does segment a-b touch the box centred cx,cy of half size h (Liang-Barsky)
+  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [pp, q] of [[-dx, a[0] - (cx - h)], [dx, cx + h - a[0]], [-dy, a[1] - (cy - h)], [dy, cy + h - a[1]]]) {
+   if (pp === 0) { if (q < 0) return false; continue; }
+   const t = q / pp; if (pp < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+   if (t0 > t1) return false;
+  }
+  return true;
+ };
+ for (const [a, b] of E) for (const n of ids) if (n !== a && n !== b && segBox(p[a], p[b], p[n][0], p[n][1], 40)) out.over.push([a, b, n]);
+ const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+ for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+  const [a, b] = E[i], [c, d] = E[j];
+  if (a === c || a === d || b === c || b === d) continue;
+  const A = p[a], B = p[b], C = p[c], D = p[d];
+  if (cr(A, B, C) * cr(A, B, D) < 0 && cr(C, D, A) * cr(C, D, B) < 0) out.cross.push([a, b, c, d]);
+ }
+ return out;
+}
+
+// Pacing: the dearest coin node on the way from the seed; a node that waits behind more than its own level's band.
+function pacing(g) {
+ const {P} = tree(g), flags = [];
+ const path = n => { let m = 0, x = P[n]; while (x) { if (coin(x)) m = Math.max(m, U[x][3]); x = P[x]; } return m; };
+ for (const n in U) if (coin(n) && n !== SEED) { const m = path(n);
+  if (m > U[n][3]) flags.push([n, m]);
+ }
+ return {path, flags};
+}
+return {U, SEED, BASE, GATES, BANDS, lvl, coin, tree, layout, check, pacing, STEP, PITCH};
+})();
+//}CORE
+
+{
+const {U, SEED, GATES, BANDS, lvl, coin, layout, check, pacing} = CORE;
+const COL = {D:['#f5555d','#571c27'], S:['#ffeb57','#bf6f4a'], P:['#0098dc','#00396d'], V:['#99e65f','#1e6f50'], G:['#ffc825','#5d2c28']};
+const CAT = {D:'Damage', S:'Speed', P:'Procs', V:'Survival', G:'Gold'};
+const S = {lay:'A', gates:'I', upto:'3', zoom:'fit'};
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in S) S[k] = v; // e.g. #lay=B&gates=II
+const ABOUT = {
+ A:'A Road both ways: the seed in the middle, its four arms running left and right. Each column out from the seed doubles the first price, so distance is price: level 1 (rounds pay up to 600) sits by the seed, level 2 (up to 8,000) past the first dashed edge, level 3 (up to 100,000) past the second. A key node sits one column past its gate.',
+ B:'B Pinwheel by price: the same columns, but each arm takes its own direction from the seed, as today\'s web does (Damage, Combo, Ball Speed and the paddle). Distance along an arm is price, so each level is a square band round the seed.',
+ C:'C Pinwheel by hops: the same tree, each node one column past its parent, packed as tight as it goes. Nearest today\'s web in look; only the labels say the level, not the shape.',
+};
+const fmt = n => n.toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const priceTxt = id => { const u = U[id]; return u[4] === 'k' ? '1 key' : u[4] === 'g' ? u[3] + ' gold' : fmt(u[3]); };
+const wrap = name => { const w = name.split(' '); const out = []; for (const x of w) { if (out.length && (out[out.length - 1] + ' ' + x).length <= 9) out[out.length - 1] += ' ' + x; else out.push(x); } return out; };
+
+function draw() {
+ const L = layout(S.lay, S.gates), ck = check(L), pc = pacing(S.gates), up = +S.upto;
+ const gates = new Set(Object.values(GATES[S.gates]));
+ const ids = Object.keys(U), xs = ids.map(n => L.pos[n][0]), ys = ids.map(n => L.pos[n][1]);
+ const pad = 70, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+ const ww = w - 2 * pad + 72, hh = h - 2 * pad + 72, fit = Math.min(1208 / ww, 584 / hh);
+ let g = '';
+ // level bands: where each arm crosses a level's first price, a dashed edge across it
+ if (S.lay !== 'C') for (const a of L.arms) for (const Lv of [2, 3]) {
+  const z = L.zs[Lv], p = v => [(z * a.d[0] + v * a.e[0]) * 104, (z * a.d[1] + v * a.e[1]) * 104];
+  const [x1, y1] = p(a.sh - .5), [x2, y2] = p(a.vmax + .5), [tx, ty] = p(a.vmax + .8);
+  g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#424c6e" stroke-width="4" stroke-dasharray="12 10"/>`;
+  g += `<text x="${tx}" y="${ty + 6}" fill="#92a1b9" font-size="18" font-weight="600" text-anchor="middle">L${Lv} · ${fmt(BANDS[Lv - 1])}+</text>`;
+ }
+ // lines
+ for (const [c, par] of Object.entries(L.P)) {
+  const a = L.pos[par], b = L.pos[c], isGate = U[c][4] === 'k', dim = lvl(c) > up;
+  const stroke = dim ? '#424c6e' : isGate ? '#ffa214' : COL[U[c][1]][0];
+  g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="3" ${isGate ? 'stroke-dasharray="10 7"' : ''} opacity="${dim ? 1 : .8}"/>`;
+ }
+ // nodes
+ for (const id of ids) {
+  const u = U[id], [x, y] = L.pos[id], dim = lvl(id) > up, [lit, dk] = COL[u[1]];
+  const border = dim ? '#424c6e' : lit, ink = dim ? '#92a1b9' : '#c7cfdd';
+  let t = `<g transform="translate(${x} ${y})" data-id="${id}" style="cursor:pointer">`;
+  if (u[4] === 'k') t += `<rect x="-45" y="-45" width="90" height="90" fill="none" stroke="${dim ? '#2a2f4e' : '#ffa214'}" stroke-width="2"/>`;
+  t += `<rect x="-35" y="-35" width="70" height="70" fill="${id === SEED && !dim ? dk : '#0e071b'}" stroke="${border}" stroke-width="2"/>`;
+  t += `<text x="-31" y="-21" font-size="10" font-weight="600" fill="${dim ? '#424c6e' : '#92a1b9'}">${esc(u[2])}</text>`;
+  if (gates.has(id)) t += `<rect x="13" y="-31" width="18" height="12" fill="${dim ? '#424c6e' : '#ffa214'}"/><text x="22" y="-22" font-size="9" font-weight="600" text-anchor="middle" fill="#0e071b">G</text>`;
+  const lines = wrap(u[0]);
+  lines.forEach((ln, i) => t += `<text y="${(i - (lines.length - 1) / 2) * 12 + 3}" font-size="11" font-weight="600" text-anchor="middle" fill="${ink}">${esc(ln)}</text>`);
+  const pcol = dim ? '#424c6e' : u[4] === 'c' ? '#ffa214' : u[4] === 'g' ? '#ffc825' : '#ffa214';
+  t += `<text y="29" font-size="11" font-weight="600" text-anchor="middle" fill="${pcol}">${priceTxt(id)}</text>`;
+  g += t + '</g>';
+ }
+ const z = S.zoom === 'fit' ? null : 1;
+ const view = document.getElementById('view');
+ const size = z ? `width="${w}" height="${h}"` : `width="100%" height="100%" preserveAspectRatio="xMidYMid meet"`;
+ view.innerHTML = `<svg ${size} viewBox="${x0} ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.5" fill="#2a2f4e"/></pattern></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#dots)"/>${g}</svg>`;
+ document.getElementById('about').textContent = ABOUT[S.lay];
+ const nbad = ck.overlap.length + ck.over.length + ck.cross.length;
+ document.getElementById('stats').innerHTML = `<b>48 nodes</b> · ${fmt(Math.round(ww))} × ${fmt(Math.round(hh))} px at zoom 1 · fits the game's 1232 × 608 view at zoom <b>${fit.toFixed(2)}</b> (the game zooms out to 0.45, and opens at 0.5 at least) · ` +
+  (nbad ? `<span class="bad">${ck.overlap.length} overlaps, ${ck.over.length} lines over a node, ${ck.cross.length} crossings</span>` : 'no overlaps, no line over a node, no crossings');
+ const fl = pc.flags.map(([n, m]) => `${U[n][0]} (${fmt(U[n][3])}) waits behind ${fmt(m)}`);
+ const gl = Object.entries(GATES[S.gates]).map(([k, gt]) => `${U[k][0]} behind ${U[gt][0]} (${fmt(U[gt][3])})`);
+ document.getElementById('flags').innerHTML = `<b style="color:#c7cfdd">Gates ${S.gates}:</b> ${gl.join('; ')}.<br><b style="color:#c7cfdd">Opens later than its price:</b> ${fl.length ? fl.join('; ') : 'none'}.`;
+ document.querySelectorAll('.grp button').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+ view._path = pc.path; view._P = L.P;
+}
+
+document.querySelectorAll('.grp button').forEach(b => b.onclick = () => { S[b.dataset.k] = b.dataset.v; draw(); });
+document.getElementById('legend').innerHTML = Object.entries(CAT).map(([k, n]) => `<span><i style="border-color:${COL[k][0]}"></i>${n}</span>`).join('') +
+ `<span><i style="border-color:#ffa214;outline:2px solid #ffa214;outline-offset:3px;width:10px;height:10px"></i>Key node (1 key), its gate line dashed amber</span><span><i style="background:#ffa214;border-color:#ffa214"></i>G: a gate</span><span>Top left: level and phase · bottom: first price, amber coins, gold gold</span><span>Open to: later levels show as previews</span>`;
+
+// hover card
+const card = document.getElementById('card'), view = document.getElementById('view');
+view.addEventListener('mousemove', e => {
+ const gEl = e.target.closest('g[data-id]');
+ if (!gEl) { card.style.display = 'none'; return; }
+ const id = gEl.dataset.id, u = U[id], par = view._P[id];
+ const ladder = u[4] === 'k' ? '1 key, one copy' : u[5] === 1 ? `${priceTxt(id)}, one copy` :
+  `${u[5]} copies, ×${u[6]} a copy: ` + [0, 1, 2].map(k => fmt(Math.round(u[3] * u[6] ** k))).join(', ') + ' …' + (u[4] === 'g' ? ' gold' : '');
+ const waits = view._path(id);
+ card.style.setProperty('--c', COL[u[1]][0]);
+ card.innerHTML = `<div class="n">${esc(u[0])}</div><div class="m">${CAT[u[1]]} · ${esc(u[2])} · ${esc(ladder)}</div><div class="e">${esc(u[7])}</div>` +
+  `<div class="m">${par ? `Hangs off ${esc(U[par][0])}` : 'The seed'}${waits ? ` · the dearest node on its way: ${fmt(waits)}` : ''}</div>`;
+ card.style.display = 'block';
+ const x = e.clientX + 16, y = e.clientY + 12;
+ card.style.left = Math.min(x, innerWidth - 320) + 'px'; card.style.top = Math.min(y, innerHeight - card.offsetHeight - 8) + 'px';
+});
+view.addEventListener('mouseleave', () => card.style.display = 'none');
+// drag to pan at 1×
+let drag = null;
+view.addEventListener('mousedown', e => drag = [e.clientX, e.clientY, view.scrollLeft, view.scrollTop]);
+addEventListener('mouseup', () => drag = null);
+addEventListener('mousemove', e => { if (drag) { view.scrollLeft = drag[2] - (e.clientX - drag[0]); view.scrollTop = drag[3] - (e.clientY - drag[1]); } });
+draw();
+}
+</script>
+</body>
+</html>

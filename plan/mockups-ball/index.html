@@ -70,11 +70,12 @@ const M = [
 {t:"126", title:"Moss", r:3, file:"r/126-3-moss-squares.html", note:"Round 2 with each moss a 16 × 16 square (a quarter of a plain brick, the Vault's square), growing a square into the free square beside it, either side, up or down. Seed: a brick that rolls Moss becomes one moss square in its slot or four filling it. Six greens, spread, where and rate as in round 2"},
 {t:"131", title:"Wave movement", r:1, file:"r/131-1-wave-movement.html", note:"Live on all three levels with a boss: level 1's walls step one after another front to back, level 2's alternating bands of rows step in turn, level 3's rear column of squares steps into the holes of the one in front, which then steps, a square's width a cycle. Explosives (2×2, 4×4), a Vault and Moss squares ride along, some in the gaps; a blocked body moves as far as it can and owes the rest. Pace ×1 to ×2, time ¼× to 3×, waves shown; per level the gap between waves and the step"},
 {t:"131", title:"Wave movement", r:2, file:"r/131-2-wave-movement.html", note:"Round 1 with level 3's order widened: pairs together, front to back or back to front (new, 0.1 s a pair, the rearmost pair first), or each column back to front (new, no pairs: every column steps 0.15 s after the one behind it, into the holes of the one in front)"},
+{t:"141", title:"Upgrade web for the new pacing", r:1, file:"r/141-1-pacing-web.html", note:"134's 48 upgrades as one tree off Paddle Speed, every node with its first price and level, gates marked G and key nodes framed. A Road both ways (each column out doubles the price, level bands dashed), B Pinwheel by price, C Pinwheel by hops (nearest today's). Gates I or II for the four key nodes, Open to L1, L2 or L3, a card on hover, checks for overlaps and crossings"},
 ];
 // END MOCKUPS
 
 // STATUS: the ticket's status, kept by the planner. A ticket not listed is shown under Needs input.
-const STATUS = {"072":"done","073":"done","074":"done","075":"done","076":"done","077":"done","096":"backlog","115":"done","117":"done","125":"done","126":"backlog","127":"backlog","131":"done"};
+const STATUS = {"072":"done","073":"done","074":"done","075":"done","076":"done","077":"done","096":"backlog","115":"done","117":"done","125":"done","126":"backlog","127":"backlog","131":"done","141":"needs-input"};
 const SECTIONS = [["needs-input","Needs input"],["running","Running"],["backlog","Backlog"],["done","Completed"]];
 
 const list = document.getElementById('list'), view = document.getElementById('view'), cmpBtn = document.getElementById('cmp');
