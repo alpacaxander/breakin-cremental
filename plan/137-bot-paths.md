@@ -1,7 +1,7 @@
 ---
 id: 137
 title: The bot: upgrade paths by strategy, phases and flags
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [136]
@@ -31,3 +31,8 @@ Chain 136's samples into paths: from a fresh save, sample the current upgrades, 
 ## Pointers
 - `tests/balance.gd` (136's sampler; `_price`, `HubWeb.buyable` for what the web offers).
 - `src/hub/web.gd`, `src/hub/web.tscn`, `src/autoload/progress.gd` (ranks, `stat`, `snapshot`).
+
+## Notes
+- `tests/balance.gd`: mode `paths` (keys `strategy=`, `rounds=` cap 150, `seeds=` 11 a step), with 8 paths: best value, save up, damage/speed/procs/survival first, and cheapest first for each order of the key nodes (the others take keys by key price). All live paths' samples of a round go in one batch: `_batch` now spreads `[level, ranks, seed]` units over the workers (index modulo the count) and `_sample` uses it too. Each round the path takes each sampled level's median round (by coins), plays the one paying more (or the top level if its round clears it), banks, then spends through the real web; phases come from the median rounds (a killed boss counts as damaged), overtaken = N+1's median round pays more than the median of N's clearing rounds. JSON `tests/out/bot/paths.json` `{paths: [{name, rounds, phases, changes, flags}], bands}`; `bot check` gains a 3-round path.
+- Your call: best value is measured: each round it also samples one more copy of the 5 cheapest it could pay for after a round like the last, on the same seeds, and buys the most coins a round per coin (with no gain shown, the cheapest). Save up targets the cheapest unowned node on offer; it and "<category> first" save at most 3 rounds of pay (`SAVE`) for what they want, else buy the cheapest: with no cap, speed and damage first stalled 50+ rounds at 70 coins a round. Seeds a step: 11 (odd, so the median is one round). Bands: level 1's × 0.77 per level, rounded, which is design.md's table. Overtake wanted between 25% and 75% of N+1's phase 1; "ceiling" flags an upgrade of more than 1 copy maxed before the last level unlocks.
+- Full run: about 5 minutes on 16 CPUs; on the ball build's numbers every path clears all 3 levels in 18 to 54 rounds, level 1's phase 1 lasts 2 to 6 rounds, and N+1 overtakes N on its first round, so most flags fire (143's work). Docs: CLAUDE.md commands, architecture.md's bot row, design.md's "How it is measured". No look to see in the game.

@@ -7,21 +7,26 @@ extends Node
 ##   tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8
 ##   tests/run.sh bot sample level=3 phase=2      the copies owned at the start of a phase of the phase table
 ##                                          (src/debug/phases.gd, the Admin presets) in place of ranks
+##   tests/run.sh bot paths                 every strategy's upgrade path from a fresh save (THE PATHS, below)
+##   tests/run.sh bot paths strategy=value rounds=60 seeds=15   the paths whose names hold "value"
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
-##                                          the damage by source, and the sampler's workers against one process
+##                                          the damage by source, the sampler's workers against one process, and
+##                                          a short path
 ##
 ## Keys (all optional):
 ##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
 ##   phase    1 to 3: the phase table's copies at that phase of the level, in place of ranks
-##   seeds    rounds a sample plays (default 20), on seeds base + 1 to base + seeds
+##   seeds    rounds a sample plays (default 20; a path's, 11), on seeds base + 1 to base + seeds
 ##   base     added to every seed (default 0), to measure on other seeds
 ##   workers  Godot processes a sample's seeds are split over, each writing its own JSON (default: the CPU count);
 ##            1 plays them in this one. The results do not depend on it
 ##   out      the JSON's name, tests/out/bot/<out>.json, and its workers' folder (default: the mode), so several
 ##            runs can go at once
+##   strategy paths: only those whose names hold this (default: all)
+##   rounds   paths: the most rounds a path plays (default 150)
 ##
 ## A SAMPLE is `seeds` rounds of one level with one set of upgrades, each from the level's start. Per round: the
 ## coins and gold paid, the distance reached (the share of the way the boss had come to the loss line at the
@@ -34,6 +39,32 @@ extends Node
 ## Every number is seeded: the same arguments give the same results. A table is printed and the full results
 ## are written as JSON to tests/out/bot/<out>.json: {samples: [{level, upgrades, seeds, summary, rounds}], args,
 ## seconds}. The save is tests/out/bot/save.json (Progress.use), never the player's, and nothing writes it.
+##
+## THE PATHS chain samples into what a player's run of the game would be (docs/design.md, "Progression"). Each
+## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken, with
+## its upgrades, on `seeds` seeds (the same for every path, new each round), and takes each level's median round,
+## the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
+## round clears it, and banks that round's coins and gold; a clear unlocks the next level, whose keys count as
+## Progress.keys does. Then it spends by its strategy, through the real web (HubWeb.on_offer, buyable):
+##   - key nodes first, in the path's order: the next one as soon as the keys cover it, never one out of turn
+##     (by key price, cheapest first, for all but the "cheapest, keys" paths, one for each order);
+##   - then in each wallet (coins, gold) apart, again and again, the copy the strategy wants, if it can pay;
+##     if it can't, it saves for it:
+##     cheapest: the cheapest copy on offer. save up: the cheapest node not yet owned (the next unlock of the
+##     web) that costs at most SAVE rounds of pay more than it holds, else the cheapest copy. <category> first:
+##     the cheapest copy of that category within the same reach, else the cheapest.
+##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
+##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
+##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
+## A level's phases come from its median rounds, played or not: phase 1 from its first round after the unlock,
+## phase 2 from the first that damages the boss, phase 3 from the first that kills it, to the round level N + 1
+## overtakes it: its median round pays more than the median of N's clearing rounds. N is not sampled after. A
+## path stops once the last level is cleared and every level before it overtaken, or after `rounds`.
+## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
+## what was bought, the wallets after and each level sampled), the phases (level -> the rounds phase 1, 2 and 3
+## start and it is overtaken, null until then), at each phase change the nodes owned, on offer and affordable
+## (after that round's pay, before spending), and the flags (_flags). {paths, bands, args, seconds}; a summary
+## prints.
 ##
 ## THE PLAYER. One player who plays well but moves the paddle at PADDLE of its upgraded speed, so drops come from a
 ## shrunk paddle, fast balls and several balls at once. A person watches the ball, sees a bounce a moment late,
@@ -57,9 +88,20 @@ const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
 ## A round's numbers that the summary gives as quartiles (A SAMPLE).
 const NUMBERS := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
+## Level 1's band of rounds for each phase (design.md, "The pace"); each level after shrinks it by SHRINK, to
+## level 10, rounded and never below 1, which gives design.md's table.
+const BAND := [[10, 20], [5, 10], [4, 8]]
+const SHRINK := 0.77
+## How far into level N + 1's phase 1 it should overtake level N, as a share of that phase (about halfway).
+const OVERTAKE := [0.25, 0.75]
+## The most copies the best-value path measures a round in each wallet (THE PATHS).
+const PROBES := 5
+## The most rounds of pay (the last round's) a path saves for the copy its strategy wants beyond what it holds;
+## past that it buys the cheapest instead (save up and <category> first; THE PATHS).
+const SAVE := 3
 
 var _sources: Array = Round.SOURCES.values() + [&"crit"]  # what a round's damage is tallied under (Tally.damage)
-var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "seeds": "20", "base": "0"}
+var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
 
@@ -167,6 +209,42 @@ class Player:
 		return Vector2(pos.y, gone)
 
 
+## One upgrade path (THE PATHS, at the top): its strategy, its save and what it has recorded.
+class Path:
+	var name: String
+	var pick: String  ## cheapest, value, save or category
+	var category: int  ## for category: the Upgrade.Category it buys first
+	var keys: Array  ## the key upgrades' ids, in the order it takes them
+	var ranks: Dictionary[StringName, int] = {}
+	var coins := 0
+	var gold := 0
+	var unlocked := 1
+	var level := 1  ## the level it played last
+	var pay := [0, 0]  ## what the last round paid: coins, gold
+	var probes := {}  ## best value: upgrade id -> the coins a round one more copy adds, this round
+	var phases := {1: [1, null, null, null]}  ## level -> the rounds its phase 1, 2 and 3 start and it is overtaken
+	var rounds := []
+	var changes := []
+	var done := false
+
+	func _init(p_name: String, p_pick: String, p_keys: Array, p_category := -1) -> void:
+		name = p_name
+		pick = p_pick
+		keys = p_keys
+		category = p_category
+
+	## Its ranks as _stats reads them, with one more copy of `plus` if given.
+	func ranks_arg(plus: StringName = &"") -> String:
+		var parts := ranks.keys().map(func(id: StringName) -> String: return "%s:%d" % [id, ranks[id]])
+		if plus:
+			parts.append("%s:%d" % [plus, ranks.get(plus, 0) + 1])
+		return ",".join(parts)
+
+	## The levels it samples: unlocked, not past the last, not overtaken.
+	func live() -> Array:
+		return phases.keys().filter(func(l: int) -> bool: return phases[l][3] == null)
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if "=" in arg:
@@ -181,10 +259,12 @@ func _ready() -> void:
 	var result: Dictionary
 	match _args.mode:
 		"sample":
-			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.seeds)))}
-		"worker":  # one share of a sample's seeds (_sample): its rounds, to `file`
+			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20"))))}
+		"paths":
+			result = _paths()
+		"worker":  # one share of a batch (_batch): the rounds of the units in `jobs`, to `file`
 			var f := FileAccess.open(_args.file, FileAccess.WRITE)
-			f.store_string(JSON.stringify(_rounds(int(_args.level), int(_args.from), int(_args.to))))
+			f.store_string(JSON.stringify(_units(JSON.parse_string(FileAccess.get_file_as_string(_args.jobs)))))
 			f.close()
 			get_tree().quit()
 			return
@@ -192,9 +272,9 @@ func _ready() -> void:
 			result = _check()
 		"trace":
 			var level := int(_args.level)
-			result = _play(level, _stats(level), int(_args.get("seed", "1")), true)
+			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, paths, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -230,15 +310,15 @@ func _board(level: int) -> Board:
 	return _boards[level]
 
 
-## The stats a round of `level` is played with: the ranks argument's (or the phase table's at `phase`), the
-## paddle's speed at the player's share of it (Player.PADDLE). Sets Progress.ranks; does not save.
-func _stats(level: int) -> Balance:
+## The stats a round of `level` is played with: `ranks`, read as the ranks argument is (or the phase table's at the
+## `phase` argument), the paddle's speed at the player's share of it (Player.PADDLE). Sets Progress.ranks; does not save.
+func _stats(level: int, ranks: String) -> Balance:
 	Progress.reset()
 	if _args.has("phase"):
 		Progress.unlocked = level
 		HubWeb.own_named(Phases.owned(level, int(_args.phase)))
 	else:
-		for part in _args.ranks.split(",", false):
+		for part in ranks.split(",", false):
 			if part == "max":
 				for u in Progress.upgrades():
 					Progress.ranks[u.id] = u.max_rank
@@ -253,12 +333,56 @@ func _stats(level: int) -> Balance:
 	return stats
 
 
-## The rounds of `level` on seeds `from` to `to`, in this process.
-func _rounds(level: int, from: int, to: int) -> Array:
-	var stats := _stats(level)
+## Plays each unit, [level, ranks, seed] (ranks as _stats reads them), in this process: their rounds, in order.
+func _units(units: Array) -> Array:
 	var out := []
-	for seed in range(from, to + 1):
-		out.append(_play(level, stats, seed))
+	var key := ""
+	var stats: Balance
+	for u: Array in units:
+		if key != "%d %s" % [u[0], u[1]]:  # a batch's units come in runs of the same upgrades
+			key = "%d %s" % [u[0], u[1]]
+			stats = _stats(int(u[0]), u[1])
+		out.append(_play(int(u[0]), stats, int(u[2])))
+	return out
+
+
+## The rounds of `units` (_units), split over `workers` Godot processes: worker k plays every unit whose index is k
+## modulo the count, so long rounds spread, as a `worker` run writing tests/out/bot/<out>/<k>.json. Joined back in
+## the units' order, so the result does not depend on the count.
+func _batch(units: Array) -> Array:
+	var workers := clampi(int(_args.workers), 1, units.size())
+	if workers <= 1:
+		return _units(units)
+	var dir := ProjectSettings.globalize_path(OUT.path_join(_args.out))
+	DirAccess.make_dir_recursive_absolute(dir)
+	var files := []
+	var pids := []
+	for k in workers:
+		files.append(dir.path_join("%d.json" % k))
+		DirAccess.remove_absolute(files[k])
+		var jobs := FileAccess.open(dir.path_join("%d-jobs.json" % k), FileAccess.WRITE)
+		jobs.store_string(JSON.stringify(range(k, units.size(), workers).map(func(i: int) -> Array: return units[i])))
+		jobs.close()
+		var args := ["--headless", "--quiet", "--path", ProjectSettings.globalize_path("res://"), "res://tests/balance.tscn", "--"]
+		for key: String in _args:
+			if key not in ["mode", "workers", "out"]:
+				args.append("%s=%s" % [key, _args[key]])
+		args.append_array(["worker", "jobs=" + dir.path_join("%d-jobs.json" % k), "file=" + files[k]])
+		pids.append(OS.create_process(OS.get_executable_path(), args))
+	while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+		OS.delay_msec(20)
+	var shares := []
+	for file: String in files:
+		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if not got is Array:
+			push_error("the bot's worker wrote nothing to %s" % file)
+			got = []
+		shares.append(got)
+	var out := []
+	for i in units.size():
+		var share: Array = shares[i % workers]
+		if i / workers < share.size():
+			out.append(share[i / workers])
 	return out
 
 
@@ -310,38 +434,12 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 			"bricks": round.tally.broken, "best_combo": round.tally.best_combo, "lost": lost[0], "hopeless": lost[1]}
 
 
-## A SAMPLE (at the top): `seeds` rounds of `level`, split over `workers` Godot processes, each a `worker` run
-## writing its share's rounds to tests/out/bot/<out>/L<level>-<k>.json, then joined in seed order. Prints the
+## A SAMPLE (at the top): `seeds` rounds of `level`, split over `workers` Godot processes (_batch). Prints the
 ## summary and returns {level, upgrades, seeds, summary, rounds}.
 func _sample(level: int, seeds: int) -> Dictionary:
 	var first := int(_args.base) + 1
 	var workers := clampi(int(_args.workers), 1, seeds)
-	var rounds := []
-	if workers == 1:
-		rounds = _rounds(level, first, first + seeds - 1)
-	else:
-		var dir := ProjectSettings.globalize_path(OUT.path_join(_args.out))
-		DirAccess.make_dir_recursive_absolute(dir)
-		var files := []
-		var pids := []
-		for k in workers:
-			files.append(dir.path_join("L%d-%d.json" % [level, k]))
-			DirAccess.remove_absolute(files[k])
-			var args := ["--headless", "--quiet", "--path", ProjectSettings.globalize_path("res://"), "res://tests/balance.tscn", "--"]
-			for key: String in _args:
-				if key not in ["mode", "workers", "out"]:
-					args.append("%s=%s" % [key, _args[key]])
-			args.append_array(["worker", "level=%d" % level, "from=%d" % (first + seeds * k / workers),
-					"to=%d" % (first + seeds * (k + 1) / workers - 1), "file=" + files[k]])
-			pids.append(OS.create_process(OS.get_executable_path(), args))
-		while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
-			OS.delay_msec(20)
-		for file: String in files:
-			var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-			if got is Array:
-				rounds.append_array(got)
-			else:
-				push_error("the bot's worker wrote nothing to %s" % file)
+	var rounds := _batch(range(first, first + seeds).map(func(s: int) -> Array: return [level, _args.ranks, s]))
 	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else _args.ranks
 	var summary := _summary(rounds)
 	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, workers])
@@ -399,6 +497,7 @@ func _pct(share: float) -> String:
 ##   ball: at most LOST of 40 rounds.
 ## - The same seed gives the same line, with every upgrade owned, and every source's damage shows in it.
 ## - A sample split over 2 workers gives the rounds this process plays on the same seeds.
+## - A cheapest-first path's first 3 rounds play level 1, phase 1 from round 1, and buy on round 1.
 func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
@@ -407,15 +506,13 @@ func _check() -> Dictionary:
 		print(line + ("" if ok else "  FAIL"))
 		if not ok:
 			failed.append(name)
-	_args.ranks = "fresh"
-	var stats := _stats(0)
+	var stats := _stats(0, "fresh")
 	var lost := 0
 	for i in 40:
 		lost += int(_play(0, stats, i + 1).end == "ball_lost")
 	out.lost_rate = lost / 40.0
 	verdict.call("player", out.lost_rate <= LOST, "\none ball lost in %s of rounds, at most %s wanted" % [_pct(out.lost_rate), _pct(LOST)])
-	_args.ranks = "max"
-	stats = _stats(2)
+	stats = _stats(2, "max")
 	var a := _play(2, stats, 7)
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
@@ -426,9 +523,322 @@ func _check() -> Dictionary:
 	_args.ranks = "fresh"
 	_args.workers = "2"
 	var json := func(v: Variant) -> String: return JSON.stringify(JSON.parse_string(JSON.stringify(v)))
-	out.workers_match = json.call(_sample(1, 4).rounds) == json.call(_rounds(1, 1, 4))
+	out.workers_match = json.call(_sample(1, 4).rounds) == json.call(_units(range(1, 5).map(func(s: int) -> Array: return [1, "fresh", s])))
 	verdict.call("sampler", out.workers_match, "2 workers, the rounds of one process: %s" % ("yes" if out.workers_match else "NO"))
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var path := Path.new("check", "cheapest", [])
+	_run([path], 3, 3, web)
+	web.free()
+	var ok: bool = path.rounds.size() == 3 and path.rounds.all(func(r: Dictionary) -> bool: return r.level == 1) \
+			and path.phases[1][0] == 1 and not path.rounds[0].bought.is_empty()
+	verdict.call("path", ok, "a 3-round path: %s" % ", ".join(path.rounds.map(func(r: Dictionary) -> String:
+			return "L%d %d coins, bought %s" % [r.level, r.coins, r.bought])))
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
+	return out
+
+
+## THE PATHS (at the top): every strategy's path, played side by side, and their summary.
+func _paths() -> Dictionary:
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var paths := _strategies().filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
+	_run(paths, int(_args.get("rounds", "150")), int(_args.get("seeds", "11")), web)
+	web.free()
+	var out := []
+	for p: Path in paths:
+		var flags := _flags(p)
+		var copies: int = p.rounds.reduce(func(sum: int, r: Dictionary) -> int: return sum + r.bought.size(), 0)
+		print("\n%s: %d rounds, %d copies bought, %d flags" % [p.name, p.rounds.size(), copies, flags.size()])
+		for level: int in p.phases:
+			var b: Array = p.phases[level]
+			print("  level %d: phases from rounds %s; %s" % [level, ", ".join(b.map(func(r: Variant) -> String: return "-" if r == null else str(r))),
+					", ".join(range(3).map(func(k: int) -> String: return "%d to %d" % _band(level, k)))])
+		for f: Dictionary in flags:
+			print("  ! round %d: %s" % [f.round, f.text])
+		out.append({"name": p.name, "rounds": p.rounds, "phases": p.phases, "changes": p.changes, "flags": flags})
+	var bands := {}
+	for level in range(1, Levels.count() + 1):
+		bands[level] = range(3).map(func(k: int) -> Array: return _band(level, k))
+	return {"paths": out, "bands": bands}
+
+
+## The strategies (THE PATHS): best value, save up, each coin category first, and cheapest first in each order of
+## the key nodes; all but the last take the keys in order of their key price.
+func _strategies() -> Array:
+	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
+	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
+	var ids := keyed.map(func(u: Upgrade) -> StringName: return u.id)
+	var out := [Path.new("best value", "value", ids), Path.new("save up", "save", ids)]
+	for c in Upgrade.Category.GOLD:  # every category before GOLD is paid in coins
+		out.append(Path.new("%s first" % Upgrade.Category.keys()[c].to_lower(), "category", ids, c))
+	for order: Array in _orders(ids):
+		out.append(Path.new("cheapest, keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id)), "cheapest", order))
+	return out
+
+
+## Every order of `items`.
+func _orders(items: Array) -> Array:
+	if items.size() <= 1:
+		return [items]
+	var out := []
+	for i in items.size():
+		var rest := items.duplicate()
+		rest.remove_at(i)
+		for order: Array in _orders(rest):
+			out.append([items[i]] + order)
+	return out
+
+
+## Plays `paths` side by side, a round at a time, until each is done or `cap` rounds: each round's samples, every
+## path's levels and probes, go in one batch over the workers.
+func _run(paths: Array, cap: int, seeds: int, web: HubWeb) -> void:
+	var started := Time.get_ticks_msec()
+	for round in range(1, cap + 1):
+		var live := paths.filter(func(p: Path) -> bool: return not p.done)
+		if live.is_empty():
+			return
+		var jobs := []  # [path, level, the upgrade one more copy of which it measures, or &""]
+		for p: Path in live:
+			for level: int in p.live():
+				jobs.append([p, level, &""])
+			for id: StringName in _probe_ids(p, web):
+				jobs.append([p, p.level, id])
+		var first := int(_args.base) + (round - 1) * seeds + 1
+		var units := []
+		for job: Array in jobs:
+			for s in seeds:
+				units.append([job[1], job[0].ranks_arg(job[2]), first + s])
+		var got := _batch(units)
+		for p: Path in live:
+			var levels := {}
+			var probes := {}
+			for i in jobs.size():
+				if jobs[i][0] == p:
+					var rounds := got.slice(i * seeds, (i + 1) * seeds)
+					if jobs[i][2]:
+						probes[jobs[i][2]] = rounds
+					else:
+						levels[jobs[i][1]] = rounds
+			_step(p, round, levels, probes, web)
+		print("round %d: %s (%d rounds sampled, %.0f s)" % [round, ", ".join(live.map(func(p: Path) -> String:
+				return "L%d %d" % [p.level, p.coins])), units.size(), (Time.get_ticks_msec() - started) / 1000.0])
+
+
+## One round of a path (THE PATHS), from its samples: `levels` (level -> its rounds) and `probes` (upgrade id ->
+## the rounds with one more copy).
+func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: HubWeb) -> void:
+	var med := {}
+	for l: int in levels:
+		med[l] = _median(levels[l])
+		var b: Array = p.phases[l]
+		if b[1] == null and (med[l].boss_damaged or med[l].killed):  # a killed boss is gone, so not "damaged"
+			b[1] = round
+		if b[2] == null and med[l].killed:
+			b[2] = round
+	p.probes = {}
+	if med.has(p.level):
+		for id: StringName in probes:
+			p.probes[id] = _median(probes[id]).coins - med[p.level].coins
+	var top: int = med.keys().max()
+	var level: int = top if top == p.unlocked and med[top].killed else med.keys().reduce(func(a: int, b: int) -> int:
+			return b if med[b].coins >= med[a].coins else a)
+	for l: int in med:
+		if med.has(l + 1) and med[l + 1].coins > _clear(levels[l]):
+			p.phases[l][3] = round
+	var r: Dictionary = med[level]
+	p.level = level
+	p.pay = [int(r.coins), int(r.gold)]
+	p.coins += p.pay[0]
+	p.gold += p.pay[1]
+	if r.killed and level == p.unlocked:
+		p.unlocked += 1
+		if p.unlocked <= Levels.count():
+			p.phases[p.unlocked] = [round + 1, null, null, null]
+	_use(p)
+	for l: int in p.phases:
+		for k in 4:
+			if p.phases[l][k] == round:
+				p.changes.append(_web_now(web).merged({"round": round, "level": l, "what": ["phase 1", "phase 2", "phase 3", "overtaken"][k]}))
+	var bought := _spend(p, web)
+	var sampled := {}
+	for l: int in med:
+		sampled[l] = {"coins": med[l].coins, "distance": med[l].distance, "boss_damaged": med[l].boss_damaged, "killed": med[l].killed}
+	p.rounds.append({"round": round, "level": level, "coins": r.coins, "gold": r.gold, "distance": r.distance,
+			"boss_damaged": r.boss_damaged, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "bought": bought,
+			"held": {"coins": p.coins, "gold": p.gold, "keys": Progress.keys()}, "levels": sampled})
+	p.done = p.unlocked > Levels.count() and p.live().size() <= 1
+
+
+## A sample's median round: the middle one by coins (the lower of the two middle ones).
+func _median(rounds: Array) -> Dictionary:
+	var sorted := rounds.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.coins < b.coins)
+	return sorted[(sorted.size() - 1) / 2]
+
+
+## What one clear of the level pays: the median coins of its sample's clearing rounds (of all, if none cleared).
+func _clear(rounds: Array) -> float:
+	var won := rounds.filter(func(r: Dictionary) -> bool: return r.killed)
+	return _median(won if won else rounds).coins
+
+
+## The path's save into Progress, for the web to read.
+func _use(p: Path) -> void:
+	Progress.reset()
+	Progress.ranks = p.ranks.duplicate()
+	Progress.coins = p.coins
+	Progress.gold = p.gold
+	Progress.unlocked = p.unlocked
+
+
+## The web as Progress has it: the nodes owned (id -> rank), on offer and affordable, and the wallets.
+func _web_now(web: HubWeb) -> Dictionary:
+	var ids := func(keep: Callable) -> Array: return web.nodes().filter(keep).map(func(n: HubNode) -> StringName: return n.upgrade.id)
+	return {"owned": Progress.ranks.duplicate(), "on_offer": ids.call(web.on_offer), "affordable": ids.call(web.buyable),
+			"coins": Progress.coins, "gold": Progress.gold, "keys": Progress.keys()}
+
+
+## The nodes on offer in one wallet (gold or coins) whose next copy costs no key.
+func _offer(web: HubWeb, in_gold: bool) -> Array:
+	return web.nodes().filter(func(n: HubNode) -> bool: return (web.on_offer(n) and n.upgrade.in_gold() == in_gold
+			and n.upgrade.key_cost(Progress.rank(n.upgrade)) == 0))
+
+
+## The ids the best-value path measures this round: in each wallet, the PROBES cheapest copies on offer that it
+## could pay for after a round like the last.
+func _probe_ids(p: Path, web: HubWeb) -> Array:
+	if p.pick != "value":
+		return []
+	_use(p)
+	var out := []
+	for in_gold: bool in [false, true]:
+		var budget: int = (p.gold if in_gold else p.coins) + p.pay[int(in_gold)]
+		var offer := _offer(web, in_gold).filter(func(n: HubNode) -> bool: return Progress.cost(n.upgrade) <= budget)
+		offer.sort_custom(func(a: HubNode, b: HubNode) -> bool: return Progress.cost(a.upgrade) < Progress.cost(b.upgrade))
+		out.append_array(offer.slice(0, PROBES).map(func(n: HubNode) -> StringName: return n.upgrade.id))
+	return out
+
+
+## Spends the path's save (in Progress, from _use) by its strategy (THE PATHS) and keeps the result. Returns the
+## ids bought, one per copy.
+func _spend(p: Path, web: HubWeb) -> Array:
+	var bought := []
+	for id: StringName in p.keys:
+		var u := Progress.upgrade(id)
+		if Progress.rank(u) == 0:
+			var n: HubNode = web.nodes().filter(func(m: HubNode) -> bool: return m.upgrade == u).front()
+			if web.buyable(n):
+				_own(u)
+				bought.append(id)
+			break
+	var more := true
+	while more:
+		more = false
+		for in_gold: bool in [false, true]:
+			var want := _want(p, _offer(web, in_gold), in_gold)
+			if want and web.buyable(want):
+				_own(want.upgrade)
+				bought.append(want.upgrade.id)
+				p.probes.erase(want.upgrade.id)  # its next copy was not measured
+				more = true
+	p.ranks = Progress.ranks.duplicate()
+	p.coins = Progress.coins
+	p.gold = Progress.gold
+	return bought
+
+
+## The node the path goes for among `offer`, the nodes on offer in one wallet (gold or coins), by its strategy (THE
+## PATHS); null if none.
+func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
+	var cheapest := func(nodes: Array) -> HubNode:
+		return null if nodes.is_empty() else nodes.reduce(func(a: HubNode, b: HubNode) -> HubNode:
+				return b if Progress.cost(b.upgrade) < Progress.cost(a.upgrade) else a)
+	var budget: int = (Progress.gold if in_gold else Progress.coins) + SAVE * p.pay[int(in_gold)]
+	var near := func(n: HubNode) -> bool: return Progress.cost(n.upgrade) <= budget
+	var pick: Array = offer
+	match p.pick:
+		"save":
+			pick = offer.filter(func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0 and near.call(n))
+		"category":
+			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category == p.category and near.call(n))
+		"value":
+			var best: HubNode = null
+			var top := 0.0
+			for n: HubNode in offer:
+				var value: float = p.probes.get(n.upgrade.id, 0.0) / maxf(Progress.cost(n.upgrade), 1.0)
+				if value > top and Progress.can_buy(n.upgrade):
+					best = n
+					top = value
+			if best:
+				return best
+	return cheapest.call(pick if pick else offer)
+
+
+## Buys the next copy of `u` in Progress, as Progress.buy does, without saving.
+func _own(u: Upgrade) -> void:
+	if u.in_gold():
+		Progress.gold -= Progress.cost(u)
+	else:
+		Progress.coins -= Progress.cost(u)
+	Progress.ranks[u.id] = Progress.rank(u) + 1
+
+
+## The rounds a phase (k: 0 to 2 for phase 1 to 3) of `level` should last: BAND shrunk by SHRINK a level.
+func _band(level: int, k: int) -> Array:
+	var shrink := pow(SHRINK, mini(level, 10) - 1)
+	return [maxi(1, roundi(BAND[k][0] * shrink)), maxi(1, roundi(BAND[k][1] * shrink))]
+
+
+## A path's flags, each {kind, round, level, text}, round where it shows:
+## - phase: a phase longer than its band (_band), or one that ended shorter; phase 3 of the last level has no end;
+## - overtake: level N + 1 overtook N outside OVERTAKE of its phase 1, or not by the end of it;
+## - idle: more than 2 rounds in a row that bought nothing;
+## - ceiling: an upgrade of more than one copy maxed before the last level is unlocked;
+## - round 1: level 1's first round, fresh, broke fewer than one wall's bricks or more than two (a wall is 2
+##   columns of bricks, so as many bricks as the board has rows; design.md, "Progression").
+func _flags(p: Path) -> Array:
+	var out := []
+	var flag := func(kind: String, round: int, level: int, text: String) -> void:
+		out.append({"kind": kind, "round": round, "level": level, "text": text})
+	var end := p.rounds.size() + 1  # a phase still running has lasted to here
+	for level: int in p.phases:
+		var b: Array = p.phases[level]
+		for k in 3:
+			if b[k] == null or k == 2 and level == Levels.count():
+				continue
+			var band := _band(level, k)
+			var length: int = (end if b[k + 1] == null else b[k + 1]) - b[k]
+			if length > band[1] or b[k + 1] != null and length < band[0]:
+				flag.call("phase", b[k], level, "level %d phase %d %s %d rounds, %d to %d wanted" % [level, k + 1,
+						"lasted" if b[k + 1] != null else "still on after", length, band[0], band[1]])
+		var next: Array = p.phases.get(level + 1, [])
+		if next and next[1] != null:
+			var at: int = end if b[3] == null else b[3]
+			var share := float(at - next[0]) / maxi(next[1] - next[0], 1)
+			if b[3] == null or share < OVERTAKE[0] or share > OVERTAKE[1]:
+				flag.call("overtake", at, level, "level %d overtook %d %s" % [level + 1, level,
+						"not by the end of its phase 1" if b[3] == null else "%d%% into its phase 1" % roundi(share * 100)])
+	var idle := 0
+	for i in p.rounds.size() + 1:  # past the last, to close a run still going
+		if i < p.rounds.size() and p.rounds[i].bought.is_empty():
+			idle += 1
+			continue
+		if idle > 2:
+			flag.call("idle", i - idle + 1, p.rounds[i - idle].level, "nothing bought for %d rounds" % idle)
+		idle = 0
+	var copies := {}
+	var last: Variant = p.phases.get(Levels.count(), [null])[0]
+	for r: Dictionary in p.rounds:
+		for id: StringName in r.bought:
+			copies[id] = copies.get(id, 0) + 1
+			var u := Progress.upgrade(id)
+			if u.max_rank > 1 and copies[id] == u.max_rank and (last == null or r.round < last):
+				flag.call("ceiling", r.round, r.level, "%s maxed (%d copies) before level %d" % [id, u.max_rank, Levels.count()])
+	if p.rounds and p.rounds[0].level == 1:
+		var wall := _board(1).rows
+		var bricks: int = p.rounds[0].bricks
+		if bricks < wall or bricks > 2 * wall:
+			flag.call("round 1", 1, 1, "round 1 broke %d bricks, %d to %d wanted (1 to 2 walls)" % [bricks, wall, 2 * wall])
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.round < b.round)
 	return out

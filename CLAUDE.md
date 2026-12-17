@@ -29,9 +29,10 @@ tests/run.sh shots store      # the store page's pictures from real play, mostly
 tests/run.sh render logo      # marketing renders through the real bloom, keyed to transparent PNGs at 1x/2x/4x, to docs/business/media/render/ (hidden Hyprland workspace)
 tests/run.sh clip cash_out_l3 # a clip (tests/clips/<name>.gd; contract atop tests/clips.gd) to docs/business/media/raw/<name>.mp4, 1920x1080 60 fps; MEDIA=<dir> writes elsewhere, knobs as name=value (seconds=8 size=1080x1920)
 tests/run.sh bot              # a sample of every level on a fresh save: what a round pays, how far it gets, damage by source
-tests/run.sh bot check        # the bot's own self-check, 3 seconds
+tests/run.sh bot check        # the bot's own self-check, 5 seconds
 tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8   # one sample over 8 processes; keys are in tests/balance.gd
 tests/run.sh bot sample level=3 phase=2            # the copies the phase table (src/debug/phases.gd) owns at a phase, in place of ranks
+tests/run.sh bot paths        # an upgrade path for each strategy from a fresh save: phases, the web at each change, flags (strategy=, rounds=, seeds=)
 tests/run.sh export           # release builds (linux, windows, web or all; all by default) into build/<platform>/ with the licences, then the Linux build headless for 5 s with tests/export.gd
 nix develop -c godot          # open the editor
 ```
