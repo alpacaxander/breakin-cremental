@@ -169,9 +169,9 @@ extends RefCounted
 ##
 ## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit, times 1 plus its conditional
 ## bonus: stats.execute on a brick below half its HP, stats.opener on one at its full HP, and stats.deep_strike a
-## column of its Brick.depth. With stats.crit_chance > 0 it rolls a crit (rng): a crit deals stats.crit_damage times
-## that, and `crit` is emitted just before its hit_brick. That is the base its procs take their shares of; on the boss
-## the hit itself deals 1 + stats.boss_damage times it. Each extra's share is tallied apart: &"execute", &"opener",
+## column of its Brick.depth (the boss's is the pattern's last column). With stats.crit_chance > 0 it rolls a crit
+## (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick. That is the base
+## its procs take their shares of; on the boss any hit, a proc's too, deals 1 + stats.boss_damage times it (_hit). Each extra's share is tallied apart: &"execute", &"opener",
 ## &"deep_strike", &"crit" and &"boss" (EXTRAS). After its hit_brick, an explosive brick it broke blasts and it rolls
 ## the other procs (PROCS AND CHAINS).
 ##
@@ -552,6 +552,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp, board.boss_size())
 		boss.boss = true
+		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column, as a thrown brick
 		board.put(boss, Vector2i(board.length, 0))
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
@@ -881,12 +882,20 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 	_detonate(f.to, f.size, damage)
 
 
-## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
-## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
+## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS), 1 + stats.boss_damage times that on the boss,
+## its extra tallied as &"boss". An explosive brick it breaks goes off for `blast_damage`: at once if `now` (a ball's
+## hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
 func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false,
 		extras := {}) -> void:
 	if not board.holds(brick):
 		return
+	if brick == boss and stats.boss_damage > 0.0:
+		var by := 1.0 + stats.boss_damage
+		var shares := {&"boss": stats.boss_damage / by}
+		for source: StringName in extras:
+			shares[source] = extras[source] / by
+		extras = shares
+		damage *= by
 	hit_brick(brick, cause, dir, damage, extras)
 	if brick.hp > 0.0:
 		return
@@ -1515,13 +1524,11 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if _rolls(stats.crit_chance):
 			times = stats.crit_damage
 			crit.emit(ball, brick)
-		var boss_by := 1.0 + stats.boss_damage if brick == boss else 1.0
 		extras.crit = sum * (times - 1.0)
-		extras.boss = sum * times * (boss_by - 1.0)
 		for source: StringName in extras:
-			extras[source] /= sum * times * boss_by
+			extras[source] /= sum * times
 		var damage := ball_damage() * sum * times
-		_hit(brick, Cause.BALL, was, damage * boss_by, damage * stats.explosion_damage, true, extras)
+		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true, extras)
 		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)

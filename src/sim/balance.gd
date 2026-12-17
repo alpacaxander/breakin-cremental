@@ -23,8 +23,8 @@ extends Resource
 @export var crit_damage: float  ## A crit deals this many times the hit's damage: 2 is double
 @export var execute: float  ## A ball's hit on a brick below half its HP deals this share more (Round, A BALL'S HIT)
 @export var opener: float  ## A ball's hit on a brick at its full HP deals this share more (Round, A BALL'S HIT)
-@export var deep_strike: float  ## A ball's hit deals this share more for each column its brick stands from the pattern's front (Brick.depth)
-@export var boss_damage: float  ## A ball's hit on the boss deals this share more: 0.25 is 25% (Round, A BALL'S HIT)
+@export var deep_strike: float  ## A ball's hit deals this share more for each column its brick stands from the pattern's front (Brick.depth; the boss as the last column)
+@export var boss_damage: float  ## Any hit on the boss, a proc's too, deals this share more: 0.25 is 25% (Round._hit)
 @export var boss_slow: float  ## Seconds a ball's hit on the boss holds the field's cycle, once a cycle (Round, MOVING LEVELS)
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window

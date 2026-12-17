@@ -1,7 +1,7 @@
 ---
 id: 144
 title: Boss Damage on procs' hits, Deep Strike on the boss
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [140]
@@ -35,3 +35,8 @@ Two of 139's calls are reversed: a proc's hit on the boss gets Boss Damage as a 
 - `plan/139-boss-and-conditional-damage.md` (Notes: how the bonuses and their tally were built).
 - `src/sim/round.gd` (`_bounce`, `hit_brick`, `EXTRAS`, the procs' hits), `src/sim/brick.gd` (`depth`).
 - `docs/design/bricks.md`, `tests/cases/rules.gd` (`_bonuses`).
+
+## Notes
+- Boss Damage moved from `Round._bounce` into `Round._hit`, which every hit (ball and procs) goes through: on the boss it multiplies the damage by 1 + boss_damage and rescales the extras, adding &"boss". The procs' base still excludes it, so nothing is applied twice.
+- Deep Strike on the boss: `boss.depth` is set in `Round._init`. Your call: the boss counts as the pattern's last column (`_last - _first`), as a thrown brick does, not its own column past the moat.
+- `rules.gd` `_bonuses`: a ball's hit on the boss with Boss Damage and Deep Strike (each tallied apart), and a blast on the boss taking Boss Damage. bricks.md, `balance.gd` and `brick.gd` comments updated. `test`, `boot`, `bot check` pass.

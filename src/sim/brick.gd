@@ -42,7 +42,7 @@ var core := false
 var fracture := 0
 ## Points each HP taken off it pays (Round, ONE BRICK HIT): 1, but a splitter's few hits pay its column's HP between them.
 var worth := 1.0
-## Columns its HP's column stands from the pattern's front (Round._make; Deep Strike): 0 for one not made so, the boss's.
+## Columns its HP's column stands from the pattern's front (Round._make; Deep Strike): 0 for one not made so; the boss's is the pattern's last column.
 var depth := 0
 ## On a moving level (Round, MOVING LEVELS): the columns it owes now, and the round's clock its next step (LevelMove.by
 ## columns) is due at, INF for none. A copy owes what the body it copies does.

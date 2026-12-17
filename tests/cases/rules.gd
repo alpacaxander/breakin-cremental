@@ -958,9 +958,18 @@ func _bonuses() -> void:
 	board.advance = _move(1, 1.0, 1.0)
 	var stats := _sealed(board, {&"damage": 2.0, &"boss_damage": 0.5, &"deep_strike": 0.1, &"boss_slow": 0.1})
 	stats.ball_speed = 0.0
+	var deep := board.copy()
+	deep.put(Brick.new(SOLID), Board.square(Vector2i(10, 0)))  # the pattern's front; its last is column 15, before the moat
+	round = Round.new(deep, stats, 1)
+	var took_boss := _strike(round, round.boss)  # 2, Deep Strike's 5 columns 1.5 times that, Boss Damage 1.5 times all
+	var dealt := round.tally.damage
+	t.check(is_equal_approx(took_boss, 4.5) and is_equal_approx(dealt.ball, 2.0) and is_equal_approx(dealt.deep_strike, 1.0)
+			and is_equal_approx(dealt.boss, 1.5),
+			"Boss Damage and Deep Strike, the boss as the pattern's last column, raise a hit on the boss, each tallied apart (%s)" % dealt)
 	round = Round.new(board, stats, 1)
-	t.check(_strike(round, round.boss) == 3.0 and round.tally.damage == {&"boss": 1.0, &"ball": 2.0},
-			"Boss Damage raises a hit on the boss, Deep Strike not, and tallies its extra apart (%s)" % round.tally.damage)
+	round.explode(round.boss.rect().get_center(), 1.0, 2.0)
+	t.check(round.boss.max_hp - round.boss.hp == 3.0 and round.tally.damage == {&"boss": 1.0, &"explosion": 2.0},
+			"a proc's hit on the boss takes Boss Damage too, tallied as its (%s)" % round.tally.damage)
 	round = Round.new(board, stats, 1)
 	_run(round, 0.7)  # the cycle at 1 s is sorted
 	_strike(round, round.boss)
