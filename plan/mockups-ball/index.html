@@ -15,6 +15,8 @@ aside{background:var(--panel);border-right:2px solid var(--line);overflow-y:auto
 h1{font:400 44px/1 "Jersey 10",monospace;margin:0 0 4px;color:var(--cyan)}
 aside p{margin:0 0 16px;color:var(--dim);font-size:14px}
 h2{font:400 28px/1 "Jersey 10",monospace;margin:20px 0 6px;color:var(--gold)}
+h3{font:600 13px/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line)}
+h3:first-child{margin-top:8px}
 button{font:inherit;color:inherit;background:none;border:2px solid transparent;width:100%;text-align:left;padding:8px 10px;min-height:44px;cursor:pointer;display:block}
 button:hover{background:#00396d}
 button:focus-visible{outline:2px solid var(--cyan)}
@@ -67,9 +69,13 @@ const M = [
 {t:"126", title:"Moss", r:2, file:"r/126-2-moss-bricks.html", note:"Round 1 with each moss a whole brick (16 × 64, as a plain one), growing a brick into the free brick-sized cell beside it: a column either side or a brick up or down. Six greens: 1 Survival 99e65f (the shove brick's), 2 Emerald 33984b, 3 Pine rim (dark 1e6f50 in a lit 99e65f rim), 4 Lichen (lit 33984b with lime specks), 5 Matte (1e6f50 unlit), 6 Hollow (a lit 5ac54f outline). Spread, where and rate as in round 1"},
 {t:"126", title:"Moss", r:3, file:"r/126-3-moss-squares.html", note:"Round 2 with each moss a 16 × 16 square (a quarter of a plain brick, the Vault's square), growing a square into the free square beside it, either side, up or down. Seed: a brick that rolls Moss becomes one moss square in its slot or four filling it. Six greens, spread, where and rate as in round 2"},
 {t:"131", title:"Wave movement", r:1, file:"r/131-1-wave-movement.html", note:"Live on all three levels with a boss: level 1's walls step one after another front to back, level 2's alternating bands of rows step in turn, level 3's rear column of squares steps into the holes of the one in front, which then steps, a square's width a cycle. Explosives (2×2, 4×4), a Vault and Moss squares ride along, some in the gaps; a blocked body moves as far as it can and owes the rest. Pace ×1 to ×2, time ¼× to 3×, waves shown; per level the gap between waves and the step"},
-];
 {t:"131", title:"Wave movement", r:2, file:"r/131-2-wave-movement.html", note:"Round 1 with level 3's order widened: pairs together, front to back or back to front (new, 0.1 s a pair, the rearmost pair first), or each column back to front (new, no pairs: every column steps 0.15 s after the one behind it, into the holes of the one in front)"},
+];
 // END MOCKUPS
+
+// STATUS: the ticket's status, kept by the planner. A ticket not listed is shown under Needs input.
+const STATUS = {"072":"done","073":"done","074":"done","075":"done","076":"done","077":"done","096":"backlog","115":"done","117":"done","125":"done","126":"backlog","127":"backlog"};
+const SECTIONS = [["needs-input","Needs input"],["running","Running"],["backlog","Backlog"],["done","Completed"]];
 
 const list = document.getElementById('list'), view = document.getElementById('view'), cmpBtn = document.getElementById('cmp');
 const key = m => `${m.t}-${m.r}`;
@@ -79,10 +85,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function render() {
   const groups = {};
   for (const m of M) (groups[m.t] ??= []).push(m);
-  list.innerHTML = Object.keys(groups).sort().reverse().map(t => {
+  const ticket = t => {
     const rs = groups[t].sort((a, b) => b.r - a.r);
     return `<h2>${esc(t)} ${esc(rs[0].title)}</h2>` + rs.map(m =>
       `<button data-k="${esc(key(m))}" aria-pressed="${picked.includes(key(m))}">Round ${esc(m.r)}<small>${esc(m.note || '')}</small></button>`).join('');
+  };
+  const ids = Object.keys(groups).sort().reverse();
+  list.innerHTML = SECTIONS.map(([s, label]) => {
+    const here = ids.filter(t => (STATUS[t] || 'needs-input') === s);
+    return here.length ? `<h3>${label}</h3>` + here.map(ticket).join('') : '';
   }).join('');
   const shown = picked.map(k => M.find(m => key(m) === k)).filter(Boolean);
   view.innerHTML = shown.length ? shown.map(m => `<iframe src="${esc(m.file)}" title="${esc(m.title)} round ${esc(m.r)}"></iframe>`).join('')
