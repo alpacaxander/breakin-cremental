@@ -62,6 +62,14 @@ func _fresh() -> void:
 	await t.tree().process_frame
 	var view: Node2D = level.get_node("Arena/PaddleView")
 	t.check(is_equal_approx(view.position.y + round.paddle.length, bottom + round.paddle.length * 0.5), "the paddle is drawn where the round has it")
+	# A paddle at 0, and a crossing's effects on it, draw without errors (Round, THE PADDLE'S HP).
+	var full := round.paddle.length
+	round.paddle.length = 0.0
+	var gone: Array[Brick] = [Brick.new()]
+	round.crossed.emit(gone)
+	await t.tree().process_frame
+	await t.tree().process_frame
+	round.paddle.length = full
 	_hold(KEY_W, true)
 	await _steps(1)
 	y = round.paddle.y

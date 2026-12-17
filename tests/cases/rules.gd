@@ -329,6 +329,13 @@ func _paddle() -> void:
 	_run(round, 0.3)
 	t.check(round.balls.is_empty() and round.over and round.reason == Round.End.BALL_LOST, "a ball that passes the paddle's end is lost")
 
+	# A paddle at 0 (Round, THE PADDLE'S HP) catches nothing, even dead centre.
+	round = Round.new(board, stats, 1)
+	round.paddle.length = 0.0
+	round.balls[0].put(Vector2(20, round.paddle.y), Vector2.LEFT)
+	_run(round, 0.3)
+	t.check(round.over and round.reason == Round.End.BALL_LOST, "a paddle at 0 catches nothing: the ball is lost")
+
 	# The paddle's end is solid too.
 	round = Round.new(board, stats, 1)
 	ball = round.balls[0]
@@ -1141,7 +1148,7 @@ func _procs() -> void:
 func _ends() -> void:
 	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3
 	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick moves too, never near. The paddle
-	# is the board's height, 512 units: a crossing takes 128 of it.
+	# is the board's height, 512 units: each brick that crosses takes CROSS_TAKE (12) of it.
 	var board := _board({FAR: SOLID, Vector2i(4, 7): 1, Vector2i(4, 6): 1, Vector2i(5, 5): 1, Vector2i(6, 7): 1})
 	board.advance = _move(1, 0.5, 0.5)
 	var stats := _sealed(board, {&"paddle_regen": 0.1, &"paddle_regen_delay": 1.0})
@@ -1157,21 +1164,21 @@ func _ends() -> void:
 			"a brick that steps onto the line, its face touching it, breaks nothing and leaves the paddle whole")
 	_run(round, 0.5)
 	t.check(not round.over and crossed.size() == 1 and crossed[0].size() == 2 and round.board.brick(Vector2i(2, 7)) == null
-			and round.paddle.length == full * (1.0 - Round.CROSS_TAKE) and round.coins == 0 and round.tally.broken == 0
+			and round.paddle.length == full - 2.0 * Round.CROSS_TAKE and round.coins == 0 and round.tally.broken == 0
 			and not log.any(func(e: String) -> bool: return e.begins_with("broke")),
-			"the step that carries two bricks past the line breaks them, paying nothing, and takes a quarter of the paddle once; the round goes on")
+			"the step that carries two bricks past the line breaks them, paying nothing, and takes CROSS_TAKE off the paddle for each; the round goes on")
 	_run(round, 0.5)
-	t.check(not round.over and crossed.size() == 2 and round.paddle.length == full * (1.0 - 2.0 * Round.CROSS_TAKE),
-			"the next crossing takes another quarter, and the paddle has not grown back in between: it waits paddle_regen_delay")
-	round.paddle.length = Round.PADDLE_FLOOR + 6.0
+	t.check(not round.over and crossed.size() == 2 and round.paddle.length == full - 3.0 * Round.CROSS_TAKE,
+			"the next crossing, one brick, takes CROSS_TAKE more, and the paddle has not grown back in between: it waits paddle_regen_delay")
+	round.paddle.length = 6.0
 	_run(round, 0.5)
-	t.check(not round.over and crossed.size() == 3 and round.paddle.length == Round.PADDLE_FLOOR, "a crossing never shrinks the paddle past a brick's length")
+	t.check(not round.over and crossed.size() == 3 and round.paddle.length == 0.0, "the paddle shrinks to 0 and no further")
 	_run(round, 0.9)
 	var waited := round.paddle.length
 	_run(round, 0.6)
 	var grew := round.paddle.length
 	_run(round, 20.0)
-	t.check(waited == Round.PADDLE_FLOOR and grew > Round.PADDLE_FLOOR + 0.1 * full * 0.4 and grew < Round.PADDLE_FLOOR + 0.1 * full * 0.6
+	t.check(waited == 0.0 and grew > 0.1 * full * 0.4 and grew < 0.1 * full * 0.6
 			and round.paddle.length == full and not round.over,
 			"paddle_regen_delay s after the last crossing the paddle grows back paddle_regen of its full length a second, to its full length (%s, %s)" % [waited, grew])
 	var still := Round.new(_board({FAR: SOLID, Vector2i(0, 3): 1}), stats, 1)
@@ -1356,14 +1363,14 @@ func _waves() -> void:
 	t.check(waited.board.brick(Vector2i(19, 1)) != null and waited.balls[0].pos == Vector2(294, 64),
 			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
 
-	# Two waves of one cycle carry bricks across the loss line (column 3): the paddle shrinks once.
+	# Two waves of one cycle carry bricks across the loss line (column 3): each brick takes CROSS_TAKE.
 	board = _board({Vector2i(4, 0): 1, Vector2i(5, 2): 1, Vector2i(10, 6): SOLID})
 	board.advance = _move(3, 1.0, 2.0, LevelMove.Waves.LANES, 1, 0.05)
 	var crossed := []
 	round = Round.new(board, stats, 1)
 	round.crossed.connect(crossed.append)
 	_run(round, 1.1)
-	t.check(crossed.size() == 2 and round.paddle.length == stats.paddle_size * (1.0 - Round.CROSS_TAKE), "a cycle that carries bricks across in two waves takes the paddle once")
+	t.check(crossed.size() == 2 and round.paddle.length == stats.paddle_size - 2.0 * Round.CROSS_TAKE, "a cycle that carries bricks across in two waves takes CROSS_TAKE for each brick")
 
 	# Level 3 with odd bodies in the holes: a Vault in a rear column's empty square, a 1 x 1 in a front column's and a
 	# body that is not a rectangle across two columns of squares. Its field still comes on until the boss crosses.

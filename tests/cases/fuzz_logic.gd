@@ -325,7 +325,7 @@ func _fuzz_round(sd: int) -> void:
 			_fail(hp.has(b) and not spy.board.holds(b) and b.rect().position.x < Round.loss_line(spy.board, stats), "a crossing names level bricks past the line, already off the board")
 			hp.erase(b)
 			m.left -= 1
-		_fail(spy.paddle.length >= minf(Round.PADDLE_FLOOR, stats.paddle_size), "a crossing never shrinks the paddle past a brick's length")
+		_fail(spy.paddle.length >= 0.0, "a crossing never shrinks the paddle past 0")
 		m.last = "crossed")
 
 	spy.brick_hit.connect(func(c: Brick, hp_left: float, cause: Round.Cause) -> void:

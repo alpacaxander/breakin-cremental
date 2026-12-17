@@ -52,7 +52,7 @@ The whole level is built when the round starts, so every brick is known up front
 | Back wall on its back (untouched field) | ~51 s | ~73 s | ~68 s |
 | Boss HP (`boss_hp`) | 125 | 6,000 | 80,000 |
 | Lump sum (`boss_pay`, coins) | 100 | 2,000 | 30,000 |
-| Brick HP, front to back | 1 to 5 | 8 to 32 | 75 to 300 |
+| Brick HP, front to back | 2 to 5 | 8 to 32 | 75 to 300 |
 
 ## Arena size
 

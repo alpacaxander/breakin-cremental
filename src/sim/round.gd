@@ -65,12 +65,13 @@ extends RefCounted
 ## brings a brick's paddle-side face onto it: that brick touches the line and the round goes on. A brick whose face is
 ## left of it has crossed it, and a level only gets there by
 ## moving (ONE STEP, 5). A step that carries level bricks across breaks them (_cross): they pay nothing, count as no
-## break and set nothing off, and the paddle loses CROSS_TAKE of its full length once a cycle, however many crossed in
-## however many waves; then `crossed` is emitted. The field goes on. A step that carries the boss across ends the
+## break and set nothing off, and the paddle loses CROSS_TAKE units of length for each of them; then `crossed`
+## is emitted. The field goes on. A step that carries the boss across ends the
 ## round (LINE). line_gap() says how far the nearest brick, the boss included, is from it.
 ##
-## THE PADDLE'S HP. paddle.length is its HP: stats.paddle_size at the start, and the most it has. A crossing takes
-## CROSS_TAKE of stats.paddle_size off it, to PADDLE_FLOOR at least. While it is short, paddle_rest counts the
+## THE PADDLE'S HP. paddle.length is its HP: stats.paddle_size at the start, and the most it has. Each brick
+## that crosses takes CROSS_TAKE units off it, to 0 at least: at 0 it catches nothing (Collide), so
+## the ball goes past it and is lost unless the Shield sends it back. While it is short, paddle_rest counts the
 ## seconds of play since the last crossing, and from stats.paddle_regen_delay on it grows back stats.paddle_regen
 ## of stats.paddle_size a second, to its full length.
 ##
@@ -278,10 +279,9 @@ const WEDGE_TRAVEL := 0.5
 const TIME_SLOP := 1e-6
 ## Units from the paddle's face to the loss line at least (THE LOSS LINE): 4 brick widths, the same on every level.
 const LOSS_LINE := 64.0
-## The paddle's HP (THE PADDLE'S HP): the share of its full length a crossing takes, and the shortest it gets, in
-## units: a brick's length.
-const CROSS_TAKE := 0.25
-const PADDLE_FLOOR := 64.0
+## The paddle's HP (THE PADDLE'S HP): the units of length each brick that crosses takes, an eighth of the base
+## paddle_size, so Paddle Size adds HP.
+const CROSS_TAKE := 12.0
 ## The Return Lane (docs/design/physics.md): its edge in units right of the arena's left edge, the cap on an inbound
 ## ball past it as a share of stats.base_speed for 1, 2 and 3 copies (speed_of), and units of position that count as
 ## on the edge, so a ball stopped there by _move is past it.
@@ -475,10 +475,9 @@ var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
 # A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at (-INF while
-# one owes a step: _advance), and whether a crossing has shrunk the paddle this cycle (THE LOSS LINE).
+# one owes a step: _advance).
 var _cycle_at := INF
 var _advance_at := INF
-var _took := false
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to as painted, the brick].
@@ -569,9 +568,7 @@ func _cross() -> bool:
 		return boss_crossed
 	for brick in gone:
 		board.take(brick)
-	if not _took:  # once a cycle, whatever its waves bring across
-		_took = true
-		paddle.length = maxf(paddle.length - stats.paddle_size * CROSS_TAKE, minf(PADDLE_FLOOR, stats.paddle_size))
+	paddle.length = maxf(paddle.length - CROSS_TAKE * gone.size(), 0.0)
 	paddle_rest = 0.0
 	crossed.emit(gone)
 	return boss_crossed
@@ -1063,7 +1060,6 @@ func _sort() -> void:
 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear)
 		_advance_at = minf(_advance_at, b.next_at)
 	moved += move.by
-	_took = false
 	_cycle_at += move.every
 
 

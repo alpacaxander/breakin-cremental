@@ -7,7 +7,7 @@ const AIMS := {1: [], 2: [], 3: []}
 ## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; `pay`: Board.boss_pay; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 72, "boss": 125, "pay": 100, "front": 1.0, "back": 5.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 72, "boss": 125, "pay": 100, "front": 2.0, "back": 5.0},
 	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.2, 2.4], "repeat": 4, "length": 88, "boss": 6000, "pay": 2000, "front": 8.0, "back": 32.0},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 0.8, 6.4], "repeat": 16, "length": 120, "boss": 80000, "pay": 30000, "front": 75.0, "back": 300.0},

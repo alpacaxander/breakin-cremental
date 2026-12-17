@@ -501,6 +501,8 @@ static func _frame(on: CanvasItem, outer: Rect2, hole: Rect2, colour: Color) -> 
 
 func _draw_paddle() -> void:
 	var p := round.paddle
+	if p.length <= 0.0:  # gone: nothing to draw
+		return
 	var top := maxf(0.0, -_paddle.position.y)  # the part between the walls, in the paddle's own units
 	var span := minf(p.length, round.board.size().y - _paddle.position.y) - top
 	_paddle.draw_rect(Rect2(0, top, p.thickness, span), Palette.PADDLE)

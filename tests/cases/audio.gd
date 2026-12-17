@@ -163,7 +163,7 @@ func _blast(t: Node) -> void:
 	await _hear(t, func() -> void: Sfx.connect_round(r))
 	var first: Brick = r.board.bricks.filter(r.board.in_view)[0]
 	var cell := Vector2i(first.at.x, first.at.y >> 2)
-	var got := await _hear(t, func() -> void: r.blast(cell, 128.0))
+	var got := await _hear(t, func() -> void: r.blast(cell, 128.0, 5.0))  # enough to break level 1's front bricks
 	t.check(got.count(Sfx.EXPLOSION) == 1 and got.count(Sfx.BRICK_BREAK) >= 1 and got.count(Sfx.BRICK_BREAK) <= Sfx.VOICES, "a blast plays EXPLOSION once, and its breaks at most %d voices (heard %s)" % [Sfx.VOICES, got])
 	r.over = true
 	await t.tree().process_frame
