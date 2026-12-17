@@ -225,7 +225,6 @@ class Path:
 	var phases := {1: [1, null, null, null]}  ## level -> the rounds its phase 1, 2 and 3 start and it is overtaken
 	var rounds := []
 	var changes := []
-	var done := false
 
 	func _init(p_name: String, p_pick: String, p_keys: Array, p_category := -1) -> void:
 		name = p_name
@@ -236,6 +235,7 @@ class Path:
 	## Its ranks as _stats reads them, with one more copy of `plus` if given.
 	func ranks_arg(plus: StringName = &"") -> String:
 		var parts := ranks.keys().map(func(id: StringName) -> String: return "%s:%d" % [id, ranks[id]])
+		parts.sort()  # the same ranks give the same string, in whatever order bought (_run shares rounds by it)
 		if plus:
 			parts.append("%s:%d" % [plus, ranks.get(plus, 0) + 1])
 		return ",".join(parts)
@@ -243,6 +243,10 @@ class Path:
 	## The levels it samples: unlocked, not past the last, not overtaken.
 	func live() -> Array:
 		return phases.keys().filter(func(l: int) -> bool: return phases[l][3] == null)
+
+	## Done once the last level is cleared and every level before it overtaken.
+	func done() -> bool:
+		return unlocked > Levels.count() and live().size() <= 1
 
 
 func _ready() -> void:
@@ -259,7 +263,7 @@ func _ready() -> void:
 	var result: Dictionary
 	match _args.mode:
 		"sample":
-			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20"))))}
+			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20")), _args.ranks))}
 		"paths":
 			result = _paths()
 		"worker":  # one share of a batch (_batch): the rounds of the units in `jobs`, to `file`
@@ -339,8 +343,9 @@ func _units(units: Array) -> Array:
 	var key := ""
 	var stats: Balance
 	for u: Array in units:
-		if key != "%d %s" % [u[0], u[1]]:  # a batch's units come in runs of the same upgrades
-			key = "%d %s" % [u[0], u[1]]
+		var k := "%d %s" % [u[0], u[1]]
+		if k != key:  # a batch's units come in runs of the same upgrades
+			key = k
 			stats = _stats(int(u[0]), u[1])
 		out.append(_play(int(u[0]), stats, int(u[2])))
 	return out
@@ -436,13 +441,12 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 
 ## A SAMPLE (at the top): `seeds` rounds of `level`, split over `workers` Godot processes (_batch). Prints the
 ## summary and returns {level, upgrades, seeds, summary, rounds}.
-func _sample(level: int, seeds: int) -> Dictionary:
+func _sample(level: int, seeds: int, ranks: String) -> Dictionary:
 	var first := int(_args.base) + 1
-	var workers := clampi(int(_args.workers), 1, seeds)
-	var rounds := _batch(range(first, first + seeds).map(func(s: int) -> Array: return [level, _args.ranks, s]))
-	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else _args.ranks
+	var rounds := _batch(range(first, first + seeds).map(func(s: int) -> Array: return [level, ranks, s]))
+	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else ranks
 	var summary := _summary(rounds)
-	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, workers])
+	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, clampi(int(_args.workers), 1, seeds)])
 	var row := func(label: String, cells: Array) -> void: print("%-16s %s" % [label, " ".join(cells.map(func(c) -> String:
 			return "%-8s" % (c if c is String else _num(c))))])
 	row.call("", summary.coins.keys())
@@ -520,15 +524,12 @@ func _check() -> Dictionary:
 	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
 	verdict.call("damage", missing.is_empty(), "damage by source, every upgrade owned: %s%s" % [a.damage,
 			", none from %s" % ", ".join(missing) if missing else ""])
-	_args.ranks = "fresh"
 	_args.workers = "2"
 	var json := func(v: Variant) -> String: return JSON.stringify(JSON.parse_string(JSON.stringify(v)))
-	out.workers_match = json.call(_sample(1, 4).rounds) == json.call(_units(range(1, 5).map(func(s: int) -> Array: return [1, "fresh", s])))
+	out.workers_match = json.call(_sample(1, 4, "fresh").rounds) == json.call(_units(range(1, 5).map(func(s: int) -> Array: return [1, "fresh", s])))
 	verdict.call("sampler", out.workers_match, "2 workers, the rounds of one process: %s" % ("yes" if out.workers_match else "NO"))
-	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var path := Path.new("check", "cheapest", [])
-	_run([path], 3, 3, web)
-	web.free()
+	_run([path], 3, 3)
 	var ok: bool = path.rounds.size() == 3 and path.rounds.all(func(r: Dictionary) -> bool: return r.level == 1) \
 			and path.phases[1][0] == 1 and not path.rounds[0].bought.is_empty()
 	verdict.call("path", ok, "a 3-round path: %s" % ", ".join(path.rounds.map(func(r: Dictionary) -> String:
@@ -541,10 +542,8 @@ func _check() -> Dictionary:
 
 ## THE PATHS (at the top): every strategy's path, played side by side, and their summary.
 func _paths() -> Dictionary:
-	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var paths := _strategies().filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
-	_run(paths, int(_args.get("rounds", "150")), int(_args.get("seeds", "11")), web)
-	web.free()
+	_run(paths, int(_args.get("rounds", "150")), int(_args.get("seeds", "11")))
 	var out := []
 	for p: Path in paths:
 		var flags := _flags(p)
@@ -591,38 +590,51 @@ func _orders(items: Array) -> Array:
 
 
 ## Plays `paths` side by side, a round at a time, until each is done or `cap` rounds: each round's samples, every
-## path's levels and probes, go in one batch over the workers.
-func _run(paths: Array, cap: int, seeds: int, web: HubWeb) -> void:
+## path's levels and probes, go in one batch over the workers, each level and set of upgrades once, so paths that
+## own the same upgrades share their rounds.
+# ponytail: each round's batch boots its workers afresh. Keep them running between rounds (a jobs file a round) if
+# the boots come to cost more than the rounds.
+func _run(paths: Array, cap: int, seeds: int) -> void:
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var started := Time.get_ticks_msec()
 	for round in range(1, cap + 1):
-		var live := paths.filter(func(p: Path) -> bool: return not p.done)
+		var live := paths.filter(func(p: Path) -> bool: return not p.done())
 		if live.is_empty():
-			return
-		var jobs := []  # [path, level, the upgrade one more copy of which it measures, or &""]
-		for p: Path in live:
-			for level: int in p.live():
-				jobs.append([p, level, &""])
-			for id: StringName in _probe_ids(p, web):
-				jobs.append([p, p.level, id])
+			break
 		var first := int(_args.base) + (round - 1) * seeds + 1
 		var units := []
-		for job: Array in jobs:
-			for s in seeds:
-				units.append([job[1], job[0].ranks_arg(job[2]), first + s])
-		var got := _batch(units)
+		var at := {}  # "level ranks" -> where its rounds start in units
+		var jobs := []  # [path, level, the upgrade one more copy of which it measures or &"", where its rounds start]
+		var add := func(p: Path, level: int, plus: StringName) -> void:
+			var ranks := p.ranks_arg(plus)
+			var key := "%d %s" % [level, ranks]
+			if not at.has(key):
+				at[key] = units.size()
+				for s in seeds:
+					units.append([level, ranks, first + s])
+			jobs.append([p, level, plus, at[key]])
 		for p: Path in live:
-			var levels := {}
-			var probes := {}
-			for i in jobs.size():
-				if jobs[i][0] == p:
-					var rounds := got.slice(i * seeds, (i + 1) * seeds)
-					if jobs[i][2]:
-						probes[jobs[i][2]] = rounds
-					else:
-						levels[jobs[i][1]] = rounds
-			_step(p, round, levels, probes, web)
-		print("round %d: %s (%d rounds sampled, %.0f s)" % [round, ", ".join(live.map(func(p: Path) -> String:
+			for level: int in p.live():
+				add.call(p, level, &"")
+			for id: StringName in _probe_ids(p, web):
+				add.call(p, p.level, id)
+		var got := _batch(units)
+		var levels := {}  # path -> level -> its rounds
+		var probes := {}  # path -> upgrade id -> the rounds with one more copy
+		for p: Path in live:
+			levels[p] = {}
+			probes[p] = {}
+		for job: Array in jobs:
+			var rounds := got.slice(job[3], job[3] + seeds)
+			if job[2]:
+				probes[job[0]][job[2]] = rounds
+			else:
+				levels[job[0]][job[1]] = rounds
+		for p: Path in live:
+			_step(p, round, levels[p], probes[p], web)
+		print("round %d: %s (%d rounds played, %.0f s)" % [round, ", ".join(live.map(func(p: Path) -> String:
 				return "L%d %d" % [p.level, p.coins])), units.size(), (Time.get_ticks_msec() - started) / 1000.0])
+	web.free()
 
 
 ## One round of a path (THE PATHS), from its samples: `levels` (level -> its rounds) and `probes` (upgrade id ->
@@ -667,7 +679,6 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	p.rounds.append({"round": round, "level": level, "coins": r.coins, "gold": r.gold, "distance": r.distance,
 			"boss_damaged": r.boss_damaged, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "bought": bought,
 			"held": {"coins": p.coins, "gold": p.gold, "keys": Progress.keys()}, "levels": sampled})
-	p.done = p.unlocked > Levels.count() and p.live().size() <= 1
 
 
 ## A sample's median round: the middle one by coins (the lower of the two middle ones).
