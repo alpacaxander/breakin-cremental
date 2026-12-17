@@ -497,7 +497,6 @@ var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from t
 var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
 var _bombs: Array[Brick] = []  # bricks that rolled explosive as they were made, to cut (_cuts)
-var _crit_share := 0.0  # during a ball's crit hit, the share of its damage that is the crit's extra (Tally.damage)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -763,13 +762,14 @@ func ball_damage() -> float:
 
 
 ## Gives `brick` one hit of `damage`, as described at the top. Does nothing if it is not on the board.
-## `dir` is passed on to brick_broken. The order of several calls is the order they were made in.
-func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0) -> void:
+## `dir` is passed on to brick_broken. The order of several calls is the order they were made in. `crit_share` is
+## the share of `damage` that is a crit's extra (Tally.damage).
+func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, crit_share := 0.0) -> void:
 	if not board.holds(brick):
 		return
 	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
 	brick.hp -= taken
-	var crit := taken * _crit_share if cause == Cause.BALL else 0.0
+	var crit := taken * crit_share
 	tally.dealt(SOURCES[cause], taken - crit)
 	if crit > 0.0:
 		tally.dealt(&"crit", crit)
@@ -860,10 +860,11 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 
 ## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS). An explosive brick it breaks goes off for
 ## `blast_damage`: at once if `now` (a ball's hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
-func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false) -> void:
+func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false,
+		crit_share := 0.0) -> void:
 	if not board.holds(brick):
 		return
-	hit_brick(brick, cause, dir, damage)
+	hit_brick(brick, cause, dir, damage, crit_share)
 	if brick.hp > 0.0:
 		return
 	var at := brick.rect().get_center()
@@ -1461,12 +1462,12 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if brick == boss:
 			set_boost(ball, ball.boost + stats.boss_boost)
 		var damage := ball_damage()
+		var crit_share := 0.0
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
-			_crit_share = 1.0 - 1.0 / stats.crit_damage
+			crit_share = 1.0 - 1.0 / stats.crit_damage
 			crit.emit(ball, brick)
-		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
-		_crit_share = 0.0
+		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true, crit_share)
 		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)

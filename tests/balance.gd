@@ -27,11 +27,12 @@ extends Node
 ## coins and gold paid, the distance reached (the share of the way the boss had come to the loss line at the
 ## furthest), whether the boss was damaged and killed, the round's length, the damage by source (Tally.damage:
 ## the ball, a crit's extra, Explosion, Lightning, Frag, Burn), the paddle's HP left (a share of its full length),
-## the balls lost and how many of those nobody could have saved (_play). The summary gives each as min, quartiles,
-## max and mean, and the shares of rounds that damaged and killed the boss.
+## the bricks broken, the best combo, how it ended, the balls lost and how many of those nobody could have saved
+## (_play). The summary gives each number as min, quartiles, max and mean, the shares of rounds that damaged and
+## killed the boss, and the count of each end.
 ##
 ## Every number is seeded: the same arguments give the same results. A table is printed and the full results
-## are written as JSON to tests/out/bot/<out>.json: {samples: [{level, ranks, seeds, summary, rounds}], args,
+## are written as JSON to tests/out/bot/<out>.json: {samples: [{level, upgrades, seeds, summary, rounds}], args,
 ## seconds}. The save is tests/out/bot/save.json (Progress.use), never the player's, and nothing writes it.
 ##
 ## THE PLAYER. One player who plays well but moves the paddle at PADDLE of its upgraded speed, so drops come from a
@@ -54,9 +55,10 @@ const STEP := 1.0 / 120.0
 ## seconds, so the lost rate's bound still holds.
 const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
-## The source names a round's damage is reported under, in this order (Round.SOURCES, and the crit's extra).
-const SOURCES := ["ball", "crit", "explosion", "lightning", "frag", "burn"]
+## A round's numbers that the summary gives as quartiles (A SAMPLE).
+const NUMBERS := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
 
+var _sources: Array = Round.SOURCES.values() + [&"crit"]  # what a round's damage is tallied under (Tally.damage)
 var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "seeds": "20", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
@@ -235,16 +237,17 @@ func _stats(level: int) -> Balance:
 	if _args.has("phase"):
 		Progress.unlocked = level
 		HubWeb.own_named(Phases.owned(level, int(_args.phase)))
-	for part in _args.ranks.split(",", false) if not _args.has("phase") else []:
-		if part == "max":
-			for u in Progress.upgrades():
-				Progress.ranks[u.id] = u.max_rank
-		elif part != "fresh":
-			var u := Progress.upgrade(StringName(part.get_slice(":", 0)))
-			if u == null:
-				push_error("no upgrade %s" % part)
-				continue
-			Progress.ranks[u.id] = clampi(int(part.get_slice(":", 1)), 0, u.max_rank)
+	else:
+		for part in _args.ranks.split(",", false):
+			if part == "max":
+				for u in Progress.upgrades():
+					Progress.ranks[u.id] = u.max_rank
+			elif part != "fresh":
+				var u := Progress.upgrade(StringName(part.get_slice(":", 0)))
+				if u == null:
+					push_error("no upgrade %s" % part)
+					continue
+				Progress.ranks[u.id] = clampi(int(part.get_slice(":", 1)), 0, u.max_rank)
 	var stats := Progress.snapshot()
 	stats.paddle_speed *= Player.PADDLE
 	return stats
@@ -300,12 +303,9 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 		steps[0] += 1
 		if round.boss:
 			came = maxf(came, from - round.boss.rect().position.x)
-	var damage := {}
-	for source: StringName in round.tally.damage:  # String keys, as the workers' JSON gives them back
-		damage[String(source)] = round.tally.damage[source]
 	return {"seed": seed, "coins": round.coins, "gold": round.tally.gold, "distance": minf(came / way, 1.0) if way > 0.0 else 0.0,
 			"boss_damaged": round.boss != null and round.boss.hp < round.boss.max_hp, "killed": round.tally.cleared,
-			"time": steps[0] * STEP, "damage": damage, "paddle": paddle.length / stats.paddle_size,
+			"time": steps[0] * STEP, "damage": round.tally.damage, "paddle": paddle.length / stats.paddle_size,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped",
 			"bricks": round.tally.broken, "best_combo": round.tally.best_combo, "lost": lost[0], "hopeless": lost[1]}
 
@@ -345,13 +345,13 @@ func _sample(level: int, seeds: int) -> Dictionary:
 	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else _args.ranks
 	var summary := _summary(rounds)
 	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, workers])
-	print("%-16s %-8s %-8s %-8s %-8s %-8s %s" % ["", "min", "p25", "median", "p75", "max", "mean"])
-	var rows := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
-	rows.append_array(summary.damage.keys().map(func(s: String) -> String: return "damage " + s))
-	for row: String in rows:
-		var q: Dictionary = summary.damage[row.trim_prefix("damage ")] if row.begins_with("damage ") else summary[row]
-		print("%-16s %s" % [row, " ".join(["min", "p25", "median", "p75", "max", "mean"].map(func(k: String) -> String:
-				return "%-8s" % _num(q[k])))])
+	var row := func(label: String, cells: Array) -> void: print("%-16s %s" % [label, " ".join(cells.map(func(c) -> String:
+			return "%-8s" % (c if c is String else _num(c))))])
+	row.call("", summary.coins.keys())
+	for key: String in NUMBERS:
+		row.call(key, summary[key].values())
+	for source in summary.damage:
+		row.call("damage %s" % source, summary.damage[source].values())
 	print("boss damaged %s, killed %s; ends %s; %d balls lost, %d hopeless" % [_pct(summary.boss_damaged),
 			_pct(summary.killed), summary.ends, summary.lost, summary.hopeless])
 	return {"level": level, "upgrades": upgrades, "seeds": seeds, "summary": summary, "rounds": rounds}
@@ -361,9 +361,9 @@ func _sample(level: int, seeds: int) -> Dictionary:
 ## the shares of rounds that damaged and killed the boss, the count of each end, the balls lost and hopeless.
 func _summary(rounds: Array) -> Dictionary:
 	var out := {"damage": {}, "ends": {}, "lost": 0, "hopeless": 0}
-	for key: String in ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]:
+	for key: String in NUMBERS:
 		out[key] = _quartiles(rounds.map(func(r: Dictionary) -> float: return r[key]))
-	for source: String in SOURCES:
+	for source in _sources:
 		if rounds.any(func(r: Dictionary) -> bool: return r.damage.has(source)):
 			out.damage[source] = _quartiles(rounds.map(func(r: Dictionary) -> float: return r.damage.get(source, 0.0)))
 	for key: String in ["boss_damaged", "killed"]:
@@ -403,34 +403,31 @@ func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
 	var failed := []
+	var verdict := func(name: String, ok: bool, line: String) -> void:
+		print(line + ("" if ok else "  FAIL"))
+		if not ok:
+			failed.append(name)
 	_args.ranks = "fresh"
 	var stats := _stats(0)
 	var lost := 0
 	for i in 40:
 		lost += int(_play(0, stats, i + 1).end == "ball_lost")
 	out.lost_rate = lost / 40.0
-	print("\none ball lost in %s of rounds, at most %s wanted%s" % [_pct(out.lost_rate), _pct(LOST), "" if out.lost_rate <= LOST else "  FAIL"])
-	if out.lost_rate > LOST:
-		failed.append("player")
+	verdict.call("player", out.lost_rate <= LOST, "\none ball lost in %s of rounds, at most %s wanted" % [_pct(out.lost_rate), _pct(LOST)])
 	_args.ranks = "max"
 	stats = _stats(2)
 	var a := _play(2, stats, 7)
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
-	print("same seed, same line: %s" % ("yes" if a == b else "NO  FAIL"))
-	if a != b:
-		failed.append("seed")
-	var missing := SOURCES.filter(func(s: String) -> bool: return a.damage.get(s, 0.0) <= 0.0)
-	print("damage by source, every upgrade owned: %s%s" % [a.damage, "  FAIL, none from %s" % ", ".join(missing) if missing else ""])
-	if missing:
-		failed.append("damage")
+	verdict.call("seed", a == b, "same seed, same line: %s" % ("yes" if a == b else "NO"))
+	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
+	verdict.call("damage", missing.is_empty(), "damage by source, every upgrade owned: %s%s" % [a.damage,
+			", none from %s" % ", ".join(missing) if missing else ""])
 	_args.ranks = "fresh"
 	_args.workers = "2"
 	var json := func(v: Variant) -> String: return JSON.stringify(JSON.parse_string(JSON.stringify(v)))
 	out.workers_match = json.call(_sample(1, 4).rounds) == json.call(_rounds(1, 1, 4))
-	print("2 workers, the rounds of one process: %s" % ("yes" if out.workers_match else "NO  FAIL"))
-	if not out.workers_match:
-		failed.append("sampler")
+	verdict.call("sampler", out.workers_match, "2 workers, the rounds of one process: %s" % ("yes" if out.workers_match else "NO"))
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
