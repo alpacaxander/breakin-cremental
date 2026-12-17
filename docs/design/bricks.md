@@ -64,11 +64,11 @@ Shove makes shove bricks: a level brick that is neither explosive nor a splitter
 
 ## Booster bricks
 
-*Planned (140).* Booster makes booster bricks, for speed (the ball build cut an older booster; this one is new).
+Booster makes booster bricks, for speed (the ball build cut an older booster; this one is new).
 
 - **Where they come from.** A level brick rolls to be a booster after the shove roll (see "Brick HP"): 2% chance per Booster copy.
 - **Its HP counts passes.** A ball passes through it without bouncing and goes on 25 units/s faster, plus 25 per Booster Speed copy, flat, for the rest of the round and with no cap ([physics.md](physics.md#ball)). Each pass takes 1, whatever the ball's damage, and a proc's hit takes 1 too; it has 3 and breaks at 0. Each pass pays its share of the HP its column gives a plain brick, as a splitter's hit does, so it pays as any level brick, and grows the combo and restarts its window. A pass sets off no proc and spends no Frag charge.
-- **Looks:** lemon, the Speed hue ([palette.md](../palette.md#meanings)), with its HP as its hole; the rest is 140's, not yet seen by the owner.
+- **Looks:** lemon, the Speed hue ([palette.md](../palette.md#meanings)), with its HP as its hole and a dashed line down its middle in the background's colour, the way through (`LevelArena.BOOSTER_DASH`); not yet seen by the owner.
 
 ## Fracture bricks
 

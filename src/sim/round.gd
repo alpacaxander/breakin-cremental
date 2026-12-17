@@ -18,7 +18,7 @@ extends RefCounted
 ##      column's HP (BRICK HP) and roll to be explosive (PROCS AND CHAINS) or a splitter (SPLITTERS), the Vaults come
 ##      in (VAULTS), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
-##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 1.
+##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
 ##      Every layer of the Shield is up (THE SHIELD).
 ## Nothing moves until step() is called. The first step sends the ball straight left into the paddle.
 ##
@@ -129,6 +129,14 @@ extends RefCounted
 ## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit and pays half a hit's worth). A small one
 ## splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
+## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A level brick that is not explosive, a splitter or a shove brick
+## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is made (_make): a booster has BOOSTER_HITS
+## HP, each hit takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth), as a
+## splitter's. A ball that meets one does not bounce (_move): it goes on along its line from the face it met, its boost
+## rises by stats.booster_boost, with no cap, and the booster takes one hit_brick with Cause.BALL along its way. It
+## rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting it again
+## until the ball next turns. A proc's hit takes 1 off it as off a splitter.
+##
 ## FRACTURE (docs/design/bricks.md, "Fracture bricks"). A level brick that is none of the other kinds rolls
 ## stats.fracture (one rng draw, none for a chance of 0) as it is made (_make), last: a Fracture brick has its
 ## column's HP as a plain one does, with Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once its HP is
@@ -146,12 +154,12 @@ extends RefCounted
 ## nor restarts, and no combo_changed.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
-##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS).
+##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter or a booster loses 1 (SPLITTERS, BOOSTERS).
 ##   The HP taken is tallied by its source (Tally.damage, SOURCES), whatever the body: a crit's extra apart.
 ##   A Vault's core skips the next two steps, and pays its gold if it broke (VAULTS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
-##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter (Tally, into the running
+##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter or a booster (Tally, into the running
 ##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is taken off the board. The tally and `coins` are
@@ -223,7 +231,8 @@ extends RefCounted
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
 ##                 1 at the bottom end. The angle it came in at does not matter. Its static charge goes back to 0
 ##                 and it is loaded with Frag charges; its boost stays, for as long as the ball lasts.
-##   the boss      as a brick, and the ball's boost rises by stats.boss_boost, to stats.boost_cap (Boss Rush).
+##   the boss      as a brick, and the ball's boost rises by stats.boss_boost, with no cap (Boss Rush).
+##   a booster     no bounce: the ball goes through (BOOSTERS).
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -312,6 +321,8 @@ const WAVE_NOTICE := 0.4
 const CHAIN_DELAY := 0.15
 ## The most balls in play a splitter splits up to (SPLITTERS).
 const MAX_BALLS := 8
+## The HP a booster is made with: the passes it takes (BOOSTERS).
+const BOOSTER_HITS := 3.0
 ## Ball sizes, centre to centre, a split's copy that leaves the near side starts from the ball (SPLITTERS).
 const SPLIT_APART := 2.0
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
@@ -547,7 +558,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	paddle.x = paddle_face(board, stats)
 	paddle.y = board.size().y * 0.5
 	shield = shield_layers()
-	_spawn(ball_start(board, stats), Vector2.LEFT, 1.0)
+	_spawn(ball_start(board, stats), Vector2.LEFT)
 
 
 ## The x of the paddle's face on a board. Round places things from it.
@@ -695,7 +706,7 @@ func step(delta: float, paddle_target: float) -> void:
 			if _volley_wait < TIME_SLOP:
 				_volley -= 1
 				_volley_wait += stats.multiball_gap
-				ball_added.emit(_spawn(_volley_from, _volley_dir, 1.0))
+				ball_added.emit(_spawn(_volley_from, _volley_dir))
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		clock += delta
@@ -738,11 +749,11 @@ func move_paddle(delta: float, paddle_target: float) -> void:
 	_glue()
 
 
-## A ball's speed in units per second: stats.ball_speed * ball.boost, except that a ball heading for the paddle
+## A ball's speed in units per second: stats.ball_speed + ball.boost, except that a ball heading for the paddle
 ## (dir.x < 0) on the paddle's side of the Return Lane's edge goes at most return_cap(). _move stops a ball at the
 ## edge to change it there, so it steps, not eases; a ball heading away goes at full speed anywhere.
 func speed_of(ball: Ball) -> float:
-	var speed := stats.ball_speed * ball.boost
+	var speed := stats.ball_speed + ball.boost
 	if ball.dir.x < 0.0 and ball.pos.x <= return_edge() + EDGE_SLOP:
 		return minf(speed, return_cap())
 	return speed
@@ -776,7 +787,7 @@ func ball_damage() -> float:
 func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras := {}) -> void:
 	if not board.holds(brick):
 		return
-	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
+	var taken := minf(1.0 if brick.splitter or brick.booster else damage, brick.hp)
 	brick.hp -= taken
 	var own := taken
 	for source: StringName in extras:
@@ -1214,7 +1225,8 @@ func _repeat() -> void:
 
 # A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, that column's
 # Brick.depth, and its rolls to be explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a
-# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
+# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a booster (BOOSTERS), else a Fracture brick (FRACTURE).
+# Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
 	brick.depth = clampi(column - _first, 0, maxi(_last - _first, 0))
@@ -1234,6 +1246,11 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.fracture = int(stats.splitter_split)
 	elif _rolls(stats.shove):
 		brick.shove = true
+	elif _rolls(stats.booster_chance):
+		brick.booster = true
+		brick.worth = brick.hp / BOOSTER_HITS
+		brick.hp = BOOSTER_HITS
+		brick.max_hp = BOOSTER_HITS
 	elif _rolls(stats.fracture):
 		brick.fracture = 1 + int(stats.fault_lines)
 	return brick
@@ -1292,7 +1309,7 @@ func _cut(brick: Brick, size: int) -> void:
 # squares of too (_cut).
 func _plain(b: Brick, like: Brick) -> bool:
 	return b != null and b.at.y == like.at.y and b.shape == like.shape and _owes(b) == _owes(like) and b.thrown == like.thrown \
-			and not (b.boss or b.explosive or b.splitter or b.shove or b.core or b.fracture > 0)
+			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core or b.fracture > 0)
 
 
 ## A Vault (VAULTS) with its core at the square `core`, into `into` (square -> whether it is the core), if its 3 x 3
@@ -1383,24 +1400,19 @@ func _owes(b: Brick) -> int:
 
 ## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added. A splitter
 ## calls it (SPLITTERS).
-func add_ball(pos: Vector2, dir: Vector2, boost := 1.0) -> Ball:
+func add_ball(pos: Vector2, dir: Vector2, boost := 0.0) -> Ball:
 	var ball := _spawn(pos, _legal(dir), boost)
 	ball_added.emit(ball)
 	return ball
 
 
-## Sets a ball's boost, kept between 1 and stats.boost_cap. A hit on the boss raises it (ONE BOUNCE).
-func set_boost(ball: Ball, boost: float) -> void:
-	ball.boost = clampf(boost, 1.0, maxf(stats.boost_cap, 1.0))
-
-
-func _spawn(pos: Vector2, dir: Vector2, boost: float) -> Ball:
+func _spawn(pos: Vector2, dir: Vector2, boost := 0.0) -> Ball:
 	var ball := Ball.new()
 	ball.id = _next_id
 	_next_id += 1
 	ball.size = stats.ball_size
 	ball.put(pos, dir)
-	set_boost(ball, boost)
+	ball.boost = boost
 	balls.append(ball)
 	return ball
 
@@ -1439,6 +1451,13 @@ func _move(ball: Ball, time: float) -> void:
 			ball.pos = ball.from + ball.dir * ball.gone
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
+		if hit.brick and hit.brick.booster:  # BOOSTERS: on through it, faster from the face it met
+			ball.gone += hit.travel
+			ball.pos = ball.from + ball.dir * ball.gone
+			ball.through.append(hit.brick)
+			ball.boost += stats.booster_boost
+			hit_brick(hit.brick, Cause.BALL, ball.dir)
+			continue
 		ball.pos = hit.point
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
@@ -1486,7 +1505,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 	if hit.surface == Hit.Surface.BRICK:
 		var brick := hit.brick
 		if brick == boss:
-			set_boost(ball, ball.boost + stats.boss_boost)
+			ball.boost += stats.boss_boost
 			_hold()
 		# each extra as a multiple of the plain hit, then as its share of the whole (hit_brick)
 		var extras := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,

@@ -79,6 +79,8 @@ const ICON := {
 	&"ball_speed": [&"booster", &"plus"],
 	&"return_lane": [&"lane"],
 	&"boss_rush": [&"booster", &"hit"],
+	&"booster_chance": [&"booster", &"grow"],  # ponytail: placeholders, as 139's; their own glyphs come with 141's web mockup
+	&"booster_boost": [&"booster", &"fast"],
 	&"shove": [&"shove", &"plus"],
 	&"shield": [&"shield"],
 	&"splitter_chance": [&"splitter", &"plus"],

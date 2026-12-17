@@ -13,7 +13,7 @@ const FAR := Vector2i(59, 0)
 ## data/balance.tres as it was when this was written, so tuning moves no check here.
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"combo_rank": 0.0,
-	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0,
+	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0,
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
@@ -158,9 +158,9 @@ func _boosts() -> void:
 	# A ball keeps its boost through the paddle: Boss Rush's lasts the round.
 	var round := Round.new(board, stats, 1)
 	var ball := round.balls[0]
-	round.set_boost(ball, 2.0)
+	ball.boost = 200.0
 	_run(round, 0.2)
-	t.check(ball.boost == 2.0 and ball.dir.x > 0.0, "a boosted ball keeps its speed when it touches the paddle (physics.md)")
+	t.check(ball.boost == 200.0 and ball.dir.x > 0.0, "a boosted ball keeps its speed when it touches the paddle (physics.md)")
 
 
 # --- combos ----------------------------------------------------------------------------------------------------
@@ -309,7 +309,6 @@ func _fuzz_round(sd: int) -> void:
 	var m := {"left": hp.size(), "base": 0, "run": 0, "done": 0, "was": 1, "broken": 0, "coins": 0, "count": 0, "mult": 1, "best": 0, "last": "",
 			"balls": {0: true}, "next": 1, "ended": 0, "after": 0, "new": [],
 			"volley": 0, "from": Vector2.ZERO, "way": Vector2.ZERO, "launched": 0.0, "came": 0, "moved": false}
-	var cap := stats.boost_cap
 	var lane := spy.board.lane()
 
 	# A moving level (Round, MOVING LEVELS): what moved keeps its HP (a copy its repeating pattern made is a new level
@@ -412,10 +411,10 @@ func _fuzz_round(sd: int) -> void:
 		m.volley -= 1
 		m.came += 1
 		var gone: float = spy.clock + dt - m.launched
-		_fail(ball.boost == 1.0 and gone > m.came * stats.multiball_gap - 1e-5 and gone - dt < m.came * stats.multiball_gap + 1e-5,
+		_fail(ball.boost == 0.0 and gone > m.came * stats.multiball_gap - 1e-5 and gone - dt < m.came * stats.multiball_gap + 1e-5,
 				"Multiball: the opening volley's balls leave the launch point the launch's way, multiball_gap s apart (upgrades.md)", "ball %d of the volley at %.4f s" % [m.came, gone])
 		_seen.volley = _seen.get("volley", 0) + 1
-		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost >= 1.0 and ball.boost <= cap, "ball_added gives the next ball, already in `balls`")
+		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost == 0.0, "ball_added gives the next ball, already in `balls`")
 		m.balls[ball.id] = true
 		m.next += 1
 		spy.boosts[ball.id] = ball.boost
@@ -431,9 +430,8 @@ func _fuzz_round(sd: int) -> void:
 		if m.ended:
 			m.after += 1
 		_fail(hit.surface != Hit.Surface.BRICK and spy.balls.has(ball) and ball != spy.waiting, "ball_bounced is never for a brick, nor for a ball waiting on the paddle")
-		var was: float = spy.boosts.get(ball.id, 1.0)
-		var want := 1.0 if hit.surface == Hit.Surface.PADDLE else was
-		_fail(is_equal_approx(ball.boost, want), "the paddle takes away the boost; no other bounce here changes it (physics.md)",
+		var was: float = spy.boosts.get(ball.id, 0.0)
+		_fail(is_equal_approx(ball.boost, was), "no bounce here changes the boost, the paddle's included (physics.md)",
 				"ball %d off %s: boost %s -> %s" % [ball.id, Hit.Surface.keys()[hit.surface], was, ball.boost])
 		spy.boosts[ball.id] = ball.boost
 		m.last = "bounced")
@@ -481,7 +479,7 @@ func _fuzz_round(sd: int) -> void:
 		for pair: Array in m.new:
 			_fail(pair[0].pos == pair[1], "a ball made during a step starts moving on the next one (Round.step 2)")
 		for ball in spy.balls:
-			_fail(ball.boost >= 1.0 and ball.boost <= cap and absf(ball.dir.length() - 1.0) < 1e-4, "every ball's boost is between 1 and the cap and its dir is a unit vector")
+			_fail(ball.boost == 0.0 and absf(ball.dir.length() - 1.0) < 1e-4, "no ball here is boosted and its dir is a unit vector")
 		_fail(spy.balls.size() == m.balls.size(), "`balls` holds every ball added and not lost")
 		var playing: bool = not spy.balls.is_empty() or m.volley > 0
 		_fail(not m.moved or spy.line_gap() >= 0.0, "after a step of the field no level brick stands past the loss line: a crossing breaks it")
@@ -591,7 +589,7 @@ func _r2_watch(spy: Round) -> void:
 			_fail(on, "a WALL hit's normal is DOWN, UP or LEFT, for the wall the ball is touching (Hit.Surface.WALL)", "normal %s, point %s" % [hit.normal, hit.point])
 			_fail(ball.dir.dot(hit.normal) > 0.0, "after a wall bounce the ball leaves the wall (Round.ball_bounced: ball.dir is the new direction)", "normal %s, dir %s" % [hit.normal, ball.dir])
 		elif hit.surface == Hit.Surface.PADDLE:
-			_fail(ball.dir.x > 0.0 and _angle(ball.dir) <= spy.stats.paddle_max_angle + 0.01 and ball.boost == 1.0,
+			_fail(ball.dir.x > 0.0 and _angle(ball.dir) <= spy.stats.paddle_max_angle + 0.01 and ball.boost == 0.0,
 					"off the paddle a ball goes back toward the board, at most paddle_max_angle off level, at base speed (Round ONE BOUNCE)", "dir %s boost %s" % [ball.dir, ball.boost])
 	)
 

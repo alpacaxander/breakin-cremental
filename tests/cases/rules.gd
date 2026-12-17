@@ -12,7 +12,7 @@ const FAR := Vector2i(59, 0)
 ## that tuning that file moves no check here. _shipped() is the one check that reads the file itself.
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"combo_rank": 0.0,
-	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0, &"boost_cap": 3.0,
+	&"ball_size": 12.0, &"launch_gap": 48.0, &"min_angle_vertical": 20.0, &"min_angle_horizontal": 8.0,
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
@@ -44,6 +44,7 @@ func run(p_t: Node) -> void:
 	_moving()
 	_waves()
 	_knockback()
+	_boosters()
 	_splitters()
 	_fracture()
 	_explosives()
@@ -121,7 +122,7 @@ func _multiball() -> void:
 	for i in 60:
 		steps[0] += 1
 		round.step(TICK, round.paddle.y)
-	t.check(added == [[18, from, dir, 1.0], [36, from, dir, 1.0]] and round.balls.size() == 3,
+	t.check(added == [[18, from, dir, 0.0], [36, from, dir, 0.0]] and round.balls.size() == 3,
 			"two more balls follow the first, 0.15 s apart, from where it left and the same way (%s)" % [added])
 	var first := round.balls[0]
 	var third := round.balls[2]
@@ -241,7 +242,6 @@ func _shipped() -> void:
 	for stat: StringName in NUMBERS:
 		t.check(s.get(stat) != null, "Balance has the number %s" % stat)
 	t.check(s.min_angle_horizontal <= s.paddle_max_angle and s.paddle_max_angle <= 90.0 - s.min_angle_vertical, "the paddle's steepest angle is a legal angle")
-	t.check(s.boost_cap >= 1.0, "a boost never slows a ball")
 	t.check(Board.new().lane() - s.paddle_inset - s.paddle_thickness >= s.ball_size, "on a 16-row board a ball fits between the paddle's face and the grid")
 	t.check(s.launch_gap >= 0.0 and s.paddle_inset >= 0.0 and s.paddle_size > 0.0 and s.ball_speed > 0.0 and s.combo_breaks_per_step >= 1 and s.launch_sway > 0.0, "the ball starts in front of the paddle and moves, and its aim sways")
 
@@ -255,7 +255,7 @@ func _build() -> void:
 	var ball := round.balls[0]
 	t.check(round.paddle.x == -22.0 and round.paddle.y == 256.0 and round.paddle.length == 96.0 and round.paddle.thickness == 12.0,
 			"the paddle starts centred, its face 36 units in from the open side")
-	t.check(round.balls.size() == 1 and ball.id == 0 and ball.pos == Vector2(32, 256) and ball.dir == Vector2.LEFT and ball.boost == 1.0 and ball.size == 12.0,
+	t.check(round.balls.size() == 1 and ball.id == 0 and ball.pos == Vector2(32, 256) and ball.dir == Vector2.LEFT and ball.boost == 0.0 and ball.size == 12.0,
 			"one ball rests launch_gap to the right of the paddle's face, level with it, facing it")
 	t.check(ball.pos == Round.ball_start(board, stats), "Round.ball_start is where the ball rests")
 	t.check(round.clock == 0.0 and round.coins == 0 and not round.over, "a new round has no time played, no coins and is not over")
@@ -284,14 +284,14 @@ func _speed() -> void:
 		var worst := _speed_error(round, 30.0, dt)
 		t.check(bounces.values().min() > 0 and round.board.bricks.size() < 6, "the speed check's round bounces off walls, the paddle and bricks (%s)" % [bounces])
 		t.check(worst < NEAR, "a ball covers exactly speed x time in every step, through every bounce (off by %f at %d steps a second)" % [worst, roundi(1.0 / dt)])
-		t.check(round.balls[0].boost == 1.0, "nothing but a boost changes a ball's speed")
+		t.check(round.balls[0].boost == 0.0, "nothing but a boost changes a ball's speed")
 
-	# Boosted: set_boost stops at the cap, and a boosted ball covers its boosted speed x time.
+	# Boosted: a boost is flat and has no cap, and a boosted ball covers its boosted speed x time.
 	var round := Round.new(board, stats, 1)
 	var ball := round.balls[0]
-	round.set_boost(ball, 9.0)
+	ball.boost = 4000.0
 	ball.put(Vector2(300, 200), Vector2(0.8, 0.6))
-	t.check(ball.boost == stats.boost_cap, "a boost stops at the cap")
+	t.check(round.speed_of(ball) == stats.ball_speed + 4000.0, "a boost adds its units a second to ball_speed, with no cap")
 	var worst := _speed_error(round, 5.0, TICK)
 	t.check(worst < NEAR, "a boosted ball covers exactly its boosted speed x time (off by %f)" % worst)
 
@@ -309,13 +309,13 @@ func _paddle() -> void:
 			var dir := Vector2.LEFT.rotated(deg_to_rad(coming))
 			var land := Vector2(round.paddle.x + 6.0, round.paddle.y + where * 48.0)
 			ball.put(land - dir * 40.0, dir)
-			round.set_boost(ball, 2.0)
+			ball.boost = 600.0
 			var hits: Array[Hit] = []
 			round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: hits.append(hit))
 			_run(round, 0.05)
 			t.check(hits.size() == 1 and hits[0].surface == Hit.Surface.PADDLE and hits[0].normal == Vector2.RIGHT and hits[0].point.distance_to(land) < NEAR,
 					"a ball aimed %.2f of the way along the paddle lands there" % where)
-			t.check(ball.boost == 2.0, "touching the paddle keeps a boost")
+			t.check(ball.boost == 600.0, "touching the paddle keeps a boost")
 			out.append(ball.dir)
 		var want := Vector2.RIGHT.rotated(deg_to_rad(clampf(where, -1.0, 1.0) * stats.paddle_max_angle))
 		if where == 0.0:
@@ -748,8 +748,8 @@ func _balls() -> void:
 	var round := Round.new(board, _stats(), 1)
 	var log := _events(round)
 	var second := round.add_ball(Vector2(0, 100), Vector2(-0.8, 0.6), 9.0)
-	t.check(second.id == 1 and round.balls == [round.balls[0], second] and second.boost == round.stats.boost_cap and second.size == 12.0 and log == ["added 1 %s" % var_to_str(Vector2(0, 100))],
-			"add_ball makes the next ball, keeps its boost under the cap and says so once")
+	t.check(second.id == 1 and round.balls == [round.balls[0], second] and second.boost == 9.0 and second.size == 12.0 and log == ["added 1 %s" % var_to_str(Vector2(0, 100))],
+			"add_ball makes the next ball, with its boost, and says so once")
 	_run(round, 0.3)
 	t.check(round.balls.size() == 1 and not round.over and log.count("lost 1 %s" % var_to_str(second.pos)) == 1, "losing a ball that is not the last does not end the round")
 	t.check(absf(second.pos.x - (-58.0 - 6.0)) < NEAR, "a ball is lost where the whole of it is past the open side")
@@ -1495,6 +1495,49 @@ func _knockback() -> void:
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
 
 
+## Boosters (Round, BOOSTERS): a level brick that is no other kind but Fracture is made a booster at
+## stats.booster_chance, with BOOSTER_HITS HP worth its column's HP between them. A ball goes through it without a
+## bounce, faster by booster_boost, with no cap; each pass or proc hit takes 1 HP, and a pass sets off nothing.
+func _boosters() -> void:
+	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
+	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
+		odds[&"booster_chance"] = 1.0
+		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board
+		t.check(not special.bricks.any(func(x: Brick) -> bool: return x.booster), "an explosive, splitter or shove brick is never a booster too")
+	var fracture := Round.new(_board({cell: 6}), _sealed(_board(), {&"booster_chance": 1.0, &"fracture": 1.0}), 1).board.brick(cell)
+	t.check(fracture.booster and fracture.fracture == 0, "a booster is never a Fracture brick too")
+	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
+	var fresh := RandomNumberGenerator.new()
+	fresh.seed = 1
+	t.check(not none.board.brick(cell).booster and none.rng.state == fresh.state, "with no Booster no brick is a booster and no number is drawn")
+
+	var stats := _sealed(_board(), {&"booster_chance": 1.0, &"booster_boost": 25.0, &"damage": 50.0, &"crit_chance": 1.0})
+	var round := Round.new(_board({FAR: SOLID, cell: 6}), stats, 1)
+	var booster := round.board.brick(cell)
+	t.check(booster.booster and booster.hp == 3.0 and booster.max_hp == 3.0 and booster.worth == 2.0,
+			"a booster has BOOSTER_HITS HP, each worth its column's HP over them")
+	var ball := round.balls[0]
+	ball.put(Vector2(300, 224), Vector2.RIGHT)
+	ball.frag_charges = 2
+	var log := _events(round)
+	var crits := [0]
+	round.crit.connect(func(_b: Ball, _c: Brick) -> void: crits[0] += 1)
+	_run(round, 0.05)  # into it
+	t.check(ball.dir == Vector2.RIGHT and ball.boost == 25.0 and round.speed_of(ball) == stats.ball_speed + 25.0 and booster.hp == 2.0,
+			"a ball meets a booster and goes on into it, its line unturned, 25 units a second faster; it takes 1 HP of a hit of 50")
+	t.check(log == ["hit (20, 3) 2 %d" % Round.Cause.BALL] and round.tally.taken == 2.0 and ball.frag_charges == 2 and crits[0] == 0,
+			"the pass is a ball's hit worth 2 points, with no bounce, no crit and no Frag charge spent (%s)" % [log])
+	_run(round, 0.05)
+	t.check(ball.pos.x > 342.0 and ball.pos.y == 224.0 and ball.dir == Vector2.RIGHT and booster.hp == 2.0,
+			"it leaves by the far side without meeting the booster again")
+	round.blast(cell, 1.0, 1000.0)
+	t.check(booster.hp == 1.0, "a proc's hit takes 1 HP off it whatever its damage")
+	ball.put(Vector2(400, 224), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(not round.board.holds(booster) and ball.boost == 50.0 and ball.dir.x < 0.0,
+			"the next pass breaks it, and boosts add up with no cap")
+
+
 
 ## Splitters (Round, SPLITTERS): a brick rolled a splitter takes 1 HP a hit whatever the hit's damage, pays its
 ## column's HP over its hits, splits a ball that hits it out of its far side, and lets a ball out of its centre when
@@ -1849,21 +1892,21 @@ func _boss() -> void:
 	t.check(round.over and round.reason == Round.End.CLEARED and round.tally.cleared and round.board.bricks.size() == 2,
 			"killing it clears the level, with other bricks still standing")
 
-	# Boss Rush: each ball hit on the boss raises that ball's boost by boss_boost, to boost_cap; a level brick's does not.
+	# Boss Rush: each ball hit on the boss adds boss_boost to that ball's boost, with no cap; a level brick's does not.
 	board = _board({FAR: SOLID, Vector2i(10, 4): SOLID})
 	board.length = 20
 	board.boss_hp = SOLID
-	round = Round.new(board, _sealed(board, {&"boss_boost": 0.5}), 1)
+	round = Round.new(board, _sealed(board, {&"boss_boost": 10.0}), 1)
 	var rushed := round.balls[0]
 	rushed.put(Vector2(140, 288), Vector2.RIGHT)
 	_run(round, 0.05)
-	t.check(rushed.boost == 1.0 and rushed.dir.x < 0.0, "a ball's hit on a level brick leaves its speed alone")
+	t.check(rushed.boost == 0.0 and rushed.dir.x < 0.0, "a ball's hit on a level brick leaves its speed alone")
 	var boosts: Array[float] = []
 	for i in 5:
 		rushed.put(Vector2(300, 256), Vector2.RIGHT)
 		_run(round, 0.05)
 		boosts.append(rushed.boost)
-	t.check(boosts == [1.5, 2.0, 2.5, 3.0, 3.0], "each hit on the boss speeds the ball up by boss_boost, to boost_cap (%s)" % [boosts])
+	t.check(boosts == [10.0, 20.0, 30.0, 40.0, 50.0], "each hit on the boss adds boss_boost to the ball's speed, with no cap (%s)" % [boosts])
 
 	board = _board({FAR: SOLID})
 	board.advance = _move(1, 0.5, 0.5)

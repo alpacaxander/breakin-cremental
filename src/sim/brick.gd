@@ -31,6 +31,9 @@ var splitter := false
 ## True for a shove brick (Shove): its break pushes the field back a column (Round, KNOCKBACK), and it is drawn green
 ## (Palette.brick).
 var shove := false
+## True for a booster (Booster): a ball passes through it and goes on faster, and each pass or proc hit takes 1 HP
+## (Round, BOOSTERS); drawn lemon (Palette.brick).
+var booster := false
 ## A Vault's core (Round, VAULTS): a square of 1 HP whose break pays 1 gold and that leaves the combo alone; drawn gold
 ## (Palette.brick).
 var core := false
@@ -85,6 +88,7 @@ func copy() -> Brick:
 	b.thrown = thrown
 	b.splitter = splitter
 	b.shove = shove
+	b.booster = booster
 	b.core = core
 	b.fracture = fracture
 	b.worth = worth

@@ -236,7 +236,7 @@ func _crit(main: Main) -> void:
 func _boost(main: Main) -> void:
 	var round := await _start(main, 1)
 	round.balls[0].put(Vector2(60, 150), Vector2(1, 0.15).normalized())
-	round.set_boost(round.add_ball(Vector2(60, 300), Vector2(1, 0.15).normalized()), 3.0)
+	round.add_ball(Vector2(60, 300), Vector2(1, 0.15).normalized(), 2.0 * round.stats.ball_speed)
 	for i in 10:
 		await main.get_tree().physics_frame
 

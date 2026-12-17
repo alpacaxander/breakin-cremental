@@ -27,7 +27,7 @@ Each in one line; the rules and numbers are in the doc it links.
 - **Levels:** each is a hand-painted pattern that the round repeats up to an end distance, then a moat and the boss ([levels.md](design/levels.md#building-a-level)).
 - **The advance:** there is no timer. The whole field steps toward the paddle on a beat set per level, and a level brick that crosses the loss line breaks and shrinks the paddle ([levels.md](design/levels.md#the-advance)).
 - **The boss:** a big brick at the field's far end; killing it wins the round and pays a lump sum ([levels.md](design/levels.md#the-boss)).
-- **Ball:** its speed set by Ball Speed plus flat boosts from Boss Rush and booster bricks *(planned, 140)*, a new direction only on a bounce, and its damage on every hit, which may crit or be raised by a conditional damage ([physics.md](design/physics.md#ball)).
+- **Ball:** its speed set by Ball Speed plus flat boosts from Boss Rush and booster bricks, with no cap, a new direction only on a bounce, and its damage on every hit, which may crit or be raised by a conditional damage ([physics.md](design/physics.md#ball)).
 - **The paddle's HP:** its length, which each crossing brick shrinks, down to nothing, and which grows back after a pause ([physics.md](design/physics.md#paddle)).
 - **Losing:** the boss crosses the loss line, or the last ball is lost with nothing keeping the round alive, as it is once the bricks have shrunk the paddle to nothing; every round pays, won or lost ([overview.md](design/overview.md#level-phases)).
 - **Procs:** Explosion, Chain Lightning, Frag and Burn, each with its own trigger and its own damage upgrade ([bricks.md](design/bricks.md#procs)).

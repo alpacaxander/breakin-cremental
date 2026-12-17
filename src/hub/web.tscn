@@ -48,6 +48,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/opener.tres" id="opener"]
 [ext_resource type="Resource" path="res://data/upgrades/execute.tres" id="execute"]
 [ext_resource type="Resource" path="res://data/upgrades/deep_strike.tres" id="deep_strike"]
+[ext_resource type="Resource" path="res://data/upgrades/booster_chance.tres" id="booster_chance"]
+[ext_resource type="Resource" path="res://data/upgrades/booster_boost.tres" id="booster_boost"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -285,3 +287,13 @@ links = Array[NodePath]([NodePath("../Opener")])
 upgrade = ExtResource("deep_strike")
 cell = Vector2i(-3, 8)
 links = Array[NodePath]([NodePath("../Execute")])
+
+[node name="Booster" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("booster_chance")
+cell = Vector2i(2, 6)
+links = Array[NodePath]([NodePath("../BossRush")])
+
+[node name="BoosterSpeed" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("booster_boost")
+cell = Vector2i(4, 6)
+links = Array[NodePath]([NodePath("../Booster")])

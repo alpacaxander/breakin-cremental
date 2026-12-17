@@ -68,6 +68,7 @@ const LINE_NEAR := Round.LOSS_LINE
 const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
+const BOOSTER_DASH := 6.0  ## A booster's line down its middle, the way through (Round, BOOSTERS): dashes this long, in units
 ## A brick the boss throws (Round, THE BOSS) flies in from its face to its place over this many seconds, easing out.
 const THROW_FLY := 0.25
 
@@ -427,12 +428,15 @@ func _draw_bricks() -> void:
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. One with a Fracture break left
 ## (Brick.fracture) shows that break only: a hairline across its middle, in the background's colour, one unit and at
-## least a pixel thick (115's look C).
+## least a pixel thick (115's look C). A booster has a line down its middle in dashes, as thick, the way through.
 func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 	holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
+	var seam := maxf(1.0, px)
 	if brick.fracture > 0:
-		var seam := maxf(1.0, px)
 		_bricks.draw_rect(Rect2(rect.position.x, rect.get_center().y - seam * 0.5, rect.size.x, seam), Palette.BASE)
+	if brick.booster:
+		var x := rect.get_center().x
+		_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.BASE, seam, BOOSTER_DASH)
 
 
 ## The boss, `cells` on screen, with its last hit (Fx, the BOSS_ constants): knocked back and squashed, swelling

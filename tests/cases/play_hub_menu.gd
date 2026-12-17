@@ -47,7 +47,9 @@ const TABLE := {
 	&"burn_damage": ["Burn Damage", Upgrade.Category.PROCS, 3, "Burns do +25% of the hit's damage", 40000, 3.0],
 	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 8, "+10% ball speed", 20, 2.4],
 	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 500, 8.0],
-	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 3, "Each boss hit speeds the ball up 2% for the round, to ×1.5", 1500, 4.0],
+	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 3, "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round", 1500, 4.0],
+	&"booster_chance": ["Booster", Upgrade.Category.SPEED, 5, "+2% chance a brick is a booster: a ball passes through it and speeds up", 10000, 8.0],
+	&"booster_boost": ["Booster Speed", Upgrade.Category.SPEED, 5, "A pass through a booster adds 25 units a second more", 15000, 8.0],
 	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 3, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 2000, 5.0],
 	&"shield": ["Shield", Upgrade.Category.SURVIVAL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 3000, 5.0],
 	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 3, "+2% chance a brick is a splitter: a ball that hits it splits in two", 25000, 4.0],
@@ -89,7 +91,8 @@ const DRAWN := {
 	&"Cluster": [Vector2i(2, -6), &"Explosion"], &"Payload": [Vector2i(4, -6), &"Cluster"],
 	&"BossDamage": [Vector2i(-3, 2), &"BallSpeed"], &"BossSlow": [Vector2i(-9, -4), &"Recovery"],
 	&"Opener": [Vector2i(-3, 4), &"BossDamage"], &"Execute": [Vector2i(-3, 6), &"Opener"],
-	&"DeepStrike": [Vector2i(-3, 8), &"Execute"]
+	&"DeepStrike": [Vector2i(-3, 8), &"Execute"], &"Booster": [Vector2i(2, 6), &"BossRush"],
+	&"BoosterSpeed": [Vector2i(4, 6), &"Booster"]
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]

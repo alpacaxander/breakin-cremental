@@ -87,7 +87,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	if paddle and square.intersects(round.paddle.rect(size.y)):
 		return "paddle"
 	for brick in board.bricks_in(square):
-		if not grown.has(brick):
+		if not grown.has(brick) and not brick.booster:  # a ball goes through a booster (Round, BOOSTERS)
 			return "brick %s" % brick.at
 	return ""
 
@@ -164,10 +164,9 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var tag := "%s seed %d, %d rows, %d/s" % [cfg.get("name", ""), p_seed, board.rows, roundi(1.0 / dt)]
 	var balls := round.balls
 	var h := stats.ball_size * 0.5
-	var cap := maxf(stats.boost_cap, 1.0)
 	# Per ball id: the last tested point, the time its path took this step (each piece at the boost it was run at),
 	# the boost and dir last seen, and whether this step's time is not comparable (an explosion, a ball made).
-	# A boost only changes at a contact (the paddle) and before that contact's signal, so the piece
+	# A boost only changes at a contact (the boss, a booster) and before that contact's signal, so the piece
 	# that ends at a contact was run at the boost seen at the contact before. Throws are the exception: skipped.
 	var at := {}
 	var used := {}
@@ -213,7 +212,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			still[ball.id] = still[ball.id] + 1 if a.distance_to(ball.pos) < Round.WEDGE_TRAVEL else 0
 			if still[ball.id] == 3:
 				seen.tight = seen.get(&"tight", 0) + 1
-			used[ball.id] += me._piece_time(round, a, ball.pos, dirs[ball.id], stats.ball_speed * boost[ball.id])
+			used[ball.id] += me._piece_time(round, a, ball.pos, dirs[ball.id], stats.ball_speed + boost[ball.id])
 			at[ball.id] = ball.pos
 			boost[ball.id] = ball.boost
 			dirs[ball.id] = ball.dir
@@ -221,8 +220,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				me._say(wrong, "a ball has a NaN or infinite value", "%s: ball %d %s %s %s" % [tag, ball.id, ball.pos, ball.dir, ball.boost])
 			if absf(ball.dir.length() - 1.0) > 1e-5:
 				me._say(wrong, "a ball's dir is not a unit vector", "%s: %f" % [tag, ball.dir.length()])
-			if ball.boost < 1.0 or ball.boost > cap:
-				me._say(wrong, "a ball's boost leaves 1 to the cap", "%s: %f" % [tag, ball.boost])
+			if ball.boost < 0.0:
+				me._say(wrong, "a ball's boost is below 0", "%s: %f" % [tag, ball.boost])
 			var ang: float = me._angle(ball.dir)
 			if (ang < stats.min_angle_horizontal - LOW_SLACK or ang > 90.0 - stats.min_angle_vertical + LOW_SLACK) and ball.dir != Vector2.LEFT and ball.dir != launched.get(ball.id) and still[ball.id] < Round.WEDGED - 1:
 				me._say(wrong, "a ball leaves a contact at an illegal angle", "%s: ball %d at %.3f degrees, at %s, after %s" % [tag, ball.id, ang, ball.pos, why])
@@ -245,8 +244,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if not ball.dir.is_equal_approx(want):
 				me._say(wrong, "a paddle bounce leaves at the wrong angle", "%s: ball %d at %s (where %f) left along %s, not %s" % [tag, ball.id, ball.pos, where, ball.dir, want])
 		follow.call("bounce %d" % hit.surface)
-		if hit.surface == Hit.Surface.PADDLE and ball.boost != 1.0:
-			me._say(wrong, "the paddle does not reset the boost", "%s: %f" % [tag, ball.boost])
 		pass)
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
 	# brick next to it covers wherever the ball touches it. The face is read from the axis the bounce flipped.
@@ -275,7 +272,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				var p := face + Vector2(n.y, n.x).abs() * s
 				if brick.squares().has(Board.square_at(p - n * 0.5)):
 					touched = true
-					covered = covered and round.board.squares.has(Board.square_at(p + n * 0.5))
+					var other: Brick = round.board.squares.get(Board.square_at(p + n * 0.5))
+					covered = covered and other != null and not other.booster  # a ball inside a booster meets the brick beside it
 			if touched and covered:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, brick.at, n])
 	round.brick_hit.connect(func(c: Brick, _hp: float, cause: Round.Cause) -> void:
@@ -299,7 +297,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		volley[4] += 1
 		var gone: float = round.clock + dt - volley[3]
 		var due: float = volley[4] * stats.multiball_gap
-		if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 1.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
+		if volley[0] <= 0 or b.pos != volley[1] or b.dir != volley[2] or b.boost != 0.0 or gone < due - 1e-5 or gone - dt >= due + 1e-5:
 			me._say(wrong, "a ball is added that is not the opening volley's", "%s: ball %d at %s along %s; volley %s, %.4f s after the launch" % [tag, b.id, b.pos, b.dir, volley, gone])
 		volley[0] -= 1
 		launched[b.id] = b.dir  # the first ball's line
@@ -396,7 +394,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if not known.has(ball.id):
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])
 				known[ball.id] = true
-		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 1.0):
+		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 0.0):
 			_say(wrong, "a ball waiting on the paddle is not at rest on it", "%s: ball %d at %s along %s x%f, paddle at %f" % [tag, w.id, w.pos, w.dir, w.boost, round.paddle.y])
 		if _bad_number(round.paddle.y):
 			_say(wrong, "the paddle is NaN", tag)
@@ -407,8 +405,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				_say(wrong, "a ball does not cover speed x time in a step", "%s: ball %d ran %f s, not %f (%d contacts, boost %f)" % [tag, ball.id, used[ball.id], dt, contacts[0], ball.boost])
 			var speed := round.speed_of(ball)
 			var lane := ball.dir.x < 0.0 and ball.pos.x <= round.return_edge() + Round.EDGE_SLOP
-			if not is_equal_approx(speed, stats.ball_speed * ball.boost) and not (lane and is_equal_approx(speed, round.return_cap())):
-				_say(wrong, "speed_of is not ball_speed x boost, or the Return Lane's cap on an inbound ball in it", tag)
+			if not is_equal_approx(speed, stats.ball_speed + ball.boost) and not (lane and is_equal_approx(speed, round.return_cap())):
+				_say(wrong, "speed_of is not ball_speed + boost, or the Return Lane's cap on an inbound ball in it", tag)
 			if ball.pos.x < -board.lane() - h - SLACK:
 				_say(wrong, "a ball is past the open side and not lost", "%s: %s" % [tag, ball.pos])
 			# Stuck: still in a box 2 units across after a second.

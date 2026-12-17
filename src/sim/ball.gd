@@ -10,10 +10,10 @@ var pos: Vector2
 var dir: Vector2
 ## The side of its square, in units (Balance.ball_size).
 var size: float
-## Speed as a multiple of the base speed: 1 is no boost. The ball's speed is always stats.ball_speed * boost
-## (see Round.speed_of). Round.set_boost sets it, capped at stats.boost_cap: each of its hits
-## on the boss raises it by stats.boss_boost (Boss Rush), and it lasts as long as the ball.
-var boost := 1.0
+## Units a second added to its speed: 0 is no boost. The ball's speed is always stats.ball_speed + boost (see
+## Round.speed_of), with no cap: each of its hits on the boss adds stats.boss_boost (Boss Rush) and each pass through
+## a booster stats.booster_boost (Round, BOOSTERS), and it lasts as long as the ball.
+var boost := 0.0
 ## Chain Lightning's static charge, added to its chance on this ball's hits (Round, PROCS AND CHAINS). 0 at the start.
 var static_charge := 0.0
 ## Frag's charges left: each of this ball's next brick hits spends one (Round, PROCS AND CHAINS). 0 at the start.
@@ -26,6 +26,9 @@ var gone := 0.0
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false
+## Rules only: the boosters it went into since it last turned (Round, BOOSTERS), so the sweep does not meet one again
+## on its way out. put() clears it.
+var through: Array[Brick] = []
 
 
 ## Puts the ball at a point, heading along a unit vector, and starts its line there. The round aims a ball with
@@ -35,6 +38,7 @@ func put(p_pos: Vector2, p_dir: Vector2) -> void:
 	dir = p_dir
 	from = p_pos
 	gone = 0.0
+	through.clear()
 
 
 ## The ball's square, in units.

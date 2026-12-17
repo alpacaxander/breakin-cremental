@@ -39,7 +39,7 @@ func run(t: Node) -> void:
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
 	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"Damage", KEY_DOWN, &"ComboWindow"], [&"BallSpeed", KEY_UP, &"ExplosionDamage"],
-			[&"Payload", KEY_UP, &"Multiball"], [&"BossRush", KEY_RIGHT, &"Burn"], [&"Recovery", KEY_RIGHT, &"Crit"],
+			[&"Payload", KEY_UP, &"Multiball"], [&"BossRush", KEY_RIGHT, &"Booster"], [&"Recovery", KEY_RIGHT, &"Crit"],
 			[&"Shards", KEY_RIGHT, &"Shield"], [&"LightningDamage", KEY_UP, &"SplitterHits"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])

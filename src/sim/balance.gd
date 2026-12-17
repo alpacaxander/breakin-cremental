@@ -44,9 +44,11 @@ extends Resource
 @export var burn_threshold: float  ## The combo's multiplier from which a ball's hit sets the brick burning
 @export var burn_damage: float  ## A burn deals this share of the damage of the ball's hit that started its chain, a tick Round.BURN_SHARE of it
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
-@export var boss_boost: float  ## A ball's hit on the boss raises its Ball.boost by this, to boost_cap (Round, ONE BOUNCE)
+@export var boss_boost: float  ## Units a second a ball's hit on the boss adds to its Ball.boost, with no cap (Boss Rush; Round, ONE BOUNCE)
 @export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
 @export var shove: float  ## The chance each level brick that is neither explosive nor a splitter is a shove brick, rolled as it is made: 0.02 is 2% (Round, KNOCKBACK)
+@export var booster_chance: float  ## The chance each level brick that is none of the kinds above is a booster, rolled as it is made (Round, BOOSTERS)
+@export var booster_boost: float  ## Units a second a pass through a booster adds to the ball's Ball.boost, with no cap (Booster Speed)
 @export var splitter_chance: float  ## The chance each level brick that is not explosive is a splitter, rolled as it is made (Round, SPLITTERS)
 @export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
@@ -64,7 +66,6 @@ extends Resource
 @export var launch_gap: float  ## At rest, the gap between the paddle's face and the ball's near edge
 @export var min_angle_vertical: float  ## After a bounce or a throw, the direction is at least this far from straight up or down
 @export var min_angle_horizontal: float  ## ...and at least this far from straight left or right
-@export var boost_cap: float  ## The highest Ball.boost: 1.5 is half as fast again as ball_speed
 @export var launch_sway: float  ## Seconds the held ball's aim takes to sway from the top to the bottom and back
 @export var multiball_gap: float  ## Seconds between the balls of the opening volley (stats.multiball)
 

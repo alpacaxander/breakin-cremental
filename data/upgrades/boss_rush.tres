@@ -6,10 +6,10 @@
 script = ExtResource("1")
 title = "Boss Rush"
 category = 1
-text = "Each boss hit speeds the ball up 2% for the round, to ×1.5"
+text = "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round"
 first_cost = 1500
 growth = 4.0
 max_rank = 3
 stat = &"boss_boost"
-amount = 0.02
-shows = 2
+amount = 10.0
+shows = 1

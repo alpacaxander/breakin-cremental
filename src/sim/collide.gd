@@ -19,6 +19,7 @@ class_name Collide
 ##     a ball moving right, such as one the Shield sent back, passes through it from behind. If the paddle moves
 ##     onto a ball that is heading out, the ball bounces where it is and is then let out of the paddle.
 ##   - The Shield's face (Round, THE SHIELD) is a wall for a ball moving left that is not already past it.
+##   - A booster is met as any brick; Round lets the ball through it (BOOSTERS), and the bricks in Ball.through are not met.
 ##   - A ball that is already inside something by more than SKIN is let out of it, never pushed.
 
 ## How deep, in units, a ball may be inside something and still bounce off it. It only has to cover rounding;
@@ -101,7 +102,7 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
 			var b: Brick = squares.get(Vector2i(cx, cy))
-			if b == null or b == last:
+			if b == null or b == last or b in ball.through:  # a booster it is going through (Round, BOOSTERS)
 				continue
 			last = b
 			for s in b.shape:  # a body met again in the next column gives the same contacts, so changes nothing

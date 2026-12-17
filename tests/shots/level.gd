@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
-## hit, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
+## hit, boosters, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
 ## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after its field has come on in waves for a while (Board.advance)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
@@ -30,6 +30,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
+		{"name": "play_boosters", "crt": false, "setup": _boosters},
 		{"name": "play_vault", "save": "maxed", "crt": false, "setup": _vault},
 		{"name": "play_explosives", "crt": false, "setup": _explosives},
 		{"name": "play_explosives_go", "crt": false, "setup": _explosives.bind(true), "settle": 0, "frames": 6, "every": 12},
@@ -85,6 +86,25 @@ func _holes(main: Main) -> void:
 		brick.max_hp = 3
 		for j in i:
 			round.hit_brick(cells[i * 4], Round.Cause.BLAST, Vector2.RIGHT)
+
+
+## Level 1 in Play with boosters (Round, BOOSTERS), lemon with a dashed line down the middle: whole, one pass
+## taken and two, and a ball going through the whole one.
+func _boosters(main: Main) -> void:
+	var level := await _play(main, 1, 0, 0)
+	var round: Round = level.get("round")
+	var cells := round.board.bricks.filter(func(b: Brick) -> bool: return round.board.in_view(b) and not b.boss)
+	cells.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
+	for i in 3:
+		var brick: Brick = cells[i * 5 + 2]
+		brick.booster = true
+		brick.hp = Round.BOOSTER_HITS
+		brick.max_hp = Round.BOOSTER_HITS
+		for j in i:
+			round.hit_brick(brick, Round.Cause.BLAST, Vector2.RIGHT)
+	round.launch()
+	var whole: Rect2 = cells[2].rect()
+	round.balls[0].put(whole.get_center() + Vector2(4, 0), Vector2(1, 0.2).normalized())
 
 
 ## Level `n` in Play with its boss pulled into view at the back wall, 60% of its HP gone: its square hole.
