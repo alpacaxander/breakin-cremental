@@ -89,9 +89,9 @@ const STEP := 1.0 / 120.0
 ## seconds, so the lost rate's bound still holds.
 const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
-## The report page (ticket 138), in the ball build gallery: its data sits between the two markers (_page).
+## The report page (ticket 138), in the ball build gallery: its data is the body of its data script (_page).
 const PAGE := "res://plan/mockups-ball/r/138-1-bot-report.html"
-const PAGE_DATA := ["/*DATA*/", "/*END DATA*/"]
+const PAGE_DATA := ['<script id="data" type="application/json">', "</script>"]
 ## A round's numbers that the summary gives as quartiles (A SAMPLE).
 const NUMBERS := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
 ## Level 1's band of rounds for each phase (design.md, "The pace"); each level after shrinks it by SHRINK, to
@@ -578,17 +578,15 @@ func _page() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OUT.path_join("%s.json" % _args.get("from", "paths"))))
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	data.web = {"nodes": web.nodes().map(func(n: HubNode) -> Dictionary: return {"id": n.upgrade.id, "title": n.upgrade.title,
-			"cell": [n.cell.x, n.cell.y], "max": n.upgrade.max_rank, "keyed": n.upgrade.keys > 0,
-			"lit": Palette.of(n.upgrade.meaning()).to_html(false), "dim": Palette.dim(n.upgrade.meaning()).to_html(false)}),
+			"cell": [n.cell.x, n.cell.y], "max": n.upgrade.max_rank, "keyed": n.keyed,
+			"lit": Palette.of(n.upgrade.meaning()).to_html(false)}),
 			"links": web.links().map(func(l: Array) -> Array: return [l[0].upgrade.id, l[1].upgrade.id])}
 	web.free()
 	var html := FileAccess.get_file_as_string(PAGE)
 	var a := html.find(PAGE_DATA[0]) + PAGE_DATA[0].length()
-	html = html.substr(0, a) + JSON.stringify(data) + html.substr(html.find(PAGE_DATA[1]))
+	html = html.substr(0, a) + JSON.stringify(data) + html.substr(html.find(PAGE_DATA[1], a))
 	var to: String = _args.get("to", PAGE)
-	var f := FileAccess.open(to, FileAccess.WRITE)
-	f.store_string(html)
-	f.close()
+	FileAccess.open(to, FileAccess.WRITE).store_string(html)
 	print("%.0f kB to %s" % [html.length() / 1000.0, ProjectSettings.globalize_path(to)])
 
 
