@@ -531,8 +531,12 @@ func _check() -> Dictionary:
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
 	verdict.call("seed", a == b, "same seed, same line: %s" % ("yes" if a == b else "NO"))
-	var more := range(8, 11).map(func(s: int) -> Dictionary: return _play(2, stats, s))  # a quick boss kill can leave a source out of one round
-	var missing := _sources.filter(func(s: StringName) -> bool: return ([a] + more).all(func(r: Dictionary) -> bool: return r.damage.get(s, 0.0) <= 0.0))
+	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
+	for seed in range(8, 11):  # a quick boss kill can leave a source out of one round: up to 3 more seeds
+		if missing.is_empty():
+			break
+		var r := _play(2, stats, seed)
+		missing = missing.filter(func(s: StringName) -> bool: return r.damage.get(s, 0.0) <= 0.0)
 	verdict.call("damage", missing.is_empty(), "damage by source, every upgrade owned: %s%s" % [a.damage,
 			", none from %s" % ", ".join(missing) if missing else ""])
 	_args.workers = "2"

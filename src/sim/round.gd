@@ -1217,10 +1217,10 @@ func _repeat() -> void:
 # splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a Fracture brick (FRACTURE). Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
-	var at := clampf(float(column - _first) / (_last - _first), 0.0, 1.0) if _last > _first else 0.0
+	brick.depth = clampi(column - _first, 0, maxi(_last - _first, 0))
+	var at := float(brick.depth) / (_last - _first) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
-	brick.depth = clampi(column - _first, 0, maxi(_last - _first, 0))
 	var size := explosive_size(stats.explosive_grow)
 	if _rolls(stats.explosion_chance / (size * size)):
 		brick.explosive = true
@@ -1488,19 +1488,20 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		if brick == boss:
 			set_boost(ball, ball.boost + stats.boss_boost)
 			_hold()
-		var bonus := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,
+		# each extra as a multiple of the plain hit, then as its share of the whole (hit_brick)
+		var extras := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,
 				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}
-		var sum: float = 1.0 + bonus.execute + bonus.opener + bonus.deep_strike
-		var damage := ball_damage() * sum
+		var sum: float = 1.0 + extras.execute + extras.opener + extras.deep_strike
 		var times := 1.0
 		if _rolls(stats.crit_chance):
 			times = stats.crit_damage
 			crit.emit(ball, brick)
-		damage *= times
 		var boss_by := 1.0 + stats.boss_damage if brick == boss else 1.0
-		var extras := {&"crit": (1.0 - 1.0 / times) / boss_by, &"boss": 1.0 - 1.0 / boss_by}
-		for source: StringName in bonus:
-			extras[source] = bonus[source] / sum / times / boss_by
+		extras.crit = sum * (times - 1.0)
+		extras.boss = sum * times * (boss_by - 1.0)
+		for source: StringName in extras:
+			extras[source] /= sum * times * boss_by
+		var damage := ball_damage() * sum * times
 		_hit(brick, Cause.BALL, was, damage * boss_by, damage * stats.explosion_damage, true, extras)
 		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
