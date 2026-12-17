@@ -1,7 +1,7 @@
 ---
 id: 138
 title: The bot's report page in the gallery
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [137]
@@ -32,3 +32,9 @@ One command turns the paths' JSON into an HTML page in the ball build gallery, s
 - `plan/mockups-ball/index.html` (the gallery, its STATUS map), `plan/mockups-ball/r/096-1-measured.html` (the last report).
 - `plan/070-ball-build-mockups.md`: the gallery's standing rules.
 - `src/hub/web.tscn`: node positions and links.
+
+## Notes
+- `tests/run.sh bot page` (`_page` in `tests/balance.gd`; `from=` the paths JSON, `to=` the page) writes `tests/out/bot/paths.json` plus the web's nodes (cell, title, max, key, category colours from `Palette`) and links from `src/hub/web.tscn` into the data block of `plan/mockups-ball/r/138-1-bot-report.html`; the page draws everything in the browser, so a new round's page starts as a copy of it. Gallery line added, STATUS "138" done; CLAUDE.md lists the command.
+- Your call: hand-drawn SVG, no library. Layout: the strategies table (click a row to pick) and every path's coins a round with the picked one lit; then the picked path's stacked charts on one round axis (coins log, gold, distance by level with kills capped, damage share by source, copies bought with empty rounds red, phase bars with their wanted band under each), dashed lines at phase starts, one crosshair tooltip; its phase table against the bands. The web is drawn at its real cells, simplified to squares and straight links: owned filled in its category colour with the copies, affordable a thick cyan border, on offer a thin one, the rest faint, key nodes framed; a picker of the phase changes, all 8 strategies side by side (opens on level 2's phase 1). Flags grouped by strategy, each `#s<path>-r<round>` picks that path and marks the round red in its charts.
+- Built from a fresh `bot paths` run (249 s): 8 of 8 strategies clear level 3 in 18 to 54 rounds, 60 of 64 finished phases miss their band. Rendered and checked in headless Chrome (no console errors). Gallery: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (version `1797546197-abf6`, round "Bot report").
+- The page embeds its data (216 kB) rather than fetching a JSON beside it, so it also opens from the file.

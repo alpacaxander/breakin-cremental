@@ -9,6 +9,7 @@ extends Node
 ##                                          (src/debug/phases.gd, the Admin presets) in place of ranks
 ##   tests/run.sh bot paths                 every strategy's upgrade path from a fresh save (THE PATHS, below)
 ##   tests/run.sh bot paths strategy=value rounds=60 seeds=15   the paths whose names hold "value"
+##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
 ##                                          the damage by source, the sampler's workers against one process, and
@@ -27,6 +28,8 @@ extends Node
 ##            runs can go at once
 ##   strategy paths: only those whose names hold this (default: all)
 ##   rounds   paths: the most rounds a path plays (default 150)
+##   from     page: the paths' JSON, tests/out/bot/<from>.json (default paths)
+##   to       page: the page written (default PAGE); a new round's page starts as a copy of PAGE
 ##
 ## A SAMPLE is `seeds` rounds of one level with one set of upgrades, each from the level's start. Per round: the
 ## coins and gold paid, the distance reached (the share of the way the boss had come to the loss line at the
@@ -86,6 +89,9 @@ const STEP := 1.0 / 120.0
 ## seconds, so the lost rate's bound still holds.
 const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
+## The report page (ticket 138), in the ball build gallery: its data sits between the two markers (_page).
+const PAGE := "res://plan/mockups-ball/r/138-1-bot-report.html"
+const PAGE_DATA := ["/*DATA*/", "/*END DATA*/"]
 ## A round's numbers that the summary gives as quartiles (A SAMPLE).
 const NUMBERS := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
 ## Level 1's band of rounds for each phase (design.md, "The pace"); each level after shrinks it by SHRINK, to
@@ -272,13 +278,17 @@ func _ready() -> void:
 			f.close()
 			get_tree().quit()
 			return
+		"page":
+			_page()
+			get_tree().quit()
+			return
 		"check":
 			result = _check()
 		"trace":
 			var level := int(_args.level)
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, paths, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, paths, page, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -560,6 +570,26 @@ func _paths() -> Dictionary:
 	for level in range(1, Levels.count() + 1):
 		bands[level] = range(3).map(func(k: int) -> Array: return _band(level, k))
 	return {"paths": out, "bands": bands}
+
+
+## THE PAGE: the paths' JSON, with the web's nodes (cell, colours) and links, written into PAGE's data block, to
+## `to`. The page draws it all in the browser.
+func _page() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OUT.path_join("%s.json" % _args.get("from", "paths"))))
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	data.web = {"nodes": web.nodes().map(func(n: HubNode) -> Dictionary: return {"id": n.upgrade.id, "title": n.upgrade.title,
+			"cell": [n.cell.x, n.cell.y], "max": n.upgrade.max_rank, "keyed": n.upgrade.keys > 0,
+			"lit": Palette.of(n.upgrade.meaning()).to_html(false), "dim": Palette.dim(n.upgrade.meaning()).to_html(false)}),
+			"links": web.links().map(func(l: Array) -> Array: return [l[0].upgrade.id, l[1].upgrade.id])}
+	web.free()
+	var html := FileAccess.get_file_as_string(PAGE)
+	var a := html.find(PAGE_DATA[0]) + PAGE_DATA[0].length()
+	html = html.substr(0, a) + JSON.stringify(data) + html.substr(html.find(PAGE_DATA[1]))
+	var to: String = _args.get("to", PAGE)
+	var f := FileAccess.open(to, FileAccess.WRITE)
+	f.store_string(html)
+	f.close()
+	print("%.0f kB to %s" % [html.length() / 1000.0, ProjectSettings.globalize_path(to)])
 
 
 ## The strategies (THE PATHS): best value, save up, each coin category first, and cheapest first in each order of
