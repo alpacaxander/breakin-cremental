@@ -28,12 +28,19 @@ Make the game's upgrades match 134's list and the layout the user picks in 141: 
 - `test`, `boot`, `bot check` pass; docs match.
 
 ## Decided
-- See 133, and the user's pick in 141's Feedback.
+- See 133.
+- From 141 ("C, Gates 1"): layout **C, Pinwheel by hops** and **gate set I**: Chain Lightning behind Combo Window, Splitter behind Multiball, Explosion behind Fault Lines, Frag behind Combo Damage. The tree is 141's (its Notes, "The tree"), as drawn in `plan/mockups-ball/r/141-1-pacing-web.html`.
 
 ## Your call
-- Anything 141's pick leaves open.
+141's questions 3 to 6, which the user left open. The mockup's recommendations, to follow unless the code shows a reason not to (record what you chose in Notes):
+- Frag's extensions (Magazine, Frag Damage at 30,000) wait behind Combo Damage (50,000): reprice them above it.
+- Combo (400) and Return Lane (600) are cheaper than a level 1 round pays: hang them behind a late level 1 node (Boss Damage), so they come at level 2.
+- No layout fits the 0.45 zoom floor (C needs 0.41): lower the floor to about 0.35 so the whole web fits (`docs/art.md`, "Upgrade screen").
+- The tree's choices (Shield after Recovery, Boss Slow → Shove, Fracture under Damage %, Opener → Execute → Deep Strike, Boss Rush off Ball Speed) stand unless one breaks a price band.
+- Where 139 and 140 placed their nodes provisionally, move them to 141's tree.
 
 ## Pointers
 - `data/upgrades/`, `src/content/upgrade.gd`, `src/hub/web.tscn`, `src/hub/web.gd`, `src/hub/card.gd`.
 - `levels/level_*.tscn` (keys paid), `tests/cases/contracts.gd`.
 - `docs/design/overview.md` ("Save data", refunds).
+- `plan/141-pacing-web-mockup.md` (Notes: the tree, the gates, the zoom), `plan/mockups-ball/r/141-1-pacing-web.html` (the layout to copy).

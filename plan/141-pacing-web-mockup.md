@@ -1,7 +1,7 @@
 ---
 id: 141
 title: Mockup of the upgrade web for the new pacing
-status: needs-input
+status: done
 kind: explore
 parent: 133
 blocked_by: [134]
@@ -29,6 +29,9 @@ Show the user layouts of the upgrade web for 134's list, where the web itself do
 - `docs/design/upgrades.md` (134's list), `plan/077-ball-build-web-mockup.md`, `plan/mockups-ball/r/077-1-upgrade-web.html`, `src/hub/web.tscn`.
 - `docs/art.md` ("Upgrade screen"), `docs/palette.md`.
 - `plan/mockups-ball/index.html` (add 141 to its STATUS map).
+
+## Feedback
+- Round 1: "C, Gates 1. Any other questiosn or can you write the implementation ticket as ready?" Questions 3 to 6 left unanswered; closed into 142, which leaves them to its implementer with the mockup's recommendations.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m141-1 (`plan/mockups-ball/r/141-1-pacing-web.html`). The full web of 134's 48 upgrades, one node each, at the game's tile size and spacing (72 px tiles, 104 px pitch, snapped to the 52 px grid). Each tile shows its name, its level and phase (top left) and its first price (amber coins, gold, or 1 key). Gates carry an amber **G**. Key nodes have the amber key frame, and the line from a gate to its key node is dashed amber. **Open to** L1, L2 or L3 turns later levels into previews. A hover card gives the ladder, the effect, what the node hangs off and the dearest node on its way. **Zoom** Fit or 1× (drag pans). Under the web are the size, the zoom the web fits the game's 1232 × 608 view at, a check for overlaps, lines over a node and crossings (all three layouts are clean in both gate sets), and the nodes that open later than their price says.
