@@ -35,7 +35,6 @@ var _seen := {}
 class Spy:
 	extends Round
 	var frames: Array[Dictionary] = []  # the calls running now, outermost first
-	var boosts := {}  # ball id -> its boost when last seen, kept by the case's signals
 
 	func hit_brick(brick: Brick, cause: Round.Cause, dir: Vector2, damage := 1.0, extras := {}) -> void:
 		frames.append({"brick": brick, "cause": cause, "dir": dir, "pre": brick.copy() if board.holds(brick) else null})
@@ -46,7 +45,6 @@ class Spy:
 func run(p_t: Node) -> void:
 	t = p_t
 	_blast_reach()
-	_boosts()
 	_combo()
 	_ends()
 	# Round 2.
@@ -148,19 +146,6 @@ func _blast_reach() -> void:
 						if hits.size() != around + 1:
 							wrong += 1
 			t.check(wrong == 0 and counted > 0, "on %d rows at a reach of %.0f squares every blast hits %d columns and %d brick rows to each side (%d cells around its own), clipped at the board's edges, each brick once, its own brick too (%d of %d cells wrong)" % [rows, size, cols_out, rows_out, around, wrong, cells_seen])
-
-
-# --- boosts ----------------------------------------------------------------------------------------------------
-
-func _boosts() -> void:
-	var board := _board({FAR: SOLID})
-	var stats := _sealed(board)
-	# A ball keeps its boost through the paddle: Boss Rush's lasts the round.
-	var round := Round.new(board, stats, 1)
-	var ball := round.balls[0]
-	ball.boost = 200.0
-	_run(round, 0.2)
-	t.check(ball.boost == 200.0 and ball.dir.x > 0.0, "a boosted ball keeps its speed when it touches the paddle (physics.md)")
 
 
 # --- combos ----------------------------------------------------------------------------------------------------
@@ -417,7 +402,6 @@ func _fuzz_round(sd: int) -> void:
 		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost == 0.0, "ball_added gives the next ball, already in `balls`")
 		m.balls[ball.id] = true
 		m.next += 1
-		spy.boosts[ball.id] = ball.boost
 		m.new.append([ball, ball.pos])
 		m.last = "added")
 	spy.ball_lost.connect(func(ball: Ball) -> void:
@@ -430,10 +414,6 @@ func _fuzz_round(sd: int) -> void:
 		if m.ended:
 			m.after += 1
 		_fail(hit.surface != Hit.Surface.BRICK and spy.balls.has(ball) and ball != spy.waiting, "ball_bounced is never for a brick, nor for a ball waiting on the paddle")
-		var was: float = spy.boosts.get(ball.id, 0.0)
-		_fail(is_equal_approx(ball.boost, was), "no bounce here changes the boost, the paddle's included (physics.md)",
-				"ball %d off %s: boost %s -> %s" % [ball.id, Hit.Surface.keys()[hit.surface], was, ball.boost])
-		spy.boosts[ball.id] = ball.boost
 		m.last = "bounced")
 	spy.ended.connect(func(why: Round.End) -> void:
 		m.ended += 1

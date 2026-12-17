@@ -395,7 +395,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])
 				known[ball.id] = true
 		if w and (w.pos != Vector2(round.paddle.x + w.size * 0.5, clampf(round.paddle.y, w.size * 0.5, board.size().y - w.size * 0.5)) or w.dir != Vector2.RIGHT or w.boost != 0.0):
-			_say(wrong, "a ball waiting on the paddle is not at rest on it", "%s: ball %d at %s along %s x%f, paddle at %f" % [tag, w.id, w.pos, w.dir, w.boost, round.paddle.y])
+			_say(wrong, "a ball waiting on the paddle is not at rest on it", "%s: ball %d at %s along %s +%f, paddle at %f" % [tag, w.id, w.pos, w.dir, w.boost, round.paddle.y])
 		if _bad_number(round.paddle.y):
 			_say(wrong, "the paddle is NaN", tag)
 		for ball in balls:

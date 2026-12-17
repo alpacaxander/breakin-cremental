@@ -285,7 +285,7 @@ enum End {
 
 ## The most contacts one ball resolves in one step, so that no step can run for ever.
 # ponytail: a ball in a slot just too wide to count as wedged (WEDGE_TRAVEL) can need more at a huge step (the
-# bot at 10 steps a second with a 3x boost) and then loses the rest of that step. Raise it, or shorten the step,
+# bot at 10 steps a second with a ball boosted to 3 times ball_speed) and then loses the rest of that step. Raise it, or shorten the step,
 # if that shows up.
 const MAX_CONTACTS := 256
 ## This many contacts in a row that barely move a ball mean it is wedged (see ONE BOUNCE and _move). A corner
