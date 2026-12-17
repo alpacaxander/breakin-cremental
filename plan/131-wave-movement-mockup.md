@@ -1,7 +1,7 @@
 ---
 id: 131
 title: Mockup of each level's wave movement
-status: needs-input
+status: running
 kind: explore
 parent: 129
 ---
@@ -30,6 +30,7 @@ Let the user see the three levels' new movement before it is built, and settle i
 - `docs/design/levels.md` ("The advance", the boss table, "Layouts"), `docs/art.md` ("Moving level").
 
 ## Feedback
+- Round 1: "131 level 3 add a back to front option"
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m131-1 (`plan/mockups-ball/r/131-1-wave-movement.html`). Three live play screens, one per level at its own size and zoom, each with the docs' pattern, start column, moat and boss, a bot ball and the loss line. It restarts when the boss crosses or dies. Built new, not from 069: 069 slides the whole field and has no bodies, and the wave rules are most of the work here. Run headless in Node over 300 s on every setting: nothing jammed, and the boss reached the line at ~71, ~106 and ~95 s at pace ×1, close to the table's ~68, ~101 and ~93 s. Not seen rendered in a browser.
