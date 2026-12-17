@@ -131,13 +131,26 @@ static func square_at(point: Vector2) -> Vector2i:
 ## squares is taken off first.
 func put(brick: Brick, at: Vector2i) -> Brick:
 	brick.at = at
-	for s in brick.squares():
+	var covers := brick.squares()
+	for s in covers:
 		if squares.has(s):
 			take(squares[s])
 	bricks.append(brick)
-	for s in brick.squares():
+	for s in covers:
 		squares[s] = brick
 	return brick
+
+
+## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
+## move onto must be free or one of theirs.
+func move(group: Array[Brick], step: Vector2i) -> void:
+	for brick in group:  # all off first, so what moves is never written over by itself
+		for s in brick.squares():
+			squares.erase(s)
+	for brick in group:
+		brick.at += step
+		for s in brick.squares():
+			squares[s] = brick
 
 
 ## Takes `brick` off the board. It keeps its `at`.
@@ -154,12 +167,7 @@ func holds(brick: Brick) -> bool:
 
 ## True if every square `brick` would cover from `at` is free.
 func fits(brick: Brick, at: Vector2i) -> bool:
-	for r in brick.shape:
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				if squares.has(at + Vector2i(x, y)):
-					return false
-	return true
+	return not brick.squares(at).any(func(s: Vector2i) -> bool: return squares.has(s))
 
 
 ## True if some of `brick` is on the grid, so the rules reach it and the arena draws it.

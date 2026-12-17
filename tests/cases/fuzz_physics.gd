@@ -86,13 +86,9 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	var square := Rect2(point, Vector2.ZERO).grow(half - SLACK)
 	if paddle and square.intersects(round.paddle.rect(size.y)):
 		return "paddle"
-	var first := Board.square_at(square.position)
-	var last := Board.square_at(square.end)
-	for x in range(first.x, last.x + 1):
-		for y in range(first.y, last.y + 1):
-			var brick: Brick = board.squares.get(Vector2i(x, y))
-			if brick and not grown.has(brick) and Rect2(Vector2(x, y) * Board.SQUARE, Vector2.ONE * Board.SQUARE).intersects(square):
-				return "brick %s" % brick.at
+	for brick in board.bricks_in(square):
+		if not grown.has(brick):
+			return "brick %s" % brick.at
 	return ""
 
 

@@ -496,7 +496,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
 	_last = board.pattern_end() - 1 if board.length > 0 else _rightmost
-	for brick in board.bricks.duplicate():
+	for brick in board.bricks:
 		if board.repeat > 0 and brick.at.x > _rightmost - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([brick.at + Vector2i(board.repeat, 0), brick.copy()])
 		_make(brick, brick.at.x)
@@ -1063,10 +1063,7 @@ func _shift(g: int, columns: int) -> bool:
 			for ball in balls:
 				if Collide.overlap(rect, ball.rect()):
 					return false
-	for brick in group:  # all off first, so what moves is never written over by itself
-		board.take(brick)
-	for brick in group:
-		board.put(brick, brick.at + step)
+	board.move(group, step)
 	for seed in _seeds:
 		if seed[1].group == g:
 			seed[0] += step

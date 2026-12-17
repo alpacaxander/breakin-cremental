@@ -88,11 +88,12 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 		plane = _plane
 		surface = Hit.Surface.PADDLE
 
-	# Bricks: only the squares the ball's square can reach in this move, each against its own body.
+	# Bricks: the bodies on the squares the ball's square can reach in this move, each by the rects of its shape.
 	var squares := round.board.squares
 	var sq := Board.SQUARE
-	var share := -INF  # how much of the ball is on the best square, along the face it hit
+	var share := -INF  # how much of the ball is on the best rect, along the face it hit
 	var brick: Brick = null
+	var last: Brick = null  # the body just swept: a column's squares of one body come together
 	var x0 := maxi(floori((minf(p.x, q.x) - h - 1.0) / sq), 0)
 	var x1 := mini(floori((maxf(p.x, q.x) + h + 1.0) / sq), round.board.cols - 1)
 	var y0 := maxi(floori((minf(p.y, q.y) - h - 1.0) / sq), 0)
@@ -100,23 +101,24 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
 			var b: Brick = squares.get(Vector2i(cx, cy))
-			if b == null:
+			if b == null or b == last:
 				continue
-			var l := cx * sq
-			var top := cy * sq
-			e = _slab(l - h, top - h, l + sq + h, top + sq + h, a, d, gone)
-			if e == INF or e > t:
-				continue
-			var at := a + d * e
-			var on := (minf(at.y + h, top + sq) - maxf(at.y - h, top)) if _normal.x != 0.0 \
-					else (minf(at.x + h, l + sq) - maxf(at.x - h, l))
-			if e < t or (surface == Hit.Surface.BRICK and on > share):
-				t = e
-				share = on
-				normal = _normal
-				plane = _plane
-				surface = Hit.Surface.BRICK
-				brick = b
+			last = b
+			for s in b.shape:  # a body met again in the next column gives the same contacts, so changes nothing
+				var r := Rect2(Vector2(b.at + s.position) * sq, Vector2(s.size) * sq)
+				e = _slab(r.position.x - h, r.position.y - h, r.end.x + h, r.end.y + h, a, d, gone)
+				if e == INF or e > t:
+					continue
+				var at := a + d * e
+				var on := (minf(at.y + h, r.end.y) - maxf(at.y - h, r.position.y)) if _normal.x != 0.0 \
+						else (minf(at.x + h, r.end.x) - maxf(at.x - h, r.position.x))
+				if e < t or (surface == Hit.Surface.BRICK and on > share):
+					t = e
+					share = on
+					normal = _normal
+					plane = _plane
+					surface = Hit.Surface.BRICK
+					brick = b
 
 	if t > limit:
 		return null

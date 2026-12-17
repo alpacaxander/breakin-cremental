@@ -50,21 +50,21 @@ func _init(p_hp := 1.0, size := Vector2i(1, 4)) -> void:
 	shape = [Rect2i(Vector2i.ZERO, size)]
 
 
-## Every square it covers, on the board's squares.
-func squares() -> Array[Vector2i]:
+## Every square it covers, on the board's squares, or would cover from the square `from`.
+func squares(from := at) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for r in shape:
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
-				out.append(at + Vector2i(x, y))
+				out.append(from + Vector2i(x, y))
 	return out
 
 
 ## Its rectangle in units: the whole of its shape's, for one that is not a rectangle too.
 func rect() -> Rect2:
 	var box := shape[0]
-	for r in shape:
-		box = box.merge(r)
+	for i in range(1, shape.size()):
+		box = box.merge(shape[i])
 	return Rect2(Vector2(at + box.position) * Board.SQUARE, Vector2(box.size) * Board.SQUARE)
 
 
