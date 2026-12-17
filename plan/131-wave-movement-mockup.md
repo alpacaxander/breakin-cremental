@@ -1,7 +1,7 @@
 ---
 id: 131
 title: Mockup of each level's wave movement
-status: running
+status: needs-input
 kind: explore
 parent: 129
 ---
@@ -49,3 +49,9 @@ Let the user see the three levels' new movement before it is built, and settle i
   6. A body sitting in a level 3 hole it can't interlock with lags half a cycle and then catches up. Is that fine, or should anything in a hole move with the column in front of it?
   7. A body that spans two waves moves with the later one (the level 2 4×4, the boss). Right?
   8. Should the warning glow show on each wave as it is about to step, as now, or once for the whole cycle?
+- Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m131-2 (`plan/mockups-ball/r/131-2-wave-movement.html`). Round 1 with level 3's **Pairs** control renamed **Order** and two options added; everything else as in round 1. "Back to front" read two ways, so both are there:
+  - **Pairs back to front, 0.1 s:** the pairs ripple from the rearmost (the boss first) to the front, 0.1 s a pair. Inside each pair the rear still steps first and the front follows as **Front follows** says.
+  - **Each column back to front, 0.15 s:** no pairs. Every column of squares steps 0.15 s after the one behind it, into the holes of the one in front, so each one interlocks before the one in front moves. **Front follows** does nothing here. On a checkerboard any order is free, because a column only ever steps into the holes of the one in front of it or into empty space. Only the odd bodies wait.
+  - Run headless in Node over 300 s on every level 3 setting (squares, front follows, order, pace ×1 and ×2): nothing jammed, and no body owed more than two cycles. The boss reached the line at 91 to 96 s at ×1 and 46 to 49 s at ×2 on every setting. Not seen in a browser.
+- Questions (round 1's 1 to 8 still stand):
+  9. Level 3: which back to front did you mean, pairs rippling from the back or every column chained from the back? Or should it be the only order?
