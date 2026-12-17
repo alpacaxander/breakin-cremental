@@ -42,7 +42,7 @@ func run(p_t: Node) -> void:
 	_brick_hits()
 	_blasts()
 	_moving()
-	_moving_groups()
+	_waves()
 	_knockback()
 	_splitters()
 	_fracture()
@@ -892,7 +892,7 @@ func _damage() -> void:
 	round = Round.new(board, _stats(), 1)
 	t.check([hp.call(round, Vector2i(10, 0)), hp.call(round, Vector2i(12, 0)), hp.call(round, Vector2i(14, 0)), hp.call(round, Vector2i(12, 1))] == [2.0, 4.0, 8.0, 8.0]
 			and round.board.brick(Vector2i(12, 0)).max_hp == 4.0, "a brick's HP is its painted HP times its column's, front_hp to back_hp")
-	board.moves.append(LevelMove.new())
+	board.advance = LevelMove.new()
 	board.repeat = 2
 	board.length = 24  # the pattern ends at column 19, before the moat
 	board.boss_hp = 1
@@ -1140,13 +1140,10 @@ func _procs() -> void:
 
 func _ends() -> void:
 	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3
-	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick is in no group and stands still. The paddle
+	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick moves too, never near. The paddle
 	# is the board's height, 512 units: a crossing takes 128 of it.
 	var board := _board({FAR: SOLID, Vector2i(4, 7): 1, Vector2i(4, 6): 1, Vector2i(5, 5): 1, Vector2i(6, 7): 1})
-	board.moves = [_move(1, 0.5, 0.5)]
-	for b in board.bricks:
-		if b.at != Board.square(FAR):
-			b.group = 0
+	board.advance = _move(1, 0.5, 0.5)
 	var stats := _sealed(board, {&"paddle_regen": 0.1, &"paddle_regen_delay": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
@@ -1209,8 +1206,7 @@ func _ends() -> void:
 	round.step(0.1, round.paddle.y)
 	t.check(round.reason == Round.End.CLEARED and round.balls.is_empty(), "a round that is cleared as its last ball goes is cleared")
 	board = _board({FAR: SOLID, Vector2i(3, 7): 1})
-	board.moves = [_move(1, 0.05, 1.0)]
-	board.brick(Vector2i(3, 7)).group = 0
+	board.advance = _move(1, 0.05, 1.0)
 	round = Round.new(board, stats, 1)
 	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
 	round.step(0.1, round.paddle.y)
@@ -1257,13 +1253,11 @@ func _timing() -> void:
 	print("   rules: a round on 67 x 18 with 256 bricks. ", ". ".join(report))
 
 
-## A moving level (Board.moves) of one group: its bricks step one column toward the paddle and those off the grid come
+## A moving level (Board.advance) of one wave: its bricks step one column toward the paddle and those off the grid come
 ## into view.
 func _moving() -> void:
 	var board := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(60, 1): 1, Vector2i(20, 5): 1, Vector2i(30, 3): 1})
-	board.moves = [_move(1, 1.0, 1.0)]
-	for b in board.bricks:
-		b.group = 0
+	board.advance = _move(1, 1.0, 1.0)
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
@@ -1276,69 +1270,126 @@ func _moving() -> void:
 	t.check(heard.size() == 1 and b.brick(Vector2i(9, 1)) != null and b.brick(Vector2i(19, 5)) != null and b.brick(Vector2i(58, 0)) != null,
 			"after `first` s every level brick is one column nearer the paddle")
 	t.check(b.brick(Vector2i(59, 1)) != null and b.has_cell(Vector2i(59, 1)), "a brick waiting right of the grid comes into view")
-	t.check(heard[0][0].map(_cell).has(Vector2i(59, 1)) and heard[0][0].map(_cell).has(Vector2i(9, 1)) and heard[0][1] == 1 and round.next_shift() > round.clock,
-			"shifted says where every moved brick now is and by how many columns, and next_shift is the next move")
+	t.check(heard[0][0].map(_cell).has(Vector2i(59, 1)) and heard[0][0].map(_cell).has(Vector2i(9, 1)) and heard[0][1] == 1,
+			"shifted says where every moved brick now is and by how many columns")
 	_run(round, 2.0)
 	t.check(heard.size() == 3 and b.brick(Vector2i(57, 1)) != null and b.brick(Vector2i(7, 1)) != null, "it moves again every `every` s")
 
 
-## A LevelMove: `by` columns at `first` s and every `every` s after.
-func _move(by: int, first: float, every: float) -> LevelMove:
+## A LevelMove: `by` columns at `first` s and every `every` s after, in `waves` of `size`, `apart` s apart.
+func _move(by: int, first: float, every: float, waves := LevelMove.Waves.FIELD, size := 8, apart := 0.0) -> LevelMove:
 	var move := LevelMove.new()
 	move.by = by
 	move.first = first
 	move.every = every
+	move.waves = waves
+	move.size = size
+	move.apart = apart
 	return move
 
 
-## A moving level of two groups and a brick that stands still: each group steps its own columns on its own clock.
-func _moving_groups() -> void:
-	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
-	board.moves = [_move(4, 1.0, 2.0), _move(1, 2.0, 2.0)]
-	board.brick(Vector2i(20, 1)).group = 0
-	board.brick(Vector2i(30, 3)).group = 1
+## A moving level's waves (Round, MOVING LEVELS), picked by where each body stands: level 1's lanes front to back,
+## level 2's bands B after A, level 3's pairs back to front with the rear into the front's holes first. A body across
+## two waves goes with the later; a blocked body waits alone and goes once it is clear; a ball holds a body
+## ADVANCE_WAIT s at most; a cycle's crossings take the paddle once; and odd bodies never stop level 3's field.
+func _waves() -> void:
+	# Lanes 8 columns wide from the front column (20): one a lane, and a body 2 wide across lanes 0 and 1.
+	var board := _board({Vector2i(20, 1): 1, Vector2i(28, 1): 1, Vector2i(36, 1): SOLID})
+	board.put(Brick.new(1, Vector2i(2, 1)), Vector2i(27, 20))
+	board.advance = _move(2, 1.0, 2.0, LevelMove.Waves.LANES, 8, 0.05)
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
-	var heard: Array = []
-	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void: heard.append([cells, columns]))
-	t.check(round.next_shift() == 1.0 and round.next_shift(0) == 1.0 and round.next_shift(1) == 2.0 and round.next_shift(2) == INF,
-			"next_shift gives the soonest group's step, or one group's, and INF for a group there is not")
-	_run(round, 1.01)
 	var b := round.board
-	t.check(b.brick(Vector2i(16, 1)) != null and b.brick(Vector2i(30, 3)) != null and b.brick(FAR) != null and heard.size() == 1 and heard[0][1] == 4,
-			"at its `first` s a group steps `by` columns and says so, while another group and a brick in none stay")
+	var across: Brick = b.squares[Vector2i(27, 20)]
+	_run(round, 1.01)
+	t.check(b.brick(Vector2i(18, 1)) != null and b.brick(Vector2i(28, 1)) != null and b.brick(Vector2i(36, 1)) != null and across.at.x == 27,
+			"at `first` s the front lane steps `by` columns and the lanes behind it wait their turn")
+	t.check(is_equal_approx(round.step_in(b.brick(Vector2i(28, 1))) + round.clock, 1.05) and round.step_in(b.brick(Vector2i(18, 1))) == INF,
+			"step_in says when a body's step is due, and INF once it has none")
+	_run(round, 0.05)
+	t.check(b.brick(Vector2i(26, 1)) != null and across.at.x == 25 and b.brick(Vector2i(36, 1)) != null,
+			"`apart` s later the next lane steps, a body across two lanes with it, the later")
+	_run(round, 0.05)
+	t.check(b.brick(Vector2i(34, 1)) != null and round.moved == 2, "and then the next; moved counts the columns the field has been given")
+
+	# Bands of 8 square rows, A and B by turns: B steps `apart` s after A. A body across both goes with B, and an A
+	# body behind it, held up, waits alone while the rest of A goes on, then goes as soon as it is clear.
+	board = _board({Vector2i(20, 0): 1, Vector2i(24, 2): 1, Vector2i(50, 3): SOLID})
+	board.put(Brick.new(1), Vector2i(30, 6))  # squares 6 to 9: bands A and B
+	board.put(Brick.new(1), Vector2i(31, 4))  # squares 4 to 7: band A, two of them behind the one across both
+	board.advance = _move(2, 1.0, 2.4, LevelMove.Waves.BANDS, 8, 0.15)
+	round = Round.new(board, stats, 1)
+	b = round.board
+	var both: Brick = b.squares[Vector2i(30, 6)]
+	var behind: Brick = b.squares[Vector2i(31, 4)]
+	_run(round, 1.01)
+	t.check(b.brick(Vector2i(18, 0)) != null and b.brick(Vector2i(24, 2)) != null and both.at.x == 30 and behind.at.x == 31 and behind.owed == 2,
+			"band A steps; a body of A held up by one in front waits alone, owing its step")
+	_run(round, 0.15)
+	t.check(b.brick(Vector2i(22, 2)) != null and both.at.x == 28 and behind.at.x == 29 and behind.owed == 0,
+			"band B steps `apart` s later, the body across both bands with it, and the body behind it follows at once")
+
+	# Columns of squares 4 wide from the front column (20), in pairs: in each the rear steps into the front's holes,
+	# and the front follows half a cycle later; the pairs ripple back to front, `apart` s apart.
+	board = _board({Vector2i(20, 0): 1, Vector2i(24, 1): 1, Vector2i(28, 0): 1, Vector2i(32, 1): 1, Vector2i(40, 3): SOLID})
+	board.advance = _move(4, 1.0, 2.0, LevelMove.Waves.PAIRS, 4, 0.1)
+	round = Round.new(board, stats, 1)
+	b = round.board
+	_run(round, 0.6)
+	var due := [Vector2i(20, 0), Vector2i(24, 1), Vector2i(28, 0), Vector2i(32, 1), Vector2i(40, 3)].map(func(c: Vector2i) -> int: return roundi((round.step_in(b.brick(c)) + round.clock) * 1000.0))
+	t.check(due == [2200, 1200, 2100, 1100, 1000], "the pairs ripple back to front, 0.1 s apart, the rear of each first and its front a half cycle later (ms: %s)" % [due])
+	_run(round, 0.65)
+	t.check(b.brick(Vector2i(20, 1)) != null and b.brick(Vector2i(28, 1)) != null and b.brick(Vector2i(20, 0)) != null,
+			"each rear column steps into the holes of the front one")
 	_run(round, 1.0)
-	t.check(b.brick(Vector2i(29, 3)) != null and b.brick(Vector2i(16, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "the other group steps on its own clock")
-	t.check(round.moved == ([4, 1] as Array[int]), "moved counts the columns each group has stepped")
-	_run(round, 1.0)
-	t.check(b.brick(Vector2i(12, 1)) != null and b.brick(Vector2i(29, 3)) != null, "and the first steps again `every` s after its first")
-	var jam := _board({FAR: SOLID, Vector2i(10, 1): 1, Vector2i(14, 1): 1})
-	jam.moves = [_move(4, 9.0, 9.0), _move(4, 1.0, 2.0)]
-	jam.brick(Vector2i(10, 1)).group = 0
-	jam.brick(Vector2i(14, 1)).group = 1
-	var queued := Round.new(jam, stats, 1)
-	_run(queued, 1.51)
-	t.check(queued.board.brick(Vector2i(10, 1)).group == 0 and queued.board.brick(Vector2i(14, 1)).group == 1 and queued.next_shift(1) < queued.clock,
-			"a group waits while one of its bricks would land on another group's brick")
-	# A ball that never leaves the way (still) holds a step only
-	# ADVANCE_WAIT s; then the group goes and carries it.
+	t.check(b.brick(Vector2i(16, 0)) != null and b.brick(Vector2i(24, 0)) != null, "then the front column steps a square's width")
+
+	# A ball that never leaves the way (still) holds a body only ADVANCE_WAIT s; then it goes, carrying the ball.
 	var stuck := _board({FAR: SOLID, Vector2i(20, 1): 1})
-	stuck.moves = [_move(1, 1.0, 1.0)]
-	stuck.brick(Vector2i(20, 1)).group = 0
-	var still := _sealed(stuck)
-	still.ball_speed = 0.0
-	var waited := Round.new(stuck, still, 1)
+	stuck.advance = _move(1, 1.0, 10.0)
+	var waited := Round.new(stuck, stats, 1)
 	waited.balls[0].put(Vector2(310, 64), Vector2.RIGHT)  # in front of (20, 1), in its way
 	_run(waited, 1.0 + Round.ADVANCE_WAIT - 0.1)
-	t.check(waited.board.brick(Vector2i(20, 1)) != null, "a step waits for a ball in its way")
+	t.check(waited.board.brick(Vector2i(20, 1)) != null and waited.board.brick(Vector2i(58, 0)) != null, "a body waits for a ball in its way, alone")
 	_run(waited, 0.2)
 	t.check(waited.board.brick(Vector2i(19, 1)) != null and waited.balls[0].pos == Vector2(294, 64),
 			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
 
+	# Two waves of one cycle carry bricks across the loss line (column 3): the paddle shrinks once.
+	board = _board({Vector2i(4, 0): 1, Vector2i(5, 2): 1, Vector2i(10, 6): SOLID})
+	board.advance = _move(3, 1.0, 2.0, LevelMove.Waves.LANES, 1, 0.05)
+	var crossed := []
+	round = Round.new(board, stats, 1)
+	round.crossed.connect(crossed.append)
+	_run(round, 1.1)
+	t.check(crossed.size() == 2 and round.paddle.length == stats.paddle_size * (1.0 - Round.CROSS_TAKE), "a cycle that carries bricks across in two waves takes the paddle once")
+
+	# Level 3 with odd bodies in the holes: a Vault in a rear column's empty square, a 1 x 1 in a front column's and a
+	# body that is not a rectangle across two columns of squares. Its field still comes on until the boss crosses.
+	board = Levels.read(3).board
+	for x in 3:
+		for y in 3:
+			board.put(Brick.new(1, Vector2i.ONE), Vector2i(58 + x, 2 + y))
+	board.put(Brick.new(1, Vector2i.ONE), Vector2i(52, 10))
+	var bent := Brick.new(1)
+	bent.shape = [Rect2i(0, 1, 1, 2), Rect2i(1, 0, 1, 1)]
+	board.put(bent, Vector2i(55, 7))  # squares (55, 8), (55, 9) and (56, 7)
+	stats = _sealed(board)
+	stats.ball_speed = 0.0
+	round = Round.new(board, stats, 1)
+	round.balls[0].put(Vector2(-20.0, 16.0), Vector2.LEFT)  # in the lane, out of every body's way
+	var owed := 0
+	while not round.over and round.clock < 200.0:
+		_run(round, 0.05, 0.05)
+		for body in round.board.bricks:
+			owed = maxi(owed, body.owed + body.next_by)
+	t.check(round.over and round.reason == Round.End.LINE and round.clock < 110.0 and owed <= 16,
+			"odd bodies in level 3's holes never stop its field: the boss crosses at %.1f s, no body owing more than two steps (%d)" % [round.clock, owed])
+
 
 ## Shove (KNOCKBACK): at stats.shove a level brick that is neither explosive nor a splitter is made a shove brick, and
-## at 0 none is and no number is drawn. A shove brick's break pushes every moving group back a column at the step's
+## at 0 none is and no number is drawn. A shove brick's break pushes the whole field back a column at the step's
 ## end, carrying a ball in the way; breaks in a step add up, the beat keeps its time, and other breaks push nothing.
 func _knockback() -> void:
 	var cell := Vector2i(20, 3)
@@ -1351,9 +1402,7 @@ func _knockback() -> void:
 	fresh.seed = 1
 	t.check(not none.board.brick(cell).shove and none.rng.state == fresh.state, "with no Shove no brick is a shove brick and no number is drawn")
 	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
-	board.moves = [_move(1, 1.0, 1.0)]
-	for c in [Vector2i(20, 1), Vector2i(30, 3)]:
-		board.brick(c).group = 0
+	board.advance = _move(1, 1.0, 1.0)
 	var breaks: Array[Vector2i] = [Vector2i(40, 1), Vector2i(40, 3), Vector2i(40, 5), Vector2i(40, 7)]
 	for c in breaks:
 		board.put(Brick.new(1), Board.square(c))
@@ -1369,14 +1418,14 @@ func _knockback() -> void:
 	t.check(round.board.brick(Vector2i(20, 1)) != null and heard.is_empty(), "the push waits for the step's end")
 	_run(round, TICK)
 	var b := round.board
-	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR) != null,
-			"three shove bricks broken in a step push every moving brick back three columns, and a brick in no group stays")
-	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == ([-3] as Array[int]),
+	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR + Vector2i(3, 0)) != null,
+			"three shove bricks broken in a step push the whole field back three columns, off-screen bricks too")
+	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == -3,
 			"shifted says where they are, with -3 columns; moved goes back with them")
 	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
-	t.check(is_equal_approx(round.next_shift(0), 1.0), "the beat keeps its time")
-	b.brick(breaks[3]).shove = false
-	round.hit_brick(round.board.brick(breaks[3]), Round.Cause.BLAST, Vector2.RIGHT)
+	t.check(is_equal_approx(round._cycle_at, 1.0), "the beat keeps its time")
+	b.brick(breaks[3] + Vector2i(3, 0)).shove = false
+	round.hit_brick(b.brick(breaks[3] + Vector2i(3, 0)), Round.Cause.BLAST, Vector2.RIGHT)
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
 
@@ -1660,10 +1709,8 @@ func _shapes() -> void:
 ## off screen as it moves.
 func _repeating() -> void:
 	var board := _board({Vector2i(52, 1): 1, Vector2i(56, 1): 1, Vector2i(60, 1): 1})
-	board.moves = [_move(4, 1.0, 1.0)]
+	board.advance = _move(4, 1.0, 1.0)
 	board.repeat = 4
-	for x in board.bricks:
-		x.group = 0
 	var stats := _sealed(board)
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
@@ -1674,9 +1721,9 @@ func _repeating() -> void:
 	for x in b.bricks:
 		row.append(x.at.x)
 	row.sort()
-	t.check(row == [32, 36, 40, 44, 48, 52, 56, 60] and b.bricks.size() == 8,
-			"after five steps of 4 the pattern reaches back to the wall with a copy waiting off screen, each counted %s" % [row])
-	t.check(b.brick(Vector2i(56, 1)).group == 0 and b.brick(Vector2i(56, 1)).hp == 1, "a copy is a brick like the one it copies, in its group")
+	t.check(row == [32, 36, 40, 44, 48, 52, 56] and b.bricks.size() == 7,
+			"after five steps of 4 the pattern reaches back to the wall, each copy made off screen before its step and counted %s" % [row])
+	t.check(b.brick(Vector2i(56, 1)).hp == 1, "a copy is a brick like the one it copies")
 	board.length = 68
 	round = Round.new(board, stats, 1)
 	_run(round, 5.01)
@@ -1754,7 +1801,7 @@ func _boss() -> void:
 	t.check(boosts == [1.5, 2.0, 2.5, 3.0, 3.0], "each hit on the boss speeds the ball up by boss_boost, to boost_cap (%s)" % [boosts])
 
 	board = _board({FAR: SOLID})
-	board.moves = [_move(1, 0.5, 0.5)]
+	board.advance = _move(1, 0.5, 0.5)
 	board.length = 4
 	board.boss_hp = 10
 	round = Round.new(board, stats, 1)
@@ -1765,7 +1812,7 @@ func _boss() -> void:
 	# Its throws: every THROW_EVERY s, THROW_FAST s below THROW_RAGE of its HP, the pattern's next columns landed just
 	# in front of the moat. Broken, they pay nothing, combos on. levels.gd checks them on the levels.
 	board = _board({Vector2i(9, 0): 1})  # copied every 4 columns to 33, short of where the throws land
-	board.moves = [_move(1, 1000.0, 1000.0)]  # a field that stands still while the check runs
+	board.advance = _move(1, 1000.0, 1000.0)  # a field that stands still while the check runs
 	board.repeat = 4
 	board.length = 40
 	board.boss_hp = 30
@@ -1787,7 +1834,7 @@ func _boss() -> void:
 	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall). The boss spans every
 	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a ball waits.
 	board = _board()
-	board.moves = [_move(1, 0.5, 0.5)]
+	board.advance = _move(1, 0.5, 0.5)
 	board.length = 28
 	board.boss_hp = 10
 	round = Round.new(board, stats, 1)

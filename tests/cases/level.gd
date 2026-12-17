@@ -55,7 +55,7 @@ func _seam() -> void:
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 201, "200 bricks and the boss are drawn by one node, not by 200")
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 179, "178 bricks and the boss are drawn by one node, not by 178 (%d)" % round.board.bricks.size())
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.
@@ -261,10 +261,10 @@ func _ends() -> void:
 	t.check(hud._coins.amount == Progress.coins and summary._coins.amount == Progress.coins and _texts(summary).has("+%d" % round.coins),
 			"the HUD's counter and the Summary's main figure end on the balance, and the Summary shows the round's gain")
 	var arena: LevelArena = level.get_node("Arena")
-	var stepped := arena._stepped[0]
-	arena._process(3.5)  # past level 1's first step at 3 s
+	var stepped := arena._stepped
+	arena._process(3.5)  # past level 1's first cycle at 1 s
 	arena._process(0.0)
-	t.check(arena._stepped[0] > stepped, "in the Summary the backdrop's motif steps on its own, though the bricks stand still")
+	t.check(arena._stepped > stepped, "in the Summary the backdrop's motif steps on its own, though the bricks stand still")
 
 	# Retry: a new round at once, on a new seed.
 	(summary.find_child("Retry", true, false) as Button).pressed.emit()

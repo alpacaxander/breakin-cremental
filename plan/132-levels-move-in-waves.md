@@ -1,7 +1,7 @@
 ---
 id: 132
 title: Each level moves in waves picked by position
-status: running
+status: done
 kind: build
 parent: 129
 blocked_by: [130, 131]
@@ -47,3 +47,8 @@ Replace the whole-field step with each level's own movement, working for every b
 ## Feedback
 
 ## Notes
+- Built: one `LevelMove` per level as `advance` (`waves` LANES/BANDS/PAIRS, `by`, `size`, `apart`, `first`, `every`); every cycle `Round._sort` gives each body, boss/Vaults/throws/cuts included, its step by its pattern-frame span (`_wave_at`), and bodies owe steps and move front first as far as they can (`_advance`), so a blocked body waits alone; the paddle shrinks once a cycle; `Brick.group`, `next_shift` and the group-0 ponytails are gone (`step_in(brick)` instead). Level 3 repainted to 8-column squares at 48–79, repeat 16, 160 bricks, length kept 120 (the last column of squares is half wide). Docs: levels.md, art.md, architecture.md.
+- Your call: copies count field progress by one `Round.moved` (columns given so far less Shove pushes); seeds sit in the painted frame and copies are made as each cycle is sorted, so they step in with their wave. Thrown bricks take the boss's pending step until the next sort.
+- Untouched field, boss at the line: L1 69.0 s, L2 102.2 s, L3 93.8 s (was ~68/~101/~93). `bot phases` (average, 20 seeds) coins a round, phases 1/2/3, before → after: L1 35→36, 714→668, 896→943 (45% clears both); L2 8445→7937, 19856→19427, 20112→18197; L3 154528→396782, 1270841→1689622, 940084→1026904 (L2, L3 0% clears both). L3 phase 1 pays more: its squares now fill the screen sooner.
+- Rates hunt (300 seeds): 3 seeds fail (5 lines; 7 before). 197 and 203: a body a ball holds goes on at the end of the first step the ball has left its way, so up to a step later at 60/s than at 120/s (noted in round.gd's TICK RATE). 81: parts at 8.25 s, nowhere near a step, on the combo's window running out on a step boundary (combo 0 at 120/s, not at 60/s): not the advance.
+- Checked: `test`, `boot`, `bot check` pass; `shots level fx` render the waves sliding (level 3's rear column mid-step into the holes).

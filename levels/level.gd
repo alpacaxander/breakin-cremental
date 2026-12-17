@@ -20,9 +20,9 @@ extends TileMapLayer
 @export var back_hp := 1.0
 ## The keys its first clear pays (Progress.keys).
 @export var keys := 1
-## A moving level's groups of bricks and when each steps toward the paddle (Board.moves, LevelMove); none stands
-## still. A moving level may paint bricks right of the outline, off screen, to come into view.
-@export var moves: Array[LevelMove] = []
+## A moving level's waves and their timing (Board.advance, LevelMove); none stands still. A moving level may paint
+## bricks right of the outline, off screen, to come into view.
+@export var advance: LevelMove
 ## On a moving level, the pattern's width in columns: the bricks painted in the last `repeat` columns are copied
 ## every `repeat` columns further right, for ever (Board.repeat). 0 repeats nothing.
 @export var repeat := 0

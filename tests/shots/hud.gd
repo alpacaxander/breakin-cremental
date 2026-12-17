@@ -101,7 +101,7 @@ func _drop(main: Main, at: float) -> void:
 		for b in board.bricks.duplicate():
 			if b.at.x < 16 and b != round.boss:
 				board.take(b)
-		if not round.call("_shift", 0, 1):
+		if not round.call("_push", 1):
 			break
 	level.set("paused", true)
 	await main.get_tree().process_frame

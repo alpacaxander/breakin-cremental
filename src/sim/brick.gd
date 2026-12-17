@@ -39,8 +39,13 @@ var core := false
 var fracture := 0
 ## Points each HP taken off it pays (Round, ONE BRICK HIT): 1, but a splitter's few hits pay its column's HP between them.
 var worth := 1.0
-## A level brick on a moving level: the index in Board.moves of the group it moves with. -1 stands still.
-var group := -1
+## On a moving level (Round, MOVING LEVELS): the columns it owes now, and its next step, `next_by` columns at the
+## round's clock `next_at` (0 columns for none). A copy owes what the body it copies does.
+var owed := 0
+var next_by := 0
+var next_at := INF
+## Seconds a ball has held its owed step (Round.ADVANCE_WAIT).
+var held := 0.0
 
 
 ## A brick of `p_hp` that is a rectangle of `size` squares: 1 x 4, a brick cell, by default.
@@ -82,5 +87,8 @@ func copy() -> Brick:
 	b.core = core
 	b.fracture = fracture
 	b.worth = worth
-	b.group = group
+	b.owed = owed
+	b.next_by = next_by
+	b.next_at = next_at
+	b.held = held
 	return b

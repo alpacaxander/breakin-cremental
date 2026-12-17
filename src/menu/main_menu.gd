@@ -66,13 +66,11 @@ func _new_round() -> void:
 	var move := LevelMove.new()
 	move.first = STEP_EVERY
 	move.every = STEP_EVERY
-	board.moves.append(move)
+	board.advance = move
 	board.repeat = COLUMNS.size()
 	for c in COLUMNS.size():
 		for r in ROWS / 2:
-			var brick := Brick.new(COLUMNS[c])
-			brick.group = 0
-			board.put(brick, Board.square(Vector2i(board.cols - COLUMNS.size() + c, r)))
+			board.put(Brick.new(COLUMNS[c]), Board.square(Vector2i(board.cols - COLUMNS.size() + c, r)))
 	round = Round.new(board, Progress.balance.copy(), randi())
 	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_on_brick_broken)

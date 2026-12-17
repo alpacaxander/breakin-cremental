@@ -4,16 +4,16 @@ extends RefCounted
 
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
-## `moves`: each LevelMove as [by, first, every]: one, the whole field one column at a time; `repeat`: Board.repeat;
+## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; `pay`: Board.boss_pay; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "moves": [[1, 1.0, 1.0]], "repeat": 8, "length": 72, "boss": 125, "pay": 100, "front": 1.0, "back": 5.0},
-	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "moves": [[1, 1.2, 1.2]], "repeat": 4, "length": 88, "boss": 6000, "pay": 2000, "front": 8.0, "back": 32.0},
-	3: {"title": "Checkerboard", "rows": 20, "bricks": 200, "top": 1, "at_top": 200, "hits": 200,
-		"moves": [[1, 0.8, 0.8]], "repeat": 8, "length": 120, "boss": 80000, "pay": 30000, "front": 75.0, "back": 300.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 72, "boss": 125, "pay": 100, "front": 1.0, "back": 5.0},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.2, 2.4], "repeat": 4, "length": 88, "boss": 6000, "pay": 2000, "front": 8.0, "back": 32.0},
+	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
+		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 0.8, 6.4], "repeat": 16, "length": 120, "boss": 80000, "pay": 30000, "front": 75.0, "back": 300.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## bricks start 4 columns back, the last column right of the grid; level 3's 8 back, two columns of squares right of it.
+## bricks start 4 columns back, the last column right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, from 48, and 75-79 wait off screen.
 ## (Those were drawn on 4 columns a row; on 3.75 (ticket 052) more of each pattern waits off screen.)
 const CELLS := {
 	1: {
@@ -30,18 +30,10 @@ const CELLS := {
 	},
 	3: {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(47, 0): 0, Vector2i(47, 9): 0,
-		Vector2i(48, 0): 1, Vector2i(51, 0): 1, Vector2i(52, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1,
-		Vector2i(48, 1): 0, Vector2i(52, 1): 1, Vector2i(76, 0): 0, Vector2i(79, 1): 1, Vector2i(84, 0): 0, Vector2i(84, 1): 1,
-		Vector2i(48, 9): 0, Vector2i(52, 9): 1, Vector2i(87, 9): 1, Vector2i(88, 0): 0,  # 75-87 wait off screen
+		Vector2i(48, 0): 1, Vector2i(55, 1): 1, Vector2i(48, 2): 0, Vector2i(48, 9): 1, Vector2i(56, 0): 0, Vector2i(56, 2): 1,
+		Vector2i(63, 3): 1, Vector2i(64, 0): 1, Vector2i(64, 2): 0, Vector2i(72, 2): 1, Vector2i(79, 7): 1, Vector2i(79, 9): 0, Vector2i(80, 0): 0,
 	},
 }
-## The group (Brick.group: its index in Board.moves) of a brick at a cell: the whole field is one.
-const GROUPS := {
-	1: {Vector2i(34, 0): 0, Vector2i(51, 5): 0},
-	2: {Vector2i(24, 0): 0, Vector2i(26, 2): 0, Vector2i(71, 6): 0},
-	3: {Vector2i(48, 0): 0, Vector2i(52, 1): 0, Vector2i(87, 9): 0},
-}
-
 
 func run(t: Node) -> void:
 	t.check(Levels.count() == 3, "there are 3 levels")
@@ -74,11 +66,11 @@ func run(t: Node) -> void:
 				top = b.hp
 				at_top = 0
 			at_top += 1 if b.hp == top else 0
-			legal = legal and (board.has_cell(cell) or (not board.moves.is_empty() and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and not b.boss
+			legal = legal and (board.has_cell(cell) or (board.advance != null and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and not b.boss
 		t.check(legal, "level %d's bricks are level bricks of 1 to 4 HP, on cells of its grid" % n)
-		var moves := board.moves.map(func(m: LevelMove) -> Array: return [m.by, m.first, m.every])
-		t.check(moves == want.moves and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.boss_pay == want.pay,
-				"level %d moves as %s (by, first, every) and repeats every %d columns up to column %d, where a boss of %d HP worth %d comes in" % [n, want.moves, want.repeat, want.length, want.boss, want.pay])
+		var m := board.advance
+		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.boss_pay == want.pay,
+				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP worth %d comes in" % [n, want.advance, want.repeat, want.length, want.boss, want.pay])
 		var built := Round.new(board, Balance.new(), 1).board
 		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
 		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
@@ -102,9 +94,6 @@ func run(t: Node) -> void:
 			var b := board.brick(cell)
 			var hp := b.hp if b else 0.0
 			t.check(hp == CELLS[n][cell], "level %d's brick cell %s holds %s" % [n, cell, "%d HP" % hp if CELLS[n][cell] else "nothing"])
-		for cell: Vector2i in GROUPS[n]:
-			var b := board.brick(cell)
-			t.check(b != null and b.group == GROUPS[n][cell], "level %d's brick at %s moves with group %d" % [n, cell, GROUPS[n][cell]])
 		_throws(t, n, board)
 
 
@@ -127,7 +116,7 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 	var cells: Array[Brick] = []  # where the last throw landed
 	round.thrown.connect(cells.append_array)
 	var ok := true
-	while round._shift(0, 1):
+	while round._push(1):
 		for b: Brick in round.board.bricks.duplicate():
 			if not b.boss:
 				round.board.take(b)  # the field cleared

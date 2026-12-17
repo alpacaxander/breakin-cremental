@@ -425,8 +425,8 @@ var _last := Vector2.ZERO  ## The centre of the brick hit or broken last
 var _milestone := 0  ## A milestone the combo reached this frame, or 0
 var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; `at` is the arena's middle
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
-var _landing: Dictionary[Brick, bool] = {}  ## A moving level's step on its way in: its bricks, true for one that came into view (_land)
-var _landing_at := INF  ## and the round's clock it lands at
+var _landing: Dictionary[Brick, Vector2] = {}  ## A moving level's waves on their way in: each brick, the round's clock it lands at and 1 for one that comes into view (_land)
+var _landing_at := INF  ## and the soonest of those clocks
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
 var _kill_rect: Rect2  ## Where it stood, cut to the grid
@@ -849,28 +849,32 @@ func _jag(bolt: Bolt) -> void:
 		bolt.runs.append(fork)
 
 
-## A moving level stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds it);
-## it lands then, in _land.
+## A moving level's wave stepped. The arena slides it in over SHIFT_SLIDE (by the round's clock, so a freeze holds
+## it); it lands then, in _land.
 func _on_shifted(bricks: Array[Brick], columns: int) -> void:
-	for b in bricks:  # added to: groups that move in the same step land together
-		_landing[b] = b.at.x + columns >= _round.board.cols
-	_landing_at = _round.clock + SHIFT_SLIDE
+	for b in bricks:
+		_landing[b] = Vector2(_round.clock + SHIFT_SLIDE, 1.0 if b.at.x + columns >= _round.board.cols else 0.0)
+	_landing_at = minf(_landing_at, _round.clock + SHIFT_SLIDE)
 
 
-## The thump of a moving level landing: a small shake, squares off the paddle-side face of every moved brick still
-## standing, in its colour, and a flash on each brick that has just come into view.
+## The thump of a moving level's waves landing, each as its slide ends: a small shake, squares off the paddle-side
+## face of every moved brick still standing, in its colour, and a flash on each brick that has just come into view.
 func _land() -> void:
 	_landing_at = INF
 	_strength = maxf(_strength, SHIFT_SHAKE)
 	var board := _round.board
-	for brick in _landing:
+	for brick: Brick in _landing.keys():
+		var due: Vector2 = _landing[brick]
+		if due.x > _round.clock:
+			_landing_at = minf(_landing_at, due.x)
+			continue
+		_landing.erase(brick)
 		if not board.holds(brick) or not board.in_view(brick):
 			continue
 		var rect := brick.rect().intersection(board.grid()).grow(-1.0)
 		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
-		if _landing[brick]:
+		if due.y > 0.0:
 			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
-	_landing.clear()
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:

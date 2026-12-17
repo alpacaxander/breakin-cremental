@@ -218,7 +218,7 @@ func _ends() -> void:
 	near.boss_hp = 10
 	var move := LevelMove.new()
 	move.first = 0.1
-	near.moves = [move]
+	near.advance = move
 	var stats := _sealed(near)
 	stats.ball_speed = 0.0
 	ways[Round.End.LINE] = Round.new(near, stats, 1)
@@ -312,17 +312,12 @@ func _fuzz_round(sd: int) -> void:
 	var cap := stats.boost_cap
 	var lane := spy.board.lane()
 
-	# A moving level (Round, MOVING LEVELS): what moved keeps its HP, and a copy its repeating pattern made is a new
-	# level brick.
+	# A moving level (Round, MOVING LEVELS): what moved keeps its HP (a copy its repeating pattern made is a new level
+	# brick, counted after each step).
 	spy.shifted.connect(func(bricks: Array[Brick], columns: int) -> void:
 		m.moved = m.moved or columns > 0
 		for b in bricks:
-			_fail(hp.has(b) and spy.board.holds(b), "shifted names only bricks that were there, in their new place")
-		for b: Brick in spy.board.bricks:
-			if not hp.has(b):
-				_fail(not spy.board.in_view(b), "a moving level's new copy is off screen (Round, MOVING LEVELS)")
-				hp[b] = b.hp
-				m.left += 1)
+			_fail(hp.has(b) and spy.board.holds(b), "shifted names only bricks that were there, in their new place"))
 
 	# Level bricks past the loss line break, paying nothing, and the paddle shrinks (Round, THE LOSS LINE).
 	spy.crossed.connect(func(bricks: Array[Brick]) -> void:
@@ -370,7 +365,7 @@ func _fuzz_round(sd: int) -> void:
 			m.after += 1
 		var rec: Dictionary = spy.frames.back()
 		_fail(hp.get(brick, 0) == 1 and brick.hp == 0 and not spy.board.holds(brick), "a brick breaks on its last HP and is off the board when brick_broken is heard")
-		_fail(rec.pre != null and brick.group == rec.pre.group, "brick_broken's brick is the one that was hit")
+		_fail(rec.pre != null and brick.at == rec.pre.at, "brick_broken's brick is the one that was hit")
 		_fail(rec.brick == brick and rec.cause == cause, "brick_broken carries the brick and cause of the hit")
 		_fail(stats.combo_rank < 1.0 or m.last == "combo", "with combos on, combo_changed comes just before brick_broken")
 		hp.erase(brick)
@@ -470,6 +465,11 @@ func _fuzz_round(sd: int) -> void:
 		var clock := spy.clock
 		_act(spy, act, dt)
 		steps += 1
+		for b: Brick in spy.board.bricks:  # a copy made as a cycle was sorted, before it steps (Round, MOVING LEVELS)
+			if not hp.has(b):
+				_fail(not spy.board.in_view(b), "a moving level's new copy is made off screen (Round, MOVING LEVELS)")
+				hp[b] = b.hp
+				m.left += 1
 		if act[1] and was_held:
 			_fail(fired != spy.waiting, "the round's first ball leaves the paddle (Round.launch)")
 			m.volley = int(stats.multiball)
@@ -569,7 +569,7 @@ func _fuzz_tick_rate(sd: int) -> void:
 func _r2_inputs(board: Board, stats: Balance) -> Array:
 	var cells := []
 	for b in board.bricks:
-		cells.append([b.at, b.hp, b.group])
+		cells.append([b.at, b.hp])
 	cells.sort()
 	var numbers := {}
 	for stat: StringName in NUMBERS:

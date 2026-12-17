@@ -52,14 +52,14 @@ var cols: int:
 	get:
 		return rows * 15 / 4
 ## Every body on the board, in the order they were put. A broken brick is taken off (take).
-## On a moving level (moves) a level brick may also be right of the grid, off screen: nothing reaches or draws
+## On a moving level (advance) a level brick may also be right of the grid, off screen: nothing reaches or draws
 ## it until some of it has moved onto the grid (in_view).
 var bricks: Array[Brick] = []
 ## The body covering each square. A square with no entry is empty.
 var squares: Dictionary[Vector2i, Brick] = {}
-## A moving level: its groups of bricks and when each steps toward the paddle (Round, MOVING LEVELS; a level
-## brick's group is Brick.group). Empty for a level that stands still. Shared and read-only.
-var moves: Array[LevelMove] = []
+## A moving level: how it comes on toward the paddle (Round, MOVING LEVELS). Null for a level that stands still.
+## Shared and read-only.
+var advance: LevelMove
 ## A moving level whose pattern goes on for ever: the level bricks in the last `repeat` columns of the level as
 ## built (up to its rightmost brick) are copied every `repeat` columns further right, without end, as the level
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
@@ -226,7 +226,7 @@ func grow(extra: int) -> void:
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
-	b.moves = moves
+	b.advance = advance
 	b.repeat = repeat
 	b.length = length
 	b.boss_hp = boss_hp

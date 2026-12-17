@@ -6,8 +6,11 @@
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_bt44k")
+waves = 1
+by = 2
+apart = 0.05
 first = 1.0
-every = 1.0
+every = 2.0
 
 [node name="Level1" type="TileMapLayer" unique_id=1288153151]
 texture_filter = 1
@@ -19,7 +22,7 @@ boss_hp = 125
 boss_pay = 100
 front_hp = 1.0
 back_hp = 5.0
-moves = Array[ExtResource("3_bt44k")]([SubResource("Resource_advance")])
+advance = SubResource("Resource_advance")
 repeat = 8
 length = 72
 motif = "columns"

@@ -10,8 +10,8 @@ class_name Levels
 ## (16 x 64), so a map cell is a Board brick cell, Vector2i(column, brick row), and one tile is one brick. A
 ## tile's HP is its custom data `hp`; each tile shows its HP as a digit and, in the editor, in the game's HP
 ## colour. A tile outside the grid is
-## an error and is left out, except right of it on a moving level (`moves`), where it waits off screen. Each
-## level brick takes the first move whose cells hold it (Brick.group); `repeat` carries the pattern on (Board).
+## an error and is left out, except right of it on a moving level (`advance`), where it waits off screen; `repeat`
+## carries the pattern on (Board).
 ##
 ## The tile whose `hp` is 0 (the hollow one with a cross) is not a brick: it marks a cell a skilled player aims
 ## for, such as a gap that lets the ball behind a wall. It goes to LevelData.aims, and only the balance bot reads
@@ -54,7 +54,7 @@ static func read(number: int) -> LevelData:
 	level.tint = layer.tint
 	level.motif = layer.motif
 	level.board = Board.new(layer.rows)
-	level.board.moves = layer.moves
+	level.board.advance = layer.advance
 	level.board.repeat = layer.repeat
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
@@ -64,18 +64,13 @@ static func read(number: int) -> LevelData:
 	for cell in layer.get_used_cells():
 		var tile := layer.get_cell_tile_data(cell)
 		var hp: int = tile.get_custom_data(&"hp")
-		var waiting: bool = not layer.moves.is_empty() and cell.x >= level.board.cols and level.board.has_cell(Vector2i(0, cell.y))
+		var waiting: bool = layer.advance != null and cell.x >= level.board.cols and level.board.has_cell(Vector2i(0, cell.y))
 		if not level.board.has_cell(cell) and not waiting:
 			push_error("%s: the tile at %s is outside the %d-row grid" % [path(number), cell, layer.rows])
 		elif hp == 0:
 			level.aims.append(cell)
 		else:
-			var brick := Brick.new(hp)
-			for i in layer.moves.size():
-				if layer.moves[i].holds(cell):
-					brick.group = i
-					break
-			level.board.put(brick, Board.square(cell))
+			level.board.put(Brick.new(hp), Board.square(cell))
 	level.aims.sort()
 	layer.free()
 	return level

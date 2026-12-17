@@ -1,7 +1,7 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
 ## hit, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
-## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after it has moved four times (Board.moves)
+## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after its field has come on in waves for a while (Board.advance)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
@@ -22,10 +22,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_mid_2_crt_off", "save": "mid", "crt": false, "setup": _play.bind(2, 150, 9)},
 		{"name": "play_maxed_1", "save": "maxed", "crt": false, "setup": _play.bind(1, 200, 0)},
 		{"name": "play_moved_1", "save": "maxed", "crt": false, "setup": _moved},
-		{"name": "play_moving_1", "save": "maxed", "crt": false, "setup": _moved.bind(8.8), "settle": 0, "frames": 6, "every": 3},
+		{"name": "play_moving_1", "save": "maxed", "crt": false, "setup": _moved.bind(8.8), "settle": 0, "frames": 8, "every": 4},
 		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, 240, 0)},
-		{"name": "play_moved_3", "save": "maxed", "crt": false, "setup": _moved.bind(17.0, 3)},
-		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(8.6, 3), "settle": 0, "frames": 6, "every": 3},
+		{"name": "play_moved_3", "save": "maxed", "crt": false, "setup": _moved.bind(18.0, 3)},
+		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(7.0, 3), "settle": 0, "frames": 8, "every": 4},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
@@ -109,7 +109,7 @@ func _boss_wall(main: Main) -> void:
 		for b in board.bricks.duplicate():
 			if b.at.x < 16 and b != round.boss:
 				board.take(b)
-		if not round.call("_shift", 0, 1):
+		if not round.call("_push", 1):
 			break
 
 
@@ -123,7 +123,7 @@ func _throw(main: Main, n: int) -> void:
 		for b in board.bricks.duplicate():
 			if b != round.boss:
 				board.take(b)
-		if not round.call("_shift", 0, 1):
+		if not round.call("_push", 1):
 			break
 	round.launch()  # a held round's clock stands still, and the flight with it
 	round.call("_throw_bricks")
@@ -190,11 +190,11 @@ func _paddle_top(main: Main) -> void:
 	level.get_node("Arena").call("remember")  # the drawing lags a step: bring it to the wall too
 
 
-## Level 1 after 12.5 s of play: the level has moved four times (Board.moves) and its back column has come into
-## view. With `until` 8.8, a strip
-## from the glow before the third step (due at 9 s, bringing column 50 into view) through its slide and landing.
-## On level 3: at 17 s the copies its repeat made have come in behind the checkerboard; with 8.6,
-## a strip of the step at 8.8 s that brings the first copied column of squares into view. With `gap`, it stops once
+## Level 1 after 12.5 s of play: six cycles of its lanes have stepped, 2 columns each (Board.advance). With `until`
+## 8.8, a strip from the glow before the fifth cycle (due at 9 s) through its lanes stepping front to back, 0.05 s
+## apart, each sliding and landing. On level 3: at 18 s, three cycles in, the copies its repeat made have come in
+## behind the checkerboard; with 7.0, a strip of the second cycle's rear columns of squares stepping into the holes of
+## the ones in front, the pairs back to front from 7.2 s. With `gap`, it stops once
 ## the field is that near the loss line (Round.line_gap), so the line glows.
 func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 	var level := Main.show_level(number)

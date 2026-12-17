@@ -432,7 +432,7 @@ func _boss(main: Main, left: float) -> void:
 		for b in board.bricks.duplicate():
 			if b.at.x < 16 and b != round.boss:
 				board.take(b)
-		if not round.call("_shift", 0, 1):
+		if not round.call("_push", 1):
 			break
 	for i in 45:  # the squares of its moves fade
 		await main.get_tree().process_frame

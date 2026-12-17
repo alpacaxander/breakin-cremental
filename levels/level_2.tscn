@@ -6,8 +6,11 @@
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_0srwa")
+waves = 2
+by = 2
+apart = 0.15
 first = 1.2
-every = 1.2
+every = 2.4
 
 [node name="Level2" type="TileMapLayer" unique_id=1897788374]
 texture_filter = 1
@@ -20,7 +23,7 @@ boss_pay = 2000
 front_hp = 8.0
 back_hp = 32.0
 keys = 3
-moves = Array[ExtResource("3_0srwa")]([SubResource("Resource_advance")])
+advance = SubResource("Resource_advance")
 repeat = 4
 length = 88
 tint = "sea"

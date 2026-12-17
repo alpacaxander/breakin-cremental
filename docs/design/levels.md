@@ -24,11 +24,15 @@ The whole level is built when the round starts, so every brick is known up front
 
 ## The advance
 
-- **There is no timer.** The whole field, the boss included, steps one column (16 units) toward the paddle on a fixed beat set per level: Columns every 1.0 s, Pairs every 1.2 s, Checkerboard every 0.8 s. No upgrade changes it; only a broken shove brick pushes the field back a column ([bricks.md](bricks.md#shove-bricks)), at the end of the step it lands in, carrying with it a ball the field's way back overlaps. The field stands still while a ball waits on the paddle for its launch.
-- In the scene this is `moves`: one `LevelMove` holding every brick, with `by` 1 column, `first` and `every` both the beat. The rules still take several groups, each its own bricks and beat, but no level uses more than one.
-- **A step waits for balls.** While a ball is in the way of a brick about to move, or of the back wall riding on the boss, the step waits and goes as soon as the way is clear; the beat keeps its time. Once it has waited 2 s (`Round.ADVANCE_WAIT`) it goes anyway and carries the balls in its way a column toward the paddle, so a round with many balls still ends.
-- Each step is shown in three beats ([art.md](../art.md#effects), "Moving level"): the bricks' paddle-side faces glow for 0.4 s before it, the picture slides a column over 0.12 s, a little behind the rules, and it lands with a small shake, squares and a low thunk.
-- **The loss line** is about 4 brick widths right of the paddle's face: on the first column boundary at least 64 units from it, and one column into the grid at least (Arena Size; see "Arena size"), so the advance brings a brick right onto it. A brick whose paddle-side face stands on the line has touched it, and the round goes on; the step that would carry one past it crosses the line. A level brick that crosses breaks, pays nothing, counts as no break and sets nothing off, and the field goes on; each step that carries level bricks across, however many, takes a quarter of the paddle's full length (`Round.CROSS_TAKE`), to a brick's length, 64 units, at least (`Round.PADDLE_FLOOR`; see [physics.md](physics.md#paddle)). They break in danger-red squares, a danger-red ring marks the paddle, and ball lost plays. The boss crossing loses the round. The line is danger red, 2 px wide, and fades in as the nearest level brick comes within 64 units of it.
+- **There is no timer.** The field, the boss included, comes on toward the paddle in waves, each level its own way, at the speed it always had: Columns 1 column a second, Pairs 1 every 1.2 s, Checkerboard 1 every 0.8 s. A cycle begins every `every` s, and each wave steps `by` columns at its own time in it:
+  - **Columns**, by lane: a lane is a wall and the 6-column gap behind it (8 columns from the pattern's front). The lanes step front to back, 0.05 s apart, 2 columns each, every 2 s.
+  - **Pairs**, by band: a band is a brick row and the empty row under it. The bands of brick rows 0 and 4 step, then those of rows 2 and 6 right after (0.15 s), 2 columns each, every 2.4 s: a zipper.
+  - **Checkerboard**, by column of squares (8 columns wide from the pattern's front), in pairs from the front: in each pair the rear column steps a square's width into the front column's holes, which makes a solid band, and the front column follows half a cycle later. The pairs ripple from the back to the front, 0.1 s apart. 8 columns each, every 6.4 s.
+- **A body's wave comes from where it is**, never from a group of its own: each cycle sorts every body by where it stands in the pattern once it has made the steps it owes, so thrown bricks, Vaults, cut pieces and the boss move with the wave their place puts them in. A body across two waves moves with the later, so whatever is in front of it has gone. No upgrade changes the advance; only a broken shove brick pushes the whole field back a column ([bricks.md](bricks.md#shove-bricks)), at the end of the step it lands in, carrying with it a ball the field's way back overlaps. The field stands still while a ball waits on the paddle for its launch.
+- In the scene this is `advance`: one `LevelMove` with `waves` (lanes, bands or pairs; one wave of the whole field for the bot's and the tests' boards), `by`, `size` (a lane's or square's width in columns, a band's height in squares), `apart`, `first` and `every`.
+- **A blocked body waits alone.** It moves as far as it can and owes the rest, going on the moment it is clear, while the rest of its wave goes on. A body in a Checkerboard hole it cannot interlock with waits for the column in front, half a cycle, then catches up. While a ball is in the way of a body about to move, or of the back wall riding on the boss, the body waits; once a ball has held it 2 s (`Round.ADVANCE_WAIT`) it goes anyway and carries the balls in its way its step toward the paddle, so a round with many balls still ends. No arrangement of bodies stops the field for good.
+- Each wave's step is shown in three beats ([art.md](../art.md#effects), "Moving level"): its bodies' paddle-side faces glow for 0.4 s before it, held while they wait, the picture slides them over 0.12 s, a little behind the rules, and they land with a small shake, squares and a low thunk.
+- **The loss line** is about 4 brick widths right of the paddle's face: on the first column boundary at least 64 units from it, and one column into the grid at least (Arena Size; see "Arena size"), so the advance brings a brick right onto it. A brick whose paddle-side face stands on the line has touched it, and the round goes on; the step that would carry one past it crosses the line. A level brick that crosses breaks, pays nothing, counts as no break and sets nothing off, and the field goes on; each cycle that carries level bricks across, however many and in however many waves, takes a quarter of the paddle's full length (`Round.CROSS_TAKE`), to a brick's length, 64 units, at least (`Round.PADDLE_FLOOR`; see [physics.md](physics.md#paddle)). They break in danger-red squares, a danger-red ring marks the paddle, and ball lost plays. The boss crossing loses the round. The line is danger red, 2 px wide, and fades in as the nearest level brick comes within 64 units of it.
 - **The back wall** stays at the grid's edge until the boss's back face is nearer, then rides on it, Shoves included. The top and bottom walls end at it, and the screen's tint shows behind it.
 
 ## The boss
@@ -37,15 +41,15 @@ The whole level is built when the round starts, so every brick is known up front
 - Every kind of damage hurts it as it hurts a brick (a ball's hits, crits and every proc), once per hit: an explosion over several of its cells hurts it once. A ball's hit on it can set off Chain Lightning, spend a Frag charge and set it burning, as on a brick; it is never explosive.
 - It is drawn as one deep violet square; its HP shows only as its hole.
 - Each scene sets `boss_hp`, the level's damage check and the main number to balance, and `boss_pay`, the lump sum in coins its kill pays, flat, never multiplied by the combo (see [overview.md](overview.md#coins)). HP taken off the boss pays nothing. Both are set by arithmetic, not measured: the boss is each level's late check, so once the field can be held it decides stage 2 against stage 3.
-- **It throws bricks.** While it lives it throws every 6 s, and every 3 s once it is below a third of its HP (`Round.THROW_EVERY`, `THROW_FAST`, `THROW_RAGE`; the first 6 s into the round). A throw is the level's own pattern carried on: the next 2 columns of the pattern scene that hold bricks, from where the pattern ended before the moat, wrapping round its `repeat` columns, so Columns throws walls, Pairs throws its pairs a row apart in turn and Checkerboard throws half a square of its checkerboard, alternating. They land side by side in the 2 columns just in front of the moat, which stays clear, and advance with the field. A thrown brick is a level brick with the pattern's back HP, rolling to be explosive as it lands; its hits grow the combo and set off procs as any brick's, but its HP pays nothing, as the boss's does not, so stalling the boss to farm them earns no coins. None lands off the grid, on a brick or a ball, or within 6 columns of the loss line (`THROW_CLEAR`), so a throw never crosses the line by itself. They arrive flying from the boss ([art.md](../art.md#effects), "Boss throw").
+- **It throws bricks.** While it lives it throws every 6 s, and every 3 s once it is below a third of its HP (`Round.THROW_EVERY`, `THROW_FAST`, `THROW_RAGE`; the first 6 s into the round). A throw is the level's own pattern carried on: the next 2 columns of the pattern scene that hold bricks, from where the pattern ended before the moat, wrapping round its `repeat` columns, so Columns throws walls, Pairs throws its pairs a row apart in turn and Checkerboard throws a quarter of a square's width of its checkerboard. They land side by side in the 2 columns just in front of the moat, which stays clear, and advance with the field: until the next cycle sorts them by where they are, they step with the boss. A thrown brick is a level brick with the pattern's back HP, rolling to be explosive as it lands; its hits grow the combo and set off procs as any brick's, but its HP pays nothing, as the boss's does not, so stalling the boss to farm them earns no coins. None lands off the grid, on a brick or a ball, or within 6 columns of the loss line (`THROW_CLEAR`), so a throw never crosses the line by itself. They arrive flying from the boss ([art.md](../art.md#effects), "Boss throw").
 
 | What | Level 1 Columns | Level 2 Pairs | Level 3 Checkerboard |
 |---|---|---|---|
-| Step (one column) | 1.0 s | 1.2 s | 0.8 s |
+| Cycle: waves, step | 2 s: lanes front to back, 2 columns | 2.4 s: bands, 2 columns | 6.4 s: pairs back to front, 8 columns |
 | Front starts at column | 34 | 24 | 48 |
 | Pattern ends; moat; boss (columns) | 67; 68–71; 72–95 | 83; 84–87; 88–119 | 115; 116–119; 120–159 |
-| Boss in view, at the line (untouched field) | ~28 s, ~68 s | ~35 s, ~101 s | ~37 s, ~93 s |
-| Back wall on its back (untouched field) | ~52 s | ~73 s | ~69 s |
+| Boss in view, at the line (untouched field) | ~27 s, ~69 s | ~35 s, ~102 s | ~36 s, ~94 s |
+| Back wall on its back (untouched field) | ~51 s | ~73 s | ~68 s |
 | Boss HP (`boss_hp`) | 125 | 6,000 | 80,000 |
 | Lump sum (`boss_pay`, coins) | 100 | 2,000 | 30,000 |
 | Brick HP, front to back | 1 to 5 | 8 to 32 | 75 to 300 |
@@ -137,31 +141,32 @@ The first column walls off the others: the ball reaches them only through a hole
 ## Level 3: checkerboard of squares
 
 - 75 × 20 (zoom 0.95), the biggest level: 10 brick rows.
-- A 10 × 10 checkerboard of squares (4 columns × 2 rows, 4 bricks each), alternating filled and empty, the top left one filled. It covers columns 48–87 and the full height, so columns 75–87 wait off screen at the start.
-- In front of it, columns 0–47 are empty. `repeat` 8 copies its back two columns of squares every 8 columns further right, to column 115.
-- 50 filled squares × 4 bricks = 200 bricks painted (135 on screen at the start), all 1 HP painted; their HP runs from 75 at column 48 to 300 at column 115.
+- A checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 4 columns of squares by 5 rows, alternating filled and empty, the top left one filled. It covers columns 48–79 and the full height, so columns 75–79 wait off screen at the start.
+- In front of it, columns 0–47 are empty. `repeat` 16 copies its back two columns of squares every 16 columns further right, to column 115, so the last column of squares, 112–115, is half a square wide.
+- 10 filled squares × 16 bricks = 160 bricks painted (140 on screen at the start), all 1 HP painted; their HP runs from 75 at column 48 to 300 at column 115.
+- It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
 
 ```
    +---------------------------------------------------------------------------+   (the pattern goes on past the back wall)
-   |................................................████....████....████....███|█....████.... ...
-   |................................................████....████....████....███|█....████....
-   |....................................................████....████....████...|.████....████
-   |....................................................████....████....████...|.████....████
-   |................................................████....████....████....███|█....████....
-   |................................................████....████....████....███|█....████....
-   |....................................................████....████....████...|.████....████
-   |....................................................████....████....████...|.████....████
-|  |................................................████....████....████....███|█....████....
-|  |................................................████....████....████....███|█....████....
-|  |....................................................████....████....████...|.████....████
-|  |....................................................████....████....████...|.████....████
-   |................................................████....████....████....███|█....████....
-   |................................................████....████....████....███|█....████....
-   |....................................................████....████....████...|.████....████
-   |....................................................████....████....████...|.████....████
-   |................................................████....████....████....███|█....████....
-   |................................................████....████....████....███|█....████....
-   |....................................................████....████....████...|.████....████
-   |....................................................████....████....████...|.████....████
+   |................................................████████........████████...|.....████████ ...
+   |................................................████████........████████...|.....████████
+   |................................................████████........████████...|.....████████
+   |................................................████████........████████...|.....████████
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+|  |................................................████████........████████...|.....████████
+|  |................................................████████........████████...|.....████████
+|  |................................................████████........████████...|.....████████
+|  |................................................████████........████████...|.....████████
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+   |........................................................████████........███|█████........
+   |................................................████████........████████...|.....████████
+   |................................................████████........████████...|.....████████
+   |................................................████████........████████...|.....████████
+   |................................................████████........████████...|.....████████
    +---------------------------------------------------------------------------+
 ```

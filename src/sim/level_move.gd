@@ -1,20 +1,25 @@
 class_name LevelMove
 extends Resource
-## One group of a moving level's bricks and when it steps toward the paddle (Round, MOVING LEVELS). A level scene
-## lists them in `moves` (levels/level.gd); Levels.read gives each level brick the first move whose `cells` hold
-## it as painted (Brick.group, the move's index), and a brick no move holds stands still.
+## How a moving level comes on toward the paddle (Round, MOVING LEVELS). A level scene names one (levels/level.gd
+## `advance`, Board.advance); with none it stands still. Every `every` s from `first` a cycle begins: each body on the
+## field is sorted into a wave by where it stands in the pattern (`waves`), and each wave steps `by` columns at its
+## own time into the cycle. `by` over `every` is how fast the field comes on.
 
-## Brick cells (column, brick row) as painted. A brick inside any of them moves with this group; with none, every
-## brick an earlier move did not take does.
-@export var cells: Array[Rect2i] = []
-## Columns toward the paddle at each step.
+enum Waves {
+	FIELD,  ## One wave: the whole field at once
+	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
+	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
+	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs: the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s from one to the next
+}
+
+@export var waves := Waves.FIELD
+## Columns each wave steps a cycle.
 @export var by := 1
-## Seconds of play before the first step.
-@export var first := 3.0
-## Seconds between steps.
-@export var every := 3.0
-
-
-## True if a brick painted at `cell` moves with this group (before any earlier move is asked).
-func holds(cell: Vector2i) -> bool:
-	return cells.is_empty() or cells.any(func(r: Rect2i) -> bool: return r.has_point(cell))
+## A lane's or a square's width in columns, or a band's height in squares (`waves`).
+@export var size := 8
+## Seconds from one wave to the next (`waves`).
+@export var apart := 0.0
+## Seconds of play before the first cycle begins.
+@export var first := 1.0
+## Seconds from one cycle to the next.
+@export var every := 1.0
