@@ -1,7 +1,7 @@
 ---
 id: 136
 title: The bot: one player, a parallel round sampler, damage by source
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [135]
@@ -38,3 +38,9 @@ Replace the bot's skills and campaign with one player and a sampler of single ro
 - `tests/balance.gd`, `tests/balance.tscn`, `tests/run.sh`.
 - `src/sim/round.gd` (the tally), `src/sim/coins.gd`.
 - `docs/architecture.md` ("Tests"), `docs/design.md` ("Progression").
+
+## Notes
+- `tests/balance.gd` rewritten: one `Player` (consts REACTION 0.12, AIM 8, STEER 0.8, FOCUS 0.8, PADDLE 0.8, applied as `stats.paddle_speed *= 0.8`), modes `sample` (default, `level=all`), `check`, `trace` and the internal `worker`; skills, campaign, merge, batch, phases, `STAGE_GOALS` and the probes are gone. `Tally.damage` (via `Tally.dealt` in `Round.hit_brick`, `Round.SOURCES`) counts HP taken, overkill excluded, boss and Vaults included, under ball, crit (the crit's extra share of a ball hit), explosion, lightning, frag, burn; Execute, Opener and Deep Strike do not exist yet, so 139 adds theirs.
+- Processes: `workers=` (default the CPU count) Godot children via `OS.create_process` (`--headless --quiet`, args passed through), each writes `tests/out/bot/<out>/L<level>-<k>.json` with its seed share; the parent polls `OS.is_process_running`, joins in seed order and summarizes (min, quartiles, max, mean per number; shares damaged/killed; ends). `out=` names the JSON and worker folder so runs can go at once. JSON: `{samples: [{level, upgrades, seeds, summary, rounds}], args, seconds}`. Distance is the furthest share of the boss's way to the loss line.
+- `bot phases` survives as `sample phase=N` (the phase table's copies in place of `ranks`) until 143 recuts it.
+- Checked: `bot check` passes in about 3 s (one ball lost in 0% of 40 test-board rounds at 80% speed; same seed same line; every source shows at max ranks; 2 workers equal one process); `bot sample level=3 phase=3 seeds=32` on 16 workers ran in 5 s; `test` and `boot` pass. Callers updated: `tests/shots/store.gd` (`Player.new(7)`), CLAUDE.md, architecture.md, design.md, levels.md, devtools.md, phases.gd. No clip or shot was run; nothing new to see in the game.

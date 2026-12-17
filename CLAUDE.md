@@ -8,11 +8,11 @@ BreakIn cremental: a horizontal breakout incremental game in Godot 4.7 (GDScript
 
 **Current state: the demo is built, with the ball build.** Brick HP grows with depth and level against the ball's damage; Ball Speed, the Return Lane and Boss Rush; four procs (Explosion, Chain Lightning, Frag, Burn), each with its own trigger and damage upgrade, that chain on their own; Crit; splitter, shove and Fracture bricks; Vaults, whose core pays gold, a third resource; Arena Size; the Shield; 41 upgrades on a 41-node web in five categories (Damage, Speed, Procs, Survival, and Gold, whose Arena Size costs gold), with keys gating Chain Lightning and Frag. Also built: three levels (Columns, Pairs, Checkerboard), every screen, the effects, the music, the onboarding hints, the Admin panel and the phase table (`src/debug/phases.gd`), and the release work in `docs/demo-release.md` that code can do (items 3 to 10, 14, 16, 18 to 20 and 23; 17 in part); what waits on a person is its "Waiting on a human". Where the code and the docs disagree, find out which is wrong.
 
-**In progress: the incremental pacing (133).** The docs already hold it (134), marked *planned (13x)* where the code is still the ball build: three phases a level (bricks too tough, boss reached, boss farmed) paced from 10 to 20 rounds on level 1 down to 1 or 2 by level 10; the paddle shrinking to 0, a share a crossing brick (135); a bot of one player sampling single rounds in parallel, chained into paths by strategy, with an HTML report (136 to 138); Boss Damage, Boss Slow, Execute, Opener and Deep Strike (139); the booster brick and flat, uncapped boosts (140); a new web (141 mockup, 142 build) of 48 upgrades, each priced in one resource, with 1 key a first clear for one of four key nodes and gold buying each key node's multiplier; then a balance pass (143). Until 142, the game has the list above.
+**In progress: the incremental pacing (133).** The docs already hold it (134), marked *planned (13x)* where the code is still the ball build: three phases a level (bricks too tough, boss reached, boss farmed) paced from 10 to 20 rounds on level 1 down to 1 or 2 by level 10; the paddle shrinking to 0, a share a crossing brick (135); a bot of one player sampling single rounds in parallel (136), chained into paths by strategy (137), with an HTML report (138); Boss Damage, Boss Slow, Execute, Opener and Deep Strike (139); the booster brick and flat, uncapped boosts (140); a new web (141 mockup, 142 build) of 48 upgrades, each priced in one resource, with 1 key a first clear for one of four key nodes and gold buying each key node's multiplier; then a balance pass (143). Until 142, the game has the list above.
 
 - **Balance:** the built numbers are 072's arithmetic model (`plan/mockups-ball/r/072-1-upgrade-list.html`), not measured; the pacing's list in `docs/design/upgrades.md` is 134's best guess from price bands (design.md, "Where it stands"); ticket 143 tunes it with the bot, and the owner rebalances after playing.
 - **Unseen:** nobody has played it by hand or seen the redesign or the effects in motion; the audio has not been heard in Godot, and the music only in the browser demo. No build has run on Windows, on a Linux other than NixOS or in a real browser.
-- **Open issues:** the logic fuzz models no boss; a 300-seed rates hunt (`FUZZ_ONLY=rates FUZZ_ROUNDS=300`) failed on 7 seeds before the redesign, traced to the advance (a step that waits for a ball retries on step boundaries), and has not been run since; the bot's skills barely differed on levels 2 and 3 before the redesign, since no level marks aim cells; the store copy is still to be written from the new hook. Open looks: the web's category colours and the coins' amber, not yet seen by the owner.
+- **Open issues:** the logic fuzz models no boss; a 300-seed rates hunt (`FUZZ_ONLY=rates FUZZ_ROUNDS=300`) failed on 7 seeds before the redesign, traced to the advance (a step that waits for a ball retries on step boundaries), and has not been run since; the store copy is still to be written from the new hook. Open looks: the web's category colours and the coins' amber, not yet seen by the owner.
 
 ## Commands
 
@@ -28,13 +28,10 @@ tests/run.sh shots hub fx     # only those shot lists
 tests/run.sh shots store      # the store page's pictures from real play, mostly strips to pick a frame from
 tests/run.sh render logo      # marketing renders through the real bloom, keyed to transparent PNGs at 1x/2x/4x, to docs/business/media/render/ (hidden Hyprland workspace)
 tests/run.sh clip cash_out_l3 # a clip (tests/clips/<name>.gd; contract atop tests/clips.gd) to docs/business/media/raw/<name>.mp4, 1920x1080 60 fps; MEDIA=<dir> writes elsewhere, knobs as name=value (seconds=8 size=1080x1920)
-tests/run.sh bot              # the balance bot's report: every level fresh and maxed, then a campaign (minutes)
-tests/run.sh bot check        # the bot's own self-check, 2 seconds
-tests/run.sh bot batch level=1 ranks=fresh skill=all seeds=20 layout=empty   # one table; keys are in tests/balance.gd
-tests/run.sh bot campaign skill=average rounds=400
-tests/run.sh bot campaign skill=average bases=20   # 20 campaigns (base 0, 100 ...) in a row and the progression table: each level's start and clear, with rounds, coins and nodes (about an hour)
-tests/run.sh bot merge files=a.json,b.json         # one progression table from several such runs, each played in its own checkout with its own base
-tests/run.sh bot phases level=3 skill=all seeds=20 # each phase of the phase table (src/debug/phases.gd): what a round pays and how often it clears; phase=1, 2 or 3 for one
+tests/run.sh bot              # a sample of every level on a fresh save: what a round pays, how far it gets, damage by source
+tests/run.sh bot check        # the bot's own self-check, 3 seconds
+tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8   # one sample over 8 processes; keys are in tests/balance.gd
+tests/run.sh bot sample level=3 phase=2            # the copies the phase table (src/debug/phases.gd) owns at a phase, in place of ranks
 tests/run.sh export           # release builds (linux, windows, web or all; all by default) into build/<platform>/ with the licences, then the Linux build headless for 5 s with tests/export.gd
 nix develop -c godot          # open the editor
 ```

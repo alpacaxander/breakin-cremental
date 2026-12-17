@@ -145,6 +145,7 @@ extends RefCounted
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter loses 1 (SPLITTERS).
+##   The HP taken is tallied by its source (Tally.damage, SOURCES), whatever the body: a crit's extra apart.
 ##   A Vault's core skips the next two steps, and pays its gold if it broke (VAULTS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
@@ -253,6 +254,10 @@ enum Cause {
 	SHARD,  ## A shard of Frag
 	BURN,  ## A tick of Burn
 }
+
+## The source each Cause's damage is tallied under (Tally.damage); a crit's extra goes under &"crit".
+const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
+		Cause.BURN: &"burn"}
 
 ## Why the round ended.
 enum End {
@@ -492,6 +497,7 @@ var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from t
 var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
 var _bombs: Array[Brick] = []  # bricks that rolled explosive as they were made, to cut (_cuts)
+var _crit_share := 0.0  # during a ball's crit hit, the share of its damage that is the crit's extra (Tally.damage)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -763,6 +769,10 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0) -> void:
 		return
 	var taken := minf(1.0 if brick.splitter else damage, brick.hp)
 	brick.hp -= taken
+	var crit := taken * _crit_share if cause == Cause.BALL else 0.0
+	tally.dealt(SOURCES[cause], taken - crit)
+	if crit > 0.0:
+		tally.dealt(&"crit", crit)
 	taken *= brick.worth
 	if brick == boss or brick.thrown:
 		taken = 0.0  # the boss's HP pays nothing, nor what it throws
@@ -1453,8 +1463,10 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		var damage := ball_damage()
 		if _rolls(stats.crit_chance):
 			damage *= stats.crit_damage
+			_crit_share = 1.0 - 1.0 / stats.crit_damage
 			crit.emit(ball, brick)
 		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true)
+		_crit_share = 0.0
 		_roll(ball, brick, damage, was, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)

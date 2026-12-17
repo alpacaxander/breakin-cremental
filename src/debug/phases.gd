@@ -2,19 +2,19 @@ class_name Phases
 ## Each level's three stages (docs/design.md, "Progression": almost unbeatable, beatable with skill, easy) as the
 ## copies owned when the stage starts, each a web node's name (a name twice is two copies, as HubWeb.own takes
 ## them), with `unlocked` at the level. docs/design/upgrades.md ("Mechanics by
-## level") says what each holds. The Admin panel's presets and the balance bot's `phases` mode both read this.
+## level") says what each holds. The Admin panel's presets and the balance bot's `phase=` key both read this.
 ##
 ## A stage owns the copies of every stage before it and its own ADDS, which are in a buying order: each is on offer
 ## once the ones before it are owned, and a key node only while the levels cleared pay for it (contracts.gd checks
 ## both through the presets).
 
-## Level -> its three stages' new copies: the bot's campaign's purchases (`tests/run.sh bot campaign skill=average`,
+## Level -> its three stages' new copies: the purchases of the bot's old campaign (its average player,
 ## cheapest first), cut where its stages table says each stage starts. Stage 1 starts on the level's first round,
 ## stage 2 on the round its good player first clears 10%, stage 3 on the round its clumsy one first clears half.
 ## What is bought after a level's first clear (the next level's key option) goes to the next level's stage 1.
 # ponytail: one campaign on base 0, before 096 measured anything. Level 3's stages never end in it (even maxed, its
 # good player clears 5%), so its stages 2 and 3 are its rounds 1-2 and 3-6, the last of which maxes everything.
-# Cut it again from a new campaign once the numbers change; `bot phases` measures each stage.
+# 143 cuts it again from the bot's paths (137); `bot sample level=N phase=S` measures each stage.
 const ADDS := {
 	1: [
 		[],

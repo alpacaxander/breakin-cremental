@@ -1,95 +1,81 @@
 extends Node
 ## The balance bot: plays the real rules headless with a paddle that stands in for a person, to measure what a
-## level pays and how far a player gets. A tuner changes numbers under data/ and runs this to see what moved.
+## round pays and how far it gets at a level and a set of upgrades. A tuner changes numbers under data/ and runs
+## this to see what moved.
 ##
-##   tests/run.sh bot                       the standard report: every level fresh and maxed, and a campaign
-##   tests/run.sh bot batch level=1 ranks=fresh skill=average seeds=20
-##   tests/run.sh bot campaign skill=average rounds=400
-##   tests/run.sh bot campaign skill=average bases=20    20 campaigns in a row and their spread (_campaigns): about an hour
-##   tests/run.sh bot merge files=a.json,b.json         one progression table from several such runs (_merge)
-##   tests/run.sh bot phases level=1 skill=average seeds=20   each stage of the level (Phases, the Admin presets):
-##                                          what a round pays, how often it clears, the rounds a clear takes (_phases)
-##   tests/run.sh bot check                 is the bot itself sane: lost balls by skill, same seed same line
+##   tests/run.sh bot                       every level on a fresh save, a sample each (_sample)
+##   tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8
+##   tests/run.sh bot sample level=3 phase=2      the copies owned at the start of a phase of the phase table
+##                                          (src/debug/phases.gd, the Admin presets) in place of ranks
+##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
+##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
+##                                          the damage by source, and the sampler's workers against one process
 ##
 ## Keys (all optional):
-##   level   a level number, or all. 0 is a test board: no bricks but one that cannot break, at the back (_board)
-##   ranks   fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
-##   skill   clumsy, average, good, or all (a campaign then plays as average)
-##   seeds   rounds per line in a batch
-##   rounds  the campaign's round limit
-##   base    added to every seed a batch or a campaign plays with (default 0), to measure on other seeds
-##   reaction, aim, steer, focus   override the skill's own numbers (see THE PLAYER); focus=0 ignores the aims
-##   probe   seeds per skill for the campaign's stage probes (default 10; 0 skips them, see _stages)
-##   bases   with campaign: play that many campaigns, at base, base + 100, + 200 ..., each with probe=0 and stopped
-##           at the last level's first clear, and print the progression table (_table): per level's start and first
-##           clear, the round, rounds on the level, coins earned and nodes owned, as min, quartiles, max and mean.
-##           One campaign is noise: its level 3 clear moves by about 6 rounds between bases. They run one after
-##           another
-##   files   with merge: comma-separated campaign.json files of `campaign bases=N` runs, printed as one table
-##   phase   with phases: only that stage, 1 to 3 (default: all three)
-##   key     an upgrade id: its key node is the one the campaign's buyer takes first when the keys in hand cover
-##           more than one key node on offer. None by default (Chain Lightning's and Frag's are the key nodes)
+##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
+##            back (_board)
+##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
+##   phase    1 to 3: the phase table's copies at that phase of the level, in place of ranks
+##   seeds    rounds a sample plays (default 20), on seeds base + 1 to base + seeds
+##   base     added to every seed (default 0), to measure on other seeds
+##   workers  Godot processes a sample's seeds are split over, each writing its own JSON (default: the CPU count);
+##            1 plays them in this one. The results do not depend on it
+##   out      the JSON's name, tests/out/bot/<out>.json, and its workers' folder (default: the mode), so several
+##            runs can go at once
 ##
-## Every number is seeded: the same arguments give the same report. A table is printed and the full results
-## are written as JSON to tests/out/bot/<mode>.json. The save is tests/out/bot/save.json (Progress.use), never
-## the player's.
+## A SAMPLE is `seeds` rounds of one level with one set of upgrades, each from the level's start. Per round: the
+## coins and gold paid, the distance reached (the share of the way the boss had come to the loss line at the
+## furthest), whether the boss was damaged and killed, the round's length, the damage by source (Tally.damage:
+## the ball, a crit's extra, Explosion, Lightning, Frag, Burn), the paddle's HP left (a share of its full length),
+## the balls lost and how many of those nobody could have saved (_play). The summary gives each as min, quartiles,
+## max and mean, and the shares of rounds that damaged and killed the boss.
 ##
-## THE PLAYER. A person watches the ball, sees a bounce a moment late, guesses where the ball will come back to
-## the paddle's side, and puts the paddle there, not exactly. So the bot sees each ball as it was `reaction`
-## seconds ago, traces its straight line off the walls (not off bricks: nobody foresees those) to the
-## paddle's face, and aims the paddle's centre there plus an error drawn from a normal curve of width `aim`
-## units, drawn again every time it sees that ball turn. It follows the ball that will arrive first. Better
-## players also `steer`: they catch the ball off centre so it leaves toward the middle of the bricks left.
+## Every number is seeded: the same arguments give the same results. A table is printed and the full results
+## are written as JSON to tests/out/bot/<out>.json: {samples: [{level, ranks, seeds, summary, rounds}], args,
+## seconds}. The save is tests/out/bot/save.json (Progress.use), never the player's, and nothing writes it.
+##
+## THE PLAYER. One player who plays well but moves the paddle at PADDLE of its upgraded speed, so drops come from a
+## shrunk paddle, fast balls and several balls at once. A person watches the ball, sees a bounce a moment late,
+## guesses where the ball will come back to the paddle's side, and puts the paddle there, not exactly. So the bot
+## sees each ball as it was REACTION seconds ago, traces its straight line off the walls (not off bricks: nobody
+## foresees those) to the paddle's face, and aims the paddle's centre there plus an error drawn from a normal curve
+## of width AIM units, drawn again every time it sees that ball turn. It follows the ball that will arrive first.
+## It also steers (STEER): it catches the ball off centre so it leaves toward the middle of the bricks left.
 ## Without that a ball caught dead centre always leaves at the minimum angle below level, and on level 3 it
 ## walks down the wall's face until it comes back too steep to reach, even for the perfect player.
 ## A level can mark cells a skilled player goes for (LevelData.aims: the aim tile, painted in the level scene),
 ## such as the tunnel mouth of the old level 3 (none is marked now). Each time the bot plans a catch, it aims
-## at the easiest of them instead of steering, with the chance `focus`, if one can be reached: in a straight
+## at the easiest of them instead of steering, with the chance FOCUS, if one can be reached: in a straight
 ## line or off the top or bottom wall once, from the paddle's middle 80%. That is the player knowing the level.
-## # ponytail: the skills are three hand-set rows in SKILLS. Fit them to recordings of real players once there
-## # are any.
+## # ponytail: the player's numbers are hand-set. Fit them to recordings of real players once there are any.
 
 const STEP := 1.0 / 120.0
 ## The self-check's boards stand still, so the field never reaches the line: their rounds stop after this many
-## seconds, the old timer's length, so the lost rates' bounds still hold.
+## seconds, so the lost rate's bound still holds.
 const CHECK_TIME := 20.0
 const OUT := "res://tests/out/bot"
-const SKILLS := {
-	"clumsy": {"reaction": 0.30, "aim": 44.0, "steer": 0.0, "focus": 0.0},
-	"average": {"reaction": 0.20, "aim": 18.0, "steer": 0.4, "focus": 0.3},
-	"good": {"reaction": 0.12, "aim": 8.0, "steer": 0.8, "focus": 0.8},
-	"perfect": {"reaction": 0.0, "aim": 0.0, "steer": 0.8, "focus": 1.0},  # nobody plays like this: it tells the bot's misses from the rules'
-}
-## Where each level's stages should end (_stages), in rounds from its first: [stage 1, stage 2]. The goals in
-## docs/design.md, "Progression"; change them there too.
-const STAGE_GOALS := {1: [2, 6], 2: [4, 10], 3: [6, 16]}
-## The upgrade web's scene: the bot asks an instance of it, never on screen, which nodes are on offer, so it buys
-## what the hub would.
-const WEB_SCENE := HubWeb.SCENE
+## The source names a round's damage is reported under, in this order (Round.SOURCES, and the crit's extra).
+const SOURCES := ["ball", "crit", "explosion", "lightning", "frag", "burn"]
 
-var _args := {"mode": "report", "level": "all", "ranks": "fresh", "skill": "average", "seeds": "20",
-		"rounds": "400", "base": "0", "key": ""}
+var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "seeds": "20", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
-var _web: HubWeb  # WEB_SCENE, instanced for the length of a campaign and never put on screen
 
 
 ## Stands in for a person at the mouse. See THE PLAYER at the top.
 class Player:
-	var reaction_steps: int
-	var aim: float
-	var steer: float
-	var focus: float
+	const REACTION := 0.12  ## Seconds late it sees a ball
+	const AIM := 8.0  ## The width of its aim's error, in units
+	const STEER := 0.8  ## How far toward the bricks' middle it sends the ball, 0 to 1
+	const FOCUS := 0.8  ## The chance it aims at a level's aim cell instead of steering
+	const PADDLE := 0.8  ## Its paddle's speed, a share of the upgraded paddle speed (the bot's stats, _stats)
+	var reaction_steps := roundi(REACTION / STEP)
 	var aims: Array[Vector2] = []  # the level's aim cells' centres, in units
 	var rng := RandomNumberGenerator.new()
 	var _seen: Array = []  # what each step showed: [[id, pos, dir, speed], ...], oldest first
 	var _plan := {}  # that id -> [the dir it was last seen with, how far off its arrival the paddle goes]
 
-	func _init(skill: Dictionary, p_seed: int, p_aims: Array[Vector2] = []) -> void:
-		reaction_steps = roundi(skill.reaction / STEP)
-		aim = skill.aim
-		steer = skill.steer
-		focus = skill.focus
+	func _init(p_seed: int, p_aims: Array[Vector2] = []) -> void:
 		aims = p_aims
 		rng.seed = p_seed
 
@@ -112,9 +98,9 @@ class Player:
 			soonest = arrival.y / seen[3]
 			var plan: Array = _plan.get(seen[0], [Vector2.ZERO, 0.0])
 			if plan[0] != seen[2]:
-				# no draw without aims, so other levels play as before
-				var off := _aim(round, arrival.x) if focus > 0.0 and aims and rng.randf() < focus else NAN
-				plan = [seen[2], (_steer(round, arrival.x) if is_nan(off) else off) + rng.randfn(0.0, aim)]
+				# no draw without aims
+				var off := _aim(round, arrival.x) if aims and rng.randf() < FOCUS else NAN
+				plan = [seen[2], (_steer(round, arrival.x) if is_nan(off) else off) + rng.randfn(0.0, AIM)]
 				_plan[seen[0]] = plan
 			aim_at = arrival.x + plan[1]
 		return aim_at
@@ -136,10 +122,8 @@ class Player:
 		return NAN if is_nan(best) else -best * round.paddle.length * 0.5
 
 	## How far from the ball's arrival to put the paddle's centre so that the ball leaves toward the middle of
-	## the level bricks still standing, times `steer`. Never more than 0.8 of the way to the paddle's end.
+	## the level bricks still standing, times STEER. Never more than 0.8 of the way to the paddle's end.
 	func _steer(round: Round, arrival_y: float) -> float:
-		if steer == 0.0:
-			return 0.0
 		var sum := Vector2.ZERO
 		var n := 0.0
 		for b in round.board.bricks:  # each by its area, so the boss weighs what its brick cells would
@@ -149,7 +133,7 @@ class Player:
 		var to := sum / n if n else round.board.size() * 0.5
 		var angle := rad_to_deg(atan2(to.y - arrival_y, to.x - round.paddle.x))
 		var where := clampf(angle / round.stats.paddle_max_angle, -0.8, 0.8)
-		return -where * round.paddle.length * 0.5 * steer
+		return -where * round.paddle.length * 0.5 * STEER
 
 	## Where a ball at `pos` going along `dir` meets the paddle's face, bouncing off the walls only:
 	## Vector2(y there, distance to get there).
@@ -187,41 +171,33 @@ func _ready() -> void:
 			_args[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
 		else:
 			_args.mode = arg
+	_args.get_or_add("workers", str(OS.get_processor_count()))
+	_args.get_or_add("out", _args.mode)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Progress.use(OUT.path_join("save.json"))
 	var started := Time.get_ticks_msec()
 	var result: Dictionary
 	match _args.mode:
-		"batch":
-			result = {"batch": _batches(_levels(), _args.ranks, _skills(), int(_args.seeds))}
-		"campaign":
-			var skill: String = _skills()[1 if _args.skill == "all" else 0]
-			if _args.has("bases"):
-				result = {"campaigns": _campaigns(skill, int(_args.rounds), int(_args.bases))}
-			else:
-				result = {"campaign": _campaign(skill, int(_args.rounds))}
-		"merge":
-			result = {"campaigns": _merge(_args.files.split(","))}
-		"phases":
-			result = {"phases": _phases(_levels(), _skills(), int(_args.seeds))}
+		"sample":
+			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.seeds)))}
+		"worker":  # one share of a sample's seeds (_sample): its rounds, to `file`
+			var f := FileAccess.open(_args.file, FileAccess.WRITE)
+			f.store_string(JSON.stringify(_rounds(int(_args.level), int(_args.from), int(_args.to))))
+			f.close()
+			get_tree().quit()
+			return
 		"check":
 			result = _check()
 		"trace":
-			_set_ranks(_args.ranks)
-			var stats := Progress.snapshot()
 			var level := int(_args.level)
-			result = _play(level, stats, _args.skill, int(_args.get("seed", "1")), true)
-		"report":
-			var lines := _batches(_levels(), "fresh", _skills(), int(_args.seeds))
-			lines.append_array(_batches(_levels(), "max", _skills(), int(_args.seeds)))
-			result = {"batch": lines, "campaign": _campaign(_skills()[1 if _args.skill == "all" else 0], int(_args.rounds))}
+			result = _play(level, _stats(level), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: batch, campaign, phases, merge, check, trace or report" % _args.mode)
+			push_error("unknown mode %s: sample, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
 	result.seconds = (Time.get_ticks_msec() - started) / 1000.0
-	var path := OUT.path_join("%s.json" % _args.mode)
+	var path := OUT.path_join("%s.json" % _args.out)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(result, "\t"))
 	f.close()
@@ -231,10 +207,6 @@ func _ready() -> void:
 
 func _levels() -> Array:
 	return range(1, Levels.count() + 1) if _args.level == "all" else [int(_args.level)]
-
-
-func _skills() -> Array:
-	return ["clumsy", "average", "good"] if _args.skill == "all" else [_args.skill]
 
 
 ## A level's board, read once. Level 0 is the test board: a level-1-sized grid whose one brick, at the back
@@ -256,10 +228,14 @@ func _board(level: int) -> Board:
 	return _boards[level]
 
 
-## Sets Progress.ranks from a ranks argument. Does not save.
-func _set_ranks(spec: String) -> void:
+## The stats a round of `level` is played with: the ranks argument's (or the phase table's at `phase`), the
+## paddle's speed at the player's share of it (Player.PADDLE). Sets Progress.ranks; does not save.
+func _stats(level: int) -> Balance:
 	Progress.reset()
-	for part in spec.split(",", false):
+	if _args.has("phase"):
+		Progress.unlocked = level
+		HubWeb.own_named(Phases.owned(level, int(_args.phase)))
+	for part in _args.ranks.split(",", false) if not _args.has("phase") else []:
 		if part == "max":
 			for u in Progress.upgrades():
 				Progress.ranks[u.id] = u.max_rank
@@ -269,17 +245,26 @@ func _set_ranks(spec: String) -> void:
 				push_error("no upgrade %s" % part)
 				continue
 			Progress.ranks[u.id] = clampi(int(part.get_slice(":", 1)), 0, u.max_rank)
+	var stats := Progress.snapshot()
+	stats.paddle_speed *= Player.PADDLE
+	return stats
 
 
-## Plays one round to its end. Returns its line for the JSON.
+## The rounds of `level` on seeds `from` to `to`, in this process.
+func _rounds(level: int, from: int, to: int) -> Array:
+	var stats := _stats(level)
+	var out := []
+	for seed in range(from, to + 1):
+		out.append(_play(level, stats, seed))
+	return out
+
+
+## Plays one round to its end. Returns its line for the JSON (A SAMPLE, at the top).
 ## With `trace`, prints every bounce, hit and loss with the time, the ball and the paddle.
-func _play(level: int, stats: Balance, skill: String, seed: int, trace := false) -> Dictionary:
+func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 	var round := Round.new(_board(level), stats, seed)
 	round.hold()  # off the centred paddle at a random point of the sway
-	var numbers: Dictionary = SKILLS[skill].duplicate()
-	for key: String in numbers:  # reaction=, aim=, steer= and focus= on the command line override the skill's own
-		numbers[key] = float(_args.get(key, numbers[key]))
-	var player := Player.new(numbers, hash([seed, skill]), _aims[level])
+	var player := Player.new(hash(seed), _aims[level])
 	var steps := [0]  # an Array, so the lambdas see it change
 	var paddle := round.paddle  # the lambdas hold this, not the round, which would then hold itself and leak
 	if trace:
@@ -289,8 +274,8 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		round.brick_hit.connect(func(c: Brick, hp: float, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c.at, hp], null))
 		round.brick_broken.connect(func(b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: say.call("broke %s" % b.at, null))
 		round.ball_lost.connect(func(b: Ball) -> void: say.call("LOST", b))
-	# A lost ball is hopeless if, from the ball's last turn, the paddle at full speed could not have got to where it
-	# left: nobody could have saved it, however quick. Many of those mean the rules, not the player, lose balls.
+	# A lost ball is hopeless if, from the ball's last turn, the paddle at the player's speed could not have got to
+	# where it left: nobody could have saved it, however quick. Many of those mean the rules, not the player, lose balls.
 	var turned := {}  # ball id -> [its line's start, the step it turned on, the paddle's y then]
 	var lost := [0, 0]  # balls lost, hopeless ones
 	round.ball_lost.connect(func(b: Ball) -> void:
@@ -298,6 +283,10 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 		var reach: float = stats.paddle_speed * (steps[0] + 1 - t[1]) * STEP + (paddle.length + b.size) * 0.5
 		lost[0] += 1
 		lost[1] += int(absf(b.pos.y - t[2]) > reach))
+	# The distance: how far the boss came toward the loss line, at the furthest (a Shove pushes it back).
+	var from := round.boss.rect().position.x if round.boss else 0.0
+	var way := from - Round.loss_line(round.board, stats)
+	var came := 0.0
 	var stop := CHECK_TIME if level <= 0 else INF
 	while not round.over and steps[0] * STEP < stop:
 		round.launch()  # the ball held on the paddle: the game's launch, at once
@@ -309,370 +298,139 @@ func _play(level: int, stats: Balance, skill: String, seed: int, trace := false)
 			print("%6.2f   paddle %.0f, going to %.0f" % [steps[0] * STEP, round.paddle.y, target])
 		round.step(STEP, target)
 		steps[0] += 1
-	return {"seed": seed, "bricks": round.tally.broken, "coins": round.coins, "gold": round.tally.gold, "time": steps[0] * STEP,
-			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped", "best_combo": round.tally.best_combo,
-			"cleared": round.tally.cleared, "lost": lost[0], "hopeless": lost[1]}
+		if round.boss:
+			came = maxf(came, from - round.boss.rect().position.x)
+	var damage := {}
+	for source: StringName in round.tally.damage:  # String keys, as the workers' JSON gives them back
+		damage[String(source)] = round.tally.damage[source]
+	return {"seed": seed, "coins": round.coins, "gold": round.tally.gold, "distance": minf(came / way, 1.0) if way > 0.0 else 0.0,
+			"boss_damaged": round.boss != null and round.boss.hp < round.boss.max_hp, "killed": round.tally.cleared,
+			"time": steps[0] * STEP, "damage": damage, "paddle": paddle.length / stats.paddle_size,
+			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped",
+			"bricks": round.tally.broken, "best_combo": round.tally.best_combo, "lost": lost[0], "hopeless": lost[1]}
 
 
-## One line per level and skill: `seeds` rounds each, summed up. Prints the table: "of" is the level's bricks,
-## "hopeless" the lost balls nobody could have saved out of all lost balls (see _play).
-func _batches(levels: Array, ranks: String, skills: Array, seeds: int) -> Array:
-	_set_ranks(ranks)
-	var stats := Progress.snapshot()
-	var out := []
-	print("\nranks %s, %d seeds" % [ranks, seeds])
-	print("%-5s %-8s %-4s %-12s %-12s %-11s %-6s %-6s %-6s %s" % ["level", "skill", "of", "bricks", "coins",
-			"time s", "clear", "lost", "combo", "hopeless"])
-	for level: int in levels:
-		for skill: String in skills:
-			var rounds := []
-			for i in seeds:
-				rounds.append(_play(level, stats, skill, int(_args.base) + i + 1))
-			var line := {"level": level, "ranks": ranks, "skill": skill, "of": _board(level).bricks.size(), "rounds": rounds}
-			for key: String in ["bricks", "coins", "time", "best_combo"]:
-				line[key] = _spread(rounds.map(func(r: Dictionary) -> float: return r[key]))
-			var ends := {"line": 0, "ball_lost": 0, "cleared": 0, "stopped": 0}
-			for key: String in ["lost", "hopeless"]:  # summed over the rounds
-				line[key] = 0
-			for r: Dictionary in rounds:
-				ends[r.end] += 1
-				for key: String in ["lost", "hopeless"]:
-					line[key] += r[key]
-			line.ends = ends
-			line.clear_rate = rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)  # the boss died
-			line.lost_rate = ends.ball_lost / float(seeds)
-			out.append(line)
-			print("%-5d %-8s %-4d %-12s %-12s %-11s %-6s %-6s %-6.1f %s" % [level, skill, line.of, _show(line.bricks),
-					_show(line.coins), _show(line.time), _pct(line.clear_rate), _pct(line.lost_rate), line.best_combo.mean,
-					"%d/%d" % [line.hopeless, line.lost]])
+## A SAMPLE (at the top): `seeds` rounds of `level`, split over `workers` Godot processes, each a `worker` run
+## writing its share's rounds to tests/out/bot/<out>/L<level>-<k>.json, then joined in seed order. Prints the
+## summary and returns {level, upgrades, seeds, summary, rounds}.
+func _sample(level: int, seeds: int) -> Dictionary:
+	var first := int(_args.base) + 1
+	var workers := clampi(int(_args.workers), 1, seeds)
+	var rounds := []
+	if workers == 1:
+		rounds = _rounds(level, first, first + seeds - 1)
+	else:
+		var dir := ProjectSettings.globalize_path(OUT.path_join(_args.out))
+		DirAccess.make_dir_recursive_absolute(dir)
+		var files := []
+		var pids := []
+		for k in workers:
+			files.append(dir.path_join("L%d-%d.json" % [level, k]))
+			DirAccess.remove_absolute(files[k])
+			var args := ["--headless", "--quiet", "--path", ProjectSettings.globalize_path("res://"), "res://tests/balance.tscn", "--"]
+			for key: String in _args:
+				if key not in ["mode", "workers", "out"]:
+					args.append("%s=%s" % [key, _args[key]])
+			args.append_array(["worker", "level=%d" % level, "from=%d" % (first + seeds * k / workers),
+					"to=%d" % (first + seeds * (k + 1) / workers - 1), "file=" + files[k]])
+			pids.append(OS.create_process(OS.get_executable_path(), args))
+		while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+			OS.delay_msec(20)
+		for file: String in files:
+			var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+			if got is Array:
+				rounds.append_array(got)
+			else:
+				push_error("the bot's worker wrote nothing to %s" % file)
+	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else _args.ranks
+	var summary := _summary(rounds)
+	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, workers])
+	print("%-16s %-8s %-8s %-8s %-8s %-8s %s" % ["", "min", "p25", "median", "p75", "max", "mean"])
+	var rows := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
+	rows.append_array(summary.damage.keys().map(func(s: String) -> String: return "damage " + s))
+	for row: String in rows:
+		var q: Dictionary = summary.damage[row.trim_prefix("damage ")] if row.begins_with("damage ") else summary[row]
+		print("%-16s %s" % [row, " ".join(["min", "p25", "median", "p75", "max", "mean"].map(func(k: String) -> String:
+				return "%-8s" % _num(q[k])))])
+	print("boss damaged %s, killed %s; ends %s; %d balls lost, %d hopeless" % [_pct(summary.boss_damaged),
+			_pct(summary.killed), summary.ends, summary.lost, summary.hopeless])
+	return {"level": level, "upgrades": upgrades, "seeds": seeds, "summary": summary, "rounds": rounds}
+
+
+## A sample's summary (A SAMPLE, at the top): each number as _quartiles, the damage per source that any round dealt,
+## the shares of rounds that damaged and killed the boss, the count of each end, the balls lost and hopeless.
+func _summary(rounds: Array) -> Dictionary:
+	var out := {"damage": {}, "ends": {}, "lost": 0, "hopeless": 0}
+	for key: String in ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]:
+		out[key] = _quartiles(rounds.map(func(r: Dictionary) -> float: return r[key]))
+	for source: String in SOURCES:
+		if rounds.any(func(r: Dictionary) -> bool: return r.damage.has(source)):
+			out.damage[source] = _quartiles(rounds.map(func(r: Dictionary) -> float: return r.damage.get(source, 0.0)))
+	for key: String in ["boss_damaged", "killed"]:
+		out[key] = rounds.filter(func(r: Dictionary) -> bool: return r[key]).size() / float(rounds.size())
+	for r: Dictionary in rounds:
+		out.ends[r.end] = out.ends.get(r.end, 0) + 1
+		out.lost += r.lost
+		out.hopeless += r.hopeless
 	return out
 
 
-## Each stage (Phases) of each level asked for, as its nodes owned, played `seeds`
-## rounds by each skill. Per stage: the nodes
-## owned, what a round pays, how often it clears, and so how many rounds a clear takes on average (1 / clear rate).
-func _phases(levels: Array, skills: Array, seeds: int) -> Array:
-	_web = (load(WEB_SCENE) as PackedScene).instantiate()
-	var out := []
-	print("\nphases, %d seeds" % seeds)
-	print("%-5s %-5s %-8s %-6s %-12s %-6s %s" % ["level", "phase", "skill", "nodes", "coins", "clear", "rounds to clear"])
-	for level: int in levels:
-		for stage in range(1, 4) if not _args.has("phase") else [int(_args.phase)]:
-			Progress.unlocked = level
-			var names := Phases.owned(level, stage)
-			_web.own(names)
-			var stats := Progress.snapshot()
-			for skill: String in skills:
-				var rounds := []
-				for i in seeds:
-					rounds.append(_play(level, stats, skill, int(_args.base) + i + 1))
-				var coins := _spread(rounds.map(func(r: Dictionary) -> float: return r.coins))
-				var clear := rounds.filter(func(r: Dictionary) -> bool: return r.cleared).size() / float(seeds)
-				out.append({"level": level, "phase": stage, "skill": skill, "nodes": names, "coins": coins, "clear_rate": clear, "rounds": rounds})
-				print("%-5d %-5d %-8s %-6d %-12s %-6s %s" % [level, stage, skill, names.size(), _show(coins), _pct(clear),
-						"%.1f" % (1.0 / clear) if clear > 0.0 else "never"])
-	_web.free()
-	return out
+## Min, quartiles (linear between neighbours), max and mean.
+func _quartiles(values: Array) -> Dictionary:
+	var v := values.duplicate()
+	v.sort()
+	var q := func(p: float) -> float:
+		var at := p * (v.size() - 1)
+		return lerpf(v[floori(at)], v[ceili(at)], at - floori(at))
+	return {"min": v[0], "p25": q.call(0.25), "median": q.call(0.5), "p75": q.call(0.75), "max": v[-1],
+			"mean": v.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) / v.size()}
+
+
+func _num(v: float) -> String:
+	return str(int(v)) if v == floorf(v) or absf(v) >= 100.0 else "%.2f" % v
 
 
 func _pct(share: float) -> String:
 	return "%d%%" % roundi(share * 100)
 
 
-## Mean, standard deviation, lowest and highest.
-func _spread(values: Array) -> Dictionary:
-	var mean := 0.0
-	for v: float in values:
-		mean += v / values.size()
-	var sd := 0.0
-	for v: float in values:
-		sd += (v - mean) * (v - mean) / values.size()
-	return {"mean": mean, "sd": sqrt(sd), "min": values.min(), "max": values.max()}
-
-
-func _show(s: Dictionary) -> String:
-	return "%.1f ±%.1f" % [s.mean, s.sd] if s.mean < 100 else "%d ±%d" % [s.mean, s.sd]
-
-
-## From a fresh save, as a player would: play the highest level unlocked, take the coins, then buy. Stops after
-## `limit` rounds, once every rank is bought (stuck, if the last level is still not cleared), or once the last level
-## is cleared and every level's stages are measured (_stages): until then it goes on playing the last level, as a
-## player farming it would. Buying: while anything is affordable, the cheapest node the web offers (HubWeb.buyable:
-## the seed, or one linked to a node owned); a tie goes to the first in the scene. A key node costs no coins, so it
-## goes first while the keys cover it, and the one `key` names before any other (_price).
-# ponytail: cheapest first is one sensible player, not the best one. Add a smarter buyer (save up for a node
-# that unlocks a kind, say) if the campaign's pace looks wrong for a reason the buying explains.
-func _campaign(skill: String, limit: int) -> Dictionary:
-	var save := OUT.path_join("save.json")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
-	Progress.use(save)
-	_web = (load(WEB_SCENE) as PackedScene).instantiate()
-	var rounds := []
-	var purchases := []
-	var levels := {}  # level -> {rounds, coins, cleared_on, ...}: rounds played and coins earned there up to its first clear
-	var earned := 0  # coins earned since the fresh save
-	var stages := {}  # level -> what _stages measured
-	var probe := int(_args.get("probe", "10"))
-	var done_on := 0  # the round the last level was first cleared on
-	var last_progress := 0  # the last round that bought something or unlocked a level
-	print("\ncampaign, skill %s, at most %d rounds" % [skill, limit])
-	for i in limit:
-		var level := mini(Progress.unlocked, Progress.level_count)
-		var stats := Progress.snapshot()
-		if probe > 0:
-			_stages(stages, i + 1, probe)
-		if Progress.upgrades().all(func(u: Upgrade) -> bool: return Progress.rank(u) >= u.max_rank) or (done_on
-				and stages.values().all(func(s: Dictionary) -> bool: return s.stage2 > 0)):
-			break  # nothing left to buy that could change it (stuck, if the last level is not cleared yet), or measured
-		var r := _play(level, stats, skill, int(_args.base) + i + 1)
-		r.level = level
-		rounds.append(r)
-		# started_on and the *_at_start are as the level's first round began; the *_at_clear are as its first clear
-		# ended, before that round's buying (nodes owned while clearing, coins earned through it). For _table.
-		var first: Dictionary = levels.get(level, {"rounds": 0, "coins": 0, "cleared_on": -1, "started_on": i + 1,
-				"nodes_at_start": purchases.size(), "earned_at_start": earned})
-		earned += r.coins
-		if first.cleared_on < 0:
-			first.rounds += 1
-			first.coins += r.coins
-			if r.cleared:
-				first.cleared_on = i + 1
-				first.nodes_at_clear = purchases.size()
-				first.earned_at_clear = earned
-				last_progress = i + 1
-				print("round %d: cleared level %d, %d rounds and %d coins after first playing it" % [i + 1, level,
-						first.rounds, first.coins])
-		levels[level] = first
-		Progress.finish_round(level, r.coins, r.cleared, r.gold)
-		while true:
-			var pick: HubNode = null
-			for n in _web.nodes():
-				if _web.buyable(n) and (pick == null or _price(n) < _price(pick)):
-					pick = n
-			if pick == null:
-				break
-			var u := pick.upgrade
-			var price := Progress.cost(u)
-			Progress.buy(u)
-			last_progress = i + 1
-			purchases.append({"round": i + 1, "node": String(pick.name), "id": String(u.id), "rank": Progress.rank(u), "cost": price})
-			print("round %d: bought %s (%s rank %d) for %d" % [i + 1, pick.name, u.id, Progress.rank(u), price])
-		if r.cleared and level == Progress.level_count and not done_on:
-			done_on = i + 1
-			if probe <= 0:
-				break
-	print("\n%-5s %-8s %-8s %s" % ["level", "rounds", "coins", "first clear on round"])
-	for level: int in levels:
-		print("%-5d %-8d %-8d %s" % [level, levels[level].rounds, levels[level].coins,
-				levels[level].cleared_on if levels[level].cleared_on > 0 else "never"])
-	if stages:
-		_print_stages(stages, levels)
-	var of := 0
-	for u in Progress.upgrades():
-		of += u.max_rank
-	_web.free()
-	var done := done_on > 0
-	var keyed := purchases.filter(func(p: Dictionary) -> bool: return Progress.upgrade(p.id).keys > 0 and p.rank == 1)
-	var first_key: String = keyed[0].node if keyed else "none"
-	print("%s, %d rounds played, %d of %d copies bought, first key node %s, %d coins left. Last progress on round %d." % [
-			"Finished on round %d" % done_on if done else "STUCK on level %d" % Progress.unlocked, rounds.size(),
-			purchases.size(), of, first_key, Progress.coins, last_progress])
-	return {"skill": skill, "finished": done, "finished_on": done_on, "stuck": not done, "rounds_played": rounds.size(),
-			"last_progress": last_progress, "levels": levels, "stages": stages, "purchases": purchases,
-			"nodes_bought": purchases.size(), "nodes": of, "first_key": first_key, "ranks": Progress.ranks,
-			"coins_left": Progress.coins, "rounds": rounds}
-
-
-## `bases` campaigns one after another, at `base`, `base` + 100, + 200 ..., each with no stage probes (probe=0) and
-## stopped at the last level's first clear, since one campaign is noise: its level 3 clear moves by about 6 rounds
-## from one base to the next. Prints the progression table (_table). To split a long run over processes, give each
-## its own checkout (they share tests/out) and base (base=0 bases=10, base=1000 bases=10 ...) and join their
-## campaign.json files with `merge`.
-func _campaigns(skill: String, limit: int, bases: int) -> Dictionary:
-	_args.probe = "0"
-	var start := int(_args.base)
-	var runs := []
-	for b in bases:
-		_args.base = str(start + b * 100)
-		var c := _campaign(skill, limit)
-		c.base = start + b * 100
-		c.erase("rounds")  # every round of every campaign would make the JSON huge
-		runs.append(c)
-	return _table(skill, runs)
-
-
-## `merge files=a.json,b.json`: the campaigns of several `campaign bases=N` results in one progression table.
-func _merge(files: PackedStringArray) -> Dictionary:
-	var runs := []
-	var skills := {}
-	for file in files:
-		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)).campaigns
-		skills[got.skill] = true
-		for c: Dictionary in got.runs:
-			var levels := {}
-			for l: String in c.levels:  # JSON made the level keys strings
-				levels[int(l)] = c.levels[l]
-			c.levels = levels
-			runs.append(c)
-	runs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base < b.base)
-	return _table(",".join(skills.keys()), runs)
-
-
-## THE PROGRESSION TABLE over campaigns stopped at the last level's first clear. For each level's first round
-## (start) and first clear: the campaign's round, the rounds played on the level up to its clear, the coins earned
-## since the fresh save and the nodes owned (both before the first round for a start, and as of the clearing round,
-## before its buying, for a clear), each as min, quartiles, max and mean over the campaigns that got there. The goal
-## is the average player's first clear inside the level's stage 2 (STAGE_GOALS: after stage 1 ends, by the end of
-## stage 2), summed over the levels for the campaign's round, as a level starts the round after the one before is
-## cleared; ! marks a median outside it.
-func _table(skill: String, runs: Array) -> Dictionary:
-	var n := Progress.level_count
-	print("\n%d campaigns, skill %s, no stage probes. First clears:" % [runs.size(), skill])
-	print("%-6s %s" % ["base", " ".join(range(1, n + 1).map(func(l: int) -> String: return "L%-3d" % l))])
-	for c: Dictionary in runs:
-		var on := range(1, n + 1).map(func(l: int) -> String:
-				return "%-4s" % (str(int(c.levels[l].cleared_on)) if c.levels.has(l) and c.levels[l].cleared_on > 0 else "-"))
-		print("%-6d %s" % [c.base, " ".join(on)])
-	var rows := []  # [label, level, 0 for a start or 1 for a clear, goal for the round, goal on the level]
-	var lo := 0
-	var hi := 0
-	for l in range(1, n + 1):
-		var g: Array = STAGE_GOALS.get(l, [0, 0])
-		if l > 1:
-			rows.append(["L%d start" % l, l, 0, [lo + 1, hi + 1], []])
-		rows.append(["L%d clear" % l, l, 1, [lo + g[0] + 1, hi + g[1]], [g[0] + 1, g[1]]])
-		lo += g[0] + 1
-		hi += g[1]
-	var keys := {"round": ["started_on", "cleared_on"], "on_level": ["", "rounds"],
-			"coins": ["earned_at_start", "earned_at_clear"], "nodes": ["nodes_at_start", "nodes_at_clear"]}
-	var titles := {"round": "the campaign's round", "on_level": "rounds played on the level, the clear included",
-			"coins": "coins earned since the fresh save", "nodes": "copies owned, of %d" % runs[0].nodes}
-	var out := {"skill": skill, "bases": runs.size(), "table": {}, "runs": runs}
-	var num := func(v: float) -> String: return str(int(v)) if v == floorf(v) else "%.1f" % v
-	print("\n%-9s %-7s %-8s %-8s %-8s %-8s %-8s %-8s %s" % ["", "reached", "min", "p25", "median", "p75", "max", "mean", "goal"])
-	for metric: String in keys:
-		print(titles[metric])
-		out.table[metric] = {}
-		for row: Array in rows:
-			var key: String = keys[metric][row[2]]
-			if key == "":
-				continue
-			var got := runs.filter(func(c: Dictionary) -> bool:
-					return c.levels.has(row[1]) and (row[2] == 0 or c.levels[row[1]].cleared_on > 0)) \
-					.map(func(c: Dictionary) -> float: return c.levels[row[1]][key])
-			got.sort()
-			var s := _quartiles(got)
-			var goal: Array = {"round": row[3], "on_level": row[4]}.get(metric, [])
-			s.goal = goal
-			out.table[metric][row[0]] = s
-			if s.n == 0:
-				print("%-9s %-7s" % [row[0], "0/%d" % runs.size()])
-				continue
-			var cells := ["min", "p25", "median", "p75", "max", "mean"].map(func(k: String) -> String: return "%-8s" % num.call(s[k]))
-			var aim := "%d-%d%s" % [goal[0], goal[1], " !" if s.median < goal[0] or s.median > goal[1] else ""] if goal else ""
-			print("%-9s %-7s %s %s" % [row[0], "%d/%d" % [s.n, runs.size()], " ".join(cells), aim])
-	return out
-
-
-## Min, quartiles (linear between neighbours), max and mean of sorted numbers.
-func _quartiles(v: Array) -> Dictionary:
-	if v.is_empty():
-		return {"n": 0}
-	var q := func(p: float) -> float:
-		var at := p * (v.size() - 1)
-		return lerpf(v[floori(at)], v[ceili(at)], at - floori(at))
-	return {"n": v.size(), "min": v[0], "p25": q.call(0.25), "median": q.call(0.5), "p75": q.call(0.75), "max": v[-1],
-			"mean": v.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) / v.size()}
-
-
-## What the campaign's buyer compares: the next copy's price, or -1 for the first copy of the key node `key` names, so
-## it comes first.
-func _price(n: HubNode) -> int:
-	return -1 if n.upgrade.id == StringName(_args.key) and Progress.rank(n.upgrade) == 0 else Progress.cost(n.upgrade)
-
-
-## THE THREE STAGES of a level (docs/design.md, "Progression"), measured as a campaign goes. Before each round,
-## every level reached so far is played `seeds` times by the good player and by the clumsy one, with the ranks
-## owned then. Stage 1, almost unbeatable, ends on the first round the good
-## player clears 10% or more; stage 2, beatable with skill, ends on the first round the clumsy player clears half.
-## A level stops being probed once both are found. Rounds count from the level's first round, which is round 1.
-## On that first round the average player also plays the new level and the one before it: the new level should pay
-## more, or farming the old one beats trying the new one. Probes play their own seeds, the same every time, so a
-## change from one round to the next is the upgrades and not the dice.
-func _stages(stages: Dictionary, round_no: int, seeds: int) -> void:
-	var stats := Progress.snapshot()
-	for level in range(1, mini(Progress.unlocked, Progress.level_count) + 1):
-		if not stages.has(level):
-			stages[level] = {"first_round": round_no, "stage1": -1, "stage2": -1}
-			if level > 1:
-				stages[level].pays_new = _probe(level, stats, "average", seeds).coins
-				stages[level].pays_old = _probe(level - 1, stats, "average", seeds).coins
-		var s: Dictionary = stages[level]
-		var nth: int = round_no - s.first_round + 1
-		if s.stage1 < 0 and _probe(level, stats, "good", seeds).clear >= 0.1:
-			s.stage1 = nth
-		if s.stage1 > 0 and s.stage2 < 0 and _probe(level, stats, "clumsy", seeds).clear >= 0.5:
-			s.stage2 = nth
-
-
-## `seeds` rounds of a level by one skill with the ranks in `stats`:
-## {clear: the share cleared, coins: the mean paid}.
-func _probe(level: int, stats: Balance, skill: String, seeds: int) -> Dictionary:
-	var out := {"clear": 0.0, "coins": 0.0}
-	for j in seeds:
-		var r := _play(level, stats, skill, int(_args.base) + 100001 + j)
-		out.clear += float(r.cleared) / seeds
-		out.coins += float(r.coins) / seeds
-	return out
-
-
-## The stages table: where each stage ended against STAGE_GOALS, with a ! where it is off by more than half the
-## goal, and on a level's first round what the average player earns there and on the level before.
-func _print_stages(stages: Dictionary, levels: Dictionary) -> void:
-	print("\nstages, in rounds from the level's first (goal in brackets; ! is off by more than half)")
-	print("%-5s %-12s %-14s %-14s %-15s %s" % ["level", "first round", "stage 1 ends", "stage 2 ends",
-			"average clears", "pays on arrival, new / old"])
-	for level: int in stages:
-		var s: Dictionary = stages[level]
-		var goal: Array = STAGE_GOALS.get(level, [0, 0])
-		var cells := []
-		for k in 2:
-			var got: int = s["stage%d" % (k + 1)]
-			var off: bool = goal[k] > 0 and (got < 0 or absf(got - goal[k]) > goal[k] * 0.5)
-			cells.append("%s (%d)%s" % [str(got) if got > 0 else "never", goal[k], " !" if off else ""])
-		var first: Dictionary = levels.get(level, {})
-		var clears: String = str(first.rounds) if first.get("cleared_on", -1) > 0 else "never"
-		var pays := "%.0f / %.0f%s" % [s.pays_new, s.pays_old, "" if s.pays_new >= s.pays_old else " !"] if s.has("pays_new") else ""
-		print("%-5d %-12d %-14s %-14s %-15s %s" % [level, s.first_round, cells[0], cells[1], clears, pays])
-
-
-## Is the bot itself sane? On the test board (level 0), where only a lost ball ends a round early: how often each
-## skill loses the ball, against what a person of that skill would. And the same seed must give the same line, with every upgrade owned. Fails the run (exit 1) if not.
+## Is the bot itself sane? Fails the run (exit 1) if not.
+## - The player, on the test board (level 0), where only a lost ball ends a round early, almost never drops its one
+##   ball: at most LOST of 40 rounds.
+## - The same seed gives the same line, with every upgrade owned, and every source's damage shows in it.
+## - A sample split over 2 workers gives the rounds this process plays on the same seeds.
 func _check() -> Dictionary:
-	_set_ranks("fresh")
-	var stats := Progress.snapshot()
-	var want := {"clumsy": [0.3, 1.0], "average": [0.0, 0.25], "good": [0.0, 0.1]}  # the lost rate's bounds
+	const LOST := 0.1
 	var out := {}
 	var failed := []
-	print("\n%-8s %-6s %s" % ["skill", "lost", "wanted"])
-	for skill: String in want:
-		var lost := 0
-		for i in 40:
-			lost += int(_play(0, stats, skill, i + 1).end == "ball_lost")
-		var rate := lost / 40.0
-		out[skill] = rate
-		var ok: bool = rate >= want[skill][0] and rate <= want[skill][1]
-		print("%-8s %-6s %s to %s%s" % [skill, _pct(rate), _pct(want[skill][0]), _pct(want[skill][1]), "" if ok else "  FAIL"])
-		if not ok:
-			failed.append(skill)
-	_set_ranks("max")
-	stats = Progress.snapshot()
-	var a := _play(2, stats, "average", 7)
-	var b := _play(2, stats, "average", 7)
+	_args.ranks = "fresh"
+	var stats := _stats(0)
+	var lost := 0
+	for i in 40:
+		lost += int(_play(0, stats, i + 1).end == "ball_lost")
+	out.lost_rate = lost / 40.0
+	print("\none ball lost in %s of rounds, at most %s wanted%s" % [_pct(out.lost_rate), _pct(LOST), "" if out.lost_rate <= LOST else "  FAIL"])
+	if out.lost_rate > LOST:
+		failed.append("player")
+	_args.ranks = "max"
+	stats = _stats(2)
+	var a := _play(2, stats, 7)
+	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
 	print("same seed, same line: %s" % ("yes" if a == b else "NO  FAIL"))
 	if a != b:
 		failed.append("seed")
+	var missing := SOURCES.filter(func(s: String) -> bool: return a.damage.get(s, 0.0) <= 0.0)
+	print("damage by source, every upgrade owned: %s%s" % [a.damage, "  FAIL, none from %s" % ", ".join(missing) if missing else ""])
+	if missing:
+		failed.append("damage")
+	_args.ranks = "fresh"
+	_args.workers = "2"
+	var json := func(v: Variant) -> String: return JSON.stringify(JSON.parse_string(JSON.stringify(v)))
+	out.workers_match = json.call(_sample(1, 4).rounds) == json.call(_rounds(1, 1, 4))
+	print("2 workers, the rounds of one process: %s" % ("yes" if out.workers_match else "NO  FAIL"))
+	if not out.workers_match:
+		failed.append("sampler")
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))

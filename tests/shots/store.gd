@@ -1,7 +1,7 @@
 extends RefCounted
 ## The store page's pictures (docs/demo-release.md, item 17), from real play with the bloom and the CRT: a big
 ## combo's cash-out mid-flight, a busy late round on level 3, the web well filled in, and
-## level 1 early. The rounds are played by the balance bot's good player (tests/balance.gd, Player) through the
+## level 1 early. The rounds are played by the balance bot's player (tests/balance.gd, Player) through the
 ## mouse, as a person would. Most are strips; pick the best frame by eye and copy it to docs/business/media/.
 ## tests/clips/ records clips with the same player (play(), below; see tests/clips.gd).
 
@@ -55,10 +55,10 @@ func _web(main: Main, preset: String, zoom: float) -> void:
 	shown.zoom_at(shown.size / 2, zoom)
 
 
-## The bot's good player at the mouse until the round ends or the level goes: a charge on the paddle goes once no
+## The bot's player at the mouse until the round ends or the level goes: a charge on the paddle goes once no
 ## other ball is in play, as the bot fires it.
 static func play(main: Main, level: Control, round: Round) -> void:
-	var player = Bot.Player.new(Bot.SKILLS.good, 7)
+	var player = Bot.Player.new(7)
 	while is_instance_valid(level) and level.get("round") == round and not round.over:
 		if round.waiting and round.balls.size() == 1:
 			round.launch()

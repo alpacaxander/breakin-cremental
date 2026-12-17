@@ -9,7 +9,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - add coins or zero them;
 - set the highest level unlocked;
 - open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
-- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot phases` measures), or after the last clear. *(Planned, 143.)* The table is recut from the bot's default strategy's path, at the phase changes it marks;
+- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot sample phase=N` measures), or after the last clear. *(Planned, 143.)* The table is recut from the bot's default strategy's path, at the phase changes it marks;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all.
 
