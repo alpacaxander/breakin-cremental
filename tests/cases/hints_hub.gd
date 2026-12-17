@@ -60,46 +60,37 @@ func _o3() -> void:
 	await _open_hub()
 	t.check(not play.has_meta(&"swell") and _swelling().is_empty() and play.scale == Vector2.ONE, "the next visit pulses nothing")
 	Progress.coins = 999
-	hub.buy(web.get_node("Combo"))
-	t.check(web.owns(web.get_node("Combo")) and _swelling().is_empty(), "the second purchase shows nothing")
+	hub.buy(web.get_node("Damage"))
+	t.check(web.owns(web.get_node("Damage")) and _swelling().is_empty(), "the second purchase shows nothing")
 	# Undo works with hints about, and an undo back to nothing owned does not show O3 again.
-	Progress.undo(web.get_node("Combo").upgrade)
+	Progress.undo(web.get_node("Damage").upgrade)
 	Progress.undo(seed.upgrade)
 	await _open_hub()
 	t.check(Progress.owned_count() == 0 and _swelling().is_empty(), "O3 shows once in a save's life")
 
 
-## Frag's key node, whose 3 keys level 1's one is short of; Chain Lightning's stays off offer, its neighbour unowned.
+## Splitter's key node, on offer with level 1's key behind its gate, Multiball; the other key nodes stay off offer,
+## their gates unowned.
 func _o9() -> void:
-	# The coin nodes on the way to the key node owned, up to Shield, by Frag.
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Crit", &"Regen", &"Shield"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Multiball"]
 	Progress.reset()
-	Progress.unlocked = 2  # before the first key, every key node is hidden
+	Progress.unlocked = 2  # level 1's first clear: its key
 	_own(near)
 	await _open_hub()
 	var web: HubWeb = _hub().get_node("Web")
-	var cheap := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	t.check(Progress.keys() == 1 and cheap.is_empty() and _swelling().is_empty(),
-			"O9: with level 1's key alone the key node, at 3 keys, does not pulse (%s)" % [_swelling()])
-	# With level 2's keys too, the key node on offer pulses: the visit after level 2's first clear.
-	Progress.reset()
-	Progress.unlocked = 3
-	Progress.hints[&"keys"] = 1  # as if level 1's first clear had its pulse
-	_own(near)
-	await _open_hub()
-	web = _hub().get_node("Web")
 	var on_offer := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))
-	var hole: HubNode = web.get_node("Frag")
-	t.check(Progress.keys() == 4 and on_offer == [hole] and _swelling() == on_offer, "O9: with 4 keys, the key node on offer pulses (%s)" % [on_offer])
+	var hole: HubNode = web.get_node("SplitterChance")
+	t.check(Progress.keys() == 1 and on_offer == [hole] and _swelling() == on_offer, "O9: with level 1's key, the key node on offer pulses (%s)" % [on_offer])
 	_hub().buy(hole)
 	await t.tree().process_frame
 	t.check(web.owns(hole) and _swelling().filter(func(c: Control) -> bool: return c is HubNode).is_empty(),
 			"the key node bought, the pulse stops (%s)" % [_swelling()])
 	await _open_hub()
-	t.check(Hints.seen(&"keys") == 2 and _swelling().is_empty(), "and the next visit pulses none")
+	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
 	Progress.undo(hole.upgrade)
 	Progress.unlocked = Progress.level_count + 1
+	Progress.hints[&"keys"] = 2  # as if level 2's first clear had its pulse too
 	await _open_hub()
 	web = _hub().get_node("Web")
 	on_offer = web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and web.buyable(n))

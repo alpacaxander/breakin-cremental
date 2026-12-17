@@ -70,7 +70,7 @@ func _part(main: Main) -> void:
 ## Chain Lightning's key node on offer, level 1's key in hand: 1 KEY on the card.
 func _key(main: Main) -> void:
 	Progress.unlocked = 2
-	HubWeb.own_named([&"PaddleSpeed", &"Damage", &"ReturnLane"])
+	HubWeb.own_named([&"PaddleSpeed", &"Damage", &"BossDamage", &"Combo", &"ComboWindow"])
 	_hover(main, &"ChainLightning")
 
 

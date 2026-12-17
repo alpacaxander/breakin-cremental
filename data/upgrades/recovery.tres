@@ -6,10 +6,10 @@
 script = ExtResource("1")
 title = "Recovery"
 category = 3
-text = "A shrunk paddle starts growing back 1 s sooner"
-first_cost = 800
-growth = 5.0
-max_rank = 2
+text = "A shrunk paddle starts growing back 0.5 s sooner"
+first_cost = 100
+growth = 6.0
+max_rank = 5
 stat = &"paddle_regen_delay"
-amount = -1.0
+amount = -0.5
 shows = 4

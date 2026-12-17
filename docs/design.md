@@ -35,7 +35,7 @@ Each in one line; the rules and numbers are in the doc it links.
 - **The Shield:** layers behind the paddle, each sending back one ball the paddle missed, then growing back ([physics.md](design/physics.md#the-shield)).
 - **Coins:** the main currency, paid for the HP taken off level bricks, times the combo, plus the boss's lump sum ([overview.md](design/overview.md#coins)).
 - **Combos:** hits close together build a multiplier on their coins, with a window that shrinks as the combo grows and ends the combo when it runs out ("Open questions", 2).
-- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and each first boss kill pays a key for one of four procs, the player's pick *(planned, 142)*. Every upgrade costs one resource. Five categories: Damage, Speed, Procs, Survival and Gold, whose upgrades (each key node's most multiplicative one) cost gold ([upgrades.md](design/upgrades.md)).
+- **Upgrade web:** grows out from one seed node. Buying a node unlocks its neighbours, each node holds one upgrade's copies, and each first boss kill pays a key for one of four procs, the player's pick. Every upgrade costs one resource. Five categories: Damage, Speed, Procs, Survival and Gold, whose upgrades (each key node's most multiplicative one) cost gold ([upgrades.md](design/upgrades.md)).
 
 ## Progression
 
@@ -151,7 +151,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 48 upgrades are in `docs/design/upgrades.md` (46 built; 142 builds the list).
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 48 upgrades are in `docs/design/upgrades.md` (all 48 built, by 142).
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, gold from Vaults, and a key for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.
@@ -167,7 +167,7 @@ The demo exists to test whether the ball build, its chain reactions and combos a
 The demo gives the first two a first value, not yet set by a person. Playing the demo is what settles them:
 
 1. **The coin formula.** How the tally turns into coins. The upgrade costs move with it. First value: every point of HP taken off a level brick pays 1 coin, each combo's coins times the multiplier that combo reached, and the boss's lump sum added flat (`docs/design/overview.md`, "Coins"). The formula is `Coins.total` in `src/sim/coins.gd`; its numbers are in `data/balance.tres` and each level's `boss_pay`.
-2. **Combo numbers.** The window, how it shrinks and how the multiplier steps. First values, the `combo_` numbers in `data/balance.tres`: the window is 2.4 s, and each Combo Window copy adds 1 s *(planned, 142: 0.5 s)*; the multiplier is 1 + ⌊count ÷ 5⌋, counting hits on level bricks (a break is one, and a proc's hit is one), so it steps at 5, 10, 15 and so on; each step cuts the window to 0.8 of what it was, down to 0.1 s. Procs make long combos easy; nothing has measured how long.
+2. **Combo numbers.** The window, how it shrinks and how the multiplier steps. First values, the `combo_` numbers in `data/balance.tres`: the window is 2.4 s, and each Combo Window copy adds 0.5 s; the multiplier is 1 + ⌊count ÷ 5⌋, counting hits on level bricks (a break is one, and a proc's hit is one), so it steps at 5, 10, 15 and so on; each step cuts the window to 0.8 of what it was, down to 0.1 s. Procs make long combos easy; nothing has measured how long.
 3. **A ceiling on arena size.** First value: 32 rows. Very big levels shrink the ball and bricks to a few pixels (see `docs/art.md`, "Arena zoom"). The demo's largest level is 20 rows, and Arena Size's 3 copies of 4 rows take it to 32 (zoom 0.59: a brick 8.3 × 36.8 px, the ball 7.1 px; see `docs/design/levels.md`, "Arena size"). Whether that still reads is unseen.
 4. **The balance.** Brick HP, boss HP, the lump sums and the prices were set by arithmetic, not measured (see "Where it stands").
 5. **Screens with no mockup.** Answered by building them: the Summary, the main menu and Settings are described in `docs/art.md` as built. Nobody has judged their look yet.

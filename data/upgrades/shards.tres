@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 title = "Shards"
-category = 2
+category = 4
 text = "A frag throws 2 shards more"
-first_cost = 40000
-growth = 4.0
-max_rank = 2
+first_cost = 6
+growth = 1.5
+max_rank = 3
 stat = &"frag_shards"
 amount = 2.0
 shows = 1

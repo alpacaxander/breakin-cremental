@@ -84,7 +84,7 @@ var rows: Array[Dictionary] = [
 			"when": func(_c: Dictionary) -> bool: return Progress.owned_count() == 1},  # O3: until the next purchase or round
 	# O9: until bought, or the next visit. Once per first clear (each pays keys, and its Summary offers only
 	# Upgrades): the first visit after it that can buy a key node.
-	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["ChainLightning", "Frag"], "times": 999,
+	{"id": &"keys", "on": HUB, "at": &"hub_keys", "pulse": ["ChainLightning", "SplitterChance", "Explosion", "Frag"], "times": 999,
 			"when": func(c: Dictionary) -> bool: return c.keys and seen(&"keys") < Progress.unlocked - 1},
 ]
 

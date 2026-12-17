@@ -6,10 +6,10 @@
 script = ExtResource("1")
 title = "Kindling"
 category = 2
-text = "Burn starts 2 combo steps sooner"
-first_cost = 50000
-growth = 3.0
-max_rank = 2
+text = "Burn starts 1 combo step sooner"
+first_cost = 25000
+growth = 8.0
+max_rank = 5
 stat = &"burn_threshold"
-amount = -2.0
+amount = -1.0
 shows = 3

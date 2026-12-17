@@ -6,10 +6,10 @@
 script = ExtResource("1")
 title = "Multiball"
 category = 1
-text = "One more ball follows the first launch of a round, along the same line."
-first_cost = 450
-growth = 2.5
-max_rank = 3
+text = "One more ball in the opening volley"
+first_cost = 1000
+growth = 8.0
+max_rank = 6
 stat = &"multiball"
 amount = 1.0
 shows = 1

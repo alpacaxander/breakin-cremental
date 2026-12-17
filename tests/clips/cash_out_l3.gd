@@ -15,7 +15,7 @@ var start := 7  # the round's seed
 func record(main: Main) -> void:
 	Progress.coins = 99999
 	Progress.unlocked = Levels.count() + 1
-	HubWeb.own_first(1 << 16)  # every node
+	HubWeb.own_first(Progress.upgrades().size() - 4)  # every node but Frag's branch, the last 4: the 3 keys buy the rest
 	var level := Main.show_level(3)
 	level.call("start", start)
 	var round: Round = level.get("round")

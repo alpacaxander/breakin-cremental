@@ -105,8 +105,8 @@ func _o9() -> void:
 	Progress.unlocked = Progress.level_count
 	await _open(Progress.level_count)
 	summary = await _end(Round.End.CLEARED)
-	t.check(_key_text(summary) == "+5 KEYS" and _line(summary) == "" and _buttons(summary) == ["Upgrades"],
-			"the last level's first clear (level 3) shows its 5 keys and only Upgrades, and the line has shown already")
+	t.check(_key_text(summary) == "+1 KEY" and _line(summary) == "" and _buttons(summary) == ["Upgrades"],
+			"the last level's first clear (level 3) shows its key and only Upgrades, and the line has shown already")
 
 
 ## Starts the round and ends it at once with `how`; returns the Summary once its buttons are focused.

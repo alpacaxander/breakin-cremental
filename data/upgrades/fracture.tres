@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 title = "Fracture"
-text = "+4% chance a brick is a Fracture brick: it breaks into two halves that pay again"
+text = "+3% chance a brick is a Fracture brick: it breaks into two halves that pay again"
 first_cost = 1500
-growth = 3.0
-max_rank = 4
+growth = 8.0
+max_rank = 5
 stat = &"fracture"
-amount = 0.04
+amount = 0.03
 shows = 2

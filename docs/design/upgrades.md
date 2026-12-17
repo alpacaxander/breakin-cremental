@@ -4,7 +4,7 @@ Upgrades build the ball (its damage, its speed and the procs its hits set off) a
 
 See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overview.md).
 
-*Planned (133): this doc is the incremental pacing design, written ahead of the code (ticket 134). The game still has the ball build's 41 upgrades, their keys and prices, plus 139's five and 140's Booster and Booster Speed at this list's prices (and Boss Rush at its old price with this list's flat 10 units a second), until ticket 142 rebuilds the web to this list and 141's layout; the as-built doc is `git show c3e443b:docs/design/upgrades.md`.*
+*The incremental pacing design (133), written ahead of the code (134) and built by 142 to 141's layout. The ball build's list is `git show c3e443b:docs/design/upgrades.md`.*
 
 ## Terms
 
@@ -27,14 +27,14 @@ From the broadest to the narrowest:
 - **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
 - **One resource per upgrade** (a hard rule). Every copy of an upgrade is priced in the same one of coins, gold or keys, never a mix.
 - **Keys.** Each level's first boss kill pays 1 key. Keys bring in new procs, the player's choice: four **key nodes**, Chain Lightning, Splitter, Explosion and Frag, each one copy for 1 key, so the demo's three keys buy three of the four.
-  - **No hard lockouts.** No level locks a key node: it hangs off a gate priced for its phase, so a player usually meets it there: Chain Lightning and Splitter behind gates of level 2's band, where level 1's key is spent; Explosion and Frag behind gates priced for early phase 3 of level 3 (about 30,000 to 50,000 coins). Which nodes are the gates is the web's layout (141).
+  - **No hard lockouts.** No level locks a key node: it hangs off a gate priced for its phase, so a player usually meets it there: Chain Lightning and Splitter behind gates of level 2's band, where level 1's key is spent; Explosion and Frag behind gates priced for early phase 3 of level 3 (about 30,000 to 50,000 coins). Which nodes are the gates is the web's layout (see "The web's layout" below).
   - Each key node's coin extensions hang off it: Static, Capacitor and Lightning Damage off Chain Lightning; Splitter Health off Splitter; Explosion Size, Explosion Damage and Cluster off Explosion; Magazine and Frag Damage off Frag. Its gold upgrade hangs off it or its extensions (see "Gold").
   - No proc is meant to be worth more than another, so the pick is the player's; since procs set each other off, each new one multiplies the others.
   - Every level can be won without a key node. A key node makes it faster to win, not possible.
   - Undo gives keys back.
 - **Gold.** A Vault's core pays 1 gold ([bricks.md](bricks.md#vaults)). The Vault comes in phase 2 of level 2, so gold helps beat level 2's boss. Gold buys the Gold category: for each key node, its single most multiplicative upgrade: Arcs (Chain Lightning), Splitter Split (Splitter), Payload (Explosion) and Shards (Frag). Every other upgrade, the Vault's own and Arena Size included, is priced in coins. A save that can't cover the next copy's gold can't buy it, and undo gives the gold back. The upgrade screen's top bar counts the gold left of the keys with the Stack once the Vault is owned or there is gold ([art.md](../art.md#upgrade-screen)).
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned.
-- **The web's layout** is the pacing's: each upgrade sits where its level's price band reaches, key nodes behind their gates, an extension off its unlock (Burn off Combo; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Fault Lines off Fracture; Booster Speed off Booster; Payload off Cluster; the key nodes' as above). It is a tree, with no loops. Its new layout is mocked up for the owner's pick (141) before 142 builds it; `src/hub/web.tscn` is the source, and `tests/cases/contracts.gd` lists the pairs, which undo keeps, because what hangs off a node has to be undone first.
+- **The web's layout** is the pacing's: each upgrade sits where its level's price band reaches, key nodes behind their gates, an extension off its unlock (Burn off Combo; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Fault Lines off Fracture; Booster Speed off Booster; Payload off Cluster; the key nodes' as above). It is a tree, with no loops. Its layout is 141's C, picked by the owner: each node one column past the one it hangs off, the arms packed tight round the seed, siblings dearest first (`plan/mockups-ball/r/141-1-pacing-web.html`). Combo and the Return Lane hang off Boss Damage, so level 2's cheap mechanics wait behind a late level 1 node; the gates are Combo Window (Chain Lightning), Multiball (Splitter), Fault Lines (Explosion) and Combo Damage (Frag). `src/hub/web.tscn` is the source, and `tests/cases/contracts.gd` lists the pairs, which undo keeps, because what hangs off a node has to be undone first.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (or its keys, on a key node)
   - its maximum rank, how many copies its node holds
@@ -91,11 +91,11 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 3 | Booster | Speed | Booster (10,000), Booster Speed (15,000) |
 | 3 | Burn | Procs | Burn (20,000), Kindling (25,000), Burn Damage (25,000) |
 | 3, key | Explosion | Procs | Explosion (1 key), Explosion Damage (30,000), Explosion Size (40,000), Cluster (50,000); Payload (12 gold) |
-| 3, key | Frag | Procs | Frag (1 key), Magazine (30,000), Frag Damage (30,000); Shards (6 gold) |
+| 3, key | Frag | Procs | Frag (1 key), Magazine (60,000), Frag Damage (60,000); Shards (6 gold) |
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. Until 143 recuts it from the default strategy's path ([design.md](../design.md#progression), "How it is measured"), it holds the ball build's cut, from the old campaign's cheapest-first purchases.
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. Until 143 recuts it from the default strategy's path ([design.md](../design.md#progression), "How it is measured"), it holds a guess by hand for 142's web, each phase's purchases roughly by price.
 
 ## The list
 
@@ -138,8 +138,8 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Capacitor | Procs | Static charge holds 10% more | 4 | ×8 | 3,000, 24,000, 192,000, 1,536,000 |
 | Lightning Damage | Procs | Lightning does +25% of the hit's damage | 30 | ×1.4 | 1,500, 2,100, 2,940 … 25,930,106 |
 | Frag | Procs | The paddle loads the ball with a charge: its next brick hit throws 3 shards | 1 |  | 1 key |
-| Magazine | Procs | The paddle loads one charge more | 4 | ×8 | 30,000, 240,000, 1,920,000, 15,360,000 |
-| Frag Damage | Procs | Shards do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
+| Magazine | Procs | The paddle loads one charge more | 4 | ×8 | 60,000, 480,000, 3,840,000, 30,720,000 |
+| Frag Damage | Procs | Shards do +25% of the hit's damage | 30 | ×1.4 | 60,000, 84,000, 117,600 … 1,037,204,244 |
 | Burn | Procs | While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it | 1 |  | 20,000 |
 | Kindling | Procs | Burn starts 1 combo step sooner | 5 | ×8 | 25,000, 200,000, 1,600,000 … 102,400,000 |
 | Burn Damage | Procs | Burns do +25% of the hit's damage | 30 | ×1.4 | 25,000, 35,000, 49,000 … 432,168,435 |

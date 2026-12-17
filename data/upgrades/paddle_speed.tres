@@ -6,11 +6,11 @@
 script = ExtResource("1")
 title = "Paddle Speed"
 category = 3
-text = "+100% paddle speed"
+text = "+50% paddle speed"
 first_cost = 5
-growth = 30.0
-max_rank = 2
+growth = 6.0
+max_rank = 10
 stat = &"paddle_speed"
-amount = 1.0
+amount = 0.5
 percent = true
 shows = 3

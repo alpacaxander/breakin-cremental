@@ -55,7 +55,7 @@ func _seam() -> void:
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() == 179, "178 bricks and the boss are drawn by one node, not by 178 (%d)" % round.board.bricks.size())
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() > 170, "the bricks and the boss (%d, explosives rolled) are drawn by one node, not one each" % round.board.bricks.size())
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.

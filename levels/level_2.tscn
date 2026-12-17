@@ -22,7 +22,6 @@ boss_hp = 6000
 boss_pay = 2000
 front_hp = 8.0
 back_hp = 32.0
-keys = 3
 advance = SubResource("Resource_advance")
 repeat = 4
 length = 88

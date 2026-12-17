@@ -6,11 +6,11 @@
 script = ExtResource("1")
 title = "Paddle Size"
 category = 3
-text = "+40% paddle length"
-first_cost = 20
-growth = 3.8
-max_rank = 5
+text = "+20% paddle length, to half the arena's height at most"
+first_cost = 30
+growth = 6.0
+max_rank = 10
 stat = &"paddle_size"
-amount = 0.4
+amount = 0.2
 percent = true
 shows = 3

@@ -3,7 +3,7 @@ extends Node
 ##
 ## THE SAVE is one JSON file:
 ##     {
-##       "version": 4,
+##       "version": 5,
 ##       "coins": 142,
 ##       "gold": 3,
 ##       "ranks": {"paddle_speed": 2, "combo": 1},
@@ -24,8 +24,8 @@ extends Node
 ##   hints    hint id -> times it has been shown (Hints). A missing id, or a file with no "hints", has seen none.
 ## Nothing about a round in progress is saved, nor are the keys: keys() counts them from `unlocked`, the levels' payouts and `ranks`.
 ## A missing file is a fresh save: 0 coins, no ranks, level 1 unlocked. A version 1 file (or one with no version)
-## had ranks and no node names: its ranks are dropped and refunded (see _load). A file older than version 4 has its
-## copies of the upgrades now priced in gold (REGOLD) dropped and their coins refunded. Whatever version it is, an upgrade
+## had ranks and no node names: its ranks are dropped and refunded (see _load). A file older than a version that moved an
+## upgrade to another resource (MOVED) has its copies of it dropped and refunded in the resource they cost. Whatever version it is, an upgrade
 ## removed since the file was written, or whose web node was, is dropped and refunded (the refund rule in _load). A
 ## file that cannot be read, or whose version is newer than VERSION, is renamed to <path>.bad and the game starts
 ## fresh. An older file's "layouts" (from when items were placed) and "owned" (the nodes owned, which the ranks
@@ -44,7 +44,7 @@ signal rank_changed(upgrade: Upgrade)
 ## A level was unlocked. `level` is the new highest level, and it exists: clearing the last level emits nothing.
 signal level_unlocked(level: int)
 
-const VERSION := 4
+const VERSION := 5
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
 ## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is 0: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
@@ -66,9 +66,16 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"guide_bounces": [400], &"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
 		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],
 		&"spare_ball": [40, 400, 4000]}
-## Upgrades moved from coins to gold: id -> the coin price of each copy then, for the refund. Version 4 (ticket 119)
-## moved Arena Size.
-const REGOLD := {&"arena_size": [1000, 5000, 25000]}
+## Upgrades moved from one resource to another, for the refund: the version that moved them -> [coins, gold], each
+## id -> the price of each copy then, in that resource (a key copy 0: its keys come back by themselves). Version 4
+## (ticket 119) priced Arena Size in gold. Version 5 (142, the pacing's list) priced it in coins again and Arcs,
+## Splitter Split, Payload and Shards in gold, and made Explosion, Splitter and Chain Lightning key nodes of one copy.
+const MOVED := {
+	4: [{&"arena_size": [1000, 5000, 25000]}, {}],
+	5: [{&"arcs": [40000, 200000], &"splitter_split": [60000], &"payload": [60000], &"shards": [40000, 160000],
+			&"explosion": [80, 272, 925], &"splitter_chance": [25000, 100000, 400000], &"chain_lightning": [0, 1000, 3200]},
+		{&"arena_size": [3, 8, 19]}],
+}
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
 
@@ -304,13 +311,15 @@ func _load() -> void:
 		unlocked = maxi(1, int(data.unlocked))
 	# THE REFUND RULE, for a save that outlives a change to the web. Whatever was bought and no longer exists is
 	# dropped, and what it cost goes back into the coins (the gold, for a gold upgrade): through _refund, at today's prices, for an upgrade that
-	# still has a file; at GONE's prices for one that does not; at REGOLD's, in coins, for one bought before it cost gold. A key upgrade's first copy refunds no coins: once it
+	# still has a file; at GONE's prices for one that does not; at MOVED's, in the resource it cost, for one bought before it moved to another. A key upgrade's first copy refunds no coins: once it
 	# is dropped its keys come back by themselves (keys()). The version 1 step below refunds the same way.
 	var saved_ranks: Variant = data.get("ranks")
 	if saved_ranks is Dictionary:
 		for id: Variant in saved_ranks:
 			var r: Variant = saved_ranks[id]
 			var u := upgrade(StringName(str(id)))
+			if _num(r) and _refund_moved(StringName(str(id)), int(r), version):
+				continue
 			if u and _num(r):
 				ranks[u.id] = clampi(int(r), 0, u.max_rank)
 				_refund(u, ranks[u.id], int(r))  # copies above a max_rank lowered since
@@ -323,13 +332,6 @@ func _load() -> void:
 		for id: StringName in ranks:
 			_refund(upgrade(id), 0, ranks[id])
 		ranks = {}
-	# Version 4 priced REGOLD's upgrades in gold: an older file's copies of them, bought with coins, are dropped and
-	# those coins refunded.
-	if not _num(version) or version < 4:
-		for id: StringName in REGOLD:
-			for price: int in REGOLD[id].slice(0, ranks.get(id, 0)):
-				coins += price
-			ranks.erase(id)
 	# An upgrade whose node was removed from web.tscn is refunded every copy. A node renamed keeps its copies: they
 	# are its upgrade's ranks. An older file's "owned" names no more than the ranks do, and is ignored.
 	var sold := web_nodes().values()
@@ -345,10 +347,28 @@ func _load() -> void:
 
 
 ## Adds to the coins (the gold, for a gold upgrade) what copies `from` to `to` - 1 of `u` cost at today's prices
-## (Upgrade.cost; a key upgrade's first copy costs none). The one refund path of _load but REGOLD's.
+## (Upgrade.cost; a key upgrade's first copy costs none). The one refund path of _load but GONE's and MOVED's.
 func _refund(u: Upgrade, from: int, to: int) -> void:
 	for r in range(from, to):
 		_pay(u, u.cost(r))
+
+
+## If a version after the file's (`version`, null for none) moved `id` to another resource (MOVED), adds what its
+## first `count` copies cost then, in the resource they cost, and returns true: the copies are dropped. The first
+## move after the file is the one its copies were bought before.
+func _refund_moved(id: StringName, count: int, version: Variant) -> bool:
+	for v: int in MOVED:
+		if _num(version) and version >= v:
+			continue
+		for i in 2:
+			if MOVED[v][i].has(id):
+				for price: int in MOVED[v][i][id].slice(0, maxi(0, count)):
+					if i:
+						gold += price
+					else:
+						coins += price
+				return true
+	return false
 
 
 ## Adds `n` to the balance `u` is priced in: the gold for a gold upgrade (Upgrade.in_gold), the coins otherwise.

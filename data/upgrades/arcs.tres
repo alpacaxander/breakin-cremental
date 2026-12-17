@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 title = "Arcs"
-category = 2
+category = 4
 text = "Lightning jumps 2 bricks further"
-first_cost = 40000
-growth = 5.0
-max_rank = 2
+first_cost = 3
+growth = 1.5
+max_rank = 4
 stat = &"arc_jumps"
 amount = 2.0
 shows = 1

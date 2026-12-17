@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Fault Lines"
 text = "A Fracture brick's halves break in two again"
-first_cost = 20000
+first_cost = 30000
 max_rank = 1
 stat = &"fault_lines"
 amount = 1.0

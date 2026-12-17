@@ -22,7 +22,6 @@ boss_hp = 80000
 boss_pay = 30000
 front_hp = 75.0
 back_hp = 300.0
-keys = 5
 tint = "rust"
 motif = "checker"
 advance = SubResource("Resource_advance")

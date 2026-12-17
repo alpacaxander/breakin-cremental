@@ -65,235 +65,235 @@ is_seed = true
 
 [node name="Damage" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("damage")
-cell = Vector2i(3, 0)
-links = Array[NodePath]([NodePath("../PaddleSpeed")])
-
-[node name="Combo" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo")
-cell = Vector2i(0, 3)
+cell = Vector2i(0, 2)
 links = Array[NodePath]([NodePath("../PaddleSpeed")])
 
 [node name="BallSpeed" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("ball_speed")
-cell = Vector2i(-3, 0)
+cell = Vector2i(-2, 0)
 links = Array[NodePath]([NodePath("../PaddleSpeed")])
 
 [node name="PaddleSize" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_size")
-cell = Vector2i(0, -3)
+cell = Vector2i(0, -2)
 links = Array[NodePath]([NodePath("../PaddleSpeed")])
-
-[node name="Crit" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("crit")
-cell = Vector2i(-6, 0)
-links = Array[NodePath]([NodePath("../BallSpeed")])
-
-[node name="Explosion" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("explosion")
-cell = Vector2i(0, -6)
-links = Array[NodePath]([NodePath("../PaddleSize")])
 
 [node name="Regen" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("regen")
-cell = Vector2i(-9, 0)
-links = Array[NodePath]([NodePath("../Crit")])
-
-[node name="DamagePercent" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("damage_percent")
-cell = Vector2i(0, -9)
-links = Array[NodePath]([NodePath("../Explosion")])
-
-[node name="ReturnLane" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("return_lane")
-cell = Vector2i(6, 0)
-links = Array[NodePath]([NodePath("../Damage")])
-
-[node name="ExplosionDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("explosion_damage")
-cell = Vector2i(-2, -6)
-links = Array[NodePath]([NodePath("../Explosion")])
-
-[node name="ComboWindow" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo_window")
-cell = Vector2i(2, 3)
-links = Array[NodePath]([NodePath("../Combo")])
+cell = Vector2i(4, -4)
+links = Array[NodePath]([NodePath("../PaddleSize")])
 
 [node name="Recovery" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("recovery")
-cell = Vector2i(-9, -2)
+cell = Vector2i(4, -6)
 links = Array[NodePath]([NodePath("../Regen")])
 
-[node name="Multiball" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("multiball")
-cell = Vector2i(3, -9)
-links = Array[NodePath]([NodePath("../DamagePercent")])
+[node name="BossDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("boss_damage")
+cell = Vector2i(0, 4)
+links = Array[NodePath]([NodePath("../Damage")])
 
-[node name="BossRush" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_rush")
+[node name="BossSlow" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("boss_slow")
+cell = Vector2i(0, -4)
+links = Array[NodePath]([NodePath("../PaddleSize")])
+
+[node name="Combo" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo")
+cell = Vector2i(-24, 6)
+links = Array[NodePath]([NodePath("../BossDamage")])
+
+[node name="DamagePercent" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("damage_percent")
+cell = Vector2i(-4, 6)
+links = Array[NodePath]([NodePath("../BossDamage")])
+
+[node name="ReturnLane" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("return_lane")
 cell = Vector2i(0, 6)
+links = Array[NodePath]([NodePath("../BossDamage")])
+
+[node name="ComboWindow" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo_window")
+cell = Vector2i(-38, 8)
 links = Array[NodePath]([NodePath("../Combo")])
 
 [node name="ChainLightning" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("chain_lightning")
-cell = Vector2i(9, 0)
-links = Array[NodePath]([NodePath("../ReturnLane")])
-
-[node name="Static" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("static")
-cell = Vector2i(11, 0)
-links = Array[NodePath]([NodePath("../ChainLightning")])
-
-[node name="LightningDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("lightning_damage")
-cell = Vector2i(9, -2)
-links = Array[NodePath]([NodePath("../ChainLightning")])
-
-[node name="Shove" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("shove")
-cell = Vector2i(0, 9)
-links = Array[NodePath]([NodePath("../BossRush")])
-
-[node name="CritDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("crit_damage")
-cell = Vector2i(-6, 2)
-links = Array[NodePath]([NodePath("../Crit")])
-
-[node name="Shield" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("shield")
-cell = Vector2i(-12, 0)
-links = Array[NodePath]([NodePath("../Regen")])
-
-[node name="Capacitor" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("capacitor")
-cell = Vector2i(13, 0)
-links = Array[NodePath]([NodePath("../Static")])
-
-[node name="Frag" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("frag")
-cell = Vector2i(-15, 0)
-links = Array[NodePath]([NodePath("../Shield")])
-
-[node name="FragDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("frag_damage")
-cell = Vector2i(-17, 0)
-links = Array[NodePath]([NodePath("../Frag")])
-
-[node name="SplitterChance" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("splitter_chance")
-cell = Vector2i(6, -9)
-links = Array[NodePath]([NodePath("../Multiball")])
-
-[node name="ExplosionSize" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("explosion_size")
-cell = Vector2i(-4, -6)
-links = Array[NodePath]([NodePath("../ExplosionDamage")])
-
-[node name="SplitterHits" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("splitter_hits")
-cell = Vector2i(8, -9)
-links = Array[NodePath]([NodePath("../SplitterChance")])
-
-[node name="Magazine" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("magazine")
-cell = Vector2i(-15, -2)
-links = Array[NodePath]([NodePath("../Frag")])
+cell = Vector2i(-38, 10)
+links = Array[NodePath]([NodePath("../ComboWindow")])
 
 [node name="Arcs" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("arcs")
-cell = Vector2i(11, -2)
-links = Array[NodePath]([NodePath("../LightningDamage")])
+cell = Vector2i(-48, 12)
+links = Array[NodePath]([NodePath("../ChainLightning")])
 
-[node name="Shards" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("shards")
-cell = Vector2i(-15, 2)
-links = Array[NodePath]([NodePath("../Frag")])
+[node name="Multiball" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("multiball")
+cell = Vector2i(-4, -4)
+links = Array[NodePath]([NodePath("../BallSpeed")])
 
-[node name="Burn" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("burn")
-cell = Vector2i(3, 9)
-links = Array[NodePath]([NodePath("../Shove")])
-
-[node name="BurnDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("burn_damage")
-cell = Vector2i(5, 9)
-links = Array[NodePath]([NodePath("../Burn")])
-
-[node name="Kindling" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("kindling")
-cell = Vector2i(7, 9)
-links = Array[NodePath]([NodePath("../BurnDamage")])
-
-[node name="SplitterSplit" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("splitter_split")
-cell = Vector2i(10, -9)
-links = Array[NodePath]([NodePath("../SplitterHits")])
-
-[node name="ComboDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("combo_damage")
-cell = Vector2i(4, 3)
-links = Array[NodePath]([NodePath("../ComboWindow")])
+[node name="SplitterChance" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_chance")
+cell = Vector2i(-6, -4)
+links = Array[NodePath]([NodePath("../Multiball")])
 
 [node name="Fracture" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("fracture")
-cell = Vector2i(-3, -9)
+cell = Vector2i(-14, 8)
 links = Array[NodePath]([NodePath("../DamagePercent")])
 
-[node name="FaultLines" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("fault_lines")
-cell = Vector2i(-5, -9)
+[node name="Shove" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shove")
+cell = Vector2i(0, -6)
+links = Array[NodePath]([NodePath("../BossSlow")])
+
+[node name="LightningDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("lightning_damage")
+cell = Vector2i(-42, 12)
+links = Array[NodePath]([NodePath("../ChainLightning")])
+
+[node name="Static" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("static")
+cell = Vector2i(-38, 12)
+links = Array[NodePath]([NodePath("../ChainLightning")])
+
+[node name="SplitterHits" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_hits")
+cell = Vector2i(-8, -4)
+links = Array[NodePath]([NodePath("../SplitterChance")])
+
+[node name="SplitterSplit" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("splitter_split")
+cell = Vector2i(-10, -4)
+links = Array[NodePath]([NodePath("../SplitterHits")])
+
+[node name="ArenaSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arena_size")
+cell = Vector2i(-20, 10)
 links = Array[NodePath]([NodePath("../Fracture")])
 
 [node name="Vault" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("vault")
-cell = Vector2i(2, -3)
-links = Array[NodePath]([NodePath("../PaddleSize")])
+cell = Vector2i(-20, 12)
+links = Array[NodePath]([NodePath("../ArenaSize")])
 
-[node name="ArenaSize" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("arena_size")
-cell = Vector2i(4, -3)
-links = Array[NodePath]([NodePath("../Vault")])
+[node name="Capacitor" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("capacitor")
+cell = Vector2i(-38, 14)
+links = Array[NodePath]([NodePath("../Static")])
 
-[node name="Cluster" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("cluster")
-cell = Vector2i(2, -6)
-links = Array[NodePath]([NodePath("../Explosion")])
+[node name="Crit" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("crit")
+cell = Vector2i(-8, 8)
+links = Array[NodePath]([NodePath("../DamagePercent")])
 
-[node name="Payload" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("payload")
-cell = Vector2i(4, -6)
-links = Array[NodePath]([NodePath("../Cluster")])
-
-[node name="BossDamage" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_damage")
-cell = Vector2i(-3, 2)
-links = Array[NodePath]([NodePath("../BallSpeed")])
-
-[node name="BossSlow" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_slow")
-cell = Vector2i(-9, -4)
+[node name="Shield" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shield")
+cell = Vector2i(4, -8)
 links = Array[NodePath]([NodePath("../Recovery")])
 
 [node name="Opener" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("opener")
-cell = Vector2i(-3, 4)
-links = Array[NodePath]([NodePath("../BossDamage")])
+cell = Vector2i(-4, 8)
+links = Array[NodePath]([NodePath("../DamagePercent")])
+
+[node name="CritDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("crit_damage")
+cell = Vector2i(-8, 10)
+links = Array[NodePath]([NodePath("../Crit")])
 
 [node name="Execute" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("execute")
-cell = Vector2i(-3, 6)
+cell = Vector2i(-4, 10)
 links = Array[NodePath]([NodePath("../Opener")])
 
-[node name="DeepStrike" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("deep_strike")
-cell = Vector2i(-3, 8)
-links = Array[NodePath]([NodePath("../Execute")])
+[node name="BossRush" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("boss_rush")
+cell = Vector2i(-4, 0)
+links = Array[NodePath]([NodePath("../BallSpeed")])
 
 [node name="Booster" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("booster_chance")
-cell = Vector2i(2, 6)
-links = Array[NodePath]([NodePath("../BossRush")])
+cell = Vector2i(0, 8)
+links = Array[NodePath]([NodePath("../ReturnLane")])
+
+[node name="DeepStrike" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("deep_strike")
+cell = Vector2i(-4, 12)
+links = Array[NodePath]([NodePath("../Execute")])
 
 [node name="BoosterSpeed" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("booster_boost")
-cell = Vector2i(4, 6)
+cell = Vector2i(0, 10)
 links = Array[NodePath]([NodePath("../Booster")])
+
+[node name="Burn" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn")
+cell = Vector2i(-30, 8)
+links = Array[NodePath]([NodePath("../Combo")])
+
+[node name="Kindling" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("kindling")
+cell = Vector2i(-30, 10)
+links = Array[NodePath]([NodePath("../Burn")])
+
+[node name="BurnDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("burn_damage")
+cell = Vector2i(-34, 10)
+links = Array[NodePath]([NodePath("../Burn")])
+
+[node name="FaultLines" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("fault_lines")
+cell = Vector2i(-14, 10)
+links = Array[NodePath]([NodePath("../Fracture")])
+
+[node name="Explosion" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion")
+cell = Vector2i(-14, 12)
+links = Array[NodePath]([NodePath("../FaultLines")])
+
+[node name="ExplosionDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion_damage")
+cell = Vector2i(-24, 14)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="ExplosionSize" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("explosion_size")
+cell = Vector2i(-18, 14)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="ComboDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("combo_damage")
+cell = Vector2i(-24, 8)
+links = Array[NodePath]([NodePath("../Combo")])
+
+[node name="Cluster" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("cluster")
+cell = Vector2i(-14, 14)
+links = Array[NodePath]([NodePath("../Explosion")])
+
+[node name="Payload" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("payload")
+cell = Vector2i(-14, 16)
+links = Array[NodePath]([NodePath("../Cluster")])
+
+[node name="Frag" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag")
+cell = Vector2i(-24, 10)
+links = Array[NodePath]([NodePath("../ComboDamage")])
+
+[node name="Shards" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("shards")
+cell = Vector2i(-34, 12)
+links = Array[NodePath]([NodePath("../Frag")])
+
+[node name="Magazine" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("magazine")
+cell = Vector2i(-24, 12)
+links = Array[NodePath]([NodePath("../Frag")])
+
+[node name="FragDamage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("frag_damage")
+cell = Vector2i(-28, 12)
+links = Array[NodePath]([NodePath("../Frag")])

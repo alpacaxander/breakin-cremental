@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Vault"
 text = "Now and then a ring of bricks round a core that pays gold"
-first_cost = 2000
+first_cost = 3000
 max_rank = 1
 stat = &"vault"
 amount = 0.04

@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Payload"
-category = 2
+category = 4
 text = "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives"
-first_cost = 60000
+first_cost = 12
 max_rank = 1
 stat = &"explosive_grow"
 amount = 1.0

@@ -8,40 +8,29 @@ class_name Phases
 ## once the ones before it are owned, and a key node only while the levels cleared pay for it (contracts.gd checks
 ## both through the presets).
 
-## Level -> its three stages' new copies: the purchases of the bot's old campaign (its average player,
-## cheapest first), cut where its stages table says each stage starts. Stage 1 starts on the level's first round,
-## stage 2 on the round its good player first clears 10%, stage 3 on the round its clumsy one first clears half.
-## What is bought after a level's first clear (the next level's key option) goes to the next level's stage 1.
-# ponytail: one campaign on base 0, before 096 measured anything. Level 3's stages never end in it (even maxed, its
-# good player clears 5%), so its stages 2 and 3 are its rounds 1-2 and 3-6, the last of which maxes everything.
-# 143 cuts it again from the bot's paths (137); `bot sample level=N phase=S` measures each stage.
+## Level -> its three stages' new copies, by hand for 142's web: "Mechanics by level" in upgrades.md, roughly
+## by price within a stage. What is bought after a level's first clear (the next level's key node) goes to the next
+## level's stage 1.
+# ponytail: a guess, not measured. 143 cuts it again from the bot's paths (137); `bot sample level=N phase=S`
+# measures each stage.
 const ADDS := {
 	1: [
 		[],
-		[&"PaddleSpeed", &"Combo", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage",
-			&"ComboWindow", &"BallSpeed", &"Crit", &"PaddleSize", &"Explosion"],
-		[&"Damage", &"BallSpeed", &"PaddleSpeed", &"Crit", &"Damage", &"Explosion", &"BallSpeed", &"PaddleSize",
-			&"Regen", &"DamagePercent", &"Damage", &"Multiball"],
+		[&"PaddleSpeed", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage", &"PaddleSpeed", &"Damage",
+			&"Regen", &"BallSpeed", &"Damage", &"Recovery"],
+		[&"Damage", &"Damage", &"PaddleSize", &"BossDamage", &"Damage", &"BossSlow", &"BossDamage", &"Damage"],
 	],
 	2: [
-		[],
-		[&"ReturnLane", &"ChainLightning", &"ExplosionDamage", &"Crit", &"ComboWindow", &"BallSpeed", &"Recovery",
-			&"Damage", &"Explosion", &"ChainLightning", &"PaddleSize", &"DamagePercent", &"Multiball", &"Regen",
-			&"BossRush", &"BallSpeed", &"Crit", &"Damage", &"ExplosionDamage", &"Static", &"LightningDamage", &"Shove",
-			&"CritDamage", &"Multiball", &"Shield", &"Capacitor", &"DamagePercent", &"ChainLightning", &"BallSpeed",
-			&"ReturnLane", &"Recovery", &"PaddleSize", &"Damage", &"Crit", &"BossRush",
-			&"ExplosionDamage", &"Static", &"LightningDamage", &"DamagePercent", &"BallSpeed", &"Damage"],
-		[&"Shove", &"CritDamage", &"Capacitor", &"Crit", &"Shield"],
+		[&"Combo", &"DamagePercent", &"ReturnLane", &"ComboWindow", &"ChainLightning", &"Multiball"],
+		[&"Fracture", &"Shove", &"LightningDamage", &"Static", &"DamagePercent", &"Damage", &"BossDamage",
+			&"ArenaSize", &"Capacitor", &"Vault"],
+		[&"Damage", &"DamagePercent", &"BossDamage", &"LightningDamage", &"Arcs", &"Multiball"],
 	],
 	3: [
-		[&"Frag", &"FragDamage"],
-		[&"BossRush", &"DamagePercent", &"SplitterChance", &"ExplosionSize", &"SplitterHits", &"Magazine",
-			&"ReturnLane", &"ExplosionDamage", &"Static", &"LightningDamage", &"CritDamage", &"Arcs", &"Shards",
-			&"Capacitor", &"Shove", &"Burn", &"BurnDamage"],
-		[&"Kindling", &"SplitterSplit", &"DamagePercent", &"Shield", &"FragDamage", &"Magazine", &"SplitterChance",
-			&"ComboDamage", &"SplitterHits", &"BurnDamage", &"LightningDamage", &"ExplosionSize", &"Kindling",
-			&"CritDamage", &"Shards", &"DamagePercent", &"Arcs", &"Magazine", &"ComboDamage", &"FragDamage",
-			&"BurnDamage", &"SplitterChance"],
+		[&"SplitterChance", &"SplitterHits", &"Crit", &"Shield", &"Opener", &"BossRush", &"DamagePercent", &"Damage"],
+		[&"Execute", &"Booster", &"CritDamage", &"DeepStrike", &"BoosterSpeed", &"Burn", &"BurnDamage", &"Kindling",
+			&"FaultLines", &"DamagePercent", &"Damage", &"BossDamage"],
+		[&"ComboDamage", &"SplitterSplit", &"CritDamage", &"Execute", &"Crit", &"DeepStrike", &"BossRush", &"DamagePercent"],
 	],
 }
 

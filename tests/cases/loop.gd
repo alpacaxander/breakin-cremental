@@ -75,13 +75,13 @@ func _walk() -> void:
 	var how := "LEVEL CLEARED" if level.round.tally.cleared else "LINE CROSSED" if level.round.reason == Round.End.LINE else "BALL LOST"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
-	# Upgrades: the hub again, with the coins. Buy the way from the seed to Combo Window (Combo on the way),
+	# Upgrades: the hub again, with the coins. Buy the way from the seed to Boss Damage (Damage on the way),
 	# with coins given for the test.
 	await _click(summary.find_child("Upgrades", true, false))
 	await t.tree().process_frame
 	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub and the level is gone")
 	t.check(counter.amount == Progress.coins, "the hub shows the coins the round paid")
-	for node_name: String in ["PaddleSpeed", "Combo", "ComboWindow"]:
+	for node_name: String in ["PaddleSpeed", "Damage", "BossDamage"]:
 		var node: HubNode = web.get_node(node_name)
 		web.refresh(node)  # a node may be outside the view: bring each into it, as the arrow keys would
 		var price := Progress.cost(node.upgrade)
@@ -95,7 +95,7 @@ func _walk() -> void:
 				"a click selects %s and buys it for its price" % node_name)
 		t.check(int(_saved().ranks.get(String(node.upgrade.id), 0)) == Progress.rank(node.upgrade)
 				and _saved().coins == earned, "and the purchase is in the save")
-	t.check(web.state(web.get_node("BossRush")) == HubNode.State.AVAILABLE and web.state(web.get_node("Shove")) == HubNode.State.PREVIEW,
+	t.check(web.state(web.get_node("Combo")) == HubNode.State.AVAILABLE and web.state(web.get_node("ComboWindow")) == HubNode.State.PREVIEW,
 			"buying opens the next ring and previews the one after")
 
 	# The level again, played out.
@@ -154,7 +154,7 @@ func _walk() -> void:
 	# What a new session would find.
 	var coins := Progress.coins
 	Progress.use(Progress.path)
-	t.check(Progress.coins == coins and Progress.rank(Progress.upgrade(&"paddle_speed")) == 1 and Progress.rank(Progress.upgrade(&"combo_window")) == 1,
+	t.check(Progress.coins == coins and Progress.rank(Progress.upgrade(&"paddle_speed")) == 1 and Progress.rank(Progress.upgrade(&"boss_damage")) == 1,
 			"read back from the file, the save has the coins and the ranks")
 	_key(KEY_ENTER)
 	await t.tree().process_frame

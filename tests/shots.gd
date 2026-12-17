@@ -95,7 +95,8 @@ func _take(main: Main, list: String, shot: Dictionary) -> void:
 ## Puts Progress on a new save file under tests/out/ and fills it in memory:
 ##   fresh  0 coins, no upgrades, level 1 only
 ##   mid    250 coins, level 2 unlocked, every copy of the first half of the web's nodes bought (HubWeb.own_first)
-##   maxed  99999 coins, every level cleared (so keys() is 0, not below), every web node maxed: every upgrade at its top rank
+##   maxed  99999 coins, every level cleared, every web node maxed but Frag's branch, the scene's last 4 nodes: the
+##          3 keys buy three of the four key nodes, so keys() is 0, not below
 ## A setup may change Progress further before it navigates.
 func _seed(save: String) -> void:
 	var path := OUT.path_join("save.json")
@@ -108,4 +109,4 @@ func _seed(save: String) -> void:
 	Progress.coins = 99999 if top else 250
 	Progress.unlocked = maxi(1, Levels.count() + 1 if top else mini(2, Levels.count()))
 	var nodes := Progress.upgrades().size()
-	HubWeb.own_first(nodes if top else ceili(nodes / 2.0))
+	HubWeb.own_first(nodes - 4 if top else ceili(nodes / 2.0))

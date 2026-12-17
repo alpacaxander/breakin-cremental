@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Splitter Split"
-category = 1
+category = 4
 text = "A broken splitter leaves 2 small ones in its place"
-first_cost = 60000
+first_cost = 5
 max_rank = 1
 stat = &"splitter_split"
 amount = 1.0

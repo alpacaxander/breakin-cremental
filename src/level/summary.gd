@@ -104,11 +104,11 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var grid := grids[0]
 	var right := grids[1]
 	# The bricks broken, and what the HP taken off level bricks paid.
-	# ponytail: each row's coins are rounded on their own, so with a coins_per_brick that is not whole the rows can
-	# add up to a little less than the total. Show the points instead if so.
+	# Each row's coins are floored on their own, so with HP taken in fractions the rows add up to a little less than
+	# the round's coins: the Bricks row takes what is left over, once the others are made (below).
 	var rows: Array[Array] = []
 	if round.tally.taken:
-		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(Coins.pay(round.tally.taken, round.stats))))
+		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(round.coins)))
 	# The Vaults' cores broken and the gold they paid, 1 each (Round, VAULTS).
 	if round.tally.gold:
 		var gold := _price(round.tally.gold)
@@ -132,6 +132,10 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 			rest += Coins.bonus(run)
 	if runs.size() > top.size():
 		rows.append(_row(right, Palette.COINS, "%d more combos" % (runs.size() - top.size()), "", _price(Coins.pay(rest, round.stats))))
+	if round.tally.taken:
+		for row in rows.slice(1):
+			if row[3] is UiPrice and not row[3].gold:
+				rows[0][3].amount -= row[3].amount
 
 	var total := HBoxContainer.new()
 	total.add_theme_constant_override(&"separation", 16)
