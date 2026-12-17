@@ -31,3 +31,4 @@ The booster brick returns as a brick kind made by chance: a ball passes through 
 - `git show 26bff0c` (035: the old gate booster) and `git show 75ef87c` (081: its cut) for what can be reused.
 - `src/sim/round.gd` (`_make`'s kind rolls, ONE BOUNCE, `boss_boost`), `src/sim/collide.gd`, `src/sim/ball.gd`, `data/balance.tres`.
 - `docs/palette.md`, `src/ui/palette.gd`, `docs/art.md`.
+- `src/autoload/progress.gd` (`Progress.GONE` still lists the old `booster` and `booster_speed` ids for the save refund: reusing those ids clashes with it).
