@@ -105,10 +105,12 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var right := grids[1]
 	# The bricks broken, and what the HP taken off level bricks paid.
 	# Each row's coins are floored on their own, so with HP taken in fractions the rows add up to a little less than
-	# the round's coins: the Bricks row takes what is left over, once the others are made (below).
+	# the round's coins: the Bricks row takes what is left over once the others are made (`shown`, below).
 	var rows: Array[Array] = []
-	if round.tally.taken:
-		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), _price(round.coins)))
+	var bricks: UiPrice = _price(0) if round.tally.taken else null
+	var shown := 0
+	if bricks:
+		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), bricks))
 	# The Vaults' cores broken and the gold they paid, 1 each (Round, VAULTS).
 	if round.tally.gold:
 		var gold := _price(round.tally.gold)
@@ -117,7 +119,9 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		rows.append(_row(grid, Palette.GOLD, "Vaults", str(round.tally.gold), gold))
 	# The boss's lump sum, in its body's colour, as the arena draws it.
 	if round.tally.boss:
-		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(Coins.pay(round.tally.boss, round.stats))))
+		var boss := Coins.pay(round.tally.boss, round.stats)
+		shown += boss
+		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(boss)))
 	# Each combo that reached a multiplier, in order, with the bricks in it and the bonus it added. Past
 	# COMBO_ROWS, the ones with the smallest bonus share one last row.
 	var runs := round.tally.combos.filter(func(r: Tally.Run) -> bool: return r.multiplier > 1)
@@ -127,15 +131,17 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var rest := 0.0
 	for run: Tally.Run in runs:
 		if run in top:
-			rows.append(_row(right, Palette.COINS, "Combo ×%d" % run.multiplier, str(run.count), _price(Coins.pay(Coins.bonus(run), round.stats))))
+			var bonus := Coins.pay(Coins.bonus(run), round.stats)
+			shown += bonus
+			rows.append(_row(right, Palette.COINS, "Combo ×%d" % run.multiplier, str(run.count), _price(bonus)))
 		else:
 			rest += Coins.bonus(run)
 	if runs.size() > top.size():
-		rows.append(_row(right, Palette.COINS, "%d more combos" % (runs.size() - top.size()), "", _price(Coins.pay(rest, round.stats))))
-	if round.tally.taken:
-		for row in rows.slice(1):
-			if row[3] is UiPrice and not row[3].gold:
-				rows[0][3].amount -= row[3].amount
+		var more := Coins.pay(rest, round.stats)
+		shown += more
+		rows.append(_row(right, Palette.COINS, "%d more combos" % (runs.size() - top.size()), "", _price(more)))
+	if bricks:
+		bricks.amount = round.coins - shown
 
 	var total := HBoxContainer.new()
 	total.add_theme_constant_override(&"separation", 16)

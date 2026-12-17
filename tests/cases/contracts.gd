@@ -355,17 +355,11 @@ func _blasts_die_out(t: Node) -> void:
 					% [n, size, size, odds * 100, most, odds * 100, most * odds])
 
 
-## The key rule (upgrades.md, "Keys"): each level's first clear pays 1 key, and the four key nodes are one copy
-## each for 1 key and no coins, each hanging off one gate, a coin node, so no level locks one.
+## The key rule (upgrades.md, "Keys"): a key node is one copy for keys and no coins, hanging off one gate, a coin
+## node, so no level locks one. Which nodes are keyed, and the 1 key each level pays, are state.gd's (KEYS, _keys).
 func _key_rule(t: Node) -> void:
-	var keyed := {}
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
-		keyed[u.id] = u.keys
 		t.check(u.max_rank == 1 and u.cost(0) == 0 and not u.in_gold(), "the key node %s is one copy, for keys and no coins" % u.id)
-	t.check(keyed == {&"chain_lightning": 1, &"splitter_chance": 1, &"explosion": 1, &"frag": 1},
-			"the key nodes are Chain Lightning, Splitter, Explosion and Frag, for 1 key each: %s" % keyed)
-	for k in range(1, Levels.count() + 1):
-		t.check(Levels.keys(k) == 1, "level %d's first clear pays 1 key (%d)" % [k, Levels.keys(k)])
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	for n in web.nodes().filter(func(n: HubNode) -> bool: return n.keyed):
 		var gate := n.get_node_or_null(n.links[0]) as HubNode if n.links.size() == 1 else null

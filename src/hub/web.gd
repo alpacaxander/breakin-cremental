@@ -60,10 +60,21 @@ func nodes() -> Array[HubNode]:
 
 ## For tests and screenshots, which need a save part of the way through the web: owns every copy of the first
 ## `count` nodes of SCENE, and nothing else, as if they had been bought in the scene's order (every node links to
-## one before it, so that order can be bought in). See own.
-static func own_first(count: int) -> void:
+## one before it, so that order can be bought in). See own. With `paid`, it skips a key node once the keys of the
+## levels unlocked run out, and any node that leaves cut off from the seed, so keys() stays at 0 or above.
+static func own_first(count: int, paid := false) -> void:
 	var web: HubWeb = (load(SCENE) as PackedScene).instantiate()
-	web.own(every_copy(web.nodes().slice(0, count)))
+	var picked := web.nodes().slice(0, count)
+	if paid:
+		Progress.ranks.clear()
+		var keys := Progress.keys()
+		var joined: Array[HubNode] = []
+		for n: HubNode in picked:
+			if (n.is_seed or web.neighbours(n).any(func(m: HubNode) -> bool: return m in joined)) and n.upgrade.keys <= keys:
+				keys -= n.upgrade.keys
+				joined.append(n)
+		picked = joined
+	web.own(every_copy(picked))
 	web.free()
 
 

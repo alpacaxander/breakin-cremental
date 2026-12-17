@@ -53,7 +53,7 @@ var selected := false:
 	set(v):
 		selected = v
 		queue_redraw()
-## A key upgrade's node (Upgrade.keys): its first copy costs keys, its later ones coins.
+## A key upgrade's node (Upgrade.keys): its one copy costs keys and no coins.
 var keyed: bool:
 	get:
 		return upgrade != null and upgrade.keys > 0

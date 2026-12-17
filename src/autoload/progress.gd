@@ -176,14 +176,14 @@ func cost(u: Upgrade) -> int:
 
 
 ## Keys in hand: what the levels cleared paid (level_keys), less the key price (Upgrade.keys) of each key upgrade
-## whose first copy is owned.
+## owned (one copy each).
 ## Below 0 only on a save that owns more key nodes than its clears pay for (Admin, or prices raised since).
 func keys() -> int:
 	var paid := 0
 	for i in mini(unlocked - 1, level_count):
 		paid += level_keys[i]
 	for u: Upgrade in _all().values():
-		paid -= u.keys * mini(rank(u), 1)
+		paid -= u.keys * rank(u)
 	return paid
 
 
@@ -315,17 +315,19 @@ func _load() -> void:
 	# is dropped its keys come back by themselves (keys()). The version 1 step below refunds the same way.
 	var saved_ranks: Variant = data.get("ranks")
 	if saved_ranks is Dictionary:
-		for id: Variant in saved_ranks:
-			var r: Variant = saved_ranks[id]
-			var u := upgrade(StringName(str(id)))
-			if _num(r) and _refund_moved(StringName(str(id)), int(r), version):
+		for key: Variant in saved_ranks:
+			var r: Variant = saved_ranks[key]
+			if not _num(r):
 				continue
-			if u and _num(r):
+			var id := StringName(str(key))
+			var u := upgrade(id)
+			if _refund_moved(id, int(r), version):
+				continue
+			if u:
 				ranks[u.id] = clampi(int(r), 0, u.max_rank)
 				_refund(u, ranks[u.id], int(r))  # copies above a max_rank lowered since
-			elif _num(r):
-				for price: int in GONE.get(StringName(str(id)), []).slice(0, maxi(0, int(r))):
-					coins += price
+			else:
+				_refund_at(GONE.get(id, []), int(r), false)
 	# ponytail: a version 1 file (or one with no version) is from before the web, when a rank meant no node. Its
 	# ranks are dropped and refunded. The next format change adds its step here too.
 	if not _num(version) or version < 2:
@@ -362,13 +364,21 @@ func _refund_moved(id: StringName, count: int, version: Variant) -> bool:
 			continue
 		for i in 2:
 			if MOVED[v][i].has(id):
-				for price: int in MOVED[v][i][id].slice(0, maxi(0, count)):
-					if i:
-						gold += price
-					else:
-						coins += price
+				_refund_at(MOVED[v][i][id], count, i == 1)
 				return true
 	return false
+
+
+## Adds the first `count` of `prices`, the price of each copy then, to the gold if `in_gold`, the coins otherwise:
+## GONE's and MOVED's refunds.
+func _refund_at(prices: Array, count: int, in_gold: bool) -> void:
+	var sum := 0
+	for price: int in prices.slice(0, maxi(0, count)):
+		sum += price
+	if in_gold:
+		gold += sum
+	else:
+		coins += sum
 
 
 ## Adds `n` to the balance `u` is priced in: the gold for a gold upgrade (Upgrade.in_gold), the coins otherwise.

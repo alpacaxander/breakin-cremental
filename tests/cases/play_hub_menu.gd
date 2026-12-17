@@ -537,8 +537,8 @@ func _seed(save: String) -> void:
 		return
 	var top := save == "maxed"
 	Progress.coins = 99999 if top else 250
-	Progress.unlocked = Levels.count() + 1 if top else 2  # every level cleared: its 3 keys buy all but Frag, whose branch is the last 4 nodes
-	HubWeb.own_first(DRAWN.size() - 4 if top else ceili(DRAWN.size() / 2.0))
+	Progress.unlocked = Levels.count() + 1 if top else 2
+	HubWeb.own_first(DRAWN.size() if top else ceili(DRAWN.size() / 2.0), top)
 	Progress.save()
 
 
