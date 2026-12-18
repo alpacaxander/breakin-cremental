@@ -1,7 +1,7 @@
 ---
 id: 149
 title: Damage as the web's seed; Damage % at level 2 phase 2, Ball Speed at level 2 phase 3
-status: draft
+status: ready
 kind: build
 parent: 133
 ---

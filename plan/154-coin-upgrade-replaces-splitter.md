@@ -1,7 +1,7 @@
 ---
 id: 154
 title: An upgrade for +1 coin a brick broken, in Fracture's place
-status: draft
+status: ready
 kind: build
 parent: 133
 blocked_by: [148]

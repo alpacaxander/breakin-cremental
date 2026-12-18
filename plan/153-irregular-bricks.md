@@ -1,7 +1,7 @@
 ---
 id: 153
 title: Bricks of 1 to 4 squares, with the odd kinds placed into the pattern
-status: draft
+status: ready
 kind: build
 parent: 133
 blocked_by: [148, 150, 154]

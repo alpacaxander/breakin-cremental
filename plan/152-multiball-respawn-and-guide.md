@@ -1,7 +1,7 @@
 ---
 id: 152
 title: A lost ball respawns to be fired again; the Guide and Guide Bounces come back, before Multiball
-status: draft
+status: ready
 kind: build
 parent: 133
 cleanup: simplify

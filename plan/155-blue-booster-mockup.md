@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: draft
+status: ready
 kind: explore
 parent: 133
 ---

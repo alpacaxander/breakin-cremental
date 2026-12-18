@@ -1,7 +1,7 @@
 ---
 id: 150
 title: Groups 3 wide on levels 1 and 2; level 3 whole at every arena size
-status: draft
+status: ready
 kind: build
 parent: 133
 ---

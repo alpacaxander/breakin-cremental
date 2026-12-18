@@ -1,7 +1,7 @@
 ---
 id: 151
 title: The boss throws bricks when hit, on a 5 s cooldown, and seldom on its timer
-status: draft
+status: ready
 kind: build
 parent: 133
 ---

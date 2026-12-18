@@ -1,7 +1,7 @@
 ---
 id: 148
 title: Find why bricks pay unexpected amounts; a brick pays its size plus its level
-status: draft
+status: ready
 kind: build
 parent: 133
 ---
