@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue booster round 1</title>
+<meta name="claude:search" content="A horizontal breakout game's play screen at 1280 by 720 on its first level's walls of bricks, advancing on the paddle, with the booster brick drawn blue in six designs: a brick the ball passes through without bouncing and comes out faster. Beside it the other bricks: plain magenta, explosive red, a blue splitter it must not be mistaken for, a green shove brick and a Fracture brick. Three ways a pass shows and a sheet of every brick at three times size. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--blue);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl button i{display:inline-block;width:10px;height:10px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 6px;color:var(--gold)}
+h2 small{font:14px/1 "Chakra Petch",system-ui,sans-serif;color:var(--dim);margin-left:12px}
+.fr{width:100%;max-width:1280px;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.fr.play{aspect-ratio:16/9}
+.fr.kinds{aspect-ratio:1280/330}
+.s{position:absolute;left:0;top:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Blue booster, round 1</h1>
+<div class="ctl">
+<div class="grp" id="look"></div>
+<div class="grp" id="pass"><span>PASS</span><button data-v="1">1 Flash</button><button data-v="2">2 Wake</button><button data-v="3">3 Gate ring</button></div>
+<div class="grp" id="gain"><span>A PASS</span><button data-v="25">+25</button><button data-v="100">+100</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+
+<section><h2>Play<small id="spd"></small></h2><div class="fr play"><canvas class="s" id="cv" width="1280" height="720"></canvas></div></section>
+<section><h2>Kinds<small>at 3×: today's bricks, then each booster whole, after 1 pass and after 2</small></h2><div class="fr kinds"><canvas class="s" id="kv" width="1280" height="330"></canvas></div></section>
+
+<script>
+{
+const BG = '#0e071b', SKY = '#00cdf9', BLUE = '#0098dc', DIM = '#00396d', INDIGO = '#3003d9';
+// each booster design: its name, its swatch, the colour of its chips and pass effects
+const LOOKS = {
+  A: {name: 'Sky dash', sw: SKY, fx: SKY},
+  B: {name: 'Frame', sw: SKY, fx: SKY},
+  C: {name: 'Chevrons', sw: DIM, fx: SKY},
+  D: {name: 'Stripes', sw: BLUE, fx: BLUE},
+  E: {name: 'Lit lane', sw: DIM, fx: SKY},
+  F: {name: 'Indigo', sw: INDIGO, fx: INDIGO},
+};
+const KIND = {plain: '#ff6afe', expl: '#d4512a', split: BLUE, shove: '#99e65f', frac: '#ff6afe'};
+const st = {look: 'A', pass: '1', gain: '25'};
+
+// ---------- the board: level 1 Columns, 12 rows of 32-unit cells, columns of 16, walls 2 columns wide in 8-column lanes ----------
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const ROWS = 12, CW = 16, RH = 32, H = ROWS * RH, Z = 1.1875 * 16 / ROWS;
+const X0 = 30, VIS = 45, AWU = X0 + VIS * CW, AX = 1256 - (AWU * Z + 6), AY = 88, TOP = AY + 6;
+const S0 = 500, BS = 12, PX = 18, PL = 96, LOSSC = 4;
+const EVERY = 2, BY = 2, SLIDE = .12;
+const rnd = (c, r, k = 0) => { let h = (c * 73856093 ^ r * 19349663 ^ k * 83492791) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000; };
+let cells, made, shift, beatT, slideT, ball, pad, combo, coins, parts, rings, seed = 0, now = 0;
+
+function build() {
+  seed++; now = 0;
+  cells = new Set(); made = 0; shift = 0; beatT = EVERY; slideT = 1;
+  ball = {x: 40, y: 180, s: S0, vx: S0 * Math.cos(-.5), vy: S0 * Math.sin(-.5), inside: new Set(), wake: -9};
+  pad = {y: 192, len: PL};
+  combo = {n: 0, t: 0, mult: 1};
+  coins = 1840; parts = []; rings = [];
+  makeCols();
+}
+// a wall every 8 columns from column 10, each 2 columns of 6 bricks; boosters rolled often here so several are in view, with splitters beside them
+function makeCols() {
+  for (; made <= shift + VIS + 2; made++) {
+    const c = made;
+    if (c < 10 || (c - 10) % 8 > 1) continue;
+    for (let br = 0; br < ROWS / 2; br++) {
+      const r = br * 2, q = rnd(c, r, seed);
+      const kind = q < .14 ? 'boost' : q < .24 ? 'split' : q < .29 ? 'expl' : q < .33 ? 'shove' : q < .37 ? 'frac' : 'plain';
+      const hp = kind === 'boost' ? 3 : 2;
+      cells.add({c, r, kind, hp, max: hp, flash: -9});
+    }
+  }
+}
+const rectOf = p => ({x: X0 + (p.c - shift) * CW + 1, y: p.r * RH + 1, w: CW - 2, h: 2 * RH - 2});
+
+// ---------- the advance: the whole field 2 columns every 2 s (the lanes' 0.05 s stagger left out) ----------
+function advance(dt) {
+  beatT -= dt; slideT += dt;
+  if (beatT > 0) return;
+  beatT += EVERY; shift += BY; slideT = 0;
+  makeCols();
+  for (const p of [...cells]) if (p.c - shift < LOSSC) { // crossed the line: breaks, pays nothing
+    const r = rectOf(p); cells.delete(p);
+    burst(r.x + CW, r.y + r.h / 2, '#ff0040', 6);
+  }
+  for (const p of cells) if (p.kind !== 'boost' && overlap(rectOf(p))) { ball.x -= BY * CW; break; }
+}
+const overlap = p => !(ball.x + BS <= p.x || ball.x >= p.x + p.w || ball.y + BS <= p.y || ball.y >= p.y + p.h);
+function burst(x, y, col, n = 8, dir = null) {
+  for (let i = 0; i < n; i++) {
+    const a = dir === null ? Math.random() * Math.PI * 2 : dir + (Math.random() - .5) * 1.2, sp = 60 + Math.random() * 160;
+    parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3});
+  }
+}
+
+// ---------- the ball ----------
+function pay() { combo.n++; combo.t = 4; combo.mult = 1 + Math.floor(combo.n / 8); coins += combo.mult; }
+function hit(p) {
+  p.hp--; p.flash = now; pay();
+  if (p.hp > 0) return;
+  const r = rectOf(p); cells.delete(p);
+  burst(r.x + r.w / 2, r.y + r.h / 2, KIND[p.kind]);
+}
+// a pass: no bounce, 1 HP, the ball faster for the rest of the round
+function pass(p) {
+  p.hp--; p.flash = now; pay();
+  ball.s += +st.gain; ball.wake = now;
+  const k = ball.s / Math.hypot(ball.vx, ball.vy); ball.vx *= k; ball.vy *= k;
+  const r = rectOf(p), L = LOOKS[st.look];
+  burst(r.x + r.w / 2, ball.y + BS / 2, L.fx, 5, Math.atan2(ball.vy, ball.vx));
+  if (st.pass === '3') rings.push({x: r.x, y: r.y, w: r.w, h: r.h, t: now, col: L.fx});
+  if (p.hp <= 0) { cells.delete(p); burst(r.x + r.w / 2, r.y + r.h / 2, L.fx); }
+}
+function physics(dt) {
+  const n = Math.ceil(ball.s * dt / 3), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.x += ball.vx * h; ball.y += ball.vy * h;
+    if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+    if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+    if (ball.x + BS > AWU) { ball.x = AWU - BS; ball.vx = -Math.abs(ball.vx); }
+    if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) {
+      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * 1.05;
+      ball.vx = ball.s * Math.cos(a); ball.vy = ball.s * Math.sin(a); ball.x = PX + 12;
+    }
+    if (ball.x < -40) { // lost: the mockup serves again at base speed
+      ball.s = S0; ball.x = PX + 12; ball.y = pad.y - BS / 2; ball.vx = S0 * .8; ball.vy = S0 * .6; ball.inside.clear();
+    }
+    for (const b of [...ball.inside]) if (!cells.has(b) || !overlap(rectOf(b))) ball.inside.delete(b);
+    for (const p of cells) {
+      const q = rectOf(p);
+      if (!overlap(q)) continue;
+      if (p.kind === 'boost') { if (!ball.inside.has(p)) { ball.inside.add(p); pass(p); } continue; }
+      const ox = Math.min(ball.x + BS - q.x, q.x + q.w - ball.x), oy = Math.min(ball.y + BS - q.y, q.y + q.h - ball.y);
+      if (ox < oy) { const l = ball.x + BS / 2 < q.x + q.w / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+      else { const u = ball.y + BS / 2 < q.y + q.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+      hit(p); break;
+    }
+    if (Math.abs(ball.vx) < ball.s * .35) { ball.vx = Math.sign(ball.vx || 1) * ball.s * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(ball.s ** 2 - ball.vx ** 2); }
+  }
+  const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+  pad.y += Math.max(-1400 * dt, Math.min(1400 * dt, want - pad.y));
+  pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
+}
+function update(dt) {
+  now += dt;
+  advance(dt); physics(dt);
+  if (combo.n) { combo.t -= dt; if (combo.t <= 0) combo = {n: 0, t: 0, mult: 1}; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  rings = rings.filter(r => now - r.t < .35);
+}
+
+// ---------- bricks, drawn on any context in units ----------
+const lit = (g, col, blur = 10) => { g.shadowColor = col; g.shadowBlur = blur; };
+const unlit = g => { g.shadowBlur = 0; };
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+function body(g, col, x, y, w, h, f, glow = true) {
+  g.fillStyle = f ? mix(col, '#c7cfdd', .6 * f) : col;
+  if (glow || f) lit(g, col, (glow ? 9 : 0) + 14 * f);
+  g.fillRect(x, y, w, h); unlit(g);
+}
+// a hole sized by the share lost: a slit down the middle at the first damage, a 1 unit rim just before it breaks
+function hole(g, x, y, w, h, s) {
+  if (s <= 0) return;
+  const d = (Math.min(w, h) / 2 - .5) * (1 - s) + s;
+  g.fillStyle = BG; g.fillRect(x + d, y + d, w - 2 * d, h - 2 * d);
+}
+function dash(g, x, y, h, col, wd = 1) { g.fillStyle = col; for (let j = 1; j < h - 1; j += 12) g.fillRect(x - wd / 2, y + j, wd, Math.min(6, h - 1 - j)); }
+function chevron(g, x, cy) { for (let i = 0; i < 4; i++) { g.fillRect(x + 3 + i * 2, cy - 7 + i * 2, 2, 2); g.fillRect(x + 3 + i * 2, cy + 5 - i * 2, 2, 2); } }
+function booster(g, x, y, w, h, hp, max, f, look) {
+  const s = 1 - hp / max, mx = x + w / 2;
+  if (look === 'A') { body(g, SKY, x, y, w, h, f); hole(g, x, y, w, h, s); dash(g, mx, y, h, BG); }
+  if (look === 'B') { body(g, SKY, x, y, w, h, f); g.fillStyle = DIM; g.fillRect(x + 2, y + 2, w - 4, h - 4); hole(g, x + 2, y + 2, w - 4, h - 4, s); }
+  if (look === 'C') { // its HP is its lit chevrons, one going dark a pass, from the top
+    body(g, DIM, x, y, w, h, f, false);
+    for (let k = 0; k < 3; k++) {
+      const on = k >= max - hp;
+      g.fillStyle = on ? SKY : '#0c2e44'; if (on) lit(g, SKY, 8 + 10 * f);
+      chevron(g, x, y + h * (k + 1) / 4); unlit(g);
+    }
+  }
+  if (look === 'D') { body(g, BLUE, x, y, w, h, f); g.fillStyle = BG; for (let j = 5; j < h - 2; j += 6) g.fillRect(x, y + j, w, 1); hole(g, x, y, w, h, s); }
+  if (look === 'E') { body(g, DIM, x, y, w, h, f, false); hole(g, x, y, w, h, s); lit(g, SKY, 8 + 10 * f); dash(g, mx, y, h, SKY, 2); unlit(g); }
+  if (look === 'F') { body(g, INDIGO, x, y, w, h, f); hole(g, x, y, w, h, s); dash(g, mx, y, h, BG); }
+}
+function brick(g, p, x, y, w, h) {
+  const f = Math.max(0, 1 - (now - p.flash) / .12);
+  if (p.kind === 'boost') return booster(g, x, y, w, h, p.hp, p.max, f, st.look);
+  body(g, KIND[p.kind], x, y, w, h, f);
+  hole(g, x, y, w, h, 1 - p.hp / p.max);
+  if (p.kind === 'frac') { g.fillStyle = BG; g.fillRect(x, y + h / 2 - .5, w, 1); }
+}
+
+// ---------- the play screen ----------
+const KEY = ['####.....', '#..######', '#..#..#.#', '####.....'];
+function hud() {
+  cx.strokeStyle = BLUE; cx.lineWidth = 2; cx.strokeRect(25, 21, 42, 42); cx.fillStyle = BLUE; cx.fillRect(36, 32, 6, 20); cx.fillRect(50, 32, 6, 20);
+  cx.textBaseline = 'alphabetic';
+  const on = combo.n > 0, fire = '#ffb31c';
+  cx.font = '56px "Jersey 10"'; const m = '×' + combo.mult, mw = cx.measureText(m).width;
+  cx.fillStyle = on ? fire : '#8a4836'; if (on) lit(cx, fire, 10); cx.fillText(m, 640 - mw / 2, 50); unlit(cx);
+  if (on) { cx.font = '24px "Jersey 10"'; cx.fillStyle = fire; lit(cx, fire, 6); cx.fillText(String(combo.n), 640 + mw / 2 + 8, 50); unlit(cx); }
+  cx.fillStyle = '#8a4836'; cx.fillRect(580, 60, 120, 6);
+  if (on) { cx.fillStyle = '#ffa214'; lit(cx, '#ffa214', 8); cx.fillRect(580, 60, 120 * combo.t / 4, 6); unlit(cx); }
+  cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle';
+  const ct = coins.toLocaleString('en-US'), cw = cx.measureText(ct).width;
+  let x = 1256 - cw; cx.fillStyle = '#ffa214'; lit(cx, '#ffa214', 8); cx.fillText(ct, x, 44);
+  cx.save(); cx.translate(x - 18, 42); cx.rotate(Math.PI / 4); cx.fillRect(-5.6, -5.6, 11.2, 11.2); cx.restore(); unlit(cx);
+  x -= 28 + 28 + cx.measureText('1').width; cx.fillStyle = '#c7cfdd'; cx.fillText('1', x, 44);
+  x -= 37; cx.fillStyle = '#7d09ff'; lit(cx, '#7d09ff', 6);
+  KEY.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') cx.fillRect(x + i * 3, 36 + j * 3, 3, 3); })); unlit(cx);
+}
+function draw() {
+  cx.fillStyle = BG; cx.fillRect(0, 0, 1280, 720);
+  hud();
+  const aw = AWU * Z;
+  cx.fillStyle = '#2a2f4e'; cx.fillRect(AX, AY, aw + 6, 6); cx.fillRect(AX, TOP + H * Z, aw + 6, 6); cx.fillRect(AX + aw, TOP, 6, H * Z);
+  cx.save(); cx.beginPath(); cx.rect(AX, TOP, aw, H * Z); cx.clip(); cx.translate(AX, TOP); cx.scale(Z, Z);
+  const k = Math.min(1, slideT / SLIDE), dx = BY * CW * (1 - k * (2 - k)); // the picture slides its step over 0.12 s
+  cx.fillStyle = 'rgba(42,47,78,.35)'; // the backdrop's columns, stepping at half the bricks' distance
+  for (let c = -8; c <= VIS + 8; c++) if (((c + Math.floor(shift / 2)) % 8 + 8) % 8 === 0) cx.fillRect(X0 + c * CW + dx / 2, 0, CW * 2, H);
+  let near = Infinity; for (const p of cells) near = Math.min(near, (p.c - shift - LOSSC) * CW);
+  if (near < 64) { cx.globalAlpha = Math.max(0, 1 - near / 64); cx.fillStyle = '#ff0040'; lit(cx, '#ff0040', 8); cx.fillRect(X0 + LOSSC * CW - 1, 0, 2, H); unlit(cx); cx.globalAlpha = 1; }
+  for (const p of cells) { const r = rectOf(p); brick(cx, p, r.x + dx, r.y, r.w, r.h); }
+  for (const r of rings) { // 3: a square ring grows off the booster's edges
+    const e = (now - r.t) / .35, g = 2 + 26 * (1 - (1 - e) ** 2);
+    cx.globalAlpha = 1 - e; cx.strokeStyle = r.col; cx.lineWidth = 2; lit(cx, r.col, 8);
+    cx.strokeRect(r.x + dx - g, r.y - g, r.w + 2 * g, r.h + 2 * g); unlit(cx); cx.globalAlpha = 1;
+  }
+  for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(cx, p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  cx.globalAlpha = 1; unlit(cx);
+  cx.fillStyle = '#657392'; cx.fillRect(PX, pad.y - pad.len / 2, 8, pad.len);
+  cx.fillStyle = BLUE; lit(cx, BLUE, 6); cx.fillRect(PX + 8, pad.y - pad.len / 2, 4, pad.len); unlit(cx);
+  const ux = ball.vx / ball.s, uy = ball.vy / ball.s, gap = 12 * ball.s / S0, bx = ball.x + 6, by = ball.y + 6; // the trail lengthens with speed
+  const w = now - ball.wake;
+  if (st.pass === '2' && w < .45) { // 2: two speed lines in the booster's blue either side of the trail, fading
+    const col = LOOKS[st.look].fx, len = 3 * gap + 18, a = 1 - w / .45;
+    cx.globalAlpha = a; cx.fillStyle = col; lit(cx, col, 6);
+    for (const side of [-1, 1]) for (let t = 6; t < len; t += 3) cx.fillRect(bx - ux * t - uy * side * 9 - 1, by - uy * t + ux * side * 9 - 1, 2, 2);
+    unlit(cx); cx.globalAlpha = 1;
+  }
+  [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(bx - ux * j * gap - s / 2, by - uy * j * gap - s / 2, s, s); });
+  cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit(cx, '#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit(cx);
+  cx.restore();
+}
+
+// ---------- kinds: today's bricks, then every booster design at 3 HP, 2 and 1, at 3× ----------
+const kv = document.getElementById('kv'), kx = kv.getContext('2d');
+function kinds() {
+  kx.fillStyle = BG; kx.fillRect(0, 0, 1280, 330);
+  kx.font = '22px "Jersey 10"'; kx.textAlign = 'center'; kx.textBaseline = 'alphabetic';
+  const put = (x, fn) => { kx.save(); kx.translate(x, 40); kx.scale(3, 3); fn(); kx.restore(); };
+  let x = 20;
+  for (const [kind, label] of [['plain', 'Plain'], ['expl', 'Explosive'], ['split', 'Splitter'], ['shove', 'Shove'], ['frac', 'Fracture']]) {
+    put(x, () => brick(kx, {kind, hp: 2, max: 2, flash: -9}, 0, 0, 14, 62));
+    kx.fillStyle = '#92a1b9'; kx.fillText(label, x + 21, 280); x += 72;
+  }
+  x += 10;
+  for (const [k, L] of Object.entries(LOOKS)) {
+    for (let hp = 3; hp >= 1; hp--) put(x + (3 - hp) * 46, () => booster(kx, 0, 0, 14, 62, hp, 3, 0, k));
+    kx.fillStyle = k === st.look ? '#c7cfdd' : '#92a1b9'; kx.fillText(k + ' ' + L.name, x + 67, 280);
+    if (k === st.look) { kx.fillStyle = BLUE; kx.fillRect(x, 296, 134, 3); }
+    x += 146;
+  }
+  kx.textAlign = 'start';
+}
+
+let last = 0, spdShown = 0;
+const spd = document.getElementById('spd');
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0); last = t;
+  update(dt); draw();
+  if (ball.s !== spdShown) { spdShown = ball.s; spd.textContent = `ball ${ball.s} units/s`; }
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+$('look').innerHTML = '<span>LOOK</span>' + Object.entries(LOOKS).map(([k, v]) => `<button data-v="${k}"><i style="background:${v.sw}"></i>${k} ${v.name}</button>`).join('');
+function render() {
+  for (const g of ['look', 'pass', 'gain']) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g]));
+  kinds();
+}
+for (const g of ['look', 'pass', 'gain'])
+  $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[g] = b.dataset.v; render(); });
+$('again').addEventListener('click', () => build());
+
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+document.fonts.ready.then(render);
+build(); render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
