@@ -210,17 +210,38 @@ func pattern_end() -> int:
 
 
 ## Arena Size (Round, BUILDING): `extra` more rows, a multiple of 4, so more columns too, and the bricks as painted
-## tiled down into the new rows, each copy a brick like the one it copies. A length grows by the columns added, so the
+## tiled down into the new rows by the pattern's own period (_period), each copy a brick like the one it copies, so a
+## pattern that repeats every 4 brick rows on a 10-row grid goes on whole. A length grows by the columns added, so the
 ## boss still starts as far past the back wall; it grows with the rows (boss_size).
 func grow(extra: int) -> void:
-	var period := rows * 2  # squares as painted
+	var height := rows * 2  # squares as painted
+	var period := _period()
 	var was := cols
 	rows += extra
 	if length > 0:
 		length += cols - was
 	for b in bricks.duplicate():
-		for y in range(b.at.y + period, rows * 2, period):
-			put(b.copy(), Vector2i(b.at.x, y))
+		if b.at.y >= height - period:  # the pattern's last period carries on down
+			for y in range(b.at.y + period, rows * 2, period):
+				put(b.copy(), Vector2i(b.at.x, y))
+
+
+# The squares down the painted pattern repeats by: the least whole number of brick rows that finds a brick like each
+# brick that far below and above it, wherever that is on the grid; the grid's height if no less will do.
+func _period() -> int:
+	var height := rows * 2
+	for p in range(4, height, 4):
+		if bricks.all(func(b: Brick) -> bool: return _like(b, b.at.y + p) and _like(b, b.at.y - p)):
+			return p
+	return height
+
+
+# True if square row `y` of `b`'s column is off the grid, or holds a brick like `b` (shape and HP) starting there.
+func _like(b: Brick, y: int) -> bool:
+	if y < 0 or y >= rows * 2:
+		return true
+	var c: Brick = squares.get(Vector2i(b.at.x, y))
+	return c != null and c.at == Vector2i(b.at.x, y) and c.hp == b.hp and c.shape == b.shape
 
 
 ## A board that shares nothing with this one.

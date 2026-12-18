@@ -7,26 +7,25 @@ const AIMS := {1: [], 2: [], 3: []}
 ## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; Board.level is its number; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 96, "boss": 700, "front": 2.0, "back": 40.0},
-	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 4, "length": 98, "boss": 15000, "front": 50.0, "back": 150.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 54, "top": 1, "at_top": 54, "hits": 54, "advance": [LevelMove.Waves.LANES, 2, 12, 0.05, 1.0, 2.0], "repeat": 12, "length": 96, "boss": 700, "front": 2.0, "back": 40.0},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 6, "length": 98, "boss": 15000, "front": 50.0, "back": 150.0},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 2000000, "front": 220.0, "back": 1000.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## bricks start 4 columns back, the last column right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
-## (Those were drawn on 4 columns a row; on 3.75 (ticket 052) more of each pattern waits off screen.)
+## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
 const CELLS := {
 	1: {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
-		Vector2i(33, 3): 0, Vector2i(34, 0): 1, Vector2i(35, 5): 1, Vector2i(36, 2): 0,
-		Vector2i(41, 1): 0, Vector2i(42, 0): 1, Vector2i(43, 5): 1, Vector2i(44, 4): 0,
-		Vector2i(49, 0): 0, Vector2i(50, 0): 1, Vector2i(51, 5): 1,  # 45 and up wait off screen
+		Vector2i(28, 3): 0, Vector2i(29, 0): 1, Vector2i(31, 5): 1, Vector2i(32, 2): 0,
+		Vector2i(40, 1): 0, Vector2i(41, 0): 1, Vector2i(43, 5): 1, Vector2i(44, 4): 0,
+		Vector2i(52, 0): 0, Vector2i(53, 0): 1, Vector2i(55, 5): 1,  # 45 and up wait off screen
 	},
 	2: {
-		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(23, 0): 0, Vector2i(24, 1): 0,
-		Vector2i(24, 0): 1, Vector2i(25, 0): 1, Vector2i(26, 0): 0, Vector2i(68, 0): 1, Vector2i(69, 0): 1, Vector2i(70, 0): 0,
-		Vector2i(24, 2): 0, Vector2i(26, 2): 1, Vector2i(27, 2): 1, Vector2i(71, 2): 1, Vector2i(71, 6): 1,
-		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 7): 0,  # 60 and up wait off screen
+		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(21, 0): 0, Vector2i(22, 1): 0,
+		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(64, 0): 1, Vector2i(66, 0): 1, Vector2i(67, 0): 0,
+		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(69, 2): 1, Vector2i(69, 6): 1,
+		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # 60 and up wait off screen
 	},
 	3: {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
@@ -94,6 +93,17 @@ func run(t: Node) -> void:
 			var b := board.brick(cell)
 			var hp := b.hp if b else 0.0
 			t.check(hp == CELLS[n][cell], "level %d's brick cell %s holds %s" % [n, cell, "%d HP" % hp if CELLS[n][cell] else "nothing"])
+		# Arena Size (Board.grow): at each copy the pattern goes on whole down the new rows, each brick row as the one
+		# 4 above it (every level repeats by 4 brick rows or a share of 4).
+		var right: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).max()
+		for copies in range(1, 4):
+			var grown := board.copy()
+			grown.grow(4 * copies)
+			var whole := true
+			for y in range(board.rows / 2, grown.rows / 2):
+				for x in right + 1:
+					whole = whole and (grown.brick(Vector2i(x, y)) == null) == (grown.brick(Vector2i(x, y - 4)) == null)
+			t.check(whole, "level %d's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
 		_throws(t, n, board)
 
 

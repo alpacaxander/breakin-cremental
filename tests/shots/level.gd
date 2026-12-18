@@ -2,7 +2,7 @@ extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
 ## hit, boosters, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
 ## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after its field has come on in waves for a while (Board.advance)
-## and level 3 bringing in copies of its checkerboard (Board.repeat). Compare them with docs/art.md ("Level screen") and the level mockup.
+## and level 3 bringing in copies of its checkerboard (Board.repeat) and at each copy of Arena Size. Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -26,6 +26,9 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_maxed_3", "save": "maxed", "setup": _play.bind(3, 240, 0)},
 		{"name": "play_moved_3", "save": "maxed", "crt": false, "setup": _moved.bind(18.0, 3)},
 		{"name": "play_moving_3", "save": "maxed", "crt": false, "setup": _moved.bind(7.0, 3), "settle": 0, "frames": 8, "every": 4},
+		{"name": "play_arena_3_1", "crt": false, "setup": _arena.bind(1)},
+		{"name": "play_arena_3_2", "crt": false, "setup": _arena.bind(2)},
+		{"name": "play_arena_3_3", "crt": false, "setup": _arena.bind(3)},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
@@ -72,6 +75,12 @@ func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
 	for i in mini(breaks, cells.size()):
 		round.hit_brick(cells[i], Round.Cause.BLAST, Vector2.RIGHT)
 	return level
+
+
+## Level 3 at the start of a round with `copies` of Arena Size (Board.grow): its checkerboard goes on whole down.
+func _arena(main: Main, copies: int) -> void:
+	Progress.ranks[&"arena_size"] = copies
+	await _play(main, 3, 0, 0)
 
 
 ## Level 1 in Play with three of its bricks made 3 HP and hit 0, 1 and 2 times: their holes at 3, 2 and 1 HP.

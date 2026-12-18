@@ -1,7 +1,7 @@
 ---
 id: 150
 title: Groups 3 wide on levels 1 and 2; level 3 whole at every arena size
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -34,3 +34,6 @@ Two changes to the level patterns. First, level 3's pattern breaks at arena size
 ## Feedback
 
 ## Notes
+- What broke level 3: `Board.grow` tiled the painted bricks down by the grid's whole height (10 brick rows), but the checkerboard repeats every 4, so each Arena Size copy put the top's left squares under the bottom's left squares: a 4-row band where the pattern needs an alternation. Now `grow` tiles by the pattern's own period (`Board._period`, the fewest brick rows that map every brick onto a like one; the full height if none, as before). `tests/cases/levels.gd` checks every level at 1 to 3 copies (it fails on the old tiling), and new shots `play_arena_3_1` to `_3` show level 3 whole.
+- Level 1: walls 3 wide, 9 apart (`repeat` 12, lanes `size` 12), painted at 29, 41, 53 so the last copy still ends at 91 against the moat with `length` 96 unchanged. Level 2: groups of 3 with 3 empty (`repeat` 6), rows 0/4 from 22, rows 2/6 from 25, again flush at 93. Both keep 25% fill, 1.5 and 2 bricks a column and the same advance and boss timing, so "Designing a level" holds; bricks on the field go 96 to 108 and 140 to 144. Bot paths not rerun (only `bot check` and a 40-seed maxed level 1 sample, which clears 98%); the 3-deep walls are tougher to break through, which 145's follow-up can measure.
+- Also widened levels 1 and 2's backdrop motifs to match (art.md calls them the bricks' pattern), and levels.md's drawings, table and throws line. Level 2 is still titled "Pairs" though its groups are 3: the owner may want a new name.

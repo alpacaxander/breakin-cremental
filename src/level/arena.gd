@@ -312,18 +312,18 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 	var sq := Board.BRICK.y
 	var off := _motif_off()
 	match motif:
-		&"columns":  # a band 1 column wide every 4, at half the bricks' 2 every 8
-			var k := 3.0 + 4.0 * floorf(off / 4.0) - 4.0
-			while k < cols + off + 4.0:
-				_fill(Rect2((k - off) * col, 0, col, grid.size.y), grid, colour)
-				k += 4.0
-		&"pairs":  # in each empty brick row, two lines 1 unit thick in dashes 2 columns long every 4
+		&"columns":  # a band 1.5 columns wide every 6, at half the bricks' 3 every 12
+			var k := 4.5 + 6.0 * floorf(off / 6.0) - 6.0
+			while k < cols + off + 6.0:
+				_fill(Rect2((k - off) * col, 0, 1.5 * col, grid.size.y), grid, colour)
+				k += 6.0
+		&"pairs":  # in each empty brick row, two lines 1 unit thick in dashes 3 columns long every 6
 			for row in range(1, round.board.rows / 2, 2):
-				var d := 4.0 * floorf(off / 4.0) - 4.0
-				while d < cols + off + 4.0:
+				var d := 6.0 * floorf(off / 6.0) - 6.0
+				while d < cols + off + 6.0:
 					for y: float in [row * sq + sq * 0.3, row * sq + sq * 0.7 - 1.0]:
-						_fill(Rect2((d - off) * col, y, 2.0 * col, 1.0), grid, colour)
-					d += 4.0
+						_fill(Rect2((d - off) * col, y, 3.0 * col, 1.0), grid, colour)
+					d += 6.0
 		&"checker":  # squares of a square: 4 columns, half the bricks' 8
 			var k := floori(off / 4.0) - 1
 			while k * 4 < cols + off:
