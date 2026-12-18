@@ -20,7 +20,7 @@ const P := {
 	&"lane": [1, 1, 3, 14,  7, 1, 1, 2,  7, 5, 1, 2,  7, 9, 1, 2,  7, 13, 1, 2,  10, 6, 4, 4],  # the paddle, a dashed lane and a ball
 	&"shove": [1, 3, 2, 2,  3, 5, 2, 2,  5, 7, 2, 2,  3, 9, 2, 2,  1, 11, 2, 2,  6, 3, 2, 2,  8, 5, 2, 2,  10, 7, 2, 2,  8, 9, 2, 2,  6, 11, 2, 2,  13, 1, 2, 14],  # the Knockback's: two chevrons into a wall
 	&"splitter": [7, 2, 2, 12,  2, 5, 4, 4,  10, 5, 4, 4],  # the cut Splitter's: a brick between two balls
-	&"fracture": [5, 0, 6, 7,  5, 8, 6, 8,  1, 5, 2, 2,  13, 9, 2, 2],  # a brick with a hairline across it, and two chips
+	&"coin": [7, 1, 2, 2,  5, 3, 6, 2,  3, 5, 10, 2,  1, 7, 14, 2,  3, 9, 10, 2,  5, 11, 6, 2,  7, 13, 2, 2],  # the coin: a square turned 45°, stepped
 	&"shield": [0, 1, 2, 14,  3, 1, 2, 14,  6, 1, 2, 14,  9, 1, 4, 14,  14, 1, 2, 14],  # three layers behind a paddle
 	&"arena": [0, 0, 16, 2,  0, 14, 16, 2,  0, 2, 2, 12,  14, 2, 2, 12,  5, 4, 2, 6,  9, 4, 2, 6],  # the arena's walls round two bricks
 	&"vault": [0, 0, 4, 4,  6, 0, 4, 4,  12, 0, 4, 4,  0, 6, 4, 4,  12, 6, 4, 4,  0, 12, 4, 4,  6, 12, 4, 4,  12, 12, 4, 4,  6, 6, 4, 4],  # the Vault: a core in its ring of squares
@@ -86,8 +86,7 @@ const ICON := {
 	&"splitter_chance": [&"splitter", &"plus"],
 	&"splitter_hits": [&"splitter", &"hp"],
 	&"splitter_split": [&"splitter", &"pair"],
-	&"fracture": [&"fracture", &"plus"],
-	&"fault_lines": [&"fracture", &"pair"],
+	&"bounty": [&"coin", &"plus"],
 	&"arena_size": [&"arena", &"grow"],
 	&"vault": [&"vault"],
 	&"regen": [&"paddle", &"cell"],

@@ -2,8 +2,8 @@ class_name Coins
 ## The coin formula: one function that turns a tally into coins. Nothing else decides what a round pays.
 ##
 ## The formula is an open question (docs/design/overview.md, "Coins"). For now: every level brick broken scores its
-## size plus the level (worth()), whatever its HP, and a combo multiplies every point scored while it ran by the
-## multiplier it reached. Written against the tally:
+## size plus the level, plus 1 a Bounty copy (worth()), whatever its HP, and a combo multiplies every point scored
+## while it ran, Bounty's too, by the multiplier it reached. Written against the tally:
 ##
 ##     floor(stats.coins_per_brick * (tally.scored + sum over combos c of c.worth * (c.multiplier - 1)))
 ##
@@ -16,12 +16,12 @@ static func pay(points: float, stats: Balance) -> int:
 	return floori(stats.coins_per_brick * points)
 
 
-## The points a brick's break scores on `board`: its size in squares, at most 4, plus Board.level; none for the boss
-## or a brick it threw.
-static func worth(brick: Brick, board: Board) -> int:
+## The points a brick's break scores on `board`: its size in squares, at most 4, plus Board.level, plus `extra`
+## (int(stats.brick_coins), Bounty's copies); none for the boss or a brick it threw.
+static func worth(brick: Brick, board: Board, extra := 0) -> int:
 	if brick.boss or brick.thrown:
 		return 0
-	return mini(brick.squares().size(), 4) + board.level
+	return mini(brick.squares().size(), 4) + board.level + extra
 
 
 ## What a combo adds on top of its points: their worth times its multiplier above 1.

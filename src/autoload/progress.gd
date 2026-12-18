@@ -51,7 +51,7 @@ const VERSION := 5
 ## Ticket 080, the cut of the powers, added those from power_brick to multiply; ticket 081, the cut of the special
 ## bricks, those from booster to splitter_spread; ticket 082 (Catch, the Guide, the Rear Paddle, Combo Reach and
 ## Pierce) those after it; ticket 099 Proc Damage (and made explosion_damage, once Blast Damage, an upgrade
-## again); ticket 111 Spare Ball.
+## again); ticket 111 Spare Ball; ticket 154 Fracture and Fault Lines.
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
 		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
 		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
@@ -65,7 +65,7 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"splitter_spread": [4000, 10000, 25000], &"catch": [4500], &"guide": [250, 550, 1210, 2662],
 		&"guide_bounces": [400], &"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
 		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],
-		&"spare_ball": [40, 400, 4000]}
+		&"spare_ball": [40, 400, 4000], &"fracture": [3800, 30400, 243200, 1945600, 15564800], &"fault_lines": [120000]}
 ## Upgrades moved from one resource to another, for the refund: the version that moved them -> [coins, gold], each
 ## id -> the price of each copy then, in that resource (a key copy 0: its keys come back by themselves). Version 4
 ## (ticket 119) priced Arena Size in gold. Version 5 (142, the pacing's list) priced it in coins again and Arcs,

@@ -52,8 +52,6 @@ extends Resource
 @export var splitter_chance: float  ## The chance each level brick that is not explosive is a splitter, rolled as it is made (Round, SPLITTERS)
 @export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
-@export var fracture: float  ## The chance each plain level brick is a Fracture brick, rolled as it is made, after the other kinds (Round, FRACTURE)
-@export var fault_lines: float  ## 1 with Fault Lines owned: a Fracture brick breaks twice, into halves and then quarters
 @export var vault: float  ## The chance each column of the pattern brings in a Vault, rolled as the round is built (Round, VAULTS)
 @export var arena_rows: float  ## Rows the arena grows by, a multiple of 4 (Arena Size; Board.grow)
 @export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
@@ -87,6 +85,7 @@ extends Resource
 
 @export_group("Coins")
 @export var coins_per_brick: float  ## See Coins.total()
+@export var brick_coins: float  ## Points each level brick's break scores on top of its size and the level (Bounty; Coins.worth)
 
 
 ## The value of a stat by name: its property, or 0 for a name with none.

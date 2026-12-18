@@ -322,7 +322,7 @@ func run(t: Node) -> void:
 
 	# Gold: with the Vault owned the top bar counts it beside the Stack, and Arcs' card asks its price in gold.
 	var gold: UiPrice = hub.get_node("Bar/Gold")
-	web.own([&"PaddleSpeed", &"DamagePercent", &"Fracture", &"ArenaSize", &"Vault"] + lightning)
+	web.own([&"PaddleSpeed", &"DamagePercent", &"Bounty", &"ArenaSize", &"Vault"] + lightning)
 	Progress.gold = 2
 	Progress.rank_changed.emit(seed.upgrade)
 	var arena: HubNode = at.call(&"Arcs")

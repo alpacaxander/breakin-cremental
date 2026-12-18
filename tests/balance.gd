@@ -535,7 +535,7 @@ func _check() -> Dictionary:
 	out.same_seed_same_line = a == b
 	verdict.call("seed", a == b, "same seed, same line: %s" % ("yes" if a == b else "NO"))
 	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
-	for seed in range(8, 11):  # a quick boss kill can leave a source out of one round: up to 3 more seeds
+	for seed in range(8, 16):  # a quick boss kill, or a rare explosive brick, can leave a source out of one round: up to 8 more seeds
 		if missing.is_empty():
 			break
 		var r := _play(2, stats, seed)

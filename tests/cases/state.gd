@@ -16,8 +16,7 @@ const TABLE := {
 	&"multiball": [S, 6, 2500, &"multiball", 1.0, false],
 	&"damage": [D, 50, 8, &"damage", 0.5, false],
 	&"damage_percent": [D, 50, 500, &"damage_percent", 0.25, false],
-	&"fracture": [D, 5, 3800, &"fracture", 0.03, false],
-	&"fault_lines": [D, 1, 120000, &"fault_lines", 1.0, false],
+	&"bounty": [D, 5, 3800, &"brick_coins", 1.0, false],
 	&"arena_size": [D, 3, 7500, &"arena_rows", 4.0, false],
 	&"vault": [D, 1, 7500, &"vault", 0.04, false],
 	&"crit": [D, 10, 20000, &"crit_chance", 0.05, false],
@@ -96,7 +95,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 607, "the web holds 607 purchases, not %d" % purchases)
+	t.check(purchases == 606, "the web holds 606 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

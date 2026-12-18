@@ -48,7 +48,6 @@ func run(p_t: Node) -> void:
 	_knockback()
 	_boosters()
 	_splitters()
-	_fracture()
 	_explosives()
 	_vaults()
 	_shapes()
@@ -837,6 +836,9 @@ func _coins() -> void:
 	board.level = 3
 	t.check(Coins.worth(Brick.new(50.0), board) == 7 and Coins.worth(Brick.new(1.0, Vector2i(1, 2)), board) == 5 and Coins.worth(Brick.new(1.0, Vector2i(4, 4)), board) == 7,
 			"a break scores its size in squares, at most 4, plus the level")
+	var bounty := Round.new(_board({FAR: SOLID, Vector2i(10, 0): 1}), _stats({&"brick_coins": 2.0}), 1)
+	bounty.hit_brick(bounty.board.brick(Vector2i(10, 0)), Round.Cause.BALL, Vector2.RIGHT)
+	t.check(bounty.tally.scored == PAY + 2 and bounty.coins == PAY + 2, "two Bounty copies add 2 to a break's score and pay (%d)" % bounty.coins)
 
 	var tally := Tally.new()
 	tally.scored = 6
@@ -1509,7 +1511,7 @@ func _knockback() -> void:
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
 
 
-## Boosters (Round, BOOSTERS): a level brick that is no other kind but Fracture is made a booster at
+## Boosters (Round, BOOSTERS): a level brick that is no other kind is made a booster at
 ## stats.booster_chance, with BOOSTER_HITS HP. A ball goes through it without a
 ## bounce, faster by booster_boost, with no cap; each pass or proc hit takes 1 HP, and a pass sets off nothing.
 func _boosters() -> void:
@@ -1518,8 +1520,6 @@ func _boosters() -> void:
 		odds[&"booster_chance"] = 1.0
 		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1).board
 		t.check(not special.bricks.any(func(x: Brick) -> bool: return x.booster), "an explosive, splitter or shove brick is never a booster too")
-	var fracture := Round.new(_board({cell: 6}), _sealed(_board(), {&"booster_chance": 1.0, &"fracture": 1.0}), 1).board.brick(cell)
-	t.check(fracture.booster and fracture.fracture == 0, "a booster is never a Fracture brick too")
 	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
 	var fresh := RandomNumberGenerator.new()
 	fresh.seed = 1
@@ -1555,7 +1555,7 @@ func _boosters() -> void:
 
 ## Splitters (Round, SPLITTERS): a brick rolled a splitter takes 1 HP a hit whatever the hit's damage, pays as
 ## any brick as it breaks, splits a ball that hits it out of its far side, and lets a ball out of its centre when
-## a proc breaks it; with Splitter Split it breaks, through the Fracture code, into two small ones of half its hits.
+## a proc breaks it; with Splitter Split it breaks into two small ones, its halves, of half its hits.
 func _splitters() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	var both := Round.new(_board({cell: 6}), _sealed(_board(), {&"explosion_chance": 1.0, &"splitter_chance": 1.0}), 1)
@@ -1594,16 +1594,15 @@ func _splitters() -> void:
 
 	stats.splitter_hits = 1.0
 	stats.splitter_split = 1.0
-	stats.fault_lines = 1.0
 	round = Round.new(_board({cell: 6, FAR: 1}), stats, 1)
 	var small := round.board.brick(cell)
-	t.check(small.splitter and small.fracture == 1 and small.hp == 1.0,
-			"with Splitter Split a splitter has one break, as a Fracture brick has, and Fault Lines adds none")
+	t.check(small.splitter and small.breaks == 1 and small.hp == 1.0,
+			"with Splitter Split a splitter has one break")
 	round.balls[0].put(Vector2(264, 215), coming)
 	_run(round, 0.1)
 	var halves := round.board.bricks.filter(func(b: Brick) -> bool: return b.splitter and b.at.x == 20)
 	t.check(not round.board.holds(small) and halves.map(func(b: Brick) -> Vector2i: return b.at) == [Vector2i(20, 12), Vector2i(20, 14)]
-			and halves.all(func(b: Brick) -> bool: return b.shape == ([Rect2i(0, 0, 1, 2)] as Array[Rect2i]) and b.hp == 0.5 and b.fracture == 0)
+			and halves.all(func(b: Brick) -> bool: return b.shape == ([Rect2i(0, 0, 1, 2)] as Array[Rect2i]) and b.hp == 0.5 and b.breaks == 0)
 			and round.tally.scored == PAY and round.balls.size() == 2,
 			"its hit breaks it into two small splitters, its halves, of half its hits, pays its size and still splits the ball")
 	round.balls[1].put(Vector2(300, 250), Vector2.from_angle(deg_to_rad(-10.0)))
@@ -1617,56 +1616,6 @@ func _splitters() -> void:
 	_run(round, 0.05)
 	t.check(round.board.brick(cell) == null and round.balls.size() == Round.MAX_BALLS,
 			"the top one breaks on its hit, leaves nothing, and splits no ball past MAX_BALLS")
-
-
-## Fracture (Round, FRACTURE): a plain brick rolled a Fracture brick breaks once its HP is gone, and its halves, each
-## a brick with half its HP, take its place; with Fault Lines each half breaks into its quarters. Every break pays by its size.
-func _fracture() -> void:
-	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
-	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
-		odds[&"fracture"] = 1.0
-		var special := Round.new(_board({cell: 6}), _sealed(_board(), odds), 1)
-		t.check(special.board.bricks.all(func(b: Brick) -> bool: return b.fracture == 0), "an explosive, splitter or shove brick is never a Fracture brick too")
-	var none := Round.new(_board({cell: 6}), _sealed(_board()), 1)
-	var fresh := RandomNumberGenerator.new()
-	fresh.seed = 1
-	t.check(none.board.brick(cell).fracture == 0 and none.rng.state == fresh.state, "with no Fracture no brick is one and no number is drawn")
-
-	var round := Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"damage": 4.0}), 1)
-	var f := round.board.brick(cell)
-	t.check(f.hp == 8.0 and f.fracture == 1, "at a 100% chance a plain brick is a Fracture brick, with one break and its column's HP")
-	var broken := [0]
-	round.brick_broken.connect(func(_b: Brick, _cause: Round.Cause, _d: Vector2, _n: int) -> void: broken[0] += 1)
-	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	var column := func(r: Round) -> Array[Brick]: return r.board.bricks_in(Rect2(320, 192, 16, 64))  # top first
-	var halves: Array[Brick] = column.call(round)
-	t.check(not round.board.holds(f) and halves.map(func(p: Brick) -> Rect2: return p.rect()) == [Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 32)]
-			and halves.all(func(p: Brick) -> bool: return p.hp == 4.0 and p.max_hp == 4.0 and p.fracture == 0),
-			"once its HP is gone it breaks, and its top and bottom halves take its place, each a brick with half its HP, full")
-	t.check(round.tally.scored == PAY and broken[0] == 1 and round.tally.broken == 1, "its break pays its size and counts as a break")
-	round.hit_brick(halves[0], Round.Cause.BLAST, Vector2.RIGHT, 5.0)
-	t.check(column.call(round) == [halves[1]] and round.tally.scored == PAY + 2, "a half with no break left leaves nothing, and pays its 2 squares")
-	round.balls[0].put(Vector2(300, 200), Vector2.RIGHT)  # through where the top half was
-	_run(round, 0.1)
-	t.check(halves[1].hp == 4.0 and round.balls[0].pos.x > 336.0, "a ball passes through where a half has gone")
-	round.balls[0].put(Vector2(300, 240), Vector2.RIGHT)
-	_run(round, 0.1)
-	t.check(column.call(round).is_empty() and round.tally.scored == 2 * PAY and broken[0] == 3 and round.tally.broken == 3,
-			"a ball's hit breaks the bottom half: the brick paid its size twice")
-
-	round = Round.new(_board({cell: 8, FAR: SOLID}), _sealed(_board(), {&"fracture": 1.0, &"fault_lines": 1.0}), 1)
-	f = round.board.brick(cell)
-	t.check(f.fracture == 2, "with Fault Lines it has two breaks")
-	round.hit_brick(f, Round.Cause.BLAST, Vector2.RIGHT, 8.0)
-	round.hit_brick(column.call(round)[1], Round.Cause.BALL, Vector2.RIGHT, 4.0)
-	var pieces: Array[Brick] = column.call(round)
-	t.check(pieces.map(func(p: Brick) -> Rect2: return p.rect()) == [Rect2(320, 192, 16, 32), Rect2(320, 224, 16, 16), Rect2(320, 240, 16, 16)]
-			and pieces[1].hp == 2.0 and pieces[2].max_hp == 2.0 and pieces[0].hp == 4.0,
-			"a hit on the bottom half breaks it into its quarters, a quarter of the HP each, and only it")
-	for i in 5:
-		round.hit_brick(column.call(round)[0], Round.Cause.BLAST, Vector2.RIGHT, 4.0)
-	t.check(column.call(round).is_empty() and round.tally.scored == 3 * PAY, "all gone, it paid its size once whole, once as halves and once as quarters")
 
 
 ## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side is cut out of the plain bricks

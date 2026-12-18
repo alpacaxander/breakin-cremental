@@ -124,8 +124,10 @@ extends RefCounted
 ## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the brick's far side, or
 ## from beside the ball if there is no room there. A proc's hit that breaks one, and
 ## leaves nothing (no halves), lets a new ball out of its centre along the hit; one that only dents it splits nothing.
-## With stats.splitter_split a splitter is made as a Fracture brick is (FRACTURE), with one break whatever
-## stats.fault_lines: once its hits are gone it breaks into two small splitters, its halves, each with half its hits
+## With stats.splitter_split a splitter is made with one break (Brick.breaks): once its hits are gone it breaks as
+## any brick (a brick_broken, counted), and its top and bottom halves take its place (_halve), two small splitters,
+## each a brick of its own with half its shape's height and half its hits, full, and no break left, each paying as any
+## brick's (Coins.worth), by its size
 ## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit). A small one
 ## splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
@@ -137,12 +139,6 @@ extends RefCounted
 ## rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting it again
 ## until the ball next turns. A proc's hit takes 1 off it as off a splitter.
 ##
-## FRACTURE (docs/design/bricks.md, "Fracture bricks"). A level brick that is none of the other kinds rolls
-## stats.fracture (one rng draw, none for a chance of 0) as it is made (_make), last: a Fracture brick has its
-## column's HP as a plain one does, with Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once its HP is
-## gone it breaks as any brick (a brick_broken, counted), and with a break left its top and bottom halves take its
-## place (_fracture), each a brick of its own with half its shape's height and half its HP, full, and one break fewer.
-## Each break pays as any brick's (Coins.worth), by the size of the piece that broke.
 ##
 ## VAULTS (docs/design/bricks.md, "Vaults"). With stats.vault, as the round is built, each column of the pattern
 ## (BRICK HP's, front to last) rolls it (one rng draw a column), and one that comes up tries a Vault there (_vault):
@@ -164,7 +160,7 @@ extends RefCounted
 ##   If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is taken off the board. The tally and `coins` are
-##   updated. A shove brick pushes the field back (KNOCKBACK); a Fracture brick's halves take its place (FRACTURE).
+##   updated. A shove brick pushes the field back (KNOCKBACK); a splitter's halves take its place (SPLITTERS).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
@@ -211,7 +207,7 @@ extends RefCounted
 ##                    (one rng draw a shard), into `shards`. A shard is a point that flies SHARD_SPEED for up to
 ##                    SHARD_REACH units (_fly), off the top and bottom walls and through balls and the paddle, and is
 ##                    gone at the back wall or the open side; the first brick it meets other than the one that threw
-##                    it (or its halves, FRACTURE) takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
+##                    it (or its halves, SPLITTERS) takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
 ##                    `shard_hit`.
 ##   Burn             no draw: with Burn owned (stats.burn > 0) and the combo's multiplier at stats.burn_threshold or
 ##                    more after the hit, the brick hit, if it held and is not burning, catches (_ignite; `caught`):
@@ -371,7 +367,7 @@ class Shard:
 	var dir: Vector2  ## A unit vector
 	var left: float  ## Units it may still fly
 	var base: float  ## The damage of the ball's hit that threw it
-	var thrower: Brick  ## The brick that threw it, which it flies through, and its halves if it broke into them (FRACTURE)
+	var thrower: Brick  ## The brick that threw it, which it flies through, and its halves if it broke into them (SPLITTERS)
 
 
 ## A fragment of an explosive brick in flight (PROCS AND CHAINS). Views read it.
@@ -386,8 +382,8 @@ class Fragment:
 ## `coins` is already up to date: a multiplier the hit raised has paid its rise.
 signal brick_hit(brick: Brick, hp_left: float, cause: Cause)
 
-## A brick broke. It is already off the board, with hp 0; brick.rect() is where it stood. A Fracture brick's halves
-## (FRACTURE) are already on the board in its place.
+## A brick broke. It is already off the board, with hp 0; brick.rect() is where it stood. A splitter's halves
+## (SPLITTERS) are already on the board in its place.
 ##   dir    a unit vector for the debris: the ball's direction of travel as it hit (BALL), away from the
 ##          blast's centre (BLAST).
 ##   coins  what this break added to `coins`.
@@ -805,7 +801,7 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
 			combo_changed.emit(combo.count, combo.multiplier)
-		tally.hit(combo, Coins.worth(brick, board) if brick.hp <= 0.0 else 0)
+		tally.hit(combo, Coins.worth(brick, board, int(stats.brick_coins)) if brick.hp <= 0.0 else 0)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(brick, brick.hp, cause)
@@ -815,16 +811,16 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		tally.broken += 1
 		if brick.shove:
 			_knock += 1
-		if brick.fracture > 0:
-			_fracture(brick)
+		if brick.breaks > 0:
+			_halve(brick)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(brick, cause, dir, paid)
 
 
-## A Fracture brick broke with a break left (FRACTURE): its top and bottom halves, each with half its HP, full, and
+## A splitter broke with a break left (SPLITTERS): its top and bottom halves, each with half its HP, full, and
 ## one break fewer, take its place.
-func _fracture(brick: Brick) -> void:
+func _halve(brick: Brick) -> void:
 	var size := brick.shape[0].size
 	var half := Vector2i(size.x, size.y >> 1)
 	for k in 2:
@@ -832,7 +828,7 @@ func _fracture(brick: Brick) -> void:
 		piece.shape = [Rect2i(Vector2i.ZERO, half)]
 		piece.hp = brick.max_hp * 0.5
 		piece.max_hp = piece.hp
-		piece.fracture = brick.fracture - 1
+		piece.breaks = brick.breaks - 1
 		board.put(piece, brick.at + Vector2i(0, half.y * k))
 
 
@@ -900,7 +896,7 @@ func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage:
 		_go(now, _detonate.bind(at, brick.shape[0].size.x, blast_damage))
 	if brick.burn > 0.0:
 		_spread(brick, brick.burn)
-	if brick.splitter and cause != Cause.BALL and brick.fracture == 0 and balls.size() < MAX_BALLS:
+	if brick.splitter and cause != Cause.BALL and brick.breaks == 0 and balls.size() < MAX_BALLS:
 		add_ball(at, dir)
 
 
@@ -1027,7 +1023,7 @@ func _frag(thrower: Brick, near: Vector2, dir: Vector2, base: float) -> void:
 func _fly(shard: Shard, delta: float) -> void:
 	var here := Board.square_at(shard.pos)
 	var under: Brick = board.squares.get(here)
-	var skip := shard.thrower.rect() if shard.thrower else Rect2()  # it, or its halves (FRACTURE)
+	var skip := shard.thrower.rect() if shard.thrower else Rect2()  # it, or its halves (SPLITTERS)
 	if under and not skip.encloses(under.rect()) and board.grid().has_point(shard.pos):
 		_land(shard, under)
 		return
@@ -1230,7 +1226,7 @@ func _repeat() -> void:
 
 # A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, that column's
 # Brick.depth, and its rolls to be explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a
-# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a booster (BOOSTERS), else a Fracture brick (FRACTURE).
+# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a booster (BOOSTERS).
 # Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
@@ -1247,15 +1243,13 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.splitter = true
 		brick.hp = hits
 		brick.max_hp = hits
-		brick.fracture = int(stats.splitter_split)
+		brick.breaks = int(stats.splitter_split)
 	elif _rolls(stats.shove):
 		brick.shove = true
 	elif _rolls(stats.booster_chance):
 		brick.booster = true
 		brick.hp = BOOSTER_HITS
 		brick.max_hp = BOOSTER_HITS
-	elif _rolls(stats.fracture):
-		brick.fracture = 1 + int(stats.fault_lines)
 	return brick
 
 
@@ -1312,7 +1306,7 @@ func _cut(brick: Brick, size: int) -> void:
 # squares of too (_cut).
 func _plain(b: Brick, like: Brick) -> bool:
 	return b != null and b.at.y == like.at.y and b.shape == like.shape and _owes(b) == _owes(like) and b.thrown == like.thrown \
-			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core or b.fracture > 0)
+			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core or b.breaks > 0)
 
 
 ## A Vault (VAULTS) with its core at the square `core`, into `into` (square -> whether it is the core), if its 3 x 3
