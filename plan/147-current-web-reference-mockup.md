@@ -1,7 +1,7 @@
 ---
 id: 147
 title: Reference mockup of the web as built, with levels and phases
-status: ready
+status: needs-input
 kind: explore
 parent: 133
 ---
@@ -34,3 +34,24 @@ A gallery page like 141's, but showing the upgrade web as it is built now rather
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m147-1 (`plan/mockups-ball/r/147-1-web-as-built.html`, gallery version `1797566571-a2d9`; `plan/mockups-ball/index.html` lists it, with `"147":"needs-input"` in STATUS). Both files are left in the tree, not committed. Nobody has looked at it in a browser: Chrome could not be reached, so only the page's script was run, against a stubbed DOM (48 nodes, 47 lines, every step renders).
+
+**Source of the numbers:** the repo at `4bae622` (145). The cells and links come from `src/hub/web.tscn`, the prices from `data/upgrades/*.tres`, ADDS from `src/debug/phases.gd`, and the rounds, pay and phase spans from `tests/out/bot/paths.json`, path "best value". That is the `bot paths` run that 145's ADDS were cut from (16 workers, written 19:42, before the 19:56 commit). The table matches the path copy for copy up to L3·3's start (round 59). A scratch script copies all of this into the page's data block, so nothing is typed in by hand.
+
+**What the page shows (my calls):**
+- Every node is drawn at its web.tscn cell, at the game's 52 px grid with 72 px tiles. Lines, the amber **G** on gates, the amber frame on key nodes and the dashed amber gate line follow 141. A gate is the coin node a key node is linked to: Combo Window, Multiball, Fault Lines and Combo Damage.
+- Top left of each tile is the phase it is first bought in, which is the phase before the one whose ADDS first lists it, because ADDS gives what is owned when a phase starts. Bottom is the first price: amber for coins, gold for gold, or 1 key.
+- **Owned at** buttons step from L1·1 to L3·3 (the arrow keys work too). Each step shows what is owned at that phase's start, as the Admin presets give it: fill and n/max for the copies, a blue frame for what is new since the step before, and dim for nodes that are locked. A line above the web gives the copies owned, coins and gold spent, keys unspent, and best value's rounds and pay in that phase. **All** lights every node.
+- The hover card gives the ladder, the effect, the first round best value buys the node, the round it was first on offer with one round's pay covering it, and its links. Zoom offers Fit or 1×, and drag pans.
+- The web is 2,776 × 1,320 px and fits the game's view at zoom 0.44.
+- Phase spans are per level (the bot samples levels side by side), so level 1's phase 3 (rounds 21 to 26) overlaps level 2's phase 1 (22 to 25). The steps' "bought in" windows are the table's cuts. For example, L1·3 → L2·1 is round 21 alone.
+
+**Where price and phase disagree** (the flags under the web):
+- **Bought 8 or more rounds after it is on offer and one round pays for it:** Booster (40,000, ready round 37, bought 45), Burn (80,000, 40 → 50), Fault Lines (120,000, 41 → 53) and Combo Damage (200,000, 47 → 56). Fault Lines and Combo Damage are the gates for Explosion and Frag, so those two keys wait on them.
+- **Saved up:** Arcs (3 gold) is bought in round 43, and no single round pays 3 gold until round 54.
+- **Never bought by L3·3:** Splitter and its line (Splitter Health, Splitter Split), Payload, and Frag with its extensions (Shards, Magazine, Frag Damage). Best value buys Frag and those three in round 59, its last. The fourth key never comes, because three levels pay three keys.
+
+Questions:
+1. Is "the phase it is first bought in" the label you want on the tiles, or "the phase whose start first owns it" (the ADDS index, one step later)?
+2. The late flag fires at 8 rounds. Is that the right line, or should it count in phases?
+3. Should the page also step past L3·3 to the path's end, so Frag and its line show as bought?
