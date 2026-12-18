@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: ready
+status: needs-input
 kind: explore
 parent: 133
 ---
@@ -59,3 +59,21 @@ Questions:
 1. Which design (or which mix)?
 2. Which pass look: 1 Flash, 2 Wake or 3 Gate ring? (round 1's question 2)
 3. Sky or Blue marks? (round 1's question 3; Sky means a new row in palette.md)
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m155-3 (`plan/mockups-ball/r/155-3-blue-booster-valve.html`, gallery version `1797624345-d0d9`; `plan/mockups-ball/index.html` lists it). Both files left in the tree, not committed. Round 2's field, ball, Marks (Sky/Blue) and +25/+100 are kept. Checked with headless Chrome screenshots (the Kinds sheet, and 14 s of simulated play with P, caught 0.9 s after a bounce); nobody has watched it move in a browser.
+
+- **The Valve at brick size** (the old one's 12 units across becomes the brick's 14): a 4-unit lit face down the back side (away from the paddle), the rest dim `00396d`, unlit, with three lit chevrons 2 units thick, 6 deep and 10 tall, one per quarter, pointing away from the paddle. Its HP stays 3 passes.
+  - P Valve: one-way, as the Valve was. A ball moving toward the paddle meets the face and bounces (no HP, no pay, no boost, as a wall), with the Valve's bounce look (its outline growing 18 units over 0.25 s, 4 squares off the face). It then cools 2 s, open both ways (a pass then boosts as any pass): the face and chevrons dim and the face fills back lit from its middle; as it closes the face swells 6 units and fades over 0.15 s. HP: a chevron goes dark a pass, from the top.
+  - Q Open valve: P's look, two-way as today's booster (no bounce). Its face goes dim at each pass and fills back from its middle over 0.5 s.
+  - R Gate: the old gate Booster (`6665449`) at brick size: a lit cap across each end, the dim span, a 2-unit lit centre line in dashes; two-way. HP: the dashes go dark in thirds, from the top.
+  - S Face valve: one-way as P; the face, cut into three, is its HP (top segment dark at the first pass), the chevrons stay lit. A bounce dims it and the live segments fill back from the face's middle.
+  - C Chevrons: round 2's, for reference.
+- **Cooling marks:** in the old Valve the chevrons went the body's colour while it cooled, so they vanished; here a live chevron cools to 30% toward lit, so the HP still shows.
+- **Pass look 4 Valve** (new, the default): the Valve's pass, the marks twice as wide and brighter for 0.15 s, with no flash of the face and no squares. Looks 1 to 3 as before.
+- **In play** a bounce is rare (about one in 14 s here), since a ball mostly reaches a booster's back after a bounce off the back wall or a brick behind it.
+
+Questions:
+1. Which design: P, Q, R or S (or C)?
+2. One-way (P, S) or two-way (Q, R, C)? One-way is a rule change: today's booster lets a ball through both ways and the docs give it no bounce or cooldown.
+3. Which pass look: 1 Flash, 2 Wake, 3 Gate ring or 4 Valve?
+4. Sky or Blue marks? (Sky means a new row in palette.md)
