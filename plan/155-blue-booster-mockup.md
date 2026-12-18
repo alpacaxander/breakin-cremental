@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: ready
+status: needs-input
 kind: explore
 parent: 133
 ---
@@ -46,3 +46,15 @@ Questions:
 1. Which design (or which mix, for example C's chevrons on A's sky)?
 2. Which pass look: 1, 2 or 3?
 3. Is sky `00cdf9` fine in play so near the logo's cyan, or should the booster stay on `0098dc`/`00396d`, which leaves D, or B and E redone in those blues?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m155-2 (`plan/mockups-ball/r/155-2-blue-booster-marks.html`, gallery version `1797623702-8830`; `plan/mockups-ball/index.html` lists it). Both files left in the tree, not committed. Round 1's field, ball, pass looks and +25/+100 are kept; only the booster's drawing changed. Checked with headless Chrome screenshots (the Kinds sheet, and 20 s of simulated play with Blue marks); nobody has watched it move in a browser.
+
+- **Nine designs, all in C's vein:** the dim `00396d` face, unlit (it lights only in a pass's flash); three lit marks, one per quarter of the brick, the top one going dark at the first pass, as C. A spent mark is `0c2e44`. No hole: the marks are its HP.
+  - C Chevrons (round 1's, for reference); G Arrowheads (solid stepped triangles); H Arrows (a chevron on a shaft); I Pips (4-unit squares); J Rungs (8 × 3 bars across); K Slashes (stepped forward diagonals); L Lane (round 1's E lane cut into three dashes); M Cells (three wide charge cells, like a battery); N Doubles (two small chevrons a mark, `>>`).
+  - Tried and dropped: three tall chevrons nested across the brick's width; at 14 units wide they read as vertical noise.
+- **Marks colour:** a new Marks control, Sky `00cdf9` or Blue `0098dc` (the splitter's), so question 3 can be judged by eye. Blue marks on the dim face still read apart from the splitter, which is solid lit blue.
+
+Questions:
+1. Which design (or which mix)?
+2. Which pass look: 1 Flash, 2 Wake or 3 Gate ring? (round 1's question 2)
+3. Sky or Blue marks? (round 1's question 3; Sky means a new row in palette.md)
