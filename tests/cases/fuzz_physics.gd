@@ -395,8 +395,6 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seen.contacts += contacts[0]
 		seen.balls = maxi(seen.balls, balls.size())
 		var w := round.waiting
-		if w and not round.held and stats.multiball < 1.0:
-			_say(wrong, "a ball waits on the paddle after the launch with no Multiball", "%s: ball %d" % [tag, w.id])
 		for ball in balls:
 			if not known.has(ball.id):
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])

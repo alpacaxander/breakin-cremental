@@ -697,9 +697,10 @@ func launch() -> void:
 ## Guide (stats.guide > 0) as steep as the minimum angles allow. Without the Guide the minimum angles then apply, so
 ## the aim skips the few degrees around level; with it the line shows a flat launch, so every angle between is allowed.
 func launch_dir() -> Vector2:
-	var top := 90.0 - stats.min_angle_vertical if stats.guide > 0.0 else LAUNCH_ANGLE
-	var dir := Vector2.RIGHT.rotated(deg_to_rad(top * sin(TAU * sway / stats.launch_sway)))
-	return dir if stats.guide > 0.0 else _legal(dir, Vector2.RIGHT)
+	var wave := sin(TAU * sway / stats.launch_sway)
+	if stats.guide > 0.0:
+		return Vector2.RIGHT.rotated(deg_to_rad((90.0 - stats.min_angle_vertical) * wave))
+	return _legal(Vector2.RIGHT.rotated(deg_to_rad(LAUNCH_ANGLE * wave)), Vector2.RIGHT)
 
 
 ## The Guide: the waiting ball's way if launched now, as the ball's centre where it starts, at each bounce and
@@ -718,17 +719,16 @@ func guide() -> PackedVector2Array:
 	var left := stats.guide
 	for i in MAX_CONTACTS:
 		var hit := Collide.sweep(self, ghost, left)
-		var go := hit.travel if hit else left
-		if ghost.dir.x < 0.0:  # the open side, as in _move
-			go = minf(go, maxf((-board.lane() - ghost.size * 0.5 - ghost.from.x) / ghost.dir.x - ghost.gone, 0.0))
+		var travel := hit.travel if hit else INF
+		var go := minf(minf(travel, left), maxf(_to_open_side(ghost), 0.0))
 		left -= go
-		if hit and go >= hit.travel and hit.brick and hit.brick.booster and left > 0.0:  # on through it (BOOSTERS)
+		if go >= travel and hit.brick and hit.brick.booster and left > 0.0:  # on through it (BOOSTERS)
 			ghost.gone += go
 			ghost.pos = ghost.from + ghost.dir * ghost.gone
 			ghost.through.append(hit.brick)
 			continue
 		points.append(ghost.from + ghost.dir * (ghost.gone + go))
-		if hit == null or go < hit.travel or left <= 0.0 or stats.guide_bounces < 1.0 or hit.surface == Hit.Surface.PADDLE:
+		if go < travel or left <= 0.0 or stats.guide_bounces < 1.0 or hit.surface == Hit.Surface.PADDLE:
 			break
 		ghost.pos = hit.point
 		_turn(ghost, hit)
@@ -1512,14 +1512,13 @@ func _move(ball: Ball, time: float) -> void:
 				time -= edge / speed
 				continue
 		# The open side: the ball is lost once all of it is past the line.
-		if ball.dir.x < 0.0:
-			var out := (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone
-			if out <= reach and (hit == null or out < hit.travel):
-				ball.gone += maxf(out, 0.0)
-				ball.pos = ball.from + ball.dir * ball.gone
-				balls.erase(ball)
-				ball_lost.emit(ball)
-				return
+		var out := _to_open_side(ball)
+		if out <= reach and (hit == null or out < hit.travel):
+			ball.gone += maxf(out, 0.0)
+			ball.pos = ball.from + ball.dir * ball.gone
+			balls.erase(ball)
+			ball_lost.emit(ball)
+			return
 		if hit == null:
 			ball.gone += reach
 			ball.pos = ball.from + ball.dir * ball.gone
@@ -1548,6 +1547,12 @@ func _move(ball: Ball, time: float) -> void:
 			ball.put(ball.pos, nudged if nudged.dot(hit.normal) > 0.0 and nudged.dot(last) > 0.0 else between)
 			still = 0
 		last = hit.normal
+
+
+## How far `ball` goes along its line until all of it is past the open side (below 0: it already is); INF while it
+## is not moving toward it. _move loses it there; the Guide's line ends there.
+func _to_open_side(ball: Ball) -> float:
+	return (-board.lane() - ball.size * 0.5 - ball.from.x) / ball.dir.x - ball.gone if ball.dir.x < 0.0 else INF
 
 
 ## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its static
