@@ -45,8 +45,9 @@ extends Node
 ##
 ## THE PATHS chain samples into what a player's run of the game would be (docs/design.md, "Progression"). Each
 ## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken, with
-## its upgrades, on `seeds` seeds (the same for every path, new each round), and takes each level's median round,
-## the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
+## its upgrades, on `seeds` seeds (the same for every path and round, so each level and set of upgrades is played
+## once and every path that reaches it shares its rounds, kept on disk for the next run, _paths), and takes each
+## level's median round, the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
 ## round clears it, and banks that round's coins and gold; a clear unlocks the next level, whose keys count as
 ## Progress.keys does. Then it spends by its strategy, through the real web (HubWeb.on_offer, buyable):
 ##   - key nodes first, in the path's order: the next one as soon as the keys cover it, never one out of turn
@@ -110,6 +111,7 @@ var _sources: Array = Round.SOURCES.values() + Round.EXTRAS  # what a round's da
 var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
+var _rounds := {}  # the paths' rounds: "level ranks seed" -> its round (_play), each played once (_run)
 
 
 ## Stands in for a person at the mouse. See THE PLAYER at the top.
@@ -511,7 +513,8 @@ func _pct(share: float) -> String:
 ##   ball: at most LOST of 40 rounds.
 ## - The same seed gives the same line, with every upgrade owned, and every source's damage shows in it.
 ## - A sample split over 2 workers gives the rounds this process plays on the same seeds.
-## - A cheapest-first path's first 3 rounds play level 1, phase 1 from round 1, and buy on round 1.
+## - A cheapest-first path's first 3 rounds play level 1, phase 1 from round 1, and buy on round 1; the same path
+##   again plays no new round and comes out the same.
 func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
@@ -549,6 +552,12 @@ func _check() -> Dictionary:
 			and path.phases[1][0] == 1 and not path.rounds[0].bought.is_empty()
 	verdict.call("path", ok, "a 3-round path: %s" % ", ".join(path.rounds.map(func(r: Dictionary) -> String:
 			return "L%d %d coins, bought %s" % [r.level, r.coins, r.bought])))
+	var played := _rounds.size()
+	var again := Path.new("check", "cheapest", [])
+	_run([again], 3, 3)
+	out.reused = _rounds.size() == played and json.call(again.rounds) == json.call(path.rounds)
+	verdict.call("reuse", out.reused, "the same path again plays %d new rounds, the same path: %s" % [_rounds.size() - played,
+			"yes" if out.reused else "NO"])
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
@@ -558,7 +567,15 @@ func _check() -> Dictionary:
 ## THE PATHS (at the top): every strategy's path, played side by side, and their summary.
 func _paths() -> Dictionary:
 	var paths := _strategies().filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
+	var cache := ProjectSettings.globalize_path(OUT.path_join("cache"))
+	var file := cache.path_join("%s.bin" % _fingerprint())
+	DirAccess.make_dir_recursive_absolute(cache)
+	if FileAccess.file_exists(file):
+		_rounds = FileAccess.open(file, FileAccess.READ).get_var()
 	_run(paths, int(_args.get("rounds", "150")), int(_args.get("seeds", "11")))
+	for old in DirAccess.get_files_at(cache):  # one made from other files is stale
+		DirAccess.remove_absolute(cache.path_join(old))
+	FileAccess.open(file, FileAccess.WRITE).store_var(_rounds)
 	var out := []
 	for p: Path in paths:
 		var flags := _flags(p)
@@ -609,6 +626,19 @@ func _strategies() -> Array:
 	return out
 
 
+## A hash of every file a round is played from: the rules, the numbers, the levels, the player and the project, so
+## the paths' rounds kept on disk under it are never reused once any of them changes.
+func _fingerprint() -> String:
+	var files := ["res://tests/balance.gd", "res://project.godot"]
+	var dirs := ["res://src", "res://data", "res://levels"]
+	while dirs:
+		var dir: String = dirs.pop_back()
+		files.append_array(Array(DirAccess.get_files_at(dir)).map(func(f: String) -> String: return dir.path_join(f)))
+		dirs.append_array(Array(DirAccess.get_directories_at(dir)).map(func(d: String) -> String: return dir.path_join(d)))
+	files.sort()
+	return "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f))).md5_text()
+
+
 ## Every order of `items`.
 func _orders(items: Array) -> Array:
 	if items.size() <= 1:
@@ -623,42 +653,45 @@ func _orders(items: Array) -> Array:
 
 
 ## Plays `paths` side by side, a round at a time, until each is done or `cap` rounds: each round's samples, every
-## path's levels and probes, go in one batch over the workers, each level and set of upgrades once, so paths that
-## own the same upgrades share their rounds.
+## path's levels and probes, on the same seeds every round, and those not yet in _rounds go in one batch over the
+## workers, so each level and set of upgrades is played once and every path that reaches it shares its rounds.
 # ponytail: each round's batch boots its workers afresh. Keep them running between rounds (a jobs file a round) if
 # the boots come to cost more than the rounds.
 func _run(paths: Array, cap: int, seeds: int) -> void:
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var started := Time.get_ticks_msec()
+	var first := int(_args.base) + 1
 	for round in range(1, cap + 1):
 		var live := paths.filter(func(p: Path) -> bool: return not p.done())
 		if live.is_empty():
 			break
-		var first := int(_args.base) + (round - 1) * seeds + 1
 		var units := []
-		var at := {}  # "level ranks" -> where its rounds start in units
-		var jobs := []  # [path, level, the upgrade one more copy of which it measures or &"", where its rounds start]
+		var jobs := []  # [path, level, the upgrade one more copy of which it measures or &"", its rounds' keys]
 		var add := func(p: Path, level: int, plus: StringName) -> void:
+			var keys := []
 			var ranks := p.ranks_arg(plus)
-			var key := "%d %s" % [level, ranks]
-			if not at.has(key):
-				at[key] = units.size()
-				for s in seeds:
-					units.append([level, ranks, first + s])
-			jobs.append([p, level, plus, at[key]])
+			for s in range(first, first + seeds):
+				var unit := [level, ranks, s]
+				keys.append("%d %s %d" % unit)
+				if not _rounds.has(keys[-1]):
+					_rounds[keys[-1]] = null  # queued, so played once
+					units.append(unit)
+			jobs.append([p, level, plus, keys])
 		for p: Path in live:
 			for level: int in p.live():
 				add.call(p, level, &"")
 			for id: StringName in _probe_ids(p, web):
 				add.call(p, p.level, id)
 		var got := _batch(units)
+		for i in units.size():
+			_rounds["%d %s %d" % units[i]] = got[i]
 		var levels := {}  # path -> level -> its rounds
 		var probes := {}  # path -> upgrade id -> the rounds with one more copy
 		for p: Path in live:
 			levels[p] = {}
 			probes[p] = {}
 		for job: Array in jobs:
-			var rounds := got.slice(job[3], job[3] + seeds)
+			var rounds: Array = job[3].map(func(k: String) -> Dictionary: return _rounds[k])
 			if job[2]:
 				probes[job[0]][job[2]] = rounds
 			else:
