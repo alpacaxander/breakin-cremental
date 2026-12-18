@@ -240,7 +240,7 @@ func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
 
 ## Level 3 in Play with an explosive brick of each size (Round, PROCS AND CHAINS), 1 x 1, 2 x 2 and 4 x 4, each at
 ## the top of the frontmost brick row of plain bricks it fits, a row of its own; the rest of those bricks' squares
-## are filled again (Round._normal). With `fly`, the 4 x 4 set off: a strip of its blast, its fragments flying out
+## are filled again (Round._rest). With `fly`, the 4 x 4 set off: a strip of its blast, its fragments flying out
 ## and theirs.
 func _explosives(main: Main, fly := false) -> void:
 	var level := await _play(main, 3, 0, 0)
@@ -256,13 +256,10 @@ func _explosives(main: Main, fly := false) -> void:
 			if s.y % 4 or s.y in rows or not bodies.all(func(b: Brick) -> bool:
 					return b and board.in_view(b) and not (b.explosive or b.splitter or b.shove or b.booster or b.core)):
 				continue
-			var free: Dictionary[Vector2i, Brick] = {}
-			for b: Brick in bodies:
-				for q in b.squares():
-					free[q] = b
+			var free := Round._free(bodies)
 			var out: Array[Brick] = []
 			(round.call("_body", free, s, Vector2i(size, size), out) as Brick).explosive = true
-			_refill(round, free, out)
+			round.call("_rest", free, out)
 			rows.append(s.y)
 			big = Vector2i(s.x, s.y >> 2)
 			break
@@ -287,21 +284,12 @@ func _vault(main: Main, end := false) -> void:
 
 ## A Vault with its core at the square `core`, if it fits (Round._vault), in the bricks there.
 static func _vault_at(round: Round, core: Vector2i) -> void:
-	var free: Dictionary[Vector2i, Brick] = {}
+	var hosts := []
 	for i in 9:
 		var b: Brick = round.board.squares.get(core + Vector2i(i % 3 - 1, i / 3 - 1))
 		if b:
-			for s in b.squares():
-				free[s] = b
+			hosts.append(b)
+	var free := Round._free(hosts)
 	var out: Array[Brick] = []
 	round.call("_vault", core, free, out)
-	_refill(round, free, out)
-
-
-## The squares left in `free` filled again as plain bricks (Round._normal), in order.
-static func _refill(round: Round, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
-	var squares := free.keys()
-	squares.sort()
-	for s: Vector2i in squares:
-		if free.has(s):
-			round.call("_normal", s, free, out)
+	round.call("_rest", free, out)

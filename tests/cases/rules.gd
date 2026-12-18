@@ -1621,23 +1621,14 @@ func _splitters() -> void:
 ## The bricks at `cells` of `round` filled again (Round, FILLING), as if just made: the one at each cell of `bombs`,
 ## {cell: side}, in order, rolls an explosive brick of that side (Round._odd), and the squares left are filled.
 static func _cut(round: Round, cells: Array, bombs: Dictionary) -> void:
-	var free: Dictionary[Vector2i, Brick] = {}
-	for cell: Vector2i in cells:
-		var b := round.board.brick(cell)
-		round.board.take(b)
-		for s in b.squares():
-			free[s] = b
+	var free := Round._free(cells.map(round.board.brick))
 	var out: Array[Brick] = []
 	for cell: Vector2i in bombs:
 		round.stats.explosion_chance = bombs[cell] * bombs[cell]  # sure to roll
 		round.stats.explosive_grow = {1: 0.0, 2: 1.0, 4: 2.0}[bombs[cell]]
-		round._odd(free[Board.square(cell)], free, out, false)
+		round._odd(free[Board.square(cell)], free, out)
 	round.stats.explosion_chance = 0.0
-	var squares := free.keys()
-	squares.sort()
-	for s: Vector2i in squares:
-		if free.has(s):
-			round._normal(s, free, out)
+	round._rest(free, out)
 
 
 ## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side, rolled as bricks are filled, takes the squares of the bricks

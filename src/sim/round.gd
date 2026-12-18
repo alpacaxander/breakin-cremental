@@ -101,7 +101,7 @@ extends RefCounted
 ##      drawn from NORMAL (one draw), less while none of its SHAPES fits there, down to 2, and one of the shapes of
 ##      that size that fit, drawn (one draw, none if only one fits), its top left corner on the square.
 ##   3. A 1 x 1 on a square where no size of 2 or more fits.
-## On a board with Board.cut false (one built by hand) pass 2 draws nothing and makes only upright bricks, the
+## On a board with Board.level 0 (one built by hand) pass 2 draws nothing and makes only upright bricks, the
 ## tallest that fits, so a painted brick no kind took stays whole.
 ##
 ## THE SHIELD (docs/design/physics.md). shield_layers() layers, all up as the round starts; `shield` counts those
@@ -1270,62 +1270,74 @@ static func reach_of(reach: float, size: int) -> float:
 
 
 ## The three passes (FILLING): the painted bricks `made`, on the board, give up their squares, which are filled again.
-## `vaults` false makes no Vault. Returns the bodies made, in the order they were.
-func _fill(made: Array[Brick], vaults := true) -> Array[Brick]:
-	var free: Dictionary[Vector2i, Brick] = {}  # each square still to fill -> its painted brick, on the board until a body is put over it
-	for host in made:
-		for s in host.squares():
-			free[s] = host
-	var whole := func(b: Brick) -> bool: return b.squares().all(func(s: Vector2i) -> bool: return free.has(s))
+## A throw's (Brick.thrown) makes no Vault. Returns the bodies made, in the order they were.
+func _fill(made: Array[Brick]) -> Array[Brick]:
+	var free := _free(made)
 	made.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	var out: Array[Brick] = []
 	for host in made:
-		if whole.call(host):
-			_odd(host, free, out, vaults)
+		if _whole(free, host):
+			_odd(host, free, out)
+	_rest(free, out)
+	return out
+
+
+## Each square of the bricks `hosts` -> its brick: the squares still to fill (FILLING), each painted brick on the
+## board until a body is put over it.
+static func _free(hosts: Array) -> Dictionary[Vector2i, Brick]:
+	var free: Dictionary[Vector2i, Brick] = {}
+	for host: Brick in hosts:
+		for s in host.squares():
+			free[s] = host
+	return free
+
+
+# True if every square of `b` is still to fill.
+static func _whole(free: Dictionary[Vector2i, Brick], b: Brick) -> bool:
+	return b.squares().all(func(s: Vector2i) -> bool: return free.has(s))
+
+
+## Passes 2 and 3 (FILLING): the squares left in `free` filled, column by column from the paddle side, down each.
+func _rest(free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
 	var squares := free.keys()
-	squares.sort()  # column by column from the paddle side, down each
+	squares.sort()
 	for s: Vector2i in squares:
 		if not free.has(s):
 			continue
 		var host := free[s]
-		if not board.cut and whole.call(host):  # a board built by hand keeps it as it is
+		if board.level == 0 and _whole(free, host):  # a board built by hand keeps it as it is
 			for q in host.squares():
 				free.erase(q)
 			out.append(host)
 		else:
 			_normal(s, free, out)
-	return out
 
 
 ## Pass 1 (FILLING): the painted brick `host`, whole in `free`, rolls the odd kinds, and the first it rolls is made.
-func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick], vaults: bool) -> void:
+func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
 	var size := explosive_size(stats.explosive_grow)
 	if _rolls(stats.explosion_chance / (size * size)):
 		while size > 1 and not _fits(free, host.at + Vector2i(1 - size, 0), Vector2i(size, 4)):
 			size >>= 1
 		_body(free, host.at + Vector2i(1 - size, rng.randi_range(0, 4 - size)), Vector2i(size, size), out).explosive = true
 	elif _rolls(stats.splitter_chance):
-		var b := _body(free, host.at, host.shape[0].size, out)
+		var b := _body(free, host.at, host.shape[0].size, out, maxi(int(stats.splitter_hits), 1))
 		b.splitter = true
-		b.hp = float(maxi(int(stats.splitter_hits), 1))
-		b.max_hp = b.hp
 		b.halves = stats.splitter_split > 0.0
 	elif _rolls(stats.shove):
 		_body(free, host.at, host.shape[0].size, out).shove = true
 	elif _rolls(stats.booster_chance):
-		var b := _body(free, host.at, host.shape[0].size, out)
-		b.booster = true
-		b.hp = BOOSTER_HITS
-		b.max_hp = BOOSTER_HITS
-	elif vaults and _rolls(stats.vault):
+		_body(free, host.at, host.shape[0].size, out, BOOSTER_HITS).booster = true
+	elif not host.thrown and _rolls(stats.vault):
 		_vault(host.at + Vector2i(-1, rng.randi_range(1, 2)), free, out)
 
 
 ## Pass 2 and 3 (FILLING): a normal brick with its top left corner on `at`, the first square of `free` in order, or
 ## a 1 x 1 where none fits.
 func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
-	for size in range(NORMAL[rng.randi_range(0, NORMAL.size() - 1)] if board.cut else 4, 1, -1):
-		var fit: Array = (SHAPES[size] if board.cut else SHAPES[size].slice(0, 1)).filter(func(s: Vector2i) -> bool: return _fits(free, at, s))
+	var cut := board.level > 0
+	for size in range(NORMAL[rng.randi_range(0, NORMAL.size() - 1)] if cut else 4, 1, -1):
+		var fit: Array = (SHAPES[size] if cut else SHAPES[size].slice(0, 1)).filter(func(s: Vector2i) -> bool: return _fits(free, at, s))
 		if fit:
 			_body(free, at, fit[rng.randi_range(0, fit.size() - 1)] if fit.size() > 1 else fit[0], out)
 			return
@@ -1333,18 +1345,24 @@ func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick])
 
 
 # True if every square of a rectangle `size` squares from `at` is in `free`.
-func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
-	return Brick.new(1.0, size).squares(at).all(func(s: Vector2i) -> bool: return free.has(s))
+static func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
+	for x in size.x:
+		for y in size.y:
+			if not free.has(at + Vector2i(x, y)):
+				return false
+	return true
 
 
 ## A body of `size` squares from the square `at`, all in `free`, put on the board and appended to `out`: a quarter of
-## its painted brick's HP a square, and the depth and flags of the painted brick at `at`. Returns it.
-func _body(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i, out: Array[Brick]) -> Brick:
+## its painted brick's HP a square, or `hp` if more than 0, and the depth and flags of the painted brick at `at`.
+## Returns it.
+func _body(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i, out: Array[Brick], hp := 0.0) -> Brick:
 	var b := free[at].copy()
 	b.shape = [Rect2i(Vector2i.ZERO, size)]
-	b.hp = 0.0
+	b.hp = hp
 	for s in b.squares(at):
-		b.hp += free[s].hp / free[s].squares().size()
+		if hp <= 0.0:
+			b.hp += free[s].hp / free[s].squares().size()
 		free.erase(s)
 	b.max_hp = b.hp
 	out.append(board.put(b, at))
@@ -1366,10 +1384,7 @@ func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]
 	for n in mini(rng.randi_range(0, VAULT_MORE), more.size()):
 		squares.append(more.pop_at(rng.randi_range(0, more.size() - 1)))
 	for square in squares:
-		var b := _body(free, square, Vector2i.ONE, out)
-		b.hp = 1.0
-		b.max_hp = 1.0
-		b.core = square == core
+		_body(free, square, Vector2i.ONE, out, 1.0).core = square == core
 
 
 ## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
@@ -1390,7 +1405,7 @@ func _throw_bricks() -> void:
 				landed.append(brick)
 	_thrown += THROW_COLUMNS
 	if landed:
-		thrown.emit(_fill(landed, false))
+		thrown.emit(_fill(landed))
 
 
 ## Seconds until `brick`'s next step on a moving level (MOVING LEVELS): 0 while it owes one (it waits, for a ball or

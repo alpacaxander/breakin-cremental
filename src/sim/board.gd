@@ -70,11 +70,9 @@ var repeat := 0
 var length := 0
 ## The boss's HP; 0 for a board with no boss (Round, THE BOSS).
 var boss_hp := 0
-## The level's number: what each brick's break pays on top of its size (Coins.worth). 0 for a board built by hand.
+## The level's number: what each brick's break pays on top of its size (Coins.worth). 0 for a board built by hand,
+## whose painted bricks a round keeps whole; past 0 it cuts them into ones of 1 to 4 squares (Round, FILLING).
 var level := 0
-## True for a level's board: as a round is built its bricks are cut into irregular ones of 1 to 4 squares (Round,
-## FILLING). A board built by hand keeps its painted bricks whole.
-var cut := false
 ## A level brick's HP at the front column of the pattern and at its last (Round, BRICK HP). 1 and 1 keep the painted HP.
 var front_hp := 1.0
 var back_hp := 1.0
@@ -255,7 +253,6 @@ func copy() -> Board:
 	b.length = length
 	b.boss_hp = boss_hp
 	b.level = level
-	b.cut = cut
 	b.front_hp = front_hp
 	b.back_hp = back_hp
 	for brick in bricks:

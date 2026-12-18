@@ -71,10 +71,10 @@ func run(t: Node) -> void:
 		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.level == n,
 				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.advance, want.repeat, want.length, want.boss])
 		var uncut := board.copy()
-		uncut.cut = false
+		uncut.level = 0
 		var built := Round.new(uncut, Balance.new(), 1).board
 		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
-		t.check(board.cut and board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
+		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
 				"level %d's brick HP runs from %d at its front column to %d at the pattern's last" % [n, want.front, want.back])
 		_filled(t, n, board, built)
 		t.check(board.bricks.size() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
