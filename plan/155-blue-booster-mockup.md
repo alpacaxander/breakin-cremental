@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: needs-input
+status: ready
 kind: explore
 parent: 133
 ---
@@ -26,6 +26,7 @@ Several designs for the booster brick, all blue.
 - `src/level/arena.gd` (how bricks are drawn), `plan/mockups-ball/index.html`.
 
 ## Feedback
+- Round 1: "Give me some more variations like the chevrons for 155". Round 2: more designs in the vein of C (an unlit face with lit marks, its HP shown by marks going dark a pass), as a new round `r/155-2-*.html`; questions 2 and 3 of round 1 left unanswered.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m155-1 (`plan/mockups-ball/r/155-1-blue-booster.html`, gallery version `1797622037-89f6`; `plan/mockups-ball/index.html` lists it, with `"155":"needs-input"` in STATUS). Both files are left in the tree, not committed. Checked with headless Chrome screenshots (the field, the Kinds sheet, and 25 s of simulated play at +100 a pass); nobody has watched it move in a browser.
