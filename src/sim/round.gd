@@ -29,7 +29,7 @@ extends RefCounted
 ##      edge (speed_of). Movement is swept, so nothing is passed through. Every contact is resolved where it happens
 ##      and its signals are emitted then. A ball made during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then, while the opening volley has balls to come (launch), its countdown runs and a ball
-##      that is due is made at the launch point and ball_added is emitted.
+##      that is due is made at the launch point and ball_added is emitted. Then a ball short counts down (RESPAWN).
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
@@ -112,6 +112,11 @@ extends RefCounted
 ## one grows back: shield_charge counts the seconds of play it has grown, and at stats.shield_recharge it is up,
 ## shield_charge goes back to 0 and shield_grew is emitted. A break does not set back the one growing.
 ## The paddle only meets balls not moving right, so a ball the Shield sent back passes through it from behind.
+##
+## RESPAWN (Multiball). While a ball is in play, none waits on the paddle and the balls in play and still to come
+## of the opening volley number at most int(stats.multiball) (one short of the volley's), the round counts the
+## seconds; at stats.respawn_time a new ball waits on the paddle (`waiting`), ball_added is emitted, and the count
+## starts again. Play goes on while it waits; launch() fires it, alone. With no ball left the round ends as ever.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, a square body of
 ## Board.boss_size() squares put as it is built at column Board.length (phase 1's end), across every row. It moves
@@ -417,7 +422,7 @@ signal crit(ball: Ball, brick: Brick)
 ## is the new direction.
 signal ball_bounced(ball: Ball, hit: Hit)
 
-## A ball was made during play: the opening volley's, or add_ball's. It is already in `balls`. The ball a round
+## A ball was made during play: the opening volley's, add_ball's or one come back (RESPAWN). It is already in `balls`. The ball a round
 ## starts with is not announced.
 signal ball_added(ball: Ball)
 
@@ -475,7 +480,7 @@ var balls: Array[Ball] = []
 var shards: Array[Shard] = []
 ## Every fragment of an explosive brick in flight (PROCS AND CHAINS).
 var fragments: Array[Fragment] = []
-## The ball riding the paddle until launch(): the first one (hold()). Null for none. It is
+## The ball riding the paddle until launch(): the first one (hold()), or one come back (RESPAWN). Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
 var paddle := Paddle.new()
@@ -490,10 +495,8 @@ var coins := 0
 var over := false
 ## Why it ended. Only meaningful when `over` is true.
 var reason: End
-## True while a ball waits on the paddle for launch(): `waiting` is set. While it holds the first ball (hold()),
-## play has not started.
-var held: bool:
-	get: return waiting != null
+## True from hold() to the first launch(): the first ball waits on the paddle and play has not started.
+var held := false
 ## The boss (THE BOSS): null on a board with no boss. It stays set once it has broken, with hp 0.
 var boss: Brick
 ## Layers of the Shield up, and seconds the one growing back has grown (THE SHIELD).
@@ -513,6 +516,7 @@ var _volley := 0
 var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
+var _respawn := 0.0  # seconds the round has been a ball short (RESPAWN)
 # A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at (-INF while
 # one owes a step: _advance).
 var _cycle_at := INF
@@ -663,33 +667,72 @@ func hold() -> void:
 	if balls.is_empty():
 		return
 	waiting = balls[0]
+	held = true
 	sway = rng.randf() * stats.launch_sway
 	_glue()
 
 
-## Sends the `waiting` ball off along launch_dir() and starts the opening volley: int(stats.multiball) more
-## balls, the first stats.multiball_gap s later and then one every multiball_gap s, each from where it left and the
-## same way, announced by ball_added (ONE STEP, 2). The ball leaves loaded with Frag charges. Does nothing with no
-## ball waiting.
+## Sends the `waiting` ball off along launch_dir(). The first ball's launch (held) starts the opening volley:
+## int(stats.multiball) more balls, the first stats.multiball_gap s later and then one every multiball_gap s, each
+## from where it left and the same way, announced by ball_added (ONE STEP, 2). A ball come back (RESPAWN) goes
+## alone. The ball leaves loaded with Frag charges. Does nothing with no ball waiting.
 func launch() -> void:
 	var ball := waiting
 	if ball == null:
 		return
 	var dir := launch_dir()
-	_volley = int(stats.multiball)
-	_volley_wait = stats.multiball_gap
-	_volley_from = ball.pos
-	_volley_dir = dir
+	if held:
+		_volley = int(stats.multiball)
+		_volley_wait = stats.multiball_gap
+		_volley_from = ball.pos
+		_volley_dir = dir
+	held = false
 	waiting = null
 	ball.frag_charges = int(stats.frag_charges)
 	ball.put(ball.pos, dir)
 
 
-## Where the waiting ball would leave if launched now. It sways from LAUNCH_ANGLE above level to as far below and
-## back once every stats.launch_sway seconds, slowing at each end. The minimum angles then apply, so the aim skips
-## the few degrees around level.
+## Where the waiting ball would leave if launched now. It sways from the highest angle above level to as far below
+## and back once every stats.launch_sway seconds, slowing at each end. The highest is LAUNCH_ANGLE, or with the
+## Guide (stats.guide > 0) as steep as the minimum angles allow. Without the Guide the minimum angles then apply, so
+## the aim skips the few degrees around level; with it the line shows a flat launch, so every angle between is allowed.
 func launch_dir() -> Vector2:
-	return _legal(Vector2.RIGHT.rotated(deg_to_rad(LAUNCH_ANGLE * sin(TAU * sway / stats.launch_sway))), Vector2.RIGHT)
+	var top := 90.0 - stats.min_angle_vertical if stats.guide > 0.0 else LAUNCH_ANGLE
+	var dir := Vector2.RIGHT.rotated(deg_to_rad(top * sin(TAU * sway / stats.launch_sway)))
+	return dir if stats.guide > 0.0 else _legal(dir, Vector2.RIGHT)
+
+
+## The Guide: the waiting ball's way if launched now, as the ball's centre where it starts, at each bounce and
+## where the line ends. The line is stats.guide units long, bounces included. Without stats.guide_bounces it ends
+## at the first thing the ball would touch; with it, it ends at the paddle or the open side, where the way depends
+## on the player. It goes on through a booster, as the ball would. Empty with no Guide or no ball waiting.
+## It is the way with nothing else changing: no blast, split or step of the field is foreseen.
+func guide() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if waiting == null or stats.guide <= 0.0:
+		return points
+	var ghost := Ball.new()
+	ghost.size = waiting.size
+	ghost.put(waiting.pos, launch_dir())
+	points.append(ghost.pos)
+	var left := stats.guide
+	for i in MAX_CONTACTS:
+		var hit := Collide.sweep(self, ghost, left)
+		var go := hit.travel if hit else left
+		if ghost.dir.x < 0.0:  # the open side, as in _move
+			go = minf(go, maxf((-board.lane() - ghost.size * 0.5 - ghost.from.x) / ghost.dir.x - ghost.gone, 0.0))
+		left -= go
+		if hit and go >= hit.travel and hit.brick and hit.brick.booster and left > 0.0:  # on through it (BOOSTERS)
+			ghost.gone += go
+			ghost.pos = ghost.from + ghost.dir * ghost.gone
+			ghost.through.append(hit.brick)
+			continue
+		points.append(ghost.from + ghost.dir * (ghost.gone + go))
+		if hit == null or go < hit.travel or left <= 0.0 or stats.guide_bounces < 1.0 or hit.surface == Hit.Surface.PADDLE:
+			break
+		ghost.pos = hit.point
+		_turn(ghost, hit)
+	return points
 
 
 # Puts the `waiting` ball on the paddle's face: the paddle's centre can reach a wall; the ball stays clear of it.
@@ -713,13 +756,23 @@ func step(delta: float, paddle_target: float) -> void:
 		for shard in shards.duplicate():  # a copy: a shard that lands leaves `shards`
 			_fly(shard, delta)
 		for ball in balls.duplicate():  # a copy: a lost ball leaves `balls`
-			_move(ball, delta)
+			if ball != waiting:
+				_move(ball, delta)
 		if _volley > 0:
 			_volley_wait -= delta
 			if _volley_wait < TIME_SLOP:
 				_volley -= 1
 				_volley_wait += stats.multiball_gap
 				ball_added.emit(_spawn(_volley_from, _volley_dir))
+		if balls and waiting == null and balls.size() + _volley <= int(stats.multiball):  # RESPAWN
+			_respawn += delta
+			if _respawn >= stats.respawn_time - TIME_SLOP:
+				_respawn = 0.0
+				waiting = _spawn(Vector2.ZERO, Vector2.RIGHT)
+				_glue()
+				ball_added.emit(waiting)
+		else:
+			_respawn = 0.0
 		if combo.tick(delta):
 			combo_changed.emit(0, 1)
 		clock += delta
@@ -1500,29 +1553,12 @@ func _move(ball: Ball, time: float) -> void:
 ## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its static
 ## charge and loads its Frag charges, and the boss raises its boost.
 func _bounce(ball: Ball, hit: Hit) -> void:
-	var was := ball.dir
-	var n := hit.normal
+	var was := _turn(ball, hit)
 	if hit.surface == Hit.Surface.PADDLE:
-		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
-		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
 		ball.static_charge = 0.0
 		ball.frag_charges = int(stats.frag_charges)
-	elif was.dot(n) < 0.0:
-		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
-		# unit vector again or the speed would creep.
-		var mirror := was.bounce(n) if n.x == 0.0 or n.y == 0.0 else was.bounce(n).normalized()
-		var out := _legal(mirror, n)
-		# Turned straight back the way it came (see ONE BOUNCE): every second time, to the other side instead.
-		# The turn was across the axis the direction is nearer to, so that is the part that changes sign.
-		if out != mirror and out.is_equal_approx(-was):
-			if ball.back:
-				out *= Vector2(-1.0, 1.0) if absf(out.y) > absf(out.x) else Vector2(1.0, -1.0)
-			ball.back = not ball.back
-		ball.put(ball.pos, out)
-		if hit.surface == Hit.Surface.SHIELD:
-			shield -= 1
-	else:
-		ball.put(ball.pos, was)
+	elif hit.surface == Hit.Surface.SHIELD and was.dot(hit.normal) < 0.0:
+		shield -= 1
 	if hit.surface == Hit.Surface.BRICK:
 		var brick := hit.brick
 		if brick == boss:
@@ -1547,6 +1583,31 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			_split(ball, brick, was)
 		return
 	ball_bounced.emit(ball, hit)
+
+
+## A bounce's new direction alone (ONE BOUNCE), put on the ball. Returns the direction it had. The Guide turns its
+## ghost ball with this too.
+func _turn(ball: Ball, hit: Hit) -> Vector2:
+	var was := ball.dir
+	var n := hit.normal
+	if hit.surface == Hit.Surface.PADDLE:
+		var where := clampf((ball.pos.y - paddle.y) / (paddle.length * 0.5), -1.0, 1.0)
+		ball.put(ball.pos, _legal(Vector2.RIGHT.rotated(deg_to_rad(where * stats.paddle_max_angle)), Vector2.RIGHT))
+	elif was.dot(n) < 0.0:
+		# Along an axis the mirror is an exact change of sign; off a turned face it is rounded, so it is made a
+		# unit vector again or the speed would creep.
+		var mirror := was.bounce(n) if n.x == 0.0 or n.y == 0.0 else was.bounce(n).normalized()
+		var out := _legal(mirror, n)
+		# Turned straight back the way it came (see ONE BOUNCE): every second time, to the other side instead.
+		# The turn was across the axis the direction is nearer to, so that is the part that changes sign.
+		if out != mirror and out.is_equal_approx(-was):
+			if ball.back:
+				out *= Vector2(-1.0, 1.0) if absf(out.y) > absf(out.x) else Vector2(1.0, -1.0)
+			ball.back = not ball.back
+		ball.put(ball.pos, out)
+	else:
+		ball.put(ball.pos, was)
+	return was
 
 
 ## The minimum angles (docs/design/physics.md): `dir`, turned if it has to be so that it is at least

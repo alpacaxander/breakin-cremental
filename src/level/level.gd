@@ -10,8 +10,9 @@ extends Control
 ##   Summary   summary.gd    the result, Retry or Next, Upgrades
 ##
 ## PLAY opens at once (start()): a new round on a new seed, stepped from the first tick, with the ball on the
-## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. Esc, the
-## pause button at the top bar's left, or the window losing focus, pauses it
+## paddle until a click or Space launches it (Round.hold, Round.launch); until then only the paddle moves. A ball
+## come back (Round, RESPAWN) waits and goes the same way while play goes on. Esc, the pause button at the top
+## bar's left, or the window losing focus, pauses it
 ## (pause()): Resume, Retry or Upgrades, and leaving that way pays nothing. The paddle goes where the last thing
 ## the player used says: a held key (W/S, the arrows) moves it, the mouse's height draws it, both at paddle speed.
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
@@ -103,7 +104,7 @@ func _input(event: InputEvent) -> void:
 			_by_mouse = true
 	# Here, not in _unhandled_input: the screen's Controls take clicks before that sees them.
 	var b := event as InputEventMouseButton
-	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.held and not paused \
+	if b and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and phase == Phase.PLAY and round.waiting and not paused \
 			and get_viewport().gui_get_hovered_control() != _pause_button:
 		get_viewport().set_input_as_handled()
 		round.launch()
@@ -116,7 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause(not paused)
 	elif event.is_action_pressed(&"ui_cancel"):
 		_leave()
-	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.held and not paused:
+	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.waiting and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
 

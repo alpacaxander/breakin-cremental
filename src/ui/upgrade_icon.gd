@@ -9,6 +9,7 @@ extends RefCounted
 const P := {
 	&"seed": [3, 3, 10, 1,  3, 12, 10, 1,  3, 4, 1, 8,  12, 4, 1, 8,  6, 6, 4, 4,  7, 1, 2, 2,  7, 13, 2, 2,  1, 7, 2, 2,  13, 7, 2, 2],
 	&"paddle": [3, 1, 5, 14,  9, 1, 2, 14],
+	&"guide": [1, 10, 4, 4,  5, 7, 3, 3,  9, 4, 3, 3,  13, 2, 2, 2],
 	&"ball": [4, 4, 8, 8,  0, 7, 2, 2],
 	&"damage": [6, 6, 4, 4,  7, 1, 2, 4,  7, 11, 2, 4,  1, 7, 4, 2,  11, 7, 4, 2,  3, 3, 2, 2,  11, 3, 2, 2,  3, 11, 2, 2,  11, 11, 2, 2],
 	&"crit": [3, 3, 10, 10,  0, 0, 2, 2,  14, 1, 2, 2,  0, 14, 2, 2,  7, 0, 2, 1],
@@ -40,12 +41,15 @@ const S := {
 	&"hit": [1, 1, 3, 3,  0, 0, 1, 1,  4, 0, 1, 1,  0, 4, 1, 1,  4, 4, 1, 1],  # the damage glyph, small
 	&"hp": [0, 0, 5, 1,  0, 2, 5, 1,  0, 4, 5, 1],  # three bars: more hits
 	&"cell": [1, 0, 3, 1,  0, 1, 5, 1,  0, 4, 5, 1,  0, 2, 1, 2,  4, 2, 1, 2,  2, 2, 1, 2],  # a battery, charged
+	&"bounce": [0, 1, 1, 1,  1, 2, 1, 1,  2, 3, 1, 1,  3, 2, 1, 1,  4, 1, 1, 1],
 }
 ## Upgrade id -> [primary, badge]. A primary's own id (such as &"seed") draws it with no badge.
 const ICON := {
 	&"paddle_size": [&"paddle", &"grow"],
 	&"paddle_speed": [&"paddle", &"fast"],
 	&"multiball": [&"ball", &"plus"],
+	&"guide": [&"guide", &"grow"],
+	&"guide_bounces": [&"guide", &"bounce"],
 	&"combo": [&"combo"],
 	&"combo_window": [&"combo", &"clock"],
 	&"damage": [&"damage", &"plus"],

@@ -13,6 +13,7 @@ class_name Phases
 ## (the next level's key node) goes to the next level's phase 1; a phase that started on the same round as the one
 ## before it adds nothing.
 # ponytail: copied from that run's JSON once. Cut it again from the next run after a balance pass.
+# 152 put a Guide before the first Multiball, which now hangs off it.
 const ADDS := {
 	1: [
 		[],
@@ -25,8 +26,8 @@ const ADDS := {
 	],
 	2: [
 		[&"PaddleSpeed"],
-		[&"Damage", &"DamagePercent", &"BossDamage", &"ReturnLane", &"Multiball", &"Damage", &"DamagePercent",
-			&"DamagePercent", &"Damage", &"BossDamage", &"Damage", &"BossDamage"],
+		[&"Damage", &"DamagePercent", &"BossDamage", &"ReturnLane", &"Guide", &"Multiball", &"Damage",
+			&"DamagePercent", &"DamagePercent", &"Damage", &"BossDamage", &"Damage", &"BossDamage"],
 		[&"Damage", &"Bounty", &"DamagePercent", &"Shove", &"BossSlow", &"BallSpeed", &"Recovery", &"BossDamage",
 			&"DamagePercent", &"DamagePercent", &"Damage", &"Damage", &"BossDamage", &"PaddleSize", &"Regen", &"Combo",
 			&"ComboWindow", &"ChainLightning", &"ArenaSize", &"DamagePercent", &"Damage", &"LightningDamage", &"Static",

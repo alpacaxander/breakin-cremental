@@ -197,7 +197,7 @@ func run(t: Node) -> void:
 	right.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var preview: HubNode = at.call(&"Multiball")  # a preview: the Ball Speed it hangs off is on offer
+	var preview: HubNode = at.call(&"Guide")  # a preview: the Ball Speed it hangs off is on offer
 	_point(t, preview)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
@@ -258,7 +258,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
 	# hidden, even with the coin node next to the key node owned.
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Multiball"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Guide", &"Multiball"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
@@ -361,7 +361,7 @@ func run(t: Node) -> void:
 	# A right click undoes a copy: Paddle Size's third of three gives back the last price paid, the node stays owned
 	# and selected, and asks that price again. Then its last copy, which Regen hangs off, can't be undone.
 	var held: Array[StringName] = [&"PaddleSpeed", &"Damage", &"BossDamage", &"Combo", &"ComboWindow", &"PaddleSize", &"PaddleSize",
-			&"PaddleSize", &"Regen", &"BallSpeed", &"Multiball", &"SplitterChance"]  # the key node among them, with the keys of levels 1 and 2
+			&"PaddleSize", &"Regen", &"BallSpeed", &"Guide", &"Multiball", &"SplitterChance"]  # the key node among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3
 	Progress.rank_changed.emit(seed.upgrade)

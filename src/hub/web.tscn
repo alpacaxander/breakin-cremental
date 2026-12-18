@@ -49,6 +49,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/deep_strike.tres" id="deep_strike"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_chance.tres" id="booster_chance"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_boost.tres" id="booster_boost"]
+[ext_resource type="Resource" path="res://data/upgrades/guide.tres" id="guide"]
+[ext_resource type="Resource" path="res://data/upgrades/guide_bounces.tres" id="guide_bounces"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -127,10 +129,20 @@ upgrade = ExtResource("arcs")
 cell = Vector2i(-48, 12)
 links = Array[NodePath]([NodePath("../ChainLightning")])
 
+[node name="Guide" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("guide")
+cell = Vector2i(-4, -2)
+links = Array[NodePath]([NodePath("../BallSpeed")])
+
+[node name="GuideBounces" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("guide_bounces")
+cell = Vector2i(-6, -2)
+links = Array[NodePath]([NodePath("../Guide")])
+
 [node name="Multiball" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("multiball")
 cell = Vector2i(-4, -4)
-links = Array[NodePath]([NodePath("../BallSpeed")])
+links = Array[NodePath]([NodePath("../Guide")])
 
 [node name="SplitterChance" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter_chance")

@@ -18,7 +18,8 @@ extends Node2D
 ## through a drawn brick. Fx lands it. On `thrown` the boss's throw is drawn the same way, each brick flying in from
 ## the boss's face to its place over THROW_FLY s.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
-##   BallViews   20  the balls                                 every frame of Play
+##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
+##                   balls
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
@@ -69,6 +70,10 @@ const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
 const BOOSTER_DASH := 6.0  ## A booster's line down its middle, the way through (Round, BOOSTERS): dashes this long, in units
+## The Guide's line (Round.guide): blue dashes this long and thick, in units, half see-through so it stays under the bloom.
+const GUIDE_DASH := 6.0
+const GUIDE_WIDTH := 2.0
+const GUIDE_ALPHA := 0.5
 ## A brick the boss throws (Round, THE BOSS) flies in from its face to its place over this many seconds, easing out.
 const THROW_FLY := 0.25
 
@@ -514,6 +519,9 @@ func _draw_paddle() -> void:
 
 
 func _draw_balls() -> void:
+	var guide := round.guide()  # empty unless a ball waits on the paddle and the Guide is owned
+	for i in guide.size() - 1:
+		_balls.draw_dashed_line(guide[i], guide[i + 1], Color(Palette.PLAYER, GUIDE_ALPHA), GUIDE_WIDTH, GUIDE_DASH)
 	var t := _between()
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)

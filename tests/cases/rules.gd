@@ -18,7 +18,7 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
+	&"multiball_gap": 0.15, &"respawn_time": 5.0, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
 	&"lightning_chance": 0.0, &"static_growth": 0.02, &"static_cap": 0.1, &"arc_jumps": 3.0, &"frag_charges": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 	&"crit_chance": 0.0, &"crit_damage": 2.0, &"combo_damage": 0.0,
@@ -64,6 +64,7 @@ func run(p_t: Node) -> void:
 	_timing()
 	_launch()
 	_multiball()
+	_guide()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -144,6 +145,78 @@ func _multiball() -> void:
 	round.launch()
 	round.step(TICK, round.paddle.y)
 	t.check(round.balls.size() == 1, "with no Multiball the first ball goes alone")
+
+	# RESPAWN: a ball lost while another is in play comes back on the paddle respawn_time s later, to be fired alone.
+	stats = _sealed(board, {&"multiball": 1.0, &"respawn_time": 2.0})
+	round = Round.new(board, stats, 1)
+	round.hold()
+	round.launch()
+	_run(round, 0.5)
+	var came: Array[Ball] = []
+	round.ball_added.connect(func(b: Ball) -> void: came.append(b))
+	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
+	_run(round, 1.9)
+	t.check(round.balls.size() == 1 and round.waiting == null and came.is_empty(), "a ball lost while another plays is not back before respawn_time")
+	_run(round, 0.2)
+	var back := round.waiting
+	t.check(came.size() == 1 and back == came[0] and round.balls.size() == 2 and not round.held
+			and back.pos == Vector2(round.paddle.x + stats.ball_size * 0.5, round.paddle.y), "then a new ball waits on the paddle's face, announced by ball_added")
+	var clock := round.clock
+	_run(round, 1.0)
+	t.check(round.waiting == back and back.pos == Vector2(round.paddle.x + stats.ball_size * 0.5, round.paddle.y) and round.clock > clock + 0.9
+			and came.size() == 1, "it rides the paddle while play goes on, and no second one comes while it waits")
+	var way := round.launch_dir()
+	round.launch()
+	_run(round, 1.0)
+	t.check(round.waiting == null and round.balls.size() == 2 and came.size() == 1 and back.dir.x > 0.0 and way.x > 0.0,
+			"launch() fires it along the aim, alone: no volley follows")
+	stats = _sealed(board, {&"respawn_time": 2.0})
+	round = Round.new(board, stats, 1)
+	round.hold()
+	round.launch()
+	round.add_ball(round.balls[0].pos, Vector2(1, 1))
+	_run(round, 0.1)
+	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
+	_run(round, 5.0)
+	t.check(round.balls.size() == 1 and round.waiting == null, "with no Multiball a lost ball never comes back")
+	stats = _stats({&"multiball": 1.0, &"respawn_time": 2.0})
+	round = Round.new(board, stats, 1)
+	round.hold()
+	round.launch()
+	_run(round, 0.5)
+	round.balls[0].put(Vector2(-50, 100), Vector2(-0.8, 0.6))
+	round.balls[1].put(Vector2(-50, 300), Vector2(-0.8, 0.6))
+	_run(round, 0.1)
+	t.check(round.over and round.reason == Round.End.BALL_LOST, "losing the last ball ends the round, with one still to come back")
+
+
+## The Guide: with a copy the aim sways as steep as the minimum angles allow, and guide() traces the waiting ball's
+## way, stats.guide units long; with Guide Bounces it bounces on to the paddle or the open side.
+func _guide() -> void:
+	var board := _board({FAR: SOLID})
+	var round := Round.new(board, _stats(), 1)
+	round.hold()
+	t.check(round.guide().is_empty(), "with no Guide there is no line")
+	round = Round.new(board, _stats({&"guide": 250.0}), 1)
+	round.hold()
+	round.sway = round.stats.launch_sway * 0.25
+	t.check(is_equal_approx(rad_to_deg(round.launch_dir().angle()), 90.0 - round.stats.min_angle_vertical), "with the Guide the aim sways to 70 degrees")
+	round.sway = 0.0
+	var line := round.guide()
+	t.check(line.size() == 2 and line[0] == round.waiting.pos and is_equal_approx(line[0].distance_to(line[1]), 250.0) and round.launch_dir() == Vector2.RIGHT,
+			"a level aim launches flat, and the line runs 250 units along it from the ball")
+	round = Round.new(board, _stats({&"guide": 5000.0}), 1)
+	round.hold()
+	round.sway = round.stats.launch_sway * 0.1
+	line = round.guide()
+	t.check(line.size() == 2 and line[0].distance_to(line[1]) < 5000.0, "without Guide Bounces it ends at the first thing the ball touches")
+	round = Round.new(board, _stats({&"guide": 5000.0, &"guide_bounces": 1.0}), 1)
+	round.hold()
+	round.sway = round.stats.launch_sway * 0.1
+	var bounced := round.guide()
+	t.check(bounced.size() > 2 and bounced[1] == line[1], "with Guide Bounces it bounces on from there")
+	round.launch()
+	t.check(round.guide().is_empty(), "with no ball waiting there is no line")
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------

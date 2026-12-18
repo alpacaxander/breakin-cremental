@@ -19,7 +19,7 @@ const NUMBERS := {
 	&"paddle_thickness": 12.0, &"paddle_inset": 24.0, &"paddle_max_angle": 60.0,
 	&"combo_window": 1.6, &"combo_window_per_rank": 0.5, &"combo_breaks_per_step": 4, &"combo_window_shrink": 0.9, &"combo_window_min": 0.5,
 	&"coins_per_brick": 1.0, &"launch_sway": 2.0,
-	&"multiball_gap": 0.15, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
+	&"multiball_gap": 0.15, &"respawn_time": 5.0, &"explosion_chance": 0.0, &"explosion_reach": 64.0, &"explosion_damage": 0.5, &"lightning_damage": 0.5, &"frag_damage": 0.5,
 	&"lightning_chance": 0.0, &"arc_jumps": 3.0, &"frag_charges": 0.0, &"frag_shards": 3.0,
 	&"damage": 1.0, &"damage_percent": 0.0,
 }
@@ -62,9 +62,9 @@ func run(p_t: Node) -> void:
 		_fuzz_tick_rate(base * 3001 + i)
 	for rule: String in _broken:
 		t.check(false, "%s  [first seen: %s]" % [rule, _broken[rule]])
-	var want := ["CLEARED", "BALL_LOST", "tick", "volley"]
+	var want := ["CLEARED", "BALL_LOST", "tick", "volley", "respawn"]
 	var reached := want.filter(func(k: String) -> bool: return _seen.get(k, 0) > 0)
-	t.check(reached.size() == want.size(), "the random rounds reach volleys and the ends but the line (_ends has it): missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
+	t.check(reached.size() == want.size(), "the random rounds reach volleys, respawns and the ends but the line (_ends has it): missing %s" % [want.filter(func(k: String) -> bool: return not reached.has(k))])
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------
@@ -391,14 +391,19 @@ func _fuzz_round(sd: int) -> void:
 	spy.ball_added.connect(func(ball: Ball) -> void:
 		if m.ended:
 			m.after += 1
-		# The opening volley (physics.md): the k-th ball multiball_gap * k s after the launch, from the launch point.
-		_fail(m.volley > 0 and ball.pos == m.from and ball.dir == m.way, "a ball is added only by the opening volley, from the launch point the launch's way")
-		m.volley -= 1
-		m.came += 1
-		var gone: float = spy.clock + dt - m.launched
-		_fail(ball.boost == 0.0 and gone > m.came * stats.multiball_gap - 1e-5 and gone - dt < m.came * stats.multiball_gap + 1e-5,
-				"Multiball: the opening volley's balls leave the launch point the launch's way, multiball_gap s apart (upgrades.md)", "ball %d of the volley at %.4f s" % [m.came, gone])
-		_seen.volley = _seen.get("volley", 0) + 1
+		if ball == spy.waiting:  # a ball come back (Round, RESPAWN): only while the round is a ball short of the volley
+			_fail(not spy.held and spy.balls.size() - 1 + m.volley <= int(stats.multiball) and spy.balls.size() > 1,
+					"a ball comes back only after the launch, while another plays and the round is a ball short of the volley (physics.md)")
+			_seen.respawn = _seen.get("respawn", 0) + 1
+		else:
+			# The opening volley (physics.md): the k-th ball multiball_gap * k s after the launch, from the launch point.
+			_fail(m.volley > 0 and ball.pos == m.from and ball.dir == m.way, "a ball is added only by the opening volley or a respawn, from the launch point the launch's way")
+			m.volley -= 1
+			m.came += 1
+			var gone: float = spy.clock + dt - m.launched
+			_fail(ball.boost == 0.0 and gone > m.came * stats.multiball_gap - 1e-5 and gone - dt < m.came * stats.multiball_gap + 1e-5,
+					"Multiball: the opening volley's balls leave the launch point the launch's way, multiball_gap s apart (upgrades.md)", "ball %d of the volley at %.4f s" % [m.came, gone])
+			_seen.volley = _seen.get("volley", 0) + 1
 		_fail(ball.id == m.next and spy.balls.has(ball) and ball.boost == 0.0, "ball_added gives the next ball, already in `balls`")
 		m.balls[ball.id] = true
 		m.next += 1
@@ -431,7 +436,7 @@ func _fuzz_round(sd: int) -> void:
 			if ball != spy.waiting and ball.dir.x < 0.0 and ball.pos.x < best:
 				best = ball.pos.x
 				target = ball.pos.y + rng.randf_range(-40, 40)
-		var act := [target, spy.held and rng.randf() < 0.1]
+		var act := [target, spy.waiting != null and rng.randf() < 0.1]
 		acts.append(act)
 		m.new = []
 		m.moved = false

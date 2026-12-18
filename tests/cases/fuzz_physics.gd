@@ -44,7 +44,7 @@ func _hunt(from: int, n: int) -> void:
 		t.check(false, "%s: %d times, first %s" % [what, list.size(), list.slice(0, 3)])
 	print("   fuzz_physics: ", seen)
 	if n >= 18 and only == "":
-		t.check(seen.get(&"volley", 0) > 0, "the hunt reaches the opening volley: %s" % [seen])
+		t.check(seen.get(&"volley", 0) > 0 and seen.get(&"respawn", 0) > 0, "the hunt reaches the opening volley and a ball come back: %s" % [seen])
 
 
 func _say(wrong: Dictionary, what: String, detail: String) -> void:
@@ -292,6 +292,12 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			splits[0] -= 1
 			follow.call("split")
 			return
+		if b == round.waiting:  # Round, RESPAWN: a ball come back, on the paddle (checked after the step)
+			if stats.multiball < 1.0 or round.held:
+				me._say(wrong, "a ball comes back with no Multiball, or before the launch", "%s: ball %d" % [tag, b.id])
+			seen.respawn = seen.get(&"respawn", 0) + 1
+			follow.call("respawn")
+			return
 		# Round, launch(): the opening volley, int(multiball) balls multiball_gap s apart, from where the first left
 		# and the same way. Its k-th ball comes in the step that passes k * multiball_gap s after the launch.
 		volley[4] += 1
@@ -357,12 +363,13 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			used[id] = 0.0
 		skip.clear()
 		contacts[0] = 0
-		if round.held and rng.randf() < 0.05:  # the held ball goes after a while, as a player sends it
+		if round.waiting and rng.randf() < 0.05:  # a waiting ball goes after a while, as a player sends it
 			var sent := round.waiting
-			volley[0] = int(stats.multiball)
-			volley[1] = sent.pos
-			volley[2] = round.launch_dir()
-			volley[3] = round.clock
+			if round.held:  # the first: its launch brings the volley
+				volley[0] = int(stats.multiball)
+				volley[1] = sent.pos
+				volley[2] = round.launch_dir()
+				volley[3] = round.clock
 			round.launch()
 			launched[sent.id] = sent.dir
 			dirs[sent.id] = sent.dir  # off a paddle at a wall, its first bounce can come before follow has seen it
@@ -388,8 +395,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 		seen.contacts += contacts[0]
 		seen.balls = maxi(seen.balls, balls.size())
 		var w := round.waiting
-		if w and not round.held:
-			_say(wrong, "a ball waits on the paddle while none is held", "%s: ball %d" % [tag, w.id])
+		if w and not round.held and stats.multiball < 1.0:
+			_say(wrong, "a ball waits on the paddle after the launch with no Multiball", "%s: ball %d" % [tag, w.id])
 		for ball in balls:
 			if not known.has(ball.id):
 				_say(wrong, "a ball comes into play with no ball_added", "%s: ball %d" % [tag, ball.id])

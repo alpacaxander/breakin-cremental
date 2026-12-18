@@ -72,7 +72,7 @@ func _o3() -> void:
 ## Splitter's key node, on offer with level 1's key behind its gate, Multiball; the other key nodes stay off offer,
 ## their gates unowned.
 func _o9() -> void:
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Multiball"]
+	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Guide", &"Multiball"]
 	Progress.reset()
 	Progress.unlocked = 2  # level 1's first clear: its key
 	_own(near)

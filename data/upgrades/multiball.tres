@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Multiball"
 category = 1
-text = "One more ball in the opening volley"
+text = "One more ball in the opening volley, and a lost one comes back"
 first_cost = 2500
 growth = 8.0
 max_rank = 6

@@ -14,6 +14,8 @@ const TABLE := {
 	&"combo": [D, 1, 7500, &"combo_rank", 1.0, false],
 	&"combo_window": [D, 6, 2000, &"combo_rank", 1.0, false],
 	&"multiball": [S, 6, 2500, &"multiball", 1.0, false],
+	&"guide": [S, 4, 400, &"guide", 250.0, false],
+	&"guide_bounces": [S, 1, 1500, &"guide_bounces", 1.0, false],
 	&"damage": [D, 50, 8, &"damage", 0.5, false],
 	&"damage_percent": [D, 50, 500, &"damage_percent", 0.25, false],
 	&"bounty": [D, 5, 3800, &"brick_coins", 1.0, false],
@@ -95,7 +97,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 606, "the web holds 606 purchases, not %d" % purchases)
+	t.check(purchases == 611, "the web holds 611 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -326,14 +328,14 @@ func _bad_saves(t: Node) -> void:
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 3700 and Progress.ranks.is_empty() and Progress.keys() == 2,
 			"a save's cut special bricks are dropped and refunded: %d coins and 2 keys, not %d and %d" % [50 + 3700, Progress.coins, Progress.keys()])
-	# Ticket 082 cut Catch, the Guide, the Rear Paddle, Combo Reach and Pierce: two Guides (250 + 550), Guide Bounces
-	# (400), a Rear Paddle (450), a Combo Reach (300), a Pierce (4,000) and Catch (4,500).
+	# Ticket 082 cut Catch, the Rear Paddle, Combo Reach and Pierce (and the Guide, back since 152): a Rear Paddle
+	# (450), a Combo Reach (300), a Pierce (4,000) and Catch (4,500).
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 1,
-			"ranks": {"guide": 2, "guide_bounces": 1, "rear_paddle": 1, "combo_reach": 1, "pierce": 1, "catch": 1, "paddle_speed": 1},
-			"owned": ["PaddleSpeed", "Guide", "Guide2", "GuideBounces", "RearPaddle", "ComboReach", "Pierce", "Catch"]}))
+			"ranks": {"rear_paddle": 1, "combo_reach": 1, "pierce": 1, "catch": 1, "paddle_speed": 1},
+			"owned": ["PaddleSpeed", "RearPaddle", "ComboReach", "Pierce", "Catch"]}))
 	Progress.use(path)
-	t.check(Progress.coins == 50 + 10450 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
-			"a save's cut skill tools are dropped and refunded: %d coins, not %d" % [50 + 10450, Progress.coins])
+	t.check(Progress.coins == 50 + 9250 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int]),
+			"a save's cut skill tools are dropped and refunded: %d coins, not %d" % [50 + 9250, Progress.coins])
 	# Ticket 111 cut Spare Ball: three copies (40 + 400 + 4,000).
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 1, "ranks": {"spare_ball": 3, "paddle_speed": 1}}))
 	Progress.use(path)
