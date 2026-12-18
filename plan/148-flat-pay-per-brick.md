@@ -9,6 +9,8 @@ parent: 133
 ## Original ask
 > It looks like they are paying enexpected amounts. Investigate this bug and rework it to be a flat value per brick based on level. Level 1 should pay 1 increasing by 1 per level (level 2 pays 2 etc). Create the ticket but mark it as draft for now.
 
+> This means we should make a brick pay 1 per size. (From 153's ask: bricks of 4, 3, 2 and 1 squares.)
+
 ## Intent
 Bricks pay amounts the user doesn't expect. Find out why, and replace HP-based pay with a flat amount for each brick, set by level: 1 on level 1, 2 on level 2, and 1 more for each level after that.
 

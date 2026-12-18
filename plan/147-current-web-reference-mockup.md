@@ -1,7 +1,7 @@
 ---
 id: 147
 title: Reference mockup of the web as built, with levels and phases
-status: needs-input
+status: done
 kind: explore
 parent: 133
 ---
@@ -32,6 +32,21 @@ A gallery page like 141's, but showing the upgrade web as it is built now rather
 - `plan/mockups-ball/index.html`: the gallery and its STATUS map.
 
 ## Feedback
+- Round 1, the user's next message, verbatim:
+  > Percent damage should be phase 2 level 2
+  > Ball speed should phase level 2 phase 3
+  > Damage should be seed upgrade.
+  > The bosses should spawn bricks much less often and instead spawn bricks when hit on a cooldown of 5 seconds.
+  > Level 3 does not handle different sized arenas well. A row of bricks is broken on different sizes.
+  > Overhaul multiball. Multliball should include a way to get the multiball back at some point. After dropping a ball (assuming there is another ball in play keeping the round alive) after time has passed the ball should respawn and the player should be able to fire it.
+  > Revive the guideline upgrade and make it so you get the guideline upgrade before multiball.
+  > Give me some mockups for booster brick designs that are blue.
+  > Make level 1 and level 2 groups of bricks 3 wide instead of 2.
+  > We need a way to make bricks iregular and fit some odd bricks which are currently allowed outside the normal bricks to be put into the normal brick pattern. I figure we have the squares that bricks are made of should be populated with all the brick types that can spawn in them & normal bricks size 4, 3, 2 with a bias for size 3, then fill remaining squares with size 1 bricks. This means we should make a brick pay 1 per size.
+  > Add an upgrade to increase the payout of coins by 1 per brick broken to replace the normal brick splitter.
+
+  The page's three questions were left unanswered. Closed into 148 to 155.
+
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m147-1 (`plan/mockups-ball/r/147-1-web-as-built.html`, gallery version `1797566571-a2d9`; `plan/mockups-ball/index.html` lists it, with `"147":"needs-input"` in STATUS). Both files are left in the tree, not committed. Nobody has looked at it in a browser: Chrome could not be reached, so only the page's script was run, against a stubbed DOM (48 nodes, 47 lines, every step renders).
