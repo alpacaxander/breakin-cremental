@@ -1893,16 +1893,34 @@ func _boss() -> void:
 		for c in at:
 			round.hit_brick(c, Round.Cause.BALL, Vector2.RIGHT, 100.0)
 	round.thrown.connect(catch)
-	_run(round, 12.01)
+	_run(round, 20.01)
 	round.boss.hp = 9
-	_run(round, 9.01)
-	round.thrown.disconnect(catch)  # it holds the round: left connected, neither is ever freed
+	_run(round, 30.02)
 	var landed := [Vector2i(34, 0), Vector2i(35, 0)]
-	t.check(throws == [[6.0, landed], [12.0, landed], [18.0, landed], [21.0, landed]] and round.coins == 0 and round.tally.broken == 8,
+	t.check(throws == [[20.0, landed], [40.0, landed], [50.0, landed]] and round.coins == 0 and round.tally.broken == 6,
 			"the boss throws every %d s, every %d s below a third of its HP, in front of the moat, and its throws pay nothing (%s)" % [Round.THROW_EVERY, Round.THROW_FAST, throws])
+	# A ball's hit on it throws too, unless a hit threw less than THROW_COOLDOWN s before; a proc's hit throws nothing.
+	throws.clear()
+	round._throw_at = INF  # the timer out of the way
+	round.stats.ball_speed = 100.0  # slow enough that a ball sent back from the boss stays clear of it between hits
+	var hitter := round.balls[0]
+	var hurt := true
+	for wait: float in [0.0, 4.0, 1.5, 1.5]:
+		_run(round, wait)
+		var hp := round.boss.hp
+		hitter.put(Vector2(630, 256), Vector2.RIGHT)
+		_run(round, 0.2)
+		hurt = hurt and round.boss.hp < hp
+	_run(round, 6.0)
+	round.blast(Vector2i(41, 3), 64.0)
+	_run(round, 0.2)
+	round.thrown.disconnect(catch)  # it holds the round: left connected, neither is ever freed
+	var gap: float = throws[1][0] - throws[0][0] if throws.size() == 2 else 0.0
+	t.check(hurt and throws.size() == 2 and gap >= Round.THROW_COOLDOWN and gap < Round.THROW_COOLDOWN + 1.0 and throws[0][1] == landed,
+			"a ball's hit on the boss throws, one within %d s of that throw does not, nor does a blast (%s)" % [Round.THROW_COOLDOWN, throws])
 
 	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall). The boss spans every
-	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a ball waits.
+	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a hitter waits.
 	board = _board()
 	board.advance = _move(1, 0.5, 0.5)
 	board.length = 28

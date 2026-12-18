@@ -34,7 +34,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). Then the boss throws if its time has come (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
@@ -109,7 +109,9 @@ extends RefCounted
 ## When it breaks it pays nothing (a first clear pays its key, Progress), and the round ends CLEARED at the end of
 ## the step.
 ## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
-## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, last in ONE STEP's 4. A throw is the next
+## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, and in a step a ball hits it, unless a
+## hit threw less than THROW_COOLDOWN s before (a proc's hit throws nothing); the timer and the cooldown run apart,
+## and a step throws once at most, last in ONE STEP's 4. A throw is the next
 ## THROW_COLUMNS columns of the pattern that hold bricks, carried on from the moat and wrapping round the pattern's
 ## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
 ## is a level brick with the pattern's back HP (BRICK HP) and its roll to be explosive, but its break
@@ -338,10 +340,11 @@ const SHIELD_LAYERS := 3
 const SHIELD_STRIP := 3.0
 const SHIELD_PITCH := 4.5
 const SHIELD_GAP := 3.0
-## The boss's throws (THE BOSS): seconds between them, and below THROW_RAGE of its HP; columns a throw; and the fewest
-## columns from the loss line to a thrown brick's face.
-const THROW_EVERY := 6.0
-const THROW_FAST := 3.0
+## The boss's throws (THE BOSS): seconds between them, and below THROW_RAGE of its HP; the fewest seconds between two a
+## ball's hit sets off; columns a throw; and the fewest columns from the loss line to a thrown brick's face.
+const THROW_EVERY := 20.0
+const THROW_FAST := 10.0
+const THROW_COOLDOWN := 5.0
 const THROW_RAGE := 1.0 / 3.0
 const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
@@ -511,6 +514,8 @@ var _chain: Array[Array] = []
 var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
 var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
+var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BOSS)
+var _boss_hit := false  # a ball hit the boss this step
 var _bombs: Array[Brick] = []  # bricks that rolled explosive as they were made, to cut (_cuts)
 
 
@@ -725,9 +730,16 @@ func step(delta: float, paddle_target: float) -> void:
 			_sort()
 		if board.advance:
 			shifted = _advance(delta)
-		if _throws and boss.hp > 0 and _throw_at <= clock + TIME_SLOP:
-			_throw_bricks()
-			_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
+		if _throws and boss.hp > 0:
+			var timed := _throw_at <= clock + TIME_SLOP
+			var hit := _boss_hit and _hit_throw_at <= clock + TIME_SLOP
+			if timed or hit:
+				_throw_bricks()
+			if timed:
+				_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
+			if hit:
+				_hit_throw_at = clock + THROW_COOLDOWN
+		_boss_hit = false
 		if shifted:
 			boss_crossed = _cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
@@ -1501,6 +1513,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		var brick := hit.brick
 		if brick == boss:
 			ball.boost += stats.boss_boost
+			_boss_hit = true
 			_hold()
 		# each extra as a multiple of the plain hit, then as its share of the whole (hit_brick)
 		var extras := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,

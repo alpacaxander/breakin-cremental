@@ -1,7 +1,7 @@
 ---
 id: 151
 title: The boss throws bricks when hit, on a 5 s cooldown, and seldom on its timer
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -32,3 +32,7 @@ The boss's timed throw comes much less often. Instead, hitting the boss makes it
 ## Feedback
 
 ## Notes
+- A ball's hit on the boss now throws, in step 4 like the timed throw, at most once every `Round.THROW_COOLDOWN` (5 s) counted from the last hit throw; a step throws once at most. The timer and the cooldown run apart (a timed throw does not reset the cooldown).
+- Timer: `THROW_EVERY` 6 s -> 20 s; the rage speed-up stays, `THROW_FAST` 3 s -> 10 s below a third of the boss's HP.
+- Only a ball's hit counts: a proc's hit (blast, lightning, shard, burn) throws nothing, so Burn ticks and chains don't keep it throwing on their own.
+- rules.gd's throw check covers the 20/10 s timer, the hit throw with its cooldown, and a blast throwing nothing; levels.md ("The boss") gives the rule. `test`, `boot` and `bot check` pass.
