@@ -1,7 +1,7 @@
 ---
 id: 145
 title: In-depth balance pass: every strategy, full seeds
-status: ready
+status: needs-input
 kind: build
 parent: 133
 blocked_by: [143, 146]
@@ -51,3 +51,9 @@ model: opus
 - `plan/143-pacing-balance-pass.md` (Notes and Feedback), `plan/146-bot-sample-cache.md` (the cache that makes full runs cheaper).
 - `docs/design.md` ("Progression"), `docs/design/upgrades.md`, `docs/design/levels.md` (the boss table, "Layouts", "Arena Size"), `levels/level_*.tscn`, `src/sim/level_move.gd`, `data/`, `tests/balance.gd`.
 - `src/debug/phases.gd`, `src/debug/admin.gd`.
+
+## Notes
+- Reshaped to the new guidelines (levels.md, "Designing a level"): every level advances a column a second. The boss reaches the line on an untouched field at 93, 95 and 101 s: level 1's `length` is 72 to 96, and 92 would break the rule that the last copy reaches the moat. Level 2's cycle went from 2.4 to 2 s and its `length` from 88 to 98. Level 3 is repainted as pairs of columns of squares 16 columns apart from column 24 (`repeat` 32, fill 50 to 25%), with a cycle of 8 s and `length` 104. That makes 1.5, 2 and 2.5 bricks a column and a second. Moved from 143: level 1's boss went from 350 to 700 HP. Level 2's bricks went from 40–240 to 50–150 HP, its boss from 6,000 to 15,000 HP and its lump sum from 14,000 to 50,000. Level 3's bricks went from 75–300 to 220–1,000 HP, its boss from 350,000 to 2,000,000 HP and its lump sum from 30,000 to 2,000,000. Level 2's 12 coin mechanics now cost ×2.5 their first price and level 3's 19 cost ×4. (I tried ×6 and ×12 first: level 2's phase 2 ran 32 rounds.) Five full runs: all 30 strategies, 11 seeds, about 6 to 15 min each.
+- Report: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (gallery version `1797566176-9d99`, "Bot report after the in-depth balance pass", `plan/mockups-ball/r/145-1-bot-report.html`; not looked at in a browser). Flags went from 245 to 162. Best value: 59 rounds, with phases of 11/9/6, 4/15/6 and 11/6, round 1 breaking 16 bricks, the ball dealing 22 at level 1's clear and no gap over 2 rounds. Flags still on there: level 2's phase 1 is 4 and phase 2 is 15, and level 2 overtakes level 1 at "125%". All three come from the open lanes: the boss is hit at once, but the real gate is Combo, with 10 rounds at 5,000 to 9,000 before it and the kill 5 rounds after. The cheapest/key paths' flags depend on the first key: with Frag first, level 2 farms for 14 rounds and level 3's phase 1 runs 18 to 20, because Frag's extensions are priced for level 3. The category-first and save-up paths still flag long phases and idle rounds, as one-sided paths do. Recovery maxes before level 3 on one of them.
+- Missed guideline, kept for a reason: a round's median pay grows a steady ×30 to ×40 a level (1,100, 41,000, 1,270,000), not ×6, because Combo and the procs multiply what the HP pays. Level 1's lump sum (4,500, about four rounds' brick pay) stays above the guideline's 1 to 2 rounds, so level 2 doesn't overtake level 1 at once. Level 3's mechanics are still bought during level 2's phase 3 farming.
+- Your call: the default strategy is still best value. `phases.gd` is that path cut at its phase changes, and the Admin presets follow it. 11 seeds count as "full", the paths' default. `test`, `boot` and `bot check` pass. Not run: the clips and store shots that use the presets.

@@ -129,7 +129,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Yours
 
-- [ ] **13. Level 3.** Checkerboard is tuned by arithmetic only, not yet measured since the redesign: its boss (80,000 HP, a lump sum of 30,000), its advance (a column every 0.8 s) and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
+- [ ] **13. Level 3.** Checkerboard is tuned by the bot only (145): its boss (2,000,000 HP, a lump sum of 2,000,000), its advance (a column a second) and `COMBO_TOP` (160), which the best combos pass. Tune it by hand, in your own time, then rerun the bot's campaigns so the docs can be corrected.
 
 ## Should have
 

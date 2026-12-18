@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Crit"
 text = "+5% chance a ball's hit crits, for double damage"
-first_cost = 5000
+first_cost = 20000
 growth = 8.0
 max_rank = 10
 stat = &"crit_chance"

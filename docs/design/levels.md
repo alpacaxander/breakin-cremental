@@ -24,10 +24,10 @@ The whole level is built when the round starts, so every brick is known up front
 
 ## The advance
 
-- **There is no timer.** The field, the boss included, comes on toward the paddle in waves, each level its own way, at the speed it always had: Columns 1 column a second, Pairs 1 every 1.2 s, Checkerboard 1 every 0.8 s. A cycle begins every `every` s, and each wave steps `by` columns at its own time in it:
+- **There is no timer.** The field, the boss included, comes on toward the paddle in waves, each level its own way, all at 1 column a second on average (see "Designing a level"). A cycle begins every `every` s, and each wave steps `by` columns at its own time in it:
   - **Columns**, by lane: a lane is a wall and the 6-column gap behind it (8 columns from the pattern's front). The lanes step front to back, 0.05 s apart, 2 columns each, every 2 s.
-  - **Pairs**, by band: a band is a brick row and the empty row under it. The bands of brick rows 0 and 4 step, then those of rows 2 and 6 right after (0.15 s), 2 columns each, every 2.4 s: a zipper.
-  - **Checkerboard**, by column of squares (8 columns wide from the pattern's front), in pairs from the front: in each pair the rear column steps a square's width into the front column's holes, which makes a solid band, and the front column follows half a cycle later. The pairs ripple from the back to the front, 0.1 s apart. 8 columns each, every 6.4 s.
+  - **Pairs**, by band: a band is a brick row and the empty row under it. The bands of brick rows 0 and 4 step, then those of rows 2 and 6 right after (0.15 s), 2 columns each, every 2 s: a zipper.
+  - **Checkerboard**, by column of squares (8 columns wide from the pattern's front), in pairs from the front: in each pair the rear column steps a square's width into the front column's holes, which makes a solid band, and the front column follows half a cycle later. The pairs ripple from the back to the front, 0.1 s apart. 8 columns each, every 8 s.
 - **A body's wave comes from where it is**, never from a group of its own: each cycle sorts every body by where it stands in the pattern once it has made the steps it owes, so thrown bricks, Vaults, cut pieces and the boss move with the wave their place puts them in. A body across two waves moves with the later, so whatever is in front of it has gone. Two upgrades change the advance. Boss Slow: a ball's hit on the boss holds the field's current cycle 0.1 s longer a copy, at most once a cycle, so the waves still to step that cycle step that much later. And a broken shove brick pushes the whole field back a column ([bricks.md](bricks.md#shove-bricks)), at the end of the step it lands in, carrying with it a ball the field's way back overlaps. The field stands still while a ball waits on the paddle for its launch.
 - In the scene this is `advance`: one `LevelMove` with `waves` (lanes, bands or pairs; one wave of the whole field for the bot's and the tests' boards), `by`, `size` (a lane's or square's width in columns, a band's height in squares), `apart`, `first` and `every`.
 - **A blocked body waits alone.** It moves as far as it can and owes the rest, going on the moment it is clear, while the rest of its wave goes on. A body in a Checkerboard hole it cannot interlock with waits for the column in front, half a cycle, then catches up. While a ball is in the way of a body about to move, or of the back wall riding on the boss, the body waits; once a ball has held it 2 s (`Round.ADVANCE_WAIT`) it goes anyway and carries the balls in its way its step toward the paddle, so a round with many balls still ends. No arrangement of bodies stops the field for good.
@@ -45,14 +45,14 @@ The whole level is built when the round starts, so every brick is known up front
 
 | What | Level 1 Columns | Level 2 Pairs | Level 3 Checkerboard |
 |---|---|---|---|
-| Cycle: waves, step | 2 s: lanes front to back, 2 columns | 2.4 s: bands, 2 columns | 6.4 s: pairs back to front, 8 columns |
-| Front starts at column | 34 | 24 | 48 |
-| Pattern ends; moat; boss (columns) | 67; 68–71; 72–95 | 83; 84–87; 88–119 | 115; 116–119; 120–159 |
-| Boss in view, at the line (untouched field) | ~27 s, ~69 s | ~35 s, ~102 s | ~36 s, ~94 s |
-| Back wall on its back (untouched field) | ~51 s | ~73 s | ~68 s |
-| Boss HP (`boss_hp`) | 350 | 6,000 | 350,000 |
-| Lump sum (`boss_pay`, coins) | 4,500 | 14,000 | 30,000 |
-| Brick HP, front to back | 2 to 40 | 40 to 240 | 75 to 300 |
+| Cycle: waves, step | 2 s: lanes front to back, 2 columns | 2 s: bands, 2 columns | 8 s: pairs back to front, 8 columns |
+| Front starts at column | 34 | 24 | 24 |
+| Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
+| Boss in view, at the line (untouched field) | ~51 s, ~93 s | ~39 s, ~95 s | ~29 s, ~101 s |
+| Back wall on its back (untouched field) | ~75 s | ~69 s | ~69 s |
+| Boss HP (`boss_hp`) | 700 | 15,000 | 2,000,000 |
+| Lump sum (`boss_pay`, coins) | 4,500 | 50,000 | 2,000,000 |
+| Brick HP, front to back | 2 to 40 | 50 to 150 | 220 to 1,000 |
 
 ## Arena size
 
@@ -82,13 +82,34 @@ Levels come in different sizes. The arena keeps the same shape and the same plac
                  └──────────────────────────────────────────────────────────┘
 ```
 
+## Designing a level
+
+Guidelines for a level's size, density, advance and HP, so the pay grows steadily from level to level. All of them are guidance, not hard rules: a level may miss one for a reason, and the bot's report shows where it does ([design.md](../design.md#progression)). The numbers are for an untouched field, nothing broken and nothing shoved.
+
+- **Round length:** the boss reaches the loss line at about 85 + 5 × level seconds: level 1 90 s, level 2 95 s, level 3 100 s, and so on.
+- **Steady pay:** pay a brick, pay a round and total pay each grow by about the same factor every level, with no drop from one level to the next.
+- **The arithmetic:** round length = the boss's distance to the line ÷ the advance's columns a second; pay a round ≈ bricks arriving a second × round length × HP a brick (× the combo).
+- **Rows** (arena size): about 12, 16, 20, then +2 a level, levelling out near 28, which leaves headroom for Arena Size's +4 a copy.
+- **Bricks a column** (rows ÷ 2 × the pattern's fill): grow about ×1.2 to ×1.3 a level; the fill stays under about 50 to 60%.
+- **The advance:** set its columns a second (`by` ÷ `every`) so bricks arriving a second (bricks a column × columns a second) grow about ×1.3 a level; then the boss's distance (`length`, less the line's column) = round length × columns a second.
+- **Brick HP** carries the rest of the growth: for a round paying about ×6 more a level, about ×4.4 a level. Each level's front HP picks up at or a little above the last level's back HP.
+- **The boss's lump sum** is about one to two rounds' brick pay at its level.
+
+| Level | Rows | Fill | Bricks a column | Columns a second | Bricks a second | Boss at the line |
+|---|---|---|---|---|---|---|
+| 1 Columns | 12 | 25% | 1.5 | 1 | 1.5 | ~93 s |
+| 2 Pairs | 16 | 25% | 2 | 1 | 2 | ~95 s |
+| 3 Checkerboard | 20 | 25% | 2.5 | 1 | 2.5 | ~101 s |
+
+The brick HP grows ×7 and ×6 a level on average (2 to 40, 50 to 150, 220 to 1,000), each front a little above the last back. Measured (145, the best-value path): a round pays a median of about 1,100, 41,000 and 1,270,000 coins on levels 1 to 3, a steady ×30 to ×40 a level rather than ×6, since Combo, bought on level 2, and the procs multiply what the HP pays. The lump sums are about one to two rounds' brick pay on levels 2 and 3; level 1's 4,500 is about four, so that level 2 does not overtake level 1 at once.
+
 ## Layouts
 
 Legend: `█` = a brick (painted 1 HP), `.` = empty, `|` = paddle; past the grid's right edge, what waits off screen. Each drawing is the painted pattern at the start of a round; it then repeats to the moat and the boss, which fills every row (see the table above).
 
 ## Level 1: columns
 
-45 × 12 (zoom 1.58), the smallest a level can be. Full-height columns of bricks, each 2 wide, 6 empty columns apart: painted at columns 34–35, 42–43 and 50–51, so the third starts off screen, past the back wall, and `repeat` 8 copies the last of them every 8 columns further right, to column 67. 36 bricks painted, 24 on screen at the start, all 1 HP painted; their HP runs from 2 at column 34 to 40 at column 67.
+45 × 12 (zoom 1.58), the smallest a level can be. Full-height columns of bricks, each 2 wide, 6 empty columns apart: painted at columns 34–35, 42–43 and 50–51, so the third starts off screen, past the back wall, and `repeat` 8 copies the last of them every 8 columns further right, to column 91. 36 bricks painted, 24 on screen at the start, all 1 HP painted; their HP runs from 2 at column 34 to 40 at column 91.
 
 The first column walls off the others: the ball reaches them only through a hole it has broken.
 
@@ -113,9 +134,9 @@ The first column walls off the others: the ball reaches them only through a hole
 
 - 60 × 16 (zoom 1.19), the base size: 8 brick rows.
 - Pairs of 1 HP bricks side by side, 2 columns of empty between pairs, on every other brick row from the top: brick rows 0, 2, 4 and 6 (rows 1 to 4 below), with an empty brick row under each.
-- Brick rows 0 and 4 start at column 24; rows 2 and 6 are shifted 2 columns and start at column 26. Each row is painted to column 71 (12 pairs, the last 3 off screen) and goes on from there: `repeat` 4 copies the last pair every 4 columns further right, to column 83.
+- Brick rows 0 and 4 start at column 24; rows 2 and 6 are shifted 2 columns and start at column 26. Each row is painted to column 71 (12 pairs, the last 3 off screen) and goes on from there: `repeat` 4 copies the last pair every 4 columns further right, to column 93.
 - Columns 0–23 are empty.
-- 96 bricks painted, 72 on screen at the start, all 1 HP painted; their HP runs from 40 at column 24 to 240 at column 83.
+- 96 bricks painted, 72 on screen at the start, all 1 HP painted; their HP runs from 50 at column 24 to 150 at column 93.
 
 ```
    +------------------------------------------------------------+   (the pattern goes on past the back wall)
@@ -141,32 +162,32 @@ The first column walls off the others: the ball reaches them only through a hole
 ## Level 3: checkerboard of squares
 
 - 75 × 20 (zoom 0.95), the biggest level: 10 brick rows.
-- A checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 4 columns of squares by 5 rows, alternating filled and empty, the top left one filled. It covers columns 48–79 and the full height, so columns 75–79 wait off screen at the start.
-- In front of it, columns 0–47 are empty. `repeat` 16 copies its back two columns of squares every 16 columns further right, to column 115, so the last column of squares, 112–115, is half a square wide.
-- 10 filled squares × 16 bricks = 160 bricks painted (140 on screen at the start), all 1 HP painted; their HP runs from 75 at column 48 to 300 at column 115.
+- Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 24–39 and 56–71.
+- In front of them, columns 0–23 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 88–99, is cut a half square short.
+- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 220 at column 24 to 1,000 at column 99.
 - It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
 
 ```
    +---------------------------------------------------------------------------+   (the pattern goes on past the back wall)
-   |................................................████████........████████...|.....████████ ...
-   |................................................████████........████████...|.....████████
-   |................................................████████........████████...|.....████████
-   |................................................████████........████████...|.....████████
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-|  |................................................████████........████████...|.....████████
-|  |................................................████████........████████...|.....████████
-|  |................................................████████........████████...|.....████████
-|  |................................................████████........████████...|.....████████
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-   |........................................................████████........███|█████........
-   |................................................████████........████████...|.....████████
-   |................................................████████........████████...|.....████████
-   |................................................████████........████████...|.....████████
-   |................................................████████........████████...|.....████████
+   |........................████████........................████████...........|.............████████ ...
+   |........................████████........................████████...........|.............████████
+   |........................████████........................████████...........|.............████████
+   |........................████████........................████████...........|.............████████
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+|  |........................████████........................████████...........|.............████████
+|  |........................████████........................████████...........|.............████████
+|  |........................████████........................████████...........|.............████████
+|  |........................████████........................████████...........|.............████████
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+   |................................████████........................████████...|
+   |........................████████........................████████...........|.............████████
+   |........................████████........................████████...........|.............████████
+   |........................████████........................████████...........|.............████████
+   |........................████████........................████████...........|.............████████
    +---------------------------------------------------------------------------+
 ```

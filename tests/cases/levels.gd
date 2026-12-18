@@ -7,13 +7,13 @@ const AIMS := {1: [], 2: [], 3: []}
 ## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; `pay`: Board.boss_pay; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 72, "boss": 350, "pay": 4500, "front": 2.0, "back": 40.0},
-	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.2, 2.4], "repeat": 4, "length": 88, "boss": 6000, "pay": 14000, "front": 40.0, "back": 240.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 96, "boss": 700, "pay": 4500, "front": 2.0, "back": 40.0},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 4, "length": 98, "boss": 15000, "pay": 50000, "front": 50.0, "back": 150.0},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
-		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 0.8, 6.4], "repeat": 16, "length": 120, "boss": 350000, "pay": 30000, "front": 75.0, "back": 300.0},
+		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 2000000, "pay": 2000000, "front": 220.0, "back": 1000.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## bricks start 4 columns back, the last column right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, from 48, and 75-79 wait off screen.
+## bricks start 4 columns back, the last column right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
 ## (Those were drawn on 4 columns a row; on 3.75 (ticket 052) more of each pattern waits off screen.)
 const CELLS := {
 	1: {
@@ -29,9 +29,9 @@ const CELLS := {
 		Vector2i(24, 4): 1, Vector2i(26, 6): 1, Vector2i(24, 7): 0,  # 60 and up wait off screen
 	},
 	3: {
-		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(47, 0): 0, Vector2i(47, 9): 0,
-		Vector2i(48, 0): 1, Vector2i(55, 1): 1, Vector2i(48, 2): 0, Vector2i(48, 9): 1, Vector2i(56, 0): 0, Vector2i(56, 2): 1,
-		Vector2i(63, 3): 1, Vector2i(64, 0): 1, Vector2i(64, 2): 0, Vector2i(72, 2): 1, Vector2i(79, 7): 1, Vector2i(79, 9): 0, Vector2i(80, 0): 0,
+		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
+		Vector2i(24, 0): 1, Vector2i(31, 1): 1, Vector2i(24, 2): 0, Vector2i(24, 9): 1, Vector2i(32, 0): 0, Vector2i(32, 2): 1,
+		Vector2i(39, 3): 1, Vector2i(40, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1, Vector2i(64, 2): 1, Vector2i(71, 7): 1, Vector2i(71, 9): 0, Vector2i(72, 2): 0,
 	},
 }
 

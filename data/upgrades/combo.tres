@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Combo"
 text = "Turns combos on"
-first_cost = 3000
+first_cost = 7500
 max_rank = 1
 stat = &"combo_rank"
 amount = 1.0

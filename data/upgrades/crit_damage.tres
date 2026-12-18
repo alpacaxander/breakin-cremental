@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Crit Damage"
 text = "A crit does +25% damage more"
-first_cost = 8000
+first_cost = 32000
 growth = 1.4
 max_rank = 40
 stat = &"crit_damage"

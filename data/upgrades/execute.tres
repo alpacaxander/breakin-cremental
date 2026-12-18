@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Execute"
 text = "+20% damage to a brick below half its HP"
-first_cost = 8000
+first_cost = 32000
 growth = 1.4
 max_rank = 40
 stat = &"execute"
