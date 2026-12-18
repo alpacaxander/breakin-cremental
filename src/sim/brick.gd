@@ -37,9 +37,9 @@ var booster := false
 ## A Vault's core (Round, VAULTS): a square of 1 HP whose break pays 1 gold and that leaves the combo alone; drawn gold
 ## (Palette.brick).
 var core := false
-## A splitter with Splitter Split (Round, SPLITTERS): how many more times it breaks into its two halves, top and
-## bottom, once its HP is gone: 1; 0 for any other.
-var breaks := 0
+## A splitter with Splitter Split (Round, SPLITTERS): it breaks into its two halves, top and bottom, once its hits
+## are gone.
+var halves := false
 ## Columns its HP's column stands from the pattern's front (Round._make; Deep Strike): 0 for one not made so; the boss's is the pattern's last column.
 var depth := 0
 ## On a moving level (Round, MOVING LEVELS): the columns it owes now, and the round's clock its next step (LevelMove.by
@@ -88,7 +88,7 @@ func copy() -> Brick:
 	b.shove = shove
 	b.booster = booster
 	b.core = core
-	b.breaks = breaks
+	b.halves = halves
 	b.depth = depth
 	b.owed = owed
 	b.next_at = next_at

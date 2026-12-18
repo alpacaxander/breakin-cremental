@@ -834,7 +834,7 @@ func _coins() -> void:
 	t.check(paid == [PAY, PAY, PAY, PAY] and after == [PAY, PAY, 2 * PAY, 3 * PAY, 4 * PAY] and round.coins == 4 * PAY and Coins.total(round.tally, stats) == 4 * PAY,
 			"a hit that breaks nothing scores nothing and a break its size, whatever its HP, so a 2 HP brick scores as a 1 HP one (%s)" % [after])
 	board.level = 3
-	t.check(Coins.worth(Brick.new(50.0), board) == 7 and Coins.worth(Brick.new(1.0, Vector2i(1, 2)), board) == 5 and Coins.worth(Brick.new(1.0, Vector2i(4, 4)), board) == 7,
+	t.check(Coins.worth(Brick.new(50.0), board, stats) == 7 and Coins.worth(Brick.new(1.0, Vector2i(1, 2)), board, stats) == 5 and Coins.worth(Brick.new(1.0, Vector2i(4, 4)), board, stats) == 7,
 			"a break scores its size in squares, at most 4, plus the level")
 	var bounty := Round.new(_board({FAR: SOLID, Vector2i(10, 0): 1}), _stats({&"brick_coins": 2.0}), 1)
 	bounty.hit_brick(bounty.board.brick(Vector2i(10, 0)), Round.Cause.BALL, Vector2.RIGHT)
@@ -1596,13 +1596,13 @@ func _splitters() -> void:
 	stats.splitter_split = 1.0
 	round = Round.new(_board({cell: 6, FAR: 1}), stats, 1)
 	var small := round.board.brick(cell)
-	t.check(small.splitter and small.breaks == 1 and small.hp == 1.0,
-			"with Splitter Split a splitter has one break")
+	t.check(small.splitter and small.halves and small.hp == 1.0,
+			"with Splitter Split a splitter has halves to leave")
 	round.balls[0].put(Vector2(264, 215), coming)
 	_run(round, 0.1)
 	var halves := round.board.bricks.filter(func(b: Brick) -> bool: return b.splitter and b.at.x == 20)
 	t.check(not round.board.holds(small) and halves.map(func(b: Brick) -> Vector2i: return b.at) == [Vector2i(20, 12), Vector2i(20, 14)]
-			and halves.all(func(b: Brick) -> bool: return b.shape == ([Rect2i(0, 0, 1, 2)] as Array[Rect2i]) and b.hp == 0.5 and b.breaks == 0)
+			and halves.all(func(b: Brick) -> bool: return b.shape == ([Rect2i(0, 0, 1, 2)] as Array[Rect2i]) and b.hp == 0.5 and not b.halves)
 			and round.tally.scored == PAY and round.balls.size() == 2,
 			"its hit breaks it into two small splitters, its halves, of half its hits, pays its size and still splits the ball")
 	round.balls[1].put(Vector2(300, 250), Vector2.from_angle(deg_to_rad(-10.0)))

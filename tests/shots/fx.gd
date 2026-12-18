@@ -133,14 +133,14 @@ func _combo(round: Round, count: int) -> void:
 	round.combo_changed.emit(count, round.combo.multiplier)
 
 
-## Makes every level brick 1 HP worth 1 point whatever its column's (Round, BRICK HP), with no break left, so a hit
+## Makes every level brick 1 HP worth 1 point whatever its column's (Round, BRICK HP), with no halves to leave, so a hit
 ## breaks one, as these strips and tests/cases/fx.gd and level.gd need.
 static func soften(round: Round) -> void:
 	for brick: Brick in round.board.bricks:
 		if not brick.boss:
 			brick.hp = 1.0
 			brick.max_hp = 1.0
-			brick.breaks = 0
+			brick.halves = false
 
 
 ## The level bricks of the board with `hp` (not the boss), top to bottom from the paddle side.

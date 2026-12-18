@@ -530,12 +530,13 @@ func _check() -> Dictionary:
 	out.lost_rate = lost / 40.0
 	verdict.call("player", out.lost_rate <= LOST, "\none ball lost in %s of rounds, at most %s wanted" % [_pct(out.lost_rate), _pct(LOST)])
 	stats = _stats(2, "max")
+	stats.explosion_chance = 0.2  # explosive bricks are rare (2.25%), so the damage check does not wait on the rolls for one
 	var a := _play(2, stats, 7)
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b
 	verdict.call("seed", a == b, "same seed, same line: %s" % ("yes" if a == b else "NO"))
 	var missing := _sources.filter(func(s: StringName) -> bool: return a.damage.get(s, 0.0) <= 0.0)
-	for seed in range(8, 16):  # a quick boss kill, or a rare explosive brick, can leave a source out of one round: up to 8 more seeds
+	for seed in range(8, 11):  # a quick boss kill can leave a source out of one round: up to 3 more seeds
 		if missing.is_empty():
 			break
 		var r := _play(2, stats, seed)

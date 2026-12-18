@@ -124,12 +124,10 @@ extends RefCounted
 ## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the brick's far side, or
 ## from beside the ball if there is no room there. A proc's hit that breaks one, and
 ## leaves nothing (no halves), lets a new ball out of its centre along the hit; one that only dents it splits nothing.
-## With stats.splitter_split a splitter is made with one break (Brick.breaks): once its hits are gone it breaks as
-## any brick (a brick_broken, counted), and its top and bottom halves take its place (_halve), two small splitters,
-## each a brick of its own with half its shape's height and half its hits, full, and no break left, each paying as any
-## brick's (Coins.worth), by its size
-## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit). A small one
-## splits a ball as any splitter does, and leaves nothing when it breaks.
+## With stats.splitter_split a splitter is made with halves to leave (Brick.halves): it breaks as any brick (a
+## brick_broken, counted, paid by its size), and its top and bottom halves take its place (_halve), two small
+## splitters of half its shape's height and half its hits, full (a hit still takes at most 1, so a half of a 1-hit
+## splitter takes 1 hit). A small one splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
 ## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A level brick that is not explosive, a splitter or a shove brick
 ## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is made (_make): a booster has BOOSTER_HITS
@@ -801,7 +799,7 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
 			combo_changed.emit(combo.count, combo.multiplier)
-		tally.hit(combo, Coins.worth(brick, board, int(stats.brick_coins)) if brick.hp <= 0.0 else 0)
+		tally.hit(combo, Coins.worth(brick, board, stats) if brick.hp <= 0.0 else 0)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(brick, brick.hp, cause)
@@ -811,15 +809,15 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		tally.broken += 1
 		if brick.shove:
 			_knock += 1
-		if brick.breaks > 0:
+		if brick.halves:
 			_halve(brick)
 	var paid := Coins.total(tally, stats) - coins
 	coins += paid
 	brick_broken.emit(brick, cause, dir, paid)
 
 
-## A splitter broke with a break left (SPLITTERS): its top and bottom halves, each with half its HP, full, and
-## one break fewer, take its place.
+## A splitter with halves to leave broke (SPLITTERS): its top and bottom halves, each with half its HP, full, and
+## no halves of their own, take its place.
 func _halve(brick: Brick) -> void:
 	var size := brick.shape[0].size
 	var half := Vector2i(size.x, size.y >> 1)
@@ -828,7 +826,7 @@ func _halve(brick: Brick) -> void:
 		piece.shape = [Rect2i(Vector2i.ZERO, half)]
 		piece.hp = brick.max_hp * 0.5
 		piece.max_hp = piece.hp
-		piece.breaks = brick.breaks - 1
+		piece.halves = false
 		board.put(piece, brick.at + Vector2i(0, half.y * k))
 
 
@@ -896,7 +894,7 @@ func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage:
 		_go(now, _detonate.bind(at, brick.shape[0].size.x, blast_damage))
 	if brick.burn > 0.0:
 		_spread(brick, brick.burn)
-	if brick.splitter and cause != Cause.BALL and brick.breaks == 0 and balls.size() < MAX_BALLS:
+	if brick.splitter and cause != Cause.BALL and not brick.halves and balls.size() < MAX_BALLS:
 		add_ball(at, dir)
 
 
@@ -1243,7 +1241,7 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.splitter = true
 		brick.hp = hits
 		brick.max_hp = hits
-		brick.breaks = int(stats.splitter_split)
+		brick.halves = stats.splitter_split > 0.0
 	elif _rolls(stats.shove):
 		brick.shove = true
 	elif _rolls(stats.booster_chance):
@@ -1306,7 +1304,7 @@ func _cut(brick: Brick, size: int) -> void:
 # squares of too (_cut).
 func _plain(b: Brick, like: Brick) -> bool:
 	return b != null and b.at.y == like.at.y and b.shape == like.shape and _owes(b) == _owes(like) and b.thrown == like.thrown \
-			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core or b.breaks > 0)
+			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core)
 
 
 ## A Vault (VAULTS) with its core at the square `core`, into `into` (square -> whether it is the core), if its 3 x 3

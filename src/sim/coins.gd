@@ -16,12 +16,12 @@ static func pay(points: float, stats: Balance) -> int:
 	return floori(stats.coins_per_brick * points)
 
 
-## The points a brick's break scores on `board`: its size in squares, at most 4, plus Board.level, plus `extra`
-## (int(stats.brick_coins), Bounty's copies); none for the boss or a brick it threw.
-static func worth(brick: Brick, board: Board, extra := 0) -> int:
+## The points a brick's break scores on `board`: its size in squares, at most 4, plus Board.level, plus
+## stats.brick_coins (Bounty's copies); none for the boss or a brick it threw.
+static func worth(brick: Brick, board: Board, stats: Balance) -> int:
 	if brick.boss or brick.thrown:
 		return 0
-	return mini(brick.squares().size(), 4) + board.level + extra
+	return mini(brick.squares().size(), 4) + board.level + int(stats.brick_coins)
 
 
 ## What a combo adds on top of its points: their worth times its multiplier above 1.

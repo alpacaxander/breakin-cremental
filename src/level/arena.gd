@@ -426,13 +426,13 @@ func _draw_bricks() -> void:
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
 
 
-## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with a break left
-## (Brick.breaks) shows that break only: a hairline across its middle, in the background's colour, one unit and at
+## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with halves to leave
+## (Brick.halves) shows that break only: a hairline across its middle, in the background's colour, one unit and at
 ## least a pixel thick (115's look C). A booster has a line down its middle in dashes, as thick, the way through.
 func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 	holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
 	var seam := maxf(1.0, px)
-	if brick.breaks > 0:
+	if brick.halves:
 		_bricks.draw_rect(Rect2(rect.position.x, rect.get_center().y - seam * 0.5, rect.size.x, seam), Palette.BASE)
 	if brick.booster:
 		var x := rect.get_center().x
