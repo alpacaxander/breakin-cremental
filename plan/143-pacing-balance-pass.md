@@ -1,7 +1,7 @@
 ---
 id: 143
 title: Balance pass toward the new pace, with the report
-status: needs-input
+status: done
 kind: build
 parent: 133
 blocked_by: [142, 144]
@@ -32,6 +32,13 @@ With the new rules, upgrades and web in, run the bot's paths and tune the number
 ## Pointers
 - `docs/design.md` ("Progression"), `docs/design/upgrades.md`, `docs/design/levels.md` (brick HP and boss table), `data/`, `levels/`.
 - `src/debug/phases.gd`, `src/debug/admin.gd`.
+
+## Feedback
+> Lets make a general design rule that the boss reaches the loss line around 90s round +5s per level (level 1 -> 90s; level 2 -> 95s; etc). This is not a hard rule and is just a general guideline when designing levels. I also want to aim for a steady increase in payout and a steady increase in per brick payout and steady increase in payout per round. How can I accomplish this with tweeking density & arena size per level?
+
+> Yes, add them and start 145.
+
+Closed into 145, which takes the level guidelines from the planning chat. The three review questions (late level 2 pay, two hits on level 1's back bricks, any direction) were left unanswered: 145 works toward 133's original targets.
 
 ## Notes
 - A quick pass, as asked mid-run: tuned level 1, then 2, then 3 with two paths (best value and cheapest with keys chain_lightning > explosion > frag > splitter, 8 seeds a step), then one final `bot paths` run of all 30 strategies (6 plus 24 key orders, not 8; 11 seeds, 8.4 min). Moved: level 1 bricks 2 to 40 HP, boss 350 HP, lump 4,500; Damage +0.5 a copy at ×1.3; Combo 3,000, `combo_breaks_per_step` 12 and `combo_window_shrink` 0.7 (Combo alone multiplied a round's pay ×5 to ×10); level 2 bricks 40 to 240, lump 14,000; level 3 boss 350,000 HP. Docs (design.md "Where it stands", levels.md table, upgrades.md, devtools.md, CLAUDE.md) and the tests that hold those numbers updated.
