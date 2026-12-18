@@ -344,7 +344,9 @@ func _blasts_die_out(t: Node) -> void:
 		t.check(Round.FRAGMENT_GO.y * size * 0.5 + Round.reach_of(reach, size >> 1) <= Round.reach_of(reach, size) + 1e-6,
 				"a %d x %d explosive brick's fragments land and blast inside its blast" % [size, size])
 	for n in range(1, Levels.count() + 1):
-		var round := Round.new(Levels.read(n).board, Progress.balance, n)
+		var board := Levels.read(n).board
+		board.cut = false  # the chance is a painted brick's, so count those
+		var round := Round.new(board, Progress.balance, n)
 		var level := func(b: Brick) -> bool: return b != round.boss
 		for size: int in [1, 2, 4]:
 			var most := 0

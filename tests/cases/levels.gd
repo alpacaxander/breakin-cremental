@@ -70,10 +70,13 @@ func run(t: Node) -> void:
 		var m := board.advance
 		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.level == n,
 				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.advance, want.repeat, want.length, want.boss])
-		var built := Round.new(board, Balance.new(), 1).board
+		var uncut := board.copy()
+		uncut.cut = false
+		var built := Round.new(uncut, Balance.new(), 1).board
 		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
-		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
+		t.check(board.cut and board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
 				"level %d's brick HP runs from %d at its front column to %d at the pattern's last" % [n, want.front, want.back])
+		_filled(t, n, board, built)
 		t.check(board.bricks.size() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
 		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
 		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])
@@ -108,12 +111,14 @@ func run(t: Node) -> void:
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's
-## columns are columns the level painted, between them every kind it painted, with the pattern's back HP; none lands
-## nearer the line than THROW_CLEAR columns, so none ends the round; and breaking them pays nothing, combos on.
+## columns are columns the level painted, square for square, between them every kind it painted, cut as any bricks
+## (Round, FILLING), with the pattern's back HP by share; none lands nearer the line than THROW_CLEAR columns, so
+## none ends the round; and breaking them pays nothing, combos on.
 static func _throws(t: Node, n: int, board: Board) -> void:
-	var painted := {}  # the brick rows of each painted column
+	var painted := {}  # the square rows of each painted column
 	for b: Brick in board.bricks:
-		painted.get_or_add(b.at.x, []).append(b.at.y >> 2)
+		for s in b.squares():
+			painted.get_or_add(s.x, []).append(s.y)
 	for x: int in painted:
 		painted[x].sort()
 	var stats := Balance.new()
@@ -123,7 +128,7 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 	var line := Round.loss_line(round.board, stats)
 	var shapes := {}
 	var landed := 0
-	var cells: Array[Brick] = []  # where the last throw landed
+	var cells: Array[Brick] = []  # what the last throw landed
 	round.thrown.connect(cells.append_array)
 	var ok := true
 	while round._push(1):
@@ -133,12 +138,12 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 		cells.clear()
 		round._throw_bricks()
 		var columns := {}
-		var moat := int(round.boss_rect().position.x / Board.BRICK.x) - Board.MOAT  # the moat's front column
+		var moat := int(round.boss_rect().position.x / Board.SQUARE) - Board.MOAT  # the moat's front column
 		for b in cells:
-			var cell := Vector2i(b.at.x, b.at.y >> 2)
-			columns.get_or_add(cell.x, []).append(cell.y)
-			ok = ok and b.thrown and b.hp == board.back_hp and cell.x < moat and cell.x >= moat - Round.THROW_COLUMNS \
-					and b.rect().position.x >= line + Round.THROW_CLEAR * Board.BRICK.x
+			for s in b.squares():
+				columns.get_or_add(s.x, []).append(s.y)
+				ok = ok and s.x < moat and s.x >= moat - Round.THROW_COLUMNS
+			ok = ok and b.thrown and b.hp == board.back_hp * 0.25 * b.squares().size() and b.rect().position.x >= line + Round.THROW_CLEAR * Board.SQUARE
 			while round.board.holds(b):
 				round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT, 1e9)
 		for x: int in columns:
@@ -152,3 +157,39 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 	t.check(ok and landed >= 5 and shapes.size() == kinds.size() and round.coins == 0 and round.tally.broken > 0 and round.combo.count > 0,
 			"level %d's boss throws its painted columns (%d kinds) just in front of the moat, with the back HP, never within %d columns of the loss line, paying nothing (%d throws landed)"
 			% [n, kinds.size(), Round.THROW_CLEAR, landed])
+
+
+## FILLING (Round): a round of level `n` cuts its painted bricks into bricks of 1 to 4 squares, size 3 the most common
+## of 4, 3 and 2, that fill every square the bricks of `whole` (the same level built uncut) cover, each once, with
+## their HP by share; a size-3 brick's break pays its 3 squares plus the level. With every odd kind rolling, they come
+## into those squares too, and the squares are still filled once.
+static func _filled(t: Node, n: int, board: Board, whole: Board) -> void:
+	var level := func(b: Brick) -> bool: return not b.boss
+	var hp := func(on: Board) -> float: return on.bricks.filter(level).reduce(func(sum: float, b: Brick) -> float: return sum + b.hp, 0.0)
+	var cover := func(on: Board) -> Array:  # the squares of its level bricks, sorted, as many times as bodies cover them
+		var out := []
+		for b: Brick in on.bricks.filter(level):
+			out.append_array(b.squares())
+		out.sort()
+		return out
+	var want: Array = cover.call(whole)
+	var round := Round.new(board, Balance.new(), 1)
+	var sizes := {}
+	for b: Brick in round.board.bricks.filter(level):
+		sizes[b.squares().size()] = sizes.get(b.squares().size(), 0) + 1
+	t.check(cover.call(round.board) == want and is_equal_approx(hp.call(round.board), hp.call(whole)) and sizes.keys().all(func(k: int) -> bool: return k >= 1 and k <= 4)
+			and sizes.get(3, 0) > sizes.get(4, 0) and sizes.get(3, 0) > sizes.get(2, 0),
+			"level %d's bricks are cut into bricks of 1 to 4 squares, 3 the most common of 4, 3 and 2, filling every square once with the HP by share (%s)" % [n, sizes])
+	var three: Brick = round.board.bricks.filter(func(b: Brick) -> bool: return b.squares().size() == 3)[0]
+	round.hit_brick(three, Round.Cause.BALL, Vector2.RIGHT, 1e9)
+	t.check(round.tally.scored == 3 + n, "a size-3 brick on level %d pays 3 + %d" % [n, n])
+	var stats := Balance.new()
+	for odd: StringName in [&"splitter_chance", &"shove", &"booster_chance"]:
+		stats.put(odd, 0.15)
+	stats.explosion_chance = 0.5
+	stats.explosive_grow = 1.0  # 2 x 2: an eighth of the bricks
+	stats.vault = 1.0  # last: every brick no other kind took and with room for one
+	round = Round.new(board, stats, 1)
+	var bricks := round.board.bricks.filter(level)
+	var all := [&"explosive", &"splitter", &"shove", &"booster", &"core"].all(func(k: StringName) -> bool: return bricks.any(func(b: Brick) -> bool: return b.get(k)))
+	t.check(all and cover.call(round.board) == want, "with every odd kind rolling, level %d holds each of them in its pattern, every square still filled once" % n)

@@ -14,9 +14,9 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied and grows int(stats.arena_rows) rows (Board.grow, Arena Size), its level bricks take their
-##      column's HP (BRICK HP) and roll to be explosive (PROCS AND CHAINS) or a splitter (SPLITTERS), the Vaults come
-##      in (VAULTS), and phase 2 brings in the boss (THE BOSS).
+##   1. The board is copied and grows int(stats.arena_rows) rows (Board.grow, Arena Size), its painted bricks take
+##      their column's HP (BRICK HP) and their squares are filled again in three passes (FILLING), and phase 2 brings
+##      in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
 ##      Every layer of the Shield is up (THE SHIELD).
@@ -77,7 +77,7 @@ extends RefCounted
 ## seconds of play since the last crossing, and from stats.paddle_regen_delay on it grows back stats.paddle_regen
 ## of stats.paddle_size a second, to its full length.
 ##
-## KNOCKBACK (Shove). A level brick that is neither explosive nor a splitter rolls stats.shove as it is made (_make;
+## KNOCKBACK (Shove). A painted brick that is neither explosive nor a splitter rolls stats.shove as it is filled (_odd;
 ## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
 ## it (ONE BRICK HIT), pushes the field back a column at the end of the step, before the moves (ONE STEP, 4): every
 ## body, the boss included, moves -columns at once (_push), so `moved` drops by as many and the pattern's copies and
@@ -89,6 +89,20 @@ extends RefCounted
 ## brick's): Board.front_hp at the first, Board.back_hp at the last and past it, the same factor each column between,
 ## rounded to a whole number (docs/design/bricks.md, "Brick HP"). The pattern's copies take their own column's. A
 ## board with front_hp and back_hp 1 keeps its painted HP.
+##
+## FILLING (docs/design/bricks.md, "Brick shapes"). The painted bricks made at once (as the round is built, by each
+## _repeat, by each throw) give up their squares, and _fill fills those again in three passes. A body takes a quarter
+## of its painted brick's HP for each of its squares, and its anchor square's painted brick's depth and flags.
+##   1. The odd kinds (_odd): each painted brick, from the paddle side on, while still whole, rolls them in this order
+##      and the first it rolls takes squares: an explosive brick (PROCS AND CHAINS), a splitter (SPLITTERS), a shove
+##      brick (KNOCKBACK), a booster (BOOSTERS) and, but in a throw, a Vault (VAULTS). A splitter, shove brick or
+##      booster is the painted brick's own 4 squares.
+##   2. Normal bricks (_normal), on each square left, column by column from the paddle side and down each: a size
+##      drawn from NORMAL (one draw), less while none of its SHAPES fits there, down to 2, and one of the shapes of
+##      that size that fit, drawn (one draw, none if only one fits), its top left corner on the square.
+##   3. A 1 x 1 on a square where no size of 2 or more fits.
+## On a board with Board.cut false (one built by hand) pass 2 draws nothing and makes only upright bricks, the
+## tallest that fits, so a painted brick no kind took stays whole.
 ##
 ## THE SHIELD (docs/design/physics.md). shield_layers() layers, all up as the round starts; `shield` counts those
 ## up. They stand behind the paddle: layer i (0 the backmost) is a strip SHIELD_STRIP wide whose
@@ -114,13 +128,13 @@ extends RefCounted
 ## and a step throws once at most, last in ONE STEP's 4. A throw is the next
 ## THROW_COLUMNS columns of the pattern that hold bricks, carried on from the moat and wrapping round the pattern's
 ## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
-## is a level brick with the pattern's back HP (BRICK HP) and its roll to be explosive, but its break
+## is filled as the painted ones are (FILLING), with the pattern's back HP (BRICK HP) and no Vault, but its break
 ## pays nothing (Brick.thrown), so stalling the boss to farm them earns no coins. None lands off the grid, on a brick,
 ## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never crosses it. `thrown` is emitted with
 ## where they landed, if any did.
 ##
-## SPLITTERS (docs/design/bricks.md, "Splitters"). A level brick that did not roll explosive rolls stats.splitter_chance
-## (one rng draw, none for a chance of 0) as it is made (_make): a splitter has int(stats.splitter_hits) HP, each hit
+## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
+## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
 ## takes 1 whatever its damage, and its break pays as any brick's (Coins.worth). After a ball's hit
 ## on one, and the procs that hit rolls, the ball splits (_split), while fewer than MAX_BALLS are in play: a new ball at
 ## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the brick's far side, or
@@ -131,8 +145,8 @@ extends RefCounted
 ## splitters of half its shape's height and half its hits, full (a hit still takes at most 1, so a half of a 1-hit
 ## splitter takes 1 hit). A small one splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
-## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A level brick that is not explosive, a splitter or a shove brick
-## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is made (_make): a booster has BOOSTER_HITS
+## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A painted brick that is not explosive, a splitter or a shove brick
+## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is filled (_odd): a booster has BOOSTER_HITS
 ## HP, each hit takes 1 whatever its damage, and its break pays as any brick's, as a
 ## splitter's. A ball that meets one does not bounce (_move): it goes on along its line from the face it met, its boost
 ## rises by stats.booster_boost, with no cap, and the booster takes one hit_brick with Cause.BALL along its way. It
@@ -140,12 +154,12 @@ extends RefCounted
 ## until the ball next turns. A proc's hit takes 1 off it as off a splitter.
 ##
 ##
-## VAULTS (docs/design/bricks.md, "Vaults"). With stats.vault, as the round is built, each column of the pattern
-## (BRICK HP's, front to last) rolls it (one rng draw a column), and one that comes up tries a Vault there (_vault):
-## its core in the next column at a random square row (one draw), the 8 squares round it, and 0 to VAULT_MORE more
-## touching those (one draw, then one a square), each a 1 x 1 level brick of 1 HP, on squares the pattern and the
-## other Vaults leave empty, so it never takes a level brick's place. If the 3 x 3 does not fit there is no Vault; a
-## square more that does not fit is left out. The core (Brick.core) pays 1 gold
+## VAULTS (docs/design/bricks.md, "Vaults"). A painted brick that is none of the kinds above rolls stats.vault as it
+## is filled (_odd; one rng draw, none for a chance of 0, never in a throw), and one that comes up tries a Vault in
+## its squares and those toward the paddle (_vault): its core in the column in front of it at its second or third
+## square (one draw), the 8 squares round it, and 0 to VAULT_MORE more touching those (one draw, then one a square),
+## each a 1 x 1 level brick of 1 HP, on squares still to fill. If the 3 x 3 does not fit there is no Vault; a square
+## more that does not fit is left out. The core (Brick.core) pays 1 gold
 ## (tally.gold) as it breaks, whatever broke it; its hits score nothing and leave the combo alone: it neither grows
 ## nor restarts, and no combo_changed.
 ##
@@ -174,15 +188,13 @@ extends RefCounted
 ##
 ## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). Each proc deals its share of the damage of the
 ## ball's hit that started its chain (the base), its crit included: no decay.
-##   Explosion        Each level brick rolls stats.explosion_chance over its size squared (one rng draw a
-##                    brick, none for a chance of 0, never the boss): the painted ones as the round is built, each
-##                    copy of a repeating pattern as it is made (_make), so the share of the field that is explosive
-##                    is the same at every size. One that comes up becomes an explosive brick (_cut): a square body of
-##                    explosive_size() squares a side (1, 2 or 4: Cluster, Payload), the brick its back column, at a
-##                    random height in its brick row (one draw), cut out of it and of the plain level bricks in
-##                    step with it beside it toward the paddle, whose squares above and below it stay as shorter plain
-##                    bricks. Where those are not all plain bricks it is the biggest size that fits. Its HP is theirs
-##                    by area, a quarter of a brick's a square. An explosive brick that breaks, whatever broke it, goes
+##   Explosion        Each painted brick rolls stats.explosion_chance over its size squared as it is filled (_odd;
+##                    one rng draw a brick, none for a chance of 0, never the boss), so the share of the field that is
+##                    explosive is the same at every size. One that comes up holds an explosive brick: a square body
+##                    of explosive_size() squares a side (1, 2 or 4: Cluster, Payload), its back column the brick's, at
+##                    a random height in it (one draw), over its squares and those of the bricks still whole beside it
+##                    toward the paddle; where those are not all still to fill it is the biggest size that fits. Its
+##                    HP is theirs by area, a quarter of a brick's a square. An explosive brick that breaks, whatever broke it, goes
 ##                    off (_detonate) at its centre for base * stats.explosion_damage: at once if a ball's hit broke
 ##                    it, CHAIN_DELAY s later if a proc's did (_hit). Going off is a blast (explode) reaching
 ##                    reach_of(stats.explosion_reach, size) and then, past 1 x 1, FRAGMENTS fragments of half its
@@ -350,6 +362,11 @@ const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
 ## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
 const VAULT_MORE := 4
+## A normal brick's size in squares (FILLING, pass 2), drawn evenly from these: 3 half the time, 4 and 2 a quarter
+## each. A size that does not fit falls to the next smaller, so 3 comes up more still.
+const NORMAL: Array[int] = [4, 3, 3, 2]
+## Each size's shapes, in squares, upright first: what a board built by hand keeps to (FILLING).
+const SHAPES := {4: [Vector2i(1, 4), Vector2i(2, 2), Vector2i(4, 1)], 3: [Vector2i(1, 3), Vector2i(3, 1)], 2: [Vector2i(1, 2), Vector2i(2, 1)]}
 ## Explosion (PROCS AND CHAINS): units each grid square of an explosive brick's size past the first adds to its
 ## blast's reach (64, 128 and 256 for 1, 2 and 4 at a 64 explosion_reach); the fragments one past 1 x 1 throws, and
 ## degrees apart; the most degrees one is turned more at random; units out it lands, times half its thrower's size,
@@ -516,7 +533,6 @@ var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
 var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BOSS)
 var _boss_hit := false  # a ball hit the boss this step
-var _bombs: Array[Brick] = []  # bricks that rolled explosive as they were made, to cut (_cuts)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -530,11 +546,12 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
 	_last = board.pattern_end() - 1 if board.length > 0 else _rightmost
-	for brick in board.bricks:
+	var painted := board.bricks.duplicate()
+	for brick in painted:
 		if board.repeat > 0 and brick.at.x > _rightmost - board.repeat:  # a seed keeps the painted HP
 			_seeds.append([brick.at + Vector2i(board.repeat, 0), brick.copy()])
 		_make(brick, brick.at.x)
-	_cuts()
+	_fill(painted)
 	if board.repeat > 0 and board.boss_hp > 0:
 		var pattern := {}  # by columns past the moat's front, round the pattern
 		for seed in _seeds:
@@ -544,11 +561,6 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 				_throws.append(pattern[k])
 	if board.repeat > 0:
 		_repeat()  # as if painted
-	var vaults: Dictionary[Vector2i, bool] = {}  # square -> a core; apart until all are made, so none reads as the pattern (_open)
-	for x in range(_first, _last + 1):
-		if _rolls(stats.vault):
-			_vault(Vector2i(x + 1, rng.randi_range(1, board.rows * 2 - 2)), vaults)
-	_place(vaults)
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp, board.boss_size())
 		boss.boss = true
@@ -1220,46 +1232,29 @@ func _push(columns: int) -> bool:
 
 
 ## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy whose square is less than a step right of the
-## grid is made, as a level brick, and counted.
+## grid is made, as a level brick, filled (FILLING) and counted.
 func _repeat() -> void:
 	var reach := board.cols + (board.advance.by if board.advance else 0)
 	var end := board.pattern_end()
+	var made: Array[Brick] = []
 	for seed in _seeds:
 		var brick: Brick = seed[1]
 		while seed[0].x - moved < reach and (board.length == 0 or seed[0].x < end):
 			var at: Vector2i = seed[0] - Vector2i(moved, 0)
 			if board.fits(brick, at):  # never into the boss
-				_make(board.put(brick.copy(), at), seed[0].x)
+				made.append(_make(board.put(brick.copy(), at), seed[0].x))
 			seed[0] += Vector2i(board.repeat, 0)
-	_cuts()
+	_fill(made)
 
 
-# A level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, that column's
-# Brick.depth, and its rolls to be explosive (PROCS AND CHAINS; _cuts cuts it once it is on the board), else to be a
-# splitter (SPLITTERS), else a shove brick (KNOCKBACK), else a booster (BOOSTERS).
-# Returns it.
+# A painted level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and that
+# column's Brick.depth. _fill gives it its kind and shape. Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
 func _make(brick: Brick, column: int) -> Brick:
 	brick.depth = clampi(column - _first, 0, maxi(_last - _first, 0))
 	var at := float(brick.depth) / (_last - _first) if _last > _first else 0.0
 	brick.hp *= roundf(board.front_hp * pow(board.back_hp / board.front_hp, at))
 	brick.max_hp = brick.hp
-	var size := explosive_size(stats.explosive_grow)
-	if _rolls(stats.explosion_chance / (size * size)):
-		brick.explosive = true
-		_bombs.append(brick)
-	elif _rolls(stats.splitter_chance):
-		var hits := float(maxi(int(stats.splitter_hits), 1))
-		brick.splitter = true
-		brick.hp = hits
-		brick.max_hp = hits
-		brick.halves = stats.splitter_split > 0.0
-	elif _rolls(stats.shove):
-		brick.shove = true
-	elif _rolls(stats.booster_chance):
-		brick.booster = true
-		brick.hp = BOOSTER_HITS
-		brick.max_hp = BOOSTER_HITS
 	return brick
 
 
@@ -1274,54 +1269,92 @@ static func reach_of(reach: float, size: int) -> float:
 	return reach + BLAST_GROW * (size - 1)
 
 
-# The explosive bricks rolled since the last call (_bombs) are cut, from the paddle side on, so the bricks each takes
-# toward the paddle are made and any cut before it is already in its way.
-func _cuts() -> void:
-	_bombs.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
-	for brick in _bombs:
-		_cut(brick, explosive_size(stats.explosive_grow))
-	_bombs.clear()
+## The three passes (FILLING): the painted bricks `made`, on the board, give up their squares, which are filled again.
+## `vaults` false makes no Vault. Returns the bodies made, in the order they were.
+func _fill(made: Array[Brick], vaults := true) -> Array[Brick]:
+	var free: Dictionary[Vector2i, Brick] = {}  # each square still to fill -> its painted brick, on the board until a body is put over it
+	for host in made:
+		for s in host.squares():
+			free[s] = host
+	var whole := func(b: Brick) -> bool: return b.squares().all(func(s: Vector2i) -> bool: return free.has(s))
+	made.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
+	var out: Array[Brick] = []
+	for host in made:
+		if whole.call(host):
+			_odd(host, free, out, vaults)
+	var squares := free.keys()
+	squares.sort()  # column by column from the paddle side, down each
+	for s: Vector2i in squares:
+		if not free.has(s):
+			continue
+		var host := free[s]
+		if not board.cut and whole.call(host):  # a board built by hand keeps it as it is
+			for q in host.squares():
+				free.erase(q)
+			out.append(host)
+		else:
+			_normal(s, free, out)
+	return out
 
 
-## The level brick `brick` becomes an explosive brick of `size` squares a side, or the biggest that fits (PROCS AND
-## CHAINS): it and the plain bricks beside it toward the paddle give up its squares, at a random height in the row
-## (one draw), and what is left of each, above and below it, stays as a shorter plain brick.
-func _cut(brick: Brick, size: int) -> void:
-	brick.explosive = false
-	var at := brick.at
-	while size > 1 and not range(1, size).all(func(i: int) -> bool: return _plain(board.squares.get(at - Vector2i(i, 0)), brick)):
-		size >>= 1
-	var bomb := brick.copy()
-	bomb.explosive = true
-	bomb.shape = [Rect2i(0, 0, size, size)]
-	bomb.hp = 0.0
-	var top := rng.randi_range(0, 4 - size)
-	for i in size:
-		var host: Brick = board.squares[at - Vector2i(i, 0)]
-		var square := host.hp * 0.25
-		bomb.hp += square * size
-		board.take(host)
-		for rest: Vector2i in [Vector2i(0, top), Vector2i(top + size, 4 - top - size)]:
-			if rest.y > 0:
-				var piece := host.copy()
-				piece.shape = [Rect2i(0, 0, 1, rest.y)]
-				piece.hp = square * rest.y
-				piece.max_hp = piece.hp
-				board.put(piece, host.at + Vector2i(0, rest.x))
-	bomb.max_hp = bomb.hp
-	board.put(bomb, at + Vector2i(1 - size, top))
+## Pass 1 (FILLING): the painted brick `host`, whole in `free`, rolls the odd kinds, and the first it rolls is made.
+func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick], vaults: bool) -> void:
+	var size := explosive_size(stats.explosive_grow)
+	if _rolls(stats.explosion_chance / (size * size)):
+		while size > 1 and not _fits(free, host.at + Vector2i(1 - size, 0), Vector2i(size, 4)):
+			size >>= 1
+		_body(free, host.at + Vector2i(1 - size, rng.randi_range(0, 4 - size)), Vector2i(size, size), out).explosive = true
+	elif _rolls(stats.splitter_chance):
+		var b := _body(free, host.at, host.shape[0].size, out)
+		b.splitter = true
+		b.hp = float(maxi(int(stats.splitter_hits), 1))
+		b.max_hp = b.hp
+		b.halves = stats.splitter_split > 0.0
+	elif _rolls(stats.shove):
+		_body(free, host.at, host.shape[0].size, out).shove = true
+	elif _rolls(stats.booster_chance):
+		var b := _body(free, host.at, host.shape[0].size, out)
+		b.booster = true
+		b.hp = BOOSTER_HITS
+		b.max_hp = BOOSTER_HITS
+	elif vaults and _rolls(stats.vault):
+		_vault(host.at + Vector2i(-1, rng.randi_range(1, 2)), free, out)
 
 
-# True if `b` is a plain level brick, whole and in line with `like`, that an explosive brick cut from `like` may take
-# squares of too (_cut).
-func _plain(b: Brick, like: Brick) -> bool:
-	return b != null and b.at.y == like.at.y and b.shape == like.shape and _owes(b) == _owes(like) and b.thrown == like.thrown \
-			and not (b.boss or b.explosive or b.splitter or b.shove or b.booster or b.core)
+## Pass 2 and 3 (FILLING): a normal brick with its top left corner on `at`, the first square of `free` in order, or
+## a 1 x 1 where none fits.
+func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
+	for size in range(NORMAL[rng.randi_range(0, NORMAL.size() - 1)] if board.cut else 4, 1, -1):
+		var fit: Array = (SHAPES[size] if board.cut else SHAPES[size].slice(0, 1)).filter(func(s: Vector2i) -> bool: return _fits(free, at, s))
+		if fit:
+			_body(free, at, fit[rng.randi_range(0, fit.size() - 1)] if fit.size() > 1 else fit[0], out)
+			return
+	_body(free, at, Vector2i.ONE, out)
 
 
-## A Vault (VAULTS) with its core at the square `core`, into `into` (square -> whether it is the core), if its 3 x 3
-## squares are all _open. Returns whether it was made.
-func _vault(core: Vector2i, into: Dictionary[Vector2i, bool]) -> bool:
+# True if every square of a rectangle `size` squares from `at` is in `free`.
+func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
+	return Brick.new(1.0, size).squares(at).all(func(s: Vector2i) -> bool: return free.has(s))
+
+
+## A body of `size` squares from the square `at`, all in `free`, put on the board and appended to `out`: a quarter of
+## its painted brick's HP a square, and the depth and flags of the painted brick at `at`. Returns it.
+func _body(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i, out: Array[Brick]) -> Brick:
+	var b := free[at].copy()
+	b.shape = [Rect2i(Vector2i.ZERO, size)]
+	b.hp = 0.0
+	for s in b.squares(at):
+		b.hp += free[s].hp / free[s].squares().size()
+		free.erase(s)
+	b.max_hp = b.hp
+	out.append(board.put(b, at))
+	return b
+
+
+## A Vault (VAULTS) with its core at the square `core`, its squares out of `free`, if its 3 x 3 all are in it.
+func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
+	if not _fits(free, core - Vector2i.ONE, Vector2i(3, 3)):
+		return
 	var squares: Array[Vector2i] = [core]
 	var more: Array[Vector2i] = []
 	for i in 3:
@@ -1329,33 +1362,14 @@ func _vault(core: Vector2i, into: Dictionary[Vector2i, bool]) -> bool:
 			if i != 1 or j != 1:
 				squares.append(core + Vector2i(i - 1, j - 1))
 		more.append_array([core + Vector2i(i - 1, -2), core + Vector2i(i - 1, 2), core + Vector2i(-2, i - 1), core + Vector2i(2, i - 1)])
-	if not squares.all(_open.bind(into)):
-		return false
-	more = more.filter(_open.bind(into))
+	more = more.filter(func(s: Vector2i) -> bool: return free.has(s))
 	for n in mini(rng.randi_range(0, VAULT_MORE), more.size()):
 		squares.append(more.pop_at(rng.randi_range(0, more.size() - 1)))
 	for square in squares:
-		into[square] = square == core
-	return true
-
-
-## Puts the Vaults `_vault` made on the board: each square a 1 x 1 body.
-func _place(vaults: Dictionary[Vector2i, bool]) -> void:
-	for square in vaults:
-		var b := Brick.new(1.0, Vector2i.ONE)
-		b.core = vaults[square]
-		board.put(b, square)
-
-
-## True if a Vault's square (_vault) may go at `square`: on the board's rows, in the pattern's columns (BRICK HP's,
-## front to last), and free of `into` and of the pattern as built; past the rightmost painted column a repeating
-## pattern's square is its copy's, `repeat` columns back, whether made yet or not.
-func _open(square: Vector2i, into: Dictionary[Vector2i, bool]) -> bool:
-	if square.y < 0 or square.y >= board.rows * 2 or square.x < _first or square.x > _last or into.has(square):
-		return false
-	if board.repeat > 0 and square.x > _rightmost:
-		square.x -= ceili(float(square.x - _rightmost) / board.repeat) * board.repeat
-	return not board.squares.has(square)
+		var b := _body(free, square, Vector2i.ONE, out)
+		b.hp = 1.0
+		b.max_hp = 1.0
+		b.core = square == core
 
 
 ## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
@@ -1374,24 +1388,9 @@ func _throw_bricks() -> void:
 				brick.owed = boss.owed  # landed by the boss: until the next cycle sorts it, it steps with the boss
 				brick.next_at = boss.next_at
 				landed.append(brick)
-	_cuts()
 	_thrown += THROW_COLUMNS
 	if landed:
-		thrown.emit(_now(landed))
-
-
-# The bricks on the squares `bricks` covered: themselves, or what a cut (_cuts) since left there.
-func _now(bricks: Array[Brick]) -> Array[Brick]:
-	var out: Array[Brick] = []
-	for b in bricks:
-		if board.holds(b):
-			out.append(b)
-		else:
-			for s in b.squares():
-				var on: Brick = board.squares.get(s)
-				if on and not out.has(on):
-					out.append(on)
-	return out
+		thrown.emit(_fill(landed, false))
 
 
 ## Seconds until `brick`'s next step on a moving level (MOVING LEVELS): 0 while it owes one (it waits, for a ball or

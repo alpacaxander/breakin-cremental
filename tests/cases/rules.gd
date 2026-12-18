@@ -1618,8 +1618,30 @@ func _splitters() -> void:
 			"the top one breaks on its hit, leaves nothing, and splits no ball past MAX_BALLS")
 
 
-## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side is cut out of the plain bricks
-## it sits in, whose squares above and below it stay as shorter plain bricks, and its HP is theirs by area; where it
+## The bricks at `cells` of `round` filled again (Round, FILLING), as if just made: the one at each cell of `bombs`,
+## {cell: side}, in order, rolls an explosive brick of that side (Round._odd), and the squares left are filled.
+static func _cut(round: Round, cells: Array, bombs: Dictionary) -> void:
+	var free: Dictionary[Vector2i, Brick] = {}
+	for cell: Vector2i in cells:
+		var b := round.board.brick(cell)
+		round.board.take(b)
+		for s in b.squares():
+			free[s] = b
+	var out: Array[Brick] = []
+	for cell: Vector2i in bombs:
+		round.stats.explosion_chance = bombs[cell] * bombs[cell]  # sure to roll
+		round.stats.explosive_grow = {1: 0.0, 2: 1.0, 4: 2.0}[bombs[cell]]
+		round._odd(free[Board.square(cell)], free, out, false)
+	round.stats.explosion_chance = 0.0
+	var squares := free.keys()
+	squares.sort()
+	for s: Vector2i in squares:
+		if free.has(s):
+			round._normal(s, free, out)
+
+
+## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side, rolled as bricks are filled, takes the squares of the bricks
+## it sits in, whose squares above and below it are filled as shorter plain bricks, and its HP is theirs by area; where it
 ## does not fit it is the biggest that does. Going off it blasts at its size's reach and, past 1 x 1, throws FRAGMENTS
 ## fragments of half its size that fly FRAGMENT_FLY s, land near it and go off as an explosive brick of their size
 ## does. A fragment's blast sets off an explosive brick it reaches and hurts the boss once.
@@ -1630,7 +1652,7 @@ func _explosives() -> void:
 	var bomb_of := func(r: Round) -> Brick: return r.board.bricks.filter(func(b: Brick) -> bool: return b.explosive)[0]
 	for size: int in [1, 2, 4]:
 		var round := Round.new(_board(row), _sealed(_board()), 1)
-		round._cut(round.board.brick(Vector2i(23, 3)), size)
+		_cut(round, row.keys(), {Vector2i(23, 3): size})
 		var bomb: Brick = bomb_of.call(round)
 		var rest := round.board.bricks.filter(func(b: Brick) -> bool: return b != bomb and b.at.x >= 24 - size and b.at.x < 24)
 		var covered := {}
@@ -1676,13 +1698,12 @@ func _explosives() -> void:
 	var gap := row.duplicate()
 	gap.erase(Vector2i(21, 3))
 	var round := Round.new(_board(gap), _sealed(_board()), 1)
-	round._cut(round.board.brick(Vector2i(23, 3)), 4)
-	round._cut(round.board.brick(Vector2i(20, 3)), 2)
+	_cut(round, gap.keys(), {Vector2i(23, 3): 4, Vector2i(20, 3): 2})
 	var sizes := round.board.bricks.filter(func(b: Brick) -> bool: return b.explosive).map(func(b: Brick) -> Vector2i: return b.shape[0].size)
 	t.check(sizes == [Vector2i(2, 2), Vector2i(1, 1)], "where it does not fit on plain bricks it is the biggest that does: a 2 x 2 before a gap, a 1 x 1 by one (%s)" % [sizes])
 
 	round = Round.new(_board({Vector2i(10, 3): 8, FAR: SOLID}), _sealed(_board()), 1)
-	round._cut(round.board.brick(Vector2i(10, 3)), 1)
+	_cut(round, [Vector2i(10, 3)], {Vector2i(10, 3): 1})
 	var bomb: Brick = bomb_of.call(round)
 	var count := [0]
 	round.exploded.connect(func(_p: Vector2, _r: float, _c: Array[Brick]) -> void: count[0] += 1)
@@ -1709,36 +1730,29 @@ func _explosives() -> void:
 	t.check(round.boss.hp == 1000 - reached[0] and reached[0] >= 2, "each of a fragment's blasts that reaches the boss hurts it once (%d)" % reached[0])
 
 
-## Round, VAULTS: placed on squares the pattern leaves empty, a 1 HP core in its 8 squares and up to 4 more, each a
-## 1 x 1 brick; the core pays 1 gold and leaves the combo alone, the ring squares are level bricks.
+## Round, VAULTS: rolled by a painted brick as it is filled (FILLING), a 1 HP core in its 8 squares and up to 4 more,
+## each a 1 x 1 brick, on the pattern's own squares where its 3 x 3 fits; the core pays 1 gold and leaves the combo
+## alone, the ring squares are level bricks.
 func _vaults() -> void:
-	var pattern := {Vector2i(5, 0): SOLID, Vector2i(30, 3): 1, FAR: SOLID}
+	var pattern := {Vector2i(20, 3): 1, Vector2i(21, 3): 1, Vector2i(22, 3): 1, FAR: SOLID}
 	var none := Round.new(_board(pattern), _sealed(_board()), 1)
 	var fresh := RandomNumberGenerator.new()
 	fresh.seed = 1
-	t.check(none.board.bricks.size() == 3 and none.rng.state == fresh.state, "with no Vault none is placed and no number is drawn")
-	var all := Round.new(_board(pattern), _sealed(_board(), {&"vault": 1.0}), 1)
-	var squares := all.board.bricks.filter(func(b: Brick) -> bool: return b.shape[0].size == Vector2i.ONE)
+	t.check(none.board.bricks.size() == 4 and none.rng.state == fresh.state, "with no Vault none is made and no number is drawn")
+	var round := Round.new(_board(pattern), _sealed(_board(), {&"vault": 1.0, &"combo_rank": 1.0}), 1)
+	var squares := round.board.bricks.filter(func(b: Brick) -> bool: return b.shape[0].size == Vector2i.ONE and b.hp == 1.0)
 	var cores := squares.filter(func(b: Brick) -> bool: return b.core)
-	var whole := cores.all(func(c: Brick) -> bool:  # every core in its 8 squares
-		return range(9).all(func(i: int) -> bool:
-			var b: Brick = all.board.squares.get(c.at + Vector2i(i % 3 - 1, i / 3 - 1))
-			return b != null and b.hp == 1.0 and b.shape[0].size == Vector2i.ONE))
-	t.check(cores.size() > 0 and whole and squares.size() >= 9 * cores.size() and squares.size() <= 13 * cores.size(),
-			"at a 100%% chance Vaults come in, each a core in its 8 squares and up to 4 more (%d cores, %d squares)" % [cores.size(), squares.size()])
-	t.check(pattern.keys().all(func(c: Vector2i) -> bool: return all.board.brick(c).shape[0].size == Vector2i(1, 4) and all.board.brick(c).hp == pattern[c]),
-			"a Vault never takes a level brick's place")
-
-	var round := Round.new(_board(pattern), _sealed(_board(), {&"combo_rank": 1.0}), 1)
-	var into: Dictionary[Vector2i, bool] = {}
-	t.check(not round._vault(Vector2i(31, 13), into) and into.is_empty(), "a Vault whose 3 x 3 would fall on a brick is not made")
-	t.check(round._vault(Vector2i(20, 13), into), "one on empty squares is")
-	round._place(into)
-	var v: Brick = round.board.squares[Vector2i(20, 13)]
-	t.check(v.core and v.hp == 1.0 and round.board.squares.has(Vector2i(19, 13)) and round.board.squares.has(Vector2i(21, 13)), "its core is a square of its own, the ring round it")
+	var v: Brick = cores[0] if cores else null
+	var whole := v != null and range(9).all(func(i: int) -> bool:  # the core in its 8 squares
+		var b: Brick = round.board.squares.get(v.at + Vector2i(i % 3 - 1, i / 3 - 1))
+		return b != null and b.hp == 1.0 and b.shape[0].size == Vector2i.ONE)
+	var inside := squares.all(func(b: Brick) -> bool: return b.at.x >= 20 and b.at.x <= 22 and b.at.y >= 12 and b.at.y < 16)
+	t.check(cores.size() == 1 and v.at.x == 21 and whole and squares.size() >= 9 and squares.size() <= 13 and inside
+			and round.board.brick(FAR).shape[0].size == Vector2i(1, 4) and round.board.brick(FAR).hp == SOLID,
+			"at a 100%% chance the one brick with room for a 3 x 3 toward the paddle holds a Vault in its group's squares, a core in its 8 squares and up to 4 more (%d squares)" % squares.size())
 	var combos := [0]
 	round.combo_changed.connect(func(_c: int, _m: int) -> void: combos[0] += 1)
-	round.hit_brick(round.board.squares[Vector2i(20, 12)], Round.Cause.BALL, Vector2.RIGHT, 1.0)
+	round.hit_brick(round.board.squares[v.at + Vector2i.UP], Round.Cause.BALL, Vector2.RIGHT, 1.0)
 	var window := round.combo.time_left
 	t.check(round.combo.count == 1 and round.tally.scored == 1.0 and round.coins == 1 and round.tally.gold == 0,
 			"a ring square is a level brick: its hit grows the combo and its break pays its 1 square")
