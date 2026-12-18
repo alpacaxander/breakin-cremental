@@ -383,7 +383,7 @@ class Fragment:
 
 
 ## A brick took a hit and is still there, on the board. `hp_left` is its hp after the hit.
-## A level brick's hit has already scored the HP it took: `coins` includes it.
+## `coins` is already up to date: a multiplier the hit raised has paid its rise.
 signal brick_hit(brick: Brick, hp_left: float, cause: Cause)
 
 ## A brick broke. It is already off the board, with hp 0; brick.rect() is where it stood. A Fracture brick's halves
@@ -798,9 +798,6 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		tally.dealt(source, taken * extras[source])
 		own -= taken * extras[source]
 	tally.dealt(SOURCES[cause], own)
-	var points := 0.0
-	if brick.hp <= 0.0 and brick != boss and not brick.thrown:  # the boss pays nothing, nor what it throws
-		points = Coins.worth(brick, board)
 	if brick.core:
 		if brick.hp <= 0.0:
 			tally.gold += 1
@@ -808,7 +805,7 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
 			combo_changed.emit(combo.count, combo.multiplier)
-		tally.hit(combo, points)
+		tally.hit(combo, Coins.worth(brick, board) if brick.hp <= 0.0 else 0)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(brick, brick.hp, cause)

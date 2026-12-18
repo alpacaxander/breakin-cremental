@@ -23,7 +23,7 @@ var explosive := false
 ## Burning (Burn): the damage of the ball's hit that started its chain, which its ticks deal a share of (Round,
 ## PROCS AND CHAINS); 0 while it is not burning.
 var burn := 0.0
-## Thrown by the boss (Round, THE BOSS): a level brick whose HP pays nothing.
+## Thrown by the boss (Round, THE BOSS): a level brick whose break pays nothing.
 var thrown := false
 ## True for a splitter (Splitter): it takes 1 damage a hit whatever the hit's and splits a ball that hits it (Round,
 ## SPLITTERS), and is drawn blue (Palette.brick).

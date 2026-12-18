@@ -16,8 +16,11 @@ static func pay(points: float, stats: Balance) -> int:
 	return floori(stats.coins_per_brick * points)
 
 
-## The points a level brick's break scores on `board`: its size in squares, at most 4, plus Board.level.
-static func worth(brick: Brick, board: Board) -> float:
+## The points a brick's break scores on `board`: its size in squares, at most 4, plus Board.level; none for the boss
+## or a brick it threw.
+static func worth(brick: Brick, board: Board) -> int:
+	if brick.boss or brick.thrown:
+		return 0
 	return mini(brick.squares().size(), 4) + board.level
 
 

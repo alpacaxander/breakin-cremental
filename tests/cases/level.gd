@@ -379,7 +379,7 @@ func _cash_out() -> void:
 	var worth := 0
 	var held := true
 	while round.combo.multiplier < 3:
-		worth += int(Coins.worth(plain[0], round.board))
+		worth += Coins.worth(plain[0], round.board)
 		hit.call(plain[0])
 		hud._process(0.0)
 		held = held and hud._coins.amount == 0 and ok.call()
@@ -483,7 +483,7 @@ func _cash_out() -> void:
 	# A small combo, which never reached ×2: its coins land at once.
 	hud._process(LevelHud.CASH_LAND)
 	var coins := round.coins
-	var two := int(Coins.worth(plain[0], round.board) + Coins.worth(plain[1], round.board))
+	var two := Coins.worth(plain[0], round.board) + Coins.worth(plain[1], round.board)
 	hit.call(plain[0])
 	hit.call(plain[0])
 	hud._process(0.0)
@@ -583,7 +583,7 @@ func _cash_out() -> void:
 	plain = _soften(round)
 	worth = 0
 	for i in 8:  # not `hit`: it holds the first level's round
-		worth += int(Coins.worth(plain[i], round.board))
+		worth += Coins.worth(plain[i], round.board)
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(0.0)
 	t.check(round.combo.count == 0 and hud._coins.amount == hud._base + round.coins and round.coins == worth and not level.fx._pops.is_empty() and hud.held() == 0,

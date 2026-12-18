@@ -416,7 +416,7 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 			print("%6.2f %-22s %s" % [steps[0] * STEP, what, "ball %s dir %s paddle %.0f" % [ball.pos.round(), ball.dir.snappedf(0.01), paddle.y] if ball else ""])
 		round.ball_bounced.connect(func(b: Ball, h: Hit) -> void: say.call(Hit.Surface.find_key(h.surface), b))
 		round.brick_hit.connect(func(c: Brick, hp: float, _c: Round.Cause) -> void: say.call("hit %s, %d left" % [c.at, hp], null))
-		round.brick_broken.connect(func(b: Brick, _c: Round.Cause, _d: Vector2, _n: int) -> void: say.call("broke %s +%d" % [b.at, _n], null))
+		round.brick_broken.connect(func(b: Brick, _c: Round.Cause, _d: Vector2, paid: int) -> void: say.call("broke %s +%d" % [b.at, paid], null))
 		round.ball_lost.connect(func(b: Ball) -> void: say.call("LOST", b))
 	# A lost ball is hopeless if, from the ball's last turn, the paddle at the player's speed could not have got to
 	# where it left: nobody could have saved it, however quick. Many of those mean the rules, not the player, lose balls.
