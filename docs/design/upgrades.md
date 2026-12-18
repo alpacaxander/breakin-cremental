@@ -67,7 +67,7 @@ The ball and the paddle both start slow, and upgrades speed them up. Ball Speed 
 
 A mechanic belongs to the level whose band its unlock's first price falls in, or for a key node, its gate's. A player who farms an earlier level can buy ahead.
 
-**The bands** are best guesses, the prices were set from them, and 143 measures them: level 1's rounds pay up to about 600 coins, level 2's up to about 8,000 and level 3's up to about 100,000; the demo's three keys; gold from phase 2 of level 2, about one a round.
+**The bands** were best guesses and the prices were set from them: level 1's rounds pay up to about 600 coins, level 2's up to about 8,000 and level 3's up to about 100,000; the demo's three keys; gold from phase 2 of level 2, about one a round. Measured by 143 ([design.md](../design.md#progression), "Where it stands"): level 1's rounds pay up to about 700 and its clear about 5,000, and level 2's reach about 100,000 once Combo is owned, so level 3's mechanics are bought on level 2 for now (145).
 
 | Level | Mechanic | Category | Upgrades (first price) |
 |---|---|---|---|
@@ -76,7 +76,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 1 | *Ball speed* | Speed | Ball Speed (20) |
 | 1, late phase 2 | Boss Damage | Damage | Boss Damage (250) |
 | 1, late phase 2 | Boss Slow | Survival | Boss Slow (400) |
-| 2 | Combo | Damage | Combo (400), Combo Window (800); Combo Damage (50,000) late on level 3 |
+| 2 | Combo | Damage | Combo (3,000), Combo Window (800); Combo Damage (50,000) late on level 3 |
 | 2 | Multiball | Speed | Multiball (1,000) |
 | 2 | Return Lane | Speed | Return Lane (600) |
 | 2 | Fracture | Damage | Fracture (1,500); Fault Lines (30,000) on level 3 |
@@ -95,7 +95,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. Until 143 recuts it from the default strategy's path ([design.md](../design.md#progression), "How it is measured"), it holds a guess by hand for 142's web, each phase's purchases roughly by price.
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 143's final run.
 
 ## The list
 
@@ -106,7 +106,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
 |---|---|---|---|---|---|
-| Damage | Damage | +1 damage a hit | 50 | ×1.4 | 8, 11, 16, 22 … 115,708,093 |
+| Damage | Damage | +0.5 damage a hit | 50 | ×1.3 | 8, 10, 14, 18 … 3,064,180 |
 | Damage % | Damage | +25% damage | 50 | ×1.35 | 500, 675, 911, 1,230 … 1,217,095,511 |
 | Boss Damage | Damage | +25% damage to the boss | 40 | ×1.4 | 250, 350, 490, 686 … 125,006,732 |
 | Crit | Damage | +5% chance a ball's hit crits, for double damage (50% with all ten) | 10 | ×8 | 5,000, 40,000, 320,000 … 671,088,640,000 |
@@ -114,7 +114,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Execute | Damage | +20% damage to a brick below half its HP | 40 | ×1.4 | 8,000, 11,200, 15,680 … 4,000,215,409 |
 | Opener | Damage | +25% damage on the first hit on an undamaged brick | 40 | ×1.4 | 6,000, 8,400, 11,760 … 3,000,161,557 |
 | Deep Strike | Damage | +1% damage for each column a brick stands from the pattern's front | 40 | ×1.4 | 12,000, 16,800, 23,520 … 6,000,323,114 |
-| Combo | Damage | Turns combos on | 1 |  | 400 |
+| Combo | Damage | Turns combos on | 1 |  | 3,000 |
 | Combo Window | Damage | The combo's window is 0.5 s longer | 6 | ×8 | 800, 6,400, 51,200 … 26,214,400 |
 | Combo Damage | Damage | Damage grows by 10% of the combo's multiplier above ×1 | 30 | ×1.45 | 50,000, 72,500, 105,125 … 2,391,344,079 |
 | Fracture | Damage | +3% chance a brick is a Fracture brick: it breaks into two halves that pay again | 5 | ×8 | 1,500, 12,000, 96,000 … 6,144,000 |

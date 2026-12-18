@@ -50,9 +50,9 @@ The whole level is built when the round starts, so every brick is known up front
 | Pattern ends; moat; boss (columns) | 67; 68–71; 72–95 | 83; 84–87; 88–119 | 115; 116–119; 120–159 |
 | Boss in view, at the line (untouched field) | ~27 s, ~69 s | ~35 s, ~102 s | ~36 s, ~94 s |
 | Back wall on its back (untouched field) | ~51 s | ~73 s | ~68 s |
-| Boss HP (`boss_hp`) | 125 | 6,000 | 80,000 |
-| Lump sum (`boss_pay`, coins) | 100 | 2,000 | 30,000 |
-| Brick HP, front to back | 2 to 5 | 8 to 32 | 75 to 300 |
+| Boss HP (`boss_hp`) | 350 | 6,000 | 350,000 |
+| Lump sum (`boss_pay`, coins) | 4,500 | 14,000 | 30,000 |
+| Brick HP, front to back | 2 to 40 | 40 to 240 | 75 to 300 |
 
 ## Arena size
 
@@ -88,7 +88,7 @@ Legend: `█` = a brick (painted 1 HP), `.` = empty, `|` = paddle; past the grid
 
 ## Level 1: columns
 
-45 × 12 (zoom 1.58), the smallest a level can be. Full-height columns of bricks, each 2 wide, 6 empty columns apart: painted at columns 34–35, 42–43 and 50–51, so the third starts off screen, past the back wall, and `repeat` 8 copies the last of them every 8 columns further right, to column 67. 36 bricks painted, 24 on screen at the start, all 1 HP painted; their HP runs from 1 at column 34 to 5 at column 67.
+45 × 12 (zoom 1.58), the smallest a level can be. Full-height columns of bricks, each 2 wide, 6 empty columns apart: painted at columns 34–35, 42–43 and 50–51, so the third starts off screen, past the back wall, and `repeat` 8 copies the last of them every 8 columns further right, to column 67. 36 bricks painted, 24 on screen at the start, all 1 HP painted; their HP runs from 2 at column 34 to 40 at column 67.
 
 The first column walls off the others: the ball reaches them only through a hole it has broken.
 
@@ -115,7 +115,7 @@ The first column walls off the others: the ball reaches them only through a hole
 - Pairs of 1 HP bricks side by side, 2 columns of empty between pairs, on every other brick row from the top: brick rows 0, 2, 4 and 6 (rows 1 to 4 below), with an empty brick row under each.
 - Brick rows 0 and 4 start at column 24; rows 2 and 6 are shifted 2 columns and start at column 26. Each row is painted to column 71 (12 pairs, the last 3 off screen) and goes on from there: `repeat` 4 copies the last pair every 4 columns further right, to column 83.
 - Columns 0–23 are empty.
-- 96 bricks painted, 72 on screen at the start, all 1 HP painted; their HP runs from 8 at column 24 to 32 at column 83.
+- 96 bricks painted, 72 on screen at the start, all 1 HP painted; their HP runs from 40 at column 24 to 240 at column 83.
 
 ```
    +------------------------------------------------------------+   (the pattern goes on past the back wall)

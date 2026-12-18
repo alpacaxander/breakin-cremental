@@ -433,7 +433,7 @@ func run(t: Node) -> void:
 ## copy, as a stat, a share, a multiplier or seconds, and the Return Lane's cap, none with no copy.
 func _values(t: Node) -> void:
 	Progress.reset()
-	for row: Array in [[&"damage", 4, "5", "6"], [&"explosion", 0, "0%", "2.25%"], [&"capacitor", 0, "10%", "20%"],
+	for row: Array in [[&"damage", 4, "3", "3.5"], [&"explosion", 0, "0%", "2.25%"], [&"capacitor", 0, "10%", "20%"],
 			[&"return_lane", 1, "×1", "×0.75"], [&"return_lane", 0, "–", "×1"], [&"shield", 0, "0", "1"], [&"combo_window", 2, "3.4 s", "3.9 s"],
 			[&"crit_damage", 0, "×2", "×2.25"], [&"ball_speed", 0, "×1", "×1.1"], [&"explosion_size", 0, "4", "6"], [&"recovery", 0, "3 s", "2.5 s"]]:
 		var u := Progress.upgrade(row[0])

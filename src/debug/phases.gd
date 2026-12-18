@@ -1,36 +1,52 @@
 class_name Phases
-## Each level's three stages (docs/design.md, "Progression": almost unbeatable, beatable with skill, easy) as the
-## copies owned when the stage starts, each a web node's name (a name twice is two copies, as HubWeb.own takes
-## them), with `unlocked` at the level. docs/design/upgrades.md ("Mechanics by
-## level") says what each holds. The Admin panel's presets and the balance bot's `phase=` key both read this.
+## Each level's three phases (docs/design.md, "Progression": the bricks are too tough, the boss is reached, the
+## boss is beaten) as the copies owned when the phase starts, each a web node's name (a name twice is two copies,
+## as HubWeb.own takes them), with `unlocked` at the level. The Admin panel's presets and the balance bot's
+## `phase=` key both read this.
 ##
 ## A stage owns the copies of every stage before it and its own ADDS, which are in a buying order: each is on offer
 ## once the ones before it are owned, and a key node only while the levels cleared pay for it (contracts.gd checks
 ## both through the presets).
 
-## Level -> its three stages' new copies, by hand for 142's web: "Mechanics by level" in upgrades.md, roughly
-## by price within a stage. What is bought after a level's first clear (the next level's key node) goes to the next
-## level's stage 1.
-# ponytail: a guess, not measured. 143 cuts it again from the bot's paths (137); `bot sample level=N phase=S`
-# measures each stage.
+## Level -> its three stages' new copies: the bot's default strategy, best value (tests/balance.gd, THE PATHS), cut
+## at the phase changes of its path in 143's final `bot paths` run. What is bought after a level's first clear
+## (the next level's key node) goes to the next level's stage 1; a stage that started on the same round as the one
+## before it adds nothing.
+# ponytail: copied from that run's JSON once. Cut it again from the next run after a balance pass (145).
 const ADDS := {
 	1: [
 		[],
-		[&"PaddleSpeed", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage", &"PaddleSpeed", &"Damage",
-			&"Regen", &"BallSpeed", &"Damage", &"Recovery"],
-		[&"Damage", &"Damage", &"PaddleSize", &"BossDamage", &"Damage", &"BossSlow", &"BossDamage", &"Damage"],
+		[&"PaddleSpeed", &"Damage", &"Damage", &"Damage", &"BallSpeed", &"PaddleSize", &"Damage", &"Damage",
+			&"Damage", &"Regen", &"PaddleSpeed", &"Damage", &"Damage", &"PaddleSize", &"Damage", &"Recovery",
+			&"Damage", &"Damage", &"BallSpeed", &"Regen", &"PaddleSpeed", &"Damage", &"Damage", &"Damage"],
+		[&"Recovery", &"Damage", &"BossDamage", &"DamagePercent", &"Damage", &"ReturnLane", &"BossSlow",
+			&"Damage", &"BossDamage", &"DamagePercent", &"BallSpeed", &"Damage"],
 	],
 	2: [
-		[&"Combo", &"DamagePercent", &"ReturnLane", &"ComboWindow", &"ChainLightning", &"Multiball"],
-		[&"Fracture", &"Shove", &"LightningDamage", &"Static", &"DamagePercent", &"Damage", &"BossDamage",
-			&"ArenaSize", &"Capacitor", &"Vault"],
-		[&"Damage", &"DamagePercent", &"BossDamage", &"LightningDamage", &"Arcs", &"Multiball"],
+		[&"BossDamage", &"BossDamage", &"Damage", &"DamagePercent", &"BossDamage", &"Multiball"],
+		[],
+		[&"PaddleSize", &"PaddleSpeed", &"Damage", &"DamagePercent", &"Shove", &"Fracture", &"BossDamage",
+			&"Combo", &"DamagePercent", &"BossDamage", &"DamagePercent", &"Damage", &"ComboWindow", &"Regen",
+			&"Damage", &"Damage", &"BossDamage", &"ArenaSize", &"Vault", &"DamagePercent", &"ChainLightning",
+			&"DamagePercent", &"Recovery", &"LightningDamage", &"Static", &"LightningDamage", &"LightningDamage",
+			&"Capacitor", &"BossSlow", &"Damage", &"BossDamage", &"LightningDamage", &"BallSpeed", &"Damage",
+			&"Crit", &"Shield", &"DamagePercent", &"BossDamage", &"Damage", &"LightningDamage", &"ReturnLane",
+			&"Opener", &"ComboWindow", &"PaddleSpeed", &"PaddleSize", &"BossDamage", &"Damage", &"DamagePercent",
+			&"Regen", &"Multiball", &"CritDamage", &"Execute", &"BossRush"],
 	],
 	3: [
-		[&"SplitterChance", &"SplitterHits", &"Crit", &"Shield", &"Opener", &"BossRush", &"DamagePercent", &"Damage"],
-		[&"Execute", &"Booster", &"CritDamage", &"DeepStrike", &"BoosterSpeed", &"Burn", &"BurnDamage", &"Kindling",
-			&"FaultLines", &"DamagePercent", &"Damage", &"BossDamage"],
-		[&"ComboDamage", &"SplitterSplit", &"CritDamage", &"Execute", &"Crit", &"DeepStrike", &"BossRush", &"DamagePercent"],
+		[&"LightningDamage", &"Opener", &"Damage", &"Booster", &"DamagePercent", &"BossDamage", &"CritDamage",
+			&"Execute", &"LightningDamage", &"Opener", &"Fracture", &"Shove", &"DeepStrike"],
+		[&"BoosterSpeed", &"Damage", &"DamagePercent", &"BossDamage", &"CritDamage", &"Execute",
+			&"LightningDamage", &"Static", &"Damage", &"Opener", &"DeepStrike", &"DamagePercent", &"BossDamage",
+			&"Burn", &"Damage", &"Recovery", &"CritDamage", &"Execute", &"LightningDamage", &"Opener",
+			&"ArenaSize", &"Capacitor", &"DeepStrike", &"DamagePercent", &"Kindling", &"BurnDamage", &"BossSlow",
+			&"BallSpeed", &"Damage", &"BossDamage", &"FaultLines", &"CritDamage", &"Explosion",
+			&"ExplosionDamage", &"Arcs", &"Execute", &"LightningDamage", &"Opener", &"DeepStrike",
+			&"PaddleSpeed", &"DamagePercent", &"BurnDamage", &"Damage", &"Regen", &"PaddleSize", &"BossDamage",
+			&"Crit", &"Shield", &"ExplosionSize", &"ExplosionDamage", &"CritDamage", &"Execute",
+			&"LightningDamage", &"DamagePercent", &"Opener", &"Damage", &"DeepStrike", &"BurnDamage"],
+		[],
 	],
 }
 

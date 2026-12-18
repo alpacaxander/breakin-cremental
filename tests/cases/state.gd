@@ -11,10 +11,10 @@ const G := Upgrade.Category.GOLD
 const TABLE := {
 	&"paddle_speed": [V, 10, 5, &"paddle_speed", 0.5, true],
 	&"paddle_size": [V, 10, 30, &"paddle_size", 0.2, true],
-	&"combo": [D, 1, 400, &"combo_rank", 1.0, false],
+	&"combo": [D, 1, 3000, &"combo_rank", 1.0, false],
 	&"combo_window": [D, 6, 800, &"combo_rank", 1.0, false],
 	&"multiball": [S, 6, 1000, &"multiball", 1.0, false],
-	&"damage": [D, 50, 8, &"damage", 1.0, false],
+	&"damage": [D, 50, 8, &"damage", 0.5, false],
 	&"damage_percent": [D, 50, 500, &"damage_percent", 0.25, false],
 	&"fracture": [D, 5, 1500, &"fracture", 0.03, false],
 	&"fault_lines": [D, 1, 30000, &"fault_lines", 1.0, false],

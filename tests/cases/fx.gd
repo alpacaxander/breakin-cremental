@@ -445,6 +445,7 @@ func _milestones() -> void:
 		fx._process(1.0 / 60.0)
 		t.check(fx._stamp == null and not fx.frozen, "%s: x9 is no milestone" % ["calm" if calm else "wild"])
 		var shapes := fx._shapes.size()
+		var stepped := 3 if 10 % round.stats.combo_breaks_per_step == 0 else 0  # hit 10 is also a step to a new multiplier
 		round.hit_brick(brick, Round.Cause.BALL, Vector2.RIGHT)
 		fx._process(1.0 / 60.0)
 		t.check(fx._stamp != null and fx._stamp.text == "10" and fx._stamp.colour == Palette.fire_text(fx.heat), "%s: x10 stamps its count in the fire's text colour" % ["calm" if calm else "wild"])
@@ -453,9 +454,9 @@ func _milestones() -> void:
 		var flash := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.boost == Fx.MILESTONE_FLASH and s.to == fx._field.size)
 		var ring := fx._shapes.any(func(s: Fx.Shape) -> bool: return s.to == Vector2.ONE * Fx.MILESTONE_RING.y)
 		if calm:
-			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1 + 3, "calm: no bloom kick and no flash, the shockwave stays (beside the three shapes of the step to x3 a milestone also is)")
+			t.check(fx._kick == 0.0 and not flash and ring and fx._shapes.size() == shapes + 1 + stepped, "calm: no bloom kick and no flash, the shockwave stays (beside the three shapes of a step to a new multiplier, if the milestone is one)")
 		else:
-			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2 + 3, "wild: the bloom kicked to the top, the arena flashed and a shockwave (beside the step's three shapes)")
+			t.check(fx._kick == Fx.MILESTONE_KICK and flash and ring and fx._shapes.size() == shapes + 2 + stepped, "wild: the bloom kicked to the top, the arena flashed and a shockwave (beside a step's three shapes, if any)")
 		if not calm:
 			# The mockup's stamp on screen, every 0.1 s from 0.02 s after the hit: it lands full and recedes.
 			var mock := [1.0, 0.96, 0.68, 0.50, 0.39, 0.32, 0.27, 0.21, 0.15, 0.10, 0.03]

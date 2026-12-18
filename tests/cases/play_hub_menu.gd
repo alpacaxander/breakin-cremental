@@ -18,10 +18,10 @@ extends RefCounted
 const TABLE := {
 	&"paddle_speed": ["Paddle Speed", Upgrade.Category.SURVIVAL, 10, "+50% paddle speed", 5, 6.0],
 	&"paddle_size": ["Paddle Size", Upgrade.Category.SURVIVAL, 10, "+20% paddle length, to half the arena's height at most", 30, 6.0],
-	&"combo": ["Combo", Upgrade.Category.DAMAGE, 1, "Turns combos on", 400, 1.0],
+	&"combo": ["Combo", Upgrade.Category.DAMAGE, 1, "Turns combos on", 3000, 1.0],
 	&"combo_window": ["Combo Window", Upgrade.Category.DAMAGE, 6, "The combo's window is 0.5 s longer", 800, 8.0],
 	&"multiball": ["Multiball", Upgrade.Category.SPEED, 6, "One more ball in the opening volley", 1000, 8.0],
-	&"damage": ["Damage", Upgrade.Category.DAMAGE, 50, "+1 damage a hit", 8, 1.4],
+	&"damage": ["Damage", Upgrade.Category.DAMAGE, 50, "+0.5 damage a hit", 8, 1.3],
 	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 50, "+25% damage", 500, 1.35],
 	&"fracture": ["Fracture", Upgrade.Category.DAMAGE, 5, "+3% chance a brick is a Fracture brick: it breaks into two halves that pay again", 1500, 8.0],
 	&"fault_lines": ["Fault Lines", Upgrade.Category.DAMAGE, 1, "A Fracture brick's halves break in two again", 30000, 1.0],
