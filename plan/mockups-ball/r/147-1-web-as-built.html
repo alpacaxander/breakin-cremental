@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The upgrade web as built, round 1</title>
+<meta name="claude:search" content="Reference map of a breakout incremental game's 48-node upgrade web as built: every node at its place in the game's scene with its links, gates and key nodes, its first price and the level and phase the balance bot's best-value path first buys it in. Step through the nine phases of levels 1 to 3 to see what is owned at each, with each phase's rounds and pay, and flags where a node's price and phase disagree.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Jersey+10&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--border:#424c6e;--sec:#92a1b9;--pri:#c7cfdd;--blue:#0098dc;--amber:#ffa214;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--pri);font:15px/1.45 'Chakra Petch',system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 'Jersey 10',monospace;color:var(--blue);margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:0 0 10px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:400 26px/1 'Jersey 10',monospace;color:var(--sec)}
+.grp button{font:inherit;font-size:22px;color:var(--pri);background:var(--bg);border:2px solid var(--border);min-width:44px;height:40px;padding:0 10px;cursor:pointer}
+.grp button[aria-pressed=true]{border-color:var(--blue)}
+.grp button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.grp .sep{width:8px}
+#stats{margin:0 0 10px;font-size:14px;color:var(--sec);max-width:1200px}
+#stats b{color:var(--pri);font-weight:600}
+.view{border:2px solid var(--wall);overflow:auto;height:calc(100vh - 230px);min-height:420px;background:var(--bg);cursor:grab}
+.view svg{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px;color:var(--sec)}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid;margin-right:6px;vertical-align:-2px}
+#flags{font-size:14px;color:var(--sec);margin:8px 0 0;max-width:1200px}
+#flags b{color:var(--pri)}
+#card{position:fixed;z-index:5;width:320px;background:var(--panel);border:2px solid var(--border);border-top:4px solid var(--c);padding:8px 16px 12px;pointer-events:none;display:none}
+#card .n{font:400 34px/1 'Jersey 10',monospace;margin:4px 0}
+#card .m{font-size:13px;color:var(--sec)}
+#card .e{margin:4px 0}
+text{font-family:'Chakra Petch',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<h1>The upgrade web as built, round 1</h1>
+<div class="ctl">
+ <div class="grp" id="steps">Owned at</div>
+ <div class="grp">Zoom <button data-k="zoom" data-v="fit">Fit</button><button data-k="zoom" data-v="1">1×</button></div>
+</div>
+<p id="stats"></p>
+<div class="view" id="view"></div>
+<div class="legend" id="legend"></div>
+<div id="flags"></div>
+<div id="card"></div>
+
+<script>
+// Built from the repo at 4bae622 by a script: src/hub/web.tscn (cells, links), data/upgrades/*.tres (prices),
+// src/debug/phases.gd (ADDS) and tests/out/bot/paths.json ("best value", the run 145's ADDS were cut from).
+const D = {"U":{"arcs":{"title":"Arcs","cat":4,"text":"Lightning jumps 2 bricks further","cost":3,"keys":0,"growth":1.5,"max":4},"arena_size":{"title":"Arena Size","cat":0,"text":"+4 rows of arena: every column holds more bricks","cost":7500,"keys":0,"growth":8,"max":3},"ball_speed":{"title":"Ball Speed","cat":1,"text":"+10% ball speed","cost":20,"keys":0,"growth":6,"max":20},"booster_boost":{"title":"Booster Speed","cat":1,"text":"A pass through a booster adds 25 units a second more","cost":60000,"keys":0,"growth":8,"max":5},"booster_chance":{"title":"Booster","cat":1,"text":"+2% chance a brick is a booster: a ball passes through it and speeds up","cost":40000,"keys":0,"growth":8,"max":5},"boss_damage":{"title":"Boss Damage","cat":0,"text":"+25% damage to the boss","cost":250,"keys":0,"growth":1.4,"max":40},"boss_rush":{"title":"Boss Rush","cat":1,"text":"Each of a ball's hits on the boss adds 10 units a second to its speed, for the round","cost":32000,"keys":0,"growth":8,"max":5},"boss_slow":{"title":"Boss Slow","cat":3,"text":"A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle","cost":400,"keys":0,"growth":8,"max":5},"burn":{"title":"Burn","cat":2,"text":"While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it","cost":80000,"keys":0,"growth":1.8,"max":1},"burn_damage":{"title":"Burn Damage","cat":2,"text":"Burns do +25% of the hit's damage","cost":100000,"keys":0,"growth":1.4,"max":30},"capacitor":{"title":"Capacitor","cat":2,"text":"Static charge holds 10% more","cost":7500,"keys":0,"growth":8,"max":4},"chain_lightning":{"title":"Chain Lightning","cat":2,"text":"6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance","cost":0,"keys":1,"growth":1.8,"max":1},"cluster":{"title":"Cluster","cat":2,"text":"Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives","cost":200000,"keys":0,"growth":1.8,"max":1},"combo":{"title":"Combo","cat":0,"text":"Turns combos on","cost":7500,"keys":0,"growth":1.8,"max":1},"combo_damage":{"title":"Combo Damage","cat":0,"text":"Damage grows by 10% of the combo's multiplier above ×1","cost":200000,"keys":0,"growth":1.45,"max":30},"combo_window":{"title":"Combo Window","cat":0,"text":"The combo's window is 0.5 s longer","cost":2000,"keys":0,"growth":8,"max":6},"crit":{"title":"Crit","cat":0,"text":"+5% chance a ball's hit crits, for double damage","cost":20000,"keys":0,"growth":8,"max":10},"crit_damage":{"title":"Crit Damage","cat":0,"text":"A crit does +25% damage more","cost":32000,"keys":0,"growth":1.4,"max":40},"damage":{"title":"Damage","cat":0,"text":"+0.5 damage a hit","cost":8,"keys":0,"growth":1.3,"max":50},"damage_percent":{"title":"Damage %","cat":0,"text":"+25% damage","cost":500,"keys":0,"growth":1.35,"max":50},"deep_strike":{"title":"Deep Strike","cat":0,"text":"+1% damage for each column a brick stands from the pattern's front","cost":47000,"keys":0,"growth":1.4,"max":40},"execute":{"title":"Execute","cat":0,"text":"+20% damage to a brick below half its HP","cost":32000,"keys":0,"growth":1.4,"max":40},"explosion":{"title":"Explosion","cat":2,"text":"2.25% chance a brick is explosive: it blasts the bricks around it when it breaks","cost":0,"keys":1,"growth":1.8,"max":1},"explosion_damage":{"title":"Explosion Damage","cat":2,"text":"Blasts do +25% of the hit's damage","cost":120000,"keys":0,"growth":1.4,"max":30},"explosion_size":{"title":"Explosion Size","cat":2,"text":"Blasts reach 2 grid squares further","cost":160000,"keys":0,"growth":8,"max":2},"fault_lines":{"title":"Fault Lines","cat":0,"text":"A Fracture brick's halves break in two again","cost":120000,"keys":0,"growth":1.8,"max":1},"fracture":{"title":"Fracture","cat":0,"text":"+3% chance a brick is a Fracture brick: it breaks into two halves that pay again","cost":3800,"keys":0,"growth":8,"max":5},"frag":{"title":"Frag","cat":2,"text":"The paddle loads the ball with a charge: its next brick hit throws 3 shards","cost":0,"keys":1,"growth":1.8,"max":1},"frag_damage":{"title":"Frag Damage","cat":2,"text":"Shards do +25% of the hit's damage","cost":240000,"keys":0,"growth":1.4,"max":30},"kindling":{"title":"Kindling","cat":2,"text":"Burn starts 1 combo step sooner","cost":100000,"keys":0,"growth":8,"max":5},"lightning_damage":{"title":"Lightning Damage","cat":2,"text":"Lightning does +25% of the hit's damage","cost":3800,"keys":0,"growth":1.4,"max":30},"magazine":{"title":"Magazine","cat":2,"text":"The paddle loads one charge more","cost":240000,"keys":0,"growth":8,"max":4},"multiball":{"title":"Multiball","cat":1,"text":"One more ball in the opening volley","cost":2500,"keys":0,"growth":8,"max":6},"opener":{"title":"Opener","cat":0,"text":"+25% damage on the first hit on an undamaged brick","cost":24000,"keys":0,"growth":1.4,"max":40},"paddle_size":{"title":"Paddle Size","cat":3,"text":"+20% paddle length, to half the arena's height at most","cost":30,"keys":0,"growth":6,"max":10},"paddle_speed":{"title":"Paddle Speed","cat":3,"text":"+50% paddle speed","cost":5,"keys":0,"growth":6,"max":10},"payload":{"title":"Payload","cat":4,"text":"Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives","cost":12,"keys":0,"growth":1.8,"max":1},"recovery":{"title":"Recovery","cat":3,"text":"A shrunk paddle starts growing back 0.5 s sooner","cost":100,"keys":0,"growth":6,"max":5},"regen":{"title":"Regen","cat":3,"text":"A shrunk paddle grows back 2% of its length a second faster","cost":60,"keys":0,"growth":5,"max":10},"return_lane":{"title":"Return Lane","cat":1,"text":"A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed","cost":1500,"keys":0,"growth":10,"max":3},"shards":{"title":"Shards","cat":4,"text":"A frag throws 2 shards more","cost":6,"keys":0,"growth":1.5,"max":3},"shield":{"title":"Shield","cat":3,"text":"One more layer behind the paddle that sends back a ball it missed, then grows back","cost":20000,"keys":0,"growth":8,"max":3},"shove":{"title":"Shove","cat":3,"text":"+2% chance a brick is a shove brick: it pushes the field back a column when it breaks","cost":3800,"keys":0,"growth":8,"max":4},"splitter_chance":{"title":"Splitter","cat":1,"text":"4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)","cost":0,"keys":1,"growth":1.8,"max":1},"splitter_hits":{"title":"Splitter Health","cat":1,"text":"A splitter takes 1 more hit to break","cost":5000,"keys":0,"growth":8,"max":4},"splitter_split":{"title":"Splitter Split","cat":4,"text":"A broken splitter leaves 2 small ones in its place","cost":5,"keys":0,"growth":1.8,"max":1},"static":{"title":"Static","cat":2,"text":"Static charge grows 2% a second faster","cost":5000,"keys":0,"growth":8,"max":5},"vault":{"title":"Vault","cat":0,"text":"Now and then a ring of bricks round a core that pays gold","cost":7500,"keys":0,"growth":1.8,"max":1}},"N":{"PaddleSpeed":{"id":"paddle_speed","cell":[0,0],"seed":true,"links":[]},"Damage":{"id":"damage","cell":[0,2],"seed":false,"links":["PaddleSpeed"]},"BallSpeed":{"id":"ball_speed","cell":[-2,0],"seed":false,"links":["PaddleSpeed"]},"PaddleSize":{"id":"paddle_size","cell":[0,-2],"seed":false,"links":["PaddleSpeed"]},"Regen":{"id":"regen","cell":[4,-4],"seed":false,"links":["PaddleSize"]},"Recovery":{"id":"recovery","cell":[4,-6],"seed":false,"links":["Regen"]},"BossDamage":{"id":"boss_damage","cell":[0,4],"seed":false,"links":["Damage"]},"BossSlow":{"id":"boss_slow","cell":[0,-4],"seed":false,"links":["PaddleSize"]},"Combo":{"id":"combo","cell":[-24,6],"seed":false,"links":["BossDamage"]},"DamagePercent":{"id":"damage_percent","cell":[-4,6],"seed":false,"links":["BossDamage"]},"ReturnLane":{"id":"return_lane","cell":[0,6],"seed":false,"links":["BossDamage"]},"ComboWindow":{"id":"combo_window","cell":[-38,8],"seed":false,"links":["Combo"]},"ChainLightning":{"id":"chain_lightning","cell":[-38,10],"seed":false,"links":["ComboWindow"]},"Arcs":{"id":"arcs","cell":[-48,12],"seed":false,"links":["ChainLightning"]},"Multiball":{"id":"multiball","cell":[-4,-4],"seed":false,"links":["BallSpeed"]},"SplitterChance":{"id":"splitter_chance","cell":[-6,-4],"seed":false,"links":["Multiball"]},"Fracture":{"id":"fracture","cell":[-14,8],"seed":false,"links":["DamagePercent"]},"Shove":{"id":"shove","cell":[0,-6],"seed":false,"links":["BossSlow"]},"LightningDamage":{"id":"lightning_damage","cell":[-42,12],"seed":false,"links":["ChainLightning"]},"Static":{"id":"static","cell":[-38,12],"seed":false,"links":["ChainLightning"]},"SplitterHits":{"id":"splitter_hits","cell":[-8,-4],"seed":false,"links":["SplitterChance"]},"SplitterSplit":{"id":"splitter_split","cell":[-10,-4],"seed":false,"links":["SplitterHits"]},"ArenaSize":{"id":"arena_size","cell":[-20,10],"seed":false,"links":["Fracture"]},"Vault":{"id":"vault","cell":[-20,12],"seed":false,"links":["ArenaSize"]},"Capacitor":{"id":"capacitor","cell":[-38,14],"seed":false,"links":["Static"]},"Crit":{"id":"crit","cell":[-8,8],"seed":false,"links":["DamagePercent"]},"Shield":{"id":"shield","cell":[4,-8],"seed":false,"links":["Recovery"]},"Opener":{"id":"opener","cell":[-4,8],"seed":false,"links":["DamagePercent"]},"CritDamage":{"id":"crit_damage","cell":[-8,10],"seed":false,"links":["Crit"]},"Execute":{"id":"execute","cell":[-4,10],"seed":false,"links":["Opener"]},"BossRush":{"id":"boss_rush","cell":[-4,0],"seed":false,"links":["BallSpeed"]},"Booster":{"id":"booster_chance","cell":[0,8],"seed":false,"links":["ReturnLane"]},"DeepStrike":{"id":"deep_strike","cell":[-4,12],"seed":false,"links":["Execute"]},"BoosterSpeed":{"id":"booster_boost","cell":[0,10],"seed":false,"links":["Booster"]},"Burn":{"id":"burn","cell":[-30,8],"seed":false,"links":["Combo"]},"Kindling":{"id":"kindling","cell":[-30,10],"seed":false,"links":["Burn"]},"BurnDamage":{"id":"burn_damage","cell":[-34,10],"seed":false,"links":["Burn"]},"FaultLines":{"id":"fault_lines","cell":[-14,10],"seed":false,"links":["Fracture"]},"Explosion":{"id":"explosion","cell":[-14,12],"seed":false,"links":["FaultLines"]},"ExplosionDamage":{"id":"explosion_damage","cell":[-24,14],"seed":false,"links":["Explosion"]},"ExplosionSize":{"id":"explosion_size","cell":[-18,14],"seed":false,"links":["Explosion"]},"ComboDamage":{"id":"combo_damage","cell":[-24,8],"seed":false,"links":["Combo"]},"Cluster":{"id":"cluster","cell":[-14,14],"seed":false,"links":["Explosion"]},"Payload":{"id":"payload","cell":[-14,16],"seed":false,"links":["Cluster"]},"Frag":{"id":"frag","cell":[-24,10],"seed":false,"links":["ComboDamage"]},"Shards":{"id":"shards","cell":[-34,12],"seed":false,"links":["Frag"]},"Magazine":{"id":"magazine","cell":[-24,12],"seed":false,"links":["Frag"]},"FragDamage":{"id":"frag_damage","cell":[-28,12],"seed":false,"links":["Frag"]}},"ADDS":{"1":[[],["PaddleSpeed","Damage","Damage","Damage","Damage","BallSpeed","PaddleSize","PaddleSpeed","Damage","Regen","Damage","Damage","Damage","Damage","Damage","Recovery","BallSpeed","PaddleSpeed","PaddleSize","Damage","Damage","Damage","Damage","BossDamage","DamagePercent","Damage","Regen","BossDamage","Damage","DamagePercent"],["BallSpeed","DamagePercent","BossSlow","PaddleSize","Damage","Recovery","BossDamage","Regen","BossDamage","Damage","BossDamage","Damage"]],"2":[["PaddleSpeed"],["Damage","DamagePercent","BossDamage","ReturnLane","Multiball","Damage","DamagePercent","DamagePercent","Damage","BossDamage","Damage","BossDamage"],["Damage","Fracture","DamagePercent","Shove","BossSlow","BallSpeed","Recovery","BossDamage","DamagePercent","DamagePercent","Damage","Damage","BossDamage","PaddleSize","Regen","Combo","ComboWindow","ChainLightning","ArenaSize","DamagePercent","Damage","LightningDamage","Static","LightningDamage","PaddleSpeed","Capacitor","LightningDamage","Damage","BossDamage","Vault","DamagePercent","BossDamage","LightningDamage","DamagePercent","ReturnLane","LightningDamage","Damage","BossDamage"]],"3":[["DamagePercent","ComboWindow","Multiball","Damage","BossDamage"],["Shield","Crit","LightningDamage","Damage","Recovery","Opener","DamagePercent","BallSpeed","LightningDamage","BossSlow","Damage","BossDamage","Fracture","Shove","Arcs","CritDamage","Execute","BossRush","DamagePercent","Damage","Regen","Opener","PaddleSpeed","PaddleSize","Booster","Static","BossDamage","Damage","DamagePercent","LightningDamage","CritDamage","Execute","DeepStrike","Opener","BossDamage","LightningDamage","Damage","Capacitor","BoosterSpeed","DamagePercent","ArenaSize","Opener","DeepStrike","Execute","Burn","Damage","CritDamage","DamagePercent","BossDamage"],["Opener","DeepStrike","LightningDamage","Kindling","BurnDamage","Damage","CritDamage","Execute","BossDamage","LightningDamage","DamagePercent","FaultLines","CritDamage","Execute","Explosion","Damage","Arcs","ComboWindow","ExplosionDamage","DeepStrike","Opener","Recovery","BurnDamage","BossDamage","DamagePercent","ReturnLane","LightningDamage","BallSpeed","ExplosionDamage","Shield","ExplosionSize","Multiball","Crit","Damage","CritDamage","Execute","DeepStrike","Opener","Regen","BossSlow","Arcs","BurnDamage","ComboDamage","Cluster","DamagePercent","BossDamage","LightningDamage","Damage","PaddleSpeed","Fracture","PaddleSize","ExplosionDamage","CritDamage","Execute","Shove","DeepStrike","Opener","BossRush"]]},"phases":{"1":[1,12,21,27],"2":[22,26,41,47],"3":[42,53,59,null]},"rounds":[{"r":1,"l":1,"c":51,"g":0,"b":["paddle_speed","damage","damage","damage"],"k":false},{"r":2,"l":1,"c":93,"g":0,"b":["damage","ball_speed","paddle_size","paddle_speed"],"k":false},{"r":3,"l":1,"c":170,"g":0,"b":["damage","regen","damage","damage"],"k":false},{"r":4,"l":1,"c":293,"g":0,"b":["damage","damage","damage","recovery"],"k":false},{"r":5,"l":1,"c":346,"g":0,"b":["ball_speed","paddle_speed"],"k":false},{"r":6,"l":1,"c":407,"g":0,"b":["paddle_size","damage","damage"],"k":false},{"r":7,"l":1,"c":695,"g":0,"b":["damage","damage","boss_damage"],"k":false},{"r":8,"l":1,"c":666,"g":0,"b":["damage_percent"],"k":false},{"r":9,"l":1,"c":935,"g":0,"b":["damage","regen","boss_damage"],"k":false},{"r":10,"l":1,"c":943,"g":0,"b":["damage","damage_percent"],"k":false},{"r":11,"l":1,"c":1013,"g":0,"b":["ball_speed"],"k":false},{"r":12,"l":1,"c":1053,"g":0,"b":["damage_percent","boss_slow"],"k":false},{"r":13,"l":1,"c":1057,"g":0,"b":["paddle_size"],"k":false},{"r":14,"l":1,"c":1086,"g":0,"b":["damage","recovery"],"k":false},{"r":15,"l":1,"c":1124,"g":0,"b":["boss_damage"],"k":false},{"r":16,"l":1,"c":1124,"g":0,"b":["regen"],"k":false},{"r":17,"l":1,"c":1146,"g":0,"b":["boss_damage","damage"],"k":false},{"r":18,"l":1,"c":1110,"g":0,"b":["boss_damage"],"k":false},{"r":19,"l":1,"c":1132,"g":0,"b":["damage"],"k":false},{"r":20,"l":1,"c":1135,"g":0,"b":["paddle_speed"],"k":false},{"r":21,"l":1,"c":5511,"g":0,"b":["damage","damage_percent","boss_damage","return_lane"],"k":true},{"r":22,"l":1,"c":5558,"g":0,"b":["multiball","damage","damage_percent"],"k":true},{"r":23,"l":1,"c":5566,"g":0,"b":["damage_percent","damage","boss_damage"],"k":true},{"r":24,"l":1,"c":5623,"g":0,"b":["damage","boss_damage"],"k":true},{"r":25,"l":1,"c":5594,"g":0,"b":["damage"],"k":true},{"r":26,"l":1,"c":5595,"g":0,"b":["fracture","damage_percent"],"k":true},{"r":27,"l":2,"c":6997,"g":0,"b":["shove","boss_slow"],"k":false},{"r":28,"l":2,"c":4386,"g":0,"b":["ball_speed"],"k":false},{"r":29,"l":2,"c":5760,"g":0,"b":["recovery","boss_damage"],"k":false},{"r":30,"l":2,"c":6670,"g":0,"b":["damage_percent"],"k":false},{"r":31,"l":2,"c":7673,"g":0,"b":["damage_percent","damage"],"k":false},{"r":32,"l":2,"c":5752,"g":0,"b":["damage"],"k":false},{"r":33,"l":2,"c":6821,"g":0,"b":["boss_damage"],"k":false},{"r":34,"l":2,"c":6821,"g":0,"b":["paddle_size"],"k":false},{"r":35,"l":2,"c":8655,"g":0,"b":["regen"],"k":false},{"r":36,"l":2,"c":8987,"g":0,"b":["combo","combo_window"],"k":false},{"r":37,"l":2,"c":40610,"g":0,"b":["chain_lightning","arena_size","damage_percent","damage","lightning_damage","static","lightning_damage","paddle_speed"],"k":false},{"r":38,"l":2,"c":71891,"g":0,"b":["capacitor","lightning_damage","damage","boss_damage","vault","damage_percent","boss_damage","lightning_damage"],"k":false},{"r":39,"l":2,"c":79431,"g":1,"b":["damage_percent","return_lane","lightning_damage","damage","boss_damage"],"k":false},{"r":40,"l":2,"c":96386,"g":0,"b":["damage_percent","combo_window","multiball","damage","boss_damage"],"k":false},{"r":41,"l":2,"c":151872,"g":0,"b":["shield","crit","lightning_damage","damage","recovery","opener","damage_percent"],"k":true},{"r":42,"l":2,"c":159503,"g":1,"b":["ball_speed","lightning_damage","boss_slow","damage","boss_damage","fracture"],"k":true},{"r":43,"l":2,"c":174963,"g":2,"b":["shove","arcs","crit_damage","execute","boss_rush","damage_percent"],"k":true},{"r":44,"l":2,"c":160219,"g":0,"b":["damage","regen","opener","paddle_speed","paddle_size"],"k":true},{"r":45,"l":2,"c":146693,"g":1,"b":["booster_chance","static","boss_damage"],"k":true},{"r":46,"l":2,"c":158475,"g":0,"b":["damage","damage_percent","lightning_damage","crit_damage"],"k":true},{"r":47,"l":3,"c":305760,"g":0,"b":["execute","deep_strike","opener","boss_damage","lightning_damage","damage"],"k":false},{"r":48,"l":3,"c":276323,"g":0,"b":["capacitor","booster_boost","damage_percent","arena_size"],"k":false},{"r":49,"l":3,"c":190284,"g":0,"b":["opener","deep_strike","execute"],"k":false},{"r":50,"l":3,"c":194173,"g":0,"b":["burn","damage","crit_damage"],"k":false},{"r":51,"l":3,"c":215324,"g":0,"b":["damage_percent","boss_damage"],"k":false},{"r":52,"l":3,"c":216064,"g":0,"b":["opener","deep_strike","lightning_damage"],"k":false},{"r":53,"l":3,"c":1268687,"g":2,"b":["kindling","burn_damage","damage","crit_damage","execute","boss_damage","lightning_damage","damage_percent","fault_lines","crit_damage","execute"],"k":false},{"r":54,"l":3,"c":1697144,"g":5,"b":["explosion","damage","arcs","combo_window","explosion_damage","deep_strike","opener","recovery","burn_damage","boss_damage","damage_percent","return_lane","lightning_damage","ball_speed"],"k":false},{"r":55,"l":3,"c":1870500,"g":1,"b":["explosion_damage","shield","explosion_size","multiball","crit","damage","crit_damage","execute","deep_strike","opener","regen"],"k":false},{"r":56,"l":3,"c":1952364,"g":4,"b":["boss_slow","arcs","burn_damage","combo_damage","cluster","damage_percent","boss_damage","lightning_damage","damage","paddle_speed"],"k":false},{"r":57,"l":3,"c":2100830,"g":3,"b":["fracture","paddle_size","explosion_damage","crit_damage","execute","shove","deep_strike","opener","boss_rush"],"k":false},{"r":58,"l":3,"c":2035013,"g":1,"b":["combo_damage","damage_percent","damage","boss_damage","burn_damage","lightning_damage","static"],"k":false},{"r":59,"l":3,"c":3732041,"g":1,"b":["frag","booster_chance","shards","magazine","frag_damage","explosion_damage","frag_damage","crit_damage","execute","deep_strike","opener","damage_percent","damage"],"k":true}],"args":{"base":"0","level":"all","mode":"paths","out":"paths","ranks":"fresh","workers":"16"},"seconds":641.68};
+{
+const {U, N, ADDS, phases, rounds} = D;
+const COL = [['#f5555d','#571c27'], ['#ffeb57','#bf6f4a'], ['#0098dc','#00396d'], ['#99e65f','#1e6f50'], ['#ffc825','#5d2c28']];
+const CAT = ['Damage', 'Speed', 'Procs', 'Survival', 'Gold'];
+const PITCH = 52;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const names = Object.keys(N), up = n => U[N[n].id];
+const seed = names.find(n => N[n].seed);
+// links are listed on one end; make them both ways
+const nb = {}; names.forEach(n => nb[n] = new Set());
+const edges = [];
+for (const n of names) for (const m of N[n].links) { nb[n].add(m); nb[m].add(n); edges.push([m, n]); }
+const keyed = n => up(n).keys > 0;
+const gold = n => up(n).cat === 4;
+const gateOf = {}; for (const n of names) if (keyed(n)) gateOf[n] = N[n].links.find(m => !keyed(m)); // the coin node a key node hangs off
+const gates = new Set(Object.values(gateOf));
+
+// The nine phases in order, each with the copies owned at its start (phases.gd: every earlier ADDS and its own).
+const STEPS = [];
+for (const l of [1, 2, 3]) for (let s = 0; s < 3; s++) STEPS.push({l, s: s + 1, adds: ADDS[l][s], start: phases[l][s]});
+STEPS.forEach((st, i) => {
+ st.owned = {}; for (let j = 0; j <= i; j++) for (const n of STEPS[j].adds) st.owned[n] = (st.owned[n] || 0) + 1;
+ st.keys = st.l - 1 - names.filter(n => keyed(n) && st.owned[n]).length;
+});
+// The rounds of best value in each phase. The bot samples every unlocked level, so a level's phases run beside the
+// next level's: a phase runs to its own level's next change, phase 3 to the round the next level overtakes it.
+STEPS.forEach(st => {
+ const nxt = phases[st.l][st.s] ?? rounds.length + 1;
+ st.rs = rounds.filter(r => r.r >= st.start && r.r < nxt);
+ st.end = nxt - 1;
+});
+const tag = i => i < 0 ? '–' : `L${STEPS[i].l}·${STEPS[i].s}`;
+// bought in: the phase before the first one whose start owns it (ADDS lists a copy at the next phase change)
+const firstOwned = n => STEPS.findIndex(st => st.owned[n]);
+const boughtIn = n => { const i = firstOwned(n); return i < 0 ? -1 : i - 1; };
+const firstRound = n => (rounds.find(r => r.b.includes(N[n].id)) || {}).r;
+const price = n => { const u = up(n); return u.keys ? '1 key' : u.cat === 4 ? u.cost + ' gold' : fmt(u.cost); };
+const span = (a, b) => a === b ? `round ${a}` : `rounds ${a} to ${b}`;
+const pay = st => { const c = st.rs.map(r => r.c), lo = Math.min(...c), hi = Math.max(...c); return !c.length ? '–' : lo === hi ? fmt(lo) : `${fmt(lo)} to ${fmt(hi)}`; };
+
+// Flags, where price and phase disagree, counted in best value's rounds: ready is the first round that has it on offer
+// (linked to a node bought by that round, its own purchases included) and pays its first price on its own.
+const LATE = 8; // rounds between ready and bought that flag it
+const idOf = {}; names.forEach(n => idOf[N[n].id] = n);
+const ownedBefore = r => new Set(rounds.filter(x => x.r <= r).flatMap(x => x.b).map(id => idOf[id]));
+const readyRound = n => { const u = up(n); return (rounds.find(r => (N[n].seed || [...nb[n]].some(m => ownedBefore(r.r).has(m))) &&
+ (u.cat === 4 ? r.g : r.c) >= u.cost) || {}).r; };
+const F = {late: [], saved: [], never: []};
+for (const n of names) {
+ const fr = firstRound(n);
+ if (boughtIn(n) < 0) { F.never.push(n); continue; }
+ if (keyed(n)) continue;
+ const rr = readyRound(n);
+ if (rr == null || fr < rr) F.saved.push([n, fr, rr]);
+ else if (fr - rr >= LATE) F.late.push([n, rr, fr]);
+}
+
+const wrap = name => { const w = name.split(' '); const out = []; for (const x of w) { if (out.length && (out[out.length - 1] + ' ' + x).length <= 9) out[out.length - 1] += ' ' + x; else out.push(x); } return out; };
+const S = {step: 'all', zoom: 'fit'};
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in S) S[k] = v; // e.g. #step=4
+
+function state(n, st) {
+ if (!st) return 'all';
+ if (st.owned[n]) return 'owned';
+ const open = N[n].seed || [...nb[n]].some(m => st.owned[m]);
+ return open && (!keyed(n) || st.l > 1) ? 'open' : 'locked';
+}
+
+function draw() {
+ const st = S.step === 'all' ? null : STEPS[+S.step], prev = st && +S.step > 0 ? STEPS[+S.step - 1] : null;
+ const pos = n => [N[n].cell[0] * PITCH, N[n].cell[1] * PITCH];
+ const xs = names.map(n => pos(n)[0]), ys = names.map(n => pos(n)[1]);
+ const pad = 70, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+ let g = '';
+ for (const [a, b] of edges) {
+  const [x1, y1] = pos(a), [x2, y2] = pos(b), k = keyed(a) || keyed(b) ? (keyed(a) ? a : b) : null;
+  const isGate = k && gateOf[k] === (k === a ? b : a);
+  const sa = state(a, st), sb = state(b, st), lit = !st || (sa === 'owned' && sb !== 'locked') || (sb === 'owned' && sa !== 'locked');
+  const c = !lit ? '#2a2f4e' : isGate ? '#ffa214' : COL[up(b).cat][0];
+  g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" ${isGate ? 'stroke-dasharray="10 7"' : ''} opacity="${lit ? .8 : 1}"/>`;
+ }
+ for (const n of names) {
+  const u = up(n), [x, y] = pos(n), s = state(n, st), [lit, dk] = COL[u.cat], dim = s === 'locked';
+  const rank = st ? st.owned[n] || 0 : 0, fresh = st && rank > (prev ? prev.owned[n] || 0 : 0);
+  let t = `<g transform="translate(${x} ${y})" data-n="${n}" style="cursor:pointer">`;
+  if (fresh) t += `<rect x="-41" y="-41" width="82" height="82" fill="none" stroke="#0098dc" stroke-width="3"/>`;
+  if (keyed(n)) t += `<rect x="-45" y="-45" width="90" height="90" fill="none" stroke="${dim ? '#2a2f4e' : '#ffa214'}" stroke-width="2"/>`;
+  t += `<rect x="-35" y="-35" width="70" height="70" fill="#0e071b" stroke="${dim ? '#424c6e' : lit}" stroke-width="2"/>`;
+  if (rank) { const fh = 68 * rank / u.max; t += `<rect x="-34" y="${34 - fh}" width="68" height="${fh}" fill="${dk}"/>`; }
+  const b = boughtIn(n);
+  t += `<text x="-31" y="-21" font-size="10" font-weight="600" fill="${dim ? '#424c6e' : '#92a1b9'}">${N[n].seed ? 'seed · ' : ''}${tag(b)}</text>`;
+  if (gates.has(n)) t += `<rect x="13" y="-31" width="18" height="12" fill="${dim ? '#424c6e' : '#ffa214'}"/><text x="22" y="-22" font-size="9" font-weight="600" text-anchor="middle" fill="#0e071b">G</text>`;
+  const lines = wrap(u.title), ink = dim ? '#92a1b9' : '#c7cfdd';
+  lines.forEach((ln, i) => t += `<text y="${(i - (lines.length - 1) / 2) * 12 - 1}" font-size="11" font-weight="600" text-anchor="middle" fill="${ink}">${esc(ln)}</text>`);
+  if (st && u.max > 1) t += `<text y="19" font-size="10" font-weight="600" text-anchor="middle" fill="${dim ? '#424c6e' : '#92a1b9'}">${rank}/${u.max}</text>`;
+  const pc = dim ? '#424c6e' : u.cat === 4 ? '#ffc825' : '#ffa214';
+  t += `<text y="30" font-size="11" font-weight="600" text-anchor="middle" fill="${pc}">${price(n)}</text>`;
+  g += t + '</g>';
+ }
+ const view = document.getElementById('view');
+ const size = S.zoom === 'fit' ? `width="100%" height="100%" preserveAspectRatio="xMidYMid meet"` : `width="${w}" height="${h}"`;
+ view.innerHTML = `<svg ${size} viewBox="${x0} ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="dots" x="-26" y="-26" width="52" height="52" patternUnits="userSpaceOnUse"><rect x="25" y="25" width="2" height="2" fill="#2a2f4e"/></pattern></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#dots)"/>${g}</svg>`;
+ const ww = Math.max(...xs) - Math.min(...xs) + 72, hh = Math.max(...ys) - Math.min(...ys) + 72;
+ let txt = `<b>48 nodes</b> · ${fmt(ww)} × ${fmt(hh)} px at zoom 1, fits the game's 1232 × 608 view at zoom <b>${Math.min(1232 / ww, 608 / hh).toFixed(2)}</b>`;
+ if (st) {
+  const copies = Object.values(st.owned).reduce((a, b) => a + b, 0), nodes = Object.keys(st.owned).length;
+  let spent = 0, gspent = 0;
+  for (const [n, k] of Object.entries(st.owned)) { const u = up(n); if (u.keys) continue; let c = 0; for (let i = 0; i < k; i++) c += Math.round(u.cost * u.growth ** i); if (u.cat === 4) gspent += c; else spent += c; }
+  const lv = [...new Set(st.rs.map(r => r.l))].join(' and ');
+  txt += `<br><b>Owned at the start of level ${st.l}, phase ${st.s}:</b> ${copies} copies on ${nodes} nodes, ${fmt(spent)} coins${gspent ? ` and ${gspent} gold` : ''} spent, ${st.keys} key${st.keys === 1 ? '' : 's'} unspent.` +
+   ` Best value plays this phase in ${span(st.start, st.end)}${phases[st.l][st.s] == null ? ', where the path stops' : ''} (${st.rs.length} round${st.rs.length === 1 ? '' : 's'}, on level ${lv || '–'}), paying ${pay(st)} coins a round.` +
+   (prev ? ` Framed blue: new since ${tag(+S.step - 1)}, bought in ${span(prev.start, st.start - 1)}.` : '');
+ } else txt += `<br>Every node lit. Pick a phase to see what is owned at its start.`;
+ document.getElementById('stats').innerHTML = txt;
+ document.querySelectorAll('.grp button').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+}
+
+const stepsEl = document.getElementById('steps');
+stepsEl.insertAdjacentHTML('beforeend', `<button data-k="step" data-v="all">All</button>` + STEPS.map((st, i) => (st.s === 1 ? '<span class="sep"></span>' : '') + `<button data-k="step" data-v="${i}">L${st.l}·${st.s}</button>`).join(''));
+document.querySelectorAll('.grp button').forEach(b => b.onclick = () => { S[b.dataset.k] = b.dataset.v; draw(); });
+addEventListener('keydown', e => {
+ if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+ const i = S.step === 'all' ? -1 : +S.step, j = Math.max(-1, Math.min(8, i + (e.key === 'ArrowRight' ? 1 : -1)));
+ S.step = j < 0 ? 'all' : String(j); draw();
+});
+document.getElementById('legend').innerHTML = CAT.map((n, i) => `<span><i style="border-color:${COL[i][0]}"></i>${n}</span>`).join('') +
+ `<span><i style="border-color:#ffa214;outline:2px solid #ffa214;outline-offset:3px;width:10px;height:10px"></i>Key node (1 key), its gate line dashed amber</span><span><i style="background:#ffa214;border-color:#ffa214"></i>G: its gate</span>` +
+ `<span>Top left: the level and phase it is first bought in · bottom: first price, amber coins, gold gold · fill: copies owned · ← → step</span>`;
+const nm = n => up(n).title;
+const fl = (a, f) => a.length ? a.map(f).join('; ') : 'none';
+document.getElementById('flags').innerHTML =
+ `<b>Bought ${LATE} or more rounds after it is on offer and one round pays for it:</b> ${fl(F.late, ([n, r, b]) => `${nm(n)} (${price(n)}, ready round ${r}, bought round ${b}, ${tag(boughtIn(n))})`)}.<br>` +
+ `<b>Bought before one round pays for it (saved up):</b> ${fl(F.saved, ([n, b, r]) => `${nm(n)} (${price(n)}, bought round ${b}, ${tag(boughtIn(n))}; ${r ? `one round pays it from round ${r}` : 'no round pays it'})`)}.<br>` +
+ `<b>Never bought by level 3 phase 3:</b> ${fl(F.never, n => `${nm(n)} (${price(n)}${firstRound(n) ? `, best value buys it in round ${firstRound(n)}` : ''})`)}.`;
+
+const card = document.getElementById('card'), view = document.getElementById('view');
+view.addEventListener('mousemove', e => {
+ const el = e.target.closest('g[data-n]');
+ if (!el) { card.style.display = 'none'; return; }
+ const n = el.dataset.n, u = up(n), st = S.step === 'all' ? null : STEPS[+S.step];
+ const ladder = u.keys ? '1 key, one copy' : u.max === 1 ? `${price(n)}, one copy` :
+  `${u.max} copies, ×${u.growth} a copy: ` + [0, 1, 2].map(k => fmt(u.cost * u.growth ** k)).join(', ') + ' …' + (u.cat === 4 ? ' gold' : '');
+ const b = boughtIn(n), fr = firstRound(n), rr = keyed(n) ? null : readyRound(n);
+ const links = [...nb[n]].map(nm).join(', ');
+ card.style.setProperty('--c', COL[u.cat][0]);
+ card.innerHTML = `<div class="n">${esc(u.title)}</div><div class="m">${CAT[u.cat]} · ${esc(ladder)}</div><div class="e">${esc(u.text)}</div>` +
+  `<div class="m">First bought in ${b < 0 ? 'no phase up to L3·3' : `level ${STEPS[b].l}, phase ${STEPS[b].s}`}${fr ? ` (best value's round ${fr})` : ''}${rr ? ` · on offer and paid by one round from round ${rr}` : ''}</div>` +
+  (st ? `<div class="m">At ${tag(+S.step)}: ${st.owned[n] || 0} of ${u.max} owned</div>` : '') +
+  `<div class="m">${N[n].seed ? 'The seed · ' : ''}${gates.has(n) ? 'The gate of ' + nm(Object.keys(gateOf).find(k => gateOf[k] === n)) + ' · ' : ''}Linked to ${esc(links)}</div>`;
+ card.style.display = 'block';
+ const x = e.clientX + 16, y = e.clientY + 12;
+ card.style.left = Math.min(x, innerWidth - 336) + 'px'; card.style.top = Math.min(y, innerHeight - card.offsetHeight - 8) + 'px';
+});
+view.addEventListener('mouseleave', () => card.style.display = 'none');
+let drag = null;
+view.addEventListener('mousedown', e => drag = [e.clientX, e.clientY, view.scrollLeft, view.scrollTop]);
+addEventListener('mouseup', () => drag = null);
+addEventListener('mousemove', e => { if (drag) { view.scrollLeft = drag[2] - (e.clientX - drag[0]); view.scrollTop = drag[3] - (e.clientY - drag[1]); } });
+draw();
+}
+</script>
+</body>
+</html>
