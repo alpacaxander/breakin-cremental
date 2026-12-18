@@ -1,7 +1,7 @@
 ---
 id: 148
 title: Find why bricks pay unexpected amounts; a brick pays its size plus its level
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -42,3 +42,7 @@ Bricks pay amounts the user doesn't expect. Find out why. Then replace pay by HP
 ## Feedback
 
 ## Notes
+- **Why the pay looked wrong:** a brick paid its HP, a point on every hit, so its coins were spread over its hits: the HUD counter rose silently on each dent, and the break's pop-up showed only the last hit's share; HP also ran 2 to 40 with depth, Fracture paid its HP again at each break, splitters and boosters paid HP over hits, and the boss added a flat lump sum. Example: `bot trace level=1 seed=3` on a fresh save broke 12 bricks, each popping "+1", and paid 38. Now each break pops "+5" and the round pays 60.
+- **Changed:** `Coins.worth` = squares (at most 4) + `Board.level` (`Levels.read` sets it to the level's number). Only a break scores (`Tally.scored` replaces `taken`). Removed `Brick.worth`, `boss_pay`/`tally.boss`, the HUD's lump-sum drop and the Summary's Boss row. The bot trace now prints each break's pay. Updated the docs (overview, bricks, levels, design, architecture, art, palette, devtools, demo-release) and the tests.
+- **Your call:** a brick's size is its squares, capped at 4: a 2×2 or 4×4 explosive pays 4 + level and a 1×1 pays 1 + level. Cut pieces and Fracture or Splitter halves pay by their own squares, and a Vault ring square pays 1 + level (the core still pays only gold). Damage on a brick left standing pays nothing, but its hit still grows the combo.
+- **Knock-ons:** a fresh level-1 round now pays 45 to 100 (median 72), so the first Summary can often buy a node; `play_level` now accepts O2's Upgrades-only Summary there. The CLAUDE.md "Coins" bullet still describes HP pay and the lump sum: I left it alone (not mine to edit). design.md "Where it stands" holds numbers measured before 148. `test`, `boot`, `bot check` and `shots hud level` pass.

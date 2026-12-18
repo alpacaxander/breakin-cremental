@@ -70,8 +70,8 @@ var repeat := 0
 var length := 0
 ## The boss's HP; 0 for a board with no boss (Round, THE BOSS).
 var boss_hp := 0
-## The lump sum in points killing the boss pays, once and never multiplied (tally.boss, Coins).
-var boss_pay := 0
+## The level's number: what each brick's break pays on top of its size (Coins.worth). 0 for a board built by hand.
+var level := 0
 ## A level brick's HP at the front column of the pattern and at its last (Round, BRICK HP). 1 and 1 keep the painted HP.
 var front_hp := 1.0
 var back_hp := 1.0
@@ -230,7 +230,7 @@ func copy() -> Board:
 	b.repeat = repeat
 	b.length = length
 	b.boss_hp = boss_hp
-	b.boss_pay = boss_pay
+	b.level = level
 	b.front_hp = front_hp
 	b.back_hp = back_hp
 	for brick in bricks:

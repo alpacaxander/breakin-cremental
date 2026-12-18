@@ -12,8 +12,6 @@ extends TileMapLayer
 @export var title := ""
 ## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at `length` (Round, THE BOSS).
 @export var boss_hp := 0
-## The lump sum in points killing the boss pays, once and never multiplied (Board.boss_pay, Coins).
-@export var boss_pay := 0
 ## Brick HP at the pattern's front column and at its last column, before the moat; a painted brick's HP is
 ## multiplied by its column's (Round, BRICK HP; docs/design/bricks.md "Brick HP"). Paint 1 HP bricks.
 @export var front_hp := 1.0

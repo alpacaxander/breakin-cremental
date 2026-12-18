@@ -68,9 +68,9 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 
 ## Level editors
 
-24. **Pattern editor.** Paint a phase 1 pattern, its bricks and HP, set the row count, the end distance, the boss's HP and lump sum, and save to `levels/level_N.tscn`.
+24. **Pattern editor.** Paint a phase 1 pattern, its bricks and HP, set the row count, the end distance and the boss's HP, and save to `levels/level_N.tscn`.
 25. **Play from the editor.** One key to start a round on the level as painted and generated, and one to come back to where you were painting.
-26. **Level readout.** Bricks up to the end distance, total hits, the highest possible score and the boss's lump sum as a share of it, when the boss comes into view and reaches the line, updated as you paint.
+26. **Level readout.** Bricks up to the end distance, total hits, the highest possible score, when the boss comes into view and reaches the line, updated as you paint.
 27. **New level.** Copy a template, pick the rows, and have it counted and shown in the hub, with no other file to touch.
 28. **Bot run on this level.** Run the round sampler from the editor on the save's upgrades and show what a round pays, how far it gets and whether it kills the boss.
 

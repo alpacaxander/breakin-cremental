@@ -13,8 +13,7 @@ extends Control
 ## HUD's own (_effects, over everything in it, not shaken); the smash's bloom and shake are Fx's, through `smashed`.
 ## The gold in hand is left of the keys once a Vault can turn up or there is gold, and counts each core's as it breaks.
 ## The keys in hand are always left of the coins. The boss's kill drops what it pays (plan/063, mockup 059 round 1's
-## A): its keys pop out of it, hang and fly one by one to the key counter, which counts each as it lands, and its
-## lump sum is slammed in gold where it stood and flies to the coins once the cash-out has landed. Nothing travels
+## A): its keys pop out of it, hang and fly one by one to the key counter, which counts each as it lands. Nothing travels
 ## when coins or keys are spent.
 ##
 ## The pixel fonts are taller than their digits (Jersey 10 at 75 is an 82 px line around 40 px digits), so every
@@ -73,8 +72,7 @@ const SQUARE_DRAG := 2.5
 const SMASH_THROW := 1.3
 const LAND_THROW := 0.9
 ## The boss's drop (plan/063), first values. Seconds from its kill: it explodes at DROP, and its keys pop out over
-## KEY_POP, hang KEY_HANG and leave KEY_STAGGER after one another, each flying KEY_FLIGHT. Its lump sum is
-## slammed in at DROP, settles over LUMP_SLAM, leaves at LUMP_FLY, after the cash-out has landed, and lands at LUMP_LAND.
+## KEY_POP, hang KEY_HANG and leave KEY_STAGGER after one another, each flying KEY_FLIGHT.
 const DROP := Fx.KILL_SLOW
 const KEY_POP := 0.35
 const KEY_HANG := 0.4
@@ -86,9 +84,6 @@ const KEY_SIZE := Vector2(0.4, 1.8)  ## Their size as they pop out and as they h
 const KEY_BOB := 3.0  ## px they bob as they hang
 const KEY_LAND_SQUARES := 6  ## Violet, where each lands
 const KEY_GAP := 28.0  ## px from the key counter to the coins
-const LUMP_SLAM := 0.4
-const LUMP_FLY := CASH_LAND + 0.25
-const LUMP_LAND := LUMP_FLY + 0.6
 const DROP_BEAT := 0.2  ## The Summary's panel waits this long once the drop has landed
 
 const LAUNCH_HINT := "Click, or press Space, to launch the ball\nThe mouse, W / S or the arrow keys move the paddle"
@@ -146,7 +141,6 @@ var _lead := _label(&"Lead", Rect2(CENTRE - 264, 20, 528, 22), HORIZONTAL_ALIGNM
 var _cash_times: Label
 var _cash_count: Label
 var _cash_number: Label
-var _lump: Label  ## The boss's lump sum
 var _effects := Control.new()
 
 
@@ -176,8 +170,7 @@ func _ready() -> void:
 	_cash_times = _label(_times.theme_type_variation, _times.get_rect(), HORIZONTAL_ALIGNMENT_CENTER)
 	_cash_count = _label(_count.theme_type_variation, Rect2(0, 0, 200, 40), HORIZONTAL_ALIGNMENT_CENTER)
 	_cash_number = _label(&"HudNumber", Rect2(0, 0, 400, 82), HORIZONTAL_ALIGNMENT_CENTER)
-	_lump = _label(&"HudNumber", Rect2(0, 0, 400, 82), HORIZONTAL_ALIGNMENT_CENTER)
-	for c: Control in [_cash_times, _cash_count, _cash_number, _lump]:
+	for c: Control in [_cash_times, _cash_count, _cash_number]:
 		c.pivot_offset = c.size * 0.5
 		c.visible = false
 	_place(_effects, Rect2(0, 0, 1280, 720))
@@ -295,23 +288,17 @@ func _process(delta: float) -> void:
 		for c: Control in [_times, _count, _combo_bar]:
 			c.modulate = faint
 	_show_cash()
-	_show_lump()
 	_effects.queue_redraw()  # ponytail: an empty draw on most frames; keep a flag if it ever shows in a profile
 
 
-## What the coin counter leaves out of round.coins now: the boss's lump sum until it lands, and with the Combo
-## upgrade the running combo's coins and those of the one cashing out.
+## What the coin counter leaves out of round.coins now: with the Combo upgrade the running combo's coins and those
+## of the one cashing out.
 ## ponytail: each part is floored on its own, so with a coins_per_brick that is not whole the counter can dip by 1
 ## as a combo grows; it is 1.0. Hold back points rather than coins if that changes.
 func held() -> int:
-	var lump := _lump_coins() if _kill_age < LUMP_LAND else 0
 	if not _combos:
-		return lump
-	return lump + (_cash_coins if _cash else 0) + (pay(_round.tally.combos.back(), _round.stats) if _running() else 0)
-
-
-func _lump_coins() -> int:
-	return Coins.pay(_round.tally.boss, _round.stats)
+		return 0
+	return (_cash_coins if _cash else 0) + (pay(_round.tally.combos.back(), _round.stats) if _running() else 0)
 
 
 ## The keys the boss's kill pays: those the round's end has added to the keys in hand (a first kill's).
@@ -328,14 +315,12 @@ static func _key_lands(k: int) -> float:
 ## the level screen holds the Summary back for it.
 func boss_end() -> float:
 	var end := Fx.KILL_END
-	if _round.tally.boss:
-		end = maxf(end, LUMP_LAND + DROP_BEAT)
 	if _dropped():
 		end = maxf(end, _key_lands(_dropped() - 1) + DROP_BEAT)
 	return end
 
 
-## Starts the drop on the boss's kill, and bursts squares where each key and the lump sum land.
+## Starts the drop on the boss's kill, and bursts squares where each key lands.
 func _drop(delta: float) -> void:
 	if _kill_age == INF:
 		if _round.boss and _round.boss.hp <= 0:
@@ -348,8 +333,6 @@ func _drop(delta: float) -> void:
 	for k in _dropped():
 		if was < _key_lands(k) and _kill_age >= _key_lands(k):
 			_burst(key_landing(), KEY_LAND_SQUARES, Palette.KEYS, LAND_THROW)
-	if was < LUMP_LAND and _kill_age >= LUMP_LAND and _lump_coins():
-		_burst(landing(), LAND_SQUARES, Palette.COINS, LAND_THROW)
 
 
 ## Where a key lands: the centre of the key counter's glyph, in the HUD's pixels.
@@ -362,29 +345,6 @@ func key_landing() -> Vector2:
 static func _arc(from: Vector2, to: Vector2, t: float) -> Vector2:
 	var bend := Vector2(from.x, to.y)
 	return from.lerp(bend, t).lerp(bend.lerp(to, t), t)
-
-
-## Places the lump sum for this moment of the drop: slammed in at the boss, settling and steadying, then flying to
-## the coins and shrinking to the counter's size. Hidden when it is not showing.
-func _show_lump() -> void:
-	_lump.visible = _kill_age >= DROP and _kill_age < LUMP_LAND and _lump_coins() > 0
-	if not _lump.visible:
-		return
-	var at := _kill_at
-	var scale := NUMBER_REST
-	if _kill_age < LUMP_FLY:
-		var u := minf((_kill_age - DROP) / LUMP_SLAM, 1.0)
-		var shake := NUMBER_TREMBLE * (1.0 - u) * (TREMBLE_CALM if Settings.reduce_flashing else 1.0)
-		scale = lerpf(NUMBER_SLAM, NUMBER_REST, _ease(u))
-		at += Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
-	else:
-		var t := (_kill_age - LUMP_FLY) / (LUMP_LAND - LUMP_FLY)
-		at = _arc(_kill_at, landing(), t * t)
-		scale = lerpf(NUMBER_REST, _land_scale, t)
-	_lump.text = str(_lump_coins())
-	_lump.scale = Vector2.ONE * scale
-	_lump.position = at - _lump.size * 0.5
-	UiTheme.light(_lump, Palette.COINS)
 
 
 ## What a combo pays in all: its points (Tally.Run.worth) at the multiplier it reached. The cash-out's number.

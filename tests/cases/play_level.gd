@@ -118,9 +118,13 @@ func _fresh() -> void:
 	_check_summary("BALL LOST")
 	t.check(Progress.coins == round.coins, "the round is paid")
 
+	var retry := level.get_node("Summary").find_child("Retry", true, false) != null
 	_key(KEY_ENTER)
 	await t.tree().process_frame
-	t.check(level.phase == PLAY and level.round != round and level.round.held, "Enter on the focused Retry starts a new round")
+	if retry:
+		t.check(level.phase == PLAY and level.round != round and level.round.held, "Enter on the focused Retry starts a new round")
+	else:  # the round paid for a node: until the first purchase the Summary offers only Upgrades (O2)
+		t.check((_play().get_node("Hub") as Control).visible and (not is_instance_valid(level) or level.get_parent() == null), "Enter on the focused Upgrades opens the hub")
 
 
 ## Level 1 maxed: some real play, then every brick broken. The Summary, the
@@ -215,8 +219,9 @@ func _check_summary(title: String) -> void:
 	t.check(gain and gain.amount == round.coins and sum == round.coins, "the rows add up to the gain, which is the round's coins (%d, %d, %d)" % [sum, gain.amount if gain else -1, round.coins])
 	t.check(total.size() == 1 and total[0].amount == Progress.coins, "the main figure is the balance (%d, %d)" % [total[0].amount if total else -1, Progress.coins])
 	var focused := summary.find_child("Upgrades", true, false) as Button
-	if summary.find_child("Key", true, false):  # a first clear: it paid keys
-		t.check(focused.get_parent().get_child_count() == 1 and focused.has_focus(), "a first clear offers only Upgrades, focused")
+	if summary.find_child("Key", true, false) or Progress.owned_count() == 0 and LevelSummary._can_buy():  # a first clear, or O2
+		t.check(focused.get_parent().get_child_count() == 1 and focused.has_focus(),
+				"a first clear, or a Summary that can buy before the first purchase, offers only Upgrades, focused")
 		return
 	var first := "Next" if round.tally.cleared and level.level < Progress.level_count else "Upgrades" if LevelSummary._can_buy() else "Retry"
 	focused = summary.find_child(first, true, false) as Button

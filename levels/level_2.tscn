@@ -19,7 +19,6 @@ tile_set = ExtResource("1_pqqg8")
 script = ExtResource("2_0srwa")
 title = "Pairs"
 boss_hp = 15000
-boss_pay = 50000
 front_hp = 50.0
 back_hp = 150.0
 advance = SubResource("Resource_advance")

@@ -10,6 +10,8 @@ extends RefCounted
 const TICK := 1.0 / 120.0
 const SOLID := 1000000
 const FAR := Vector2i(59, 0)
+## What a break pays on a board built here: a brick's 4 squares, at level 0 (Coins.worth).
+const PAY := 4
 ## data/balance.tres as it was when this was written, so tuning moves no check here.
 const NUMBERS := {
 	&"paddle_speed": 360.0, &"paddle_size": 96.0, &"ball_speed": 560.0, &"combo_rank": 0.0,
@@ -176,9 +178,9 @@ func _combo() -> void:
 			var was := 1 + (count - 1) / 4
 			var window := maxf(0.5, base_window * pow(0.9, mult - 1))
 			# every brick in the combo is paid at its multiplier, so this break pays itself and the rise on the rest
-			ok = ok and round.combo.count == count and round.combo.multiplier == mult and is_equal_approx(round.combo.window, window) and paid[i] == count * mult - (count - 1) * was and events.back() == [count, mult]
+			ok = ok and round.combo.count == count and round.combo.multiplier == mult and is_equal_approx(round.combo.window, window) and paid[i] == (count * mult - (count - 1) * was) * PAY and events.back() == [count, mult]
 		if rank == 0.0:
-			t.check(events.is_empty() and round.coins == 30 and round.combo.count == 0, "at Combo rank 0 combos are off: no combo, every brick pays 1")
+			t.check(events.is_empty() and round.coins == 30 * PAY and round.combo.count == 0, "at Combo rank 0 combos are off: no combo, every brick pays its size")
 			continue
 		t.check(ok, "at Combo rank %d the multiplier steps every 4 breaks and the window is %.1f s shrinking by 0.9 per step (balance.tres)" % [rank, base_window])
 		# The window: the combo lives until exactly `window` seconds pass with no break.
@@ -232,7 +234,7 @@ func _ends() -> void:
 	var round := Round.new(bare, _stats(), 1)
 	round.step(1.0 / 60.0, round.paddle.y)
 	t.check(round.over and round.reason == Round.End.CLEARED and round.coins == 0, "a board with no level bricks is cleared on its first step")
-	t.check(ways[Round.End.CLEARED].coins == 3, "the last level brick broken by a blast clears the round")
+	t.check(ways[Round.End.CLEARED].coins == 3 * PAY, "the last level brick broken by a blast clears the round")
 
 
 # --- random rounds ---------------------------------------------------------------------------------------------
@@ -320,11 +322,8 @@ func _fuzz_round(sd: int) -> void:
 		_fail(rec.brick == c and rec.cause == cause, "brick_hit carries the brick and cause of the hit")
 		hp[c] = hp_left
 		_fail((m.last == "combo") == (stats.combo_rank >= 1.0), "with combos on, a hit that leaves a brick standing comes just after combo_changed")
-		m.base += 1
-		if m.count > 0:
-			m.run += 1
 		var total := floori(stats.coins_per_brick * (m.base + m.done + m.run * (m.mult - 1)))
-		_fail(spy.coins == total, "a hit that leaves a brick standing scores 1, paid again by a running combo; `coins` has it when brick_hit is heard")
+		_fail(spy.coins == total, "a hit that leaves a brick standing scores nothing, but a multiplier it raises pays the rise; `coins` has it when brick_hit is heard")
 		m.coins = total
 		m.last = "hit")
 	spy.combo_changed.connect(func(n: int, mult: int) -> void:
@@ -359,11 +358,12 @@ func _fuzz_round(sd: int) -> void:
 			_fail(is_equal_approx(spy.combo.window, window) and spy.combo.time_left == spy.combo.window, "each break restarts the window at its length for the multiplier and rank")
 		m.left -= 1
 		m.broken += 1
-		m.base += 1
+		var worth: int = mini(brick.squares().size(), 4) + spy.board.level  # its size plus the level
+		m.base += worth
 		if stats.combo_rank >= 1.0:
-			m.run += 1
+			m.run += worth
 		var total := floori(stats.coins_per_brick * (m.base + m.done + m.run * (mult - 1)))
-		_fail(coins == total - m.coins and spy.coins == total, "each brick pays 1, and a combo pays its bricks again times its multiplier - 1; `coins` is the running total (overview.md)")
+		_fail(coins == total - m.coins and spy.coins == total, "each brick pays its size plus the level, and a combo pays its bricks again times its multiplier - 1; `coins` is the running total (overview.md)")
 		m.coins = total
 		_fail(absf(dir.length() - 1.0) < 1e-4, "brick_broken's dir is a unit vector")
 		if cause == Round.Cause.BALL:
@@ -603,12 +603,12 @@ func _r2_chain_pay() -> void:
 		round.hit_brick(round.board.brick(Vector2i(20, 4)), Round.Cause.BALL, Vector2.RIGHT)
 		round.blast(Vector2i(20, 4), 64.0)
 		var order := [Vector2i(20, 4), Vector2i(17, 4), Vector2i(18, 4), Vector2i(19, 4), Vector2i(20, 3), Vector2i(21, 4), Vector2i(22, 4), Vector2i(23, 4), Vector2i(24, 4)]
-		var coins := [1, 1, 1, 5, 2, 2, 2, 10, 3] if rank else [1, 1, 1, 1, 1, 1, 1, 1, 1]
+		var coins := ([1, 1, 1, 5, 2, 2, 2, 10, 3] if rank else [1, 1, 1, 1, 1, 1, 1, 1, 1]).map(func(n: int) -> int: return n * PAY)
 		var want := []
 		for i in order.size():
 			want.append([order[i], coins[i]])
 		t.check(paid == want, "combo rank %d: a hit and a blast's eight breaks pay %s, in blast order (overview.md 'Coins'): %s" % [rank, coins, paid])
-		var total := 27 if rank else 9
+		var total := (27 if rank else 9) * PAY
 		t.check(round.coins == total and Coins.total(round.tally, round.stats) == total and round.tally.broken == 9,
 				"combo rank %d: the hit and the blast pay %d and the tally holds 9 bricks: %d %s" % [rank, total, round.coins, round.tally.broken])
 		if rank:

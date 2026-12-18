@@ -2,7 +2,7 @@ extends RefCounted
 ## The level HUD's combo column (docs/art.md, "HUD numbers"): no combo, a low
 ## one, each tier, the widest numbers, a step's slam, the window's bar blinking off, and the cash-out. Level 1 with every upgrade,
 ## the ball launched and the round held still (Level.paused, without the pause panel), so the numbers rest. Then the
-## boss's drop of keys and its lump sum, on level 2.
+## boss's drop of keys, on level 2.
 
 
 func shots() -> Array[Dictionary]:
@@ -31,8 +31,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "cash_top_4_fly", "save": "maxed", "crt": false, "setup": _cash.bind(160, 0.95, true), "settle": 0},
 		{"name": "cash_top_5_land", "save": "maxed", "crt": false, "setup": _cash.bind(160, 1.6, true), "settle": 0},
 		{"name": "cash_top_3_number_crt", "save": "maxed", "setup": _cash.bind(160, 0.7, true), "settle": 0},
-		# The boss's drop: the keys hanging over it and its lump sum slammed in, the first key in flight, one landed
-		# and the lump sum in flight, all landed.
+		# The boss's drop: the keys hanging over it, the first key in flight, one landed, all landed.
 		{"name": "drop_1_hang", "crt": false, "setup": _drop.bind(1.2), "settle": 0},
 		{"name": "drop_2_fly", "crt": false, "setup": _drop.bind(1.75), "settle": 0},
 		{"name": "drop_3_land", "crt": false, "setup": _drop.bind(2.1), "settle": 0},

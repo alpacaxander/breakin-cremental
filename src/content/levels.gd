@@ -58,7 +58,7 @@ static func read(number: int) -> LevelData:
 	level.board.repeat = layer.repeat
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
-	level.board.boss_pay = layer.boss_pay
+	level.board.level = number
 	level.board.front_hp = layer.front_hp
 	level.board.back_hp = layer.back_hp
 	for cell in layer.get_used_cells():

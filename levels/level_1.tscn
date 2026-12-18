@@ -19,7 +19,6 @@ tile_set = ExtResource("1_jirdo")
 script = ExtResource("2_bt44k")
 title = "Columns"
 boss_hp = 700
-boss_pay = 4500
 front_hp = 2.0
 back_hp = 40.0
 advance = SubResource("Resource_advance")

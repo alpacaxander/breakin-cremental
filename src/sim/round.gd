@@ -106,32 +106,32 @@ extends RefCounted
 ## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
 ## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
 ## brick.
-## When it breaks, its HP pays nothing, it pays Board.boss_pay as a lump sum
-## (tally.boss), and the round ends CLEARED at the end of the step.
+## When it breaks it pays nothing (a first clear pays its key, Progress), and the round ends CLEARED at the end of
+## the step.
 ## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
 ## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, last in ONE STEP's 4. A throw is the next
 ## THROW_COLUMNS columns of the pattern that hold bricks, carried on from the moat and wrapping round the pattern's
 ## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
-## is a level brick with the pattern's back HP (BRICK HP) and its roll to be explosive, but its HP
+## is a level brick with the pattern's back HP (BRICK HP) and its roll to be explosive, but its break
 ## pays nothing (Brick.thrown), so stalling the boss to farm them earns no coins. None lands off the grid, on a brick,
 ## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never crosses it. `thrown` is emitted with
 ## where they landed, if any did.
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A level brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is made (_make): a splitter has int(stats.splitter_hits) HP, each hit
-## takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth). After a ball's hit
+## takes 1 whatever its damage, and its break pays as any brick's (Coins.worth). After a ball's hit
 ## on one, and the procs that hit rolls, the ball splits (_split), while fewer than MAX_BALLS are in play: a new ball at
 ## its boost, with no static and no Frag charges, goes on the way the ball came in, out of the brick's far side, or
 ## from beside the ball if there is no room there. A proc's hit that breaks one, and
 ## leaves nothing (no halves), lets a new ball out of its centre along the hit; one that only dents it splits nothing.
 ## With stats.splitter_split a splitter is made as a Fracture brick is (FRACTURE), with one break whatever
 ## stats.fault_lines: once its hits are gone it breaks into two small splitters, its halves, each with half its hits
-## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit and pays half a hit's worth). A small one
+## (a hit still takes at most 1, so a half of a 1-hit splitter takes 1 hit). A small one
 ## splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
 ## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A level brick that is not explosive, a splitter or a shove brick
 ## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is made (_make): a booster has BOOSTER_HITS
-## HP, each hit takes 1 whatever its damage, and each HP taken pays its column's HP over its hits (Brick.worth), as a
+## HP, each hit takes 1 whatever its damage, and its break pays as any brick's, as a
 ## splitter's. A ball that meets one does not bounce (_move): it goes on along its line from the face it met, its boost
 ## rises by stats.booster_boost, with no cap, and the booster takes one hit_brick with Cause.BALL along its way. It
 ## rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting it again
@@ -142,7 +142,7 @@ extends RefCounted
 ## column's HP as a plain one does, with Brick.fracture breaks left, 1, or 2 with stats.fault_lines. Once its HP is
 ## gone it breaks as any brick (a brick_broken, counted), and with a break left its top and bottom halves take its
 ## place (_fracture), each a brick of its own with half its shape's height and half its HP, full, and one break fewer.
-## Each HP taken off one pays as off any brick, so each break pays the brick's HP again.
+## Each break pays as any brick's (Coins.worth), by the size of the piece that broke.
 ##
 ## VAULTS (docs/design/bricks.md, "Vaults"). With stats.vault, as the round is built, each column of the pattern
 ## (BRICK HP's, front to last) rolls it (one rng draw a column), and one that comes up tries a Vault there (_vault):
@@ -159,8 +159,9 @@ extends RefCounted
 ##   A Vault's core skips the next two steps, and pays its gold if it broke (VAULTS).
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
-##   Every point of HP taken off a level brick scores Brick.worth points, 1 but on a splitter or a booster (Tally, into the running
-##   combo's worth too); the boss's scores none, nor a thrown brick's (THE BOSS). If it has HP left, `coins` is updated.
+##   A hit that breaks a level brick scores Coins.worth points, its size plus the level (Tally, into the running
+##   combo's worth too); one that leaves it standing scores none, nor does the boss or a thrown brick (THE BOSS).
+##   If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is taken off the board. The tally and `coins` are
 ##   updated. A shove brick pushes the field back (KNOCKBACK); a Fracture brick's halves take its place (FRACTURE).
@@ -797,9 +798,9 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		tally.dealt(source, taken * extras[source])
 		own -= taken * extras[source]
 	tally.dealt(SOURCES[cause], own)
-	taken *= brick.worth
-	if brick == boss or brick.thrown:
-		taken = 0.0  # the boss's HP pays nothing, nor what it throws
+	var points := 0.0
+	if brick.hp <= 0.0 and brick != boss and not brick.thrown:  # the boss pays nothing, nor what it throws
+		points = Coins.worth(brick, board)
 	if brick.core:
 		if brick.hp <= 0.0:
 			tally.gold += 1
@@ -807,15 +808,13 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
 			combo_changed.emit(combo.count, combo.multiplier)
-		tally.hit(combo, taken)
+		tally.hit(combo, points)
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(brick, brick.hp, cause)
 		return
 	board.take(brick)
-	if brick == boss:
-		tally.boss = board.boss_pay
-	else:
+	if brick != boss:
 		tally.broken += 1
 		if brick.shove:
 			_knock += 1
@@ -1249,7 +1248,6 @@ func _make(brick: Brick, column: int) -> Brick:
 	elif _rolls(stats.splitter_chance):
 		var hits := float(maxi(int(stats.splitter_hits), 1))
 		brick.splitter = true
-		brick.worth = brick.hp / hits
 		brick.hp = hits
 		brick.max_hp = hits
 		brick.fracture = int(stats.splitter_split)
@@ -1257,7 +1255,6 @@ func _make(brick: Brick, column: int) -> Brick:
 		brick.shove = true
 	elif _rolls(stats.booster_chance):
 		brick.booster = true
-		brick.worth = brick.hp / BOOSTER_HITS
 		brick.hp = BOOSTER_HITS
 		brick.max_hp = BOOSTER_HITS
 	elif _rolls(stats.fracture):

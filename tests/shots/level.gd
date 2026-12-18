@@ -9,8 +9,8 @@ extends RefCounted
 
 ## Frames the Summary waits, past its own delay, for a combo running at the round's end to cash out (level.gd).
 const CASH_WAIT := roundi((LevelHud.CASH_END - LevelSummary.DELAY) * 60.0)
-## And for a boss's kill to drop its lump sum (LevelHud.boss_end; a maxed save gets no keys).
-const KILL_WAIT := roundi((LevelHud.LUMP_LAND + LevelHud.DROP_BEAT - LevelSummary.DELAY) * 60.0)
+## And for a boss's kill to explode (LevelHud.boss_end; a maxed save gets no keys).
+const KILL_WAIT := roundi((Fx.KILL_END - LevelSummary.DELAY) * 60.0)
 
 
 func shots() -> Array[Dictionary]:

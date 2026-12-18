@@ -1,7 +1,7 @@
 class_name LevelSummary
 extends Control
 ## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the boss died,
-## the tally by brick type, the hits that broke nothing, the gold the Vaults paid, the boss's lump sum, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
+## the tally by brick type, the hits that broke nothing, the gold the Vaults paid, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where the top bar has it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
@@ -103,11 +103,11 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		grids.append(g)
 	var grid := grids[0]
 	var right := grids[1]
-	# The bricks broken, and what the HP taken off level bricks paid.
-	# Each row's coins are floored on their own, so with HP taken in fractions the rows add up to a little less than
-	# the round's coins: the Bricks row takes what is left over once the others are made (`shown`, below).
+	# The bricks broken, and what their breaks paid.
+	# Each row's coins are floored on their own, so with a coins_per_brick that is not whole the rows add up to a
+	# little less than the round's coins: the Bricks row takes what is left over once the others are made (`shown`, below).
 	var rows: Array[Array] = []
-	var bricks: UiPrice = _price(0) if round.tally.taken else null
+	var bricks: UiPrice = _price(0) if round.tally.scored else null
 	var shown := 0
 	if bricks:
 		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), bricks))
@@ -117,11 +117,6 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 		gold.gold = true
 		gold.text = "+%d" % round.tally.gold
 		rows.append(_row(grid, Palette.GOLD, "Vaults", str(round.tally.gold), gold))
-	# The boss's lump sum, in its body's colour, as the arena draws it.
-	if round.tally.boss:
-		var boss := Coins.pay(round.tally.boss, round.stats)
-		shown += boss
-		rows.append(_row(grid, Palette.brick(round.boss), "Boss", "1", _price(boss)))
 	# Each combo that reached a multiplier, in order, with the bricks in it and the bonus it added. Past
 	# COMBO_ROWS, the ones with the smallest bonus share one last row.
 	var runs := round.tally.combos.filter(func(r: Tally.Run) -> bool: return r.multiplier > 1)

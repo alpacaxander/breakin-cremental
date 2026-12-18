@@ -140,7 +140,6 @@ static func soften(round: Round) -> void:
 		if not brick.boss:
 			brick.hp = 1.0
 			brick.max_hp = 1.0
-			brick.worth = 1.0
 			brick.fracture = 0
 
 

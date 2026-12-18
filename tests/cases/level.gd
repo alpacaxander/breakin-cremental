@@ -236,9 +236,11 @@ func _ends() -> void:
 	var round: Round = level.round
 	var coins := Progress.coins
 	paid[0] = 0
-	for row in 6:  # column 42 is 1 HP; the first brick in it
-		if round.board.brick(Vector2i(42, row)):
-			round.hit_brick(round.board.brick(Vector2i(42, row)), Round.Cause.BALL, Vector2.RIGHT)
+	for row in 6:  # the first brick in column 42, broken
+		var b := round.board.brick(Vector2i(42, row))
+		if b:
+			while round.board.holds(b):
+				round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT)
 			break
 	# Only the first ball is left: Multiball's volley balls go, those still to come too, unannounced, and nothing
 	# is held that would keep the round alive.
@@ -309,11 +311,10 @@ func _ends() -> void:
 	await _steps(12)
 	t.check(round.reason == Round.End.CLEARED and paid[0] == 1 and Progress.coins == coins + round.coins, "clearing the level ends the round in the Summary, paid once")
 	t.check(Progress.unlocked == 2 and _saved().unlocked == 2, "clearing level 1 unlocks level 2")
-	var lump := Coins.pay(round.tally.boss, round.stats)
-	t.check(lump > 0 and hud._dropped() == 1 and hud._keys.amount == hud._key_base and hud._keys.visible and hud._coins.amount <= hud._base + round.coins - lump,
-			"the boss's key and lump sum are still to land: the counters hold them back")
+	t.check(hud._dropped() == 1 and hud._keys.amount == hud._key_base and hud._keys.visible,
+			"the boss's key is still to land: the key counter holds it back")
 	await t.tree().create_timer(hud.boss_end() + 0.2).timeout  # the Summary waits for the kill and its drop
-	t.check(hud._keys.amount == hud._key_base + 1 and hud._coins.amount == hud._base + round.coins, "the key lands on the key counter, and the lump sum on the coins")
+	t.check(hud._keys.amount == hud._key_base + 1 and hud._coins.amount == hud._base + round.coins, "the key lands on the key counter, and the coins are all in")
 	t.check(_texts(level.get_node("Summary")).has("LEVEL CLEARED"), "the Summary says the level was cleared")
 	var upgrades := level.get_node("Summary").find_child("Upgrades", true, false) as Button
 	t.check(upgrades.has_focus() and upgrades.get_parent().get_child_count() == 1, "a first clear, which pays keys, offers only Upgrades, focused")
@@ -332,7 +333,7 @@ func _ends() -> void:
 		while round.board.holds(b):
 			round.hit_brick(b, Round.Cause.BLAST, Vector2.RIGHT)
 	await _until_summary()
-	await t.tree().create_timer((level.get_node("Hud") as LevelHud).boss_end() + 0.2).timeout
+	await t.tree().create_timer(maxf(LevelHud.CASH_END, (level.get_node("Hud") as LevelHud).boss_end()) + 0.2).timeout  # the combo's cash-out, then the kill
 	was = level
 	var next := level.get_node("Summary").find_child("Next", true, false) as Button
 	t.check(next != null and next.has_focus() and level.get_node("Summary").find_child("Retry", true, false) == null, "a later clear offers Next, focused, in Retry's place")
@@ -378,7 +379,7 @@ func _cash_out() -> void:
 	var worth := 0
 	var held := true
 	while round.combo.multiplier < 3:
-		worth += 1
+		worth += int(Coins.worth(plain[0], round.board))
 		hit.call(plain[0])
 		hud._process(0.0)
 		held = held and hud._coins.amount == 0 and ok.call()
@@ -387,7 +388,7 @@ func _cash_out() -> void:
 	t.check(held and round.coins == expected and fx._pops.is_empty(),
 			"while a combo runs the counter holds back its coins (0 of %d), and no coin pops up over its bricks" % round.coins)
 	t.check(run.worth == worth and LevelHud.pay(run, round.stats) == expected,
-			"the combo's pay is its points at its multiplier: a point a brick (%d at ×%d)" % [expected, run.multiplier])
+			"the combo's pay is its points at its multiplier: a brick's size plus the level a brick (%d at ×%d)" % [expected, run.multiplier])
 	var count := round.combo.count
 	end.call()
 
@@ -482,13 +483,14 @@ func _cash_out() -> void:
 	# A small combo, which never reached ×2: its coins land at once.
 	hud._process(LevelHud.CASH_LAND)
 	var coins := round.coins
+	var two := int(Coins.worth(plain[0], round.board) + Coins.worth(plain[1], round.board))
 	hit.call(plain[0])
 	hit.call(plain[0])
 	hud._process(0.0)
 	t.check(hud._coins.amount == coins and round.combo.multiplier == 1, "a small combo is held back while it runs")
 	end.call()
 	hud._process(0.0)
-	t.check(hud._cash == null and not hud._cash_number.visible and not hud._cash_times.visible and hud._coins.amount == round.coins and round.coins == coins + 2,
+	t.check(hud._cash == null and not hud._cash_number.visible and not hud._cash_times.visible and hud._coins.amount == round.coins and round.coins == coins + two,
 			"and when it ends below ×%d its coins land at once, with no cash-out" % LevelHud.CASH_FROM)
 
 	# The round's end: the cash-out under way lands at once, the combo still running is paid with its own, and the
@@ -579,10 +581,12 @@ func _cash_out() -> void:
 	round = level.round
 	hud = level.get_node("Hud")
 	plain = _soften(round)
+	worth = 0
 	for i in 8:  # not `hit`: it holds the first level's round
+		worth += int(Coins.worth(plain[i], round.board))
 		round.hit_brick(plain[i], Round.Cause.BALL, Vector2.RIGHT)
 	hud._process(0.0)
-	t.check(round.combo.count == 0 and hud._coins.amount == hud._base + round.coins and round.coins == 8 and not level.fx._pops.is_empty() and hud.held() == 0,
+	t.check(round.combo.count == 0 and hud._coins.amount == hud._base + round.coins and round.coins == worth and not level.fx._pops.is_empty() and hud.held() == 0,
 			"with no Combo upgrade every brick's coins show at once and pop up (%d)" % hud._coins.amount)
 	Progress.ranks[&"combo"] = 1
 	Progress.ranks[&"combo_window"] = 1

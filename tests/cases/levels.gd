@@ -5,12 +5,12 @@ extends RefCounted
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
 const AIMS := {1: [], 2: [], 3: []}
 ## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
-## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; `pay`: Board.boss_pay; `front`, `back`: Board.front_hp, back_hp.
+## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; Board.level is its number; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 96, "boss": 700, "pay": 4500, "front": 2.0, "back": 40.0},
-	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 4, "length": 98, "boss": 15000, "pay": 50000, "front": 50.0, "back": 150.0},
+	1: {"title": "Columns", "rows": 12, "bricks": 36, "top": 1, "at_top": 36, "hits": 36, "advance": [LevelMove.Waves.LANES, 2, 8, 0.05, 1.0, 2.0], "repeat": 8, "length": 96, "boss": 700, "front": 2.0, "back": 40.0},
+	2: {"title": "Pairs", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 4, "length": 98, "boss": 15000, "front": 50.0, "back": 150.0},
 	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
-		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 2000000, "pay": 2000000, "front": 220.0, "back": 1000.0},
+		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 2000000, "front": 220.0, "back": 1000.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## bricks start 4 columns back, the last column right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
@@ -69,8 +69,8 @@ func run(t: Node) -> void:
 			legal = legal and (board.has_cell(cell) or (board.advance != null and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and not b.boss
 		t.check(legal, "level %d's bricks are level bricks of 1 to 4 HP, on cells of its grid" % n)
 		var m := board.advance
-		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.boss_pay == want.pay,
-				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP worth %d comes in" % [n, want.advance, want.repeat, want.length, want.boss, want.pay])
+		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.level == n,
+				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.advance, want.repeat, want.length, want.boss])
 		var built := Round.new(board, Balance.new(), 1).board
 		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
 		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
