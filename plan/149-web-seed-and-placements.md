@@ -1,7 +1,7 @@
 ---
 id: 149
 title: Damage as the web's seed; Damage % at level 2 phase 2, Ball Speed at level 2 phase 3
-status: ready
+status: needs-input
 kind: build
 parent: 133
 ---
@@ -35,3 +35,6 @@ Damage becomes the web's seed node, the one owned or offered first. Damage % com
 ## Feedback
 
 ## Notes
+- **Blocked: on main (d12b18e) the best-value path never gets to level 2 phase 3, so the run can't place Ball Speed there.** A baseline `bot paths strategy="best value"` (150 rounds, 11 seeds, `tests/out/bot/base149.json`) stays on level 1 for all 150 rounds. Level 1's rounds pay about 470 to 690. Level 2's median round pays 115 at round 30 and 597 at round 150, so level 2 never overtakes level 1. Level 2's phase 2 starts at round 85, and its phase 3 never comes. Flags: level 2 phase 1 lasted 62 rounds (8 to 15 wanted), and from round 59 nothing is bought for 3 to 6 rounds at a time. 151, 152 and 153 changed play with no paths rerun (153: "No bot rerun"). Prices or gates can't place a node in a phase the path never reaches.
+- Planned web change, not built: Damage becomes the seed at (0, 0), and the whole web moves by (0, -2), so the layout is the same and only moved. Paddle Speed hangs off Damage. The Guide hangs off Paddle Size instead of Ball Speed, so the Guide and Multiball (level 2 phase 2 today) don't wait on Ball Speed. Damage % and Ball Speed are held back by their first price only.
+- **Question:** should this ticket also rebalance level 2 so the path reaches its phase 3 (more than this ticket asks for: roughly a 145-sized pass after 151 to 153)? Or should a separate balance ticket run first, with 149 waiting on it? Or should I build the web change now, price Damage % and Ball Speed from estimates, and leave the bot check of their placements until after that rebalance?
