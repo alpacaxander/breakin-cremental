@@ -1,7 +1,7 @@
 ---
 id: 145
 title: In-depth balance pass: every strategy, full seeds
-status: needs-input
+status: done
 kind: build
 parent: 133
 blocked_by: [143, 146]
@@ -51,6 +51,9 @@ model: opus
 - `plan/143-pacing-balance-pass.md` (Notes and Feedback), `plan/146-bot-sample-cache.md` (the cache that makes full runs cheaper).
 - `docs/design.md` ("Progression"), `docs/design/upgrades.md`, `docs/design/levels.md` (the boss table, "Layouts", "Arena Size"), `levels/level_*.tscn`, `src/sim/level_move.gd`, `data/`, `tests/balance.gd`.
 - `src/debug/phases.gd`, `src/debug/admin.gd`.
+
+## Feedback
+- "Close it out, do not create another quick balance pass for after this work." (148 to 155 follow it.)
 
 ## Notes
 - Reshaped to the new guidelines (levels.md, "Designing a level"): every level advances a column a second. The boss reaches the line on an untouched field at 93, 95 and 101 s: level 1's `length` is 72 to 96, and 92 would break the rule that the last copy reaches the moat. Level 2's cycle went from 2.4 to 2 s and its `length` from 88 to 98. Level 3 is repainted as pairs of columns of squares 16 columns apart from column 24 (`repeat` 32, fill 50 to 25%), with a cycle of 8 s and `length` 104. That makes 1.5, 2 and 2.5 bricks a column and a second. Moved from 143: level 1's boss went from 350 to 700 HP. Level 2's bricks went from 40–240 to 50–150 HP, its boss from 6,000 to 15,000 HP and its lump sum from 14,000 to 50,000. Level 3's bricks went from 75–300 to 220–1,000 HP, its boss from 350,000 to 2,000,000 HP and its lump sum from 30,000 to 2,000,000. Level 2's 12 coin mechanics now cost ×2.5 their first price and level 3's 19 cost ×4. (I tried ×6 and ×12 first: level 2's phase 2 ran 32 rounds.) Five full runs: all 30 strategies, 11 seeds, about 6 to 15 min each.

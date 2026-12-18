@@ -16,10 +16,10 @@ Several designs for the booster brick, all blue.
 - A round in the gallery (`plan/mockups-ball/r/155-1-*.html`, linked from `plan/mockups-ball/index.html` and in its STATUS map) shows several blue booster designs on the field next to the other bricks.
 
 ## Decided
-- Blue. Today blue means the splitter brick, which 154 takes out of the game.
+- Blue.
 
 ## Your call
-- The designs, and how a ball passing through one shows.
+- The designs, how a ball passing through one shows, and how each tells apart from the splitter brick, which is blue today (palette.md).
 
 ## Pointers
 - `docs/palette.md` (brick colours, blue), `docs/art.md` (level screen, bricks), `docs/design/bricks.md` ("Booster bricks").

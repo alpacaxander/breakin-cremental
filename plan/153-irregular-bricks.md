@@ -4,7 +4,7 @@ title: Bricks of 1 to 4 squares, with the odd kinds placed into the pattern
 status: draft
 kind: build
 parent: 133
-blocked_by: [148, 150]
+blocked_by: [148, 150, 154]
 cleanup: simplify
 ---
 
@@ -17,17 +17,17 @@ Bricks become irregular. The odd kinds that today sit outside the normal bricks 
 2. normal bricks of size 4, 3 and 2, mostly size 3;
 3. size 1 bricks in whatever squares are left.
 
-A brick pays 1 per square of its size.
+A brick pays its size plus its level (148).
 
 ## Done when
 - A level is built by those three passes, and a test checks that every square of the pattern is filled once.
 - A normal brick is 4, 3, 2 or 1 squares, size 3 the most common of the first three.
-- A brick pays 1 per square, under 148's rule.
+- A brick pays its size plus its level, under 148's rule.
 - `docs/design/bricks.md` and `docs/design/levels.md` describe it, and the shots show the three levels.
 - `tests/run.sh test`, `boot` and `bot check` pass.
 
 ## Decided
-- Pay per size, as above (see 148 for how it combines with the level).
+- Pay is size + level, times the combo (148).
 
 ## Your call
 - The bias numbers, and how HP divides among a brick's squares *(assumed: by share, as an explosive brick's HP is today)*.

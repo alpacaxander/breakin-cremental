@@ -1,6 +1,6 @@
 ---
 id: 148
-title: Find why bricks pay unexpected amounts; pay a flat amount a brick by level
+title: Find why bricks pay unexpected amounts; a brick pays its size plus its level
 status: draft
 kind: build
 parent: 133
@@ -11,19 +11,25 @@ parent: 133
 
 > This means we should make a brick pay 1 per size. (From 153's ask: bricks of 4, 3, 2 and 1 squares.)
 
+> Size(1-4) + level(1, 2, 3, etc). Combo still multiplies the pay. Remove boss lump sum, only key from boss.
+
 ## Intent
-Bricks pay amounts the user doesn't expect. Find out why, and replace HP-based pay with a flat amount for each brick, set by level: 1 on level 1, 2 on level 2, and 1 more for each level after that.
+Bricks pay amounts the user doesn't expect. Find out why. Then replace pay by HP with a flat amount for each brick: its size (1 to 4) plus its level (1, 2, 3 ...). The combo still multiplies it. The boss pays no lump sum: beating it pays only the key.
 
 ## Done when
 - Notes say what made bricks pay unexpected amounts, with a round that shows it.
-- A brick pays its level's flat amount (1 on level 1, 2 on level 2, 3 on level 3), not its HP.
+- A broken brick pays its size plus its level, times the combo, whatever its HP. Today every brick is size 4, so level 1 pays 5 a brick; 153 brings in the other sizes.
+- Killing the boss pays no coins; the first clear still pays 1 key.
 - The HUD counter, the Summary and the bot report show the new pay.
-- The docs that describe coins (overview.md "Coins", bricks.md, levels.md, design.md) give the new rule.
+- The docs that describe coins (overview.md "Coins", bricks.md, levels.md, design.md) give the new rule, and levels.md's guideline on the boss's lump sum is gone.
 - `tests/run.sh test`, `boot` and `bot check` pass.
 
 ## Decided
+- Pay = size + level: "Size(1-4) + level(1, 2, 3, etc). Combo still multiplies the pay. Remove boss lump sum, only key from boss."
+- No balance pass follows this work (145's Feedback).
 
 ## Your call
+- What an explosive brick's or a Vault ring's piece counts as for size, and whether damage on a brick left unbroken pays anything *(assumed: only the break pays)*.
 
 ## Pointers
 - `src/sim/coins.gd`: the coin formula, the only place a round's pay is decided.
