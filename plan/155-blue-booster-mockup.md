@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: needs-input
+status: ready
 kind: explore
 parent: 133
 ---
@@ -27,6 +27,7 @@ Several designs for the booster brick, all blue.
 
 ## Feedback
 - Round 1: "Give me some more variations like the chevrons for 155". Round 2: more designs in the vein of C (an unlit face with lit marks, its HP shown by marks going dark a pass), as a new round `r/155-2-*.html`; questions 2 and 3 of round 1 left unanswered.
+- Round 2: "Look up the old one way gate and give a few versions of that for 155". Round 3 (`r/155-3-*.html`): a few booster designs drawn from the old Valve, the one-way wall: a 4 px lit face down one side, the rest dim blue `00396d` with lit chevrons pointing the way through, the face dimming on a bounce and filling back from its middle over the cooldown. Its look: `git show 339479a:docs/art.md` (the Valve rows, under "Level screen" and the effects table), its drawing: `git show b818214:src/level/arena.gd`, and its mockup: the Arena items artifact, https://claude.ai/artifact/Tc24YrZLWS5PihCK51WXMb. The gate Booster before it (two lit caps on a dim span with a dashed centre line) is `git show 6665449`. Round 2's three questions left unanswered.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m155-1 (`plan/mockups-ball/r/155-1-blue-booster.html`, gallery version `1797622037-89f6`; `plan/mockups-ball/index.html` lists it, with `"155":"needs-input"` in STATUS). Both files are left in the tree, not committed. Checked with headless Chrome screenshots (the field, the Kinds sheet, and 25 s of simulated play at +100 a pass); nobody has watched it move in a browser.
