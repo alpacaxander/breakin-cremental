@@ -1,7 +1,7 @@
 ---
 id: 179
 title: "Trailer chapter 8: more bricks, and the boss filling the screen"
-status: ready
+status: running
 kind: explore
 parent: 169
 blocked_by: [181]

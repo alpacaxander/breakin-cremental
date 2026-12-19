@@ -1,7 +1,7 @@
 ---
 id: 175
 title: "Trailer chapter 3: the upgrade spree on the new web"
-status: ready
+status: running
 kind: explore
 parent: 169
 blocked_by: [181]
