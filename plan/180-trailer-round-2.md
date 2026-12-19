@@ -1,0 +1,34 @@
+---
+id: 180
+title: "Trailer round 2: put it together in the same artifact"
+status: draft
+kind: explore
+parent: 169
+blocked_by: [175, 177, 178, 179]
+---
+
+## Original ask
+> Put 2A in the cut.
+
+See also 174's Feedback.
+
+## Intent
+The trailer cut takes 2a in place of 2b, and the new work of 175, 177, 178 and 179 (chapter 3, the re-recorded openings, 1a.2, chapter 8). The trailer's artifact from 174 is updated with it, in the same chapters-and-cuts layout, still with every alternative and the open questions.
+
+## Done when
+- `tests/media/trailer/main.txt` uses 2a for chapter 2, 178's 1a.2, 175's chapter 3 in the gap, 179's chapter 8, and 177's re-recorded masters. The music thread fits. `tests/media/trailers.sh main` exits 0.
+- The artifact https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe is updated in place: the cut, each chapter's cuts by id and alternatives, what changed this round at the top, and the questions still open from 174 and those new from 175, 177, 178 and 179, by their cuts.
+
+## Decided
+- "Put 2A in the cut."
+- See 169. Every clip starts at 0 coins (174).
+
+## Your call
+- The default alternative of chapters 3 and 8, the music thread.
+
+## Pointers
+- `plan/174-trailer-assemble.md` (Notes: how the artifact is made, the open questions), `tests/media/trailer/main.txt`, `tests/media/trailer/drafts/`.
+
+## Feedback
+
+## Notes
