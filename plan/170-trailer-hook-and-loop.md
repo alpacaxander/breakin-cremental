@@ -1,7 +1,7 @@
 ---
 id: 170
 title: "Trailer chapters 1 and 2: the hook and the loop"
-status: running
+status: needs-input
 kind: explore
 parent: 169
 ---
@@ -34,7 +34,15 @@ Chapter 1, the hook (today: "10 to 1 million", numbers going up), and chapter 2,
 Resume: every rung starts at 0 coins. Check `tb2_ch1_l1`, `tb2_ch1_l3` and `tb2_ch2_loop` exist (record any that don't) and re-record `tb2_ch2_loop` buying Damage % (`buy=DamagePercent`), then finish 1A, 1B and 2A in the draft. No artifact of its own: 174 makes the one artifact.
 
 ## Notes
-- Partial: the run was ended before the cut and the artifact were made. One master is finished in the shared `raw/`: `tb2_ch1_rung` (39 s). It shows level 1 on a fresh save: a 28 s round where each break pays +3 and the round pays 60 in all, then the Summary, UPGRADES, two Damage copies bought for 8 and 10, PLAY, PLAY and the next launch. Three more were still recording: `tb2_ch1_l1` (level 1 phase 3), `tb2_ch1_l3` (level 3 with every node) and `tb2_ch2_loop` (level 2 phase 3 with the loop). Check that their mp4s exist. Each clip prints its breaks, cash-outs and loop steps with the clip's second.
-- What a round pays, from the bot (median of 16 seeds): fresh level 1 61, level 1 phase 2 486, phase 3 517, level 2 phase 3 8,519, level 3 phase 3 45,246. Level 1 has no combo, so there is no cash-out before level 2.
-- The draft holds only 2B: the first loop, from `tb2_ch1_rung`. It is 21 beats, replaces old cuts 2.1 to 2.5, and its captions are LAUNCH, BREAK, PAY, BUY and AGAIN. Still to do: 1A, the climb in play (+3, level 1 late, a level 2 cash-out, a level 3 cash-out; replaces 1.1 to 1.4). 1B, the Summaries' gains climbing. 2A, the loop at level 2. Then cut them all and publish the artifact.
-- Question: rung 4 starts with 61,840 coins in hand, so its cash-outs climb toward six figures. Is a staged balance fine, or should every rung start at 0?
+- Every master now starts its save at 0 coins (the `coins` lines are gone from the clips), so the HUD's balance climbs from 0 in each. All four masters are in the shared `raw/`, recorded from main at 57ec905: `tb2_ch1_rung` (39 s, level 1 fresh: a break +3, the round 60, the first loop buying 2 Damage for 8 and 10), `tb2_ch1_l1` (95 s, level 1 phase 3: combos x3, a cash-out +360 at 41.7, the round 1,174), `tb2_ch2_loop` (135 s, level 2 phase 3: a first cash-out +2,961 at 12.0, the round 9,749 ending on LINE CROSSED, then UPGRADES, 1 Damage % bought for 4,725, PLAY, PLAY, the next launch) and `tb2_ch1_l3` (63 s, level 3 with every node: a 410 combo cashes out +111,825 at 6.7, the round 217,613, LEVEL CLEARED). `tb2_ch2_loop` buys 1 copy: the second Damage % copy costs more than the 5,024 left, so the clip's second click bought nothing and I dropped it.
+- The draft, `tests/media/trailer/drafts/ch1-2.txt`, cuts (`trailers.sh trailer`) to 79 beats, 28.9 s for all four blocks:
+  - **1A "3 to 111,825"**, 16 beats (5.9 s), replaces 1.1 to 1.4 (15 beats). The climb in play, one rung a cut, the pay each time bigger: a +3 break on a fresh level 1 (3 beats), level 1's +360 cash-out (4), level 2's +2,961 (4), level 3's 410 combo building to +111,825 (6). The music builds b, bh, bhd, bhdl123 as main.txt's chapter 1 does.
+  - **1B "60 to 217,613"**, 18 beats (6.6 s), replaces 1.1 to 1.4. The same four rounds' Summaries counting up: 60, 1,174, 9,749, 217,613.
+  - **2A "The loop, once (level 2)"**, 23 beats (8.4 s), replaces 2.1 to 2.5 (28 beats). LAUNCH (3), BREAK (7: a combo to its +2,961 cash-out), PAY (5: the Summary counting to 9,749), BUY (4: Damage %, 25% to 50%, for 4,725), AGAIN (4: the dialog's PLAY and the launch).
+  - **2B "The loop, once (the first loop)"**, 21 beats, as before: the same beats on a fresh level 1 (+3 breaks, 60, two Damage for 8 and 10).
+- Level 1 phase 3 has the combo now (the old note said it had none), so the climb has a cash-out at every rung but the first.
+- Questions:
+  1. Chapter 1: 1A (the pay in play) or 1B (the Summaries)? 1A moves more; 1B reads the numbers plainly. Either could take the other's last cut as its finish.
+  2. Chapter 2: 2A (level 2, a real cash-out and a four-figure buy) or 2B (the first loop, +3 and 8-coin buys)? If chapter 1 is 1A, 2A repeats its +2,961 cash-out.
+  3. 2A's PAY Summary reads LINE CROSSED (the boss crossed the line: the round ended lost, though it paid 9,749). Fine, or re-record on a seed that ends on the boss's kill or a lost ball?
+  4. `tb2_ch1_l3`'s audio peaks at +0.3 dBFS (the others -2 to -3): fine under the music bed, or lower the clip limiter?

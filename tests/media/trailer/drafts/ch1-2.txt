@@ -1,8 +1,36 @@
 # Trailer 169, chapters 1 and 2 (plan/170), in the format atop tests/media/trailer/main.txt. Each alternative is its
-# own chapter block. Masters: tests/clips/tb2_ch1_rung.gd (level 1 on a fresh save, its round, the Summary and the
-# first loop by hand), tb2_ch1_l1, tb2_ch1_l3 and tb2_ch2_loop (their in-points still to be read off; see plan/170).
+# own chapter block. Every master starts its save at 0 coins. The four rungs of the climb, one round each:
+#   tb2_ch1_rung  level 1, a fresh save          a break +3, the round 60          (then the first loop by hand)
+#   tb2_ch1_l1    level 1, phase 3 copies        a cash-out +360, the round 1,174
+#   tb2_ch2_loop  level 2, phase 3 copies        a cash-out +2,961, the round 9,749 (then the loop, buying Damage %)
+#   tb2_ch1_l3    level 3, every node            a cash-out +111,825, the round 217,613
+# In-points come from the seconds each clip prints (tests/clips/tb2_ch1_rung.gd).
+
+# 1A: the climb in play, one rung a cut: a +3 break, then three cash-outs, each bigger. Replaces 1.1 to 1.4.
+chapter 1a 3 to 111,825
+1a.1 tb2_ch1_rung|2.5|3|1|
+1a.2 tb2_ch1_l1|41.1|4|1|
+1a.3 tb2_ch2_loop|11.4|4|1|
+1a.4 tb2_ch1_l3|5.5|6|1|
+
+# 1B: the same four rounds' Summaries counting up: 60, 1,174, 9,749, 217,613. Replaces 1.1 to 1.4.
+chapter 1b 60 to 217,613
+1b.1 tb2_ch1_rung|28.7|4|1|
+1b.2 tb2_ch1_l1|90.9|4|1|
+1b.3 tb2_ch2_loop|124.65|4|1|
+1b.4 tb2_ch1_l3|58.4|6|1|
+
+# 2A: the loop at level 2: launch, a combo's break and its cash-out, the Summary, a Damage % copy bought for 4,725,
+# PLAY, PLAY and the next launch. Replaces 2.1 to 2.5.
+chapter 2a The loop, once (level 2)
+2a.1 tb2_ch2_loop|0.0|3|1|LAUNCH
+2a.2 tb2_ch2_loop|9.4|7|1|BREAK
+2a.3 tb2_ch2_loop|124.65|5|1|PAY
+2a.4 tb2_ch2_loop|127.9|4|1|BUY
+2a.5 tb2_ch2_loop|131.8|4|1|AGAIN
 
 # 2B: the first loop of all, level 1 on a fresh save: a break pays +3, the round 60, two Damage copies 8 and 10.
+# Replaces 2.1 to 2.5.
 chapter 2b The loop, once (the first loop)
 2b.1 tb2_ch1_rung|0.0|3|1|LAUNCH
 2b.2 tb2_ch1_rung|2.6|4|1|BREAK
@@ -10,4 +38,10 @@ chapter 2b The loop, once (the first loop)
 2b.4 tb2_ch1_rung|31.9|4|1|BUY
 2b.5 tb2_ch1_rung|35.9|4|1|AGAIN
 
-music 2b bhd
+# The thread as main.txt has it for chapters 1 and 2, on 1A and 2A (1B and 2B take the same lines with their ids).
+music 1a b
+music 1a.2 bh
+music 1a.3 bhd
+music 1a.4 bhdl123
+music 2a bhd
+music 2a.2 bhdl

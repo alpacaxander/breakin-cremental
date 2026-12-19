@@ -8,6 +8,5 @@ func _init() -> void:
 	seconds = 240.0
 	level = 3
 	phase = 4
-	coins = 61840
 	loop = 0
 	quiet_breaks = true

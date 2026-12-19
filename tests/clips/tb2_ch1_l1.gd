@@ -7,5 +7,4 @@ extends "res://tests/clips/tb2_ch1_rung.gd"
 func _init() -> void:
 	seconds = 150.0
 	phase = 3
-	coins = 240
 	loop = 0
