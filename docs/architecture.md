@@ -272,7 +272,7 @@ src/
 data/
   balance.tres
   upgrades/   one .tres per upgrade
-levels/       level_1.tscn  level_2.tscn  level_3.tscn    phase 1's pattern of each level (Columns, Pairs, Checkerboard)
+levels/       level_1.tscn  level_2.tscn  level_3.tscn    phase 1's pattern of each level (Columns, March, Checkerboard)
               level.gd  bricks.tres  bricks.png    the root script and the tile set every level shares
 assets/
   audio/      gen.mjs  demo.html  wav/    the sound cues

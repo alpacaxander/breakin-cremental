@@ -893,7 +893,7 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 		_ring(Vector2(face, hit.point.y), PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
 	elif hit.surface == Hit.Surface.BOOSTER:  # a One-Way booster's face (Round, BOOSTERS)
 		var rect := hit.brick.rect().grow(-1.0)
-		_shape(_shapes, rect.get_center(), rect.size, rect.size + Vector2.ONE * VALVE_GROW, Palette.BOOSTER, 2.0, VALVE_TIME)
+		_shape(_shapes, rect.get_center(), rect.size, rect.size + Vector2.ONE * VALVE_GROW, Palette.BOOSTER, 2.0, VALVE_TIME).boost = Palette.LIT if Settings.reduce_flashing else RING_BOOST
 		_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), Palette.BOOSTER, hit.normal, VALVE_SQUARES, HIT_THROW)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 

@@ -35,7 +35,7 @@ Each level picks a tint in its scene (`tint`): its whole screen's background, it
 | Tint | Background | Light (vignette, motif) | Speck (dust, clusters, walls) | Level |
 |---|---|---|---|---|
 | Violet | `0e071b` | `2a2f4e` | `2a2f4e` | 1 Columns |
-| Sea | `050f1c` | `0c2e44` | `123448` | 2 Pairs |
+| Sea | `050f1c` | `0c2e44` | `123448` | 2 March |
 | Rust | `120909` | `391f21` | `44261f` | 3 Checkerboard |
 
 ## Meanings

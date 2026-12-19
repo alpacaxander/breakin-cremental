@@ -260,7 +260,7 @@ for which in "${@:-main teaser gameplay}"; do
 	for w in $which; do
 		case $w in
 		main) trailer tests/media/trailer/main.txt ;; # Checkerboard
-		teaser) cut teaser "$TEASER" 2 148 0.45 ;; # Pairs
+		teaser) cut teaser "$TEASER" 2 148 0.45 ;; # March
 		gameplay) cut gameplay "$GAMEPLAY" 1 60 1 ;; # Columns, only under the sped-up web and the card
 		shots) cut "${CUT:?trailers.sh: shots needs CUT=name}" "$(<"${SHOTS:?trailers.sh: shots needs SHOTS=file}")" 3 164 0.45 ;; # any shot list, as main
 		*) echo "trailers.sh: no cut named $w (main, teaser, gameplay, shots)" >&2; exit 2 ;;

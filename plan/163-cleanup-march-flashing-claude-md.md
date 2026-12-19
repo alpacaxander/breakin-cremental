@@ -1,7 +1,7 @@
 ---
 id: 163
 title: Level 2 named March; Reduce Flashing covers the booster; CLAUDE.md caught up
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -33,3 +33,7 @@ Three small fixes: level 2 is called March everywhere; the Reduce Flashing setti
 ## Feedback
 
 ## Notes
+- **March:** level 2's title (`level_2.tscn`, which the level dialog and HUD read), its test, every doc (levels.md's heading, tables and rules, bricks, design, architecture, audio, palette), CLAUDE.md, the music piece's name (`pairs.js`, `manifest.json`; the file names and the `pairs` motif and wave identifiers stay, as they name the shapes, not the level) and the old trailer's caption. "Pairs" is left only in plan/ and in levels.md's "pairs of columns of squares" (level 3's shapes).
+- **Reduce flashing:** the One-Way bounce's outline is drawn at `Palette.LIT` (`fx.gd`), and the closing face's swell in the brick's own lit sky, not paled toward text (`arena.gd`). The pass already drew its thicker chevrons at the brick's light, so it is unchanged; art.md's Reduce flashing row says all three. Not looked at in shots.
+- **CLAUDE.md:** the pay (size plus level, plus Bounty, times the combo; no lump sum), Fracture gone for Bounty, 51 upgrades on 51 nodes (also design.md's two stale counts, 41 and 47), brick shapes, the Valve booster in sky and sky as every blue, the throws, the respawn, the Guide, and an "In progress" paragraph that lists what is built and points at 164 and 165.
+- `tests/run.sh test` and `boot` pass.

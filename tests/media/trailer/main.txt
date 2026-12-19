@@ -55,7 +55,7 @@ chapter 6 Mechanics
 
 chapter 7 A new level
 7.1 level_columns|0.1|4|1|COLUMNS
-7.2 tb_b7b_pairs|0.8|4|1|PAIRS
+7.2 tb_b7b_pairs|0.8|4|1|MARCH
 7.3 level_checkerboard|2.5|4|1|CHECKERBOARD
 
 chapter 8 Climax

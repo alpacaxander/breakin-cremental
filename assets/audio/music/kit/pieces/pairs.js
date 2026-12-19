@@ -1,4 +1,4 @@
-// "Pairs", the music of level 2: a duet. 64 bars at 148 bpm in D dorian (white keys, home on D minor, with the bright
+// "March", the music of level 2: a duet. 64 bars at 148 bpm in D dorian (white keys, home on D minor, with the bright
 // G major chord as its colour), eight sections of eight bars. Everything comes in twos: the lead is two voices, one
 // calling and one answering; the bass leaps in octaves; the kick, the hats and the chord stabs fall in pairs.
 Engine.register("piece", E => {
@@ -154,7 +154,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Pairs", level: 2, say: "A duet in D dorian at 148 bpm: one voice calls, a quieter one answers an octave below, over a bass that leaps in octaves and lands off the beat.",
+return { ...P, name: "March", level: 2, say: "A duet in D dorian at 148 bpm: one voice calls, a quieter one answers an octave below, over a bass that leaps in octaves and lands off the beat.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass in octave leaps, soft pad, offbeat chord stabs", events: bed },
 		{ name: "Hat", what: "Offbeat noise hi-hat with a quiet second tick", events: hat },

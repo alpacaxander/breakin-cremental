@@ -458,8 +458,8 @@ func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 ## A booster in `rect` (Round, BOOSTERS), 1 unit in: its dim body, unlit, and a lit chevron for each charge, spread
 ## evenly down it and pointing away from the paddle, the spent ones dark from the top. Before One-Way that is all
 ## (156's T Bare, the chevrons centred). With it (155's Valve P), a lit face down the back side: while the booster
-## cools it fills back from its middle and the live chevrons dim, and as it closes it swells and fades. A pass widens
-## the chevrons for VALVE_FLASH s.
+## cools it fills back from its middle and the live chevrons dim, and as it closes it swells and fades, paler but for
+## reduce flashing. A pass widens the chevrons for VALVE_FLASH s, at the brick's own light.
 func _booster(rect: Rect2, brick: Brick) -> void:
 	var body := rect.grow(-1.0)
 	_bricks.draw_rect(body, Palette.PLAYER_DIM)
@@ -476,7 +476,8 @@ func _booster(rect: Rect2, brick: Brick) -> void:
 		_bricks.draw_rect(Rect2(face.position.x, face.get_center().y - face.size.y * share * 0.5, VALVE_FACE, face.size.y * share), lit)
 		var fade := 1.0 + left / VALVE_FLASH  # 1 as it closes, 0 VALVE_FLASH s later
 		if fade > 0.0 and fade <= 1.0:
-			_bricks.draw_rect(face.grow(VALVE_SWELL * fade * 0.5), Color(Palette.lit(Palette.BOOSTER.lerp(Palette.TEXT, VALVE_PALE)), fade))
+			var pale := lit if Settings.reduce_flashing else Palette.lit(Palette.BOOSTER.lerp(Palette.TEXT, VALVE_PALE))
+			_bricks.draw_rect(face.grow(VALVE_SWELL * fade * 0.5), Color(pale, fade))
 			_valves = true
 	var flash: bool = round.clock - brick.passed_at < VALVE_FLASH
 	var line := CHEVRON_LINE * (2.0 if flash else 1.0) / sin(atan2(CHEVRON.y * 0.5, CHEVRON.x))  # across, for that stroke

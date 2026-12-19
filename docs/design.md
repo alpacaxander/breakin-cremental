@@ -45,7 +45,7 @@ Each in one line; the rules and numbers are in the doc it links.
 - Each level has a boss. The first round that kills it wins the level, unlocks the next one and pays 1 key.
 - **Every level goes through three phases**, counted in rounds:
   1. **The bricks are too tough.** From the level's first round. Rounds end early, because the bricks are scaled to be hard to break: they reach the line and shrink the paddle to nothing ([overview.md](design/overview.md#level-phases)). Each round gets further because of the upgrades bought between. On level 1 the first round, with nothing owned, clears about one or two walls (a wall of Columns is 2 columns wide): a check of the starting state, not a strict number. The field's starting distance and level 1's front HP are tuned to it.
-  2. **The boss is reached.** From the first round that takes at least 25% of the boss's HP, to the first kill. The player keeps buying until a round does enough to it: late in level 1's, the boss's own upgrades ([upgrades.md](design/upgrades.md#mechanics-by-level)). It lasts about half as many rounds as phase 1. A level with open lanes (a ball down an empty row of Pairs) may start it early; that is accepted, and the bot's report shows the distance reached beside it.
+  2. **The boss is reached.** From the first round that takes at least 25% of the boss's HP, to the first kill. The player keeps buying until a round does enough to it: late in level 1's, the boss's own upgrades ([upgrades.md](design/upgrades.md#mechanics-by-level)). It lasts about half as many rounds as phase 1. A level with open lanes (a ball down an empty row of March) may start it early; that is accepted, and the bot's report shows the distance reached beside it.
   3. **The boss is beaten and farmed.** From the first kill to the round on which one round of level N+1 pays more than one clear of level N. Until then a player for whom level N+1's phase 1 is too hard comes back to clear level N for coins, so it overlaps level N+1's phase 1 moderately: level N+1 overtakes N about halfway through its phase 1.
 - **The pace.** Phase 1 of level 1 lasts 10 to 20 rounds; the rounds a phase shrink by about the same factor each level (×0.77) to 1 or 2 at level 10, and level out from there. Guidance, not a hard requirement: levels past 3 don't exist yet.
 
@@ -122,7 +122,7 @@ Below this, a hint costs more attention than it returns. A round moves fast and 
 - **An explainer for each special brick** as it first appears. An upgrade's card says what it does at the moment it is bought.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost. They are felt in a few rounds.
-- **Animated previews** of each upgrade in its card. Good, and a lot of work for 41 upgrades; a later build.
+- **Animated previews** of each upgrade in its card. Good, and a lot of work for 51 upgrades; a later build.
 - **A codex or help screen** listing every brick and proc.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.
 
@@ -151,7 +151,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 47 upgrades are in `docs/design/upgrades.md` (all built).
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 51 upgrades are in `docs/design/upgrades.md` (all built).
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, gold from Vaults, and a key for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.
