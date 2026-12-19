@@ -151,12 +151,15 @@ extends RefCounted
 ## splitter takes 1 hit). A small one splits a ball as any splitter does, and leaves nothing when it breaks.
 ##
 ## BOOSTERS (docs/design/bricks.md, "Booster bricks"). A painted brick that is not explosive, a splitter or a shove brick
-## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is filled (_odd): a booster has BOOSTER_HITS
-## HP, each hit takes 1 whatever its damage, and its break pays as any brick's, as a
-## splitter's. A ball that meets one does not bounce (_move): it goes on along its line from the face it met, its boost
-## rises by stats.booster_boost, with no cap, and the booster takes one hit_brick with Cause.BALL along its way. It
-## rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting it again
-## until the ball next turns. A proc's hit takes 1 off it as off a splitter.
+## rolls stats.booster_chance (one rng draw, none for a chance of 0) as it is filled (_odd): a booster has
+## stats.booster_charges HP (1 at least), each hit takes 1 whatever its damage, and its break pays as any brick's, as a
+## splitter's. A ball that meets one it may pass (lets) does not bounce (_move): it goes on along its line from the face
+## it met, its boost rises by stats.booster_boost, with no cap, and the booster takes one hit_brick with Cause.BALL along
+## its way. It rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting
+## it again until the ball next turns. A proc's hit takes 1 off it as off a splitter.
+## With One-Way (stats.booster_one_way >= 1) a ball moving toward the paddle that meets a booster not cooling bounces off
+## it, on whichever face it met, as off a wall: no HP, no pay, no boost, no proc, and a ball_bounced with Surface.WALL
+## and hit.brick the booster. The booster then cools for booster_cooldown() s (Brick.open_until), open both ways.
 ##
 ##
 ## VAULTS (docs/design/bricks.md, "Vaults"). A painted brick that is none of the kinds above rolls stats.vault as it
@@ -246,7 +249,7 @@ extends RefCounted
 ##                 1 at the bottom end. The angle it came in at does not matter. Its static charge goes back to 0
 ##                 and it is loaded with Frag charges; its boost stays, for as long as the ball lasts.
 ##   the boss      as a brick, and the ball's boost rises by stats.boss_boost, with no cap (Boss Rush).
-##   a booster     no bounce: the ball goes through (BOOSTERS).
+##   a booster     no bounce: the ball goes through (BOOSTERS), but off a closed One-Way booster, as a wall.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
 ## than stats.min_angle_vertical to upright is turned to that angle, on the side the surface faces. So the dead
 ## centre of the paddle sends the ball back min_angle_horizontal below level, not along the line it came on.
@@ -335,8 +338,8 @@ const WAVE_NOTICE := 0.4
 const CHAIN_DELAY := 0.15
 ## The most balls in play a splitter splits up to (SPLITTERS).
 const MAX_BALLS := 8
-## The HP a booster is made with: the passes it takes (BOOSTERS).
-const BOOSTER_HITS := 3.0
+## One-Way's cooldown (BOOSTERS): seconds at its first copy, and what each copy after it takes off.
+const BOOSTER_COOL := Vector2(2.0, 0.5)
 ## Ball sizes, centre to centre, a split's copy that leaves the near side starts from the ball (SPLITTERS).
 const SPLIT_APART := 2.0
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
@@ -722,7 +725,7 @@ func guide() -> PackedVector2Array:
 		var travel := hit.travel if hit else INF
 		var go := minf(minf(travel, left), maxf(_to_open_side(ghost), 0.0))
 		left -= go
-		if go >= travel and hit.brick and hit.brick.booster and left > 0.0:  # on through it (BOOSTERS)
+		if go >= travel and hit.brick and hit.brick.booster and lets(hit.brick, ghost.dir) and left > 0.0:  # on through it (BOOSTERS)
 			ghost.gone += go
 			ghost.pos = ghost.from + ghost.dir * ghost.gone
 			ghost.through.append(hit.brick)
@@ -846,6 +849,17 @@ func return_cap() -> float:
 ## RETURN_CAPS by the Return Lane's copies, INF with none.
 static func return_share(copies: int) -> float:
 	return INF if copies < 1 else RETURN_CAPS[mini(copies, RETURN_CAPS.size()) - 1]
+
+
+## Seconds a One-Way booster cools after a bounce with `copies` One-Way copies (BOOSTERS), INF with none.
+static func booster_cooldown(copies: float) -> float:
+	return INF if copies < 1.0 else BOOSTER_COOL.x - BOOSTER_COOL.y * (copies - 1.0)
+
+
+## True if a ball moving along `dir` passes through the booster `brick` now: it has no One-Way, the ball moves away
+## from the paddle, or the booster is cooling (BOOSTERS).
+func lets(brick: Brick, dir: Vector2) -> bool:
+	return stats.booster_one_way < 1.0 or dir.x > 0.0 or clock < brick.open_until
 
 
 ## The damage of a ball's hit before a crit: stats.damage times 1 + stats.damage_percent, times 1 +
@@ -1380,7 +1394,7 @@ func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> 
 	elif _rolls(stats.shove):
 		_body(free, host.at, host.shape[0].size, out).shove = true
 	elif _rolls(stats.booster_chance):
-		_body(free, host.at, host.shape[0].size, out, BOOSTER_HITS).booster = true
+		_body(free, host.at, host.shape[0].size, out, maxf(stats.booster_charges, 1.0)).booster = true
 	elif not host.thrown and _rolls(stats.vault):
 		_vault(host.at + Vector2i(-1, rng.randi_range(1, 2)), free, out)
 
@@ -1524,13 +1538,16 @@ func _move(ball: Ball, time: float) -> void:
 			ball.pos = ball.from + ball.dir * ball.gone
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
-		if hit.brick and hit.brick.booster:  # BOOSTERS: on through it, faster from the face it met
-			ball.gone += hit.travel
-			ball.pos = ball.from + ball.dir * ball.gone
-			ball.through.append(hit.brick)
-			ball.boost += stats.booster_boost
-			hit_brick(hit.brick, Cause.BALL, ball.dir)
-			continue
+		if hit.brick and hit.brick.booster:
+			if lets(hit.brick, ball.dir):  # BOOSTERS: on through it, faster from the face it met
+				ball.gone += hit.travel
+				ball.pos = ball.from + ball.dir * ball.gone
+				ball.through.append(hit.brick)
+				ball.boost += stats.booster_boost
+				hit_brick(hit.brick, Cause.BALL, ball.dir)
+				continue
+			hit.surface = Hit.Surface.WALL  # One-Way: off its face as off a wall, then it cools
+			hit.brick.open_until = clock + booster_cooldown(stats.booster_one_way)
 		ball.pos = hit.point
 		_bounce(ball, hit)
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into

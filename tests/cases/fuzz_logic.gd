@@ -568,7 +568,7 @@ func _r2_watch(spy: Round) -> void:
 	spy.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void:
 		_fail(ball.pos == hit.point and hit.travel >= 0.0 and absf(hit.normal.length() - 1.0) < 1e-5, "ball_bounced: the ball is at hit.point, hit.travel is not negative, hit.normal is a unit vector (Hit)",
 				"off %s at %s, ball at %s, travel %s" % [Hit.Surface.keys()[hit.surface], hit.point, ball.pos, hit.travel])
-		if hit.surface == Hit.Surface.WALL:
+		if hit.surface == Hit.Surface.WALL and hit.brick == null:  # not a One-Way booster's face (Round, BOOSTERS)
 			var on := (hit.normal == Vector2.DOWN and is_equal_approx(hit.point.y, h)) or (hit.normal == Vector2.UP and is_equal_approx(hit.point.y, size.y - h)) \
 					or (hit.normal == Vector2.LEFT and is_equal_approx(hit.point.x, size.x - h))
 			_fail(on, "a WALL hit's normal is DOWN, UP or LEFT, for the wall the ball is touching (Hit.Surface.WALL)", "normal %s, point %s" % [hit.normal, hit.point])

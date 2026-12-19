@@ -31,9 +31,12 @@ var splitter := false
 ## True for a shove brick (Shove): its break pushes the field back a column (Round, KNOCKBACK), and it is drawn green
 ## (Palette.brick).
 var shove := false
-## True for a booster (Booster): a ball passes through it and goes on faster, and each pass or proc hit takes 1 HP
-## (Round, BOOSTERS); drawn lemon (Palette.brick).
+## True for a booster (Booster): a ball passes through it and goes on faster, and each pass or proc hit takes 1 HP, a charge
+## (Round, BOOSTERS); drawn sky (LevelArena._booster).
 var booster := false
+## A booster with One-Way: the round's clock it stops cooling at, open both ways until then; -INF if no ball has
+## bounced off it (Round, BOOSTERS).
+var open_until := -INF
 ## A Vault's core (Round, VAULTS): a square of 1 HP whose break pays 1 gold and that leaves the combo alone; drawn gold
 ## (Palette.brick).
 var core := false
@@ -87,6 +90,7 @@ func copy() -> Brick:
 	b.splitter = splitter
 	b.shove = shove
 	b.booster = booster
+	b.open_until = open_until
 	b.core = core
 	b.halves = halves
 	b.depth = depth

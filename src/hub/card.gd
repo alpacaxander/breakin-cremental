@@ -73,6 +73,9 @@ static func value(u: Upgrade, r: int) -> String:
 		&"return_lane":  # the cap on an inbound ball, none with no copy
 			var share := Round.return_share(r)
 			return "–" if share == INF else "×%s" % _num(share)
+		&"booster_one_way":  # the cooldown after a bounce, none with no copy
+			var cool := Round.booster_cooldown(r)
+			return "–" if cool == INF else "%s s" % _num(cool)
 		&"explosion_reach":  # in grid squares
 			v /= Board.CELL.x
 		&"explosive_grow":  # the explosive brick's size

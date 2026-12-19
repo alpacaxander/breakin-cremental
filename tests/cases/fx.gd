@@ -503,7 +503,7 @@ func _pop_ups() -> void:
 	round.stats.combo_rank = 0.0
 	var plain := _plain(round)
 	var cells := plain.map(_cell)
-	var first: Vector2i = cells.filter(func(c: Vector2i) -> bool: return c + Vector2i(3, 0) in cells and c.y > 1)[0]
+	var first: Vector2i = cells.filter(func(c: Vector2i) -> bool: return [1, 2, 3].all(func(x: int) -> bool: return c + Vector2i(x, 0) in cells) and c.y > 1)[0]
 	round.hit_brick(round.board.brick(first), Round.Cause.BALL, Vector2.RIGHT)
 	fx._process(1.0 / 60.0)
 	round.hit_brick(round.board.brick(first + Vector2i.RIGHT), Round.Cause.BALL, Vector2.RIGHT)

@@ -156,6 +156,11 @@ const SPECIAL_TIME := 0.3
 const PADDLE_RING := 34.0
 const PADDLE_TIME := 0.25
 const PADDLE_SPARKS := 5.0
+## A ball bouncing off a One-Way booster's face (Round, BOOSTERS; the Valve's bounce): the booster's outline growing
+## this many units over VALVE_TIME s, and VALVE_SQUARES squares off the face.
+const VALVE_GROW := 18.0
+const VALVE_TIME := 0.25
+const VALVE_SQUARES := 4.0
 ## The Shield (docs/art.md, 076's C): the squares its face layer breaks into, thrown back toward the paddle, and the
 ## seconds a layer that grew back glows twice as wide as it lights (LevelArena draws it from shield_up).
 const SHIELD_SQUARES := 6.0
@@ -688,6 +693,8 @@ func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 	_crit = false
 	var rect := brick.rect().grow(-1.0)
 	_last = rect.get_center()
+	if brick.booster and cause == Round.Cause.BALL:  # a pass: LevelArena widens its chevrons, no chips and no flash
+		return
 	var colour := Palette.brick(brick)
 	var ball := _nearest(rect) if cause == Round.Cause.BALL else null
 	var boss := brick == _round.boss
@@ -884,6 +891,10 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 		var face := hit.point.x - ball.size * 0.5
 		_ask(Rect2(face - Round.SHIELD_STRIP, _field.position.y, Round.SHIELD_STRIP, _field.size.y), Palette.PLAYER, Vector2.RIGHT, SHIELD_SQUARES, HIT_THROW)
 		_ring(Vector2(face, hit.point.y), PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
+	elif hit.brick:  # a One-Way booster's face (Round, BOOSTERS)
+		var rect := hit.brick.rect().grow(-1.0)
+		_shape(_shapes, rect.get_center(), rect.size, rect.size + Vector2.ONE * VALVE_GROW, Palette.BOOSTER, 2.0, VALVE_TIME)
+		_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), Palette.BOOSTER, hit.normal, VALVE_SQUARES, HIT_THROW)
 	# A wall bounce shows nothing: the wall is slate and the ball's own colour is the ball's alone.
 
 

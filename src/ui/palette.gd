@@ -59,7 +59,8 @@ const SURVIVAL := Color("99e65f")  ## Green: Survival nodes
 const SURVIVAL_DIM := Color("1e6f50")
 const GOLD_DIM := Color("5d2c28")  ## Umber: the Gold nodes' dim (their lit colour is GOLD)
 const SHOVE := SURVIVAL  ## and a shove brick (Shove, a Survival upgrade; docs/palette.md)
-const BOOSTER := SPEED  ## and a booster (Booster, a Speed upgrade; docs/palette.md)
+const BOOSTER := PLAYER  ## A booster's chevrons and face (155's Valve in sky; docs/palette.md), its body PLAYER_DIM
+const BOOSTER_SPENT := Color("0c2e44")  ## A booster's spent chevron: a charge used
 
 ## The meaning names Upgrade.meaning() and the UI pieces use, each with its lit and dim colour.
 const MEANINGS: Dictionary = {

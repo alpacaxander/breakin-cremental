@@ -16,7 +16,7 @@ Every square is filled once, and the HP is shared by square: each square a brick
 
 ## Brick HP
 
-- **Every painted level brick is plain.** Nothing is placed by counts: the odd kinds come by chance as the pattern is filled (see "Brick shapes"), and a thrown brick, of any kind, pays nothing. A plain brick is magenta, an explosive one red, a splitter blue, a shove brick green, a booster lemon, the boss deep violet ([palette.md](../palette.md#brick-colour)).
+- **Every painted level brick is plain.** Nothing is placed by counts: the odd kinds come by chance as the pattern is filled (see "Brick shapes"), and a thrown brick, of any kind, pays nothing. A plain brick is magenta, an explosive one red, a splitter blue, a shove brick green, a booster sky with lit chevrons, the boss deep violet ([palette.md](../palette.md#brick-colour)).
 - **HP grows with depth.** Each level sets the HP at its pattern's front column and at its last column. In between it grows by the same factor each column, rounded to a whole number: HP(c) = round(front × (back ÷ front)^((c − first) ÷ (last − first))), where first and last are the pattern's front and last columns. A brick's HP is that times its painted HP (every level paints 1 HP today). The pattern's copies (see [levels.md](levels.md#building-a-level)) take their own column's HP.
 - **HP grows with each level**, about ×6 to ×7 from one to the next on average, each front a little above the last level's back: each level's front and back HP are in the table in [levels.md](levels.md#the-boss).
 
@@ -74,11 +74,12 @@ Shove makes shove bricks: a painted brick that is neither explosive nor a splitt
 
 ## Booster bricks
 
-Booster makes booster bricks, for speed (the ball build cut an older booster; this one is new).
+Booster makes booster bricks, for speed (the ball build cut an older booster; this one is new). Booster Charges and One-Way change them, and Booster Speed adds to their boost.
 
-- **Where they come from.** A painted brick rolls to be a booster after the shove roll (see "Brick shapes"), and one is the painted brick's 1 × 4: 2% chance per Booster copy.
-- **Its HP counts passes.** A ball passes through it without bouncing and goes on 25 units/s faster, plus 25 per Booster Speed copy, flat, for the rest of the round and with no cap ([physics.md](physics.md#ball)). Each pass takes 1, whatever the ball's damage, and a proc's hit takes 1 too; it has 3 and breaks at 0. Each pass grows the combo and restarts its window, and its break pays as any level brick's. A pass sets off no proc and spends no Frag charge.
-- **Looks:** lemon, the Speed hue ([palette.md](../palette.md#meanings)), with its HP as its hole and a dashed line down its middle in the background's colour, the way through (`LevelArena.BOOSTER_DASH`); not yet seen by the owner.
+- **Where they come from.** A painted brick rolls to be a booster after the shove roll (see "Brick shapes"), and one is the painted brick's 1 × 4: 1% chance per Booster copy.
+- **Its HP is its charges.** A ball passes through it without bouncing, both ways, and goes on 25 units/s faster, plus 25 per Booster Speed copy, flat, for the rest of the round and with no cap ([physics.md](physics.md#ball)). Each pass spends a charge, whatever the ball's damage, and a proc's hit spends one too; it has 1, plus 1 per Booster Charges copy (up to 4), and breaks at 0. Each pass grows the combo and restarts its window, and its break pays as any level brick's. A pass sets off no proc and spends no Frag charge.
+- **One-Way.** With its first copy a booster lets a ball through only away from the paddle: a ball moving toward the paddle bounces off it, on whichever face it meets, as off a wall (no charge spent, no pay, no boost, no proc). The booster then cools for 2 s, open both ways (a pass then is any pass), less 0.5 s per One-Way copy after the first, and closes again. Each booster cools on its own ([physics.md](physics.md#ball)).
+- **Looks:** 155's Valve in sky ([art.md](../art.md#level-screen)): a dim body with a lit chevron per charge, pointing away from the paddle, one going dark a pass; with One-Way, a lit face down its back side. Not yet seen by the owner in the game.
 
 ## Vaults
 

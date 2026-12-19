@@ -1,7 +1,7 @@
 ---
 id: 157
 title: The Valve booster, with Booster, Booster Charges and One-Way
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [156, 159]
@@ -50,3 +50,7 @@ The booster brick takes 155's design P, the Valve, and the look 156 settles on b
 ## Feedback
 
 ## Notes
+- Built: a booster has `booster_charges` HP (base 1, +1 a Booster Charges copy, up to 4), drawn as T Bare (dim `0069aa` body, centred sky chevrons, spent ones `0c2e44` from the top) until One-Way, then P with its 4-unit lit back face (`LevelArena._booster`). With One-Way a ball moving toward the paddle bounces off it as a WALL hit carrying `hit.brick` (sound and fuzz checks treat it as a wall), then it cools (`Brick.open_until`, `Round.lets`, `Round.booster_cooldown`); the Guide follows the same rule. Pass look 4 (chevrons twice as thick 0.15 s, no chips) and the Valve's bounce look (outline +18 over 0.25 s, 4 squares) are in. New nodes BoosterCharges (2, 6) off Booster and OneWay (2, 8) off it; Booster Speed unchanged. `Palette.BOOSTER` is now the player's sky.
+- My calls: Booster +1% a copy (was 2%), 5 copies, prices kept (40,000 ×8); Booster Charges 3 copies, 50,000 ×8; One-Way 3 copies, 80,000 ×8, cooldown 2 s, then 1.5 s and 1 s (`Round.BOOSTER_COOL`).
+- Checks: `test`, `boot` and `bot check` pass; rules cover a pass both ways, the One-Way bounce and the cooldown; `shots level` has `play_boosters` (T Bare, 4 charges) and `play_boosters_one_way` (P, one cooling), looked at. tests/cases/fx.gd's pop-up check picked a brick with no neighbour two columns on once the booster odds changed the maxed layout; it now picks one that has it.
+- Not done: CLAUDE.md still calls the booster lemon. Nobody has seen any of it move.

@@ -34,6 +34,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
 		{"name": "play_holes", "save": "maxed", "crt": false, "setup": _holes},
 		{"name": "play_boosters", "crt": false, "setup": _boosters},
+		{"name": "play_boosters_one_way", "crt": false, "setup": _boosters.bind(true)},
 		{"name": "play_vault", "save": "maxed", "crt": false, "setup": _vault},
 		{"name": "play_explosives", "crt": false, "setup": _explosives},
 		{"name": "play_explosives_go", "crt": false, "setup": _explosives.bind(true), "settle": 0, "frames": 6, "every": 12},
@@ -97,22 +98,26 @@ func _holes(main: Main) -> void:
 			round.hit_brick(cells[i * 4], Round.Cause.BLAST, Vector2.RIGHT)
 
 
-## Level 1 in Play with boosters (Round, BOOSTERS), lemon with a dashed line down the middle: whole, one pass
-## taken and two, and a ball going through the whole one.
-func _boosters(main: Main) -> void:
+## Level 1 in Play with boosters (Round, BOOSTERS): four charges each, whole, one pass taken and two, and a ball
+## going through the whole one. Two-way, they are 156's T Bare; with `one_way`, 155's Valve P with its face, the
+## third 1 s into its cooldown.
+func _boosters(main: Main, one_way := false) -> void:
 	var level := await _play(main, 1, 0, 0)
 	var round: Round = level.get("round")
-	var cells := round.board.bricks.filter(func(b: Brick) -> bool: return round.board.in_view(b) and not b.boss)
+	round.stats.booster_one_way = 1.0 if one_way else 0.0
+	var cells := round.board.bricks.filter(func(b: Brick) -> bool: return round.board.in_view(b) and not b.boss and b.shape[0].size == Vector2i(1, 4))  # a booster is a painted brick's 1 x 4
 	cells.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
 	for i in 3:
-		var brick: Brick = cells[i * 5 + 2]
+		var brick: Brick = cells[i * cells.size() / 3]
 		brick.booster = true
-		brick.hp = Round.BOOSTER_HITS
-		brick.max_hp = Round.BOOSTER_HITS
+		brick.hp = 4.0
+		brick.max_hp = 4.0
 		for j in i:
 			round.hit_brick(brick, Round.Cause.BLAST, Vector2.RIGHT)
+	if one_way:
+		cells[2 * cells.size() / 3].open_until = round.clock + Round.booster_cooldown(1.0) - 1.0
 	round.launch()
-	var whole: Rect2 = cells[2].rect()
+	var whole: Rect2 = cells[0].rect()
 	round.balls[0].put(whole.get_center() + Vector2(4, 0), Vector2(1, 0.2).normalized())
 
 

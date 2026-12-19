@@ -69,7 +69,16 @@ const LINE_NEAR := Round.LOSS_LINE
 const LANE_WIDTH := 2.0
 const LANE_DASH := Vector2(8.0, 16.0)  ## A dash's length and the step from one to the next
 const SHIELD_CAP := 2.0  ## The lit cap at each growing end of a Shield layer growing back, in units
-const BOOSTER_DASH := 6.0  ## A booster's line down its middle, the way through (Round, BOOSTERS): dashes this long, in units
+## A booster (Round, BOOSTERS; 155's Valve P, 156's T Bare before One-Way), in units: a chevron's depth and height and
+## its stroke, One-Way's face down the back side, and the seconds a pass widens the chevrons (twice the stroke) and
+## a closing face swells by VALVE_SWELL and fades.
+const CHEVRON := Vector2(6.0, 10.0)
+const CHEVRON_LINE := 2.0
+const VALVE_FACE := 4.0
+const VALVE_FLASH := 0.15
+const VALVE_SWELL := 6.0
+const VALVE_PALE := 0.4  ## How far toward TEXT the closing face's swell is
+const VALVE_COOL := 0.3  ## How far toward lit a live chevron is while its booster cools: dim, but its charges still show
 ## The Guide's line (Round.guide): blue dashes this long and thick, in units, half see-through so it stays under the bloom.
 const GUIDE_DASH := 6.0
 const GUIDE_WIDTH := 2.0
@@ -93,6 +102,8 @@ var _wall_at := -INF
 var _glowing := false  # a brick glowed in the last draw (_step_glow)
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
+var _valves := false  # a booster flashed, cooled or closed in the last draw, so it is drawn every frame
+var _passed: Dictionary[Brick, float] = {}  # each booster's last pass, on the round's clock
 ## The level being shown, for its tint and motif; null draws violet with no motif.
 var level: LevelData
 var _time := 0.0  # the backdrop's clock (BACKDROP), the screen's
@@ -128,11 +139,13 @@ func show_round(p_round: Round) -> void:
 	round = p_round
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
+	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(4))
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
 	round.thrown.connect(_on_thrown)
 	_slid.clear()
+	_passed.clear()
 	_flying.clear()
 	_wall = round.back_wall()
 	_wall_slid = 0.0
@@ -188,7 +201,7 @@ func _process(delta: float) -> void:
 	_balls.queue_redraw()
 	if round.clock >= _slid_until:
 		_slid.clear()
-	var moving := not _slid.is_empty() or _slide(_wall_at) > 0.0 or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns  # the boss's shove, a burn's flicker
+	var moving := not _slid.is_empty() or _slide(_wall_at) > 0.0 or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -407,6 +420,7 @@ func _draw_bricks() -> void:
 	var fly := _fly()
 	var px := 1.0 / board.zoom()
 	_burns = false
+	_valves = false
 	_glowing = false
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
@@ -421,7 +435,10 @@ func _draw_bricks() -> void:
 		if brick == round.boss:
 			_boss(rect, px)
 			continue
-		_brick(rect, brick, px, Palette.lit_brick(brick))
+		if brick.booster:
+			_booster(rect, brick)
+		else:
+			_brick(rect, brick, px, Palette.lit_brick(brick))
 		if brick.burn > 0.0:
 			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, brick.at.x + brick.at.y / 4)
 		var glow := _step_glow(brick)
@@ -433,15 +450,53 @@ func _draw_bricks() -> void:
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with halves to leave
 ## (Brick.halves) shows that break only: a hairline across its middle, in the background's colour, one unit and at
-## least a pixel thick (115's look C). A booster has a line down its middle in dashes, as thick, the way through.
+## least a pixel thick (115's look C).
 func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 	holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
 	var seam := maxf(1.0, px)
 	if brick.halves:
 		_bricks.draw_rect(Rect2(rect.position.x, rect.get_center().y - seam * 0.5, rect.size.x, seam), Palette.BASE)
-	if brick.booster:
-		var x := rect.get_center().x
-		_bricks.draw_dashed_line(Vector2(x, rect.position.y + 1.0), Vector2(x, rect.end.y - 1.0), Palette.BASE, seam, BOOSTER_DASH)
+
+
+## A booster in `rect` (Round, BOOSTERS), 1 unit in: its dim body, unlit, and a lit chevron for each charge, spread
+## evenly down it and pointing away from the paddle, the spent ones dark from the top. Before One-Way that is all
+## (156's T Bare, the chevrons centred). With it (155's Valve P), a lit face down the back side: while the booster
+## cools it fills back from its middle and the live chevrons dim, and as it closes it swells and fades. A pass widens
+## the chevrons for VALVE_FLASH s.
+func _booster(rect: Rect2, brick: Brick) -> void:
+	var body := rect.grow(-1.0)
+	_bricks.draw_rect(body, Palette.PLAYER_DIM)
+	var one_way := round.stats.booster_one_way >= 1.0
+	var left := brick.open_until - round.clock  # seconds it still cools; below 0, since it closed
+	var cooling := one_way and left > 0.0
+	var lit := Palette.lit(Palette.BOOSTER)
+	var x := body.get_center().x
+	if one_way:
+		var face := Rect2(body.end.x - VALVE_FACE, body.position.y, VALVE_FACE, body.size.y)
+		x = (body.position.x + face.position.x) * 0.5
+		var share := 1.0 - left / Round.booster_cooldown(round.stats.booster_one_way) if cooling else 1.0
+		_bricks.draw_rect(Rect2(face.position.x, face.get_center().y - face.size.y * share * 0.5, VALVE_FACE, face.size.y * share), lit)
+		var fade := 1.0 + left / VALVE_FLASH  # 1 as it closes, 0 VALVE_FLASH s later
+		if fade > 0.0 and fade <= 1.0:
+			_bricks.draw_rect(face.grow(VALVE_SWELL * fade * 0.5), Color(Palette.lit(Palette.BOOSTER.lerp(Palette.TEXT, VALVE_PALE)), fade))
+			_valves = true
+	var flash: bool = round.clock - _passed.get(brick, -INF) < VALVE_FLASH
+	var line := CHEVRON_LINE * (2.0 if flash else 1.0) / sin(atan2(CHEVRON.y * 0.5, CHEVRON.x))  # across, for that stroke
+	var live := Palette.PLAYER_DIM.lerp(Palette.BOOSTER, VALVE_COOL) if cooling else lit
+	var n := int(brick.max_hp)
+	for k in n:
+		var at := Vector2(x, body.position.y + body.size.y * (k + 1) / (n + 1))
+		var back := at - CHEVRON * 0.5 - Vector2(line * 0.5, 0.0)  # the top end's back corner
+		var tip := Vector2(at.x + CHEVRON.x * 0.5 - line * 0.5, at.y)
+		_bricks.draw_colored_polygon(PackedVector2Array([back, back + Vector2(line, 0.0), tip + Vector2(line, 0.0),
+				back + Vector2(line, CHEVRON.y), back + Vector2(0.0, CHEVRON.y), tip]),
+				Palette.BOOSTER_SPENT if k < brick.max_hp - brick.hp else live)
+	_valves = _valves or cooling or flash
+
+
+func _on_brick_hit(brick: Brick, _hp_left: float, cause: Round.Cause) -> void:
+	if brick.booster and cause == Round.Cause.BALL:  # a pass (Round, BOOSTERS)
+		_passed[brick] = round.clock
 
 
 ## The boss, `cells` on screen, with its last hit (Fx, the BOSS_ constants): knocked back and squashed, swelling

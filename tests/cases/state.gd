@@ -44,8 +44,10 @@ const TABLE := {
 	&"ball_speed": [S, 20, 4000, &"ball_speed", 0.1, true],
 	&"return_lane": [S, 3, 1500, &"return_lane", 1.0, false],
 	&"boss_rush": [S, 5, 32000, &"boss_boost", 10.0, false],
-	&"booster_chance": [S, 5, 40000, &"booster_chance", 0.02, false],
+	&"booster_chance": [S, 5, 40000, &"booster_chance", 0.01, false],
 	&"booster_boost": [S, 5, 60000, &"booster_boost", 25.0, false],
+	&"booster_charges": [S, 3, 50000, &"booster_charges", 1.0, false],
+	&"one_way": [S, 3, 80000, &"booster_one_way", 1.0, false],
 	&"shove": [V, 4, 3800, &"shove", 0.02, false],
 	&"shield": [V, 3, 20000, &"shield", 1.0, false],
 	&"splitter_chance": [S, 1, 0, &"splitter_chance", 0.04, false],
@@ -97,7 +99,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 611, "the web holds 611 purchases, not %d" % purchases)
+	t.check(purchases == 617, "the web holds 617 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

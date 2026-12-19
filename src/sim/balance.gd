@@ -51,6 +51,8 @@ extends Resource
 @export var shove: float  ## The chance each level brick that is neither explosive nor a splitter is a shove brick, rolled as it is made: 0.02 is 2% (Round, KNOCKBACK)
 @export var booster_chance: float  ## The chance each level brick that is none of the kinds above is a booster, rolled as it is made (Round, BOOSTERS)
 @export var booster_boost: float  ## Units a second a pass through a booster adds to the ball's Ball.boost, with no cap (Booster Speed)
+@export var booster_charges: float  ## A booster's charges: the passes it takes to break, one chevron each (Booster Charges; Round, BOOSTERS)
+@export var booster_one_way: float  ## One-Way copies: from 1 a ball moving toward the paddle bounces off a booster, which then cools (Round.booster_cooldown)
 @export var splitter_chance: float  ## The chance each level brick that is not explosive is a splitter, rolled as it is made (Round, SPLITTERS)
 @export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell

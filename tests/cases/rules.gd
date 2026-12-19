@@ -1585,8 +1585,9 @@ func _knockback() -> void:
 
 
 ## Boosters (Round, BOOSTERS): a level brick that is no other kind is made a booster at
-## stats.booster_chance, with BOOSTER_HITS HP. A ball goes through it without a
+## stats.booster_chance, with stats.booster_charges HP. A ball goes through it both ways without a
 ## bounce, faster by booster_boost, with no cap; each pass or proc hit takes 1 HP, and a pass sets off nothing.
+## With One-Way a ball moving toward the paddle bounces off it as off a wall, and it then cools, open both ways.
 func _boosters() -> void:
 	var cell := Vector2i(20, 3)  # (320, 192) to (336, 256)
 	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}, {&"shove": 1.0}]:
@@ -1598,11 +1599,13 @@ func _boosters() -> void:
 	fresh.seed = 1
 	t.check(not none.board.brick(cell).booster and none.rng.state == fresh.state, "with no Booster no brick is a booster and no number is drawn")
 
-	var stats := _sealed(_board(), {&"booster_chance": 1.0, &"booster_boost": 25.0, &"damage": 50.0, &"crit_chance": 1.0})
+	t.check(Round.new(_board({cell: 6}), _sealed(_board(), {&"booster_chance": 1.0}), 1).board.brick(cell).hp == 1.0,
+			"a booster with no charges still takes 1 pass")
+	var stats := _sealed(_board(), {&"booster_chance": 1.0, &"booster_boost": 25.0, &"booster_charges": 3.0, &"damage": 50.0, &"crit_chance": 1.0})
 	var round := Round.new(_board({FAR: SOLID, cell: 6}), stats, 1)
 	var booster := round.board.brick(cell)
 	t.check(booster.booster and booster.hp == 3.0 and booster.max_hp == 3.0,
-			"a booster has BOOSTER_HITS HP")
+			"a booster has booster_charges HP")
 	var ball := round.balls[0]
 	ball.put(Vector2(300, 224), Vector2.RIGHT)
 	ball.frag_charges = 2
@@ -1623,6 +1626,30 @@ func _boosters() -> void:
 	_run(round, 0.2)
 	t.check(not round.board.holds(booster) and ball.boost == 50.0 and ball.dir.x < 0.0,
 			"the next pass breaks it, and boosts add up with no cap")
+
+	# One-Way, 2 copies: a ball coming back bounces off the face, then the booster cools, open both ways.
+	var one := _sealed(_board(), {&"booster_chance": 1.0, &"booster_boost": 25.0, &"booster_charges": 3.0, &"booster_one_way": 2.0})
+	round = Round.new(_board({FAR: SOLID, cell: 6}), one, 1)
+	booster = round.board.brick(cell)
+	ball = round.balls[0]
+	ball.put(Vector2(400, 224), Vector2.LEFT)
+	var bounced: Array = []  # [hit, the clock at it]
+	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: bounced.append([hit, round.clock]))
+	_run(round, 0.2)
+	t.check(bounced.size() == 1 and bounced[0][0].surface == Hit.Surface.WALL and bounced[0][0].brick == booster
+			and bounced[0][0].normal == Vector2.RIGHT and ball.dir.x > 0.0 and booster.hp == 3.0 and ball.boost == 0.0
+			and round.tally.scored == 0.0,
+			"with One-Way a ball coming back bounces off a booster's face as off a wall: no HP, no boost, no pay")
+	t.check(bounced.size() == 1 and booster.open_until == bounced[0][1] + Round.booster_cooldown(2.0)
+			and Round.booster_cooldown(2.0) == 1.5 and Round.booster_cooldown(0.0) == INF,
+			"then it cools booster_cooldown s: 2 s at One-Way's first copy, 0.5 s less a copy after it")
+	ball.put(Vector2(400, 224), Vector2.LEFT)
+	_run(round, 0.2)
+	t.check(bounced.size() == 1 and booster.hp == 2.0 and ball.boost == 25.0 and ball.dir == Vector2.LEFT,
+			"while it cools a ball coming back passes through it")
+	round.clock = booster.open_until
+	t.check(not round.lets(booster, Vector2.LEFT) and round.lets(booster, Vector2.RIGHT) and round.lets(booster, Vector2(1, 1).normalized()),
+			"once it has cooled it bounces a ball coming back again, and lets one going away through")
 
 
 

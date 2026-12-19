@@ -49,6 +49,8 @@
 [ext_resource type="Resource" path="res://data/upgrades/deep_strike.tres" id="deep_strike"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_chance.tres" id="booster_chance"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_boost.tres" id="booster_boost"]
+[ext_resource type="Resource" path="res://data/upgrades/booster_charges.tres" id="booster_charges"]
+[ext_resource type="Resource" path="res://data/upgrades/one_way.tres" id="one_way"]
 [ext_resource type="Resource" path="res://data/upgrades/guide.tres" id="guide"]
 [ext_resource type="Resource" path="res://data/upgrades/guide_bounces.tres" id="guide_bounces"]
 
@@ -303,3 +305,13 @@ links = Array[NodePath]([NodePath("../Frag")])
 upgrade = ExtResource("frag_damage")
 cell = Vector2i(-28, 10)
 links = Array[NodePath]([NodePath("../Frag")])
+
+[node name="BoosterCharges" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("booster_charges")
+cell = Vector2i(2, 6)
+links = Array[NodePath]([NodePath("../Booster")])
+
+[node name="OneWay" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("one_way")
+cell = Vector2i(2, 8)
+links = Array[NodePath]([NodePath("../BoosterCharges")])

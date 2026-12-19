@@ -49,8 +49,10 @@ const TABLE := {
 	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 20, "+10% ball speed", 4000, 6.0],
 	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 1500, 10.0],
 	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 5, "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round", 32000, 8.0],
-	&"booster_chance": ["Booster", Upgrade.Category.SPEED, 5, "+2% chance a brick is a booster: a ball passes through it and speeds up", 40000, 8.0],
+	&"booster_chance": ["Booster", Upgrade.Category.SPEED, 5, "+1% chance a brick is a booster: a ball passes through it and speeds up", 40000, 8.0],
 	&"booster_boost": ["Booster Speed", Upgrade.Category.SPEED, 5, "A pass through a booster adds 25 units a second more", 60000, 8.0],
+	&"booster_charges": ["Booster Charges", Upgrade.Category.SPEED, 3, "A booster takes 1 more pass to break", 50000, 8.0],
+	&"one_way": ["One-Way", Upgrade.Category.SPEED, 3, "Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first)", 80000, 8.0],
 	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 4, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 3800, 8.0],
 	&"shield": ["Shield", Upgrade.Category.SURVIVAL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 20000, 8.0],
 	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 1, "4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)", 0, 1.0],
@@ -94,6 +96,7 @@ const DRAWN := {
 	&"Cluster": [Vector2i(-14, 12), &"Explosion"], &"Payload": [Vector2i(-14, 14), &"Cluster"],
 	&"Frag": [Vector2i(-24, 8), &"ComboDamage"], &"Shards": [Vector2i(-34, 10), &"Frag"],
 	&"Magazine": [Vector2i(-24, 10), &"Frag"], &"FragDamage": [Vector2i(-28, 10), &"Frag"],
+	&"BoosterCharges": [Vector2i(2, 6), &"Booster"], &"OneWay": [Vector2i(2, 8), &"BoosterCharges"],
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]
