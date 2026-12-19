@@ -1,7 +1,7 @@
 ---
 id: 172
 title: "Trailer chapters 6 and 7: the mechanics and the levels"
-status: ready
+status: running
 kind: explore
 parent: 169
 blocked_by: [163]
