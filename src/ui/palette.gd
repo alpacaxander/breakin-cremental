@@ -18,9 +18,9 @@ const CLEAR := Color(0, 0, 0, 0)  ## No fill
 
 # Meanings: one hue per meaning, lit and dim. Dim is for inactive states (a locked node, an empty slot).
 const BALL := Color("ffffff")  ## The ball and its trail, and nothing else
-const PLAYER := Color("0098dc")  ## Blue: the player and what is good for the player: paddle stripe, cursor,
-## selection, buttons, a new ball's ring, the blast, upgrade nodes. On screen, lit, it shows as 00b1ff
-const PLAYER_DIM := Color("00396d")
+const PLAYER := Color("00cdf9")  ## Sky blue: the player and what is good for the player: paddle stripe, cursor,
+## selection, buttons, a new ball's ring, the blast, upgrade nodes. On screen, lit, it shows as 00d2ff
+const PLAYER_DIM := Color("0069aa")
 const LOGO := Color("0cf1ff")  ## Cyan: the logo's own ("BUST THE", art.md "Main menu"), and nothing in play
 const COINS := Color("ffa214")  ## Amber: coin counter, pop-ups, prices, and the cool end of HEAT
 const COINS_DIM := Color("8a4836")
@@ -95,7 +95,7 @@ const LIT_FILL := 2.0  ## A lit fill with dark text on it (the primary button). 
 ##
 ## Anything not passed through here keeps its palette value and does not glow. On screen a lit colour shows as
 ## the full-brightness version of its hue: exact for cyan, red and white, brighter than the hex for
-## the others (HP 1 shows as ff6afe, blue as 00b1ff).
+## the others (HP 1 shows as ff6afe, blue as 00d2ff).
 static func lit(c: Color, boost := LIT) -> Color:
 	var l := c.srgb_to_linear() * boost
 	l.a = c.a

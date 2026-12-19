@@ -1,7 +1,7 @@
 ---
 id: 159
 title: Every blue in the game becomes sky, with dim 0069aa
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -33,3 +33,7 @@ The player's blue becomes sky everywhere it's used: lit `0098dc` becomes `00cdf9
 ## Feedback
 
 ## Notes
+- `Palette.PLAYER` is `00cdf9`, `PLAYER_DIM` `0069aa`; palette.md's blue row (now "sky blue", lit it shows `00d2ff`) and logo row, art.md's five hex mentions, and the on-screen `00b1ff` in palette.gd and architecture.md give the new colours. palette.md's Endesga reference list already holds both and is unchanged.
+- Hard-codes: nothing in `src/` or the tests outside `Palette` names the old blue. `tests/media/brand.sh` (the Discord emoji and palette sheet) still does, but it is from the purged design (Black Holes, cyan player) and stale throughout, so I left it.
+- Logo: cyan unchanged. Lit sky shows `00d2ff` to the logo's `0cf1ff`; in `shots menu` the PLAY button under "BUST THE" reads as nearly the same cyan, told apart only by its fill being a button. palette.md's logo row now says so and waits on the owner (158 question 3).
+- `test`, `boot` and `shots hub level fx menu` pass; the shots show sky on the web's Procs nodes, PLAY, the Shield, the paddle, splitters and the blast.
