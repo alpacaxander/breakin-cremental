@@ -68,7 +68,7 @@ function build() {
   seed++; now = 0;
   cells = new Set(); made = 0; shift = 0; beatT = EVERY; slideT = 1;
   ball = {x: 40, y: 180, s: S0, vx: S0 * Math.cos(-.5), vy: S0 * Math.sin(-.5), inside: new Set(), wake: -9};
-  pad = {y: 192, len: PL};
+  pad = {y: 192, len: PL, aim: .5};
   combo = {n: 0, t: 0, mult: 1};
   coins = 1840; parts = []; rings = [];
   makeCols();
@@ -126,6 +126,12 @@ function pass(p) {
   if (st.pass === '3') rings.push({x: r.x, y: r.y, w: r.w, h: r.h, t: now, col: L.fx});
   if (p.hp <= 0) { cells.delete(p); burst(r.x + r.w / 2, r.y + r.h / 2, L.fx); }
 }
+// the minimum angles (physics.md, data/balance.tres): at least 8° from level and 20° from upright after any bounce
+const MINA = 8 * Math.PI / 180, MAXA = 70 * Math.PI / 180;
+function legal() {
+  const a = Math.max(MINA, Math.min(MAXA, Math.atan2(Math.abs(ball.vy), Math.abs(ball.vx))));
+  ball.vx = Math.sign(ball.vx || 1) * ball.s * Math.cos(a); ball.vy = Math.sign(ball.vy || 1) * ball.s * Math.sin(a);
+}
 function physics(dt) {
   const n = Math.ceil(ball.s * dt / 3), h = dt / n;
   for (let i = 0; i < n; i++) {
@@ -134,8 +140,9 @@ function physics(dt) {
     if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
     if (ball.x + BS > AWU) { ball.x = AWU - BS; ball.vx = -Math.abs(ball.vx); }
     if (ball.vx < 0 && ball.x <= PX + 12 && ball.x + BS >= PX && ball.y + BS >= pad.y - pad.len / 2 && ball.y <= pad.y + pad.len / 2) {
-      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * 1.05;
+      const off = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (pad.len / 2))), a = off * Math.PI / 4; // the ends send it off at 45°
       ball.vx = ball.s * Math.cos(a); ball.vy = ball.s * Math.sin(a); ball.x = PX + 12;
+      pad.aim = (Math.random() * 2 - 1) * .9; // where along the paddle it means to take the next return, so the ball plays the field at varied angles
     }
     if (ball.x < -40) { // lost: the mockup serves again at base speed
       ball.s = S0; ball.x = PX + 12; ball.y = pad.y - BS / 2; ball.vx = S0 * .8; ball.vy = S0 * .6; ball.inside.clear();
@@ -150,9 +157,9 @@ function physics(dt) {
       else { const u = ball.y + BS / 2 < q.y + q.h / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
       hit(p); break;
     }
-    if (Math.abs(ball.vx) < ball.s * .35) { ball.vx = Math.sign(ball.vx || 1) * ball.s * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(ball.s ** 2 - ball.vx ** 2); }
+    legal();
   }
-  const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(performance.now() / 700) * 30);
+  const want = ball.y + BS / 2 + (ball.vx < 0 ? -pad.aim * pad.len / 2 : Math.sin(performance.now() / 700) * 30);
   pad.y += Math.max(-1400 * dt, Math.min(1400 * dt, want - pad.y));
   pad.y = Math.max(pad.len / 2, Math.min(H - pad.len / 2, pad.y));
 }
