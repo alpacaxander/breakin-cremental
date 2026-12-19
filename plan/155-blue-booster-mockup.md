@@ -1,7 +1,7 @@
 ---
 id: 155
 title: Mockups of blue booster bricks
-status: ready
+status: needs-input
 kind: explore
 parent: 133
 ---
@@ -78,3 +78,11 @@ Questions:
 2. One-way (P, S) or two-way (Q, R, C)? One-way is a rule change: today's booster lets a ball through both ways and the docs give it no bounce or cooldown.
 3. Which pass look: 1 Flash, 2 Wake, 3 Gate ring or 4 Valve?
 4. Sky or Blue marks? (Sky means a new row in palette.md)
+
+Round 4 (fix, no new designs): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m155-1, `#m155-2`, `#m155-3` (gallery version `1797639426-2829`; the three `r/155-*.html` left in the tree, not committed). The ball went flat: the paddle met every return dead centre, so it came back level, and nothing kept it off level. Now, in all three rounds:
+- The paddle picks a random point along its face for each return (up to 90% of the way to an end), so returns leave at varied angles.
+- The paddle bounce tops out at 45° (physics.md), not 60°.
+- The minimum angles from `data/balance.tres` apply after every bounce: at least 8° from level and 20° from upright.
+- Checked in Node over 120 s of play in each round: the ball spends about 20% of its time in each 9° band from 0° to 36°, about 10% from 36° to 45°, and almost none steeper. It makes 42 to 49 booster passes moving away from the paddle and 14 to 23 moving toward it (before: 99% of the time within 9° of level, and 10 passes against 2). Nobody has watched it in a browser.
+
+Round 3's four questions still stand.
