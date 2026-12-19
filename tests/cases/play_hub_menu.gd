@@ -17,7 +17,7 @@ extends RefCounted
 ## cost, growth. Every upgrade's ranks and prices are first values, for 143 and the owner to tune.
 const TABLE := {
 	&"paddle_speed": ["Paddle Speed", Upgrade.Category.SURVIVAL, 10, "+50% paddle speed", 5, 6.0],
-	&"paddle_size": ["Paddle Size", Upgrade.Category.SURVIVAL, 10, "+20% paddle length, to half the arena's height at most", 30, 6.0],
+	&"paddle_size": ["Paddle Size", Upgrade.Category.SURVIVAL, 10, "+20% paddle length", 30, 6.0],
 	&"combo": ["Combo", Upgrade.Category.DAMAGE, 1, "Turns combos on", 7500, 1.0],
 	&"combo_window": ["Combo Window", Upgrade.Category.DAMAGE, 6, "The combo's window is 0.5 s longer", 2000, 8.0],
 	&"multiball": ["Multiball", Upgrade.Category.SPEED, 6, "One more ball in the opening volley, and a lost one comes back", 2500, 8.0],

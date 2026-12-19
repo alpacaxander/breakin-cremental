@@ -1,7 +1,7 @@
 ---
 id: 160
 title: Paddle Size has no half-arena cap
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -29,3 +29,7 @@ Paddle Size no longer stops at half the arena's height, and no text says it does
 ## Feedback
 
 ## Notes
+- Dropped "to half the arena's height at most" from Paddle Size's text (`paddle_size.tres`, upgrades.md's table and `tests/cases/play_hub_menu.gd`'s expected text), the planned cap from physics.md's "Slow at first", and paddle size from upgrades.md's "natural ceiling" list.
+- No code capped the length (`Paddle.solid()` only clips the part past a wall), so no code changed.
+- Your call: ranks (10) and growth (×6) stay; nothing in this ticket measured a need to change them.
+- `tests/run.sh test` and `boot` pass.

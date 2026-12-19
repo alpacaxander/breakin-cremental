@@ -104,7 +104,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 A price is the first price times the growth for every copy owned, rounded to a whole coin (or gold). A key node is one copy for 1 key. The copies and prices are first values, set by the bands above and moved by 145's measurements; the owner rebalances after playing.
 
 - **Typical upgrades** grow ×1.35 to ×1.45 a copy and hold 30 to 50 copies: the damage stats and the procs' damage shares, which have no natural top.
-- **Upgrades with a natural ceiling** grow ×5 to ×10 a copy and hold few: ball speed (at most ×3 its base), paddle size (at most half the arena's height), the chances (crit at most 50%, the brick kinds at most 40% together), the combo window, the Return Lane, the Shield and the like. They improve slowly, over the 10 to 20 levels the game is planned to have, so the demo may hold one or two copies of the later ones.
+- **Upgrades with a natural ceiling** grow ×5 to ×10 a copy and hold few: ball speed (at most ×3 its base), the chances (crit at most 50%, the brick kinds at most 40% together), the combo window, the Return Lane, the Shield and the like. They improve slowly, over the 10 to 20 levels the game is planned to have, so the demo may hold one or two copies of the later ones.
 
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
 |---|---|---|---|---|---|
@@ -153,7 +153,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Payload | Gold | Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives | 1 |  | 12 gold |
 | Shards | Gold | A frag throws 2 shards more | 3 | ×1.5 | 6, 9, 14 gold |
 | Paddle Speed | Survival | +50% paddle speed | 10 | ×6 | 5, 30, 180, 1,080 … 50,388,480 |
-| Paddle Size | Survival | +20% paddle length, to half the arena's height at most | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
+| Paddle Size | Survival | +20% paddle length | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
 | Regen | Survival | A shrunk paddle grows back 2% of its length a second faster | 10 | ×5 | 60, 300, 1,500, 7,500 … 117,187,500 |
 | Recovery | Survival | A shrunk paddle starts growing back 0.5 s sooner | 5 | ×6 | 100, 600, 3,600, 21,600, 129,600 |
 | Boss Slow | Survival | A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle | 5 | ×8 | 400, 3,200, 25,600 … 1,638,400 |
