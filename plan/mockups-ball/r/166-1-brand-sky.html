@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The brand stills in sky</title>
+<meta name="claude:search" content="The brand stills of a horizontal breakout game (icon, Discord emoji, palette sheet, Steam capsules, logo set and banners) as its brand script makes them today, from the game in its old blue, and as they would be with sky blue and the palette's current meanings, side by side or flipped in place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--sky:#00cdf9;--amber:#ffa214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl button i{display:inline-block;width:10px;height:10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:28px 0 8px;color:var(--amber)}
+figure{margin:0 0 20px}
+figcaption{font-size:14px;color:var(--dim);margin-bottom:4px}
+figcaption b{color:var(--ink);font-weight:600}
+.pair{display:grid;gap:8px;grid-template-columns:1fr}
+.pair.two{grid-template-columns:1fr 1fr}
+.pair>div{position:relative;display:flex;align-items:center;justify-content:center;outline:2px solid var(--line);padding:var(--pad,0)}
+.pair img{display:block;max-width:100%;height:auto}
+.pair>div>span{position:absolute;left:8px;bottom:8px;font:12px/1 "Silkscreen",monospace;letter-spacing:2px;background:rgba(14,7,27,.85);padding:4px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:16px 16px 36px}
+.chips div{padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;font:11px/1 "Silkscreen",monospace;letter-spacing:1px}
+.chips img{width:96px;height:96px;image-rendering:pixelated}
+.chips .sm img{width:32px;height:32px}
+.dk{background:#313338;color:#b5bac1}.lt{background:#f2f3f5;color:#4e5058}
+.px img{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<h1>The brand stills in sky</h1>
+<div class="ctl">
+<div class="grp" id="show"><button data-v="both">Side by side</button><button data-v="before"><i style="background:#0098dc"></i>Before</button><button data-v="after"><i style="background:#00cdf9"></i>After</button></div>
+<div class="grp"><button id="flipb">Flip (F)</button></div>
+</div>
+<div id="out"></div>
+<script>
+{
+// before/: tests/media/brand.sh as it is at db97bd1, run on the game with Palette.PLAYER 0098dc and PLAYER_DIM 00396d
+// (the blue before 159). after/: brand.sh with 166's changes, on the game as it is (sky 00cdf9, dim 0069aa).
+// Both are tests/media/brand.sh render in a scratch worktree, so the capsules and banners are real 4K frames.
+const NAME = {before: 'BEFORE · BLUE 0098dc', after: 'AFTER · SKY 00cdf9'};
+const COL = {before: '#0098dc', after: '#00cdf9'};
+const EMOJI = [['ball', 'ball'], ['brick', 'brick'], ['coin', 'coin'], ['combo', 'combo'], ['black_hole', 'booster']];
+const S = [
+  ['Icon', 'Unchanged: icon.svg has no blue (the brick K in lit magenta, the ball path in white).', [
+    ['icon_256', 'icon/icon_256', 'px', 256], ['icon_184', 'Steam community icon, icon/icon_184', 'px', 184]]],
+  ['Palette sheet', 'Before: the rows as they were before the redesign (the player in cyan, the placeables in blue, gold coins, the HP hues). After: docs/palette.md today.', [
+    ['palette', 'palette.png', '', 600]]],
+  ['Capsules', 'brand.sh draws nothing blue in them; what changes is the game in the frames (the paddle stripe, splitters, boosters, procs, the Shield).', [
+    ['library_hero_3840x1240', 'Steam library hero, 3840 × 1240'],
+    ['header_920x430', 'Header, 920 × 430'], ['small_462x174', 'Small, 462 × 174'], ['main_1232x706', 'Main, 1232 × 706'],
+    ['vertical_748x896', 'Vertical, 748 × 896'], ['library_600x900', 'Library, 600 × 900'], ['itch_cover_630x500', 'itch.io cover, 630 × 500'],
+    ['header_920x430_zone', 'Header with its title zone brief (the zone in the logo\'s cyan, kept)']]],
+  ['Logo set', 'The logo keeps its cyan; the art under it changes.', [
+    ['logo_header_920x430', 'Header'], ['logo_small_462x174', 'Small'], ['logo_main_1232x706', 'Main'],
+    ['logo_vertical_748x896', 'Vertical'], ['logo_library_600x900', 'Library'], ['logo_itch_cover_630x500', 'itch.io cover'],
+    ['logo_library_logo_1280x720', 'Steam library logo (unchanged)'], ['logo_avatar_1000', 'Avatar (unchanged)', '', 400],
+    ['logo_bluesky_banner_3000x1000', 'Bluesky banner'], ['logo_x_header_1500x500', 'X header'],
+    ['logo_youtube_banner_2560x1440', 'YouTube banner'], ['logo_discord_banner_960x540', 'Discord banner']]],
+];
+let show = 'both';
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const sets = () => show === 'both' ? ['before', 'after'] : [show];
+const tag = s => `<span style="color:${COL[s]}">${NAME[s]}</span>`;
+function emoji(s) {
+  const list = EMOJI.map(([b, a]) => s === 'before' ? b : a);
+  if (s === 'after') list.push('key');
+  const cell = (n, cls) => `<div class="${cls}"><img src="166-1/${s}/emoji_${n}.png" alt="${n} emoji" width="128" height="128">${n === 'key' ? 'key (alt.)' : n}</div>`;
+  return `<div><div class="chips">${list.map(n => cell(n, 'dk')).join('')}${list.map(n => cell(n, 'lt')).join('')}` +
+    `${list.map(n => cell(n, 'dk sm')).join('')}</div>${tag(s)}</div>`;
+}
+function render() {
+  const two = sets().length > 1 ? ' two' : '';
+  let h = `<h2>Discord emoji</h2><figure><figcaption><b>emoji/*.png, 128 × 128</b> · on Discord's dark and light themes, and at 32 px. ` +
+    `The coin goes amber (the coins' meaning since gold became the Vaults'); the Black Hole, cut, becomes a booster brick ` +
+    `(dim sky body, three lit sky chevrons). The key, the boss's violet, is shown as the alternative.</figcaption>` +
+    `<div class="pair${two}">${sets().map(emoji).join('')}</div></figure>`;
+  for (const [title, note, list] of S) {
+    h += `<h2>${esc(title)}</h2><p style="color:var(--dim);font-size:14px;margin:0 0 8px">${esc(note)}</p>`;
+    for (const [f, cap, cls = '', w] of list) {
+      h += `<figure><figcaption><b>${esc(cap)}</b></figcaption><div class="pair${two} ${cls}">` + sets().map(s =>
+        `<div style="--pad:${w ? '16px 16px 36px' : '0'}"><img src="166-1/${s}/${f}.webp" alt="${esc(cap)}, ${NAME[s]}" loading="lazy"${w ? ` style="width:${w}px"` : ''}>${tag(s)}</div>`).join('') +
+        `</div></figure>`;
+    }
+  }
+  $('out').innerHTML = h;
+  for (const b of document.querySelectorAll('#show button')) b.setAttribute('aria-pressed', b.dataset.v === show);
+}
+for (const b of document.querySelectorAll('#show button')) b.onclick = () => { show = b.dataset.v; render(); };
+const flip = () => { show = show === 'after' ? 'before' : 'after'; render(); };
+$('flipb').onclick = flip;
+addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') flip(); });
+render();
+}
+</script>
+</body>
+</html>
