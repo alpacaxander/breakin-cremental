@@ -1,0 +1,43 @@
+# Chapters 4 and 5 of the main trailer, remade from today's game (plan/171), in main.txt's format. Each alternative
+# is its own chapter block; 174 keeps one of each and drops the rest. Cut this file on its own with:
+#   MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh trailer tests/media/trailer/drafts/ch4-5.txt
+#
+# Masters (all from the launch on, the balance bot's player at the mouse, no pointer drawn):
+#   tb2_ch4_fresh  level 1 (Columns) on a fresh save, seed 7          tests/clips/tb2_ch4_fresh.gd
+#   tb2_ch4_maxed  the same level, seed and player, every node owned   tests/clips/tb2_ch4_maxed.gd
+#   tb2_ch4_wipe   fresh wiped into maxed by a sky line, 6.5 s         tests/media/beats/tb2_ch4_wipe.sh
+#   tb2_ch5_climb  level 3 (Checkerboard), every node owned, seed 7: x1 to x45 in 10.4 s, cashes 182,160 at 10.5 s
+#                  tests/clips/tb2_ch5_climb.gd (it prints the time of every multiplier change)
+
+# 4a: the wipe, as the old chapter 4 (tb_b4c_wipe) was. The line starts on beat 4 and lands on beat 10.
+chapter 4 Before and after
+4.1 tb2_ch4_wipe|0|16|1|
+
+# 4b: hard cuts on the bar, before, after, before, after, the two masters' clocks running on as one.
+chapter 4b Before and after, cut
+4b.1 tb2_ch4_fresh|2.9|4|1|
+4b.2 tb2_ch4_maxed|4.364|4|1|
+4b.3 tb2_ch4_fresh|5.827|2|1|
+4b.4 tb2_ch4_maxed|6.559|6|1|
+
+# 4c: side by side, the whole time (trailers.sh's a+b), labelled.
+chapter 4c Before and after, side by side
+4c.1 tb2_ch4_fresh+tb2_ch4_maxed|2.9|16|1|FRESH / EVERY UPGRADE
+
+# 5a: jump cuts up one combo, as the old chapter 5 (tb_b5b_climb): x2, x5, x10, x20, x31, then x44 into the cash-out.
+chapter 5 The combo climbing
+5.1 tb2_ch5_climb|1.55|4|1|
+5.2 tb2_ch5_climb|3.10|4|1|
+5.3 tb2_ch5_climb|5.40|3|1|
+5.4 tb2_ch5_climb|7.35|3|1|
+5.5 tb2_ch5_climb|8.55|3|1|
+5.6 tb2_ch5_climb|9.85|5|1|
+
+# 5b: the same combo in one take, x8 to x45 and its 182,160 cash-out, no cuts.
+chapter 5b The combo climbing, one take
+5b.1 tb2_ch5_climb|4.85|19|1|
+
+music 4 bhdl12
+music 5.5 bhdl123
+music 5b bhdl12
+music 5b.1+10 bhdl123
