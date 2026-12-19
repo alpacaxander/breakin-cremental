@@ -1,7 +1,7 @@
 ---
 id: 149
 title: Damage as the web's seed; Damage % at level 2 phase 2, Ball Speed at level 2 phase 3
-status: needs-input
+status: ready
 kind: build
 parent: 133
 ---
@@ -16,8 +16,8 @@ Damage becomes the web's seed node, the one owned or offered first. Damage % com
 
 ## Done when
 - Damage is the seed (`is_seed`) in `src/hub/web.tscn`, and the web still reaches every node.
-- In a full `bot paths` run, best value first buys Damage % in level 2 phase 2 and Ball Speed in level 2 phase 3.
-- `src/debug/phases.gd` and the Admin presets are recut from that run, and `docs/design/upgrades.md` gives the new places.
+- Damage % and Ball Speed are priced, from estimates, for level 2 phase 2 and level 2 phase 3. The bot check of where they are bought waits for a later rebalance.
+- `src/debug/phases.gd` and the Admin presets still hold on the new web (contracts pass), and `docs/design/upgrades.md` gives the new places.
 - `tests/run.sh test`, `boot` and `bot check` pass.
 
 ## Decided
@@ -33,6 +33,7 @@ Damage becomes the web's seed node, the one owned or offered first. Damage % com
 - `docs/design/upgrades.md`.
 
 ## Feedback
+- "149: a" (asked: build the web change now with Damage % and Ball Speed priced from estimates and leave the bot check for a later rebalance; rebalance level 2 inside 149; or a separate balance ticket first). Build the planned web change in the Notes now; no balance pass (145's Feedback).
 
 ## Notes
 - **Blocked: on main (d12b18e) the best-value path never gets to level 2 phase 3, so the run can't place Ball Speed there.** A baseline `bot paths strategy="best value"` (150 rounds, 11 seeds, `tests/out/bot/base149.json`) stays on level 1 for all 150 rounds. Level 1's rounds pay about 470 to 690. Level 2's median round pays 115 at round 30 and 597 at round 150, so level 2 never overtakes level 1. Level 2's phase 2 starts at round 85, and its phase 3 never comes. Flags: level 2 phase 1 lasted 62 rounds (8 to 15 wanted), and from round 59 nothing is bought for 3 to 6 rounds at a time. 151, 152 and 153 changed play with no paths rerun (153: "No bot rerun"). Prices or gates can't place a node in a phase the path never reaches.
