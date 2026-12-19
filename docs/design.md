@@ -59,7 +59,7 @@ Each in one line; the rules and numbers are in the doc it links.
   The demo's old goal of about 30 rounds is set aside for this experiment on the pace.
 - **Rules that come with the phases:**
   - **A purchase at least every 2 rounds.** Prices grow gently (×1.15 to ×1.5 a copy for a typical upgrade, with many copies), so every round or two buys something.
-  - **The first round** pays for the seed node (Paddle Speed) even when played badly, and with some skill for Damage too.
+  - **The first round** pays for the seed node (Damage) even when played badly, and with some skill for Paddle Speed off it too.
   - **Level 1's ball** does little to the bricks at first and by the level's end breaks its front bricks in one hit and its back ones in two.
   - **Each level brings in its own kind of power**: level 1 the basic stats, level 2 the fun mechanics and the first key's choice, level 3 the ways to grow exponentially (gold's multipliers, conditional damage and speed). Only prices put a mechanic on a level, and the key nodes sit behind gates priced for their phase; keys give the player a choice, never a hard lockout ([upgrades.md](design/upgrades.md#mechanics-by-level)).
   - **A round's length comes from the player.** Rounds last longer only because the player deals more damage and holds the field back. Each level's brick HP and its boss's HP are set so phase 1 can't reach the boss and phase 3 kills it with ease.

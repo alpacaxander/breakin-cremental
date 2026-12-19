@@ -24,7 +24,7 @@ const TABLE := {
 	&"guide": ["Guide", Upgrade.Category.SPEED, 4, "+250 guide length. A line shows the launch, and the aim sways steeper", 400, 3.0],
 	&"guide_bounces": ["Guide Bounces", Upgrade.Category.SPEED, 1, "The guide line bounces off walls and bricks", 1500, 1.0],
 	&"damage": ["Damage", Upgrade.Category.DAMAGE, 50, "+0.5 damage a hit", 8, 1.3],
-	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 50, "+25% damage", 500, 1.35],
+	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 50, "+25% damage", 1200, 1.35],
 	&"bounty": ["Bounty", Upgrade.Category.DAMAGE, 5, "+1 coin a brick broken", 3800, 8.0],
 	&"crit": ["Crit", Upgrade.Category.DAMAGE, 10, "+5% chance a ball's hit crits, for double damage", 20000, 8.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 40, "A crit does +25% damage more", 32000, 1.4],
@@ -46,7 +46,7 @@ const TABLE := {
 	&"burn": ["Burn", Upgrade.Category.PROCS, 1, "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it", 80000, 1.0],
 	&"kindling": ["Kindling", Upgrade.Category.PROCS, 5, "Burn starts 1 combo step sooner", 100000, 8.0],
 	&"burn_damage": ["Burn Damage", Upgrade.Category.PROCS, 30, "Burns do +25% of the hit's damage", 100000, 1.4],
-	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 20, "+10% ball speed", 20, 6.0],
+	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 20, "+10% ball speed", 4000, 6.0],
 	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 1500, 10.0],
 	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 5, "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round", 32000, 8.0],
 	&"booster_chance": ["Booster", Upgrade.Category.SPEED, 5, "+2% chance a brick is a booster: a ball passes through it and speeds up", 40000, 8.0],
@@ -69,31 +69,31 @@ const TABLE := {
 ## The demo's web (141's layout C, built by 142: one node per upgrade, a tree packed by hops from the seed), by web node: its cell (column,
 ## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
-	&"PaddleSpeed": [Vector2i(0, 0)], &"Damage": [Vector2i(0, 2), &"PaddleSpeed"],
-	&"BallSpeed": [Vector2i(-2, 0), &"PaddleSpeed"], &"PaddleSize": [Vector2i(0, -2), &"PaddleSpeed"],
-	&"Regen": [Vector2i(4, -4), &"PaddleSize"], &"Recovery": [Vector2i(4, -6), &"Regen"],
-	&"BossDamage": [Vector2i(0, 4), &"Damage"], &"BossSlow": [Vector2i(0, -4), &"PaddleSize"],
-	&"Combo": [Vector2i(-24, 6), &"BossDamage"], &"DamagePercent": [Vector2i(-4, 6), &"BossDamage"],
-	&"ReturnLane": [Vector2i(0, 6), &"BossDamage"], &"ComboWindow": [Vector2i(-38, 8), &"Combo"],
-	&"ChainLightning": [Vector2i(-38, 10), &"ComboWindow"], &"Arcs": [Vector2i(-48, 12), &"ChainLightning"],
-	&"Guide": [Vector2i(-4, -2), &"BallSpeed"], &"GuideBounces": [Vector2i(-6, -2), &"Guide"],
-	&"Multiball": [Vector2i(-4, -4), &"Guide"], &"SplitterChance": [Vector2i(-6, -4), &"Multiball"],
-	&"Bounty": [Vector2i(-14, 8), &"DamagePercent"], &"Shove": [Vector2i(0, -6), &"BossSlow"],
-	&"LightningDamage": [Vector2i(-42, 12), &"ChainLightning"], &"Static": [Vector2i(-38, 12), &"ChainLightning"],
-	&"SplitterHits": [Vector2i(-8, -4), &"SplitterChance"], &"SplitterSplit": [Vector2i(-10, -4), &"SplitterHits"],
-	&"ArenaSize": [Vector2i(-20, 10), &"Bounty"], &"Vault": [Vector2i(-20, 12), &"ArenaSize"],
-	&"Capacitor": [Vector2i(-38, 14), &"Static"], &"Crit": [Vector2i(-8, 8), &"DamagePercent"],
-	&"Shield": [Vector2i(4, -8), &"Recovery"], &"Opener": [Vector2i(-4, 8), &"DamagePercent"],
-	&"CritDamage": [Vector2i(-8, 10), &"Crit"], &"Execute": [Vector2i(-4, 10), &"Opener"],
-	&"BossRush": [Vector2i(-4, 0), &"BallSpeed"], &"Booster": [Vector2i(0, 8), &"ReturnLane"],
-	&"DeepStrike": [Vector2i(-4, 12), &"Execute"], &"BoosterSpeed": [Vector2i(0, 10), &"Booster"],
-	&"Burn": [Vector2i(-30, 8), &"Combo"], &"Kindling": [Vector2i(-30, 10), &"Burn"],
-	&"BurnDamage": [Vector2i(-34, 10), &"Burn"],
-	&"Explosion": [Vector2i(-14, 12), &"CritDamage"], &"ExplosionDamage": [Vector2i(-24, 14), &"Explosion"],
-	&"ExplosionSize": [Vector2i(-18, 14), &"Explosion"], &"ComboDamage": [Vector2i(-24, 8), &"Combo"],
-	&"Cluster": [Vector2i(-14, 14), &"Explosion"], &"Payload": [Vector2i(-14, 16), &"Cluster"],
-	&"Frag": [Vector2i(-24, 10), &"ComboDamage"], &"Shards": [Vector2i(-34, 12), &"Frag"],
-	&"Magazine": [Vector2i(-24, 12), &"Frag"], &"FragDamage": [Vector2i(-28, 12), &"Frag"],
+	&"Damage": [Vector2i(0, 0)], &"PaddleSpeed": [Vector2i(0, -2), &"Damage"],
+	&"BallSpeed": [Vector2i(-2, -2), &"PaddleSpeed"], &"PaddleSize": [Vector2i(0, -4), &"PaddleSpeed"],
+	&"Regen": [Vector2i(4, -6), &"PaddleSize"], &"Recovery": [Vector2i(4, -8), &"Regen"],
+	&"BossDamage": [Vector2i(0, 2), &"Damage"], &"BossSlow": [Vector2i(0, -6), &"PaddleSize"],
+	&"Combo": [Vector2i(-24, 4), &"BossDamage"], &"DamagePercent": [Vector2i(-4, 4), &"BossDamage"],
+	&"ReturnLane": [Vector2i(0, 4), &"BossDamage"], &"ComboWindow": [Vector2i(-38, 6), &"Combo"],
+	&"ChainLightning": [Vector2i(-38, 8), &"ComboWindow"], &"Arcs": [Vector2i(-48, 10), &"ChainLightning"],
+	&"Guide": [Vector2i(-4, -4), &"PaddleSize"], &"GuideBounces": [Vector2i(-6, -4), &"Guide"],
+	&"Multiball": [Vector2i(-4, -6), &"Guide"], &"SplitterChance": [Vector2i(-6, -6), &"Multiball"],
+	&"Bounty": [Vector2i(-14, 6), &"DamagePercent"], &"Shove": [Vector2i(0, -8), &"BossSlow"],
+	&"LightningDamage": [Vector2i(-42, 10), &"ChainLightning"], &"Static": [Vector2i(-38, 10), &"ChainLightning"],
+	&"SplitterHits": [Vector2i(-8, -6), &"SplitterChance"], &"SplitterSplit": [Vector2i(-10, -6), &"SplitterHits"],
+	&"ArenaSize": [Vector2i(-20, 8), &"Bounty"], &"Vault": [Vector2i(-20, 10), &"ArenaSize"],
+	&"Capacitor": [Vector2i(-38, 12), &"Static"], &"Crit": [Vector2i(-8, 6), &"DamagePercent"],
+	&"Shield": [Vector2i(4, -10), &"Recovery"], &"Opener": [Vector2i(-4, 6), &"DamagePercent"],
+	&"CritDamage": [Vector2i(-8, 8), &"Crit"], &"Execute": [Vector2i(-4, 8), &"Opener"],
+	&"BossRush": [Vector2i(-4, -2), &"BallSpeed"], &"Booster": [Vector2i(0, 6), &"ReturnLane"],
+	&"DeepStrike": [Vector2i(-4, 10), &"Execute"], &"BoosterSpeed": [Vector2i(0, 8), &"Booster"],
+	&"Burn": [Vector2i(-30, 6), &"Combo"], &"Kindling": [Vector2i(-30, 8), &"Burn"],
+	&"BurnDamage": [Vector2i(-34, 8), &"Burn"],
+	&"Explosion": [Vector2i(-14, 10), &"CritDamage"], &"ExplosionDamage": [Vector2i(-24, 12), &"Explosion"],
+	&"ExplosionSize": [Vector2i(-18, 12), &"Explosion"], &"ComboDamage": [Vector2i(-24, 6), &"Combo"],
+	&"Cluster": [Vector2i(-14, 12), &"Explosion"], &"Payload": [Vector2i(-14, 14), &"Cluster"],
+	&"Frag": [Vector2i(-24, 8), &"ComboDamage"], &"Shards": [Vector2i(-34, 10), &"Frag"],
+	&"Magazine": [Vector2i(-24, 10), &"Frag"], &"FragDamage": [Vector2i(-28, 10), &"Frag"],
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
 const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]
@@ -260,16 +260,16 @@ func _max_and_poor() -> void:
 	await _quiet()
 	await _click(seed)
 	await _heard_settle()
-	t.check(Progress.coins == 1 and Progress.rank(seed.upgrade) == 0, "a click with 1 coin on a 5-coin node buys nothing")
+	t.check(Progress.coins == 1 and Progress.rank(seed.upgrade) == 0, "a click with 1 coin on an 8-coin node buys nothing")
 	t.check(heard == [Sfx.CANT_AFFORD], "it plays can't afford once and nothing else (heard %s)" % [heard])
 	t.check(card.visible and (card.get_node("%Price") as UiPrice).dim, "the card under the pointer shows the price in grey")
 	Progress.coins = 200
 	await _quiet()
 	await _click(seed)
 	await _heard_settle()
-	t.check(heard == [Sfx.BUY] and Progress.coins == 195, "buying the seed costs 5 and plays the buy cue once and nothing else (heard %s)" % [heard])
-	t.check(_web().state(seed) == HubNode.State.OWNED and (card.get_node("%Price") as UiPrice).amount == 30,
-			"once bought it is owned, and its card asks 30, its second copy's price")
+	t.check(heard == [Sfx.BUY] and Progress.coins == 192, "buying the seed costs 8 and plays the buy cue once and nothing else (heard %s)" % [heard])
+	t.check(_web().state(seed) == HubNode.State.OWNED and (card.get_node("%Price") as UiPrice).amount == 10,
+			"once bought it is owned, and its card asks 10, its second copy's price")
 	# A right click on it undoes it, through the CRT as the player sees it; a right drag that ends there too only pans.
 	var pan := _web().pan
 	await _quiet()
@@ -280,8 +280,8 @@ func _max_and_poor() -> void:
 	await _right_click_at(seed.get_global_rect().get_center())
 	await _heard_settle()
 	t.check(not _web().owns(seed) and Progress.coins == 200 and heard == [Sfx.PLACE_ITEM] and _hub().selected == seed,
-			"a right click on the seed undoes it: the 5 come back, place item plays once and nothing else (heard %s)" % [heard])
-	t.check((card.get_node("%Price") as UiPrice).amount == 5, "and its price falls back to 5")
+			"a right click on the seed undoes it: the 8 come back, place item plays once and nothing else (heard %s)" % [heard])
+	t.check((card.get_node("%Price") as UiPrice).amount == 8, "and its price falls back to 8")
 	await _click(seed)
 	await _quiet()
 	_key(KEY_BACKSPACE)

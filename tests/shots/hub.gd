@@ -70,14 +70,14 @@ func _part(main: Main) -> void:
 ## Chain Lightning's key node on offer, level 1's key in hand: 1 KEY on the card.
 func _key(main: Main) -> void:
 	Progress.unlocked = 2
-	HubWeb.own_named([&"PaddleSpeed", &"Damage", &"BossDamage", &"Combo", &"ComboWindow"])
+	HubWeb.own_named([&"Damage", &"BossDamage", &"Combo", &"ComboWindow"])
 	_hover(main, &"ChainLightning")
 
 
 ## The seed on offer with the coins for it.
 func _open(main: Main) -> void:
 	Progress.coins = 50
-	_hover(main, &"PaddleSpeed")
+	_hover(main, &"Damage")
 
 
 ## A node on offer the coins don't cover.

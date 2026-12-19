@@ -32,7 +32,7 @@ func _o3() -> void:
 	var hub := _hub()
 	var web: HubWeb = hub.get_node("Web")
 	var seed := web.seed_node()
-	t.check(seed.name == &"PaddleSpeed" and _swelling() == [seed], "O3: the seed pulses, and nothing else in the tree (%s)" % [_swelling()])
+	t.check(seed.name == &"Damage" and _swelling() == [seed], "O3: the seed pulses, and nothing else in the tree (%s)" % [_swelling()])
 	# The swell rests at the view's zoom, through a zoom and a pan.
 	web.zoom_at(web.size / 2, 1.2)
 	web.move(Vector2(30, 0))
@@ -60,10 +60,10 @@ func _o3() -> void:
 	await _open_hub()
 	t.check(not play.has_meta(&"swell") and _swelling().is_empty() and play.scale == Vector2.ONE, "the next visit pulses nothing")
 	Progress.coins = 999
-	hub.buy(web.get_node("Damage"))
-	t.check(web.owns(web.get_node("Damage")) and _swelling().is_empty(), "the second purchase shows nothing")
+	hub.buy(web.get_node("PaddleSpeed"))
+	t.check(web.owns(web.get_node("PaddleSpeed")) and _swelling().is_empty(), "the second purchase shows nothing")
 	# Undo works with hints about, and an undo back to nothing owned does not show O3 again.
-	Progress.undo(web.get_node("Damage").upgrade)
+	Progress.undo(web.get_node("PaddleSpeed").upgrade)
 	Progress.undo(seed.upgrade)
 	await _open_hub()
 	t.check(Progress.owned_count() == 0 and _swelling().is_empty(), "O3 shows once in a save's life")
@@ -72,7 +72,7 @@ func _o3() -> void:
 ## Splitter's key node, on offer with level 1's key behind its gate, Multiball; the other key nodes stay off offer,
 ## their gates unowned.
 func _o9() -> void:
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Guide", &"Multiball"]
+	var near: Array[StringName] = [&"Damage", &"PaddleSpeed", &"PaddleSize", &"Guide", &"Multiball"]
 	Progress.reset()
 	Progress.unlocked = 2  # level 1's first clear: its key
 	_own(near)

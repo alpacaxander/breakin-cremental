@@ -75,13 +75,13 @@ func _walk() -> void:
 	var how := "LEVEL CLEARED" if level.round.tally.cleared else "LINE CROSSED" if level.round.reason == Round.End.LINE else "BALL LOST"
 	t.check(summary.is_visible_in_tree() and _texts(summary).has(how), "the Summary says how it ended (%s)" % how)
 
-	# Upgrades: the hub again, with the coins. Buy the way from the seed to Boss Damage (Damage on the way),
+	# Upgrades: the hub again, with the coins. Buy the seed, Damage, Paddle Speed off it and Boss Damage,
 	# with coins given for the test.
 	await _click(summary.find_child("Upgrades", true, false))
 	await t.tree().process_frame
 	t.check(_screen() == play and hub.is_visible_in_tree() and not is_instance_valid(level), "Upgrades goes back to the hub and the level is gone")
 	t.check(counter.amount == Progress.coins, "the hub shows the coins the round paid")
-	for node_name: String in ["PaddleSpeed", "Damage", "BossDamage"]:
+	for node_name: String in ["Damage", "PaddleSpeed", "BossDamage"]:
 		var node: HubNode = web.get_node(node_name)
 		web.refresh(node)  # a node may be outside the view: bring each into it, as the arrow keys would
 		var price := Progress.cost(node.upgrade)

@@ -78,7 +78,7 @@ var rows: Array[Dictionary] = [
 
 	# Hub. Pulses are web node names (web.tscn) and the top bar's PLAY (PlayLevel). hub.gd stills a pulse on a web node that
 	# can't be bought now. The hub shows no text hints (054: no control hints or explanations in the UI).
-	{"id": &"seed", "on": HUB, "at": &"hub_seed", "pulse": ["PaddleSpeed"], "until": BOUGHT,
+	{"id": &"seed", "on": HUB, "at": &"hub_seed", "pulse": ["Damage"], "until": BOUGHT,
 			"when": func(c: Dictionary) -> bool: return c.seed},  # O3: the first visit that can buy it
 	{"id": &"play", "on": BOUGHT, "at": &"hub_play", "pulse": ["PlayLevel"], "until": WAITING,
 			"when": func(_c: Dictionary) -> bool: return Progress.owned_count() == 1},  # O3: until the next purchase or round

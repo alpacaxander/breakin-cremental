@@ -23,7 +23,7 @@ From the broadest to the narrowest:
 
 ## Rules
 
-- Upgrades form a **web** that grows out from one seed node, **Paddle Speed** (the paddle starts slow). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it at most as a dimmed preview, and until the first key is paid the key nodes are hidden, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
+- Upgrades form a **web** that grows out from one seed node, **Damage** (149), with Paddle Speed off it. A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it at most as a dimmed preview, and until the first key is paid the key nodes are hidden, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
 - **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
 - **One resource per upgrade** (a hard rule). Every copy of an upgrade is priced in the same one of coins, gold or keys, never a mix.
 - **Keys.** Each level's first boss kill pays 1 key. Keys bring in new procs, the player's choice: four **key nodes**, Chain Lightning, Splitter, Explosion and Frag, each one copy for 1 key, so the demo's three keys buy three of the four.
@@ -34,7 +34,7 @@ From the broadest to the narrowest:
   - Undo gives keys back.
 - **Gold.** A Vault's core pays 1 gold ([bricks.md](bricks.md#vaults)). The Vault comes in phase 2 of level 2, so gold helps beat level 2's boss. Gold buys the Gold category: for each key node, its single most multiplicative upgrade: Arcs (Chain Lightning), Splitter Split (Splitter), Payload (Explosion) and Shards (Frag). Every other upgrade, the Vault's own and Arena Size included, is priced in coins. A save that can't cover the next copy's gold can't buy it, and undo gives the gold back. The upgrade screen's top bar counts the gold left of the keys with the Stack once the Vault is owned or there is gold ([art.md](../art.md#upgrade-screen)).
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned.
-- **The web's layout** is the pacing's: each upgrade sits where its level's price band reaches, key nodes behind their gates, an extension off its unlock (Burn off Combo; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Booster Speed off Booster; Payload off Cluster; the key nodes' as above). It is a tree, with no loops. Its layout is 141's C, picked by the owner: each node one column past the one it hangs off, the arms packed tight round the seed, siblings dearest first (`plan/mockups-ball/r/141-1-pacing-web.html`). Combo and the Return Lane hang off Boss Damage, so level 2's cheap mechanics wait behind a late level 1 node; Multiball hangs off the Guide (152), so the aim comes before the second ball; the gates are Combo Window (Chain Lightning), Multiball (Splitter), Crit Damage (Explosion; 154, once Fault Lines) and Combo Damage (Frag). Bounty took Fracture's node (154), so Arena Size and the Vault still hang off it. `src/hub/web.tscn` is the source, and `tests/cases/contracts.gd` lists the pairs, which undo keeps, because what hangs off a node has to be undone first.
+- **The web's layout** is the pacing's: each upgrade sits where its level's price band reaches, key nodes behind their gates, an extension off its unlock (Burn off Combo; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Booster Speed off Booster; Payload off Cluster; the key nodes' as above). It is a tree, with no loops. Its layout is 141's C, picked by the owner: each node one column past the one it hangs off, the arms packed tight round the seed, siblings dearest first (`plan/mockups-ball/r/141-1-pacing-web.html`). Combo and the Return Lane hang off Boss Damage, so level 2's cheap mechanics wait behind a late level 1 node; Multiball hangs off the Guide (152), so the aim comes before the second ball, and the Guide off Paddle Size (149), so neither waits on Ball Speed; the gates are Combo Window (Chain Lightning), Multiball (Splitter), Crit Damage (Explosion; 154, once Fault Lines) and Combo Damage (Frag). Bounty took Fracture's node (154), so Arena Size and the Vault still hang off it. `src/hub/web.tscn` is the source, and `tests/cases/contracts.gd` lists the pairs, which undo keeps, because what hangs off a node has to be undone first.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
   - its category, cost and growth (or its keys, on a key node)
   - its maximum rank, how many copies its node holds
@@ -45,10 +45,10 @@ From the broadest to the narrowest:
 
 | Category | What it does | Upgrades |
 |---|---|---|
-| **Damage** | What a hit does, and what there is to hit | Damage, Damage %, Boss Damage, Crit, Crit Damage, Execute, Opener, Deep Strike, Combo, Combo Window, Combo Damage, Bounty, Vault, Arena Size |
+| **Damage** | What a hit does, and what there is to hit | Damage (the seed), Damage %, Boss Damage, Crit, Crit Damage, Execute, Opener, Deep Strike, Combo, Combo Window, Combo Damage, Bounty, Vault, Arena Size |
 | **Speed** | How often it hits | Ball Speed, the Guide, Guide Bounces, Multiball, Splitter, Splitter Health, Return Lane, Boss Rush, Booster, Booster Speed |
 | **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Cluster, Chain Lightning, Static, Capacitor, Lightning Damage, Frag, Magazine, Frag Damage, Burn, Kindling, Burn Damage |
-| **Survival** | Holding the field | Paddle Speed (the seed), Paddle Size, Regen, Recovery, Boss Slow, Shield, Shove |
+| **Survival** | Holding the field | Paddle Speed, Paddle Size, Regen, Recovery, Boss Slow, Shield, Shove |
 | **Gold** | Priced in gold: each key node's most multiplicative upgrade | Arcs, Splitter Split, Payload, Shards |
 
 Procs nodes are blue, as their effects are on the field. Speed is lemon, Survival green, Damage coral and Gold gold ([palette.md](../palette.md#meanings)).
@@ -61,8 +61,8 @@ The ball and the paddle both start slow, and upgrades speed them up. Ball Speed 
 
 **The goal.** Each level brings in its own kind of power, and only prices put a mechanic on a level:
 
-- **Level 1: basic stats.** The paddle and the ball's damage and speed, so the player feels stronger round by round: most basic stats have an upgrade here. Its damage target is in [design.md](../design.md#progression). Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it.
-- **Level 2: fun mechanics and the first choice.** Combo, Multiball (behind level 1's Guide), Guide Bounces, Bounty (+1 coin a brick), Damage %, Arena Size, the Return Lane and Shove. Level 1's key picks Chain Lightning or Splitter, each with its own coin extensions behind it. The Vault comes in phase 2, and its gold buys Arcs or Splitter Split. Level 1's basic stats are still on sale, at prices that need a decent level 2 round.
+- **Level 1: basic stats.** The paddle and the ball's damage, so the player feels stronger round by round: most basic stats have an upgrade here. Its damage target is in [design.md](../design.md#progression). Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it.
+- **Level 2: fun mechanics and the first choice.** Combo, Multiball (behind level 1's Guide), Guide Bounces, Bounty (+1 coin a brick), Damage % (phase 2), Ball Speed (phase 3), Arena Size, the Return Lane and Shove. Level 1's key picks Chain Lightning or Splitter, each with its own coin extensions behind it. The Vault comes in phase 2, and its gold buys Arcs or Splitter Split. Level 1's basic stats are still on sale, at prices that need a decent level 2 round.
 - **Level 3: exponential growth.** Conditional damage (Crit and Crit Damage, Execute, Opener, Deep Strike), conditional speed (Boss Rush, the booster brick), the Shield, Burn off Combo, and late Combo Damage. Explosion and Frag are its key nodes, behind gates priced for early phase 3; gold buys their Payload and Shards.
 
 A mechanic belongs to the level whose band its unlock's first price falls in, or for a key node, its gate's. A player who farms an earlier level can buy ahead.
@@ -71,9 +71,9 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 | Level | Mechanic | Category | Upgrades (first price) |
 |---|---|---|---|
-| 1 | *Paddle* | Survival | Paddle Speed (the seed, 5), Paddle Size (30), Regen (60), Recovery (100) |
-| 1 | *Damage* | Damage | Damage (8); Damage % (500) from level 2, Execute (32,000), Opener (24,000) and Deep Strike (47,000) on level 3 |
-| 1 | *Ball speed* | Speed | Ball Speed (20) |
+| 1 | *Paddle* | Survival | Paddle Speed (5), Paddle Size (30), Regen (60), Recovery (100) |
+| 1 | *Damage* | Damage | Damage (the seed, 8); Execute (32,000), Opener (24,000) and Deep Strike (47,000) on level 3 |
+| 2, phase 3 | *Ball speed* | Speed | Ball Speed (4,000) |
 | 1, late | Guide | Speed | Guide (400), Guide Bounces (1,500) on level 2 |
 | 1, late phase 2 | Boss Damage | Damage | Boss Damage (250) |
 | 1, late phase 2 | Boss Slow | Survival | Boss Slow (400) |
@@ -86,6 +86,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 2, key | Chain Lightning | Procs | Chain Lightning (1 key), Lightning Damage (3,800), Static (5,000), Capacitor (7,500); Arcs (3 gold) |
 | 2, key | Splitter | Speed | Splitter (1 key), Splitter Health (5,000); Splitter Split (5 gold) |
 | 2, phase 2 | Vault | Damage | Vault (7,500) |
+| 2, phase 2 | Damage % | Damage | Damage % (1,200) |
 | 3 | Crit | Damage | Crit (20,000), Crit Damage (32,000) |
 | 3 | Shield | Survival | Shield (20,000) |
 | 3 | Boss Rush | Speed | Boss Rush (32,000) |
@@ -96,7 +97,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 145's final run.
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 145's final run, with level 1's Ball Speed and Damage % taken out by hand when 149 priced them for level 2 (to be cut again after the next balance pass).
 
 ## The list
 
@@ -108,7 +109,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
 |---|---|---|---|---|---|
 | Damage | Damage | +0.5 damage a hit | 50 | ×1.3 | 8, 10, 14, 18 … 3,064,180 |
-| Damage % | Damage | +25% damage | 50 | ×1.35 | 500, 675, 911, 1,230 … 1,217,095,511 |
+| Damage % | Damage | +25% damage | 50 | ×1.35 | 1,200, 1,620, 2,187, 2,952 … 2,921,029,226 |
 | Boss Damage | Damage | +25% damage to the boss | 40 | ×1.4 | 250, 350, 490, 686 … 125,006,732 |
 | Crit | Damage | +5% chance a ball's hit crits, for double damage (50% with all ten) | 10 | ×8 | 20,000, 160,000, 1,280,000 … 2,684,354,560,000 |
 | Crit Damage | Damage | A crit does +25% damage more | 40 | ×1.4 | 32,000, 44,800, 62,720 … 16,000,861,636 |
@@ -121,7 +122,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Bounty | Damage | +1 coin a brick broken | 5 | ×8 | 3,800, 30,400, 243,200 … 15,564,800 |
 | Vault | Damage | Now and then a ring of bricks round a core that pays gold | 1 |  | 7,500 |
 | Arena Size | Damage | +4 rows of arena: every column holds more bricks | 3 | ×8 | 7,500, 60,000, 480,000 |
-| Ball Speed | Speed | +10% ball speed | 20 | ×6 | 20, 120, 720, 4,320 … 12,187,194,800,209,920 |
+| Ball Speed | Speed | +10% ball speed | 20 | ×6 | 4,000, 24,000, 144,000, 864,000 … 2,437,438,960,041,984,000 |
 | Guide | Speed | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
 | Guide Bounces | Speed | The guide line bounces off walls and bricks | 1 |  | 1,500 |
 | Multiball | Speed | One more ball in the opening volley, and a lost one comes back | 6 | ×8 | 2,500, 20,000, 160,000 … 81,920,000 |

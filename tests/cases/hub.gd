@@ -113,7 +113,7 @@ func run(t: Node) -> void:
 	at = func(name: StringName) -> HubNode: return web.get_node(String(name))
 	t.check(focus.call() == hub.selected, "the hub takes the focus every time it opens")
 
-	t.check(web.seed_node() == at.call(&"PaddleSpeed"), "Paddle Speed is the seed")
+	t.check(web.seed_node() == at.call(&"Damage"), "Damage is the seed")
 	t.check(web.seed_node().get_global_rect().get_center().is_equal_approx(web.get_global_rect().get_center()),
 			"the seed sits at the centre of the view")
 	t.check(web.zoom == 1.0, "a fresh save opens at zoom 1: the seed alone fits with room to spare")
@@ -130,9 +130,9 @@ func run(t: Node) -> void:
 	# the coins cover it, and the effect.
 	var card: HubCard = hub.get_node("Card")
 	var card_price: UiPrice = card.get_node("%Price")
-	var seed: HubNode = at.call(&"PaddleSpeed")
+	var seed: HubNode = at.call(&"Damage")
 	t.check(hub.selected == seed and not card.visible, "the seed is selected at first, and no card shows")
-	Progress.coins = 20
+	Progress.coins = 15
 	_point(t, seed)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == seed.upgrade.title and (card.get_node("%Text") as Label).text == seed.upgrade.text
 			and card_price.visible and card_price.amount == Progress.cost(seed.upgrade) and not card_price.dim and not card_price.key,
@@ -148,16 +148,16 @@ func run(t: Node) -> void:
 	_heard.clear()
 	await _click(t, seed)
 	await t.tree().create_timer(0.15).timeout
-	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 20 - price and Progress.copies() == [&"PaddleSpeed"], "a click takes the price, adds a copy and owns the node")
+	t.check(Progress.rank(seed.upgrade) == 1 and Progress.coins == 15 - price and Progress.copies() == [&"Damage"], "a click takes the price, adds a copy and owns the node")
 	t.check(Sfx.BUY in _heard and not Sfx.CLICK in _heard, "it plays the buy cue and no click (heard %s)" % [_heard])
 	t.check(card.visible and card_price.visible and card_price.amount == seed.upgrade.cost(1) and card_price.dim,
 			"a part-owned node's card asks the next copy's price, %d, grey while the coins are short" % seed.upgrade.cost(1))
 	var opened := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE).map(func(n: HubNode) -> String: return n.name)
 	opened.sort()
-	t.check(opened == ["BallSpeed", "Damage", "PaddleSize"],
-			"buying the seed opens its three neighbours and nothing else (open: %s)" % [opened])
-	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"BossDamage")) == HubNode.State.PREVIEW
-			and web.state(at.call(&"Combo")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
+	t.check(opened == ["BossDamage", "PaddleSpeed"],
+			"buying the seed opens its two neighbours and nothing else (open: %s)" % [opened])
+	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"BallSpeed")) == HubNode.State.PREVIEW
+			and web.state(at.call(&"Regen")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")
 	# The pointer leaves: the card goes.
 	_point_at(t, web.get_global_rect().position + Vector2(4, 4))
@@ -182,13 +182,13 @@ func run(t: Node) -> void:
 	t.check(Progress.maxed(seed.upgrade) and _heard.is_empty() and not card_price.visible,
 			"a click or Enter on the maxed node does nothing, and its card shows no price (heard %s)" % [_heard])
 
-	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Damage) and
+	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Paddle Speed) and
 	# leaves the focus there, in view; Tab goes on to PLAY.
 	seed.grab_focus()
-	_key(t, KEY_DOWN)
-	var right: HubNode = at.call(&"Damage")
-	t.check(focus.call() == right and hub.selected == right and card.visible and (card.get_node("%Name") as Label).text == "Damage",
-			"Down from the seed selects Damage, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
+	_key(t, KEY_UP)
+	var right: HubNode = at.call(&"PaddleSpeed")
+	t.check(focus.call() == right and hub.selected == right and card.visible and (card.get_node("%Name") as Label).text == "Paddle Speed",
+			"Up from the seed selects Paddle Speed, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
 	_key(t, KEY_ENTER)
 	t.check(Progress.rank(right.upgrade) == 1 and focus.call() == right and web.get_global_rect().encloses(right.get_global_rect()),
 			"Enter buys the selected node and leaves the focus on it, in view")
@@ -197,7 +197,7 @@ func run(t: Node) -> void:
 	right.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var preview: HubNode = at.call(&"Guide")  # a preview: the Ball Speed it hangs off is on offer
+	var preview: HubNode = at.call(&"Guide")  # a preview: the Paddle Size it hangs off is on offer
 	_point(t, preview)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
@@ -258,7 +258,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
 	# hidden, even with the coin node next to the key node owned.
-	var near: Array[StringName] = [&"PaddleSpeed", &"BallSpeed", &"Guide", &"Multiball"]
+	var near: Array[StringName] = [&"Damage", &"PaddleSpeed", &"BallSpeed", &"PaddleSize", &"Guide", &"Multiball"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
@@ -322,7 +322,7 @@ func run(t: Node) -> void:
 
 	# Gold: with the Vault owned the top bar counts it beside the Stack, and Arcs' card asks its price in gold.
 	var gold: UiPrice = hub.get_node("Bar/Gold")
-	web.own([&"PaddleSpeed", &"DamagePercent", &"Bounty", &"ArenaSize", &"Vault"] + lightning)
+	web.own([&"Damage", &"BossDamage", &"DamagePercent", &"Bounty", &"ArenaSize", &"Vault"] + lightning)
 	Progress.gold = 2
 	Progress.rank_changed.emit(seed.upgrade)
 	var arena: HubNode = at.call(&"Arcs")
@@ -348,11 +348,11 @@ func run(t: Node) -> void:
 	for pair: Array in [[&"ReturnLane", true], [&"Recovery", true], [&"DamagePercent", true], [&"Combo", true], [&"BallSpeed", true],
 			[&"Regen", false], [&"PaddleSize", false], [&"PaddleSpeed", false], [&"BossDamage", false], [&"Damage", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
-	web.own([&"PaddleSpeed", &"PaddleSize", &"PaddleSize", &"Regen"])
+	web.own([&"Damage", &"PaddleSpeed", &"PaddleSize", &"PaddleSize", &"Regen"])
 	t.check(web.can_undo(at.call(&"PaddleSize")), "with a second copy, Paddle Size can be undone though Regen hangs off it")
-	web.own([&"PaddleSpeed"])
+	web.own([&"Damage"])
 	t.check(web.can_undo(seed), "the seed can be undone when it is the only node owned")
-	web.own([&"PaddleSpeed", &"Damage"])
+	web.own([&"Damage", &"PaddleSpeed"])
 	t.check(not web.can_undo(seed), "but not with a node hanging off it")
 	HubWeb.own_first(0)
 	t.check(not web.can_undo(seed), "and nothing can be undone with nothing owned")
@@ -360,7 +360,7 @@ func run(t: Node) -> void:
 
 	# A right click undoes a copy: Paddle Size's third of three gives back the last price paid, the node stays owned
 	# and selected, and asks that price again. Then its last copy, which Regen hangs off, can't be undone.
-	var held: Array[StringName] = [&"PaddleSpeed", &"Damage", &"BossDamage", &"Combo", &"ComboWindow", &"PaddleSize", &"PaddleSize",
+	var held: Array[StringName] = [&"Damage", &"PaddleSpeed", &"BossDamage", &"Combo", &"ComboWindow", &"PaddleSize", &"PaddleSize",
 			&"PaddleSize", &"Regen", &"BallSpeed", &"Guide", &"Multiball", &"SplitterChance"]  # the key node among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3
