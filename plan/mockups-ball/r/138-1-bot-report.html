@@ -207,7 +207,7 @@ function drawPicked() {
     const i = Math.round((e.clientX - r0.left - L) / (w - L - R) * n + 0.5), r = p.rounds[i - 1];
     if (!r) return hide();
     const cx = $('cross'); cx.style.display = 'block'; cx.style.left = xs(w, n)(i) + 'px';
-    tip(e, `<b>Round ${i}</b>, level ${r.level}${r.killed ? ', boss killed' : r.boss_damaged ? ', boss hit' : ''}<br>${fmt(r.coins)} coins, ${fmt(r.gold)} gold; holds ${fmt(r.held.coins)}, ${fmt(r.held.gold)} gold, ${r.held.keys} keys<br>distance ${Math.round(r.distance * 100)}%, ${r.bricks} bricks<br>`
+    tip(e, `<b>Round ${i}</b>, level ${r.level}${r.killed ? ', boss killed' : r.boss ? `, boss ${Math.round(r.boss * 100)}%` : ''}<br>${fmt(r.coins)} coins, ${fmt(r.gold)} gold; holds ${fmt(r.held.coins)}, ${fmt(r.held.gold)} gold, ${r.held.keys} keys<br>distance ${Math.round(r.distance * 100)}%, ${r.bricks} bricks<br>`
       + SRC.filter(([k]) => r.damage[k]).map(([k]) => `${label(k)} ${Math.round(r.damage[k] / r.tot * 100)}%`).join(', ')
       + `<br>bought: ${r.bought.length ? esc(r.bought.join(', ')) : '<span class="off">nothing</span>'}`);
   };

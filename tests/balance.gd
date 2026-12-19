@@ -33,11 +33,12 @@ extends Node
 ##
 ## A SAMPLE is `seeds` rounds of one level with one set of upgrades, each from the level's start. Per round: the
 ## coins and gold paid, the distance reached (the share of the way the boss had come to the loss line at the
-## furthest), whether the boss was damaged and killed, the round's length, the damage by source (Tally.damage:
-## the ball, a crit's extra, Explosion, Lightning, Frag, Burn), the paddle's HP left (a share of its full length),
+## furthest), the share of the boss's HP taken (all of it on a kill) and whether it was killed, the round's
+## length, the damage by source (Tally.damage: the ball, a crit's extra, Explosion, Lightning, Frag, Burn), the
+## paddle's HP left (a share of its full length),
 ## the bricks broken, the best combo, how it ended, the balls lost and how many of those nobody could have saved
-## (_play). The summary gives each number as min, quartiles, max and mean, the shares of rounds that damaged and
-## killed the boss, and the count of each end.
+## (_play). The summary gives each number as min, quartiles, max and mean, the shares of rounds that took REACHED
+## of the boss's HP and that killed it, and the count of each end.
 ##
 ## Every number is seeded: the same arguments give the same results. A table is printed and the full results
 ## are written as JSON to tests/out/bot/<out>.json: {samples: [{level, upgrades, seeds, summary, rounds}], args,
@@ -61,9 +62,10 @@ extends Node
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
 ##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
 ## A level's phases come from its median rounds, played or not: phase 1 from its first round after the unlock,
-## phase 2 from the first that damages the boss, phase 3 from the first that kills it, to the round level N + 1
-## overtakes it: its median round pays more than the median of N's clearing rounds. N is not sampled after. A
-## path stops once the last level is cleared and every level before it overtaken, or after `rounds`.
+## phase 2 from the first that takes REACHED of the boss's HP (a kill takes all of it), phase 3 from the first
+## that kills it, to the round level N + 1 overtakes it: its median round pays more than the median of N's
+## clearing rounds. N is not sampled after. A path stops once the last level is cleared and every level before it
+## overtaken, or after `rounds`.
 ## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
 ## what was bought, the wallets after and each level sampled), the phases (level -> the rounds phase 1, 2 and 3
 ## start and it is overtaken, null until then), at each phase change the nodes owned, on offer and affordable
@@ -93,8 +95,10 @@ const OUT := "res://tests/out/bot"
 ## The report page (ticket 138), in the ball build gallery: its data is the body of its data script (_page).
 const PAGE := "res://plan/mockups-ball/r/138-1-bot-report.html"
 const PAGE_DATA := ['<script id="data" type="application/json">', "</script>"]
-## A round's numbers that the summary gives as quartiles (A SAMPLE).
-const NUMBERS := ["coins", "gold", "distance", "time", "paddle", "bricks", "best_combo"]
+## A round's numbers that the summary gives as quartiles (A SAMPLE); "boss" is the share of its HP taken.
+const NUMBERS := ["coins", "gold", "distance", "boss", "time", "paddle", "bricks", "best_combo"]
+## The share of the boss's HP a level's median round must take for its phase 2 to start (design.md, "Progression").
+const REACHED := 0.25
 ## Level 1's band of rounds for each phase (design.md, "The pace"); each level after shrinks it by SHRINK, to
 ## level 10, rounded and never below 1, which gives design.md's table.
 const BAND := [[10, 20], [5, 10], [4, 8]]
@@ -445,7 +449,8 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 		if round.boss:
 			came = maxf(came, from - round.boss.rect().position.x)
 	return {"seed": seed, "coins": round.coins, "gold": round.tally.gold, "distance": minf(came / way, 1.0) if way > 0.0 else 0.0,
-			"boss_damaged": round.boss != null and round.boss.hp < round.boss.max_hp, "killed": round.tally.cleared,
+			"boss": 1.0 if round.tally.cleared else 1.0 - float(round.boss.hp) / round.boss.max_hp if round.boss else 0.0,
+			"killed": round.tally.cleared,
 			"time": steps[0] * STEP, "damage": round.tally.damage, "paddle": paddle.length / stats.paddle_size,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped",
 			"bricks": round.tally.broken, "best_combo": round.tally.best_combo, "lost": lost[0], "hopeless": lost[1]}
@@ -466,13 +471,14 @@ func _sample(level: int, seeds: int, ranks: String) -> Dictionary:
 		row.call(key, summary[key].values())
 	for source in summary.damage:
 		row.call("damage %s" % source, summary.damage[source].values())
-	print("boss damaged %s, killed %s; ends %s; %d balls lost, %d hopeless" % [_pct(summary.boss_damaged),
+	print("boss reached %s, killed %s; ends %s; %d balls lost, %d hopeless" % [_pct(summary.reached),
 			_pct(summary.killed), summary.ends, summary.lost, summary.hopeless])
 	return {"level": level, "upgrades": upgrades, "seeds": seeds, "summary": summary, "rounds": rounds}
 
 
 ## A sample's summary (A SAMPLE, at the top): each number as _quartiles, the damage per source that any round dealt,
-## the shares of rounds that damaged and killed the boss, the count of each end, the balls lost and hopeless.
+## the shares of rounds that took REACHED of the boss's HP and that killed it, the count of each end, the balls
+## lost and hopeless.
 func _summary(rounds: Array) -> Dictionary:
 	var out := {"damage": {}, "ends": {}, "lost": 0, "hopeless": 0}
 	for key: String in NUMBERS:
@@ -480,8 +486,8 @@ func _summary(rounds: Array) -> Dictionary:
 	for source in _sources:
 		if rounds.any(func(r: Dictionary) -> bool: return r.damage.has(source)):
 			out.damage[source] = _quartiles(rounds.map(func(r: Dictionary) -> float: return r.damage.get(source, 0.0)))
-	for key: String in ["boss_damaged", "killed"]:
-		out[key] = rounds.filter(func(r: Dictionary) -> bool: return r[key]).size() / float(rounds.size())
+	out.reached = rounds.filter(func(r: Dictionary) -> bool: return r.boss >= REACHED).size() / float(rounds.size())
+	out.killed = rounds.filter(func(r: Dictionary) -> bool: return r.killed).size() / float(rounds.size())
 	for r: Dictionary in rounds:
 		out.ends[r.end] = out.ends.get(r.end, 0) + 1
 		out.lost += r.lost
@@ -711,7 +717,7 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	for l: int in levels:
 		med[l] = _median(levels[l])
 		var b: Array = p.phases[l]
-		if b[1] == null and (med[l].boss_damaged or med[l].killed):  # a killed boss is gone, so not "damaged"
+		if b[1] == null and med[l].boss >= REACHED:  # a kill takes all of it
 			b[1] = round
 		if b[2] == null and med[l].killed:
 			b[2] = round
@@ -742,9 +748,9 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	var bought := _spend(p, web)
 	var sampled := {}
 	for l: int in med:
-		sampled[l] = {"coins": med[l].coins, "distance": med[l].distance, "boss_damaged": med[l].boss_damaged, "killed": med[l].killed}
+		sampled[l] = {"coins": med[l].coins, "distance": med[l].distance, "boss": med[l].boss, "killed": med[l].killed}
 	p.rounds.append({"round": round, "level": level, "coins": r.coins, "gold": r.gold, "distance": r.distance,
-			"boss_damaged": r.boss_damaged, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "bought": bought,
+			"boss": r.boss, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "bought": bought,
 			"held": {"coins": p.coins, "gold": p.gold, "keys": Progress.keys()}, "levels": sampled})
 
 

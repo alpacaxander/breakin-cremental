@@ -1,7 +1,7 @@
 ---
 id: 162
 title: Phase 2 starts when a round deals 25% of the boss's HP
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -30,3 +30,7 @@ Phase 2 ("the boss is reached") no longer starts at the first round that damages
 ## Feedback
 
 ## Notes
+- The bot's rounds carry `boss`, the share of the boss's HP taken (1 on a kill), in place of `boss_damaged`: a NUMBERS quartile row in the sample, "boss reached" (rounds at `REACHED` = 0.25 or more) in its last line, and `boss` in the paths' JSON. Phase 2 starts when a level's median round (the one every other phase reads, by coins) takes `REACHED`, so it can never come after phase 3.
+- The report's round tip shows "boss N%" in place of "boss hit"; its phase chart and table read the JSON's phases as before. Checked with a 30-round best value path (level 1 phase 2 at round 26, the first median round to take 71%) through `bot page` to a scratch file; the gallery's data is not re-run.
+- Docs: design.md (Progression item 2 and "How it is measured") and architecture.md's bot row. overview.md's "Level phases" is the round's Play and Summary, which never defined phase 2, and devtools.md only names the phases, so neither changed.
+- Your call: phases.gd's header and the pace bands' words stay; "the boss is reached" still names phase 2. `test`, `boot` and `bot check` pass.
