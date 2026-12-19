@@ -2,16 +2,26 @@
 # own chapter block. Every master starts its save at 0 coins. The four rungs of the climb, one round each:
 #   tb2_ch1_rung  level 1, a fresh save          a break +3, the round 60          (then the first loop by hand)
 #   tb2_ch1_l1    level 1, phase 3 copies        a cash-out +360, the round 1,174
+#   tb2_ch1_two   level 1, phase 3 + 6 Ball Speed  two balls rallying between two walls (7.6 s), a cash-out +925 (12.1 s)
 #   tb2_ch2_loop  level 2, phase 3 copies        a cash-out +2,961, the round 9,749 (then the loop, buying Damage %)
 #   tb2_ch1_l3    level 3, every node            a cash-out +111,825, the round 217,613
 # In-points come from the seconds each clip prints (tests/clips/tb2_ch1_rung.gd).
 
-# 1A: the climb in play, one rung a cut: a +3 break, then three cash-outs, each bigger. Replaces 1.1 to 1.4.
+# 1A: the climb in play, one rung a cut: a +3 break, two fast balls rallying between two walls (plan/182), then two
+# cash-outs, each bigger. Replaces 1.1 to 1.4.
 chapter 1a 3 to 111,825
 1a.1 tb2_ch1_rung|2.5|3|1|
-1a.2 tb2_ch1_l1|41.1|4|1|
+1a.2 tb2_ch1_two|7.6|4|1|
 1a.3 tb2_ch2_loop|11.4|4|1|
 1a.4 tb2_ch1_l3|5.5|6|1|
+
+# 1A with 1a.2 in two (plan/182): the two balls' rally, then that combo's cash-out, +925, 4.5 s later in the round.
+chapter 1a2 3 to 111,825 (1a.2 with its cash-out)
+1a2.1 tb2_ch1_rung|2.5|3|1|
+1a2.2 tb2_ch1_two|7.6|4|1|
+1a2.3 tb2_ch1_two|11.4|3|1|
+1a2.4 tb2_ch2_loop|11.4|4|1|
+1a2.5 tb2_ch1_l3|5.5|6|1|
 
 # 1B: the same four rounds' Summaries counting up: 60, 1,174, 9,749, 217,613. Replaces 1.1 to 1.4.
 chapter 1b 60 to 217,613
