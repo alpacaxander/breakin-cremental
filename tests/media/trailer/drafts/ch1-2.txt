@@ -1,0 +1,13 @@
+# Trailer 169, chapters 1 and 2 (plan/170), in the format atop tests/media/trailer/main.txt. Each alternative is its
+# own chapter block. Masters: tests/clips/tb2_ch1_rung.gd (level 1 on a fresh save, its round, the Summary and the
+# first loop by hand), tb2_ch1_l1, tb2_ch1_l3 and tb2_ch2_loop (their in-points still to be read off; see plan/170).
+
+# 2B: the first loop of all, level 1 on a fresh save: a break pays +3, the round 60, two Damage copies 8 and 10.
+chapter 2b The loop, once (the first loop)
+2b.1 tb2_ch1_rung|0.0|3|1|LAUNCH
+2b.2 tb2_ch1_rung|2.6|4|1|BREAK
+2b.3 tb2_ch1_rung|28.0|6|1|PAY
+2b.4 tb2_ch1_rung|31.9|4|1|BUY
+2b.5 tb2_ch1_rung|35.9|4|1|AGAIN
+
+music 2b bhd
