@@ -20,7 +20,7 @@ blocked_by: [156]
 > 3. The look is sky P (valve).
 
 ## Intent
-The booster brick takes 155's design P, the Valve, and the look 156 settles on before One-Way. Three upgrades make it:
+The booster brick takes 155's design P, the Valve, and the look 156 settles on before One-Way. Its upgrades:
 - **Booster:** a very small chance a brick is a booster.
 - **Booster Charges:** 3 ranks, each adding a chevron, which is a charge (one pass): 1 chevron with none, up to 4.
 - **Booster Speed** stays, as a fourth booster upgrade.
@@ -28,7 +28,7 @@ The booster brick takes 155's design P, the Valve, and the look 156 settles on b
 
 ## Done when
 - A booster is drawn as P, with its face only once One-Way is owned, and its chevrons are its charges, one going dark a pass.
-- The three upgrades work as above, and rules tests cover a pass both ways, a bounce with One-Way and the cooldown.
+- The upgrades work as above, and rules tests cover a pass both ways, a bounce with One-Way and the cooldown.
 - The docs (bricks.md "Booster bricks", upgrades.md, art.md, palette.md if a colour is added, physics.md for the bounce) give the new booster.
 - `tests/run.sh test`, `boot` and `bot check` pass, and the level shots show boosters.
 
