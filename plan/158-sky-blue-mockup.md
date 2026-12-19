@@ -1,7 +1,7 @@
 ---
 id: 158
 title: Mockup of every blue in the game as sky
-status: needs-input
+status: done
 kind: explore
 parent: 133
 ---
@@ -31,6 +31,7 @@ The booster takes sky `00cdf9`. Show the game with every blue it uses today in t
 - `tests/run.sh shots` for real screenshots of the game today, if useful.
 
 ## Feedback
+- Round 1: "Do the Sky blue with dim 0069aa. Mark implementation as ready." Question 3 (the logo's cyan) left unanswered. Closed into 159.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m158-1 (`plan/mockups-ball/r/158-1-sky-blue.html`, its pictures in `plan/mockups-ball/r/158-1/`, gallery version `1797640929-bc84`; `plan/mockups-ball/index.html` lists it, with `"158":"needs-input"` in STATUS). All left in the tree, not committed.
