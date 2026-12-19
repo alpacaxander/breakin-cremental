@@ -1,7 +1,7 @@
 ---
 id: 156
 title: Mockup of the Valve booster before One-Way, with no bounce bar
-status: ready
+status: needs-input
 kind: explore
 parent: 133
 ---
@@ -35,3 +35,15 @@ parent: 133
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m156-1 (`plan/mockups-ball/r/156-1-two-way-valve.html`, gallery version `1797640215-8959`; `plan/mockups-ball/index.html` lists it, with `"156":"needs-input"` in STATUS). Both files left in the tree, not committed. Built on 155 round 3 (its field, its fixed ball, +25/+100); P's drawing and one-way rule unchanged. Checked with headless Chrome screenshots of the Kinds sheet and the field (T at 3 chevrons, P at 4); the play doesn't advance in a headless shot, so nobody has watched it move. The physics is 155's, untouched but for P being the only one-way look.
+
+- **Looks:** P Valve, one-way (with One-Way's first rank), beside three two-way looks with no bounce face (before it):
+  - T Bare: no face at all; the body fills the brick and the chevrons sit centred.
+  - U Socket: the face's 4-unit slot drawn empty and unlit (`0c2e44`), where One-Way's face will go; the chevrons stay where P has them.
+  - V Open face: the face broken into seven dim dashes (30% toward lit), open; the chevrons stay where P has them.
+- **Chevrons 1 to 4:** a Chevrons control (1 base, +1 a rank); every booster in view takes it, whole. They spread evenly down the brick; one goes dark a pass, from the top. The Kinds sheet shows each look whole at 1, 2, 3 and 4, then 4 after a pass, and P also 1 s into its cooldown.
+- **My calls on 155's questions 3 and 4:** pass look 4 Valve (the chevrons twice as wide for 0.15 s, no squares), since it is the Valve's own and needs no face, so it works the same on all four looks; and Sky `00cdf9` marks, so the booster reads apart from the solid blue splitter beside it. Sky means a new row in palette.md at the build (157). Both controls are dropped from this round.
+
+Questions:
+1. Which two-way look: T Bare, U Socket or V Open face?
+2. Do Sky marks and pass look 4 stand, or do you want Blue `0098dc` (no new palette row) back on the table?
