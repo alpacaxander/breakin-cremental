@@ -272,9 +272,8 @@ func densify(rank: int) -> void:
 			@warning_ignore("integer_division")
 			if b.at.y / was.y != from:
 				continue
-			var x := b.at.x - first - was.z * (i % 2)
-			var k := floori(float(x) / was.x)
-			var at := Vector2i(first + now.z * (i % 2) + k * now.x + x - k * was.x, b.at.y + (i * now.y - from * was.y))
+			var k := floori(float(b.at.x - first - was.z * (i % 2)) / was.x)  # its period in the band
+			var at := b.at + Vector2i(k * (now.x - was.x) + (now.z - was.z) * (i % 2), i * now.y - from * was.y)
 			if b.squares(at).all(func(s: Vector2i) -> bool: return s.y < height):
 				laid.append([b, at])
 	var right: int = laid.map(func(l: Array) -> int: return l[1].x).max()

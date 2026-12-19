@@ -34,7 +34,7 @@ func lane(x: int, first: int) -> int:
 ## Seconds into its cycle that a body whose squares as painted are `span` steps (`waves`), on a pattern whose front
 ## column is `first` and that repeats every `repeat` columns: `front` is the frontmost lane and `rear` the rearmost
 ## column of squares of any body. A body across waves goes with the later.
-func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat := 0) -> float:
+func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int) -> float:
 	match waves:
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart

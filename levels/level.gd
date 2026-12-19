@@ -29,14 +29,12 @@ extends TileMapLayer
 ## 0 repeats for ever.
 @export var length := 0
 ## Brick Density (Board.densify): what each rank does to the pattern, index 0 the pattern as painted and 1 on each
-## rank. The pattern is bands `density_band` square rows tall from the top, each band's bricks set every
-## `density_repeat` columns (index 0 is `repeat`), every other band `density_shift` columns further back. A rank
-## lays each band out again on its own numbers from the pattern's front column, and adds bands down while they fit.
-## `density_size` is the advance's `size` at each rank (LevelMove; index 0 is its own). Empty: density does nothing.
-@export var density_repeat := PackedInt32Array()
-@export var density_band := PackedInt32Array()
-@export var density_shift := PackedInt32Array()
-@export var density_size := PackedInt32Array()
+## rank, as Vector4i(repeat, band, shift, size). The pattern is bands `band` square rows tall from the top, each
+## band's bricks set every `repeat` columns (index 0 is `repeat` above), every other band `shift` columns further
+## back. A rank lays each band out again on its own numbers from the pattern's front column, and adds bands down
+## while they fit. `size` is the advance's `size` at the rank (LevelMove; index 0 is its own). Empty: density does
+## nothing.
+@export var density: Array[Vector4i] = []
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).
