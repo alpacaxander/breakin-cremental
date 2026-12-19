@@ -33,3 +33,4 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 181, 182 and 1
 > yes
 
 ## Notes
+- From 181 (7e604ce): 16 masters with a volley were re-recorded and main.txt's in-points moved, but the drafts' in-points were not retimed. The alternatives in `tests/media/trailer/drafts/` need retiming against the new masters before the artifact shows them.
