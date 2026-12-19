@@ -114,8 +114,8 @@ func _boosters(main: Main, one_way := false) -> void:
 		brick.max_hp = 4.0
 		for j in i:
 			round.hit_brick(brick, Round.Cause.BLAST, Vector2.RIGHT)
-	if one_way:
-		cells[2 * cells.size() / 3].open_until = round.clock + Round.booster_cooldown(1.0) - 1.0
+		if one_way and i == 2:
+			brick.open_until = round.clock + Round.booster_cooldown(1.0) - 1.0
 	round.launch()
 	var whole: Rect2 = cells[0].rect()
 	round.balls[0].put(whole.get_center() + Vector2(4, 0), Vector2(1, 0.2).normalized())

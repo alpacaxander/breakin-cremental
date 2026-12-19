@@ -1636,7 +1636,7 @@ func _boosters() -> void:
 	var bounced: Array = []  # [hit, the clock at it]
 	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: bounced.append([hit, round.clock]))
 	_run(round, 0.2)
-	t.check(bounced.size() == 1 and bounced[0][0].surface == Hit.Surface.WALL and bounced[0][0].brick == booster
+	t.check(bounced.size() == 1 and bounced[0][0].surface == Hit.Surface.BOOSTER and bounced[0][0].brick == booster
 			and bounced[0][0].normal == Vector2.RIGHT and ball.dir.x > 0.0 and booster.hp == 3.0 and ball.boost == 0.0
 			and round.tally.scored == 0.0,
 			"with One-Way a ball coming back bounces off a booster's face as off a wall: no HP, no boost, no pay")

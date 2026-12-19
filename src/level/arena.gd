@@ -103,7 +103,6 @@ var _glowing := false  # a brick glowed in the last draw (_step_glow)
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
 var _valves := false  # a booster flashed, cooled or closed in the last draw, so it is drawn every frame
-var _passed: Dictionary[Brick, float] = {}  # each booster's last pass, on the round's clock
 ## The level being shown, for its tint and motif; null draws violet with no motif.
 var level: LevelData
 var _time := 0.0  # the backdrop's clock (BACKDROP), the screen's
@@ -139,13 +138,11 @@ func show_round(p_round: Round) -> void:
 	round = p_round
 	scale = Vector2.ONE * round.board.zoom()
 	round.brick_hit.connect(_bricks.queue_redraw.unbind(3))
-	round.brick_hit.connect(_on_brick_hit)
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(4))
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
 	round.thrown.connect(_on_thrown)
 	_slid.clear()
-	_passed.clear()
 	_flying.clear()
 	_wall = round.back_wall()
 	_wall_slid = 0.0
@@ -453,8 +450,8 @@ func _draw_bricks() -> void:
 ## least a pixel thick (115's look C).
 func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 	holed(_bricks, rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, colour)
-	var seam := maxf(1.0, px)
 	if brick.halves:
+		var seam := maxf(1.0, px)
 		_bricks.draw_rect(Rect2(rect.position.x, rect.get_center().y - seam * 0.5, rect.size.x, seam), Palette.BASE)
 
 
@@ -466,21 +463,22 @@ func _brick(rect: Rect2, brick: Brick, px: float, colour: Color) -> void:
 func _booster(rect: Rect2, brick: Brick) -> void:
 	var body := rect.grow(-1.0)
 	_bricks.draw_rect(body, Palette.PLAYER_DIM)
-	var one_way := round.stats.booster_one_way >= 1.0
+	var cool := Round.booster_cooldown(round.stats.booster_one_way)  # INF with no One-Way
+	var one_way := cool < INF
 	var left := brick.open_until - round.clock  # seconds it still cools; below 0, since it closed
 	var cooling := one_way and left > 0.0
-	var lit := Palette.lit(Palette.BOOSTER)
+	var lit := Palette.lit_brick(brick)
 	var x := body.get_center().x
 	if one_way:
 		var face := Rect2(body.end.x - VALVE_FACE, body.position.y, VALVE_FACE, body.size.y)
 		x = (body.position.x + face.position.x) * 0.5
-		var share := 1.0 - left / Round.booster_cooldown(round.stats.booster_one_way) if cooling else 1.0
+		var share := 1.0 - left / cool if cooling else 1.0
 		_bricks.draw_rect(Rect2(face.position.x, face.get_center().y - face.size.y * share * 0.5, VALVE_FACE, face.size.y * share), lit)
 		var fade := 1.0 + left / VALVE_FLASH  # 1 as it closes, 0 VALVE_FLASH s later
 		if fade > 0.0 and fade <= 1.0:
 			_bricks.draw_rect(face.grow(VALVE_SWELL * fade * 0.5), Color(Palette.lit(Palette.BOOSTER.lerp(Palette.TEXT, VALVE_PALE)), fade))
 			_valves = true
-	var flash: bool = round.clock - _passed.get(brick, -INF) < VALVE_FLASH
+	var flash: bool = round.clock - brick.passed_at < VALVE_FLASH
 	var line := CHEVRON_LINE * (2.0 if flash else 1.0) / sin(atan2(CHEVRON.y * 0.5, CHEVRON.x))  # across, for that stroke
 	var live := Palette.PLAYER_DIM.lerp(Palette.BOOSTER, VALVE_COOL) if cooling else lit
 	var n := int(brick.max_hp)
@@ -492,11 +490,6 @@ func _booster(rect: Rect2, brick: Brick) -> void:
 				back + Vector2(line, CHEVRON.y), back + Vector2(0.0, CHEVRON.y), tip]),
 				Palette.BOOSTER_SPENT if k < brick.max_hp - brick.hp else live)
 	_valves = _valves or cooling or flash
-
-
-func _on_brick_hit(brick: Brick, _hp_left: float, cause: Round.Cause) -> void:
-	if brick.booster and cause == Round.Cause.BALL:  # a pass (Round, BOOSTERS)
-		_passed[brick] = round.clock
 
 
 ## The boss, `cells` on screen, with its last hit (Fx, the BOSS_ constants): knocked back and squashed, swelling

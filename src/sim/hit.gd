@@ -4,10 +4,11 @@ extends RefCounted
 ## Round.ball_bounced.
 
 enum Surface {
-	WALL,  ## The top, bottom or back wall. `normal` says which: DOWN, UP or LEFT. Also a closed One-Way booster (`brick`)
+	WALL,  ## The top, bottom or back wall. `normal` says which: DOWN, UP or LEFT
 	PADDLE,
 	SHIELD,  ## The Shield's face layer (Round, THE SHIELD). `normal` is RIGHT
 	BRICK,  ## `brick` is set
+	BOOSTER,  ## A closed One-Way booster's face (Round, BOOSTERS), bounced off as a wall. `brick` is set
 }
 
 var surface: Surface
@@ -18,5 +19,5 @@ var point: Vector2
 var normal: Vector2
 ## How far the ball travelled along its direction before the contact, in units.
 var travel: float
-## BRICK: the body that was hit. WALL: the One-Way booster bounced off (Round, BOOSTERS), else null.
+## BRICK and BOOSTER only: the body that was hit.
 var brick: Brick

@@ -158,7 +158,7 @@ extends RefCounted
 ## its way. It rolls no proc, spends no Frag charge and emits no ball_bounced. Ball.through keeps the sweep from meeting
 ## it again until the ball next turns. A proc's hit takes 1 off it as off a splitter.
 ## With One-Way (stats.booster_one_way >= 1) a ball moving toward the paddle that meets a booster not cooling bounces off
-## it, on whichever face it met, as off a wall: no HP, no pay, no boost, no proc, and a ball_bounced with Surface.WALL
+## it, on whichever face it met, as off a wall: no HP, no pay, no boost, no proc, and a ball_bounced with Surface.BOOSTER
 ## and hit.brick the booster. The booster then cools for booster_cooldown() s (Brick.open_until), open both ways.
 ##
 ##
@@ -1544,9 +1544,10 @@ func _move(ball: Ball, time: float) -> void:
 				ball.pos = ball.from + ball.dir * ball.gone
 				ball.through.append(hit.brick)
 				ball.boost += stats.booster_boost
+				hit.brick.passed_at = clock
 				hit_brick(hit.brick, Cause.BALL, ball.dir)
 				continue
-			hit.surface = Hit.Surface.WALL  # One-Way: off its face as off a wall, then it cools
+			hit.surface = Hit.Surface.BOOSTER  # One-Way: off its face as off a wall, then it cools
 			hit.brick.open_until = clock + booster_cooldown(stats.booster_one_way)
 		ball.pos = hit.point
 		_bounce(ball, hit)

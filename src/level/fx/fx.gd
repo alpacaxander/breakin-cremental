@@ -891,7 +891,7 @@ func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
 		var face := hit.point.x - ball.size * 0.5
 		_ask(Rect2(face - Round.SHIELD_STRIP, _field.position.y, Round.SHIELD_STRIP, _field.size.y), Palette.PLAYER, Vector2.RIGHT, SHIELD_SQUARES, HIT_THROW)
 		_ring(Vector2(face, hit.point.y), PADDLE_RING, 2.0, Palette.PLAYER, PADDLE_TIME)
-	elif hit.brick:  # a One-Way booster's face (Round, BOOSTERS)
+	elif hit.surface == Hit.Surface.BOOSTER:  # a One-Way booster's face (Round, BOOSTERS)
 		var rect := hit.brick.rect().grow(-1.0)
 		_shape(_shapes, rect.get_center(), rect.size, rect.size + Vector2.ONE * VALVE_GROW, Palette.BOOSTER, 2.0, VALVE_TIME)
 		_ask(Rect2(hit.point - hit.normal * ball.size * 0.5, Vector2.ZERO), Palette.BOOSTER, hit.normal, VALVE_SQUARES, HIT_THROW)

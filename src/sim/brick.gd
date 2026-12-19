@@ -37,6 +37,8 @@ var booster := false
 ## A booster with One-Way: the round's clock it stops cooling at, open both ways until then; -INF if no ball has
 ## bounced off it (Round, BOOSTERS).
 var open_until := -INF
+## A booster: the round's clock at a ball's last pass through it, -INF before one (LevelArena widens its chevrons).
+var passed_at := -INF
 ## A Vault's core (Round, VAULTS): a square of 1 HP whose break pays 1 gold and that leaves the combo alone; drawn gold
 ## (Palette.brick).
 var core := false
@@ -91,6 +93,7 @@ func copy() -> Brick:
 	b.shove = shove
 	b.booster = booster
 	b.open_until = open_until
+	b.passed_at = passed_at
 	b.core = core
 	b.halves = halves
 	b.depth = depth
