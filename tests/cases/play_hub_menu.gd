@@ -66,7 +66,7 @@ const TABLE := {
 	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 10, "A shrunk paddle grows back 2% of its length a second faster", 60, 5.0],
 	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 5, "A shrunk paddle starts growing back 0.5 s sooner", 100, 6.0],
 	&"arena_size": ["Arena Size", Upgrade.Category.DAMAGE, 3, "+4 rows of arena: every column holds more bricks", 2500, 8.0],
-	&"brick_density": ["Brick Density", Upgrade.Category.DAMAGE, 2, "The level's pattern packs tighter: more bricks a round", 3000, 8.0],
+	&"brick_density": ["Brick Density", Upgrade.Category.DAMAGE, 2, "The level's pattern packs tighter: more bricks a round", 3000, 3.0],
 	&"vault": ["Vault", Upgrade.Category.DAMAGE, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.0],
 }
 ## The demo's web (168's layout B, Quarters, built by 176: one node per upgrade, each a slot from the one it hangs off), by web node: its cell (column,

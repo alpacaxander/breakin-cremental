@@ -83,7 +83,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 2 | Bounty | Damage | Bounty (700) |
 | 2 | Shove | Survival | Shove (900) |
 | 2 | Arena Size | Damage | Arena Size (2,500) |
-| 2, phase 3 | Brick Density | Damage | Brick Density (3,000), off Arena Size; its second copy (24,000) on level 3 |
+| 2, phase 3 | Brick Density | Damage | Brick Density (3,000), off Arena Size; its second copy (9,000) on level 3 phase 2 |
 | 2, key | Chain Lightning | Procs | Chain Lightning (1 key), Lightning Damage (1,200), Static (1,500), Capacitor (2,500); Arcs (3 gold) |
 | 2, key | Splitter | Speed | Splitter (1 key), Splitter Health (1,500); Splitter Split (5 gold) |
 | 2, phase 2 | Vault | Damage | Vault (2,000) |
@@ -123,7 +123,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Bounty | Damage | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800 … 2,867,200 |
 | Vault | Damage | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
 | Arena Size | Damage | +4 rows of arena: every column holds more bricks | 3 | ×8 | 2,500, 20,000, 160,000 |
-| Brick Density | Damage | The level's pattern packs tighter: more bricks a round | 2 | ×8 | 3,000, 24,000 |
+| Brick Density | Damage | The level's pattern packs tighter: more bricks a round | 2 | ×3 | 3,000, 9,000 |
 | Ball Speed | Speed | +10% ball speed | 20 | ×6 | 4,500, 27,000, 162,000, 972,000 … 2,742,118,830,047,232,000 |
 | Guide | Speed | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
 | Guide Bounces | Speed | The guide line bounces off walls and bricks | 1 |  | 1,200 |

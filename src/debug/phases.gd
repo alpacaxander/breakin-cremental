@@ -9,7 +9,7 @@ class_name Phases
 ## both through the presets).
 
 ## Level -> its three phases' new copies: the bot's default strategy, best value (tests/balance.gd, THE PATHS), cut
-## at the phase changes of its path in 165's last `bot paths` run (11 seeds). What is bought after a level's first clear
+## at the phase changes of its path in 178's last `bot paths` run (best value, 11 seeds). What is bought after a level's first clear
 ## (the next level's key node) goes to the next level's phase 1; a phase that started on the same round as the one
 ## before it adds nothing.
 # ponytail: copied from that run's JSON once. Cut it again from the next run after a balance pass.
@@ -33,13 +33,13 @@ const ADDS := {
 			&"ArenaSize", &"Vault", &"Crit"],
 	],
 	3: [
-		[&"Damage", &"Opener", &"Guide", &"BrickDensity"],
-		[&"Damage", &"BossDamage", &"CritDamage", &"Explosion", &"BallSpeed", &"Arcs", &"Damage", &"Execute",
-			&"BossRush", &"Opener", &"LightningDamage", &"Arcs", &"DamagePercent", &"Damage", &"Bounty", &"Arcs",
-			&"Execute", &"Booster", &"BossDamage", &"Multiball", &"BoosterCharges", &"CritDamage", &"Damage", &"Opener",
-			&"Arcs", &"DeepStrike", &"DamagePercent", &"LightningDamage"],
-		[&"PaddleSpeed", &"PaddleSize", &"Damage", &"Shove", &"Damage", &"BossDamage", &"Regen", &"BoosterSpeed",
-			&"ComboWindow", &"Opener", &"DeepStrike", &"CritDamage", &"Execute", &"DamagePercent", &"ReturnLane"],
+		[&"BrickDensity", &"Damage", &"Opener"],
+		[&"Execute", &"Arcs", &"Guide", &"BossDamage", &"Damage", &"CritDamage", &"Explosion", &"Opener",
+			&"DamagePercent", &"Damage", &"BallSpeed", &"Booster", &"Arcs", &"BossRush", &"LightningDamage", &"Damage",
+			&"BossDamage", &"Bounty", &"Arcs", &"Multiball", &"CritDamage", &"Execute", &"Damage", &"LightningDamage",
+			&"Arcs", &"Opener", &"DeepStrike", &"BoosterCharges", &"DamagePercent", &"PaddleSpeed", &"PaddleSize"],
+		[&"Regen", &"BoosterSpeed", &"Shove", &"Damage", &"BossDamage", &"Opener", &"ComboWindow", &"Damage",
+			&"CritDamage", &"BrickDensity", &"DamagePercent", &"Execute", &"DeepStrike", &"ReturnLane"],
 	],
 }
 

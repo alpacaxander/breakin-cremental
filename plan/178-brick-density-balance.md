@@ -1,7 +1,7 @@
 ---
 id: 178
 title: Balance Brick Density, rank 1 in level 2 phase 3
-status: ready
+status: needs-input
 kind: build
 parent: 133
 blocked_by: [177]
@@ -37,3 +37,7 @@ Use the balance bot to find where Brick Density (177) should go on the web and w
 ## Feedback
 
 ## Notes
+- **Moved:** Brick Density's growth ×8 -> ×3 (3,000, then 9,000); place kept off Arena Size. Your call: only that number, best value alone at 11 seeds (`bot paths strategy=value`, `tests/out/bot/p178b.json`), plus a run with density priced out (`p178n`) to isolate it. At ×8 rank 2 (24,000) was never bought: best value only probes the 5 cheapest copies it can pay for, and level 3's run from 4,000 to 12,000. Now rank 1 is bought on round 36, level 2's first phase 3 round, as soon as Arena Size (round 35, the last of phase 2) opens it, and rank 2 on round 44, level 3 phase 2. Rank 1's timing rests on Arena Size's: a round earlier and it lands in phase 2.
+- **Phases** (best value; 165's, which the run without density matches exactly, in brackets): level 1 15/3/3 (15/3/3), level 2 8/8/3 (8/8/4), level 3 5/3 (7/4); 45 rounds (48). Level 3 phase 1 is now flagged short (5, 6 to 12 wanted): the denser level 2 pays its way to level 3 faster. Not tuned, for you to judge.
+- **Each rank** (`bot sample level=N phase=3 ranks=brick_density:K`, 20 seeds, the new table's phase 3 build; median pay, median best combo, mean proc damage, Explosion + Lightning + Frag + Burn): level 1 1,921 / 2,498 / 1,490 coins, combo 60 / 60 / 43, no procs (rank 2 loses every ball on that build); level 2 10,597 / 15,792 / 16,148, combo 90 / 103 / 112, procs 3,520 / 3,580 / 3,208 (rank 2 kills nothing: the bricks win); level 3 27,496 / 39,689 / 60,581, combo 125 / 129 / 158, procs 27,436 / 36,435 / 37,978. So about ×1.5 a round at rank 1 on levels 2 and 3, and ×1.5 again at rank 2 on level 3.
+- `phases.gd` (so the Admin presets) recut from p178b; the bot's `phase=` now takes `ranks=` on top (used for the above). Docs: upgrades.md, design.md "Where it stands"; play_hub_menu pins the growth. `test`, `boot` and `bot check` pass. Your call: the gallery's bot report not rebuilt, as this ran one strategy (165's report still covers all 30).

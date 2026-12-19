@@ -6,7 +6,7 @@ extends Node
 ##   tests/run.sh bot                       every level on a fresh save, a sample each (_sample)
 ##   tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8
 ##   tests/run.sh bot sample level=3 phase=2      the copies owned at the start of a phase of the phase table
-##                                          (src/debug/phases.gd, the Admin presets) in place of ranks
+##                                          (src/debug/phases.gd, the Admin presets), ranks on top
 ##   tests/run.sh bot paths                 every strategy's upgrade path from a fresh save (THE PATHS, below)
 ##   tests/run.sh bot paths strategy=value rounds=60 seeds=15   the paths whose names hold "value"
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
@@ -19,7 +19,7 @@ extends Node
 ##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
-##   phase    1 to 3: the phase table's copies at that phase of the level, in place of ranks
+##   phase    1 to 3: the phase table's copies at that phase of the level; ranks then applies on top
 ##   seeds    rounds a sample plays (default 20; a path's, 11), on seeds base + 1 to base + seeds
 ##   base     added to every seed (default 0), to measure on other seeds
 ##   workers  Godot processes a sample's seeds are split over, each writing its own JSON (default: the CPU count);
@@ -338,23 +338,22 @@ func _board(level: int) -> Board:
 
 
 ## The stats a round of `level` is played with: `ranks`, read as the ranks argument is (or the phase table's at the
-## `phase` argument), the paddle's speed at the player's share of it (Player.PADDLE). Sets Progress.ranks; does not save.
+## `phase` argument, then `ranks` on top), the paddle's speed at the player's share of it (Player.PADDLE). Sets Progress.ranks; does not save.
 func _stats(level: int, ranks: String) -> Balance:
 	Progress.reset()
 	if _args.has("phase"):
 		Progress.unlocked = level
 		HubWeb.own_named(Phases.owned(level, int(_args.phase)))
-	else:
-		for part in ranks.split(",", false):
-			if part == "max":
-				for u in Progress.upgrades():
-					Progress.ranks[u.id] = u.max_rank
-			elif part != "fresh":
-				var u := Progress.upgrade(StringName(part.get_slice(":", 0)))
-				if u == null:
-					push_error("no upgrade %s" % part)
-					continue
-				Progress.ranks[u.id] = clampi(int(part.get_slice(":", 1)), 0, u.max_rank)
+	for part in ranks.split(",", false):
+		if part == "max":
+			for u in Progress.upgrades():
+				Progress.ranks[u.id] = u.max_rank
+		elif part != "fresh":
+			var u := Progress.upgrade(StringName(part.get_slice(":", 0)))
+			if u == null:
+				push_error("no upgrade %s" % part)
+				continue
+			Progress.ranks[u.id] = clampi(int(part.get_slice(":", 1)), 0, u.max_rank)
 	var stats := Progress.snapshot()
 	stats.paddle_speed *= Player.PADDLE
 	return stats
@@ -468,7 +467,7 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 func _sample(level: int, seeds: int, ranks: String) -> Dictionary:
 	var first := int(_args.base) + 1
 	var rounds := _batch(range(first, first + seeds).map(func(s: int) -> Array: return [level, ranks, s]))
-	var upgrades: String = "phase %s" % _args.phase if _args.has("phase") else ranks
+	var upgrades: String = ("phase %s, " % _args.phase if _args.has("phase") else "") + ranks
 	var summary := _summary(rounds)
 	print("\nlevel %d, %s, %d seeds from %d, %d workers" % [level, upgrades, seeds, first, clampi(int(_args.workers), 1, seeds)])
 	var row := func(label: String, cells: Array) -> void: print("%-16s %s" % [label, " ".join(cells.map(func(c) -> String:

@@ -31,7 +31,7 @@ tests/run.sh clip cash_out_l3 # a clip (tests/clips/<name>.gd; contract atop tes
 tests/run.sh bot              # a sample of every level on a fresh save: what a round pays, how far it gets, damage by source
 tests/run.sh bot check        # the bot's own self-check, 5 seconds
 tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8   # one sample over 8 processes; keys are in tests/balance.gd
-tests/run.sh bot sample level=3 phase=2            # the copies the phase table (src/debug/phases.gd) owns at a phase, in place of ranks
+tests/run.sh bot sample level=3 phase=2            # the copies the phase table (src/debug/phases.gd) owns at a phase; ranks= adds on top
 tests/run.sh bot paths        # an upgrade path for each strategy from a fresh save: phases, the web at each change, flags (strategy=, rounds=, seeds=)
 tests/run.sh bot page         # bot paths' JSON into the gallery's report page, plan/mockups-ball/r/138-1-bot-report.html (from=, to=)
 tests/run.sh export           # release builds (linux, windows, web or all; all by default) into build/<platform>/ with the licences, then the Linux build headless for 5 s with tests/export.gd
