@@ -32,7 +32,6 @@ const KEY_NODES: Array[StringName] = [&"explosion", &"chain_lightning", &"frag",
 
 
 func record(main: Main) -> void:
-	Progress.coins = 99999
 	Progress.unlocked = unlocked
 	HubWeb.own_first(Progress.upgrades().size())
 	for id in KEY_NODES:

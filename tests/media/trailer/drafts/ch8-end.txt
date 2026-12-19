@@ -8,18 +8,18 @@
 chapter 8 Climax
 8.1 tb2_ch8_kill|2.3|4|1|
 8.2 tb2_ch8_kill|5.65|4|1|
-8.3 tb2_ch8_kill|33.1|4|1|
-8.4 tb2_ch8_kill|34.56|2|1|
-8.5 tb2_ch8_kill|35.9|2|1|
+8.3 tb2_ch8_kill|32.8|4|1|
+8.4 tb2_ch8_kill|34.3|2|1|
+8.5 tb2_ch8_kill|35.5|2|1|
 
 # 8b: as 8, but the kill from the build without the boss upgrades: the boss's face lights up and holds a
 # lightning tree for a beat longer before it dies. 17 beats.
 chapter 8b Climax (the longer kill)
 8b.1 tb2_ch8_kill|2.3|4|1|
 8b.2 tb2_ch8_kill|5.65|4|1|
-8b.3 tb2_ch8_boss|29.2|5|1|
-8b.4 tb2_ch8_boss|31.03|2|1|
-8b.5 tb2_ch8_boss|32.2|2|1|
+8b.3 tb2_ch8_boss|20.2|5|1|
+8b.4 tb2_ch8_boss|22.03|2|1|
+8b.5 tb2_ch8_boss|23.5|2|1|
 
 # 8c: no boss, the old chapter's shape: the procs and the cash-out only. 12 beats.
 chapter 8c Climax (no boss)

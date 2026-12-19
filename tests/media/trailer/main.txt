@@ -17,68 +17,78 @@
 # The music runs as one bed from the first frame: a music line changes which stems are up, never where the song is.
 # The masters' own game sound sits under it. Everything is provisional; edit freely.
 
-chapter 1 10 to 1 million
-1.1 tb_b1b_tens|2.735|3|1|
-1.2 tb_b1d_l1|0.25|3|1|
-1.3 tb_b1d_l2|3.15|3|1|
-1.4 tb_b1d_l3|0.69|6|1|
+# The cut from 169's drafts (plan/174): one alternative a chapter, the others beside it in tests/media/trailer/drafts/.
+# Every master starts its save at 0 coins. Ids carry the alternative's letter (4a, 5a, 8a are the drafts' 4, 5, 8).
 
-chapter 2 The loop, once
-2.1 tb_b2b_take|0.3|3|1|
-2.2 tb_b2b_take|1.3976|4|1|PLACE
-2.3 tb_b2b_take|2.861|3|1|LAUNCH
-2.4 tb_b2b_take|3.9585|9|1|BREAK
-2.5 tb_b2b_take|7.2512|9|1|CASH OUT
+# 1A (drafts/ch1-2.txt): the climb in play, one rung a cut, the pay bigger each time.
+chapter 1a 3 to 111,825
+1a.1 tb2_ch1_rung|2.5|3|1|
+1a.2 tb2_ch1_l1|41.1|4|1|
+1a.3 tb2_ch2_loop|11.4|4|1|
+1a.4 tb2_ch1_l3|5.5|6|1|
 
-chapter 3 Upgrade spree
-3.1 tb_b3c_spree|0.283|6|1|
-3.2 tb_b3c_spree|2.483|6|1|
-3.3 tb_b3c_spree|4.666|7|1|
+# 2B (drafts/ch1-2.txt): the first loop of all, on a fresh save. 2b.2 takes a later break (8.6 s) than the draft's
+# (2.6 s), which 1a.1 already shows.
+chapter 2b The loop, once (the first loop)
+2b.1 tb2_ch1_rung|0.0|3|1|LAUNCH
+2b.2 tb2_ch1_rung|8.6|4|1|BREAK
+2b.3 tb2_ch1_rung|28.0|6|1|PAY
+2b.4 tb2_ch1_rung|31.9|4|1|BUY
+2b.5 tb2_ch1_rung|35.9|4|1|AGAIN
 
-chapter 4 Before and after
-4.1 tb_b4c_wipe|0|16|1|
+# Held open until 175 records the spree on 176's web (tests/media/beats/tb2_ch3_gap.sh).
+chapter 3 Upgrade spree (to come)
+3.1 tb2_ch3_gap|0|16|1|
 
-chapter 5 The combo climbing
-5.1 tb_b5b_climb|2.184|5|1|
-5.2 tb_b5b_climb|4.500|4|1|
-5.3 tb_b5b_climb|7.075|3|1|
-5.4 tb_b5b_climb|8.592|3|1|
-5.5 tb_b5b_climb|9.967|3|1|
-5.6 tb_b5b_climb|11.358|4|1|
+# 4A (drafts/ch4-5.txt): the wipe, fresh into every upgrade.
+chapter 4a Before and after
+4a.1 tb2_ch4_wipe|0|16|1|
 
-chapter 6 Mechanics
-6.1 tb_b6b_volley|1.2|3|1|
-6.2 tb_b6b_volley|3.9|3|1|
-6.3 tb_b6b_volley|5.3|3|1|
-6.4 tb_b6b_hole|1.2|3|1|
-6.5 shockwave|2.0|4|1|
+# 5A (drafts/ch4-5.txt): jump cuts up one combo, x2 to x44 into the cash-out.
+chapter 5a The combo climbing
+5a.1 tb2_ch5_climb|1.55|4|1|
+5a.2 tb2_ch5_climb|3.10|4|1|
+5a.3 tb2_ch5_climb|5.40|3|1|
+5a.4 tb2_ch5_climb|7.35|3|1|
+5a.5 tb2_ch5_climb|8.55|3|1|
+5a.6 tb2_ch5_climb|9.85|5|1|
 
+# 6A (drafts/ch6-7.txt): the four procs, Explosion's big one last.
+chapter 6a Mechanics: the procs
+6a.1 tb2_ch6_lightning|1.10|3|1|
+6a.2 tb2_ch6_frag|0.80|3|1|
+6a.3 tb2_ch6_burn|2.20|3|1|
+6a.4 tb2_ch6_blasts|3.05|3|1|
+6a.5 tb2_ch6_explosion|4.95|4|1|
+
+# 7 (drafts/ch6-7.txt): each level from its launch.
 chapter 7 A new level
-7.1 level_columns|0.1|4|1|COLUMNS
-7.2 tb_b7b_pairs|0.8|4|1|MARCH
-7.3 level_checkerboard|2.5|4|1|CHECKERBOARD
+7.1 tb2_ch7_columns|0.10|4|1|COLUMNS
+7.2 tb2_ch7_march|0.10|4|1|MARCH
+7.3 tb2_ch7_checkerboard|0.10|4|1|CHECKERBOARD
 
-chapter 8 Climax
-8.1 cash_out_l3|5.0|4|1|
-8.2 l3_chaos|4.6|2|1|
-8.3 cash_out_l3|7.05|2|1|
-8.4 l3_chaos|5.6|1|1|
-8.5 l3_chaos|6.3|1|1|
-8.6 l3_chaos|7.163|2|1|
+# 8A (drafts/ch8-end.txt): one take, the combo, its cash-out, the boss's kill and its key.
+chapter 8a Climax
+8a.1 tb2_ch8_kill|2.3|4|1|
+8a.2 tb2_ch8_kill|5.65|4|1|
+8a.3 tb2_ch8_kill|32.8|4|1|
+8a.4 tb2_ch8_kill|34.3|2|1|
+8a.5 tb2_ch8_kill|35.5|2|1|
 
 chapter end End card
-end.1 tb_ecc_card|0|16|1|
+end.1 tb2_end_card|0|16|1|
 
 # The thread: the hook builds to everything, settles to the groove for the loop (drums kept, so it never stops),
-# then only climbs, a layer at a time, to all four heat layers at the climax, and drops to the bed for the card.
-music 1 b
-music 1.2 bh
-music 1.3 bhd
-music 1.4 bhdl123
-music 2 bhd
-music 2.4 bhdl
-music 3.3 bhdl1
-music 4 bhdl12
-music 5.5 bhdl123
-music 8 bhdl1234
+# holds it through chapter 3, then only climbs, a layer at a time, to all four heat layers at the climax, and drops
+# to the bed for the card.
+music 1a b
+music 1a.2 bh
+music 1a.3 bhd
+music 1a.4 bhdl123
+music 2b bhd
+music 2b.2 bhdl
+music 3+12 bhdl1
+music 4a bhdl12
+music 5a.5 bhdl123
+music 8a bhdl1234
 music end b
