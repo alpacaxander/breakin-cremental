@@ -1,7 +1,7 @@
 ---
 id: 170
 title: "Trailer chapters 1 and 2: the hook and the loop"
-status: ready
+status: running
 kind: explore
 parent: 169
 ---
