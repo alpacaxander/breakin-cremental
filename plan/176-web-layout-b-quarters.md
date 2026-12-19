@@ -1,7 +1,7 @@
 ---
 id: 176
 title: "Web layout B, Quarters, on slots"
-status: draft
+status: ready
 kind: build
 parent: 133
 ---
@@ -37,5 +37,6 @@ Move the upgrade web's nodes to 168's layout B, Quarters: Speed along the top, S
 - `src/hub/web.tscn`, `src/hub/web.gd`, `docs/art.md` ("Upgrade screen"), `plan/168-web-layout-mockup.md` (Notes).
 
 ## Feedback
+> yes
 
 ## Notes
