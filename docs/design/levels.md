@@ -50,8 +50,8 @@ The whole level is built when the round starts, so every brick is known up front
 | Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
 | Boss in view, at the line (untouched field) | ~51 s, ~93 s | ~39 s, ~95 s | ~29 s, ~101 s |
 | Back wall on its back (untouched field) | ~75 s | ~69 s | ~69 s |
-| Boss HP (`boss_hp`) | 700 | 15,000 | 2,000,000 |
-| Brick HP, front to back | 2 to 40 | 50 to 150 | 220 to 1,000 |
+| Boss HP (`boss_hp`) | 1,000 | 7,000 | 200,000 |
+| Brick HP, front to back | 2 to 25 | 25 to 60 | 60 to 180 |
 
 ## Arena size
 
@@ -99,7 +99,7 @@ Guidelines for a level's size, density, advance and HP, so the pay grows steadil
 | 2 March | 16 | 25% | 2 | 1 | 2 | ~95 s |
 | 3 Checkerboard | 20 | 25% | 2.5 | 1 | 2.5 | ~101 s |
 
-The brick HP grows ×7 and ×6 a level on average (2 to 40, 50 to 150, 220 to 1,000), each front a little above the last back. Measured (145, the best-value path, when a brick paid its HP and the boss a lump sum, before 148): a round pays a median of about 1,100, 41,000 and 1,270,000 coins on levels 1 to 3, a steady ×30 to ×40 a level rather than ×6, since Combo, bought on level 2, and the procs multiply what the HP pays.
+The brick HP grows about ×3 a level on average (2 to 25, 25 to 60, 60 to 180, 164), each front at the last back: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (164, the best-value path): a round pays a median of about 470, 5,700 and 25,000 coins on levels 1 to 3, ×12 then ×4 a level rather than a steady ×6: Combo, bought while level 1 is farmed, multiplies level 2's pay from its first rounds, and level 3 is played for only 19 rounds.
 
 ## Layouts
 
@@ -107,7 +107,7 @@ Legend: `█` = a brick (painted 1 HP), `.` = empty, `|` = paddle; past the grid
 
 ## Level 1: columns
 
-45 × 12 (zoom 1.58), the smallest a level can be. Full-height walls of bricks, each 3 wide, 9 empty columns apart: painted at columns 29–31, 41–43 and 53–55, so the third waits off screen, past the back wall, and `repeat` 12 copies the last of them every 12 columns further right, to column 91. 54 bricks painted, 36 on screen at the start, all 1 HP painted; their HP runs from 2 at column 29 to 40 at column 91.
+45 × 12 (zoom 1.58), the smallest a level can be. Full-height walls of bricks, each 3 wide, 9 empty columns apart: painted at columns 29–31, 41–43 and 53–55, so the third waits off screen, past the back wall, and `repeat` 12 copies the last of them every 12 columns further right, to column 91. 54 bricks painted, 36 on screen at the start, all 1 HP painted; their HP runs from 2 at column 29 to 25 at column 91.
 
 The first column walls off the others: the ball reaches them only through a hole it has broken.
 
@@ -134,7 +134,7 @@ The first column walls off the others: the ball reaches them only through a hole
 - Groups of 3 1 HP bricks side by side, 3 columns of empty between groups, on every other brick row from the top: brick rows 0, 2, 4 and 6 (rows 1 to 4 below), with an empty brick row under each.
 - Brick rows 0 and 4 start at column 22; rows 2 and 6 are shifted 3 columns and start at column 25. Each row is painted with 8 groups, to column 66 or 69 (the last 2 partly off screen), and goes on from there: `repeat` 6 copies the last group of each row every 6 columns further right, to column 93.
 - Columns 0–21 are empty.
-- 96 bricks painted, 76 on screen at the start, all 1 HP painted; their HP runs from 50 at column 22 to 150 at column 93.
+- 96 bricks painted, 76 on screen at the start, all 1 HP painted; their HP runs from 25 at column 22 to 60 at column 93.
 
 ```
    +------------------------------------------------------------+   (the pattern goes on past the back wall)
@@ -162,7 +162,7 @@ The first column walls off the others: the ball reaches them only through a hole
 - 75 × 20 (zoom 0.95), the biggest level: 10 brick rows.
 - Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 24–39 and 56–71.
 - In front of them, columns 0–23 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 88–99, is cut a half square short.
-- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 220 at column 24 to 1,000 at column 99.
+- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 60 at column 24 to 180 at column 99.
 - It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
 
 ```

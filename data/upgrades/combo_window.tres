@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Combo Window"
 text = "The combo's window is 0.5 s longer"
-first_cost = 2000
+first_cost = 1000
 growth = 8.0
 max_rank = 6
 stat = &"combo_rank"
