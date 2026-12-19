@@ -1,0 +1,42 @@
+# Draft (plan/172): chapters 6 and 7 of the main trailer, in main.txt's format, for 174 to pick from and fold in.
+# Chapter 6 has three alternatives (6a, 6b, 6c), each 16 beats as the old chapter was; take one. Chapter 7 is one.
+# Masters: tests/clips/tb2_ch6_*.gd and tb2_ch7_*.gd (base tb2_ch6_kit.gd), recorded into raw/ with tests/run.sh clip.
+# Cut it alone with: MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh trailer tests/media/trailer/drafts/ch6-7.txt
+
+# Replaces old 6.1 to 6.5 (volley, Black Hole, shockwave): the four procs, each alone on level 3's late save with
+# Multiball, and Explosion's big one last.
+chapter 6a Mechanics: the procs
+6a.1 tb2_ch6_lightning|1.10|3|1|
+6a.2 tb2_ch6_frag|0.80|3|1|
+6a.3 tb2_ch6_burn|2.20|3|1|
+6a.4 tb2_ch6_blasts|3.05|3|1|
+6a.5 tb2_ch6_explosion|4.95|4|1|
+
+# The build beyond the procs: one ball splitting into eight, the booster, the Guide's line, a lost ball coming
+# back, and the boss throwing bricks.
+chapter 6b Mechanics: bricks, balls and the boss
+6b.1 tb2_ch6_splitter|1.00|4|1|
+6b.2 tb2_ch6_booster|1.00|3|1|
+6b.3 tb2_ch6_respawn|0.15|3|1|
+6b.4 tb2_ch6_respawn|10.80|3|1|
+6b.5 tb2_ch6_boss|3.75|3|1|
+
+# One of each, two beats apiece: faster, and every mechanic gets a moment.
+chapter 6c Mechanics: one of each
+6c.1 tb2_ch6_lightning|1.20|2|1|
+6c.2 tb2_ch6_frag|0.85|2|1|
+6c.3 tb2_ch6_burn|2.25|2|1|
+6c.4 tb2_ch6_splitter|1.10|2|1|
+6c.5 tb2_ch6_respawn|0.15|2|1|
+6c.6 tb2_ch6_boss_march|1.05|2|1|
+6c.7 tb2_ch6_explosion|5.05|4|1|
+
+# Replaces old 7.1 to 7.3 (level_columns, tb_b7b_pairs, level_checkerboard): each level from its launch on its own
+# phase 2 save, its pattern whole as the first volley goes in.
+chapter 7 A new level
+7.1 tb2_ch7_columns|0.10|4|1|COLUMNS
+7.2 tb2_ch7_march|0.10|4|1|MARCH
+7.3 tb2_ch7_checkerboard|0.10|4|1|CHECKERBOARD
+
+# As main.txt has it from 5.5 on: the climb's three heat layers, held through both chapters.
+music 6a bhdl123
