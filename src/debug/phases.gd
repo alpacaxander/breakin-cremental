@@ -9,7 +9,7 @@ class_name Phases
 ## both through the presets).
 
 ## Level -> its three phases' new copies: the bot's default strategy, best value (tests/balance.gd, THE PATHS), cut
-## at the phase changes of its path in 164's last `bot paths` run (8 seeds). What is bought after a level's first clear
+## at the phase changes of its path in 165's last `bot paths` run (11 seeds). What is bought after a level's first clear
 ## (the next level's key node) goes to the next level's phase 1; a phase that started on the same round as the one
 ## before it adds nothing.
 # ponytail: copied from that run's JSON once. Cut it again from the next run after a balance pass.
@@ -17,34 +17,29 @@ const ADDS := {
 	1: [
 		[],
 		[&"Damage", &"PaddleSpeed", &"Damage", &"Damage", &"Damage", &"Damage", &"PaddleSize", &"Damage", &"Damage",
-			&"Damage", &"Damage", &"Damage", &"PaddleSpeed", &"Regen", &"Damage", &"Damage", &"Damage", &"Damage",
-			&"PaddleSize", &"Damage", &"Recovery", &"PaddleSpeed", &"Regen", &"Damage", &"Damage", &"Damage",
-			&"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"BossDamage", &"Damage",
-			&"Damage"],
-		[&"BossSlow", &"Damage", &"BossDamage", &"Guide", &"Multiball", &"Damage", &"Recovery", &"Damage", &"BossDamage"],
+			&"Damage", &"Damage", &"Damage", &"PaddleSpeed", &"Regen", &"PaddleSize", &"Recovery", &"PaddleSpeed",
+			&"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Regen", &"Damage", &"Damage",
+			&"Damage", &"Damage", &"Damage", &"Damage", &"BossSlow", &"Damage", &"Damage", &"BossDamage", &"Damage",
+			&"Damage", &"Damage", &"BossDamage", &"Guide", &"Multiball"],
+		[&"Damage", &"Combo", &"Damage", &"BossDamage", &"Damage"],
 	],
 	2: [
-		[&"Damage"],
-		[&"Damage", &"Combo", &"Shove", &"Damage", &"BossDamage", &"PaddleSpeed", &"Damage", &"ComboWindow",
-			&"ReturnLane", &"ChainLightning", &"PaddleSize", &"Damage", &"Damage", &"LightningDamage",
-			&"BossDamage", &"Guide", &"Static", &"Damage", &"GuideBounces", &"BossDamage", &"Damage", &"Damage",
-			&"Regen", &"Shield", &"Multiball", &"LightningDamage"],
-		[&"Damage", &"BossSlow", &"Capacitor", &"BossDamage", &"Recovery", &"Damage", &"LightningDamage", &"Damage",
-			&"Damage", &"DamagePercent", &"Bounty"],
+		[&"Shove", &"Recovery", &"Damage"],
+		[&"ComboWindow", &"BossDamage", &"ChainLightning", &"Damage", &"Damage", &"ReturnLane", &"PaddleSpeed",
+			&"PaddleSize", &"Damage", &"BossDamage", &"Damage", &"Guide", &"GuideBounces", &"Multiball", &"Regen",
+			&"LightningDamage", &"Damage", &"BossDamage", &"Static", &"LightningDamage", &"Shield"],
+		[&"Capacitor", &"LightningDamage", &"Damage", &"Damage", &"Damage", &"BossSlow", &"BossDamage", &"Recovery",
+			&"Damage", &"Damage", &"LightningDamage", &"BossDamage", &"Damage", &"DamagePercent", &"Bounty",
+			&"ArenaSize", &"Vault", &"Crit"],
 	],
 	3: [
-		[&"ArenaSize", &"Vault"],
-		[&"Crit", &"BossDamage", &"Opener", &"Damage", &"LightningDamage", &"Guide", &"BossDamage", &"BallSpeed",
-			&"Damage", &"BossRush", &"Arcs", &"CritDamage", &"Execute", &"Explosion", &"Booster", &"Damage",
-			&"Opener", &"DamagePercent", &"LightningDamage", &"Bounty", &"Damage", &"BossDamage", &"Arcs",
-			&"CritDamage", &"Damage", &"DeepStrike", &"Execute", &"DamagePercent", &"BoosterCharges",
-			&"PaddleSpeed", &"LightningDamage", &"Opener", &"PaddleSize", &"Arcs", &"Damage", &"Shove", &"Regen",
-			&"Damage", &"BossDamage", &"ComboWindow", &"Arcs", &"BoosterSpeed", &"CritDamage", &"ReturnLane",
-			&"DeepStrike", &"Execute"],
-		[&"DamagePercent", &"Opener", &"Burn", &"LightningDamage", &"OneWay", &"Multiball", &"BossDamage", &"Guide",
-			&"CritDamage", &"Execute", &"Opener", &"DamagePercent", &"DeepStrike", &"Static", &"Kindling",
-			&"ExplosionDamage", &"BurnDamage", &"LightningDamage", &"BossDamage", &"CritDamage", &"Execute",
-			&"DamagePercent", &"Opener", &"DeepStrike"],
+		[&"Damage", &"Opener", &"Guide"],
+		[&"Damage", &"BossDamage", &"CritDamage", &"Explosion", &"BallSpeed", &"Arcs", &"Damage", &"Execute",
+			&"BossRush", &"Opener", &"LightningDamage", &"Arcs", &"DamagePercent", &"Damage", &"Bounty", &"Arcs",
+			&"Execute", &"Booster", &"BossDamage", &"Multiball", &"BoosterCharges", &"CritDamage", &"Damage", &"Opener",
+			&"Arcs", &"DeepStrike", &"DamagePercent", &"LightningDamage"],
+		[&"PaddleSpeed", &"PaddleSize", &"Damage", &"Shove", &"Damage", &"BossDamage", &"Regen", &"BoosterSpeed",
+			&"ComboWindow", &"Opener", &"DeepStrike", &"CritDamage", &"Execute", &"DamagePercent", &"ReturnLane"],
 	],
 }
 
