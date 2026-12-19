@@ -58,5 +58,6 @@ The fill goes from 25% to about 35% to about 50% on every level (47% on level 2)
 - `docs/design/levels.md` ("Layouts", "Arena size", "Designing a level"), `docs/design/bricks.md` ("Brick shapes"), `docs/design/upgrades.md`.
 
 ## Feedback
+> yes
 
 ## Notes

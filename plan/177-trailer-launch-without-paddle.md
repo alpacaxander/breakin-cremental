@@ -1,7 +1,7 @@
 ---
 id: 177
 title: "Trailer clips: balls launch from the centre with no paddle there"
-status: draft
+status: ready
 kind: build
 parent: 169
 ---
@@ -29,5 +29,6 @@ In chapter 7's clips, and maybe others, the round's first balls fly off from the
 - The trailer artifact: https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe.
 
 ## Feedback
+> yes
 
 ## Notes

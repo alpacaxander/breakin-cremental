@@ -35,5 +35,6 @@ Use the balance bot to find where Brick Density (177) should go on the web and w
 - `tests/balance.gd`, `src/debug/phases.gd`, `data/upgrades/`, `src/hub/web.tscn`, `docs/design.md` ("Progression", "Where it stands").
 
 ## Feedback
+> yes
 
 ## Notes

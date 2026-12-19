@@ -1,7 +1,7 @@
 ---
 id: 178
 title: "Trailer 1a.2: two fast balls between two columns"
-status: draft
+status: ready
 kind: explore
 parent: 169
 blocked_by: [177]
@@ -27,5 +27,6 @@ Cut 1a.2 (level 1's +360 cash-out, from `tb2_ch1_l1`) is re-shot so that two bal
 - `tests/clips/tb2_ch1_l1.gd`, `tests/media/trailer/drafts/ch1-2.txt`, chapter 1a in `tests/media/trailer/main.txt`.
 
 ## Feedback
+> yes
 
 ## Notes

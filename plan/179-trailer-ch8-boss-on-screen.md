@@ -1,7 +1,7 @@
 ---
 id: 179
 title: "Trailer chapter 8: more bricks, and the boss filling the screen"
-status: draft
+status: ready
 kind: explore
 parent: 169
 blocked_by: [177]
@@ -28,5 +28,6 @@ Chapter 8, the climax, shows the boss for real. Its clip opens with more bricks 
 - `docs/design/levels.md` (the boss, the moat).
 
 ## Feedback
+> yes
 
 ## Notes

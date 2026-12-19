@@ -1,7 +1,7 @@
 ---
 id: 175
 title: "Trailer chapter 3: the upgrade spree on the new web"
-status: draft
+status: ready
 kind: explore
 parent: 169
 blocked_by: [177]
@@ -31,5 +31,6 @@ Chapter 3, the upgrade spree, remade once 168's web layout is picked and built, 
 - See 169 and 174's Notes.
 
 ## Feedback
+> yes
 
 ## Notes

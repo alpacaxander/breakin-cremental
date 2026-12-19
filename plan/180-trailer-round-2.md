@@ -1,7 +1,7 @@
 ---
 id: 180
 title: "Trailer round 2: put it together in the same artifact"
-status: draft
+status: ready
 kind: explore
 parent: 169
 blocked_by: [175, 177, 178, 179]
@@ -30,5 +30,6 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 177, 178 and 1
 - `plan/174-trailer-assemble.md` (Notes: how the artifact is made, the open questions), `tests/media/trailer/main.txt`, `tests/media/trailer/drafts/`.
 
 ## Feedback
+> yes
 
 ## Notes
