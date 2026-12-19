@@ -1,7 +1,7 @@
 ---
 id: 157
 title: The Valve booster, with Booster, Booster Charges and One-Way
-status: draft
+status: ready
 kind: build
 parent: 133
 blocked_by: [156]
@@ -15,10 +15,15 @@ blocked_by: [156]
 >   - 3 ranks, each adding a chevron / charge
 >   - 1 way pass cd. First rank is what enables the bounce on the way back (this requires a new mockup where there is no bar for the bounce back). It will be pass through on both sides with out this upgrade.
 
+> 1. 1, up to 4
+> 2. Keep as a fourth booster upgrade
+> 3. The look is sky P (valve).
+
 ## Intent
 The booster brick takes 155's design P, the Valve, and the look 156 settles on before One-Way. Three upgrades make it:
 - **Booster:** a very small chance a brick is a booster.
-- **Booster Charges:** 3 ranks, each adding a chevron, which is a charge (one pass).
+- **Booster Charges:** 3 ranks, each adding a chevron, which is a charge (one pass): 1 chevron with none, up to 4.
+- **Booster Speed** stays, as a fourth booster upgrade.
 - **One-Way:** its first rank makes the booster one-way. A ball moving toward the paddle bounces off its face, and then the booster cools, open both ways. Without it, a ball passes a booster both ways.
 
 ## Done when
@@ -28,7 +33,8 @@ The booster brick takes 155's design P, the Valve, and the look 156 settles on b
 - `tests/run.sh test`, `boot` and `bot check` pass, and the level shots show boosters.
 
 ## Decided
-- Design P (155). Two-way until One-Way's first rank.
+- Design P (155) in sky `00cdf9`, with pass look 4 (Valve). Two-way until One-Way's first rank.
+- 1 chevron with no Booster Charges, up to 4. Booster Speed stays.
 - One resource per upgrade (133). No balance pass follows (145's Feedback).
 
 ## Your call
