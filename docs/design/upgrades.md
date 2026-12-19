@@ -61,8 +61,8 @@ The ball and the paddle both start slow, and upgrades speed them up. Ball Speed 
 
 **The goal.** Each level brings in its own kind of power, and only prices put a mechanic on a level:
 
-- **Level 1: basic stats.** The paddle and the ball's damage, so the player feels stronger round by round: most basic stats have an upgrade here. Its damage target is in [design.md](../design.md#progression). Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it.
-- **Level 2: fun mechanics and the first choice.** Combo, Multiball (behind level 1's Guide), Guide Bounces, Bounty (+1 coin a brick), Damage % (phase 2), Ball Speed (phase 3), Arena Size, the Return Lane and Shove. Level 1's key picks Chain Lightning or Splitter, each with its own coin extensions behind it. The Vault comes in phase 2, and its gold buys Arcs or Splitter Split. Level 1's basic stats are still on sale, at prices that need a decent level 2 round.
+- **Level 1: basic stats.** The paddle and the ball's damage, so the player feels stronger round by round: most basic stats have an upgrade here. Its damage target is in [design.md](../design.md#progression). Late in phase 2, Boss Damage and Boss Slow are the expensive buys that let a round do enough to the boss to kill it, and the Guide and then Multiball's first ball come at its end (161).
+- **Level 2: fun mechanics and the first choice.** Combo, Guide Bounces, Bounty (+1 coin a brick), Damage % (phase 2), Ball Speed (phase 3), Arena Size, the Return Lane and Shove. Level 1's key picks Chain Lightning or Splitter, each with its own coin extensions behind it. The Vault comes in phase 2, and its gold buys Arcs or Splitter Split. Level 1's basic stats are still on sale, at prices that need a decent level 2 round.
 - **Level 3: exponential growth.** Conditional damage (Crit and Crit Damage, Execute, Opener, Deep Strike), conditional speed (Boss Rush, the booster brick), the Shield, Burn off Combo, and late Combo Damage. Explosion and Frag are its key nodes, behind gates priced for early phase 3; gold buys their Payload and Shards.
 
 A mechanic belongs to the level whose band its unlock's first price falls in, or for a key node, its gate's. A player who farms an earlier level can buy ahead.
@@ -77,8 +77,8 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 1, late | Guide | Speed | Guide (400), Guide Bounces (1,500) on level 2 |
 | 1, late phase 2 | Boss Damage | Damage | Boss Damage (250) |
 | 1, late phase 2 | Boss Slow | Survival | Boss Slow (400) |
+| 1, late phase 2 | Multiball | Speed | Multiball (1,000), off the Guide |
 | 2 | Combo | Damage | Combo (7,500), Combo Window (2,000); Combo Damage (200,000) late on level 3 |
-| 2 | Multiball | Speed | Multiball (2,500), off the Guide |
 | 2 | Return Lane | Speed | Return Lane (1,500) |
 | 2 | Bounty | Damage | Bounty (3,800) |
 | 2 | Shove | Survival | Shove (3,800) |
@@ -97,7 +97,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 145's final run, with level 1's Ball Speed and Damage % taken out by hand when 149 priced them for level 2 (to be cut again after the next balance pass).
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 145's final run, with level 1's Ball Speed and Damage % taken out by hand when 149 priced them for level 2 and the Guide and Multiball's first copy moved by hand to the end of level 1's phase 2 by 161 (to be cut again after the next balance pass).
 
 ## The list
 
@@ -125,7 +125,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Ball Speed | Speed | +10% ball speed | 20 | ×6 | 4,000, 24,000, 144,000, 864,000 … 2,437,438,960,041,984,000 |
 | Guide | Speed | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
 | Guide Bounces | Speed | The guide line bounces off walls and bricks | 1 |  | 1,500 |
-| Multiball | Speed | One more ball in the opening volley, and a lost one comes back | 6 | ×8 | 2,500, 20,000, 160,000 … 81,920,000 |
+| Multiball | Speed | One more ball in the opening volley, and a lost one comes back | 6 | ×8 | 1,000, 8,000, 64,000 … 32,768,000 |
 | Splitter | Speed | 4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most) | 1 |  | 1 key |
 | Splitter Health | Speed | A splitter takes 1 more hit to break | 4 | ×8 | 5,000, 40,000, 320,000, 2,560,000 |
 | Return Lane | Speed | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×10 | 1,500, 15,000, 150,000 |

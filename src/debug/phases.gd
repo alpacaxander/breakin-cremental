@@ -13,20 +13,21 @@ class_name Phases
 ## (the next level's key node) goes to the next level's phase 1; a phase that started on the same round as the one
 ## before it adds nothing.
 # ponytail: copied from that run's JSON once. Cut it again from the next run after a balance pass.
-# 152 put a Guide before the first Multiball, which now hangs off it. 149 made Damage the seed and took level 1's
+# 152 put a Guide before the first Multiball, which now hangs off it; 161 moved both to level 1's late phase 2. 149 made Damage the seed and took level 1's
 # Ball Speed and Damage % copies out, as their prices now hold them to level 2's phases 2 and 3.
 const ADDS := {
 	1: [
 		[],
 		[&"Damage", &"PaddleSpeed", &"Damage", &"Damage", &"Damage", &"PaddleSize", &"PaddleSpeed", &"Damage",
 			&"Regen", &"Damage", &"Damage", &"Damage", &"Damage", &"Damage", &"Recovery", &"PaddleSpeed", &"PaddleSize",
-			&"Damage", &"Damage", &"Damage", &"Damage", &"BossDamage", &"Damage", &"Regen", &"BossDamage", &"Damage"],
+			&"Damage", &"Damage", &"Damage", &"Damage", &"BossDamage", &"Damage", &"Regen", &"BossDamage", &"Damage",
+			&"Guide", &"Multiball"],
 		[&"BossSlow", &"PaddleSize", &"Damage", &"Recovery", &"BossDamage", &"Regen",
 			&"BossDamage", &"Damage", &"BossDamage", &"Damage"],
 	],
 	2: [
 		[&"PaddleSpeed"],
-		[&"Damage", &"DamagePercent", &"BossDamage", &"ReturnLane", &"Guide", &"Multiball", &"Damage",
+		[&"Damage", &"DamagePercent", &"BossDamage", &"ReturnLane", &"Damage",
 			&"DamagePercent", &"DamagePercent", &"Damage", &"BossDamage", &"Damage", &"BossDamage"],
 		[&"Damage", &"Bounty", &"DamagePercent", &"Shove", &"BossSlow", &"BallSpeed", &"Recovery", &"BossDamage",
 			&"DamagePercent", &"DamagePercent", &"Damage", &"Damage", &"BossDamage", &"PaddleSize", &"Regen", &"Combo",
