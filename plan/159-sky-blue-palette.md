@@ -28,7 +28,7 @@ The player's blue becomes sky everywhere it's used: lit `0098dc` becomes `00cdf9
 
 ## Pointers
 - `plan/158-sky-blue-mockup.md` (Notes: how the mockup's shots were made, and what sky makes hard to tell apart), `plan/mockups-ball/r/158-1-sky-blue.html`.
-- `docs/palette.md`, `docs/art.md`.
+- `src/ui/palette.gd` (`PLAYER`, `PLAYER_DIM`), `docs/palette.md`, `docs/art.md`.
 
 ## Feedback
 
