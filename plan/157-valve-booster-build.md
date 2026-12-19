@@ -1,0 +1,45 @@
+---
+id: 157
+title: The Valve booster, with Booster, Booster Charges and One-Way
+status: draft
+kind: build
+parent: 133
+blocked_by: [156]
+---
+
+## Original ask
+> 155:
+> P Valve -
+> 3 upgrades:
+>   - Very small Spawn chance upgrade
+>   - 3 ranks, each adding a chevron / charge
+>   - 1 way pass cd. First rank is what enables the bounce on the way back (this requires a new mockup where there is no bar for the bounce back). It will be pass through on both sides with out this upgrade.
+
+## Intent
+The booster brick takes 155's design P, the Valve, and the look 156 settles on before One-Way. Three upgrades make it:
+- **Booster:** a very small chance a brick is a booster.
+- **Booster Charges:** 3 ranks, each adding a chevron, which is a charge (one pass).
+- **One-Way:** its first rank makes the booster one-way. A ball moving toward the paddle bounces off its face, and then the booster cools, open both ways. Without it, a ball passes a booster both ways.
+
+## Done when
+- A booster is drawn as P, with its face only once One-Way is owned, and its chevrons are its charges, one going dark a pass.
+- The three upgrades work as above, and rules tests cover a pass both ways, a bounce with One-Way and the cooldown.
+- The docs (bricks.md "Booster bricks", upgrades.md, art.md, palette.md if a colour is added, physics.md for the bounce) give the new booster.
+- `tests/run.sh test`, `boot` and `bot check` pass, and the level shots show boosters.
+
+## Decided
+- Design P (155). Two-way until One-Way's first rank.
+- One resource per upgrade (133). No balance pass follows (145's Feedback).
+
+## Your call
+- Prices and the spawn chance, and how far One-Way's later ranks shorten the cooldown.
+
+## Pointers
+- `plan/155-blue-booster-mockup.md` (round 3's P: its bounce, cooldown and looks), `plan/mockups-ball/r/155-3-blue-booster-valve.html`, 156's round.
+- `data/upgrades/booster_chance.tres`, `booster_boost.tres`, `src/hub/web.tscn`, `src/sim/round.gd` (boosters), `src/level/arena.gd`.
+- The old Valve: `git show b818214` (its one-way rule, `Round.lets`, `bounce_valve`, and its drawing).
+- `docs/design/bricks.md`, `docs/design/upgrades.md`, `docs/art.md`, `docs/palette.md`, `docs/design/physics.md`.
+
+## Feedback
+
+## Notes
