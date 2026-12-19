@@ -38,25 +38,25 @@ func run(t: Node) -> void:
 	# owned for this, so every node is shown; the hub opens again on a fresh save below.
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
-	for pair: Array in [[&"PaddleSpeed", KEY_UP, &"PaddleSize"], [&"Damage", KEY_DOWN, &"BossDamage"], [&"BallSpeed", KEY_LEFT, &"BossRush"],
-			[&"Payload", KEY_UP, &"Cluster"], [&"ReturnLane", KEY_LEFT, &"DamagePercent"], [&"Arcs", KEY_RIGHT, &"LightningDamage"],
-			[&"Shield", KEY_LEFT, &"Shove"], [&"ComboWindow", KEY_RIGHT, &"Burn"]]:
+	for pair: Array in [[&"PaddleSpeed", KEY_LEFT, &"PaddleSize"], [&"Damage", KEY_RIGHT, &"BossDamage"], [&"BallSpeed", KEY_UP, &"BossRush"],
+			[&"Payload", KEY_UP, &"Cluster"], [&"ReturnLane", KEY_LEFT, &"BallSpeed"], [&"Arcs", KEY_RIGHT, &"LightningDamage"],
+			[&"Capacitor", KEY_LEFT, &"Shield"], [&"ComboWindow", KEY_RIGHT, &"Burn"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
 	# A node is a 72 px tile on a 52 px step (2 steps apart in a group), with no text: no name, no price, no count.
 	for n in web.nodes():
 		t.check(n.size == Vector2(72, 72) and n.get_child_count() == 0, "%s is a 72 px tile with nothing on it but its drawing" % n.name)
-	# The web runs 48 steps left of the seed and the view shows about 12 at zoom 1: a drag reaches the far column, and the
+	# The web runs 8 steps below the seed and the view about 6 at zoom 1: a drag reaches the far row, and the
 	# arrows reach every shown node and bring each into view. Then the same walk part of the way through the web, where
 	# some nodes are hidden.
-	var far: HubNode = at.call(&"Arcs")
+	var far: HubNode = at.call(&"Magazine")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
-	var columns := func() -> bool: return far.global_position.x >= web.global_position.x and far.get_global_rect().end.x <= web.get_global_rect().end.x
-	t.check(not columns.call(), "at first the far column (Arcs) is left of the view")
-	web.move(Vector2(99999, 0))
-	t.check(columns.call(), "a drag right brings the far column (Arcs) into the view's columns")
+	var rows := func() -> bool: return far.global_position.y >= web.global_position.y and far.get_global_rect().end.y <= web.get_global_rect().end.y
+	t.check(not rows.call(), "at first the far row (Magazine) is below the view")
+	web.move(Vector2(0, -99999))
+	t.check(rows.call(), "a drag up brings the far row (Magazine) into the view's rows")
 	_walk(t, web, "every node owned")
 	for count in [5, 12, 20]:
 		HubWeb.own_first(count)
@@ -185,16 +185,16 @@ func run(t: Node) -> void:
 	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Paddle Speed) and
 	# leaves the focus there, in view; Tab goes on to PLAY.
 	seed.grab_focus()
-	_key(t, KEY_UP)
-	var right: HubNode = at.call(&"PaddleSpeed")
-	t.check(focus.call() == right and hub.selected == right and card.visible and (card.get_node("%Name") as Label).text == "Paddle Speed",
-			"Up from the seed selects Paddle Speed, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
+	_key(t, KEY_LEFT)
+	var left: HubNode = at.call(&"PaddleSpeed")
+	t.check(focus.call() == left and hub.selected == left and card.visible and (card.get_node("%Name") as Label).text == "Paddle Speed",
+			"Left from the seed selects Paddle Speed, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
 	_key(t, KEY_ENTER)
-	t.check(Progress.rank(right.upgrade) == 1 and focus.call() == right and web.get_global_rect().encloses(right.get_global_rect()),
+	t.check(Progress.rank(left.upgrade) == 1 and focus.call() == left and web.get_global_rect().encloses(left.get_global_rect()),
 			"Enter buys the selected node and leaves the focus on it, in view")
 	_key(t, KEY_TAB)
 	t.check(focus.call() == hub.get_node("Bar/PlayLevel"), "Tab from a node goes to PLAY")
-	right.grab_focus()
+	left.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
 	var preview: HubNode = at.call(&"Guide")  # a preview: the Paddle Size it hangs off is on offer

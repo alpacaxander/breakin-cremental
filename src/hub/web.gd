@@ -5,8 +5,8 @@ extends Control
 ##
 ## web.tscn holds only layout: one node per upgrade, holding all its copies (077's option B). TO ADD AN UPGRADE: make
 ## its .tres in data/upgrades/, then in web.tscn instance src/hub/upgrade_node.tscn as a child of Web, and set its
-## Upgrade, its Cell (column, row; the seed is at (0, 0), the centre of the view, and one step is 52 x 52 px, so
-## nodes in a group sit 2 steps apart and groups at least 3) and its Links (the node or nodes it hangs off). No code
+## Upgrade, its Cell (column, row; the seed is at (0, 0), the centre of the view, and one step is 52 x 52 px; every node
+## sits on a slot, even column and row, one slot across, down or diagonal from the node it hangs off) and its Links (the node or nodes it hangs off). No code
 ## changes. tests/cases/contracts.gd checks the nodes, the seed and what each node needs first.
 ##
 ## A node is owned from its first copy (Progress.rank above 0) and sells its next copy until it is
@@ -30,7 +30,7 @@ const SCENE := "res://src/hub/web.tscn"
 const DOT := 3.0
 const DOT_STEP := 24
 const LINE := 3.0
-const ZOOM_MIN := 0.35  ## the whole web (2776 x 1320 at zoom 1) fits the 1232 x 608 view from 0.44
+const ZOOM_MIN := 0.35  ## the whole web (1216 x 800 at zoom 1) fits the 1232 x 608 view from 0.76
 const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
 const FIT_MIN := 0.4  ## fit() zooms out no further than this, so it opens on the whole web

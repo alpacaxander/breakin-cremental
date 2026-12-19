@@ -1,7 +1,7 @@
 ---
 id: 176
 title: "Web layout B, Quarters, on slots"
-status: ready
+status: done
 kind: build
 parent: 133
 ---
@@ -40,3 +40,5 @@ Move the upgrade web's nodes to 168's layout B, Quarters: Speed along the top, S
 > yes
 
 ## Notes
+Moved every node in `src/hub/web.tscn` to 168-1's layout B cells (copied by script from the page's data, after checking its layout A matched web.tscn); links, gates and prices untouched. The web is now 1216 × 800 at zoom 1 and fits whole from 0.76; the contract check (no node within 2 steps, no line over a node or across a line) passes, and `tests/out/shots/hub/maxed.png` shows B. `web.gd`'s comment and art.md's "Spacing" now speak of slots, with the counts 51 nodes and 50 links. `tests/cases/hub.gd` (arrow pairs, the far-row drag, Left from the seed to Paddle Speed) and `play_hub_menu.gd`'s cell table follow the new cells.
+Your calls: gaps between groups as B draws them (groups meet at a corner or an empty slot); pan, zoom, ZOOM_MIN 0.35 and FIT_MIN 0.4 unchanged; the opening zoom needs no change, since fit() already zooms to the shown nodes (168's table: about 1.00 / 0.84 / 0.73 at L1·1 / L2·1 / L3·1).
