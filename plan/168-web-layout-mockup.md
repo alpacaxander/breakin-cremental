@@ -1,7 +1,7 @@
 ---
 id: 168
 title: Mockup of tighter web layouts with better flow, same tree
-status: needs-input
+status: done
 kind: explore
 parent: 133
 ---
@@ -29,6 +29,11 @@ A few layouts of today's upgrade web where the nodes sit closer together and the
 - `docs/art.md` ("Upgrade screen": tiles, grid, zoom), `docs/palette.md`.
 
 ## Feedback
+> 168:
+> 1. Use "B Quarters"
+> 4. Yes, slots
+
+Questions 2 (gaps between groups) and 3 (keep pan and zoom) were not answered; 176 builds B as shown and keeps pan and zoom. Closed into 176.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m168-1 (`plan/mockups-ball/r/168-1-web-layouts.html`, gallery version `1797645942-4c6e`; `index.html` lists it). Both left in the tree, not committed. The page is built by a script from web.tscn, data/upgrades/ and phases.gd at db97bd1 and holds only cells per layout. Every link is drawn from web.tscn's, so no layout can change the tree. Its script ran against a stubbed DOM for every layout, phase and view. Nobody has looked at it in a browser yet.

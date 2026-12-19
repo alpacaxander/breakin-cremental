@@ -1,7 +1,7 @@
 ---
 id: 167
 title: The brand stills in sky, as approved in 166
-status: draft
+status: ready
 kind: build
 parent: 133
 blocked_by: [166]
@@ -18,7 +18,9 @@ Apply the brand change the user approves in 166.
 - `docs/business/media/README.md` follows.
 
 ## Decided
-- Whatever 166's Feedback approves.
+- 166's after is approved as shown ("1. Approved"), with brand.sh's diff in 166's Notes.
+- Both emoji: "2. Create booster brick & key". The booster brick (166's diff) and a key glyph (`7a09fa`, as 166 showed beside it), each committed under `brand/emoji/`.
+- The early frame stays as it is: "3. Leave it".
 
 ## Your call
 

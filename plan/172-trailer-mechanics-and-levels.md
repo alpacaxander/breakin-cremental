@@ -1,7 +1,7 @@
 ---
 id: 172
 title: "Trailer chapters 6 and 7: the mechanics and the levels"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 blocked_by: [163]
@@ -28,6 +28,11 @@ Chapter 6, the mechanics (today: volley, Black Hole, shockwave, all gone or chan
 - See 169. The old chapters' lines in `tests/media/trailer/main.txt`, and their old masters in `docs/business/media/raw/` (old design: compare, don't reuse).
 
 ## Feedback
+> 170 + other trailer tickets:
+> Every step start at 0
+> Set up an artifact where I can see the full trailer and see each part broken into chapters & cuts. Look at the old artifact we used where there are chapters and cuts within those chapters so that I can direct very descrete changes. I want to see all the work from seperate agents on specific chapters & cuts consolidated in one artifact.
+
+Closed: its alternatives and open questions move to 174's one artifact, where the picks are made cut by cut.
 
 ## Notes
 Artifact: https://claude.ai/artifact/J2o2k2nB4XbvSLpCUNp8YF (the draft cut as one 22 s video with the music, every cut a click away, and the questions below).

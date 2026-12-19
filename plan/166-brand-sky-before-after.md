@@ -1,7 +1,7 @@
 ---
 id: 166
 title: The brand stills in sky, before and after, for approval
-status: needs-input
+status: done
 kind: explore
 parent: 133
 ---
@@ -28,6 +28,11 @@ parent: 133
 - Render only with `tests/run.sh render` and the brand script (xvfb); never run Godot with a display.
 
 ## Feedback
+> 1. Approved
+> - 2. Create booster brick & key
+> - 3. Leave it
+
+Closed into 167.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m166-1 (`plan/mockups-ball/r/166-1-brand-sky.html`, its pictures in `plan/mockups-ball/r/166-1/{before,after}/`, gallery version `1797645674-ba3f`; `index.html` lists it). All left in the tree, not committed.

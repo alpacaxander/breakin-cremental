@@ -1,7 +1,7 @@
 ---
 id: 171
 title: "Trailer chapters 4 and 5: before and after, and the combo"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 ---
@@ -27,6 +27,11 @@ Chapter 4, before and after (a fresh level wiped into a maxed one), and chapter 
 - See 169. The old chapters' lines in `tests/media/trailer/main.txt`, and their old masters in `docs/business/media/raw/` (old design: compare, don't reuse).
 
 ## Feedback
+> 170 + other trailer tickets:
+> Every step start at 0
+> Set up an artifact where I can see the full trailer and see each part broken into chapters & cuts. Look at the old artifact we used where there are chapters and cuts within those chapters so that I can direct very descrete changes. I want to see all the work from seperate agents on specific chapters & cuts consolidated in one artifact.
+
+Closed: its alternatives and open questions move to 174's one artifact, where the picks are made cut by cut.
 
 ## Notes
 Artifact: https://claude.ai/artifact/ViR8qEtwP7vQvWELFvkwsn (every alternative in one video, buttons to jump to each).

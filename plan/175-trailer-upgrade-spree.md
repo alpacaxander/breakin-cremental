@@ -4,7 +4,7 @@ title: "Trailer chapter 3: the upgrade spree on the new web"
 status: draft
 kind: explore
 parent: 169
-blocked_by: [168, 174]
+blocked_by: [174, 176]
 ---
 
 ## Original ask
@@ -17,7 +17,7 @@ Chapter 3, the upgrade spree, remade once 168's web layout is picked and built, 
 - New masters of the upgrade screen on the built layout, chapter 3 in main.txt, the trailer cut again and its artifact updated.
 
 ## Decided
-- Waits for the web layout's build (the ticket that follows 168).
+- Waits for the web layout's build (176, layout B Quarters).
 
 ## Your call
 - See 169.

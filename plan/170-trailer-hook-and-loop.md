@@ -1,7 +1,7 @@
 ---
 id: 170
 title: "Trailer chapters 1 and 2: the hook and the loop"
-status: needs-input
+status: ready
 kind: explore
 parent: 169
 ---
@@ -27,6 +27,11 @@ Chapter 1, the hook (today: "10 to 1 million", numbers going up), and chapter 2,
 - See 169. The old chapters' lines in `tests/media/trailer/main.txt`, and their old masters in `docs/business/media/raw/` (old design: compare, don't reuse).
 
 ## Feedback
+> 170 + other trailer tickets:
+> Every step start at 0
+> Set up an artifact where I can see the full trailer and see each part broken into chapters & cuts. Look at the old artifact we used where there are chapters and cuts within those chapters so that I can direct very descrete changes. I want to see all the work from seperate agents on specific chapters & cuts consolidated in one artifact.
+
+Resume: every rung starts at 0 coins. Check `tb2_ch1_l1`, `tb2_ch1_l3` and `tb2_ch2_loop` exist (record any that don't) and re-record `tb2_ch2_loop` buying Damage % (`buy=DamagePercent`), then finish 1A, 1B and 2A in the draft. No artifact of its own: 174 makes the one artifact.
 
 ## Notes
 - Partial: the run was ended before the cut and the artifact were made. One master is finished in the shared `raw/`: `tb2_ch1_rung` (39 s). It shows level 1 on a fresh save: a 28 s round where each break pays +3 and the round pays 60 in all, then the Summary, UPGRADES, two Damage copies bought for 8 and 10, PLAY, PLAY and the next launch. Three more were still recording: `tb2_ch1_l1` (level 1 phase 3), `tb2_ch1_l3` (level 3 with every node) and `tb2_ch2_loop` (level 2 phase 3 with the loop). Check that their mp4s exist. Each clip prints its breaks, cash-outs and loop steps with the clip's second.
