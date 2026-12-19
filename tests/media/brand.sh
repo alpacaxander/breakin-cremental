@@ -41,7 +41,6 @@ if [[ ${1:-} == render ]]; then
 	cp "$shots/l3_busy_00.png" "$k4/play_l3_early.png"
 	cp "$shots/l3_busy_27.png" "$k4/play_l3_busy.png"
 	cp "$shots/web.png" "$k4/web.png"
-	cp "$shots/setup_l3.png" "$k4/setup_l3.png"
 fi
 
 # --- Icon: icon.svg is a 16 x 16 pixel grid, so it is read at 16 px and scaled by whole pixels.
@@ -66,59 +65,62 @@ emoji ball -fill '#ffffff80' -draw 'rectangle 12,100 23,111' -fill '#ffffffb0' -
 	-fill white -draw 'rectangle 52,28 99,75'
 # A brick: 14 x 62 in the game, here 26 x 116 so its rim fits, in the 1 HP magenta.
 emoji brick -fill '#ca52c9' -draw 'rectangle 51,6 76,121'
-# The coin glyph: a gold square turned 45°.
-emoji coin -fill '#ffc825' -draw 'polygon 64,8 120,64 64,120 8,64'
+# The coin glyph: an amber square turned 45°.
+emoji coin -fill '#ffa214' -draw 'polygon 64,8 120,64 64,120 8,64'
 # The combo's ×N as the HUD draws it: Jersey 10 in the numbers' fire at its cap (f99414, Palette.fire_text).
 magick -background none -font "$jersey" -fill '#f99414' -size 116x116 -gravity center label:'×8' -gravity center \
 	-extent 128x128 "$tmp/combo.png"
 emoji combo "$tmp/combo.png" -composite
-# The Black Hole: 24 x 24 in the game (a 3 px lit frame, a base-colour inside, a 4 x 4 lit centre), at 4 px a unit.
-emoji black_hole -fill '#0098dc' -draw 'rectangle 16,16 111,111' -fill "$BASE" -draw 'rectangle 28,28 99,99' \
-	-fill '#0098dc' -draw 'rectangle 56,56 71,71'
+# A booster: the brick's size, its dim sky body and three lit sky chevrons pointing away from the paddle (156's
+# T Bare; bolder than the game's 6 x 10 at stroke 2, so they read at emoji size).
+chevron() { echo "polygon $(($1 - 7)),$(($2 - 12)) $(($1 - 2)),$(($2 - 12)) $(($1 + 7)),$2 $(($1 - 2)),$(($2 + 12)) $(($1 - 7)),$(($2 + 12)) $(($1 + 2)),$2"; }
+emoji booster -fill '#0069aa' -draw 'rectangle 51,6 76,121' -fill '#00cdf9' -draw "$(chevron 64 35)" \
+	-draw "$(chevron 64 64)" -draw "$(chevron 64 93)"
+# The key glyph (KEY_RECTS in src/ui/coin.gd, its 14 x 8 grid at 8 px a step) in the boss's and keys' violet.
+emoji key -fill '#7a09fa' -draw 'rectangle 8,32 71,51' -draw 'rectangle 8,76 71,95' -draw 'rectangle 8,52 27,75' \
+	-draw 'rectangle 52,52 71,75' -draw 'rectangle 72,56 119,71' -draw 'rectangle 96,72 111,87'
 
 # --- Palette sheet: every colour in docs/palette.md with its hex and meaning. Kept in step with that file by hand.
 palette=(
 	"=NEUTRALS"
 	"0e071b|Background (never pure black)"
 	"1a1932|Backdrop grid, panel fill"
-	"2a2f4e|Walls, disabled buttons, setup grid lines"
-	"424c6e|Panel borders, unlit connections, empty pips"
+	"2a2f4e|Walls, disabled buttons, the web's frame and dots"
+	"424c6e|Panel borders, unlit connections, a preview node's border"
 	"657392|Paddle body"
 	"92a1b9|Secondary text"
 	"c7cfdd|Primary text"
 	"=LEVEL TINTS (level 1 is the neutrals)"
 	"050f1c|Sea (level 2): background"
-	"0c2131|Sea: Setup cell lines"
-	"0c2e44|Sea: light (vignette, motif)"
-	"123448|Sea: speck (dust, walls, Setup square lines)"
+	"0c2e44|Sea: light (vignette, motif); a booster's spent chevron"
+	"123448|Sea: speck (dust, clusters, walls)"
 	"120909|Rust (level 3): background"
-	"22120f|Rust: Setup cell lines"
 	"391f21|Rust: light (vignette, motif)"
-	"44261f|Rust: speck (dust, walls, Setup square lines)"
+	"44261f|Rust: speck (dust, clusters, walls)"
 	"=MEANINGS (lit, then dim)"
 	"ffffff|Ball: the ball and its trail, nothing else"
-	"0cf1ff|Player: paddle stripe, cursor, selection, buttons, Arena nodes"
-	"134c4c|Player, dim"
-	"0098dc|Placeables: bumpers, boosters, valves, Black Holes, Cannons, splitters"
-	"00396d|Placeables, dim: a Black Hole's pull, a cooling item"
-	"ffc825|Coins: counter, pop-ups, gold bricks, prices, keys; the combo's cool end"
+	"00cdf9|Player: paddle stripe, cursor, buttons, Shield, splitters, boosters, procs"
+	"0069aa|Player, dim: a booster's body, the Return Lane, the Shield charging"
+	"0cf1ff|Logo: its \"BUST THE\", and nothing in play"
+	"ffa214|Coins: counter, pop-ups, prices; the combo's cool end"
 	"8a4836|Coins and combo, dim: the x1 at no combo, the window bar's empty part"
-	"ffa214|Combo heat: second stop"
-	"ed7614|Combo heat: third stop"
+	"ed7614|Combo heat: second stop; Burn"
 	"ea323c|Combo heat: hot end (never for numbers)"
 	"f99414|Combo numbers: where their fire stops"
-	"99e65f|Knockback: Knockback Bricks"
-	"1e6f50|Knockback, dim"
-	"ffeb57|Abilities: Power Bricks, drops, charged rim, blasts, the Zap"
-	"bf6f4a|Abilities, dim"
-	"ff0040|Danger: low timer, lost ball, can't afford (never for numbers)"
+	"ff0040|Danger: loss line, lost ball, a crossing brick (never for numbers)"
 	"891e2b|Danger, dim"
-	"622461|Bricks, dim: owned Bricks nodes"
-	"=BRICK HP (glass, by hue; drawn lit, they bloom)"
-	"ca52c9|1 HP: magenta"
-	"db3ffd|2 HP: violet-magenta"
-	"f389f5|3 HP: light pink, the palest step"
-	"7a09fa|4+ HP: deep violet"
+	"ca52c9|Bricks: every plain level brick, a Vault's ring"
+	"622461|Bricks, dim"
+	"c64524|Explosive bricks"
+	"7a09fa|Boss and keys"
+	"ffc825|Gold: a Vault's core, the gold it pays, Gold nodes"
+	"5d2c28|Gold, dim"
+	"f5555d|Damage nodes"
+	"571c27|Damage, dim"
+	"ffeb57|Speed nodes"
+	"bf6f4a|Speed, dim"
+	"99e65f|Survival nodes, shove bricks"
+	"1e6f50|Survival, dim"
 )
 rows=()
 for i in "${!palette[@]}"; do

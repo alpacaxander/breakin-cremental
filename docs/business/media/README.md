@@ -57,11 +57,12 @@ In `brand/`, made by `tests/media/brand.sh`. Committed, no title.
 | `brand/icon/icon_{16,32,64,128,256,512,1024}.png` | `icon.svg`, the brick K (the logo's stem and the ball's path), point-sampled | None |
 | `brand/icon/icon_184.png` | Steam community icon | None |
 | `brand/icon/icon.ico` | Windows icon, 16/32/48/256; `application/icon` in `export_presets.cfg` can point at it | None |
-| `brand/emoji/{ball,brick,coin,combo}.png` | Discord emoji, 128 × 128 | None |
+| `brand/emoji/{ball,brick,coin,combo,booster,key}.png` | Discord emoji, 128 × 128: the ball, a brick, the coin (amber), the combo's ×8, a booster brick (sky) and the key (the boss's violet) | None |
+| `brand/palette.png` | The palette sheet: every colour in `docs/palette.md` with its hex and meaning, kept in step with it by hand in `brand.sh` | None |
 | `brand/logo/library_logo_1280x720.png` | Steam library logo: the logo, transparent, 1280 wide, laid over the library hero | Is the logo |
 | `brand/logo/avatar_1000.png` | The mark on the base colour, inside the circle platforms crop avatars to (X, Bluesky, YouTube, Discord, Steam) | None |
 
-`brand.sh` also writes the palette sheet (`brand/palette.png`) and, from the 4K frames, the Steam library hero, the six capsules (header, small, main, vertical, library, itch cover), each with a `_zone` brief and a logo version in `brand/logo/`, and the Bluesky, X, YouTube and Discord banners. It still draws a `black_hole` emoji and the palette from before the redesign: bring both up to date before the re-record.
+`brand.sh` also writes, from the 4K frames, the Steam library hero, the six capsules (header, small, main, vertical, library, itch cover), each with a `_zone` brief and a logo version in `brand/logo/`, and the Bluesky, X, YouTube and Discord banners. They show the game in sky (`00cdf9`) but are not committed: they come back at the re-record.
 
 ### Renders
 

@@ -1,7 +1,7 @@
 ---
 id: 167
 title: The brand stills in sky, as approved in 166
-status: ready
+status: done
 kind: build
 parent: 133
 blocked_by: [166]
@@ -30,3 +30,6 @@ Apply the brand change the user approves in 166.
 ## Feedback
 
 ## Notes
+- Applied 166's diff to `tests/media/brand.sh` and added a `key` emoji (KEY_RECTS from `src/ui/coin.gd` at 8 px a step, `7a09fa`). `brand.sh render` ran clean (2 min 50 s); all six emoji are byte-identical to 166's after, and icon, library logo and avatar are unchanged.
+- Committed: `brand/emoji/{coin,booster,key}.png` and `brand/palette.png`. My call: the palette sheet is committed again now that it follows docs/palette.md (123 deleted it as out of date); the 4K frames, capsules and banners were remade and checked (sky in play), then removed, as README keeps them for the re-record.
+- README's brand table lists the six emoji and the palette sheet; the "still draws a black_hole" line is gone. The early frame and brand.sh's "no text" comment about it are left as they are ("3. Leave it").
