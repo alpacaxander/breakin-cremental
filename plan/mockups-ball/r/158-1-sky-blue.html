@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every blue as sky</title>
+<meta name="claude:search" content="Real screenshots of a horizontal breakout game's level and upgrade screens, rendered by the game with bloom and CRT, once with the player's blue 0098dc and once with every use of it in sky 00cdf9, side by side or flipped in place. A sheet of bricks at three times size: the splitter, the Valve booster, the ball's white and the logo's cyan, in blue and in sky with two dims. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--blue:#0098dc;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl button i{display:inline-block;width:10px;height:10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:28px 0 8px;color:var(--gold)}
+figure{margin:0 0 20px}
+figcaption{font-size:14px;color:var(--dim);margin-bottom:4px}
+figcaption b{color:var(--ink);font-weight:600}
+.pair{display:grid;gap:8px;grid-template-columns:1fr}
+.pair.two{grid-template-columns:1fr 1fr}
+.pair div{position:relative}
+.pair img{display:block;width:100%;max-width:1280px;height:auto;outline:2px solid var(--line);image-rendering:pixelated}
+.pair div span{position:absolute;left:8px;bottom:8px;font:12px/1 "Silkscreen",monospace;letter-spacing:2px;background:rgba(14,7,27,.85);padding:4px 6px}
+.fr{width:100%;max-width:1280px;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line);aspect-ratio:1280/760}
+.s{position:absolute;left:0;top:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Every blue as sky</h1>
+<div class="ctl">
+<div class="grp" id="show"><span>SHOW</span><button data-v="both">Side by side</button><button data-v="blue"><i style="background:#0098dc"></i>Blue</button><button data-v="sky"><i style="background:#00cdf9"></i>Sky</button></div>
+<div class="grp" id="dim"><span>SKY DIM</span><button data-v="skyA"><i style="background:#0069aa"></i>0069aa</button><button data-v="skyB"><i style="background:#00396d"></i>00396d</button></div>
+<div class="grp" id="flip"><button id="flipb">Flip (F)</button></div>
+</div>
+
+<h2>Kinds</h2>
+<div class="fr"><canvas class="s" id="kv" width="1280" height="760"></canvas></div>
+
+<div id="shots"></div>
+
+<script>
+{
+// The screenshots are the game's own (tests/run.sh shots hub level fx menu at b7abfcf), taken three times:
+// blue (today), skyA (Palette.PLAYER 00cdf9, PLAYER_DIM 0069aa) and skyB (PLAYER 00cdf9, PLAYER_DIM kept 00396d).
+// The booster in them is today's lemon one; the Valve is only in the Kinds sheet.
+const SHOTS = [
+  ['Level screen', [
+    ['play_fresh', 'Level 1 on a fresh save', 'the paddle stripe, the pause button'],
+    ['play_maxed_3', 'Level 3, maxed', 'the Shield, the Return Lane\'s edge marks (dim), splitters, the aim'],
+    ['shield', 'The Shield', 'its lit face and strips, its charging body (dim)'],
+    ['return_lane', 'The Return Lane', 'its edge marks (dim)'],
+    ['play_throw_1', 'A splitter breaks', 'the ring at the ball it adds, the splitter\'s squares'],
+    ['blast_x12', 'Explosion', 'the blast\'s rings, pool and squares'],
+    ['arc_x0', 'Chain Lightning', 'its arcs and a charged ball\'s static squares'],
+    ['frag_x0', 'Frag', 'its shards'],
+    ['play_paused', 'Paused', 'buttons and selection'],
+    ['summary_cleared', 'The Summary on a clear', 'the clear\'s title, buttons'],
+  ]],
+  ['Upgrade screen', [
+    ['hub_fresh', 'A fresh save', 'the back button, PLAY'],
+    ['hub_mid', 'Mid game', 'Procs nodes owned (dim fill) and open, their lines'],
+    ['hub_maxed', 'Maxed', 'every Procs node owned'],
+    ['card_owned_crt', 'A card', 'selection'],
+    ['levels_mid_crt', 'The level dialog', 'buttons, selection, splitters in the pictures'],
+  ]],
+  ['Main menu', [
+    ['menu', 'The menu', 'the logo\'s cyan 0cf1ff beside the buttons\' blue'],
+  ]],
+];
+const st = {show: 'both', dim: 'skyA'};
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function shots() {
+  const sky = st.dim, name = {blue: 'BLUE 0098dc', skyA: 'SKY 00cdf9 · DIM 0069aa', skyB: 'SKY 00cdf9 · DIM 00396d'};
+  const sets = st.show === 'both' ? ['blue', sky] : [st.show === 'blue' ? 'blue' : sky];
+  $('shots').innerHTML = SHOTS.map(([h, list]) => `<h2>${esc(h)}</h2>` + list.map(([f, t, what]) =>
+    `<figure><figcaption><b>${esc(t)}</b> · ${esc(what)}</figcaption><div class="pair${sets.length > 1 ? ' two' : ''}">` +
+    sets.map(s => `<div><img src="158-1/${s}/${f}.webp" alt="${esc(t)}, ${esc(name[s])}" width="1280" height="720" loading="lazy"><span style="color:${s === 'blue' ? '#0098dc' : '#00cdf9'}">${name[s]}</span></div>`).join('') +
+    `</div></figure>`).join('')).join('');
+}
+
+// ---------- the Kinds sheet: lit colours as the game shows them on screen (its lit() boost, measured off the shots) ----------
+const BG = '#0e071b', WHITE = '#ffffff', LOGO_ON = '#0cf1ff';
+const SETS = {
+  blue: {label: 'Blue today', lit: '#02b1ff', pal: '#0098dc', dim: '#00396d', valve: '#02d2ff', vdim: '#00396d'}, // 156's pick: the Valve's marks in sky on the blue dim
+  skyA: {label: 'Sky, dim 0069aa', lit: '#02d2ff', pal: '#00cdf9', dim: '#0069aa', valve: '#02d2ff', vdim: '#0069aa'},
+  skyB: {label: 'Sky, dim 00396d', lit: '#02d2ff', pal: '#00cdf9', dim: '#00396d', valve: '#02d2ff', vdim: '#00396d'},
+};
+const KIND = {plain: '#ff6afe', expl: '#d4512a', shove: '#99e65f'};
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const lit = (g, c, b = 10) => { g.shadowColor = c; g.shadowBlur = b; }, unlit = g => { g.shadowBlur = 0; };
+function solid(g, col, x, y, w, h, glow = true) { g.fillStyle = col; if (glow) lit(g, col, 9); g.fillRect(x, y, w, h); unlit(g); }
+function chev(g, cx, cy) { g.lineWidth = 2; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(cx - 3, cy - 5); g.lineTo(cx + 3, cy); g.lineTo(cx - 3, cy + 5); g.stroke(); }
+// 155's P Valve at 14 × 62 units: a dim body, unlit; a 4-unit lit face down its back (+x) side; three lit chevrons, the top one dark after a pass.
+// cool: share of the face lit back from its middle (1 whole), its chevrons dimmed while it cools
+function valve(g, s, x, y, spent, cool = 1) {
+  const w = 14, h = 62, col = s.valve, dark = mix(s.vdim, BG, .6), cooling = cool < 1;
+  solid(g, s.vdim, x, y, w, h, false);
+  const lo = y + h / 2 - h * cool / 2;
+  if (cool > 0) { g.fillStyle = col; lit(g, col, 8); g.fillRect(x + w - 4, lo, 4, h * cool); unlit(g); }
+  for (let k = 0; k < 3; k++) {
+    const on = k >= spent, c = !on ? dark : cooling ? mix(s.vdim, col, .3) : col;
+    g.strokeStyle = c; if (on && !cooling) lit(g, col, 8); chev(g, x + 5, y + h * (k + 1) / 4); unlit(g);
+  }
+}
+const kv = $('kv'), kx = kv.getContext('2d');
+function kinds() {
+  kx.fillStyle = BG; kx.fillRect(0, 0, 1280, 760);
+  kx.textBaseline = 'alphabetic';
+  const rows = ['blue', st.dim === 'skyB' ? 'skyB' : 'skyA'], other = st.dim === 'skyB' ? 'skyA' : 'skyB';
+  rows.push(other);
+  rows.forEach((key, j) => {
+    const s = SETS[key], y0 = 16 + j * 248, y = y0 + 36;
+    kx.font = '28px "Jersey 10"'; kx.fillStyle = j === 2 ? '#92a1b9' : '#c7cfdd'; kx.textAlign = 'start';
+    kx.fillText(s.label + (j === 2 ? ' (the other dim)' : ''), 20, y0 + 22);
+    let x = 20;
+    const put = (lab, fn, wd = 42) => { kx.save(); kx.translate(x, y); kx.scale(3, 3); fn(); kx.restore();
+      kx.font = '20px "Jersey 10"'; kx.fillStyle = '#92a1b9'; kx.textAlign = 'center'; kx.fillText(lab, x + wd / 2, y + 206); x += wd + 30; };
+    put('Plain', () => solid(kx, KIND.plain, 0, 0, 14, 62));
+    put('Explosive', () => solid(kx, KIND.expl, 0, 0, 14, 62));
+    put('Shove', () => solid(kx, KIND.shove, 0, 0, 14, 62));
+    put('Splitter', () => solid(kx, s.lit, 0, 0, 14, 62));
+    put('Valve', () => valve(kx, s, 0, 0, 0));
+    put('1 pass', () => valve(kx, s, 0, 0, 1));
+    put('Cooling', () => valve(kx, s, 0, 0, 1, .5));
+    put('Side by side', () => { solid(kx, s.lit, 0, 0, 14, 62); valve(kx, s, 16, 0, 0); }, 90);
+    put('Ball', () => { kx.fillStyle = WHITE; lit(kx, WHITE, 14); kx.fillRect(37, 25, 12, 12); unlit(kx);
+      [[1, .5, 10], [2, .3, 8], [3, .15, 6]].forEach(([i, a, z]) => { kx.globalAlpha = a; kx.fillRect(43 - 12 * i - z / 2, 31 - z / 2, z, z); }); kx.globalAlpha = 1; }, 150);
+    put('Paddle', () => { solid(kx, '#657392', 0, 7, 8, 48, false); solid(kx, s.lit, 8, 7, 4, 48); }, 36);
+    put('Dim', () => { solid(kx, s.dim, 0, 0, 14, 62, false); }, 42);
+    // the logo's cyan beside them, as the menu shows it
+    kx.font = '64px "Jersey 10"'; kx.textAlign = 'start'; kx.fillStyle = LOGO_ON; lit(kx, LOGO_ON, 12); kx.fillText('BUST THE', x - 6, y + 100); unlit(kx);
+    kx.font = '20px "Jersey 10"'; kx.fillStyle = '#92a1b9'; kx.fillText('Logo 0cf1ff', x + 30, y + 206);
+  });
+}
+
+function render() {
+  for (const g of ['show', 'dim']) $(g).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g]));
+  shots(); kinds();
+}
+for (const g of ['show', 'dim'])
+  $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[g] = b.dataset.v; render(); });
+const flip = () => { st.show = st.show === 'blue' ? 'sky' : 'blue'; render(); };
+$('flipb').addEventListener('click', flip);
+addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') flip(); });
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+document.fonts.ready.then(render);
+render();
+}
+</script>
+</body>
+</html>
