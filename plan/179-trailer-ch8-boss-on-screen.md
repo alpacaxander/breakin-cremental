@@ -4,7 +4,7 @@ title: "Trailer chapter 8: more bricks, and the boss filling the screen"
 status: ready
 kind: explore
 parent: 169
-blocked_by: [177]
+blocked_by: [181]
 ---
 
 ## Original ask

@@ -1,10 +1,10 @@
 ---
-id: 178
+id: 182
 title: "Trailer 1a.2: two fast balls between two columns"
 status: ready
 kind: explore
 parent: 169
-blocked_by: [177]
+blocked_by: [181]
 ---
 
 ## Original ask

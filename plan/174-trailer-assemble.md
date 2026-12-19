@@ -40,7 +40,7 @@ Put the drafts of 170 to 173 together into the new main trailer, with chapter 3 
 > It looks like 7 (and maybe other parts) have a bug where at the start of the level the balls fly off of the center but the paddle is not there.
 > Chapter 8 doesn't really show the boss much at all. Try to get more bricks at the start of the clip and the boss taking up much more of the screen before ending.
 
-Closed into 177 (the launch bug), 178 (1a.2), 179 (chapter 8), 175 (chapter 3, unblocked by 176) and 180 (2a in the cut, the round put together in this artifact). The questions not answered here carry to 180.
+Closed into 181 (the launch bug), 182 (1a.2), 179 (chapter 8), 175 (chapter 3, unblocked by 176) and 180 (2a in the cut, the round put together in this artifact). The questions not answered here carry to 180.
 
 ## Notes
 Artifact: https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe (its own, not the gallery). The full trailer on top with its chapter, cut and music lanes; what changed from the old trailer and what is pending; then each chapter with its own player, the cut it uses (in sky) beside every alternative from 170 to 173, each cut by id with its poster, master, in-point, beats and caption, playable alone, and the open questions in gold by the cut, alternative or chapter they are about.

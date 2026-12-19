@@ -4,7 +4,7 @@ title: "Trailer chapter 3: the upgrade spree on the new web"
 status: ready
 kind: explore
 parent: 169
-blocked_by: [177]
+blocked_by: [181]
 ---
 
 ## Original ask
