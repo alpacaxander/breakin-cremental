@@ -1,7 +1,7 @@
 ---
 id: 173
 title: "Trailer chapter 8 and the end card: the climax"
-status: ready
+status: running
 kind: explore
 parent: 169
 ---

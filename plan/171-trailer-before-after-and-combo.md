@@ -1,7 +1,7 @@
 ---
 id: 171
 title: "Trailer chapters 4 and 5: before and after, and the combo"
-status: ready
+status: running
 kind: explore
 parent: 169
 ---
