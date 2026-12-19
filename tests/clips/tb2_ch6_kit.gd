@@ -57,7 +57,7 @@ static func play(round: Round, hold: float, wait: float, ticks: int, tick: Calla
 		waited = waited + 1 if round.waiting else 0
 		if played >= hold * 120.0 and waited > wait * 120.0:
 			round.launch()
-		round.step(1.0 / 120.0, player.target(round))
+		round.step(1.0 / 120.0, player.steady(round))
 		played += 1
 
 

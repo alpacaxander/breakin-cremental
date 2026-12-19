@@ -1,7 +1,7 @@
 ---
 id: 181
 title: "Trailer clips: balls launch from the centre with no paddle there"
-status: ready
+status: done
 kind: build
 parent: 169
 ---
@@ -32,3 +32,6 @@ In chapter 7's clips, and maybe others, the round's first balls fly off from the
 > yes
 
 ## Notes
+- Cause: the clips' bot (`Bot.Player.target`, through `tb2_ch6_kit.gd` play() and `tests/shots/store.gd` play()) chased the first ball's return the tick it launched, so the paddle left within 0.1 s while Multiball's volley kept leaving from the launch point (physics.md: every volley ball starts where the first did). The game does the same only if a player moves away during the volley, as designed; no game change, so no test. Fix: `Player.steady()`, used by both clip paths, holds the paddle until the volley is out; the balance bot keeps `target()`.
+- Checked every `tb2_*` master by its volley at launch (`int(stats.multiball)`) and contact sheets of its first 1.2 s. Re-recorded the 16 with a volley (ch7 x3; ch6 blasts, booster, burn, explosion, frag, lightning, respawn; ch1_l1, ch1_l3, ch2_loop, ch4_maxed, ch5_climb, ch8_kill, ch8_boss) and rebuilt tb2_ch4_wipe. Unchanged, no volley: ch1_rung, ch4_fresh, ch6_splitter; ch6_boss and boss_march open 49 to 71 s in, after the volley, so not re-recorded. Trailer recut: 55.6 s.
+- The Store-driven masters came out frame-identical past the opening. The kit masters predated 165/176 and diverged on today's game whatever the fix did, so main.txt is retimed (6a.3 7.30, 6a.4 1.15, 6a.5 1.70, 8a.3-5 20.3/21.8/23.0), and burn (seed 172, 10 s) and explosion (seed 268) are on new seeds; at their old ones today's game had no fire or blast in 8 s. The drafts' in-points (6b, 6c, 8b...) are not retimed.

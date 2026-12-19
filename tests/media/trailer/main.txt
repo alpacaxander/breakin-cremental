@@ -54,12 +54,13 @@ chapter 5a The combo climbing
 5a.6 tb2_ch5_climb|9.85|5|1|
 
 # 6A (drafts/ch6-7.txt): the four procs, Explosion's big one last.
+# Retimed in 181 on the masters re-recorded from today's game (burn and explosion on new seeds); the drafts are not.
 chapter 6a Mechanics: the procs
 6a.1 tb2_ch6_lightning|1.10|3|1|
 6a.2 tb2_ch6_frag|0.80|3|1|
-6a.3 tb2_ch6_burn|2.20|3|1|
-6a.4 tb2_ch6_blasts|3.05|3|1|
-6a.5 tb2_ch6_explosion|4.95|4|1|
+6a.3 tb2_ch6_burn|7.30|3|1|
+6a.4 tb2_ch6_blasts|1.15|3|1|
+6a.5 tb2_ch6_explosion|1.70|4|1|
 
 # 7 (drafts/ch6-7.txt): each level from its launch.
 chapter 7 A new level
@@ -71,9 +72,9 @@ chapter 7 A new level
 chapter 8a Climax
 8a.1 tb2_ch8_kill|2.3|4|1|
 8a.2 tb2_ch8_kill|5.65|4|1|
-8a.3 tb2_ch8_kill|32.8|4|1|
-8a.4 tb2_ch8_kill|34.3|2|1|
-8a.5 tb2_ch8_kill|35.5|2|1|
+8a.3 tb2_ch8_kill|20.3|4|1|
+8a.4 tb2_ch8_kill|21.8|2|1|
+8a.5 tb2_ch8_kill|23.0|2|1|
 
 chapter end End card
 end.1 tb2_end_card|0|16|1|

@@ -5,6 +5,6 @@ extends "res://tests/clips/tb2_ch6_kit.gd"
 
 func _init() -> void:
 	level = 3
-	start = 11
+	start = 268
 	add = [&"Explosion", &"ExplosionDamage", &"ExplosionSize", &"Cluster", &"Payload", &"Multiball"]
 	seconds = 8.0

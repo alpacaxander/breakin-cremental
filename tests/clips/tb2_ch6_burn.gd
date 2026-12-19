@@ -6,4 +6,6 @@ extends "res://tests/clips/tb2_ch6_kit.gd"
 func _init() -> void:
 	level = 3
 	save = Vector2i(3, 2)
+	start = 172
 	add = [&"Burn", &"Kindling", &"BurnDamage", &"Multiball"]
+	seconds = 10.0

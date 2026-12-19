@@ -135,6 +135,13 @@ class Player:
 		aims = p_aims
 		rng.seed = p_seed
 
+	## target(), but the paddle keeps still until the opening volley is out, as each of its balls leaves from where
+	## the first did (Round.launch): a clip's volley leaves the paddle. The balance bot chases at once (target()).
+	func steady(round: Round) -> float:
+		var aim := target(round)  # every step all the same: it remembers what each step showed
+		var out := round.clock >= int(round.stats.multiball) * round.stats.multiball_gap
+		return aim if out and not round.held else round.paddle.y
+
 	## Where the paddle's centre should go this step.
 	func target(round: Round) -> float:
 		var now := []

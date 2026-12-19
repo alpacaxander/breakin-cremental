@@ -63,7 +63,7 @@ static func play(main: Main, level: Control, round: Round) -> void:
 		if round.waiting and round.balls.size() == 1:
 			round.launch()
 		var event := InputEventMouseMotion.new()
-		event.position = LevelArena.ORIGIN + Vector2(round.paddle.x, player.target(round)) * round.board.zoom()
+		event.position = LevelArena.ORIGIN + Vector2(round.paddle.x, player.steady(round)) * round.board.zoom()
 		event.global_position = event.position
 		main.view.push_input(event, true)
 		await main.get_tree().physics_frame
