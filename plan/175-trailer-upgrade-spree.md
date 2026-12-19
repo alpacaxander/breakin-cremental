@@ -1,7 +1,7 @@
 ---
 id: 175
 title: "Trailer chapter 3: the upgrade spree on the new web"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 blocked_by: [181]
@@ -57,3 +57,4 @@ Questions:
 3. The save has every level cleared, so 3 keys show from the first frame on a web that is otherwise fresh, and one of the four key nodes stays unbought (3 keys for 4). Is that fine?
 4. 3b's million: is it believable as one pay? Chapter 5's best combo pays 182,160. Or does it read as overclaiming?
 5. The fast part plays the BUY sound up to 2 (3b: 4) times a frame. Does it sit well under the bed?
+- Closed by the planner: its questions move to 180's update of the trailer artifact, beside its cuts (as 174's Feedback set up).
