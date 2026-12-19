@@ -1,7 +1,7 @@
 ---
 id: 156
 title: Mockup of the Valve booster before One-Way, with no bounce bar
-status: needs-input
+status: done
 kind: explore
 parent: 133
 ---
@@ -33,6 +33,7 @@ parent: 133
 - `docs/palette.md`, `docs/art.md`, `plan/mockups-ball/index.html`.
 
 ## Feedback
+- Round 1: "Implement the two way valve booster with 'T Bare'". T Bare is the look before One-Way; closed into 157.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m156-1 (`plan/mockups-ball/r/156-1-two-way-valve.html`, gallery version `1797640215-8959`; `plan/mockups-ball/index.html` lists it, with `"156":"needs-input"` in STATUS). Both files left in the tree, not committed. Built on 155 round 3 (its field, its fixed ball, +25/+100); P's drawing and one-way rule unchanged. Checked with headless Chrome screenshots of the Kinds sheet and the field (T at 3 chevrons, P at 4); the play doesn't advance in a headless shot, so nobody has watched it move. The physics is 155's, untouched but for P being the only one-way look.

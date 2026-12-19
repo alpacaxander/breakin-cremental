@@ -27,13 +27,14 @@ The booster brick takes 155's design P, the Valve, and the look 156 settles on b
 - **One-Way:** its first rank makes the booster one-way. A ball moving toward the paddle bounces off its face, and then the booster cools, open both ways. Without it, a ball passes a booster both ways.
 
 ## Done when
-- A booster is drawn as P, with its face only once One-Way is owned, and its chevrons are its charges, one going dark a pass.
+- A booster is drawn as T Bare before One-Way and as P once it is owned, and its chevrons are its charges, one going dark a pass.
 - The upgrades work as above, and rules tests cover a pass both ways, a bounce with One-Way and the cooldown.
 - The docs (bricks.md "Booster bricks", upgrades.md, art.md, physics.md for the bounce) give the new booster.
 - `tests/run.sh test`, `boot` and `bot check` pass, and the level shots show boosters.
 
 ## Decided
 - Design P (155) in sky `00cdf9`, with pass look 4 (Valve). Two-way until One-Way's first rank.
+- Before One-Way, the booster is 156's T Bare: no face, the dim body filling the brick, the chevrons centred. "Implement the two way valve booster with 'T Bare'"
 - 1 chevron with no Booster Charges, up to 4. Booster Speed stays.
 - One resource per upgrade (133). No balance pass follows (145's Feedback).
 
@@ -41,7 +42,7 @@ The booster brick takes 155's design P, the Valve, and the look 156 settles on b
 - Prices and the spawn chance, and how far One-Way's later ranks shorten the cooldown.
 
 ## Pointers
-- `plan/155-blue-booster-mockup.md` (round 3's P: its bounce, cooldown and looks), `plan/mockups-ball/r/155-3-blue-booster-valve.html`, 156's round.
+- `plan/155-blue-booster-mockup.md` (round 3's P: its bounce, cooldown and looks), `plan/mockups-ball/r/155-3-blue-booster-valve.html`, `plan/mockups-ball/r/156-1-two-way-valve.html` (T Bare).
 - `data/upgrades/booster_chance.tres`, `booster_boost.tres`, `src/hub/web.tscn`, `src/sim/round.gd` (boosters), `src/level/arena.gd`.
 - The old Valve: `git show b818214` (its one-way rule, `Round.lets`, `bounce_valve`, and its drawing).
 - `docs/design/bricks.md`, `docs/design/upgrades.md`, `docs/art.md`, `docs/palette.md`, `docs/design/physics.md`.
