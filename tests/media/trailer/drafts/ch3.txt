@@ -1,0 +1,35 @@
+# Draft (plan/175): chapter 3 of the main trailer, the upgrade spree on the built web (176, layout B), in main.txt's
+# format, for 180 to fold in. Three alternatives (3a, 3b, 3c), each the 16 beats 174 held open; take one.
+# Cut it alone with: MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh trailer tests/media/trailer/drafts/ch3.txt
+#
+# Masters (one real-time take each, a fresh save at 0 coins with every level cleared, the hub zoomed on the seed):
+#   tb2_ch3_spree  111,825 coins land at 0.50 s (chapter 1's last cash-out); buys by hand at 1.23, 1.93, 2.63 s;
+#                  then faster and faster, the view pulling back, to 99 copies on 30 of 51 nodes at 5.27 s
+#                  tests/clips/tb2_ch3_spree.gd (it prints the pay, each buy by hand and the last buy)
+#   tb2_ch3_rich   the same with 1,000,000 coins and 30 gold: 178 copies on 45 of 51 nodes (the gold ones too) at 5.23 s
+#                  tests/clips/tb2_ch3_rich.gd
+# In at 0.134 s, the pay lands on beat 1, the buys by hand on beats 3, 5 and 7 (within 2 to 4 frames), the last buy
+# on beat 14, and the whole web holds for the last 2.
+
+# 3a: the spree as one take, spending chapter 1's 111,825.
+chapter 3 Upgrade spree
+3.1 tb2_ch3_spree|0.134|16|1|
+
+# 3b: the same take with a million coins and the gold: deeper, and the web nearly full at the end.
+chapter 3b Upgrade spree (a million)
+3b.1 tb2_ch3_rich|0.134|16|1|
+
+# 3c: 3a with the old b3c's words, one on each buy by hand and three on the fast part. The take runs on unbroken.
+chapter 3c Upgrade spree (BUY, BUY, BUY BUY BUY)
+3c.1 tb2_ch3_spree|0.134|3|1|
+3c.2 tb2_ch3_spree|1.232|2|1|BUY
+3c.3 tb2_ch3_spree|1.964|2|1|BUY
+3c.4 tb2_ch3_spree|2.696|9|1|BUY BUY BUY
+
+# As main.txt holds the gap: the groove, the first heat layer from beat 12.
+music 3 bhdl
+music 3+12 bhdl1
+music 3b bhdl
+music 3b+12 bhdl1
+music 3c bhdl
+music 3c+12 bhdl1
