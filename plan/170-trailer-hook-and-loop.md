@@ -1,7 +1,7 @@
 ---
 id: 170
 title: "Trailer chapters 1 and 2: the hook and the loop"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 ---
@@ -46,3 +46,4 @@ Resume: every rung starts at 0 coins. Check `tb2_ch1_l1`, `tb2_ch1_l3` and `tb2_
   2. Chapter 2: 2A (level 2, a real cash-out and a four-figure buy) or 2B (the first loop, +3 and 8-coin buys)? If chapter 1 is 1A, 2A repeats its +2,961 cash-out.
   3. 2A's PAY Summary reads LINE CROSSED (the boss crossed the line: the round ended lost, though it paid 9,749). Fine, or re-record on a seed that ends on the boss's kill or a lost ball?
   4. `tb2_ch1_l3`'s audio peaks at +0.3 dBFS (the others -2 to -3): fine under the music bed, or lower the clip limiter?
+- Closed by the planner: per the Feedback above, its four questions move to 174's one artifact, beside the cuts they are about.
