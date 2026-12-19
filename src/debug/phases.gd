@@ -33,7 +33,7 @@ const ADDS := {
 			&"ArenaSize", &"Vault", &"Crit"],
 	],
 	3: [
-		[&"Damage", &"Opener", &"Guide"],
+		[&"Damage", &"Opener", &"Guide", &"BrickDensity"],
 		[&"Damage", &"BossDamage", &"CritDamage", &"Explosion", &"BallSpeed", &"Arcs", &"Damage", &"Execute",
 			&"BossRush", &"Opener", &"LightningDamage", &"Arcs", &"DamagePercent", &"Damage", &"Bounty", &"Arcs",
 			&"Execute", &"Booster", &"BossDamage", &"Multiball", &"BoosterCharges", &"CritDamage", &"Damage", &"Opener",

@@ -14,9 +14,9 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied and grows int(stats.arena_rows) rows (Board.grow, Arena Size), its painted bricks take
-##      their column's HP (BRICK HP) and their squares are filled again in three passes (FILLING), and phase 2 brings
-##      in the boss (THE BOSS).
+##   1. The board is copied, grows int(stats.arena_rows) rows (Board.grow, Arena Size) and is packed at rank
+##      int(stats.brick_density) (Board.densify, Brick Density); its painted bricks take their column's HP (BRICK HP)
+##      and their squares are filled again in three passes (FILLING), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
 ##      Every layer of the Shield is up (THE SHIELD).
@@ -546,6 +546,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	board = p_board.copy()
 	stats = p_stats
 	board.grow(int(stats.arena_rows))
+	board.densify(int(stats.brick_density))
 	rng.seed = p_seed
 	if board.advance:
 		_cycle_at = board.advance.first
@@ -1181,7 +1182,7 @@ func _sort() -> void:
 		front = mini(front, move.lane(span.end.x - 1, _first))
 		rear = maxi(rear, move.lane(span.end.x - 1, _first))
 	for b in spans:
-		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear)
+		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat)
 		_advance_at = minf(_advance_at, b.next_at)
 	moved += move.by
 	_cycle_at += move.every

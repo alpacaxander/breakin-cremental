@@ -94,6 +94,7 @@ const ICON := {
 	&"splitter_split": [&"splitter", &"pair"],
 	&"bounty": [&"coin", &"plus"],
 	&"arena_size": [&"arena", &"grow"],
+	&"brick_density": [&"arena", &"plus"],
 	&"vault": [&"vault"],
 	&"regen": [&"paddle", &"cell"],
 	&"recovery": [&"paddle", &"clock"],

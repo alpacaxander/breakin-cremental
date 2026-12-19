@@ -64,6 +64,9 @@ var advance: LevelMove
 ## built (up to its rightmost brick) are copied every `repeat` columns further right, without end, as the level
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
 var repeat := 0
+## Brick Density (densify): for each rank, 0 as painted, Vector4i(repeat, band, shift, the advance's size), as the
+## level's scene gives them (levels/level.gd). Empty for a board with no density. Shared and read-only.
+var density: Array[Vector4i] = []
 ## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
 ## 0 never ends it. With a boss it is the boss's column, and copies stop MOAT columns short of it (pattern_end,
 ## Round, THE BOSS).
@@ -245,11 +248,55 @@ func _like(b: Brick, y: int) -> bool:
 	return c != null and c.at == Vector2i(b.at.x, y) and c.hp == b.hp and c.shape == b.shape
 
 
+## Brick Density (Round, BUILDING): the bricks as painted (and grown) laid out again at `rank` of `density`, the most
+## it has. The pattern is bands density[0].y squares tall from the top; band i's bricks, every density[0].x columns
+## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
+## rank's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
+## left of the rightmost is then copied every rank's repeat columns up to it, so the last `repeat` columns are the
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the rank's.
+func densify(rank: int) -> void:
+	rank = mini(rank, density.size() - 1)
+	if rank <= 0 or bricks.is_empty():
+		return
+	var was := density[0]
+	var now := density[rank]
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var height := rows * 2
+	var bands := ceili(float(height) / was.y)
+	var laid := []  # [brick, where it goes]
+	for i in ceili(float(height) / now.y):
+		var from := i
+		while from >= bands:
+			from -= 2
+		for b in bricks:
+			@warning_ignore("integer_division")
+			if b.at.y / was.y != from:
+				continue
+			var x := b.at.x - first - was.z * (i % 2)
+			var k := floori(float(x) / was.x)
+			var at := Vector2i(first + now.z * (i % 2) + k * now.x + x - k * was.x, b.at.y + (i * now.y - from * was.y))
+			if b.squares(at).all(func(s: Vector2i) -> bool: return s.y < height):
+				laid.append([b, at])
+	var right: int = laid.map(func(l: Array) -> int: return l[1].x).max()
+	for l in laid.duplicate():
+		for x in range(l[1].x + now.x, right + 1, now.x):
+			laid.append([l[0], Vector2i(x, l[1].y)])
+	bricks.clear()
+	squares.clear()
+	for l in laid:
+		put(l[0].copy(), l[1])
+	repeat = now.x
+	if advance:
+		advance = advance.duplicate()
+		advance.size = now.w
+
+
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
 	b.advance = advance
 	b.repeat = repeat
+	b.density = density
 	b.length = length
 	b.boss_hp = boss_hp
 	b.level = level

@@ -47,6 +47,7 @@ splitter_chance = 0.0
 splitter_hits = 1.0
 splitter_split = 0.0
 arena_rows = 0.0
+brick_density = 0.0
 vault = 0.0
 shield = 0.0
 paddle_regen = 0.02

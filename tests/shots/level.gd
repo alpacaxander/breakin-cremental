@@ -2,7 +2,8 @@ extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
 ## hit, boosters, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
 ## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after its field has come on in waves for a while (Board.advance)
-## and level 3 bringing in copies of its checkerboard (Board.repeat) and at each copy of Arena Size. Compare them with docs/art.md ("Level screen") and the level mockup.
+## and level 3 bringing in copies of its checkerboard (Board.repeat) and at each copy of Arena Size, and each level at each
+## rank of Brick Density. Compare them with docs/art.md ("Level screen") and the level mockup.
 ##
 ## The mouse is pushed straight into Main's View, so a position here is a position in the 1280 x 720 frame
 ## whether the CRT curves the picture or not.
@@ -29,6 +30,15 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_arena_3_1", "crt": false, "setup": _arena.bind(1)},
 		{"name": "play_arena_3_2", "crt": false, "setup": _arena.bind(2)},
 		{"name": "play_arena_3_3", "crt": false, "setup": _arena.bind(3)},
+		{"name": "play_density_1_0", "crt": false, "setup": _density.bind(1, 0)},
+		{"name": "play_density_1_1", "crt": false, "setup": _density.bind(1, 1)},
+		{"name": "play_density_1_2", "crt": false, "setup": _density.bind(1, 2)},
+		{"name": "play_density_2_0", "crt": false, "setup": _density.bind(2, 0)},
+		{"name": "play_density_2_1", "crt": false, "setup": _density.bind(2, 1)},
+		{"name": "play_density_2_2", "crt": false, "setup": _density.bind(2, 2)},
+		{"name": "play_density_3_0", "crt": false, "setup": _density.bind(3, 0)},
+		{"name": "play_density_3_1", "crt": false, "setup": _density.bind(3, 1)},
+		{"name": "play_density_3_2", "crt": false, "setup": _density.bind(3, 2)},
 		{"name": "play_paused", "save": "mid", "setup": _paused},
 		{"name": "play_line_near", "crt": false, "setup": _moved.bind(INF, 1, 16.0)},
 		{"name": "play_paddle_top", "crt": false, "setup": _paddle_top},
@@ -82,6 +92,16 @@ func _play(main: Main, number: int, frames: int, breaks: int) -> Control:
 func _arena(main: Main, copies: int) -> void:
 	Progress.ranks[&"arena_size"] = copies
 	await _play(main, 3, 0, 0)
+
+
+## Level `number` at `rank` of Brick Density (Board.densify), the field pushed on at once until its front is 4 columns
+## from the loss line, so the packed pattern fills the arena.
+func _density(main: Main, number: int, rank: int) -> void:
+	Progress.ranks[&"brick_density"] = rank
+	var level := await _play(main, number, 0, 0)
+	var round: Round = level.get("round")
+	while round.line_gap() > 4 * Board.SQUARE and round._push(1):
+		pass
 
 
 ## Level 1 in Play with three of its bricks made 3 HP and hit 0, 1 and 2 times: their holes at 3, 2 and 1 HP.

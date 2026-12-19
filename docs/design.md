@@ -24,7 +24,7 @@ Each in one line; the rules and numbers are in the doc it links.
 
 - **Arena:** horizontal. The paddle sits on the left edge and moves up and down, the back wall is on the right and the paddle side is open; each level sets the grid's size, and the view zooms to fit ([levels.md](design/levels.md#rules)).
 - **Bricks:** each has HP, which grows deeper into the field and from level to level, shown only as a hole sized by the share lost ([bricks.md](design/bricks.md#brick-hp)).
-- **Levels:** each is a hand-painted pattern that the round repeats up to an end distance, then a moat and the boss ([levels.md](design/levels.md#building-a-level)).
+- **Levels:** each is a hand-painted pattern that the round repeats up to an end distance, then a moat and the boss ([levels.md](design/levels.md#building-a-level)); Brick Density packs it tighter, each level its own way ([levels.md](design/levels.md#arena-size)).
 - **The advance:** there is no timer. The whole field steps toward the paddle on a beat set per level, and a level brick that crosses the loss line breaks and shrinks the paddle ([levels.md](design/levels.md#the-advance)).
 - **The boss:** a big brick at the field's far end; killing it wins the round; its first kill pays the level's key, and no coins ([levels.md](design/levels.md#the-boss)).
 - **Ball:** its speed set by Ball Speed plus flat boosts from Boss Rush and booster bricks, with no cap, a new direction only on a bounce, and its damage on every hit, which may crit or be raised by a conditional damage ([physics.md](design/physics.md#ball)).
@@ -122,7 +122,7 @@ Below this, a hint costs more attention than it returns. A round moves fast and 
 - **An explainer for each special brick** as it first appears. An upgrade's card says what it does at the moment it is bought.
 - **The coin and combo arithmetic.** The Summary's rows show what paid; the formula is still an open question.
 - **Physics notes**: bounce angles off the paddle, what ends a boost. They are felt in a few rounds.
-- **Animated previews** of each upgrade in its card. Good, and a lot of work for 51 upgrades; a later build.
+- **Animated previews** of each upgrade in its card. Good, and a lot of work for 52 upgrades; a later build.
 - **A codex or help screen** listing every brick and proc.
 - **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.
 
@@ -151,7 +151,7 @@ The demo is the first build. It is the whole loop with its look and sound, on th
 - Levels 1–3 from `docs/design/levels.md`, each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
-- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 51 upgrades are in `docs/design/upgrades.md` (all built).
+- The upgrade web, with its five categories: Damage, Speed, Procs, Survival and Gold. The 52 upgrades are in `docs/design/upgrades.md` (all built).
 - Brick HP, damage, the procs and their chains from `docs/design/bricks.md`.
 - Coins, gold from Vaults, and a key for the first boss kill on each level.
 - Art, effects and the CRT filter as described above and in `docs/art.md`. Sound effects and music from `docs/audio.md`.

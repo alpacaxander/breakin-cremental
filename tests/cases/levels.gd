@@ -34,6 +34,16 @@ const CELLS := {
 	},
 }
 
+## Brick Density (Board.densify): the painted bricks each level makes to its moat at ranks 0, 1 and 2, as painted and
+## with a copy of Arena Size; and squares filled (true) or empty at a rank, as levels.md draws them.
+const DENSITY := {
+	1: {"made": [108, 126, 198], "grown": [168, 216, 312], 1: {Vector2i(38, 0): true, Vector2i(37, 23): false}, 2: {Vector2i(35, 0): true, Vector2i(34, 0): false}},
+	2: {"made": [144, 216, 268], "grown": [219, 312, 456],
+		1: {Vector2i(27, 0): true, Vector2i(25, 7): true, Vector2i(24, 7): false, Vector2i(22, 6): false, Vector2i(22, 28): true},
+		2: {Vector2i(26, 0): true, Vector2i(24, 6): true, Vector2i(23, 6): false, Vector2i(22, 24): true, Vector2i(22, 28): false}},
+	3: {"made": [224, 264, 384], "grown": [288, 384, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 2: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
+}
+
 func run(t: Node) -> void:
 	t.check(Levels.count() == 3, "there are 3 levels")
 	t.check(Levels.read(-1) == null and Levels.read(0) == null and Levels.read(4) == null, "read() of a level that does not exist is null")
@@ -108,6 +118,50 @@ func run(t: Node) -> void:
 					whole = whole and (grown.brick(Vector2i(x, y)) == null) == (grown.brick(Vector2i(x, y - 4)) == null)
 			t.check(whole, "level %d's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
 		_throws(t, n, board)
+		_density(t, n, board)
+
+
+## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
+## makes its count of bricks, each on squares of its own, the pattern repeating whole every `repeat` columns; and a
+## round of it comes on with no body ever a whole step behind (stuck), however its waves fall, and its boss throws
+## the packed pattern.
+static func _density(t: Node, n: int, board: Board) -> void:
+	var want: Dictionary = DENSITY[n]
+	for arena in [0, 4]:
+		for rank in 3:
+			var packed := board.copy()
+			packed.grow(arena)
+			packed.densify(rank)
+			var right: int = packed.bricks.map(func(b: Brick) -> int: return b.at.x).max()
+			var made := 0
+			var whole := packed.squares.size() == packed.bricks.size() * 4
+			for b: Brick in packed.bricks:
+				made += 1
+				if b.at.x > right - packed.repeat:
+					made += range(b.at.x + packed.repeat, packed.pattern_end(), packed.repeat).size()
+				elif b.at.x + packed.repeat <= right:
+					var like: Brick = packed.squares.get(b.at + Vector2i(packed.repeat, 0))
+					whole = whole and like != null and like.at == b.at + Vector2i(packed.repeat, 0)
+			var cells: Dictionary = want.get(rank, {}) if arena == 0 else {}
+			for s: Vector2i in cells:
+				whole = whole and packed.squares.has(s) == cells[s]
+			t.check(whole and made == want["grown" if arena else "made"][rank],
+					"level %d at rank %d of Brick Density%s makes %d bricks to its moat, each on its own squares, the pattern repeating whole every %d columns"
+					% [n, rank, " and a copy of Arena Size" if arena else "", made, packed.repeat])
+			if rank > 0 and arena == 0:
+				_throws(t, n, packed)  # the boss throws the packed pattern
+			var stats: Balance = Progress.balance.duplicate()
+			stats.brick_density = rank
+			stats.arena_rows = arena
+			stats.ball_speed = 0.0  # no ball in the way
+			var round := Round.new(board, stats, 1)
+			var behind := 0
+			while round.clock < round.board.advance.every * 8 and not round.over:
+				round.step(1.0 / 60.0, round.paddle.y)
+				for b: Brick in round.board.bricks:
+					behind = maxi(behind, b.owed)
+			t.check(behind <= round.board.advance.by and round.moved >= round.board.advance.by * 7,
+					"level %d at rank %d%s comes on %d columns with no body ever a whole step behind" % [n, rank, " and Arena Size" if arena else "", round.moved])
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's

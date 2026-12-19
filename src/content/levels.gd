@@ -56,6 +56,8 @@ static func read(number: int) -> LevelData:
 	level.board = Board.new(layer.rows)
 	level.board.advance = layer.advance
 	level.board.repeat = layer.repeat
+	for r in layer.density_repeat.size():
+		level.board.density.append(Vector4i(layer.density_repeat[r], layer.density_band[r], layer.density_shift[r], layer.density_size[r]))
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
 	level.board.level = number

@@ -64,6 +64,7 @@ Levels come in different sizes. The arena keeps the same shape and the same plac
 - **The smallest level is 12 rows.** The paddle lane keeps its width on screen (58 units at 16 rows) while the paddle and ball keep theirs in cells, so on a smaller level the ball no longer fits between the paddle and the grid. The number follows from the ball and paddle sizes and the paddle's inset in `data/balance.tres` (the inset went from 24 to 18 units so that level 1 could be 12 rows).
 - **Bigger levels are harder to defend.** The paddle and ball keep their size in cells, so on a bigger level the paddle covers less of the open side and the ball takes longer to cross the board. Paddle size and ball speed upgrades are the answer to that.
 - **Arena Size makes every level bigger.** Each copy (3 at most; [upgrades.md](upgrades.md#the-list)) adds 4 rows to every level as a round is built (`Board.grow`), so 15 columns too, and the view zooms to fit as for a bigger level. The painted pattern tiles down into the new rows by its own period, the fewest brick rows it repeats by (4 on March and Checkerboard, whose 10 rows are not a multiple of it), so it goes on whole and a column holds 2 more bricks a copy at 25% fill; the columns as painted keep their place, so first contact comes 1 to 3 beats sooner as the lane, fixed on screen, grows in units; `length` grows by the columns added, so the boss still comes in as far past the back wall and the round runs that many beats longer. The boss spans every row and grows with them, with the same HP. Owned copies always apply: undoing one is the way back to a smaller arena. The level dialog's pictures and the Summary show the level at its own size.
+- **Brick Density packs every level tighter.** Each copy (2 at most; [upgrades.md](upgrades.md#the-list)) lays the level's pattern out again as a round is built (`Board.densify`), after Arena Size, so more bricks come on in a round: the fill goes from 25% to about 35% to about 50%, longer combos and procs that find more to hit. Each level says what density means for it in its scene (`density_repeat`, `density_band`, `density_shift` and `density_size`, one value a rank, the first as painted): the pattern is bands of rows from the top, each band's bricks set every `repeat` columns from the pattern's front and every other band shifted back; a rank lays each band out again on its own numbers and adds bands down while they fit, and the advance's `size` takes the rank's so the waves follow the new spacing. The length stays, so the boss comes in as far away; the moat, the boss's throws (the pattern as packed) and Arena Size work as ever. Each layout below gives its ranks.
 - **The ceiling is 32 rows**, level 3 with Arena Size maxed (120 × 32, zoom 0.59): a brick draws 8.3 × 36.8 px and the ball 7.1 px. From 28 rows the lane would put the loss line on or left of the grid's edge, so it sits one column into the grid at least (`Round.loss_line`), and from 20 rows the combo's fire grows its cells with the field so a step costs no more (`ComboFire.MOST_HEIGHT`).
 
 | Level | Name | Rows | Grid | Zoom |
@@ -111,6 +112,8 @@ Legend: `█` = a brick (painted 1 HP), `.` = empty, `|` = paddle; past the grid
 
 The first column walls off the others: the ball reaches them only through a hole it has broken.
 
+**Brick Density** moves the walls closer: 6 empty columns apart at rank 1 (`repeat` 9) and 3 at rank 2 (`repeat` 6), so 108, 126 and 198 bricks to the moat at ranks 0, 1 and 2. The lanes are a wall and its gap, 9 and 6 columns.
+
 ```
    +---------------------------------------------+   (at the start: the third wall waits off screen, and the pattern goes on)
    |.............................███.........███.|........███.........███ ...
@@ -135,6 +138,7 @@ The first column walls off the others: the ball reaches them only through a hole
 - Brick rows 0 and 4 start at column 22; rows 2 and 6 are shifted 3 columns and start at column 25. Each row is painted with 8 groups, to column 66 or 69 (the last 2 partly off screen), and goes on from there: `repeat` 6 copies the last group of each row every 6 columns further right, to column 93.
 - Columns 0–21 are empty.
 - 96 bricks painted, 76 on screen at the start, all 1 HP painted; their HP runs from 25 at column 22 to 50 at column 93.
+- **Brick Density**: each rank makes the empty rows 1 square shorter (4, 3, then 2 squares, never less) and the gaps between groups 1 column narrower (3, 2, then 1), the groups keeping their 3 × 4 squares; every other group row is shifted 3 columns at rank 1 (`repeat` 5, the half rounded up) and 2 at rank 2 (`repeat` 4). The 32 square rows hold 4, 5 and 5 group rows; rank 2's 4 spare square rows are at the bottom. 144, 216 and 268 bricks to the moat (47% fill at rank 2). The bands are a group row and the empty row under it, 7 and 6 squares tall.
 
 ```
    +------------------------------------------------------------+   (the pattern goes on past the back wall)
@@ -164,6 +168,7 @@ The first column walls off the others: the ball reaches them only through a hole
 - In front of them, columns 0–23 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 88–99, is cut a half square short.
 - 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 50 at column 24 to 150 at column 99.
 - It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
+- **Brick Density** narrows the gap between pairs from 16 columns to 8 at rank 1 (`repeat` 24) and to none at rank 2 (`repeat` 16), one checkerboard all the way: 224, 264 and 384 bricks to the moat. The pairs still come on as pairs, one every `repeat` columns, rippling 0.1 s for every pair's width between them.
 
 ```
    +---------------------------------------------------------------------------+   (the pattern goes on past the back wall)

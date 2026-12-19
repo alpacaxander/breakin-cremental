@@ -40,6 +40,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/bounty.tres" id="bounty"]
 [ext_resource type="Resource" path="res://data/upgrades/arena_size.tres" id="arena_size"]
 [ext_resource type="Resource" path="res://data/upgrades/vault.tres" id="vault"]
+[ext_resource type="Resource" path="res://data/upgrades/brick_density.tres" id="brick_density"]
 [ext_resource type="Resource" path="res://data/upgrades/cluster.tres" id="cluster"]
 [ext_resource type="Resource" path="res://data/upgrades/payload.tres" id="payload"]
 [ext_resource type="Resource" path="res://data/upgrades/boss_damage.tres" id="boss_damage"]
@@ -315,3 +316,8 @@ links = Array[NodePath]([NodePath("../Booster")])
 upgrade = ExtResource("one_way")
 cell = Vector2i(4, -6)
 links = Array[NodePath]([NodePath("../BoosterCharges")])
+
+[node name="BrickDensity" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("brick_density")
+cell = Vector2i(10, -4)
+links = Array[NodePath]([NodePath("../ArenaSize")])

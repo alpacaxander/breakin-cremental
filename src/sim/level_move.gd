@@ -9,7 +9,7 @@ enum Waves {
 	FIELD,  ## One wave: the whole field at once
 	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
 	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
-	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs: the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s from one to the next
+	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
 }
 
 @export var waves := Waves.FIELD
@@ -32,9 +32,9 @@ func lane(x: int, first: int) -> int:
 
 
 ## Seconds into its cycle that a body whose squares as painted are `span` steps (`waves`), on a pattern whose front
-## column is `first`: `front` is the frontmost lane and `rear` the rearmost column of squares of any body. A body
-## across waves goes with the later.
-func wave_at(span: Rect2i, first: int, front: int, rear: int) -> float:
+## column is `first` and that repeats every `repeat` columns: `front` is the frontmost lane and `rear` the rearmost
+## column of squares of any body. A body across waves goes with the later.
+func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat := 0) -> float:
 	match waves:
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart
@@ -43,8 +43,15 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int) -> float:
 				if (y / size) % 2 == 1:
 					return apart
 		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
+			var period := repeat if repeat > 0 else size * 2  # a pair and the gap behind it
 			var at := 0.0
 			for j in range(lane(span.position.x, first), lane(span.end.x - 1, first) + 1):
-				at = maxf(at, ((rear >> 1) - (j >> 1)) * apart + (every * 0.5 if j % 2 == 0 else 0.0))
+				at = maxf(at, (_pair(rear, period) - _pair(j, period)) * apart + (every * 0.5 if posmod(j * size, period) < size else 0.0))
 			return at
 	return 0.0
+
+
+# Where column of squares `j`'s pair stands, in pairs of 2 `size` columns from the pattern's front, on a pattern
+# with a pair every `period` columns.
+func _pair(j: int, period: int) -> float:
+	return floori(float(j * size) / period) * period / (size * 2.0)
