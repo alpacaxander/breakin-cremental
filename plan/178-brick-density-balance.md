@@ -35,6 +35,9 @@ Use the balance bot to find where Brick Density (177) should go on the web and w
 - `tests/balance.gd`, `src/debug/phases.gd`, `data/upgrades/`, `src/hub/web.tscn`, `docs/design.md` ("Progression", "Where it stands").
 
 ## Feedback
+> 178: Maybe we can tune this by modifying the base size of the arena. What are the sizes of the arenas with and without the arena size upgrades? Were the arena sizes upgrades ever added the the game?
+
+Answered in chat (sizes below); the direction waits on the user.
 
 ## Notes
 - **Moved:** Brick Density's growth ×8 -> ×3 (3,000, then 9,000); place kept off Arena Size. Your call: only that number, best value alone at 11 seeds (`bot paths strategy=value`, `tests/out/bot/p178b.json`), plus a run with density priced out (`p178n`) to isolate it. At ×8 rank 2 (24,000) was never bought: best value only probes the 5 cheapest copies it can pay for, and level 3's run from 4,000 to 12,000. Now rank 1 is bought on round 36, level 2's first phase 3 round, as soon as Arena Size (round 35, the last of phase 2) opens it, and rank 2 on round 44, level 3 phase 2. Rank 1's timing rests on Arena Size's: a round earlier and it lands in phase 2.

@@ -1,7 +1,7 @@
 ---
 id: 165
 title: Long balance pass, every strategy, full seeds
-status: needs-input
+status: done
 kind: build
 parent: 133
 blocked_by: [164]
@@ -32,6 +32,7 @@ An in-depth pass, as 145 was, refining 164's numbers from full runs of every str
 - `tests/balance.gd` (`bot paths`, `bot page`, the cache).
 
 ## Feedback
+> 165: Close it.
 
 ## Notes
 - **What moved** (from 164's numbers, after a full run of all 30 strategies at 11 seeds: 255 flags): Multiball 700 -> 350 (still ×4); bosses 1,000 / 7,000 / 200,000 -> 1,400 / 9,000 / 100,000 HP; level 2's back HP 60 -> 50 and level 3's 60-180 -> 50-150 (each front still at the last back). Your call: Multiball, the bosses and the HP, not prices otherwise or the field. Multiball's first ball is what reaches each level's boss, so on the cheapest paths its price set level 1's phase 1 (29 rounds at 700); the bosses then split each level's rounds between its phases (tried 1,000/2,000 on level 1 and 7,000/11,000 on level 2: either side, phase 2 or 3 ran 1 to 3 rounds or 12). Paired runs (best value and two cheapest paths) between, then the final full run: 143 flags, about 8 min.
