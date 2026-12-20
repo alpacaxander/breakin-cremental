@@ -202,7 +202,7 @@ func keys_unlocked() -> bool:
 ## reachable in the web is the hub's business: the web scene holds the connections, and the hub only offers a
 ## node whose neighbour is owned.
 func can_buy(u: Upgrade) -> bool:
-	return not maxed(u) and keys() >= u.key_cost(rank(u)) and (gold if u.in_gold() else coins) >= cost(u)
+	return not maxed(u) and keys() >= u.key_cost(rank(u)) and (gold if u.in_gold else coins) >= cost(u)
 
 
 ## Buys the next rank if can_buy: takes the coins, or the gold (in_gold) (a key upgrade's first copy takes none: owning it spends its keys), raises
@@ -388,7 +388,7 @@ func _refund_at(prices: Array, count: int, in_gold: bool) -> void:
 
 ## Adds `n` to the balance `u` is priced in: the gold for a gold upgrade (Upgrade.in_gold), the coins otherwise.
 func _pay(u: Upgrade, n: int) -> void:
-	if u.in_gold():
+	if u.in_gold:
 		gold += n
 	else:
 		coins += n

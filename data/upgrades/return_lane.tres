@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Return Lane"
-category = 1
+category = 4
 text = "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed"
 first_cost = 900
 growth = 10.0

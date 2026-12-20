@@ -16,16 +16,16 @@ extends RefCounted
 ## The demo's upgrades, by upgrade id: name, category, ranks (the copies its node holds), "Each rank", first
 ## cost, growth. Every upgrade's ranks and prices are first values, for 143 and the owner to tune.
 const TABLE := {
-	&"paddle_speed": ["Paddle Speed", Upgrade.Category.SURVIVAL, 10, "+50% paddle speed", 5, 6.0],
-	&"paddle_size": ["Paddle Size", Upgrade.Category.SURVIVAL, 10, "+20% paddle length", 30, 6.0],
-	&"combo": ["Combo", Upgrade.Category.DAMAGE, 1, "Turns combos on", 800, 1.0],
-	&"combo_window": ["Combo Window", Upgrade.Category.DAMAGE, 6, "The combo's window is 0.5 s longer", 1000, 8.0],
-	&"multiball": ["Multiball", Upgrade.Category.SPEED, 6, "One more ball in the opening volley, and a lost one comes back", 350, 4.0],
-	&"guide": ["Guide", Upgrade.Category.SPEED, 4, "+250 guide length. A line shows the launch, and the aim sways steeper", 400, 3.0],
-	&"guide_bounces": ["Guide Bounces", Upgrade.Category.SPEED, 1, "The guide line bounces off walls and bricks", 1200, 1.0],
+	&"paddle_speed": ["Paddle Speed", Upgrade.Category.CONTROL, 10, "+50% paddle speed", 5, 6.0],
+	&"paddle_size": ["Paddle Size", Upgrade.Category.CONTROL, 10, "+20% paddle length", 30, 6.0],
+	&"combo": ["Combo", Upgrade.Category.INCOME, 1, "Turns combos on", 800, 1.0],
+	&"combo_window": ["Combo Window", Upgrade.Category.INCOME, 6, "The combo's window is 0.5 s longer", 1000, 8.0],
+	&"multiball": ["Multiball", Upgrade.Category.HITS, 6, "One more ball in the opening volley, and a lost one comes back", 350, 4.0],
+	&"guide": ["Guide", Upgrade.Category.CONTROL, 4, "+250 guide length. A line shows the launch, and the aim sways steeper", 400, 3.0],
+	&"guide_bounces": ["Guide Bounces", Upgrade.Category.CONTROL, 1, "The guide line bounces off walls and bricks", 1200, 1.0],
 	&"damage": ["Damage", Upgrade.Category.DAMAGE, 50, "+0.5 damage a hit", 8, 1.15],
 	&"damage_percent": ["Damage %", Upgrade.Category.DAMAGE, 50, "+25% damage", 3500, 1.35],
-	&"bounty": ["Bounty", Upgrade.Category.DAMAGE, 5, "+1 coin a brick broken", 700, 8.0],
+	&"bounty": ["Bounty", Upgrade.Category.INCOME, 5, "+1 coin a brick broken", 700, 8.0],
 	&"crit": ["Crit", Upgrade.Category.DAMAGE, 10, "+5% chance a ball's hit crits, for double damage", 2500, 8.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 40, "A crit does +25% damage more", 8000, 1.4],
 	&"combo_damage": ["Combo Damage", Upgrade.Category.DAMAGE, 30, "Damage grows by 10% of the combo's multiplier above ×1", 25000, 1.45],
@@ -33,41 +33,41 @@ const TABLE := {
 	&"explosion_size": ["Explosion Size", Upgrade.Category.PROCS, 2, "Blasts reach 2 grid squares further", 20000, 8.0],
 	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 30, "Blasts do +25% of the hit's damage", 15000, 1.4],
 	&"cluster": ["Cluster", Upgrade.Category.PROCS, 1, "Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives", 25000, 1.0],
-	&"payload": ["Payload", Upgrade.Category.GOLD, 1, "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives", 12, 1.0],
+	&"payload": ["Payload", Upgrade.Category.PROCS, 1, "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives", 12, 1.0],
 	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 1, "6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance", 0, 1.0],
 	&"static": ["Static", Upgrade.Category.PROCS, 5, "Static charge grows 2% a second faster", 1500, 8.0],
 	&"capacitor": ["Capacitor", Upgrade.Category.PROCS, 4, "Static charge holds 10% more", 2500, 8.0],
 	&"lightning_damage": ["Lightning Damage", Upgrade.Category.PROCS, 30, "Lightning does +25% of the hit's damage", 1200, 1.4],
-	&"arcs": ["Arcs", Upgrade.Category.GOLD, 4, "Lightning jumps 2 bricks further", 3, 1.5],
+	&"arcs": ["Arcs", Upgrade.Category.PROCS, 4, "Lightning jumps 2 bricks further", 3, 1.5],
 	&"frag": ["Frag", Upgrade.Category.PROCS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 0, 1.0],
 	&"magazine": ["Magazine", Upgrade.Category.PROCS, 4, "The paddle loads one charge more", 30000, 8.0],
-	&"shards": ["Shards", Upgrade.Category.GOLD, 3, "A frag throws 2 shards more", 6, 1.5],
+	&"shards": ["Shards", Upgrade.Category.PROCS, 3, "A frag throws 2 shards more", 6, 1.5],
 	&"frag_damage": ["Frag Damage", Upgrade.Category.PROCS, 30, "Shards do +25% of the hit's damage", 30000, 1.4],
 	&"burn": ["Burn", Upgrade.Category.PROCS, 1, "While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it", 10000, 1.0],
 	&"kindling": ["Kindling", Upgrade.Category.PROCS, 5, "Burn starts 1 combo step sooner", 12000, 8.0],
 	&"burn_damage": ["Burn Damage", Upgrade.Category.PROCS, 30, "Burns do +25% of the hit's damage", 12000, 1.4],
-	&"ball_speed": ["Ball Speed", Upgrade.Category.SPEED, 20, "+10% ball speed", 4500, 6.0],
-	&"return_lane": ["Return Lane", Upgrade.Category.SPEED, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 900, 10.0],
-	&"boss_rush": ["Boss Rush", Upgrade.Category.SPEED, 5, "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round", 12000, 8.0],
-	&"booster_chance": ["Booster", Upgrade.Category.SPEED, 5, "+1% chance a brick is a booster: a ball passes through it and speeds up", 10000, 8.0],
-	&"booster_boost": ["Booster Speed", Upgrade.Category.SPEED, 5, "A pass through a booster adds 25 units a second more", 15000, 8.0],
-	&"booster_charges": ["Booster Charges", Upgrade.Category.SPEED, 3, "A booster takes 1 more pass to break", 12000, 8.0],
-	&"one_way": ["One-Way", Upgrade.Category.SPEED, 3, "Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first)", 10000, 8.0],
-	&"shove": ["Shove", Upgrade.Category.SURVIVAL, 4, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 900, 8.0],
-	&"shield": ["Shield", Upgrade.Category.SURVIVAL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 2500, 8.0],
-	&"splitter_chance": ["Splitter", Upgrade.Category.SPEED, 1, "4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)", 0, 1.0],
-	&"splitter_hits": ["Splitter Health", Upgrade.Category.SPEED, 4, "A splitter takes 1 more hit to break", 1500, 8.0],
-	&"splitter_split": ["Splitter Split", Upgrade.Category.GOLD, 1, "A broken splitter leaves 2 small ones in its place", 5, 1.0],
+	&"ball_speed": ["Ball Speed", Upgrade.Category.HITS, 20, "+10% ball speed", 4500, 6.0],
+	&"return_lane": ["Return Lane", Upgrade.Category.CONTROL, 3, "A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed", 900, 10.0],
+	&"boss_rush": ["Boss Rush", Upgrade.Category.HITS, 5, "Each of a ball's hits on the boss adds 10 units a second to its speed, for the round", 12000, 8.0],
+	&"booster_chance": ["Booster", Upgrade.Category.HITS, 5, "+1% chance a brick is a booster: a ball passes through it and speeds up", 10000, 8.0],
+	&"booster_boost": ["Booster Speed", Upgrade.Category.HITS, 5, "A pass through a booster adds 25 units a second more", 15000, 8.0],
+	&"booster_charges": ["Booster Charges", Upgrade.Category.HITS, 3, "A booster takes 1 more pass to break", 12000, 8.0],
+	&"one_way": ["One-Way", Upgrade.Category.HITS, 3, "Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first)", 10000, 8.0],
+	&"shove": ["Shove", Upgrade.Category.CONTROL, 4, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 900, 8.0],
+	&"shield": ["Shield", Upgrade.Category.CONTROL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 2500, 8.0],
+	&"splitter_chance": ["Splitter", Upgrade.Category.HITS, 1, "4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)", 0, 1.0],
+	&"splitter_hits": ["Splitter Health", Upgrade.Category.HITS, 4, "A splitter takes 1 more hit to break", 1500, 8.0],
+	&"splitter_split": ["Splitter Split", Upgrade.Category.HITS, 1, "A broken splitter leaves 2 small ones in its place", 5, 1.0],
 	&"boss_damage": ["Boss Damage", Upgrade.Category.DAMAGE, 40, "+25% damage to the boss", 250, 1.4],
-	&"boss_slow": ["Boss Slow", Upgrade.Category.SURVIVAL, 5, "A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle", 400, 8.0],
+	&"boss_slow": ["Boss Slow", Upgrade.Category.CONTROL, 5, "A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle", 400, 8.0],
 	&"execute": ["Execute", Upgrade.Category.DAMAGE, 40, "+20% damage to a brick below half its HP", 8000, 1.4],
 	&"opener": ["Opener", Upgrade.Category.DAMAGE, 40, "+25% damage on the first hit on an undamaged brick", 6000, 1.4],
 	&"deep_strike": ["Deep Strike", Upgrade.Category.DAMAGE, 40, "+1% damage for each column a brick stands from the pattern's front", 12000, 1.4],
-	&"regen": ["Regen", Upgrade.Category.SURVIVAL, 10, "A shrunk paddle grows back 2% of its length a second faster", 60, 5.0],
-	&"recovery": ["Recovery", Upgrade.Category.SURVIVAL, 5, "A shrunk paddle starts growing back 0.5 s sooner", 100, 6.0],
-	&"arena_size": ["Arena Size", Upgrade.Category.DAMAGE, 3, "+4 rows of arena: every column holds more bricks", 2500, 8.0],
-	&"brick_density": ["Brick Density", Upgrade.Category.DAMAGE, 2, "The level's pattern packs tighter: more bricks a round", 3000, 3.0],
-	&"vault": ["Vault", Upgrade.Category.DAMAGE, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.0],
+	&"regen": ["Regen", Upgrade.Category.CONTROL, 10, "A shrunk paddle grows back 2% of its length a second faster", 60, 5.0],
+	&"recovery": ["Recovery", Upgrade.Category.CONTROL, 5, "A shrunk paddle starts growing back 0.5 s sooner", 100, 6.0],
+	&"arena_size": ["Arena Size", Upgrade.Category.INCOME, 3, "+4 rows of arena: every column holds more bricks", 2500, 8.0],
+	&"brick_density": ["Brick Density", Upgrade.Category.INCOME, 2, "The level's pattern packs tighter: more bricks a round", 3000, 3.0],
+	&"vault": ["Vault", Upgrade.Category.INCOME, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.0],
 }
 ## The demo's web (168's layout B, Quarters, built by 176: one node per upgrade, each a slot from the one it hangs off), by web node: its cell (column,
 ## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -100,8 +100,8 @@ const DRAWN := {
 	&"BoosterCharges": [Vector2i(2, -6), &"Booster"], &"OneWay": [Vector2i(4, -6), &"BoosterCharges"],
 	&"BrickDensity": [Vector2i(10, -4), &"ArenaSize"],
 }
-## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, green, gold.
-const HUE := [Palette.DAMAGE, Palette.SPEED, Palette.PLAYER, Palette.SURVIVAL, Palette.GOLD]
+## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, gold, green.
+const HUE := [Palette.DAMAGE, Palette.HITS, Palette.PLAYER, Palette.GOLD, Palette.CONTROL]
 const WEB := Rect2(24, 88, 1232, 608)  ## the web view: the whole width under the top bar (mockup 049, round 6)
 const SPACE := 0.06  ## Sfx spaces plays of one cue 15 ms apart in real time; wait this long before counting them
 const PLAY: int = preload("res://src/level/level.gd").Phase.PLAY
@@ -235,10 +235,10 @@ func _paths() -> void:
 		for step: StringName in path:
 			var n: HubNode = _web().get_node(String(step))
 			_web().refresh(n)
-			var before := Progress.gold if n.upgrade.in_gold() else Progress.coins
+			var before := Progress.gold if n.upgrade.in_gold else Progress.coins
 			var price := 0 if n.upgrade.keys else roundi(TABLE[n.upgrade.id][4])  # a key upgrade's first copy costs its keys
 			await _click(n)
-			t.check(Progress.rank(n.upgrade) == 1 and before - (Progress.gold if n.upgrade.in_gold() else Progress.coins) == price,
+			t.check(Progress.rank(n.upgrade) == 1 and before - (Progress.gold if n.upgrade.in_gold else Progress.coins) == price,
 					"on the path to %s, a click on %s buys its first copy for %d" % [leaf, step, price])
 			var want: Array[String] = []
 			var owned := Progress.copies()

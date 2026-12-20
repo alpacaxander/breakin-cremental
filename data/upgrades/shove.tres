@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Shove"
-category = 3
+category = 4
 text = "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks"
 first_cost = 900
 growth = 8.0

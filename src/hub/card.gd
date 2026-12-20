@@ -41,7 +41,7 @@ func show_node(node: HubNode) -> void:
 	var price: UiPrice = %Price
 	price.visible = not maxed
 	price.key = u.key_cost(r) > 0
-	price.gold = u.in_gold()
+	price.gold = u.in_gold
 	price.amount = Progress.cost(u)
 	if price.key:
 		price.text = UiPrice.keys(u.keys)

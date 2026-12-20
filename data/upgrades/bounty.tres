@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Bounty"
+category = 3
 text = "+1 coin a brick broken"
 first_cost = 700
 growth = 8.0

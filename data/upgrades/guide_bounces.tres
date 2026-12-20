@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Guide Bounces"
-category = 1
+category = 4
 text = "The guide line bounces off walls and bricks"
 first_cost = 1200
 growth = 1.0

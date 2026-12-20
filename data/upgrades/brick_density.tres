@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Brick Density"
+category = 3
 text = "The level's pattern packs tighter: more bricks a round"
 first_cost = 3000
 growth = 3.0

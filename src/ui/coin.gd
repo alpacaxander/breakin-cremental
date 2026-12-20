@@ -76,6 +76,11 @@ static func draw_key(on: CanvasItem, centre: Vector2, u: float, colour: Color) -
 	_rects(on, KEY_RECTS, centre - Vector2(7, 4) * u, u, colour)
 
 
+## The Stack on `on`, its top left at `at`, `u` px per grid step: a gold node's mark on the web (HubNode) draws it too.
+static func draw_stack(on: CanvasItem, at: Vector2, u: float, colour: Color) -> void:
+	_rects(on, STACK_RECTS, at, u, colour)
+
+
 static func _rects(on: CanvasItem, rects: Array[Rect2], at: Vector2, u: float, colour: Color) -> void:
 	for r in rects:
 		on.draw_rect(Rect2(at + r.position * u, r.size * u), colour)

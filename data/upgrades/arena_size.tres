@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Arena Size"
+category = 3
 text = "+4 rows of arena: every column holds more bricks"
 first_cost = 2500
 growth = 8.0

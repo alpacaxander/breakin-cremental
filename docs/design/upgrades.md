@@ -10,8 +10,8 @@ See also: [bricks.md](bricks.md), [physics.md](physics.md), [overview.md](overvi
 
 From the broadest to the narrowest:
 
-- **Category**: what kind of thing an upgrade is: Damage, Speed, Procs, Survival or Gold (see [Categories](#categories)). It sets the node's colour, and Gold's are priced in gold.
-- **Mechanic**: one thing in play that upgrades bring in or change: Crit, Explosion, the Shield, the paddle. Every upgrade belongs to exactly one, and **its icon's primary glyph names it** (`UpgradeIcon.ICON`): Explosion, Explosion Size, Cluster and Payload all draw the explosion glyph, and the badge says what each does to it. A new mechanic gets a new glyph; an upgrade that changes an existing mechanic reuses that mechanic's glyph. A mechanic's upgrades share one category, but for its gold upgrade, which is Gold.
+- **Category**: what an upgrade grows: Damage, Hits, Procs, Income or Control (see [Categories](#categories)). It sets the node's colour: **the glyph names the mechanic, the colour names the effect**. Which resource it costs is apart from it (`Upgrade.in_gold`).
+- **Mechanic**: one thing in play that upgrades bring in or change: Crit, Explosion, the Shield, the paddle. Every upgrade belongs to exactly one, and **its icon's primary glyph names it** (`UpgradeIcon.ICON`): Explosion, Explosion Size, Cluster and Payload all draw the explosion glyph, and the badge says what each does to it. A new mechanic gets a new glyph; an upgrade that changes an existing mechanic reuses that mechanic's glyph. A mechanic's upgrades usually share one category, but not always: Combo and Combo Window are Income, Combo Damage is Damage.
   - **Base mechanic**: one in play from the first round with nothing owned: the paddle, the ball (its damage and speed) and the level's bricks. Its upgrades all extend it.
   - **Unlock**: the upgrade that brings a mechanic into play, such as Combo, Explosion or the Shield. A mechanic is **introduced** by its unlock's first copy.
   - **Extension**: every other purchase in a mechanic: the unlock's later copies (a second Booster) and the upgrades that change it (Explosion Size).
@@ -32,26 +32,26 @@ From the broadest to the narrowest:
   - No proc is meant to be worth more than another, so the pick is the player's; since procs set each other off, each new one multiplies the others.
   - Every level can be won without a key node. A key node makes it faster to win, not possible.
   - Undo gives keys back.
-- **Gold.** A Vault's core pays 1 gold ([bricks.md](bricks.md#vaults)). The Vault comes in phase 2 of level 2, so gold helps beat level 2's boss. Gold buys the Gold category: for each key node, its single most multiplicative upgrade: Arcs (Chain Lightning), Splitter Split (Splitter), Payload (Explosion) and Shards (Frag). Every other upgrade, the Vault's own and Arena Size included, is priced in coins. A save that can't cover the next copy's gold can't buy it, and undo gives the gold back. The upgrade screen's top bar counts the gold left of the keys with the Stack once the Vault is owned or there is gold ([art.md](../art.md#upgrade-screen)).
+- **Gold.** A Vault's core pays 1 gold ([bricks.md](bricks.md#vaults)). The Vault comes in phase 2 of level 2, so gold helps beat level 2's boss. Gold buys, for each key node, its single most multiplicative upgrade: Arcs (Chain Lightning), Splitter Split (Splitter), Payload (Explosion) and Shards (Frag), each in its mechanic's category, with the Stack on its node ([art.md](../art.md#upgrade-screen)). Every other upgrade, the Vault's own and Arena Size included, is priced in coins. A save that can't cover the next copy's gold can't buy it, and undo gives the gold back. The upgrade screen's top bar counts the gold left of the keys with the Stack once the Vault is owned or there is gold ([art.md](../art.md#upgrade-screen)).
 - **Undo** takes back a node's last copy: it gives back the last price paid (or the key) and leaves the node one copy lower. A node's last copy can be undone only while every other owned node still reaches the seed through owned nodes without it, so the web never has a bought node cut off; the seed only once it is the only node owned.
 - **The web's layout** is the pacing's: each upgrade sits where its level's price band reaches, key nodes behind their gates, an extension off its unlock (Burn off Combo; Kindling and Burn Damage off Burn; Crit Damage off Crit; Combo Window and Combo Damage off Combo; Booster Speed and Booster Charges off Booster, One-Way off Booster Charges; Payload off Cluster; the key nodes' as above). It is a tree, with no loops. Its layout is 141's C, picked by the owner: each node one column past the one it hangs off, the arms packed tight round the seed, siblings dearest first (`plan/mockups-ball/r/141-1-pacing-web.html`). Combo and the Return Lane hang off Boss Damage, so level 2's cheap mechanics wait behind a late level 1 node; Multiball hangs off the Guide (152), so the aim comes before the second ball, and the Guide off Paddle Size (149), so neither waits on Ball Speed; the gates are Combo Window (Chain Lightning), Multiball (Splitter), Crit Damage (Explosion; 154, once Fault Lines) and Combo Damage (Frag). Bounty took Fracture's node (154), so Arena Size and the Vault still hang off it. Brick Density (177) hangs off Arena Size. `src/hub/web.tscn` is the source, and `tests/cases/contracts.gd` lists the pairs, which undo keeps, because what hangs off a node has to be undone first.
 - **Editable in Godot:** the web is laid out in its own scene, which sets where each node sits and which nodes it connects to. Each upgrade is its own resource file (see [architecture.md](../architecture.md#stats)), which sets:
-  - its category, cost and growth (or its keys, on a key node)
+  - its category, cost and growth, and whether it is priced in gold (or its keys, on a key node)
   - its maximum rank, how many copies its node holds
   - its effect: the stat it changes and how much each copy adds
 - **Removed upgrades are refunded** ([overview.md](overview.md#save-data), "Saves across tweaks").
 
 ## Categories
 
-| Category | What it does | Upgrades |
+| Category | What it grows | Upgrades |
 |---|---|---|
-| **Damage** | What a hit does, and what there is to hit | Damage (the seed), Damage %, Boss Damage, Crit, Crit Damage, Execute, Opener, Deep Strike, Combo, Combo Window, Combo Damage, Bounty, Vault, Arena Size, Brick Density |
-| **Speed** | How often it hits | Ball Speed, the Guide, Guide Bounces, Multiball, Splitter, Splitter Health, Return Lane, Boss Rush, Booster, Booster Speed, Booster Charges, One-Way |
-| **Procs** | What sets off more damage | Explosion, Explosion Size, Explosion Damage, Cluster, Chain Lightning, Static, Capacitor, Lightning Damage, Frag, Magazine, Frag Damage, Burn, Kindling, Burn Damage |
-| **Survival** | Holding the field | Paddle Speed, Paddle Size, Regen, Recovery, Boss Slow, Shield, Shove |
-| **Gold** | Priced in gold: each key node's most multiplicative upgrade | Arcs, Splitter Split, Payload, Shards |
+| **Damage** | What one hit does | Damage (the seed), Damage %, Boss Damage, Crit, Crit Damage, Execute, Opener, Deep Strike, Combo Damage |
+| **Hits** | How many hits land: ball speed and ball count | Ball Speed, Boss Rush, Booster, Booster Speed, Booster Charges, One-Way, Multiball, Splitter, Splitter Health, Splitter Split |
+| **Procs** | Damage set off by hits | Explosion, Explosion Size, Explosion Damage, Cluster, Payload, Chain Lightning, Static, Capacitor, Lightning Damage, Arcs, Frag, Magazine, Frag Damage, Shards, Burn, Kindling, Burn Damage |
+| **Income** | Coins and gold a round | Combo, Combo Window, Bounty, Vault, Arena Size, Brick Density |
+| **Control** | The paddle and the field | Paddle Speed, Paddle Size, Regen, Recovery, Guide, Guide Bounces, Return Lane, Boss Slow, Shield, Shove |
 
-Procs nodes are blue, as their effects are on the field. Speed is lemon, Survival green, Damage coral and Gold gold ([palette.md](../palette.md#meanings)).
+The glyph names the mechanic, the colour names the effect. Damage is coral, Hits lemon, Procs blue (as their effects are on the field), Income gold (the Vaults') and Control green ([palette.md](../palette.md#meanings)). The four gold upgrades sit in their mechanic's category (192: Gold was a category until then); the Stack on the node, not its colour, says it costs gold.
 
 ## Speed
 
@@ -71,27 +71,27 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 | Level | Mechanic | Category | Upgrades (first price) |
 |---|---|---|---|
-| 1 | *Paddle* | Survival | Paddle Speed (5), Paddle Size (30), Regen (60), Recovery (100) |
+| 1 | *Paddle* | Control | Paddle Speed (5), Paddle Size (30), Regen (60), Recovery (100) |
 | 1 | *Damage* | Damage | Damage (the seed, 8); Execute (8,000), Opener (6,000) and Deep Strike (12,000) on level 3 |
-| 2, phase 3 | *Ball speed* | Speed | Ball Speed (4,500) |
-| 1, late | Guide | Speed | Guide (400), Guide Bounces (1,200) on level 2 |
+| 2, phase 3 | *Ball speed* | Hits | Ball Speed (4,500) |
+| 1, late | Guide | Control | Guide (400), Guide Bounces (1,200) on level 2 |
 | 1, late phase 2 | Boss Damage | Damage | Boss Damage (250) |
-| 1, late phase 2 | Boss Slow | Survival | Boss Slow (400) |
-| 1, end of phase 1 | Multiball | Speed | Multiball (350), off the Guide |
-| 2 | Combo | Damage | Combo (800), Combo Window (1,000); Combo Damage (25,000) late on level 3 |
-| 2 | Return Lane | Speed | Return Lane (900) |
-| 2 | Bounty | Damage | Bounty (700) |
-| 2 | Shove | Survival | Shove (900) |
-| 2 | Arena Size | Damage | Arena Size (2,500) |
-| 2, phase 3 | Brick Density | Damage | Brick Density (3,000), off Arena Size; its second copy (9,000) on level 3 phase 1 |
+| 1, late phase 2 | Boss Slow | Control | Boss Slow (400) |
+| 1, end of phase 1 | Multiball | Hits | Multiball (350), off the Guide |
+| 2 | Combo | Income; Combo Damage, Damage | Combo (800), Combo Window (1,000); Combo Damage (25,000) late on level 3 |
+| 2 | Return Lane | Control | Return Lane (900) |
+| 2 | Bounty | Income | Bounty (700) |
+| 2 | Shove | Control | Shove (900) |
+| 2 | Arena Size | Income | Arena Size (2,500) |
+| 2, phase 3 | Brick Density | Income | Brick Density (3,000), off Arena Size; its second copy (9,000) on level 3 phase 1 |
 | 2, key | Chain Lightning | Procs | Chain Lightning (1 key), Lightning Damage (1,200), Static (1,500), Capacitor (2,500); Arcs (3 gold) |
-| 2, key | Splitter | Speed | Splitter (1 key), Splitter Health (1,500); Splitter Split (5 gold) |
-| 2, phase 2 | Vault | Damage | Vault (2,000) |
+| 2, key | Splitter | Hits | Splitter (1 key), Splitter Health (1,500); Splitter Split (5 gold) |
+| 2, phase 2 | Vault | Income | Vault (2,000) |
 | 2, phase 2 | Damage % | Damage | Damage % (3,500) |
 | 3 | Crit | Damage | Crit (2,500), Crit Damage (8,000) |
-| 3 | Shield | Survival | Shield (2,500) |
-| 3 | Boss Rush | Speed | Boss Rush (12,000) |
-| 3 | Booster | Speed | Booster (10,000), Booster Charges (12,000), Booster Speed (15,000), One-Way (10,000) |
+| 3 | Shield | Control | Shield (2,500) |
+| 3 | Boss Rush | Hits | Boss Rush (12,000) |
+| 3 | Booster | Hits | Booster (10,000), Booster Charges (12,000), Booster Speed (15,000), One-Way (10,000) |
 | 3 | Burn | Procs | Burn (10,000), Kindling (12,000), Burn Damage (12,000) |
 | 3, key | Explosion | Procs | Explosion (1 key), Explosion Damage (15,000), Explosion Size (20,000), Cluster (25,000); Payload (12 gold) |
 | 3, key | Frag | Procs | Frag (1 key), Magazine (30,000), Frag Damage (30,000); Shards (6 gold) |
@@ -117,25 +117,25 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Execute | Damage | +20% damage to a brick below half its HP | 40 | ×1.4 | 8,000, 11,200, 15,680 … 4,000,215,409 |
 | Opener | Damage | +25% damage on the first hit on an undamaged brick | 40 | ×1.4 | 6,000, 8,400, 11,760 … 3,000,161,557 |
 | Deep Strike | Damage | +1% damage for each column a brick stands from the pattern's front | 40 | ×1.4 | 12,000, 16,800, 23,520 … 6,000,323,114 |
-| Combo | Damage | Turns combos on | 1 |  | 800 |
-| Combo Window | Damage | The combo's window is 0.5 s longer | 6 | ×8 | 1,000, 8,000, 64,000 … 32,768,000 |
+| Combo | Income | Turns combos on | 1 |  | 800 |
+| Combo Window | Income | The combo's window is 0.5 s longer | 6 | ×8 | 1,000, 8,000, 64,000 … 32,768,000 |
 | Combo Damage | Damage | Damage grows by 10% of the combo's multiplier above ×1 | 30 | ×1.45 | 25,000, 36,250, 52,563 … 1,195,672,039 |
-| Bounty | Damage | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800 … 2,867,200 |
-| Vault | Damage | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
-| Arena Size | Damage | +4 rows of arena: every column holds more bricks | 3 | ×8 | 2,500, 20,000, 160,000 |
-| Brick Density | Damage | The level's pattern packs tighter: more bricks a round | 2 | ×3 | 3,000, 9,000 |
-| Ball Speed | Speed | +10% ball speed | 20 | ×6 | 4,500, 27,000, 162,000, 972,000 … 2,742,118,830,047,232,000 |
-| Guide | Speed | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
-| Guide Bounces | Speed | The guide line bounces off walls and bricks | 1 |  | 1,200 |
-| Multiball | Speed | One more ball in the opening volley, and a lost one comes back | 6 | ×4 | 350, 1,400, 5,600 … 358,400 |
-| Splitter | Speed | 4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most) | 1 |  | 1 key |
-| Splitter Health | Speed | A splitter takes 1 more hit to break | 4 | ×8 | 1,500, 12,000, 96,000, 768,000 |
-| Return Lane | Speed | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×10 | 900, 9,000, 90,000 |
-| Boss Rush | Speed | Each of a ball's hits on the boss adds 10 units a second to its speed, for the round | 5 | ×8 | 12,000, 96,000, 768,000 … 49,152,000 |
-| Booster | Speed | +1% chance a brick is a booster: a ball passes through it and speeds up | 5 | ×8 | 10,000, 80,000, 640,000 … 40,960,000 |
-| Booster Speed | Speed | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000 … 61,440,000 |
-| Booster Charges | Speed | A booster takes 1 more pass to break | 3 | ×8 | 12,000, 96,000, 768,000 |
-| One-Way | Speed | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×8 | 10,000, 80,000, 640,000 |
+| Bounty | Income | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800 … 2,867,200 |
+| Vault | Income | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
+| Arena Size | Income | +4 rows of arena: every column holds more bricks | 3 | ×8 | 2,500, 20,000, 160,000 |
+| Brick Density | Income | The level's pattern packs tighter: more bricks a round | 2 | ×3 | 3,000, 9,000 |
+| Ball Speed | Hits | +10% ball speed | 20 | ×6 | 4,500, 27,000, 162,000, 972,000 … 2,742,118,830,047,232,000 |
+| Guide | Control | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
+| Guide Bounces | Control | The guide line bounces off walls and bricks | 1 |  | 1,200 |
+| Multiball | Hits | One more ball in the opening volley, and a lost one comes back | 6 | ×4 | 350, 1,400, 5,600 … 358,400 |
+| Splitter | Hits | 4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most) | 1 |  | 1 key |
+| Splitter Health | Hits | A splitter takes 1 more hit to break | 4 | ×8 | 1,500, 12,000, 96,000, 768,000 |
+| Return Lane | Control | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×10 | 900, 9,000, 90,000 |
+| Boss Rush | Hits | Each of a ball's hits on the boss adds 10 units a second to its speed, for the round | 5 | ×8 | 12,000, 96,000, 768,000 … 49,152,000 |
+| Booster | Hits | +1% chance a brick is a booster: a ball passes through it and speeds up | 5 | ×8 | 10,000, 80,000, 640,000 … 40,960,000 |
+| Booster Speed | Hits | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000 … 61,440,000 |
+| Booster Charges | Hits | A booster takes 1 more pass to break | 3 | ×8 | 12,000, 96,000, 768,000 |
+| One-Way | Hits | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×8 | 10,000, 80,000, 640,000 |
 | Explosion | Procs | 2.25% chance a brick is explosive: it blasts the bricks around it when it breaks | 1 |  | 1 key |
 | Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 20,000, 160,000 |
 | Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 15,000, 21,000, 29,400 … 259,301,061 |
@@ -150,17 +150,17 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Burn | Procs | While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it | 1 |  | 10,000 |
 | Kindling | Procs | Burn starts 1 combo step sooner | 5 | ×8 | 12,000, 96,000, 768,000 … 49,152,000 |
 | Burn Damage | Procs | Burns do +25% of the hit's damage | 30 | ×1.4 | 12,000, 16,800, 23,520 … 207,440,849 |
-| Arcs | Gold | Lightning jumps 2 bricks further | 4 | ×1.5 | 3, 5, 7, 10 gold |
-| Splitter Split | Gold | A broken splitter leaves 2 small ones in its place | 1 |  | 5 gold |
-| Payload | Gold | Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives | 1 |  | 12 gold |
-| Shards | Gold | A frag throws 2 shards more | 3 | ×1.5 | 6, 9, 14 gold |
-| Paddle Speed | Survival | +50% paddle speed | 10 | ×6 | 5, 30, 180, 1,080 … 50,388,480 |
-| Paddle Size | Survival | +20% paddle length | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
-| Regen | Survival | A shrunk paddle grows back 2% of its length a second faster | 10 | ×5 | 60, 300, 1,500, 7,500 … 117,187,500 |
-| Recovery | Survival | A shrunk paddle starts growing back 0.5 s sooner | 5 | ×6 | 100, 600, 3,600, 21,600, 129,600 |
-| Boss Slow | Survival | A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle | 5 | ×8 | 400, 3,200, 25,600 … 1,638,400 |
-| Shield | Survival | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×8 | 2,500, 20,000, 160,000 |
-| Shove | Survival | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 900, 7,200, 57,600, 460,800 |
+| Arcs | Procs | Lightning jumps 2 bricks further | 4 | ×1.5 | 3, 5, 7, 10 gold |
+| Splitter Split | Hits | A broken splitter leaves 2 small ones in its place | 1 |  | 5 gold |
+| Payload | Procs | Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives | 1 |  | 12 gold |
+| Shards | Procs | A frag throws 2 shards more | 3 | ×1.5 | 6, 9, 14 gold |
+| Paddle Speed | Control | +50% paddle speed | 10 | ×6 | 5, 30, 180, 1,080 … 50,388,480 |
+| Paddle Size | Control | +20% paddle length | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
+| Regen | Control | A shrunk paddle grows back 2% of its length a second faster | 10 | ×5 | 60, 300, 1,500, 7,500 … 117,187,500 |
+| Recovery | Control | A shrunk paddle starts growing back 0.5 s sooner | 5 | ×6 | 100, 600, 3,600, 21,600, 129,600 |
+| Boss Slow | Control | A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle | 5 | ×8 | 400, 3,200, 25,600 … 1,638,400 |
+| Shield | Control | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×8 | 2,500, 20,000, 160,000 |
+| Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 900, 7,200, 57,600, 460,800 |
 
 - That is 52 upgrades on 52 nodes, 619 copies, 71 gold and 4 keys in all; about 220 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, procs, splitters, Shove, boosters, Vaults, and the pay Bounty adds to), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **The brick kinds' chances** add up to 19.25% with everything owned: Explosion 2.25%, Splitter 4%, Shove 8%, Booster 5%.

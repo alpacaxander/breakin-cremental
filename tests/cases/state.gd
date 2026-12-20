@@ -2,26 +2,26 @@ extends RefCounted
 ## The state lane: the upgrades, stats, buying, paying a round, the save file and the settings file.
 
 const D := Upgrade.Category.DAMAGE
-const S := Upgrade.Category.SPEED
+const H := Upgrade.Category.HITS
 const P := Upgrade.Category.PROCS
-const V := Upgrade.Category.SURVIVAL
-const G := Upgrade.Category.GOLD
+const I := Upgrade.Category.INCOME
+const C := Upgrade.Category.CONTROL
 ## The pacing's list (docs/design/upgrades.md): id -> [category, ranks, first cost, stat, amount, percent]. Every
 ## node's ranks and prices are first values, for 143 and the owner to tune.
 const TABLE := {
-	&"paddle_speed": [V, 10, 5, &"paddle_speed", 0.5, true],
-	&"paddle_size": [V, 10, 30, &"paddle_size", 0.2, true],
-	&"combo": [D, 1, 800, &"combo_rank", 1.0, false],
-	&"combo_window": [D, 6, 1000, &"combo_rank", 1.0, false],
-	&"multiball": [S, 6, 350, &"multiball", 1.0, false],
-	&"guide": [S, 4, 400, &"guide", 250.0, false],
-	&"guide_bounces": [S, 1, 1200, &"guide_bounces", 1.0, false],
+	&"paddle_speed": [C, 10, 5, &"paddle_speed", 0.5, true],
+	&"paddle_size": [C, 10, 30, &"paddle_size", 0.2, true],
+	&"combo": [I, 1, 800, &"combo_rank", 1.0, false],
+	&"combo_window": [I, 6, 1000, &"combo_rank", 1.0, false],
+	&"multiball": [H, 6, 350, &"multiball", 1.0, false],
+	&"guide": [C, 4, 400, &"guide", 250.0, false],
+	&"guide_bounces": [C, 1, 1200, &"guide_bounces", 1.0, false],
 	&"damage": [D, 50, 8, &"damage", 0.5, false],
 	&"damage_percent": [D, 50, 3500, &"damage_percent", 0.25, false],
-	&"bounty": [D, 5, 700, &"brick_coins", 1.0, false],
-	&"arena_size": [D, 3, 2500, &"arena_rows", 4.0, false],
-	&"brick_density": [D, 2, 3000, &"brick_density", 1.0, false],
-	&"vault": [D, 1, 2000, &"vault", 0.04, false],
+	&"bounty": [I, 5, 700, &"brick_coins", 1.0, false],
+	&"arena_size": [I, 3, 2500, &"arena_rows", 4.0, false],
+	&"brick_density": [I, 2, 3000, &"brick_density", 1.0, false],
+	&"vault": [I, 1, 2000, &"vault", 0.04, false],
 	&"crit": [D, 10, 2500, &"crit_chance", 0.05, false],
 	&"crit_damage": [D, 40, 8000, &"crit_damage", 0.25, false],
 	&"combo_damage": [D, 30, 25000, &"combo_damage", 0.1, false],
@@ -29,39 +29,41 @@ const TABLE := {
 	&"explosion_size": [P, 2, 20000, &"explosion_reach", 32.0, false],
 	&"explosion_damage": [P, 30, 15000, &"explosion_damage", 0.25, false],
 	&"cluster": [P, 1, 25000, &"explosive_grow", 1.0, false],
-	&"payload": [G, 1, 12, &"explosive_grow", 1.0, false],
+	&"payload": [P, 1, 12, &"explosive_grow", 1.0, false],
 	&"chain_lightning": [P, 1, 0, &"lightning_chance", 0.06, false],
 	&"static": [P, 5, 1500, &"static_growth", 0.02, false],
 	&"capacitor": [P, 4, 2500, &"static_cap", 0.1, false],
 	&"lightning_damage": [P, 30, 1200, &"lightning_damage", 0.25, false],
-	&"arcs": [G, 4, 3, &"arc_jumps", 2.0, false],
+	&"arcs": [P, 4, 3, &"arc_jumps", 2.0, false],
 	&"frag": [P, 1, 0, &"frag_charges", 1.0, false],
 	&"magazine": [P, 4, 30000, &"frag_charges", 1.0, false],
-	&"shards": [G, 3, 6, &"frag_shards", 2.0, false],
+	&"shards": [P, 3, 6, &"frag_shards", 2.0, false],
 	&"frag_damage": [P, 30, 30000, &"frag_damage", 0.25, false],
 	&"burn": [P, 1, 10000, &"burn", 1.0, false],
 	&"kindling": [P, 5, 12000, &"burn_threshold", -1.0, false],
 	&"burn_damage": [P, 30, 12000, &"burn_damage", 0.25, false],
-	&"ball_speed": [S, 20, 4500, &"ball_speed", 0.1, true],
-	&"return_lane": [S, 3, 900, &"return_lane", 1.0, false],
-	&"boss_rush": [S, 5, 12000, &"boss_boost", 10.0, false],
-	&"booster_chance": [S, 5, 10000, &"booster_chance", 0.01, false],
-	&"booster_boost": [S, 5, 15000, &"booster_boost", 25.0, false],
-	&"booster_charges": [S, 3, 12000, &"booster_charges", 1.0, false],
-	&"one_way": [S, 3, 10000, &"booster_one_way", 1.0, false],
-	&"shove": [V, 4, 900, &"shove", 0.02, false],
-	&"shield": [V, 3, 2500, &"shield", 1.0, false],
-	&"splitter_chance": [S, 1, 0, &"splitter_chance", 0.04, false],
-	&"splitter_hits": [S, 4, 1500, &"splitter_hits", 1.0, false],
-	&"splitter_split": [G, 1, 5, &"splitter_split", 1.0, false],
+	&"ball_speed": [H, 20, 4500, &"ball_speed", 0.1, true],
+	&"return_lane": [C, 3, 900, &"return_lane", 1.0, false],
+	&"boss_rush": [H, 5, 12000, &"boss_boost", 10.0, false],
+	&"booster_chance": [H, 5, 10000, &"booster_chance", 0.01, false],
+	&"booster_boost": [H, 5, 15000, &"booster_boost", 25.0, false],
+	&"booster_charges": [H, 3, 12000, &"booster_charges", 1.0, false],
+	&"one_way": [H, 3, 10000, &"booster_one_way", 1.0, false],
+	&"shove": [C, 4, 900, &"shove", 0.02, false],
+	&"shield": [C, 3, 2500, &"shield", 1.0, false],
+	&"splitter_chance": [H, 1, 0, &"splitter_chance", 0.04, false],
+	&"splitter_hits": [H, 4, 1500, &"splitter_hits", 1.0, false],
+	&"splitter_split": [H, 1, 5, &"splitter_split", 1.0, false],
 	&"boss_damage": [D, 40, 250, &"boss_damage", 0.25, false],
-	&"boss_slow": [V, 5, 400, &"boss_slow", 0.1, false],
+	&"boss_slow": [C, 5, 400, &"boss_slow", 0.1, false],
 	&"execute": [D, 40, 8000, &"execute", 0.2, false],
 	&"opener": [D, 40, 6000, &"opener", 0.25, false],
 	&"deep_strike": [D, 40, 12000, &"deep_strike", 0.01, false],
-	&"regen": [V, 10, 60, &"paddle_regen", 0.02, false],
-	&"recovery": [V, 5, 100, &"paddle_regen_delay", -0.5, false],
+	&"regen": [C, 10, 60, &"paddle_regen", 0.02, false],
+	&"recovery": [C, 5, 100, &"paddle_regen_delay", -0.5, false],
 }
+## The upgrades priced in gold (Upgrade.in_gold); every other in coins (or keys).
+const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split"]
 ## The key upgrades and their key prices: one copy each, for the keys and no coins.
 const KEYS := {&"chain_lightning": 1, &"splitter_chance": 1, &"explosion": 1, &"frag": 1}
 ## The key upgrade the key checks buy.
@@ -96,6 +98,7 @@ func _upgrades(t: Node) -> void:
 		purchases += u.max_rank
 		t.check(u.title != "" and u.text != "", "%s has a title and a text" % u.id)
 		t.check([u.category, u.max_rank, u.first_cost, u.stat] == row.slice(0, 4), "%s has the category, ranks, first cost and stat of the table" % u.id)
+		t.check(u.in_gold == (u.id in GOLD), "%s is priced in %s" % [u.id, "gold" if u.id in GOLD else "coins"])
 		t.check(is_equal_approx(u.amount, row[4]) and u.percent == row[5], "%s adds %s%s per rank" % [u.id, row[4], " of the base" if row[5] else ""])
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
@@ -192,13 +195,13 @@ func _undo(t: Node) -> void:
 	Progress.reset()
 
 
-## The Gold category is priced in gold (ticket 119; 142): Arcs costs 3, 5, 7 and 10 gold, and no coins.
+## The gold upgrades are priced in gold (ticket 119; 142; 192: in_gold, not a category): Arcs costs 3, 5, 7 and 10 gold, and no coins.
 func _gold(t: Node) -> void:
 	Progress.reset()
 	var u := Progress.upgrade(&"arcs")
 	Progress.coins = 99999
 	Progress.gold = 2
-	t.check(u.in_gold() and not Progress.can_buy(u) and not Progress.buy(u) and Progress.rank(u) == 0, "coins can't buy Arcs, nor 2 gold")
+	t.check(u.in_gold and not Progress.can_buy(u) and not Progress.buy(u) and Progress.rank(u) == 0, "coins can't buy Arcs, nor 2 gold")
 	Progress.gold = 8
 	t.check(Progress.buy(u) and Progress.gold == 5 and Progress.coins == 99999, "its first copy takes 3 gold and no coins")
 	t.check(_saved().get("gold") == 5.0, "and the save holds the gold left")

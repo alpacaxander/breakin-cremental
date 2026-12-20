@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Paddle Speed"
-category = 3
+category = 4
 text = "+50% paddle speed"
 first_cost = 5
 growth = 6.0

@@ -636,7 +636,7 @@ func _page() -> void:
 	print("%.0f kB to %s" % [html.length() / 1000.0, ProjectSettings.globalize_path(to)])
 
 
-## The strategies (THE PATHS): best value, save up, each coin category first, and cheapest first in each order of
+## The strategies (THE PATHS): best value, save up, each category first, and cheapest first in each order of
 ## the key nodes; all but the last take the keys in order of their key price, unless `every_order`. A path in more
 ## than one order is named "<strategy>, keys <order>"; today's order comes first.
 func _strategies(every_order: bool) -> Array:
@@ -644,7 +644,7 @@ func _strategies(every_order: bool) -> Array:
 	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
 	var ids := keyed.map(func(u: Upgrade) -> StringName: return u.id)
 	var kinds := [["best value", "value", -1], ["save up", "save", -1]]
-	for c in Upgrade.Category.GOLD:  # every category before GOLD is paid in coins
+	for c in Upgrade.Category.size():
 		kinds.append(["%s first" % Upgrade.Category.keys()[c].to_lower(), "category", c])
 	kinds.append(["cheapest", "cheapest", -1])
 	var out := []
@@ -837,7 +837,7 @@ func _web_now(web: HubWeb) -> Dictionary:
 
 ## The nodes on offer in one wallet (gold or coins) whose next copy costs no key.
 func _offer(web: HubWeb, in_gold: bool) -> Array:
-	return web.nodes().filter(func(n: HubNode) -> bool: return (web.on_offer(n) and n.upgrade.in_gold() == in_gold
+	return web.nodes().filter(func(n: HubNode) -> bool: return (web.on_offer(n) and n.upgrade.in_gold == in_gold
 			and n.upgrade.key_cost(Progress.rank(n.upgrade)) == 0))
 
 
@@ -913,7 +913,7 @@ func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
 
 ## Buys the next copy of `u` in Progress, as Progress.buy does, without saving.
 func _own(u: Upgrade) -> void:
-	if u.in_gold():
+	if u.in_gold:
 		Progress.gold -= Progress.cost(u)
 	else:
 		Progress.coins -= Progress.cost(u)

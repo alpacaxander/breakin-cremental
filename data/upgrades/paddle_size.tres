@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Paddle Size"
-category = 3
+category = 4
 text = "+20% paddle length"
 first_cost = 30
 growth = 6.0

@@ -395,11 +395,11 @@ func _blasts_die_out(t: Node) -> void:
 ## node, so no level locks one. Which nodes are keyed, and the 1 key each level pays, are state.gd's (KEYS, _keys).
 func _key_rule(t: Node) -> void:
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
-		t.check(u.max_rank == 1 and u.cost(0) == 0 and not u.in_gold(), "the key node %s is one copy, for keys and no coins" % u.id)
+		t.check(u.max_rank == 1 and u.cost(0) == 0 and not u.in_gold, "the key node %s is one copy, for keys and no coins" % u.id)
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	for n in web.nodes().filter(func(n: HubNode) -> bool: return n.keyed):
 		var gate := n.get_node_or_null(n.links[0]) as HubNode if n.links.size() == 1 else null
-		t.check(gate != null and gate.upgrade.keys == 0 and not gate.upgrade.in_gold(), "the key node %s hangs off one gate, a coin node" % n.name)
+		t.check(gate != null and gate.upgrade.keys == 0 and not gate.upgrade.in_gold, "the key node %s hangs off one gate, a coin node" % n.name)
 	web.free()
 
 

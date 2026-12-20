@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Regen"
-category = 3
+category = 4
 text = "A shrunk paddle grows back 2% of its length a second faster"
 first_cost = 60
 growth = 5.0

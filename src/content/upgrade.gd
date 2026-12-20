@@ -5,8 +5,8 @@ extends Resource
 ## the hub's web scene, not here.
 ## The demo's are listed in docs/design/upgrades.md.
 
-## GOLD is priced in gold (in_gold); every other category in coins.
-enum Category { DAMAGE, SPEED, PROCS, SURVIVAL, GOLD }
+## What it grows (docs/design/upgrades.md, "Categories"): its colour on the web. Its glyph names its mechanic.
+enum Category { DAMAGE, HITS, PROCS, INCOME, CONTROL }
 ## How the card reads the upgrade's total (HubCard.value): no value row (an on switch), a count, a share, a
 ## multiplier or seconds.
 enum Shows { NONE, COUNT, PERCENT, TIMES, SECONDS }
@@ -19,6 +19,9 @@ var id: StringName:
 ## The name on the node's card: "Paddle Speed".
 @export var title: String
 @export var category: Category
+## Its copies are paid in gold (Progress.gold), not coins. Apart from the category: a gold node is marked on the web
+## (HubNode), not coloured.
+@export var in_gold := false
 ## What one rank does, for the node's card: "+10% ball speed".
 @export_multiline var text: String
 ## The price of rank 1, in coins (or gold, in_gold); 0 for a key upgrade.
@@ -60,11 +63,6 @@ func per_copy(base: float) -> float:
 
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.
-## Procs take the player's blue, as their effects on the field do.
+## Procs take the player's blue, as their effects on the field do; Income takes the gold the Vaults pay.
 func meaning() -> StringName:
-	return [&"damage", &"speed", &"player", &"survival", &"gold"][category]
-
-
-## True if its copies are paid in gold (Progress.gold), not coins: its category is GOLD.
-func in_gold() -> bool:
-	return category == Category.GOLD
+	return [&"damage", &"hits", &"player", &"income", &"control"][category]

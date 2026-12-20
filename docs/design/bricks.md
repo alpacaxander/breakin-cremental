@@ -89,7 +89,7 @@ The Vault upgrade brings in Vaults: a gold core in a ring of bricks that the bal
 - **The shape.** Squares of 1 × 1 grid square (16 × 16 units, a quarter of a brick), each 1 HP at every level: the core, the 8 round it, and 0 to 4 more touching those at random (8 to 12 in the ring), any that would not fit left out. The seams between them are narrower than the ball, so the ball reaches the core only through a gap it has broken.
 - **The ring** is level bricks in all but their size and HP: each square pays 1 plus the level (and Bounty's coins) as it breaks, times the combo, and grows the combo, and the procs hit them as any brick.
 - **The core** pays 1 gold when it breaks, whatever broke it, and leaves the combo alone: its hit neither grows nor restarts it, and pays no coins. A proc reaches it through the ring: a blast, an arc, a shard or a burn's tick on its cell takes the core first. A ball's hit takes the square it struck.
-- **Gold** shows left of the keys in the HUD with the Stack, and the Summary counts the cores broken and the gold they paid ([art.md](../art.md#hud-numbers)). It is saved, and it buys the Gold category's upgrades ([upgrades.md](upgrades.md#rules), "Gold").
+- **Gold** shows left of the keys in the HUD with the Stack, and the Summary counts the cores broken and the gold they paid ([art.md](../art.md#hud-numbers)). It is saved, and it buys the four gold upgrades, Arcs, Splitter Split, Payload and Shards ([upgrades.md](upgrades.md#rules), "Gold").
 - **Looks** ([art.md](../art.md#level-screen)): each square drawn as a brick, lit, the ring plain magenta and the core gold (`ffc825`, [palette.md](../palette.md#meanings)).
 
 ## Chains

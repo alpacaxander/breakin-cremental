@@ -50,15 +50,15 @@ const BURN := HEAT[1]  ## Orange, the heat's: a burning brick's glowing hole edg
 const KEYS := TOUGH  ## and the keys the boss drops (plan/063): the key glyph, lit; a key count is primary text
 const GOLD := Color("ffc825")  ## Gold: a Vault's core and the gold it pays (Round, VAULTS): the Stack glyph, lit; a gold count is primary text
 
-# The upgrade web's categories (Upgrade.meaning()); Procs take the player's blue.
+# The upgrade web's categories (Upgrade.meaning()); Procs take the player's blue, Income the gold.
 const DAMAGE := Color("f5555d")  ## Coral: Damage nodes
 const DAMAGE_DIM := Color("571c27")
-const SPEED := Color("ffeb57")  ## Lemon: Speed nodes
-const SPEED_DIM := Color("bf6f4a")
-const SURVIVAL := Color("99e65f")  ## Green: Survival nodes
-const SURVIVAL_DIM := Color("1e6f50")
-const GOLD_DIM := Color("5d2c28")  ## Umber: the Gold nodes' dim (their lit colour is GOLD)
-const SHOVE := SURVIVAL  ## and a shove brick (Shove, a Survival upgrade; docs/palette.md)
+const HITS := Color("ffeb57")  ## Lemon: Hits nodes
+const HITS_DIM := Color("bf6f4a")
+const CONTROL := Color("99e65f")  ## Green: Control nodes
+const CONTROL_DIM := Color("1e6f50")
+const GOLD_DIM := Color("5d2c28")  ## Umber: the Income nodes' dim (their lit colour is GOLD)
+const SHOVE := CONTROL  ## and a shove brick (Shove, a Control upgrade; docs/palette.md)
 const BOOSTER := PLAYER  ## A booster's chevrons and face (155's Valve in sky; docs/palette.md), its body PLAYER_DIM
 const BOOSTER_SPENT := Color("0c2e44")  ## A booster's spent chevron: a charge used
 
@@ -69,9 +69,9 @@ const MEANINGS: Dictionary = {
 	&"danger": [DANGER, DANGER_DIM],
 	&"bricks": [BRICK, BRICK_DIM],
 	&"damage": [DAMAGE, DAMAGE_DIM],
-	&"speed": [SPEED, SPEED_DIM],
-	&"survival": [SURVIVAL, SURVIVAL_DIM],
-	&"gold": [GOLD, GOLD_DIM],
+	&"hits": [HITS, HITS_DIM],
+	&"control": [CONTROL, CONTROL_DIM],
+	&"income": [GOLD, GOLD_DIM],
 }
 
 ## A level's tint (levels/level.gd `tint`), by name: [the level screen's background, the backdrop's light (its

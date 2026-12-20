@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Shield"
-category = 3
+category = 4
 text = "One more layer behind the paddle that sends back a ball it missed, then grows back"
 first_cost = 2500
 growth = 8.0

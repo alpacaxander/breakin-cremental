@@ -6,7 +6,7 @@ extends Button
 ## effect. web.tscn places one per upgrade, holding all its copies (077's option B): a click buys the next. See web.gd
 ## for how to add one. Part-owned, it fills from the bottom with its category's dim by the share of copies owned. A
 ## key node (keyed: a key upgrade's, whose first copy costs keys) has a frame 9 px outside the tile, amber while it
-## can be bought.
+## can be bought. A gold node (Upgrade.in_gold) has the Stack in its top left corner: the colour is the category's.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
 ## In the editor (this is a @tool script so the web can be laid out by eye) it shows the available look in the text
@@ -23,6 +23,8 @@ const SIZE := Vector2(72, 72)
 const ICON := Vector2(12, 12)  ## The glyph's 48 px square (3 px a unit), centred; its badge reaches 6 px past it
 const DASH := 6.0
 const KEY_FRAME := 8.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 9 px out
+const GOLD_MARK := Vector2(4, 3)  ## A gold-priced node's Stack, 1.5 px a step (19.5 x 9), top left between the border and the glyph
+const GOLD_UNIT := 1.5
 const PULSE_TIME := 1.6  ## s: one swell of an affordable node's border
 const PULSE_TOP := 1.6  ## Its brightest, times the lit colour
 
@@ -153,6 +155,9 @@ func _draw() -> void:
 		draw_rect(edge, border(), false, 2)
 	var ink := Palette.TEXT_DIM if state == State.PREVIEW else Palette.TEXT
 	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2(ICON, Vector2.ONE * 48), ink, fill)
+	if not editor and upgrade.in_gold:  # priced in gold: the Stack top left, as on its card
+		draw_rect(Rect2(Vector2(2, 2), GOLD_MARK - Vector2(2, 2) + UiCoin.STACK_GRID * GOLD_UNIT + Vector2.ONE), Palette.BASE)  # cut out of the fill
+		UiCoin.draw_stack(self, GOLD_MARK, GOLD_UNIT, Palette.TEXT_DIM if state == State.PREVIEW else Palette.lit(Palette.GOLD))
 	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
 	var out := 5.0
 	if not editor and keyed:
