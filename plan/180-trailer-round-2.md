@@ -34,3 +34,4 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 181, 182 and 1
 
 ## Notes
 - From 181 (7e604ce): 16 masters with a volley were re-recorded and main.txt's in-points moved, but the drafts' in-points were not retimed. The alternatives in `tests/media/trailer/drafts/` need retiming against the new masters before the artifact shows them.
+- From the planner: the masters of 170 to 175, 181 and 182 were recorded before 177 (Brick Density), so their maxed builds (1a.4, 4a after, 5a) show the patterns undense. 179 records on main with it. Raise it as a question in the artifact; no re-record unless the user asks.
