@@ -1,7 +1,7 @@
 ---
 id: 186
 title: "Trailer 1a.4: level 3 at max Brick Density, opening as the checkerboard comes on"
-status: ready
+status: running
 kind: explore
 parent: 169
 ---
