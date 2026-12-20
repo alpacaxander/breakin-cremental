@@ -14,6 +14,8 @@
 #                                               (3.2+2, 5-1), or an absolute beat (@64). Lines go in time order.
 #                                               Layers: b h d l = bed, hat, drums, lead; 1 2 3 4 = the Firestorm heat
 #                                               (arp, high arp, fire front, near blaze); - = silence.
+#   gain <dB>                                   optional: the whole mix up or down before the limiter, so the
+#                                               trailers land at the same loudness (about -17 LUFS).
 #
 # The music runs as one bed from the first frame: a music line changes which stems are up, never where the song is.
 # The masters' own game sound sits under it. Everything is provisional; edit freely.
@@ -61,16 +63,18 @@ chapter 4f Climax (all in)
 chapter end End card
 end.1 tb2_end_card|0|16|1|
 
-# The thread: the hook builds to everything, settles to the groove for the spree, then only climbs, a layer at a
-# time (the first heat layer as the buys speed up), to all four heat layers at the climax, and drops to the bed
-# for the card.
-music 1a b
-music 1a.2 bh
-music 1a.3 bhd
-music 1a.4 bhdl123
-music 2a bhdl
-music 2a+12 bhdl1
-music 3a bhdl12
-music 3a.5 bhdl123
+# The thread (plan/191): Checkerboard's song runs from beat 0 in eight-bar sections, Gate (0-32), Gate 2 (32-64) and
+# Push (64-96), so this trailer plays the first three. The hook climbs a layer a rung, with drums from the first
+# frame, into the first heat layer; the spree holds it and adds the second halfway; the combo climbs to three; the
+# climax opens on all four for the x42 cash-out, breaks down to bed and drums as the boss walks on, and drops back
+# to everything on the Push's downbeat (beat 64) as the balls fan out; the bed alone under the card's payoff.
+music 1a bd
+music 1a.2 bhd
+music 1a.3 bhdl
+music 1a.4 bhdl1
+music 2a+8 bhdl12
+music 3a.3 bhdl123
 music 4f bhdl1234
+music 4f.2 bd
+music 4f.3+2 bhdl1234
 music end b

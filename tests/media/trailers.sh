@@ -115,8 +115,9 @@ card_filter() {
 # Cut $1 (main, teaser or gameplay) from its shot list $2, over level $3's music at $4 bpm, the masters' sound at $5.
 # $6, if given, is the music thread: lines of beat|layers, each layer set playing from its beat to the next line's,
 # in place of the shots' own layers (which it then ignores), so the music can change mid-shot or hold across cuts.
+# $7, if given, is a gain in dB on the whole mix before the limiter, to even out trailers' loudness.
 cut() {
-	local name=$1 shots=$2 level=$3 bpm=$4 clip=$5 thread=${6:-}
+	local name=$1 shots=$2 level=$3 bpm=$4 clip=$5 thread=${6:-} gain=${7:-0}
 	local tmp; tmp=$(mktemp -d)
 	trap 'rm -rf "$tmp"; trap - RETURN' RETURN  # once: a RETURN trap outlives the function
 	local beats=0 f0=0 i=0 card_at=""
@@ -200,7 +201,7 @@ cut() {
 	mkdir -p "$OUT"
 	local out=$OUT/trailer_$name.mp4
 	ffmpeg -v error -y -i "$tmp/body.mkv" -i "$tmp/bed.wav" \
-		-filter_complex "[0:a]volume=$clip[c];[c][1:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=$LIMIT:level=0:attack=2:release=60,afade=t=out:st=$(calc "$total - 1.5"):d=1.5[a]" \
+		-filter_complex "[0:a]volume=$clip[c];[c][1:a]amix=inputs=2:normalize=0:duration=first,volume=${gain}dB,alimiter=limit=$LIMIT:level=0:attack=2:release=60,afade=t=out:st=$(calc "$total - 1.5"):d=1.5[a]" \
 		-map 0:v -map '[a]' -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p \
 		-colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -c:a aac -b:a 192k -ar 48000 "$out"
 	local loud peak
@@ -231,6 +232,7 @@ flatten() {
 	$1 == "chapter" { if ($2 in chap) die("chapter " $2 " twice"); chap[$2] = beat; line = $0; sub(/^[ \t]*chapter[ \t]+[^ \t]+[ \t]*/, "", line)
 		row[++rows] = "chapter\t" $2 "\t" beat "\t%s\t" line; rb[rows] = beat; next }
 	$1 == "music" { mw[++nm] = $2; ml[nm] = $3; mline[nm] = FNR; next }
+	$1 == "gain" { next }  # read by trailer()
 	{ id = $1; spec = $0; sub(/^[ \t]*[^ \t]+[ \t]+/, "", spec); n = split(spec, f, "|")
 		if (id in cut) die("cut " id " twice")
 		if (n != 5 || f[3] + 0 <= 0) die("a cut is: id master|in|beats|speed|caption")
@@ -248,7 +250,7 @@ trailer() {
 	local name d; name=$(basename "$1" .txt) d=$(mktemp -d)
 	flatten "$1" "$d/shots" "$d/thread" "$d/table"
 	mkdir -p "$OUT" && cp "$d/table" "$OUT/trailer_$name.tsv"
-	cut "$name" "$(<"$d/shots")" 3 164 0.45 "$(<"$d/thread")"
+	cut "$name" "$(<"$d/shots")" 3 164 0.45 "$(<"$d/thread")" "$(awk '$1 == "gain" { g = $2 } END { print g + 0 }' "$1")"
 	rm -rf "$d"
 }
 

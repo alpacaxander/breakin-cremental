@@ -38,14 +38,24 @@ chapter 4 A new level
 chapter end End card
 end.1 tb2_end_card|0|16|1|
 
-# The thread: the groove under the loop, a breath for the Summary and the buy, the lead as the wipe's after lands,
-# then a heat layer a chapter up to the levels, and the bed for the card. ponytail: fitted to play; 191 remixes it.
-music 1a bh
-music 1a.2 bhd
-music 1a.3 bh
-music 1a.5 bhd
-music 2a+10 bhdl
+# The thread (plan/191): Checkerboard's song runs from beat 0 in eight-bar sections, Gate (0-32), Gate 2 (32-64) and
+# Push (64-96). The loop grooves on bed, hat and drums, the lead in with the blasts and the first heat layer with
+# their combo, a breath without the lead for the Summary and the buy, all of it back for the next launch; the wipe
+# drops the heat on the fresh level, its line starts with the lead on Gate 2's downbeat (beat 32) and two heat
+# layers come in with the after; the mechanics climb a heat layer at a time, and the levels take all four from the
+# Push's downbeat (beat 64); the bed alone under the card's payoff. The loop's and the wipe's own sound is quieter
+# than trailer 1's masters, so the gain lifts the mix to trailer 1's loudness (-17 LUFS).
+gain 1.9
+music 1a bhd
+music 1a.2 bhdl
+music 1a.2+5 bhdl1
+music 1a.3 bhd
+music 1a.5 bhdl1
+music 2a bhd
+music 2a+4 bhdl
+music 2a+10 bhdl12
 music 3a bhdl1
-music 3a.5 bhdl12
-music 4 bhdl123
+music 3a.3 bhdl12
+music 3a.5 bhdl123
+music 4+3 bhdl1234
 music end b
