@@ -1,7 +1,7 @@
 ---
 id: 185
 title: "Retune upgrade costs so level 3's phase 1 is not too short"
-status: ready
+status: running
 kind: build
 parent: 133
 blocked_by: [183]
