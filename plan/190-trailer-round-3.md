@@ -1,7 +1,7 @@
 ---
 id: 190
 title: "Trailer round 3: two trailers on one page, with an archive"
-status: running
+status: done
 kind: explore
 parent: 169
 blocked_by: [186, 187, 188, 189]
@@ -61,3 +61,10 @@ The trailer artifact is updated in place to hold both trailers on a single page.
 ## Feedback
 
 ## Notes
+- **Done (c4207ed on branch worktree-agent-a55a307f627c9658d, cherry-picked to main):** `tests/media/trailer/main.txt` is trailer 1, new `tests/media/trailer/features.txt` is trailer 2, `tests/media/trailers.sh` has a `features)` case (`trailer_features.mp4`/`.tsv`), `docs/business/media/README.md` lists both. No new recordings.
+  - T1, main: 34.0 s, 93 beats, 19 cuts, -17.1 LUFS. T1.1a the hook (186's 1a.4), T1.2a the spree, T1.3a the combo, T1.4f the climax (189's all in, the agent's pick), the end card.
+  - T2, features: 32.6 s, 89 beats, 15 cuts, -19.7 LUFS (2.6 dB quieter than T1: for 191). T2.1a the loop (187's 2a), T2.2a before and after, T2.3a mechanics (188's splitter and booster), T2.4 the levels (no captions), the end card.
+  - Naming: trailer.chapter version.cut, e.g. T1.4f.3; chapters renumbered within each trailer; archived cuts keep their round 2 name with R2 (R2.8a.4). Inside a trailer file the T1./T2. prefix is dropped (the music parser reads `-` as an offset). `drafts/` keep their old numbers.
+  - Artifact https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe, version 1797807128-f046, read owner, retitled "Trailers, chapters and cuts": naming line, Round 3 changes with the old-to-new map, each trailer's player with chapter/cut/music lanes, every version and cut, an archive (R2.1a.4, R2.2a, R2.6a.3, R2.6a.4, R2.7 with captions, R2.8a, playing from the round 2 cut), 41 open questions by cut. 179's 8b and 8c kept as T1.4b and T1.4c.
+  - Build scratch: /tmp/nix-shell.7y4Gaj/claude-1000/s/737094465336/scratchpad/r190/.
+- Closed as done so 191's music pass can run, as the user asked; the open questions stay on the page for the user's review after 191.

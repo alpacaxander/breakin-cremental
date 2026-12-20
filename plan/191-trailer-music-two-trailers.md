@@ -1,7 +1,7 @@
 ---
 id: 191
 title: Trailer music remixed for the two trailers
-status: ready
+status: running
 kind: explore
 parent: 169
 blocked_by: [190]
