@@ -1,7 +1,7 @@
 ---
 id: 184
 title: "Admin panel: every resource, and presets by personality and key order"
-status: draft
+status: ready
 kind: build
 parent: 133
 blocked_by: [183]
@@ -31,5 +31,6 @@ The Admin panel can add each resource, not only coins, and apply a preset for an
 - `src/debug/admin.gd`, `src/autoload/progress.gd` (coins, gold, `keys()`), `docs/devtools.md`, `docs/architecture.md` (the save's format).
 
 ## Feedback
+> Mark as ready.
 
 ## Notes

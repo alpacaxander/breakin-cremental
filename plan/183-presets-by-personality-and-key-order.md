@@ -1,7 +1,7 @@
 ---
 id: 183
 title: "Phase presets for every bot strategy and key order"
-status: draft
+status: ready
 kind: build
 parent: 133
 cleanup: simplify
@@ -35,5 +35,6 @@ Today there is one set of phase presets: the copies owned at the start of each l
 - `tests/cases/` (contracts.gd checks the presets today), `docs/devtools.md` ("What exists today"), docs/design/upgrades.md (the phase table).
 
 ## Feedback
+> Mark as ready.
 
 ## Notes
