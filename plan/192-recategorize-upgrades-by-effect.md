@@ -1,7 +1,7 @@
 ---
 id: 192
 title: Upgrade categories by effect (Damage, Hits, Procs, Income, Control), with gold as a currency field
-status: running
+status: done
 kind: build
 blocked_by: [185]
 ---
@@ -64,3 +64,14 @@ Make an upgrade's category say what it grows, so the web's colours read as kinds
 ## Feedback
 
 ## Notes
+Built in 68991f1 (36 files, +199 −177).
+
+- **What:** `Upgrade.Category` is `DAMAGE, HITS, PROCS, INCOME, CONTROL`, and the 52 `.tres` files carry the table's categories (9/10/17/6/10). `Upgrade.in_gold`, an exported bool, replaces `in_gold()` (which read the category); it is set on Arcs, Splitter Split, Payload and Shards, so their gold prices are unchanged and nothing else moved. Palette: `SPEED` → `HITS`, `SURVIVAL` → `CONTROL` (same lemon and green; `SHOVE` is still the green), and Income takes `GOLD`/`GOLD_DIM`; meanings `hits`, `control`, `income` (Procs stays `player`). The bot's "<category> first" strategies now run over all five (hits, income and control first are new; speed and survival first are gone), ready for 193. Docs: upgrades.md (Terms, Rules, Categories, the level table, the list), palette.md, art.md (Categories, a new "Gold-priced node" rule, the shove brick), architecture.md (the upgrade resource, the save history), bricks.md and design.md's one line each.
+- **Your call:**
+  - Hits keeps lemon, Control keeps green, the shove brick stays green (as assumed).
+  - The marker: the Stack (the gold glyph from cards and the top bar) in the node's top left, 1.5 px a step (19.5 × 9) at (4, 3), on a base-colour cut-out from the border in, as the badge has bottom right; lit gold, secondary text on a preview (`HubNode.GOLD_MARK`, `UiCoin.draw_stack`). A first try at 1 px a step read as a speck at the web's zoom-out.
+  - The field: a bool `in_gold`, not a currency enum; keys stay `keys` (a count, not a currency flag), as one resource per upgrade already follows from "keys > 0 means keys".
+  - No save version bump: no price or resource changed, and refunds read `in_gold` from the upgrade as before.
+  - Meaning names: `hits`, `income`, `control`.
+- **Checked:** `tests/run.sh test` all ok (state now also checks which four are in gold); `tests/run.sh bot check` ok; `tests/run.sh shots hub`: the web shows Income gold (Combo, Bounty, Arena Size …), Hits lemon, Control green (Guide, Return Lane now green), and the Stack on the four gold nodes, previews included (maxed.png, cropped).
+- **For the owner to look at:** the Stack mark on Splitter Split, a lemon node, sits close in hue to it; the cut-out keeps it apart, but it is small at zoom 0.76. `src/debug/phases.json` still names "speed first" and "survival first" until 193 reruns `bot presets`; `Phases.owned` takes a strategy by substring and falls back to the first, so the Admin presets still load. art.md's layout line still names 168's quarters by the old categories (noted there).
