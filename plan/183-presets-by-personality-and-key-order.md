@@ -1,7 +1,7 @@
 ---
 id: 183
 title: "Phase presets for every bot strategy and key order"
-status: ready
+status: running
 kind: build
 parent: 133
 cleanup: simplify
