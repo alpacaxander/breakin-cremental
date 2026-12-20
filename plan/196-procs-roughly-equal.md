@@ -1,7 +1,7 @@
 ---
 id: 196
 title: "Procs retuned to roughly equal power, income and clears"
-status: ready
+status: running
 kind: build
 blocked_by: [194, 195]
 model: opus
