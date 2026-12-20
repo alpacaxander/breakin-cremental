@@ -44,6 +44,7 @@ func record(main: Main) -> void:
 	var level := Main.show_level(3)
 	level.call("start", start)
 	var round: Round = level.get("round")
+	_stage_round(round)
 	var frame := [0]
 	var tree := main.get_tree()
 	tree.process_frame.connect(func() -> void: frame[0] += 1)
@@ -77,3 +78,8 @@ func record(main: Main) -> void:
 	print("%s played, round over: %s" % [at.call(), round.over])
 	if round.over:
 		await tree.create_timer(after).timeout
+
+
+## A hook for a clip that extends this one (tb2_ch8_giant): the round, once it is built.
+func _stage_round(_round: Round) -> void:
+	pass

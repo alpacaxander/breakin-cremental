@@ -1,31 +1,36 @@
-# Draft (plan/173): chapter 8, the climax, and the end card, in main.txt's format. 8 is the pick; 8b and 8c are
-# alternatives, each its own chapter, for 174 to choose from. Masters: tests/run.sh clip tb2_ch8_kill and
-# tb2_ch8_boss (level 3's first clear, the bot at the mouse); the card is tests/media/beats/ecc.sh render, today's
-# palette, copied to raw/tb2_end_card.mp4.
+# Draft (plan/173, redone in plan/179): chapter 8, the climax, and the end card, in main.txt's format. 8 is the
+# pick; 8b and 8c are alternatives, each its own chapter, for the planner to choose from. Master: tests/run.sh clip
+# tb2_ch8_giant (level 3's first clear from 0 coins, every node maxed, Brick Density's packed checkerboard, the bot at
+# the mouse; the boss staged to walk in before it dies, see the clip). The card is tests/media/beats/ecc.sh render,
+# copied to raw/tb2_end_card.mp4. (173's tb2_ch8_kill and tb2_ch8_boss came before Brick Density and are not used.)
 
-# 8: one take. The full build (every node, keys on Explosion and Chain Lightning) breaks the pattern up, a x23
-# combo cashes out, then the boss dies at the grid's edge and pays its key. 16 beats (old 8: 12).
+# 8: the whole climax in one take. The packed board, the procs tearing it up, the x42 cash-out, the boss filling half
+# the arena under fire, its kill, the key and LEVEL CLEARED. 24 beats.
 chapter 8 Climax
-8.1 tb2_ch8_kill|2.3|4|1|
-8.2 tb2_ch8_kill|5.65|4|1|
-8.3 tb2_ch8_kill|32.8|4|1|
-8.4 tb2_ch8_kill|34.3|2|1|
-8.5 tb2_ch8_kill|35.5|2|1|
+8.1 tb2_ch8_giant|0.3|3|1|
+8.2 tb2_ch8_giant|2.3|3|1|
+8.3 tb2_ch8_giant|5.9|4|1|
+8.4 tb2_ch8_giant|59.4|8|1|
+8.5 tb2_ch8_giant|62.3|2|1|
+8.6 tb2_ch8_giant|63.3|2|1|
+8.7 tb2_ch8_giant|64.8|2|1|
 
-# 8b: as 8, but the kill from the build without the boss upgrades: the boss's face lights up and holds a
-# lightning tree for a beat longer before it dies. 17 beats.
-chapter 8b Climax (the longer kill)
-8b.1 tb2_ch8_kill|2.3|4|1|
-8b.2 tb2_ch8_kill|5.65|4|1|
-8b.3 tb2_ch8_boss|20.2|5|1|
-8b.4 tb2_ch8_boss|22.03|2|1|
-8b.5 tb2_ch8_boss|23.5|2|1|
+# 8b: the old chapter's 16 beats: no full board, no key; the boss holds 6 beats and its kill closes on the Summary.
+chapter 8b Climax (16 beats)
+8b.1 tb2_ch8_giant|2.3|3|1|
+8b.2 tb2_ch8_giant|5.9|3|1|
+8b.3 tb2_ch8_giant|60.2|6|1|
+8b.4 tb2_ch8_giant|62.3|2|1|
+8b.5 tb2_ch8_giant|64.8|2|1|
 
-# 8c: no boss, the old chapter's shape: the procs and the cash-out only. 12 beats.
-chapter 8c Climax (no boss)
-8c.1 tb2_ch8_kill|2.3|3|1|
-8c.2 tb2_ch8_kill|3.4|3|1|
-8c.3 tb2_ch8_kill|5.65|6|1|
+# 8c: the boss first among equals: the full board, the cash-out, then the boss held twice as long as in 8 (from the
+# moment it is in, 16 beats) before its kill, the key and the Summary. 28 beats.
+chapter 8c Climax (the long boss)
+8c.1 tb2_ch8_giant|0.3|4|1|
+8c.2 tb2_ch8_giant|5.9|4|1|
+8c.3 tb2_ch8_giant|56.4|16|1|
+8c.4 tb2_ch8_giant|62.3|2|1|
+8c.5 tb2_ch8_giant|63.3|2|1|
 
 chapter end End card
 end.1 tb2_end_card|0|16|1|
