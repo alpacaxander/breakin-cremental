@@ -1,7 +1,7 @@
 ---
 id: 179
 title: "Trailer chapter 8: more bricks, and the boss filling the screen"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 blocked_by: [181]
@@ -50,3 +50,4 @@ Questions:
 2. Which: 8 (24 beats), 8b (16) or 8c (28)? 8 and 8c make the trailer 8 to 12 beats longer than main.txt's 8a.
 3. Is the staging fine for a trailer (the boss can't die until it is in), given the real full build kills it at the edge?
 4. The boss's hole grows only a little in its 6 s (hits land on it a few times a second at most). Want a longer `linger` so it visibly wears down, at the cost of a longer master?
+- Closed by the planner: its questions move to 180's update of the trailer artifact, beside its cuts (as 174's Feedback set up).
