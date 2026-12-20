@@ -4,6 +4,9 @@
 #   tb2_ch1_l1    level 1, phase 3 copies        a cash-out +360, the round 1,174
 #   tb2_ch1_two   level 1, phase 3 + 6 Ball Speed  two balls rallying between two walls (7.6 s), a cash-out +925 (12.1 s)
 #   tb2_ch2_loop  level 2, phase 3 copies        a cash-out +2,961, the round 9,749 (then the loop, buying Damage %)
+#   tb2_ch2_blast level 2, phase 3, Explosion + Cluster for Chain Lightning  two 2 x 2 blasts by 4 s, the round 12,231
+#                 (then the loop, buying Shove)
+#   tb2_ch2_end   the same on seed 1                a 42 x4 combo running as the round ends, +772, the round 2,132
 #   tb2_ch1_l3    level 3, every node            a cash-out +111,825, the round 217,613
 #   tb2_ch1_l3d   the same at Brick Density 2 (plan/186): one checkerboard; launch 0.4, the rear columns step into
 #                 the holes (stripes) 2.15 to 2.8, the fronts follow back into the checkerboard 6.6 to 7.3, a cash-out
@@ -42,14 +45,26 @@ chapter 1b 60 to 217,613
 1b.3 tb2_ch2_loop|124.65|4|1|
 1b.4 tb2_ch1_l3|58.4|6|1|
 
-# 2A: the loop at level 2: launch, a combo's break and its cash-out, the Summary, a Damage % copy bought for 4,725,
-# PLAY, PLAY and the next launch. Replaces 2.1 to 2.5.
+# 2A (plan/187): the loop at level 2, no captions: the launch with two 2 x 2 explosives on the field, both going off
+# (2.8 s, 3.85 s) in a x3 to x5 combo, the Summary (BALL LOST, 12,231), the Shove brick bought for 900 (0% to 2%),
+# PLAY, PLAY and the next launch, a shove brick on the new field. 2a.1 and 2a.2 are one take. Replaces 2.1 to 2.5
+# and 187's parent 2a (tb2_ch2_loop: lightning, captions, Damage %).
 chapter 2a The loop, once (level 2)
-2a.1 tb2_ch2_loop|0.0|3|1|LAUNCH
-2a.2 tb2_ch2_loop|9.4|7|1|BREAK
-2a.3 tb2_ch2_loop|124.65|5|1|PAY
-2a.4 tb2_ch2_loop|127.9|4|1|BUY
-2a.5 tb2_ch2_loop|131.8|4|1|AGAIN
+2a.1 tb2_ch2_blast|0.0|3|1|
+2a.2 tb2_ch2_blast|1.1|10|1|
+2a.3 tb2_ch2_blast|56.3|5|1|
+2a.4 tb2_ch2_blast|59.9|4|1|
+2a.5 tb2_ch2_blast|62.8|6|1|
+
+# 2A with 2a.3 as a round that ends on a combo (plan/187, 2a.3): the combo climbs x3 to x4, the last ball is lost
+# at 42 x4, its cash-out smashes to +772 and flies to the counter (1,360 to 2,132), then the Summary comes up and
+# counts. 2a3.3 to 2a3.5 are its round's own Summary and loop, so the balance reads right.
+chapter 2a3 The loop, once (level 2, the round ends on a combo)
+2a3.1 tb2_ch2_blast|0.0|3|1|
+2a3.2 tb2_ch2_blast|1.1|10|1|
+2a3.3 tb2_ch2_end|22.5|16|1|
+2a3.4 tb2_ch2_end|30.1|4|1|
+2a3.5 tb2_ch2_end|33.0|6|1|
 
 # 2B: the first loop of all, level 1 on a fresh save: a break pays +3, the round 60, two Damage copies 8 and 10.
 # Replaces 2.1 to 2.5.
@@ -67,3 +82,4 @@ music 1a.3 bhd
 music 1a.4 bhdl123
 music 2a bhd
 music 2a.2 bhdl
+# 2A3 takes the same two lines as 2a3 and 2a3.2.
