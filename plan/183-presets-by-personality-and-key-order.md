@@ -1,7 +1,7 @@
 ---
 id: 183
 title: "Phase presets for every bot strategy and key order"
-status: running
+status: done
 kind: build
 parent: 133
 cleanup: simplify
@@ -38,3 +38,7 @@ Today there is one set of phase presets: the copies owned at the start of each l
 > Mark as ready.
 
 ## Notes
+- **Built:** `tests/run.sh bot presets` plays all 7 strategies (best value, save up, the four categories first, cheapest) in all 24 key orders (168 paths, shared rounds, 34 min at 16 workers) and writes `src/debug/phases.json`: strategy -> key order -> {bought: node names in buying order, cuts: per level the count owned as each phase starts (before that round's buys), then [after the last clear's buys]}. `Phases.owned(level, phase, strategy, keys)` reads it (the strategy by name substring, the order by prefix, defaults best value and today's order); `bot sample phase=N strategy=save keys=frag` uses it; `bot paths` is unchanged. The file is left out of the bot's cache hash, so writing it doesn't throw the cache away.
+- **Your call:** a phase a path never reaches has a null cut, and `owned` reports an error for it rather than guessing. A phase that starts on the same round as the one before gets the same cut, so it adds nothing. "Cheapest" is one personality like the rest: key order is a separate choice for every strategy.
+- **Checked:** best value in today's order comes out the same as the old hand table (all 136 copies, same cuts), plus "Cleared" now holds the last clear round's 6 buys. contracts.gd walks every distinct path through the web with the unlocked level at each cut; a planted bad copy fails it. `test`, `boot` and `bot check` pass. The web_fill clip (now slicing bands from `owned`) was not recorded.
+- **Finding:** damage first never leaves level 1 phase 1 in 150 rounds, so its only preset is Level 1.1 (its 24 orders are identical). That is a balance issue for 164/165.

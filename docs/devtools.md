@@ -9,7 +9,7 @@ The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug buil
 - add coins or zero them;
 - set the highest level unlocked;
 - open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
-- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot sample phase=N` measures), or after the last clear. The table is cut from the bot's default strategy's path (best value), at the phase changes it marks;
+- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot sample phase=N` measures), or after the last clear. The table holds a path for every bot strategy in every order of the key nodes, cut at the phase changes it marks, and `tests/run.sh bot presets` remakes it (`src/debug/phases.json`) after a balance pass; the panel shows best value's with the keys in today's order;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all.
 
@@ -85,7 +85,7 @@ The play log (`src/level/play_log.gd`), in every build: one JSON line per round,
 ## Other editors
 
 34. **Seed library.** Save, name and replay round seeds worth seeing again, including ones the bot finds.
-35. **Preset capture.** Save the current nodes and levels as an Admin preset, replacing the hand copy from the bot's path JSON in `tests/out/bot/`.
+35. **Preset capture.** Save the current nodes and levels as an Admin preset, beside the bot's (`bot presets`).
 36. **Cue editor.** Change a synthesised cue's parameters and hear it at once, then write them back to the script.
 
 ## Where the editors should live

@@ -14,7 +14,7 @@ extends Node
 ## node with no level cleared shows a negative key count.
 
 const KEY := KEY_QUOTELEFT
-## Preset name -> {unlocked, owned}: "Level N.P", each level's phases as the phase table has them (Phases), and
+## Preset name -> {unlocked, owned}: "Level N.P", each level's phases as the default phase table has them (Phases), and
 ## "Cleared", the last level cleared with every phase's nodes. Applying one replaces every owned node and leaves the
 ## coins alone; the keys come out at 0 or more.
 static var presets := _presets()
@@ -22,10 +22,10 @@ static var presets := _presets()
 
 static func _presets() -> Dictionary:
 	var out := {}
-	for level: int in Phases.ADDS:
+	for level in range(1, Levels.count() + 1):
 		for phase in 3:
 			out["Level %d.%d" % [level, phase + 1]] = {"unlocked": level, "owned": Phases.owned(level, phase + 1)}
-	var after: int = Phases.ADDS.size() + 1
+	var after := Levels.count() + 1
 	out["Cleared"] = {"unlocked": after, "owned": Phases.owned(after, 1)}
 	return out
 
@@ -115,7 +115,7 @@ func _build() -> void:
 	var phases := GridContainer.new()
 	phases.columns = 4
 	box.add_child(phases)
-	for level: int in Phases.ADDS:
+	for level in range(1, Levels.count() + 1):
 		var level_label := Label.new()
 		level_label.text = "Level %d phase" % level
 		phases.add_child(level_label)

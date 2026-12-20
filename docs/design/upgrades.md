@@ -98,7 +98,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 *Italic* marks a base mechanic, in play from the first round.
 
-**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets. It is cut from the path of the bot's default strategy, best value ([design.md](../design.md#progression), "How it is measured"), at its phase changes in 164's last run (to be cut again after the next balance pass).
+**Phases.** Each level has three phases, as [design.md](../design.md#progression) gives them. `src/debug/phases.gd` (`Phases`) lists what is owned as each starts, for the Admin panel's presets and `bot sample phase=N`: for each of the bot's strategies ([design.md](../design.md#progression), "How it is measured") in each order of the key nodes, cut from its path at its phase changes by `tests/run.sh bot presets` into `src/debug/phases.json` (run again after a balance pass). The default is best value with the keys in order of their key price.
 
 ## The list
 

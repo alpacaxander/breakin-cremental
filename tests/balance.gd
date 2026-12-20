@@ -9,6 +9,8 @@ extends Node
 ##                                          (src/debug/phases.gd, the Admin presets), ranks on top
 ##   tests/run.sh bot paths                 every strategy's upgrade path from a fresh save (THE PATHS, below)
 ##   tests/run.sh bot paths strategy=value rounds=60 seeds=15   the paths whose names hold "value"
+##   tests/run.sh bot presets               every strategy's path in every key order, cut at its phase changes into the
+##                                          phase table, src/debug/phases.json (THE PRESETS): run it after a balance pass
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
@@ -19,14 +21,16 @@ extends Node
 ##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
-##   phase    1 to 3: the phase table's copies at that phase of the level; ranks then applies on top
+##   phase    1 to 3: the phase table's copies at that phase of the level (Phases), on the path of the strategy
+##            whose name holds `strategy` (default best value) in the first key order that begins with `keys` (key
+##            ids, as frag,explosion; default today's order); ranks then applies on top
 ##   seeds    rounds a sample plays (default 20; a path's, 11), on seeds base + 1 to base + seeds
 ##   base     added to every seed (default 0), to measure on other seeds
 ##   workers  Godot processes a sample's seeds are split over, each writing its own JSON (default: the CPU count);
 ##            1 plays them in this one. The results do not depend on it
 ##   out      the JSON's name, tests/out/bot/<out>.json, and its workers' folder (default: the mode), so several
 ##            runs can go at once
-##   strategy paths: only those whose names hold this (default: all)
+##   strategy paths and presets: only those whose names hold this (default: all); sample: see phase
 ##   rounds   paths: the most rounds a path plays (default 150)
 ##   from     page: the paths' JSON, tests/out/bot/<from>.json (default paths)
 ##   to       page: the page written (default PAGE); a new round's page starts as a copy of PAGE
@@ -66,6 +70,8 @@ extends Node
 ## that kills it, to the round level N + 1 overtakes it: its median round pays more than the median of N's
 ## clearing rounds. N is not sampled after. A path stops once the last level is cleared and every level before it
 ## overtaken, or after `rounds`.
+## THE PRESETS (`bot presets`) play every strategy in every key order, and cut each path at its phase changes into
+## Phases.FILE (_presets): the phase table the Admin panel and `phase=` read.
 ## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
 ## what was bought, the wallets after and each level sampled), the phases (level -> the rounds phase 1, 2 and 3
 ## start and it is overtaken, null until then), at each phase change the nodes owned, on offer and affordable
@@ -284,7 +290,10 @@ func _ready() -> void:
 		"sample":
 			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20")), _args.ranks))}
 		"paths":
-			result = _paths()
+			result = _paths(false)
+		"presets":
+			result = _paths(true)
+			_presets(result.paths)
 		"worker":  # one share of a batch (_batch): the rounds of the units in `jobs`, to `file`
 			var f := FileAccess.open(_args.file, FileAccess.WRITE)
 			f.store_string(JSON.stringify(_units(JSON.parse_string(FileAccess.get_file_as_string(_args.jobs)))))
@@ -301,7 +310,7 @@ func _ready() -> void:
 			var level := int(_args.level)
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, paths, page, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, paths, presets, page, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -343,7 +352,7 @@ func _stats(level: int, ranks: String) -> Balance:
 	Progress.reset()
 	if _args.has("phase"):
 		Progress.unlocked = level
-		HubWeb.own_named(Phases.owned(level, int(_args.phase)))
+		HubWeb.own_named(Phases.owned(level, int(_args.phase), _args.get("strategy", ""), _args.get("keys", "")))
 	for part in ranks.split(",", false):
 		if part == "max":
 			for u in Progress.upgrades():
@@ -578,8 +587,8 @@ func _check() -> Dictionary:
 
 
 ## THE PATHS (at the top): every strategy's path, played side by side, and their summary.
-func _paths() -> Dictionary:
-	var paths := _strategies().filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
+func _paths(every_order: bool) -> Dictionary:
+	var paths := _strategies(every_order).filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
 	var cache := ProjectSettings.globalize_path(OUT.path_join("cache"))
 	var file := cache.path_join("%s.bin" % _fingerprint())
 	DirAccess.make_dir_recursive_absolute(cache)
@@ -600,7 +609,7 @@ func _paths() -> Dictionary:
 					", ".join(range(3).map(func(k: int) -> String: return "%d to %d" % _band(level, k)))])
 		for f: Dictionary in flags:
 			print("  ! round %d: %s" % [f.round, f.text])
-		out.append({"name": p.name, "rounds": p.rounds, "phases": p.phases, "changes": p.changes, "flags": flags})
+		out.append({"name": p.name, "keys": p.keys, "rounds": p.rounds, "phases": p.phases, "changes": p.changes, "flags": flags})
 	var bands := {}
 	for level in range(1, Levels.count() + 1):
 		bands[level] = range(3).map(func(k: int) -> Array: return _band(level, k))
@@ -626,17 +635,49 @@ func _page() -> void:
 
 
 ## The strategies (THE PATHS): best value, save up, each coin category first, and cheapest first in each order of
-## the key nodes; all but the last take the keys in order of their key price.
-func _strategies() -> Array:
+## the key nodes; all but the last take the keys in order of their key price, unless `every_order`. A path in more
+## than one order is named "<strategy>, keys <order>"; today's order comes first.
+func _strategies(every_order: bool) -> Array:
 	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
 	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
 	var ids := keyed.map(func(u: Upgrade) -> StringName: return u.id)
-	var out := [Path.new("best value", "value", ids), Path.new("save up", "save", ids)]
+	var kinds := [["best value", "value", -1], ["save up", "save", -1]]
 	for c in Upgrade.Category.GOLD:  # every category before GOLD is paid in coins
-		out.append(Path.new("%s first" % Upgrade.Category.keys()[c].to_lower(), "category", ids, c))
-	for order: Array in _orders(ids):
-		out.append(Path.new("cheapest, keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id)), "cheapest", order))
+		kinds.append(["%s first" % Upgrade.Category.keys()[c].to_lower(), "category", c])
+	kinds.append(["cheapest", "cheapest", -1])
+	var out := []
+	for k: Array in kinds:
+		var all: bool = every_order or k[1] == "cheapest"
+		for order: Array in (_orders(ids) if all else [ids]):
+			var name: String = k[0] + (", keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id)) if all else "")
+			out.append(Path.new(name, k[1], order, k[2]))
 	return out
+
+
+## THE PRESETS (Phases): from each path, the node names it bought in order and, for each level's three phases and
+## then after the last clear, how many of them it owned as that started (before that round's buys; after the last
+## clear's), null where it never got there. Written to Phases.FILE, strategy -> key order -> {bought, cuts}.
+func _presets(paths: Array) -> void:
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var names := {}
+	for n in web.nodes():
+		names[n.upgrade.id] = String(n.name)
+	web.free()
+	var table := {}
+	for p: Dictionary in paths:
+		var bought := []
+		var before := [0]  # before[r]: the copies bought by the end of round r
+		for r: Dictionary in p.rounds:
+			bought.append_array(r.bought.map(func(id: StringName) -> String: return names[id]))
+			before.append(bought.size())
+		var cuts := []
+		for level in range(1, Levels.count() + 1):
+			cuts.append(p.phases.get(level, [null, null, null]).slice(0, 3).map(func(r: Variant) -> Variant: return null if r == null else before[r - 1]))
+		var last: Variant = p.phases.get(Levels.count(), [null, null, null])[2]  # phase 3 starts on the clearing round
+		cuts.append([null if last == null else before[last]])
+		table.get_or_add(p.name.get_slice(", keys", 0), {})[",".join(p.keys.map(func(id: StringName) -> String: return id))] = {"bought": bought, "cuts": cuts}
+	FileAccess.open(Phases.FILE, FileAccess.WRITE).store_string(JSON.stringify(table, "", false))
+	print("presets of %d paths to %s" % [paths.size(), ProjectSettings.globalize_path(Phases.FILE)])
 
 
 ## A hash of every file a round is played from: the rules, the numbers, the levels, the player and the project, so
@@ -648,6 +689,7 @@ func _fingerprint() -> String:
 		var dir: String = dirs.pop_back()
 		files.append_array(Array(DirAccess.get_files_at(dir)).map(func(f: String) -> String: return dir.path_join(f)))
 		dirs.append_array(Array(DirAccess.get_directories_at(dir)).map(func(d: String) -> String: return dir.path_join(d)))
+	files.erase(Phases.FILE)  # written from the paths, plays no round
 	files.sort()
 	return "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f))).md5_text()
 

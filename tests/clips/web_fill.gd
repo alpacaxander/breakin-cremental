@@ -66,16 +66,18 @@ func _bands() -> Array[Dictionary]:
 	for n in web.nodes():
 		nodes[n.name] = n
 	var out: Array[Dictionary] = []
+	var start := 0  # the copies of the bands before
 	for level in range(1, levels + 1):
 		Progress.unlocked = level
 		var band := {names = [], coins = 0}
-		for stage: Array in Phases.ADDS[level]:
-			for name: StringName in stage:
-				var u: Upgrade = (nodes[name] as HubNode).upgrade
-				Progress.coins = 1 << 40
-				band.coins += Progress.cost(u) if not (nodes[name] as HubNode).keyed else 0
-				Progress.buy(u)
-				band.names.append(name)
+		var names := Phases.owned(level, 3)  # to its clear: that round's buys follow the unlock, in the next band
+		for name: StringName in names.slice(start):
+			var u: Upgrade = (nodes[name] as HubNode).upgrade
+			Progress.coins = 1 << 40
+			band.coins += Progress.cost(u) if not (nodes[name] as HubNode).keyed else 0
+			Progress.buy(u)
+			band.names.append(name)
+		start = names.size()
 		out.append(band)
 	web.own([])
 	web.free()

@@ -281,21 +281,33 @@ func _web(t: Node) -> void:
 		var seen := _reach(web, func(m: HubNode) -> bool: return m.upgrade.id != NEEDS[id])
 		var early := seen.filter(func(n: HubNode) -> bool: return n.upgrade.id == id).map(func(n: HubNode) -> StringName: return n.name)
 		t.check(early.is_empty(), "no %s node can be reached without a %s node first (%s can)" % [id, NEEDS[id], early])
-	# The Admin panel's presets are the bot's purchases, in order: each is a copy on a node on offer or owned and
-	# not maxed once the ones before it are owned (so they hang together from the seed), and the levels cleared pay
-	# for the keys they spend.
-	for preset: String in Admin.presets:
-		var names: Array = Admin.presets[preset].owned
-		Progress.unlocked = Admin.presets[preset].unlocked  # a key node is on offer only once a key has been paid
-		for i in names.size():
-			web.own(names.slice(0, i))
-			var n := web.get_node_or_null(String(names[i])) as HubNode
-			t.check(n != null and web.state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED] and not Progress.maxed(n.upgrade),
-					"the admin preset %s's %s is a web node with a copy on offer once the ones before it are owned" % [preset, names[i]])
-		web.own(names)
-		Progress.unlocked = Admin.presets[preset].unlocked
-		t.check(Progress.copies().size() == names.size() and Progress.keys() >= 0,
-				"the admin preset %s owns each of its copies and leaves %d keys, not fewer than 0" % [preset, Progress.keys()])
+	# The phase presets (Phases, so the Admin panel's) are the bot's purchases, in order: each is a copy on a node on
+	# offer or owned and not maxed once the ones before it are owned (so they hang together from the seed), and the
+	# levels cleared at each phase pay for the keys spent by then. A path's copies up to a cut were bought with that
+	# cut's level unlocked (its clear round's after the unlock).
+	var walked := {}  # orders whose last key is never reached share a path: walked once
+	for strategy: String in Phases.table:
+		for order: String in Phases.table[strategy]:
+			var path: Dictionary = Phases.table[strategy][order]
+			if walked.has(str(path)):
+				continue
+			walked[str(path)] = true
+			Progress.ranks.clear()
+			var at := 0
+			var bad := ""
+			for c in path.cuts.size():
+				for cut: Variant in path.cuts[c]:
+					Progress.unlocked = c + 1  # a key node is on offer only once a key has been paid
+					while cut != null and at < int(cut) and not bad:
+						var n := web.get_node_or_null(String(path.bought[at])) as HubNode
+						if n == null or web.state(n) not in [HubNode.State.AVAILABLE, HubNode.State.OWNED] or Progress.maxed(n.upgrade):
+							bad = "copy %d, %s" % [at + 1, path.bought[at]]
+						else:
+							Progress.ranks[n.upgrade.id] = Progress.rank(n.upgrade) + 1
+							at += 1
+					if Progress.keys() < 0 and not bad:
+						bad = "%d keys at level %d" % [Progress.keys(), c + 1]
+			t.check(not bad, "the phase preset %s, keys %s, can be bought in its order through the web (not at %s)" % [strategy, order, bad])
 	# Show all: on a fresh save every node shows, none locked.
 	Progress.reset()
 	HubWeb.reveal = true
