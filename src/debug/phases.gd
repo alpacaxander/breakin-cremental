@@ -21,7 +21,7 @@ static var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(F
 ## The copies owned when a level's phase (1 to 3) starts, in buying order, on the path of the first strategy whose
 ## name holds `strategy`, in the first key order that begins with `keys`. A level past the last is after its clear.
 static func owned(level: int, phase: int, strategy := "", keys := "") -> Array[StringName]:
-	var s: String = table.keys().filter(func(k: String) -> bool: return k.begins_with(strategy) or strategy in k).front()  # "" is in no string
+	var s: String = table.keys().filter(func(k: String) -> bool: return not strategy or strategy in k).front()
 	var order: String = table[s].keys().filter(func(k: String) -> bool: return k.begins_with(keys)).front()
 	var path: Dictionary = table[s][order]
 	var cuts: Array = path.cuts[mini(level, path.cuts.size()) - 1]

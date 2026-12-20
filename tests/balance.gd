@@ -237,6 +237,7 @@ class Player:
 ## One upgrade path (THE PATHS, at the top): its strategy, its save and what it has recorded.
 class Path:
 	var name: String
+	var strategy: String  ## its name without the key order
 	var pick: String  ## cheapest, value, save or category
 	var category: int  ## for category: the Upgrade.Category it buys first
 	var keys: Array  ## the key upgrades' ids, in the order it takes them
@@ -253,6 +254,7 @@ class Path:
 
 	func _init(p_name: String, p_pick: String, p_keys: Array, p_category := -1) -> void:
 		name = p_name
+		strategy = p_name
 		pick = p_pick
 		keys = p_keys
 		category = p_category
@@ -609,7 +611,7 @@ func _paths(every_order: bool) -> Dictionary:
 					", ".join(range(3).map(func(k: int) -> String: return "%d to %d" % _band(level, k)))])
 		for f: Dictionary in flags:
 			print("  ! round %d: %s" % [f.round, f.text])
-		out.append({"name": p.name, "keys": p.keys, "rounds": p.rounds, "phases": p.phases, "changes": p.changes, "flags": flags})
+		out.append({"name": p.name, "strategy": p.strategy, "keys": p.keys, "rounds": p.rounds, "phases": p.phases, "changes": p.changes, "flags": flags})
 	var bands := {}
 	for level in range(1, Levels.count() + 1):
 		bands[level] = range(3).map(func(k: int) -> Array: return _band(level, k))
@@ -649,8 +651,10 @@ func _strategies(every_order: bool) -> Array:
 	for k: Array in kinds:
 		var all: bool = every_order or k[1] == "cheapest"
 		for order: Array in (_orders(ids) if all else [ids]):
-			var name: String = k[0] + (", keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id)) if all else "")
-			out.append(Path.new(name, k[1], order, k[2]))
+			var p := Path.new(k[0], k[1], order, k[2])
+			if all:
+				p.name += ", keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id))
+			out.append(p)
 	return out
 
 
@@ -675,7 +679,7 @@ func _presets(paths: Array) -> void:
 			cuts.append(p.phases.get(level, [null, null, null]).slice(0, 3).map(func(r: Variant) -> Variant: return null if r == null else before[r - 1]))
 		var last: Variant = p.phases.get(Levels.count(), [null, null, null])[2]  # phase 3 starts on the clearing round
 		cuts.append([null if last == null else before[last]])
-		table.get_or_add(p.name.get_slice(", keys", 0), {})[",".join(p.keys.map(func(id: StringName) -> String: return id))] = {"bought": bought, "cuts": cuts}
+		table.get_or_add(p.strategy, {})[",".join(p.keys.map(func(id: StringName) -> String: return id))] = {"bought": bought, "cuts": cuts}
 	FileAccess.open(Phases.FILE, FileAccess.WRITE).store_string(JSON.stringify(table, "", false))
 	print("presets of %d paths to %s" % [paths.size(), ProjectSettings.globalize_path(Phases.FILE)])
 

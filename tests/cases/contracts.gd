@@ -285,28 +285,9 @@ func _web(t: Node) -> void:
 	# offer or owned and not maxed once the ones before it are owned (so they hang together from the seed), and the
 	# levels cleared at each phase pay for the keys spent by then. A path's copies up to a cut were bought with that
 	# cut's level unlocked (its clear round's after the unlock).
-	var walked := {}  # orders whose last key is never reached share a path: walked once
 	for strategy: String in Phases.table:
 		for order: String in Phases.table[strategy]:
-			var path: Dictionary = Phases.table[strategy][order]
-			if walked.has(str(path)):
-				continue
-			walked[str(path)] = true
-			Progress.ranks.clear()
-			var at := 0
-			var bad := ""
-			for c in path.cuts.size():
-				for cut: Variant in path.cuts[c]:
-					Progress.unlocked = c + 1  # a key node is on offer only once a key has been paid
-					while cut != null and at < int(cut) and not bad:
-						var n := web.get_node_or_null(String(path.bought[at])) as HubNode
-						if n == null or web.state(n) not in [HubNode.State.AVAILABLE, HubNode.State.OWNED] or Progress.maxed(n.upgrade):
-							bad = "copy %d, %s" % [at + 1, path.bought[at]]
-						else:
-							Progress.ranks[n.upgrade.id] = Progress.rank(n.upgrade) + 1
-							at += 1
-					if Progress.keys() < 0 and not bad:
-						bad = "%d keys at level %d" % [Progress.keys(), c + 1]
+			var bad := _buy_path(web, Phases.table[strategy][order])
 			t.check(not bad, "the phase preset %s, keys %s, can be bought in its order through the web (not at %s)" % [strategy, order, bad])
 	# Show all: on a fresh save every node shows, none locked.
 	Progress.reset()
@@ -328,6 +309,25 @@ func _web(t: Node) -> void:
 	admin.free()
 	Progress.reset()
 	web.free()
+
+
+## A phase table path bought copy by copy through the web, each level unlocked up to its cuts: "" or the first
+## copy not on offer, or the keys gone below 0.
+func _buy_path(web: HubWeb, path: Dictionary) -> String:
+	Progress.ranks.clear()
+	var at := 0
+	for c in path.cuts.size():
+		Progress.unlocked = c + 1  # a key node is on offer only once a key has been paid
+		for cut: Variant in path.cuts[c]:
+			while cut != null and at < int(cut):
+				var n := web.get_node_or_null(String(path.bought[at])) as HubNode
+				if n == null or web.state(n) not in [HubNode.State.AVAILABLE, HubNode.State.OWNED] or Progress.maxed(n.upgrade):
+					return "copy %d, %s" % [at + 1, path.bought[at]]
+				Progress.ranks[n.upgrade.id] = Progress.rank(n.upgrade) + 1
+				at += 1
+		if Progress.keys() < 0:
+			return "%d keys at level %d" % [Progress.keys(), c + 1]
+	return ""
 
 
 ## The web's nodes reached from the seed through the nodes `open` lets through.
