@@ -95,6 +95,9 @@ var ranks: Dictionary[StringName, int] = {}
 ## The highest level unlocked, counted from 1. It is level_count + 1 once the last level is cleared, so it is
 ## not always a level: ask is_unlocked and is_cleared, and clamp it before showing it as one.
 var unlocked := 1
+## Keys granted on top of what the clears paid, counted by keys(): the Admin panel adds and zeroes keys through it.
+## ponytail: never saved, as keys are not (the save above), so a restart drops them; save it if the game ever grants keys.
+var key_bonus := 0
 ## Hint id -> times shown. Hints reads and writes it; reset() brings every hint back.
 var hints: Dictionary[StringName, int] = {}
 ## How many levels there are: Levels.count(). A test may set it; use() puts it back.
@@ -128,6 +131,7 @@ func reset() -> void:
 	hints = {}
 	coins = 0
 	gold = 0
+	key_bonus = 0
 
 
 ## Writes the save to `path`.
@@ -176,11 +180,11 @@ func cost(u: Upgrade) -> int:
 	return u.cost(rank(u))
 
 
-## Keys in hand: what the levels cleared paid (level_keys), less the key price (Upgrade.keys) of each key upgrade
+## Keys in hand: what the levels cleared paid (level_keys) and key_bonus, less the key price (Upgrade.keys) of each key upgrade
 ## owned (one copy each).
 ## Below 0 only on a save that owns more key nodes than its clears pay for (Admin, or prices raised since).
 func keys() -> int:
-	var paid := 0
+	var paid := key_bonus
 	for i in mini(unlocked - 1, level_count):
 		paid += level_keys[i]
 	for u: Upgrade in _all().values():
@@ -188,10 +192,10 @@ func keys() -> int:
 	return paid
 
 
-## True once a level has been cleared, so the first key has been paid. Until then the game says nothing of keys:
+## True once a level has been cleared, so the first key has been paid (or keys were granted, key_bonus). Until then the game says nothing of keys:
 ## the hub hides the key counter and the key nodes.
 func keys_unlocked() -> bool:
-	return unlocked > 1
+	return unlocked > 1 or key_bonus > 0
 
 
 ## True if the next rank exists and the keys (for a key upgrade's first copy) and the coins (gold, in_gold) cover it. Whether the node is

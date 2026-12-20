@@ -5,32 +5,45 @@ extends Node
 ## default theme, and an embedded window takes the input under it before Main pushes anything into View.
 ##
 ## Every change goes straight to Progress and is saved, and Progress's signals tell the screens: coins_changed for
-## coins, rank_changed for each upgrade, level_unlocked for the levels (the hub redraws on all three).
+## coins, gold and keys (Progress.key_bonus, which is not saved), rank_changed for each upgrade, level_unlocked for
+## the levels (the hub redraws on all three).
 ## The panel is rebuilt from Progress every time it opens.
 ##
 ## Upgrades are owned as web nodes (HubWeb.own), so the hub shows what the rules use: a count of r for an upgrade
 ## owns r copies on its node, and 0 drops the node. A debug tool, so they need not hang together
 ## from the seed; the hub's undo ("still joined to the seed") may then refuse. Nor are keys checked: owning a key
 ## node with no level cleared shows a negative key count.
+##
+## The presets come from the phase table (Phases) of the personality (a bot strategy) and key order picked, best
+## value in today's order by default; a phase the picked path never reaches has its button disabled.
 
 const KEY := KEY_QUOTELEFT
 ## Preset name -> {unlocked, owned}: "Level N.P", each level's phases as the default phase table has them (Phases), and
 ## "Cleared", the last level cleared with every phase's nodes. Applying one replaces every owned node and leaves the
-## coins alone; the keys come out at 0 or more.
+## coins alone; the keys come out at 0 or more. The panel's buttons make theirs with preset(), for the path picked.
 static var presets := _presets()
+## The resources the panel adds to: name -> the amounts of its buttons.
+const ADD := {"Coins": [100, 1000, 10000, 100000], "Gold": [10, 100, 1000], "Keys": [1, 4]}
 
 
 static func _presets() -> Dictionary:
 	var out := {}
 	for level in range(1, Levels.count() + 1):
 		for phase in 3:
-			out["Level %d.%d" % [level, phase + 1]] = {"unlocked": level, "owned": Phases.owned(level, phase + 1)}
-	var after := Levels.count() + 1
-	out["Cleared"] = {"unlocked": after, "owned": Phases.owned(after, 1)}
+			out["Level %d.%d" % [level, phase + 1]] = preset(level, phase + 1)
+	out["Cleared"] = preset(Levels.count() + 1, 1)
 	return out
 
+
+## A level's phase (1 to 3) on a path of the phase table (Phases.owned): level count + 1 is Cleared.
+static func preset(level: int, phase: int, strategy := "", keys := "") -> Dictionary:
+	return {"unlocked": level, "owned": Phases.owned(level, phase, strategy, keys)}
+
 var _win := Window.new()
-var _coins: Label  # made by _build
+var _counts := {}  # resource name -> its Label, made by _build
+## The path the presets come from: a strategy and a key order, each a key of Phases.table. The first of each by default.
+var _strategy: String = Phases.table.keys().front()
+var _keys: String = Phases.table[_strategy].keys().front()
 var _web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()  # never in the tree: asked for its nodes
 
 
@@ -51,8 +64,9 @@ func _ready() -> void:
 
 
 func _show_counts() -> void:
-	if _coins:
-		_coins.text = "Coins: %d   Keys: %d" % [Progress.coins, Progress.keys()]
+	for r: String in _counts:
+		if is_instance_valid(_counts[r]):
+			_counts[r].text = "%s: %d" % [r, _amount(r)]
 
 
 func _input(event: InputEvent) -> void:
@@ -80,15 +94,17 @@ func _build() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 
-	# Coins
-	_coins = Label.new()
+	# Resources
+	for r: String in ADD:
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		_counts[r] = Label.new()
+		_counts[r].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(_counts[r])
+		for n: int in ADD[r]:
+			row.add_child(_button("+%d" % n, _add.bind(r, n)))
+		row.add_child(_button("Zero", func() -> void: _add(r, -_amount(r))))
 	_show_counts()
-	box.add_child(_coins)
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	for n: int in [100, 1000, 10000, 100000]:
-		row.add_child(_button("+%d" % n, func() -> void: _add_coins(n)))
-	row.add_child(_button("Zero", func() -> void: _add_coins(-Progress.coins)))
 
 	# Levels
 	box.add_child(HSeparator.new())
@@ -110,8 +126,21 @@ func _build() -> void:
 	screens.add_child(screens_label)
 	screens.add_child(_button("End of demo", _jump.bind(Main.show_end)))
 
-	# Presets
+	# Presets: pick a personality and a key order, then a level's phase
 	box.add_child(HSeparator.new())
+	var strategies := OptionButton.new()
+	var orders := OptionButton.new()
+	for s: String in Phases.table:
+		strategies.add_item(s)
+	for o: String in Phases.table[_strategy]:
+		orders.add_item(" > ".join(Array(o.split(",")).map(func(id: String) -> String: return Progress.upgrade(id).title)))
+	strategies.select(Phases.table.keys().find(_strategy))
+	orders.select(Phases.table[_strategy].keys().find(_keys))
+	strategies.item_selected.connect(_pick.bind(true))
+	orders.item_selected.connect(_pick.bind(false))
+	box.add_child(strategies)
+	box.add_child(orders)
+	var cuts: Array = Phases.table[_strategy][_keys].cuts
 	var phases := GridContainer.new()
 	phases.columns = 4
 	box.add_child(phases)
@@ -120,11 +149,10 @@ func _build() -> void:
 		level_label.text = "Level %d phase" % level
 		phases.add_child(level_label)
 		for phase in 3:
-			var preset_name := "Level %d.%d" % [level, phase + 1]
-			phases.add_child(_button(str(phase + 1), func() -> void: _apply(presets[preset_name])))
+			phases.add_child(_preset_button(str(phase + 1), level, phase + 1, cuts[level - 1][phase] != null))
 	var presets_row := HBoxContainer.new()
 	box.add_child(presets_row)
-	presets_row.add_child(_button("Cleared", func() -> void: _apply(presets["Cleared"])))
+	presets_row.add_child(_preset_button("Cleared", cuts.size(), 1, cuts.back()[0] != null))
 	var reveal := CheckButton.new()
 	reveal.text = "Show all nodes"
 	reveal.button_pressed = HubWeb.reveal
@@ -153,9 +181,36 @@ func _build() -> void:
 		grid.add_child(top)
 
 
-func _add_coins(n: int) -> void:
-	Progress.coins += n
+func _amount(r: String) -> int:
+	return {"Coins": Progress.coins, "Gold": Progress.gold, "Keys": Progress.keys()}[r]
+
+
+## Adds n of a resource (ADD) to the save, and redraws.
+func _add(r: String, n: int) -> void:
+	match r:
+		"Coins": Progress.coins += n
+		"Gold": Progress.gold += n
+		"Keys": Progress.key_bonus += n
 	Progress.save()
+	Progress.coins_changed.emit(Progress.coins)  # the hub redraws on it, and so does the panel's count
+
+
+## Picks the i-th strategy (keeping the key order where it has one) or the i-th key order, and redraws the panel.
+func _pick(i: int, strategy: bool) -> void:
+	if strategy:
+		_strategy = Phases.table.keys()[i]
+		if _keys not in Phases.table[_strategy]:
+			_keys = Phases.table[_strategy].keys().front()
+	else:
+		_keys = Phases.table[_strategy].keys()[i]
+	_build.call_deferred()
+
+
+## A button that applies a level's phase (preset) on the path picked; disabled where the path never gets there.
+func _preset_button(text: String, level: int, phase: int, reached: bool) -> Button:
+	var b := _button(text, func() -> void: _apply(preset(level, phase, _strategy, _keys)))
+	b.disabled = not reached
+	return b
 
 
 func _set_unlocked(n: int) -> void:

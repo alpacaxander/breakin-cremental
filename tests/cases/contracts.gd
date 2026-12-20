@@ -306,6 +306,28 @@ func _web(t: Node) -> void:
 			"the admin's Multiball count of 2 owns two copies on its node and keeps the others")
 	admin._set_rank(0, multiball)
 	t.check(Progress.rank(multiball) == 0 and not web.owns(web.get_node("Multiball")) and others.call() == before, "and a count of 0 drops the node")
+	# Each resource's buttons add to it and Zero takes it to 0, keys included (Progress.key_bonus).
+	for r: String in Admin.ADD:
+		var was := admin._amount(r)
+		admin._add(r, Admin.ADD[r][0])
+		var added: bool = admin._amount(r) == was + Admin.ADD[r][0]
+		admin._add(r, -admin._amount(r))
+		t.check(added and admin._amount(r) == 0, "the admin's %s buttons add %d and Zero zeroes it" % [r, Admin.ADD[r][0]])
+	# The picker's presets are the phase table's for the strategy and key order picked, best value in today's order
+	# by default.
+	var strategies := Phases.table.keys()
+	var cheapest := strategies.find("cheapest")
+	var frag_first: String = Phases.table["cheapest"].keys().filter(func(o: String) -> bool: return o.begins_with("frag")).front()
+	t.check(admin._strategy == strategies[0] and admin._keys == Phases.table[strategies[0]].keys()[0], "the admin's picker starts on best value in today's key order")
+	admin._pick(cheapest, true)
+	admin._pick(Phases.table["cheapest"].keys().find(frag_first), false)
+	admin._apply(Admin.preset(3, 1, admin._strategy, admin._keys))
+	var want := Phases.owned(3, 1, "cheapest", "frag")
+	want.sort()
+	var got := Progress.copies()
+	got.sort()
+	t.check(got == want and want != Phases.owned(3, 1) and Progress.unlocked == 3,
+			"the admin's picker applies cheapest, Frag first, at Level 3.1 (%d copies, %d wanted)" % [got.size(), want.size()])
 	admin.free()
 	Progress.reset()
 	web.free()

@@ -6,10 +6,10 @@ A list of testing and authoring tools to build, for playing and tuning the game 
 
 The Admin panel (`src/debug/admin.gd`), opened with ` (backtick) in a debug build. Besides opening one screen, it only edits the save:
 
-- add coins or zero them;
+- add coins, gold or keys, or zero them (the keys added are held in `Progress.key_bonus`, which is not saved, so a restart drops them);
 - set the highest level unlocked;
 - open a screen that shows only under a condition, with the save left as it is: today only the end of the demo (End of demo), which otherwise shows once, after the round that first clears the last level. A Summary's first-clear look comes only from a round that clears (items 2 and 8), and a hint only at its moment, so neither has a button;
-- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot sample phase=N` measures), or after the last clear. The table holds a path for every bot strategy in every order of the key nodes, cut at the phase changes it marks, and `tests/run.sh bot presets` remakes it (`src/debug/phases.json`) after a balance pass; the panel shows best value's with the keys in today's order;
+- apply a preset: the nodes owned at the start of each level's three phases (`src/debug/phases.gd`, the phase table in upgrades.md, which `bot sample phase=N` measures), or after the last clear. The table holds a path for every bot strategy in every order of the key nodes, cut at the phase changes it marks, and `tests/run.sh bot presets` remakes it (`src/debug/phases.json`) after a balance pass; the panel picks a personality (a bot strategy) and a key order, best value in today's order by default, and disables a phase that path never reaches;
 - show every web node in the hub, locked ones as previews;
 - set how many copies of each upgrade are owned, with Max all and Clear all.
 
