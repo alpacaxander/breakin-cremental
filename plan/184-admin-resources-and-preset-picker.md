@@ -1,7 +1,7 @@
 ---
 id: 184
 title: "Admin panel: every resource, and presets by personality and key order"
-status: ready
+status: running
 kind: build
 parent: 133
 blocked_by: [183]
