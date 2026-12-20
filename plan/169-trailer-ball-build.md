@@ -22,6 +22,8 @@ Standing rules from the user (021):
 - "Consider if the cursor is necessary on screen before including it. If it is required make sure it looks natural and doesn't jump around the screen."
 - "Whatever you are doing to launch the window is putting it on my screen which may cause unintended consequences and interrupt what I was doing." Record only with `tests/run.sh clip` (xvfb) and render only with `tests/run.sh render`; never run Godot with a display.
 - Commits hold the recipes (main.txt, clip and beat scripts), never the videos: `raw/` and `video/` stay git-ignored.
+- "From now on keep old clips somewhere as archive / depricated in the artifact." (180's Feedback): a cut or alternative that is replaced moves to an archive section of the trailer artifact, still playable; its master stays in `raw/`.
+- Recording rules since the disk filled (181 to 179): every recording under `timeout` with a seconds cap, stop under 20 GB free, nothing left running at hand-back.
 
 How the parallel tickets work (170 to 173):
 - Each works in its own git worktree, reset to main first, and never touches the main checkout. Masters go to the shared `MEDIA` folder above, named `tb2_<chapter>_*` so no two tickets write the same file.

@@ -1,7 +1,7 @@
 ---
 id: 180
 title: "Trailer round 2: put it together in the same artifact"
-status: needs-input
+status: done
 kind: explore
 parent: 169
 blocked_by: [175, 179, 181, 182]
@@ -32,7 +32,27 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 181, 182 and 1
 ## Feedback
 > I want to see 1a.4 with max level density and at the start of the clip should be timed so the bricks move into the chessboard pattern right after starting.
 
-Written as 186; the other questions here stay open.
+Written as 186.
+
+> 2a. Remove the sub screen text ie 'launch', 'break', etc. I forgot the name of it, maybe sub text?
+>
+> 2a.2 Instead of lightning apearing in the clip I would like to see explosive brick 2x2 exploading.
+>
+> 2a.3 Show me a version with a relevant sized combo ending at the end of a round then the end of screen comming up and calculating. This may be a slightly longer clip which is ok.
+>
+> From now on keep old clips somewhere as archive / depricated in the artifact.
+>
+> 2a.4 Have it puchase the knockback brick instead.
+>
+> 6a.3 replace the burn with something like 6b.1 showing off the splitter.
+>
+> 6a.4 replace this with the booster but orchestrate it to have the line of balls fly through some booster and have max speed upgrades for the boosters. The booster bricks should have nothing behind it so the balls clearly fly out the back much faster.
+>
+> 7: Remove the subtext from 7
+>
+> 8a.4 (plus the rest of 8a.) The boss battle should be a little more exciting. Give me a few versions of this specifically.
+
+Closed into 186 (1a.4), 187 (chapter 2a), 188 (chapter 6a), 189 (chapter 8a) and 190 (round 3 put together, 7's captions, the archive). The questions not answered here carry to 190.
 > yes
 
 ## Notes

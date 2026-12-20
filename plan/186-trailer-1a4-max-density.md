@@ -14,8 +14,7 @@ Cut 1a.4 (level 3, the hook's last rung, from `tb2_ch1_l3`) is re-shot with Bric
 
 ## Done when
 - A new 1a.4 master in the shared `raw/` (as `tb2_ch1_*`), recorded on main's game with Brick Density at rank 2, starting at 0 coins.
-- 1a.4 in `tests/media/trailer/main.txt` (and its draft) uses it, with its in-point just before the bricks come on into the checkerboard. `tests/media/trailers.sh main` exits 0.
-- The trailer artifact https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe is updated in place with the new 1a.4.
+- A draft line for 1a.4, committed on this ticket's branch in `tests/media/trailer/drafts/ch1-2.txt`, with its in-point just before the bricks come on into the checkerboard; 190 puts it in the cut.
 - Notes say what the cut shows, its in-point and beats, and any question it raises.
 
 ## Decided
@@ -28,7 +27,6 @@ Cut 1a.4 (level 3, the hook's last rung, from `tb2_ch1_l3`) is re-shot with Bric
 ## Pointers
 - `tests/clips/tb2_ch1_l3.gd` (and its base `tb2_ch1_rung.gd`), chapter 1a in `tests/media/trailer/main.txt`, `tests/media/trailer/drafts/ch1-2.txt`.
 - docs/design/levels.md (Checkerboard's Brick Density: one checkerboard at rank 2; how the pairs come on).
-- `plan/180-trailer-round-2.md` (Notes: how the artifact is updated).
 
 ## Feedback
 
