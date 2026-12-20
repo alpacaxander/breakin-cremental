@@ -1,7 +1,7 @@
 ---
 id: 193
 title: "Bot: \"damage first\" becomes \"damage and procs first\", presets rerun"
-status: draft
+status: ready
 kind: build
 blocked_by: [192, 194]
 ---
