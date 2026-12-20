@@ -1,7 +1,7 @@
 ---
 id: 192
 title: Upgrade categories by effect (Damage, Hits, Procs, Income, Control), with gold as a currency field
-status: ready
+status: running
 kind: build
 blocked_by: [185]
 ---
