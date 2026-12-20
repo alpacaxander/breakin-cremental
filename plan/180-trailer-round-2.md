@@ -30,6 +30,9 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 181, 182 and 1
 - `plan/174-trailer-assemble.md` (Notes: how the artifact is made, the open questions), `tests/media/trailer/main.txt`, `tests/media/trailer/drafts/`.
 
 ## Feedback
+> I want to see 1a.4 with max level density and at the start of the clip should be timed so the bricks move into the chessboard pattern right after starting.
+
+Written as 186; the other questions here stay open.
 > yes
 
 ## Notes
