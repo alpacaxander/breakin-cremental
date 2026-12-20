@@ -1,7 +1,7 @@
 ---
 id: 194
 title: "Explosive bricks: more common, fragments landing further out, no die-out rule"
-status: ready
+status: running
 kind: build
 blocked_by: [192]
 ---
