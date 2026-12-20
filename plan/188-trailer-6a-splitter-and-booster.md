@@ -1,7 +1,7 @@
 ---
 id: 188
 title: "Trailer chapter 6a: a splitter cut and a booster cut in place of Burn and the blasts"
-status: draft
+status: ready
 kind: explore
 parent: 169
 ---

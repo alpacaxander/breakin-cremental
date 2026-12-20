@@ -1,7 +1,7 @@
 ---
 id: 187
 title: "Trailer chapter 2a: no captions, a 2 x 2 explosive, a combo into the Summary, Shove bought"
-status: draft
+status: ready
 kind: explore
 parent: 169
 ---

@@ -1,7 +1,7 @@
 ---
 id: 189
 title: "Trailer chapter 8a: a few more exciting boss battles"
-status: draft
+status: ready
 kind: explore
 parent: 169
 ---
