@@ -5,15 +5,19 @@
 #   tb2_ch1_two   level 1, phase 3 + 6 Ball Speed  two balls rallying between two walls (7.6 s), a cash-out +925 (12.1 s)
 #   tb2_ch2_loop  level 2, phase 3 copies        a cash-out +2,961, the round 9,749 (then the loop, buying Damage %)
 #   tb2_ch1_l3    level 3, every node            a cash-out +111,825, the round 217,613
+#   tb2_ch1_l3d   the same at Brick Density 2 (plan/186): one checkerboard; launch 0.4, the rear columns step into
+#                 the holes (stripes) 2.15 to 2.8, the fronts follow back into the checkerboard 6.6 to 7.3, a cash-out
+#                 +776,520 (14.73, its number up 15.3), the round 863,628 (Summary 101.6)
 # In-points come from the seconds each clip prints (tests/clips/tb2_ch1_rung.gd).
 
 # 1A: the climb in play, one rung a cut: a +3 break, two fast balls rallying between two walls (plan/182), then two
-# cash-outs, each bigger. Replaces 1.1 to 1.4.
+# cash-outs, each bigger. Replaces 1.1 to 1.4. 1a.4 (plan/186) is level 3 at Brick Density 2: in 0.3 s before the
+# stripes ripple back into one checkerboard, back to front, the combo going x37 to x50 over it; it shows no cash-out.
 chapter 1a 3 to 111,825
 1a.1 tb2_ch1_rung|2.5|3|1|
 1a.2 tb2_ch1_two|7.6|4|1|
 1a.3 tb2_ch2_loop|11.4|4|1|
-1a.4 tb2_ch1_l3|5.5|6|1|
+1a.4 tb2_ch1_l3d|6.3|6|1|
 
 # 1A with 1a.2 in two (plan/182): the two balls' rally, then that combo's cash-out, +925, 4.5 s later in the round.
 chapter 1a2 3 to 111,825 (1a.2 with its cash-out)
@@ -21,7 +25,15 @@ chapter 1a2 3 to 111,825 (1a.2 with its cash-out)
 1a2.2 tb2_ch1_two|7.6|4|1|
 1a2.3 tb2_ch1_two|11.4|3|1|
 1a2.4 tb2_ch2_loop|11.4|4|1|
-1a2.5 tb2_ch1_l3|5.5|6|1|
+1a2.5 tb2_ch1_l3d|6.3|6|1|
+
+# 1A with 1a.4 in two (plan/186): the stripes clicking back into the checkerboard, then that combo's cash-out, +776,520.
+chapter 1a3 3 to 776,520 (1a.4 with its cash-out)
+1a3.1 tb2_ch1_rung|2.5|3|1|
+1a3.2 tb2_ch1_two|7.6|4|1|
+1a3.3 tb2_ch2_loop|11.4|4|1|
+1a3.4 tb2_ch1_l3d|6.3|6|1|
+1a3.5 tb2_ch1_l3d|14.2|4|1|
 
 # 1B: the same four rounds' Summaries counting up: 60, 1,174, 9,749, 217,613. Replaces 1.1 to 1.4.
 chapter 1b 60 to 217,613

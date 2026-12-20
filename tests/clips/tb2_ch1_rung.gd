@@ -28,6 +28,7 @@ var buys := 2
 var again := 3.0  # s of the next round
 var music := 0.0  # the trailer's bed carries the music; the game's sound stays
 var quiet_breaks := false  # print the cash-outs only, for rounds that break hundreds of bricks
+var ranks := {}  # upgrade id -> rank, set on top of the phase's copies (tb2_ch1_l3d: Brick Density maxed)
 
 var _f0 := 0
 
@@ -42,6 +43,9 @@ func record(main: Main) -> void:
 		HubWeb.own_first(Progress.upgrades().size(), true)
 	elif phase > 0:
 		Hand.own(Phases.owned(level, phase))
+	for id: StringName in ranks:
+		print("rank %s: %d -> %d" % [id, Progress.ranks.get(id, 0), ranks[id]])
+		Progress.ranks[id] = ranks[id]
 	Progress.coins = coins
 	var screen := Main.show_level(level)
 	screen.call("start", start)
@@ -119,6 +123,8 @@ func _t() -> float:
 
 func _log(round: Round) -> void:
 	var paid := [0]  # round.coins at the last cash-out
+	round.shifted.connect(func(bricks: Array[Brick], columns: int) -> void:
+		print("%6.2f shifted %d bodies %d columns" % [_t(), bricks.size(), columns]))
 	if not quiet_breaks:
 		round.brick_broken.connect(func(_b: Brick, _c: int, _d: Vector2, c: int) -> void:
 			print("%6.2f break +%d, round coins %d" % [_t(), c, round.coins]))
