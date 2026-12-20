@@ -1,7 +1,7 @@
 ---
 id: 195
 title: "Balance runs: a personality for each proc, compared on income and clears"
-status: ready
+status: running
 kind: build
 blocked_by: [193]
 ---
