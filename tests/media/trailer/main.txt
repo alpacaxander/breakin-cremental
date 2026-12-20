@@ -1,4 +1,5 @@
-# The main trailer: chapters, the cuts in them, and one music thread over both.
+# Trailer 1, the main trailer: the action-packed quick impression, 30 to 45 s. Chapters, the cuts in them, and one
+# music thread over both. Trailer 2, which takes its time over the features, is tests/media/trailer/features.txt.
 # Cut with: tests/media/trailers.sh main (or, from a worktree: MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh main)
 # It writes video/trailer_main.mp4 and trailer_main.tsv (where every chapter, cut and music change starts).
 #
@@ -17,83 +18,59 @@
 # The music runs as one bed from the first frame: a music line changes which stems are up, never where the song is.
 # The masters' own game sound sits under it. Everything is provisional; edit freely.
 
-# The cut from 169's drafts (plan/174), round 2 in plan/180: one alternative a chapter, the others beside it in
-# tests/media/trailer/drafts/.
-# Every master starts its save at 0 coins. Ids carry the alternative's letter (3a, 4a, 5a, 8a are the drafts' 3, 4, 5, 8).
+# Names (plan/190): a cut is named <trailer>.<chapter><version>.<cut>, so T1.4f.3 is trailer 1, chapter 4, version f,
+# cut 3. In this file the T1. is dropped. Chapters are numbered within each trailer; the version letter is the one
+# its draft gave it. Before round 3 there was one trailer, and this file's chapters 1 to 4 were its 1, 3, 5 and 8.
+# The other versions of each chapter are in tests/media/trailer/drafts/, under their old numbers.
+# Every master starts its save at 0 coins.
 
-# 1A (drafts/ch1-2.txt): the climb in play, one rung a cut, the pay bigger each time. 1a.2 is two fast balls rallying
-# between two walls (plan/182).
+# 1A (old 1a, drafts/ch1-2.txt): the climb in play, one rung a cut: a +3 break, two fast balls rallying between two
+# walls (plan/182), level 2's +2,961, then level 3 at Brick Density 2 as the stripes click back into one
+# checkerboard, the combo x37 to x50 (plan/186).
 chapter 1a 3 to 111,825
 1a.1 tb2_ch1_rung|2.5|3|1|
 1a.2 tb2_ch1_two|7.6|4|1|
 1a.3 tb2_ch2_loop|11.4|4|1|
-1a.4 tb2_ch1_l3|5.5|6|1|
+1a.4 tb2_ch1_l3d|6.3|6|1|
 
-# 2A (drafts/ch1-2.txt): the loop at level 2, a combo's break and cash-out, the Summary, a 4,725 buy, the next launch.
-chapter 2a The loop, once (level 2)
-2a.1 tb2_ch2_loop|0.0|3|1|LAUNCH
-2a.2 tb2_ch2_loop|9.4|7|1|BREAK
-2a.3 tb2_ch2_loop|124.65|5|1|PAY
-2a.4 tb2_ch2_loop|127.9|4|1|BUY
-2a.5 tb2_ch2_loop|131.8|4|1|AGAIN
+# 2A (old 3a, drafts/ch3.txt, plan/175): the spree on 176's web in one take, spending chapter 1's 111,825.
+chapter 2a Upgrade spree
+2a.1 tb2_ch3_spree|0.134|16|1|
 
-# 3A (drafts/ch3.txt, plan/175): the spree on 176's web in one take, spending chapter 1's 111,825.
-chapter 3a Upgrade spree
-3a.1 tb2_ch3_spree|0.134|16|1|
+# 3A (old 5a, drafts/ch4-5.txt): jump cuts up one combo, x2 to x44 into the cash-out.
+chapter 3a The combo climbing
+3a.1 tb2_ch5_climb|1.55|4|1|
+3a.2 tb2_ch5_climb|3.10|4|1|
+3a.3 tb2_ch5_climb|5.40|3|1|
+3a.4 tb2_ch5_climb|7.35|3|1|
+3a.5 tb2_ch5_climb|8.55|3|1|
+3a.6 tb2_ch5_climb|9.85|5|1|
 
-# 4A (drafts/ch4-5.txt): the wipe, fresh into every upgrade.
-chapter 4a Before and after
-4a.1 tb2_ch4_wipe|0|16|1|
-
-# 5A (drafts/ch4-5.txt): jump cuts up one combo, x2 to x44 into the cash-out.
-chapter 5a The combo climbing
-5a.1 tb2_ch5_climb|1.55|4|1|
-5a.2 tb2_ch5_climb|3.10|4|1|
-5a.3 tb2_ch5_climb|5.40|3|1|
-5a.4 tb2_ch5_climb|7.35|3|1|
-5a.5 tb2_ch5_climb|8.55|3|1|
-5a.6 tb2_ch5_climb|9.85|5|1|
-
-# 6A (drafts/ch6-7.txt): the four procs, Explosion's big one last.
-# Retimed in 181 on the masters re-recorded from today's game (burn and explosion on new seeds); the drafts are not.
-chapter 6a Mechanics: the procs
-6a.1 tb2_ch6_lightning|1.10|3|1|
-6a.2 tb2_ch6_frag|0.80|3|1|
-6a.3 tb2_ch6_burn|7.30|3|1|
-6a.4 tb2_ch6_blasts|1.15|3|1|
-6a.5 tb2_ch6_explosion|1.70|4|1|
-
-# 7 (drafts/ch6-7.txt): each level from its launch.
-chapter 7 A new level
-7.1 tb2_ch7_columns|0.10|4|1|COLUMNS
-7.2 tb2_ch7_march|0.10|4|1|MARCH
-7.3 tb2_ch7_checkerboard|0.10|4|1|CHECKERBOARD
-
-# 8A (drafts/ch8-end.txt, plan/179): one take of level 3's first clear, the packed board, the procs, the x42 cash-out,
-# the boss filling half the arena under fire, its kill, the key and LEVEL CLEARED.
-chapter 8a Climax
-8a.1 tb2_ch8_giant|0.3|3|1|
-8a.2 tb2_ch8_giant|2.3|3|1|
-8a.3 tb2_ch8_giant|5.9|4|1|
-8a.4 tb2_ch8_giant|59.4|8|1|
-8a.5 tb2_ch8_giant|62.3|2|1|
-8a.6 tb2_ch8_giant|63.3|2|1|
-8a.7 tb2_ch8_giant|64.8|2|1|
+# 4F (old 8f, drafts/ch8-end.txt, plan/189): all in. Level 3's packed board and its x42 cash-out, then the boss walks
+# on to 14 columns from the paddle, seven more balls fan out at it and it throws every 0.6 s; its hole tears open
+# from nothing to the kill, landing with the combo's cash-out flash; the key and LEVEL CLEARED.
+chapter 4f Climax (all in)
+4f.1 tb2_ch8_allin|0.3|3|1|
+4f.2 tb2_ch8_allin|5.9|4|1|
+4f.3 tb2_ch8_allin|106.3|6|1|
+4f.4 tb2_ch8_allin|110.5|3|1|
+4f.5 tb2_ch8_allin|111.6|2|1|
+4f.6 tb2_ch8_allin|113.0|2|1|
+4f.7 tb2_ch8_allin|114.4|2|1|
 
 chapter end End card
 end.1 tb2_end_card|0|16|1|
 
-# The thread: the hook builds to everything, settles to the groove for the loop (drums kept, so it never stops),
-# holds it into the spree, then only climbs, a layer at a time (the first heat layer as the buys speed up), to all
-# four heat layers at the climax, and drops to the bed for the card.
+# The thread: the hook builds to everything, settles to the groove for the spree, then only climbs, a layer at a
+# time (the first heat layer as the buys speed up), to all four heat layers at the climax, and drops to the bed
+# for the card.
 music 1a b
 music 1a.2 bh
 music 1a.3 bhd
 music 1a.4 bhdl123
-music 2a bhd
-music 2a.2 bhdl
-music 3a+12 bhdl1
-music 4a bhdl12
-music 5a.5 bhdl123
-music 8a bhdl1234
+music 2a bhdl
+music 2a+12 bhdl1
+music 3a bhdl12
+music 3a.5 bhdl123
+music 4f bhdl1234
 music end b

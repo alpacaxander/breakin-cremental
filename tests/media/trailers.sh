@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # The trailer cuts (docs/demo-release.md, item 27), cut from the recorded masters in $MEDIA/raw/ (tests/run.sh clip)
 # into $MEDIA/video/, all 1920 x 1080 at 60 fps, H.264 CRF 16 with AAC:
-#   trailer_main      ~57 s, from tests/media/trailer/main.txt: chapters of cuts under one music thread (the hook,
-#                     the loop once, an upgrade spree, before and after, the combo climbing, mechanics, the levels, the
-#                     climax, the end card)
+#   trailer_main      ~34 s, trailer 1 from tests/media/trailer/main.txt: chapters of cuts under one music thread (the
+#                     hook, an upgrade spree, the combo climbing, the climax, the end card)
+#   trailer_features  ~33 s, trailer 2 from tests/media/trailer/features.txt, the same way (the loop once, before and
+#                     after, mechanics, the levels, the end card)
 #   trailer_teaser    ~16 s: the same story in ten bars
 #   trailer_gameplay  ~2:50: mostly uncut play in the order a player meets it, then the end card
 #
-#   tests/media/trailers.sh [main|teaser|gameplay ...]     all three by default
+#   tests/media/trailers.sh [main|features|teaser|gameplay ...]     all four by default
 #   TITLE="Some Name" tests/media/trailers.sh              draws the title on the end card in Jersey 10
 #   MEDIA=/abs/path/docs/business/media tests/media/trailers.sh    from a worktree, point it at the main checkout's
 #   CUT=b1 SHOTS=list.txt [OUT=dir] tests/media/trailers.sh shots   any shot list (format below), cut as main to $OUT/trailer_b1.mp4
@@ -256,14 +257,15 @@ if [[ ${1:-} == trailer ]]; then
 	exit
 fi
 
-for which in "${@:-main teaser gameplay}"; do
+for which in "${@:-main features teaser gameplay}"; do
 	for w in $which; do
 		case $w in
 		main) trailer tests/media/trailer/main.txt ;; # Checkerboard
+		features) trailer tests/media/trailer/features.txt ;; # Checkerboard
 		teaser) cut teaser "$TEASER" 2 148 0.45 ;; # March
 		gameplay) cut gameplay "$GAMEPLAY" 1 60 1 ;; # Columns, only under the sped-up web and the card
 		shots) cut "${CUT:?trailers.sh: shots needs CUT=name}" "$(<"${SHOTS:?trailers.sh: shots needs SHOTS=file}")" 3 164 0.45 ;; # any shot list, as main
-		*) echo "trailers.sh: no cut named $w (main, teaser, gameplay, shots)" >&2; exit 2 ;;
+		*) echo "trailers.sh: no cut named $w (main, features, teaser, gameplay, shots)" >&2; exit 2 ;;
 		esac
 	done
 done

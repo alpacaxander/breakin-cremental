@@ -1,0 +1,51 @@
+# Trailer 2, the features: it takes a little more time and shows the features in a little more detail; no target
+# length. The format is atop tests/media/trailer/main.txt (trailer 1), and so are the names: a cut is named
+# <trailer>.<chapter><version>.<cut>, so T2.3a.4 is trailer 2, chapter 3, version a, cut 4; in this file the T2.
+# is dropped. Before round 3 (plan/190) there was one trailer, and this file's chapters 1 to 4 were its 2, 4, 6
+# and 7. The other versions of each chapter are in tests/media/trailer/drafts/, under their old numbers.
+# Cut with: tests/media/trailers.sh features (from a worktree: MEDIA=/abs/docs/business/media OUT=<dir> ...)
+# It writes video/trailer_features.mp4 and trailer_features.tsv. Every master starts its save at 0 coins.
+
+# 1A (old 2a, drafts/ch1-2.txt, plan/187): the loop at level 2, no captions: the launch with two 2 x 2 explosives on
+# the field, both going off in a x3 to x5 combo, the Summary (12,231), the Shove brick bought for 900, PLAY and the
+# next launch, a shove brick on the new field.
+chapter 1a The loop, once (level 2)
+1a.1 tb2_ch2_blast|0.0|3|1|
+1a.2 tb2_ch2_blast|1.1|10|1|
+1a.3 tb2_ch2_blast|56.3|5|1|
+1a.4 tb2_ch2_blast|59.9|4|1|
+1a.5 tb2_ch2_blast|62.8|6|1|
+
+# 2A (old 4a, drafts/ch4-5.txt): the wipe, fresh into every upgrade. The line starts on beat 4 and lands on beat 10.
+chapter 2a Before and after
+2a.1 tb2_ch4_wipe|0|16|1|
+
+# 3A (old 6a, drafts/ch6-7.txt, plan/188): Chain Lightning, Frag, one ball splitting into eight, a line of balls
+# through a booster wall coming out the back 2.2 times as fast, then Explosion's big one.
+chapter 3a Mechanics
+3a.1 tb2_ch6_lightning|1.10|3|1|
+3a.2 tb2_ch6_frag|0.80|3|1|
+3a.3 tb2_ch6_splitter|1.00|3|1|
+3a.4 tb2_ch6_boostline|0.70|4|1|
+3a.5 tb2_ch6_explosion|1.70|4|1|
+
+# 4 (old 7, drafts/ch6-7.txt): each level from its launch, no captions (plan/190).
+chapter 4 A new level
+4.1 tb2_ch7_columns|0.10|4|1|
+4.2 tb2_ch7_march|0.10|4|1|
+4.3 tb2_ch7_checkerboard|0.10|4|1|
+
+chapter end End card
+end.1 tb2_end_card|0|16|1|
+
+# The thread: the groove under the loop, a breath for the Summary and the buy, the lead as the wipe's after lands,
+# then a heat layer a chapter up to the levels, and the bed for the card. ponytail: fitted to play; 191 remixes it.
+music 1a bh
+music 1a.2 bhd
+music 1a.3 bh
+music 1a.5 bhd
+music 2a+10 bhdl
+music 3a bhdl1
+music 3a.5 bhdl12
+music 4 bhdl123
+music end b

@@ -22,7 +22,7 @@ Recorded masters in `raw/`: 1920 × 1080, 60 fps, H.264 CRF 16 with AAC, true pe
 | `raw/paddle_return.mp4` | 6 s. A fresh paddle races to meet a returning ball |
 | `raw/web_fill.mp4` | 55.7 s. The web filling from a fresh save to all 64 phase-table nodes |
 
-The main trailer also uses its own masters, `raw/tb_*.mp4`: each `tests/clips/tb_*.gd` is recorded with `tests/run.sh clip <name>`, then `tests/media/beats/b2b.sh` remaps `tb_b2b_one_take` into `tb_b2b_take`, `b4c.sh` wipes `fresh_l2` into `maxed_l2` as `tb_b4c_wipe`, and `ecc.sh render` renders `tests/renders/tb_ecc.gd` into the end card `tb_ecc_card`. Which part of which master plays where is in `tests/media/trailer/main.txt`.
+The main trailer also uses its own masters, `raw/tb_*.mp4`: each `tests/clips/tb_*.gd` is recorded with `tests/run.sh clip <name>`, then `tests/media/beats/b2b.sh` remaps `tb_b2b_one_take` into `tb_b2b_take`, `b4c.sh` wipes `fresh_l2` into `maxed_l2` as `tb_b4c_wipe`, and `ecc.sh render` renders `tests/renders/tb_ecc.gd` into the end card `tb_ecc_card`. Which part of which master plays where is in `tests/media/trailer/main.txt` (trailer 1) and `features.txt` (trailer 2).
 
 ### Edited video
 
@@ -30,7 +30,8 @@ In `video/`, cut from `raw/` by two scripts. Ignored, no title.
 
 | File | What | Remake | Slot |
 |---|---|---|---|
-| `video/trailer_main.mp4` | 57 s trailer in nine chapters under one music thread: the hook, the loop once, an upgrade spree, before and after, the combo climbing, mechanics, the levels, the climax, end card. Cut from `tests/media/trailer/main.txt`, which addresses every chapter, cut and music change; `trailer_main.tsv` beside it gives where each starts. 99 MB | `tests/media/trailers.sh main` | The end card (`tb_ecc_card`, last 5.9 s) has the placeholder logo rendered in, so re-render it with `tests/media/beats/ecc.sh render` after the rename |
+| `video/trailer_main.mp4` | Trailer 1, the main trailer: 34 s in four chapters under one music thread: the hook, an upgrade spree, the combo climbing, the climax, end card. Cut from `tests/media/trailer/main.txt`, which addresses every chapter, cut and music change; `trailer_main.tsv` beside it gives where each starts. 84 MB | `tests/media/trailers.sh main` | The end card (`tb_ecc_card`, last 5.9 s) has the placeholder logo rendered in, so re-render it with `tests/media/beats/ecc.sh render` after the rename |
+| `video/trailer_features.mp4` | Trailer 2, the features: 33 s in four chapters: the loop once, before and after, mechanics, the levels, end card. Cut from `tests/media/trailer/features.txt`, with `trailer_features.tsv`. 47 MB | `tests/media/trailers.sh features` | Same end card as trailer 1 |
 | `video/trailer_teaser.mp4` | 16 s teaser, no captions. 30 MB | `tests/media/trailers.sh teaser` | Same end card, last 3.2 s |
 | `video/trailer_gameplay.mp4` | 2:50 of mostly uncut play in the order a player meets it. 117 MB | `tests/media/trailers.sh gameplay` | Same end card, last 6 s |
 | `video/vertical_1.mp4` | 1080 × 1920, 12 s: the 34,542-coin cash-out, with a hook line | `tests/media/shorts.sh vertical` | Bottom zone y 1264 to 1920: TITLE at y 1440, CTA at y 1580 |
@@ -90,7 +91,7 @@ The menu itself is the one screen that shows it, so keep it out of every new ass
 | Slots | Command |
 |---|---|
 | The six capsules (header, small, main, vertical, library, itch cover) | `TITLE="NAME" tests/media/brand.sh` (Jersey 10, fitted to the zone; `TITLE_COLOR` sets the colour) |
-| The three trailers' end cards | `TITLE="NAME" tests/media/trailers.sh` (all three; `TITLE_SIZE` overrides the fitted size) |
+| The four trailers' end cards | `TITLE="NAME" tests/media/trailers.sh` (all four; `TITLE_SIZE` overrides the fitted size) |
 | The four verticals | `TITLE="NAME" CTA="WISHLIST NOW" tests/media/shorts.sh vertical` |
 
 The trailers' end card also says FREE DEMO and WISHLIST ON STEAM, hard-coded in `tests/media/trailers.sh`; change them if item 1 picks itch.io.
