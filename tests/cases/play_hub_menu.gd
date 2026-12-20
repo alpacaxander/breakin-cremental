@@ -29,7 +29,7 @@ const TABLE := {
 	&"crit": ["Crit", Upgrade.Category.DAMAGE, 10, "+5% chance a ball's hit crits, for double damage", 2500, 8.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 40, "A crit does +25% damage more", 8000, 1.4],
 	&"combo_damage": ["Combo Damage", Upgrade.Category.DAMAGE, 30, "Damage grows by 10% of the combo's multiplier above ×1", 25000, 1.45],
-	&"explosion": ["Explosion", Upgrade.Category.PROCS, 1, "2.25% chance a brick is explosive: it blasts the bricks around it when it breaks", 0, 1.0],
+	&"explosion": ["Explosion", Upgrade.Category.PROCS, 1, "5% chance a brick is explosive: it blasts the bricks around it when it breaks", 0, 1.0],
 	&"explosion_size": ["Explosion Size", Upgrade.Category.PROCS, 2, "Blasts reach 2 grid squares further", 20000, 8.0],
 	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 30, "Blasts do +25% of the hit's damage", 15000, 1.4],
 	&"cluster": ["Cluster", Upgrade.Category.PROCS, 1, "Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives", 25000, 1.0],

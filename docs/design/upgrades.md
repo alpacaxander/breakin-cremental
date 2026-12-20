@@ -136,7 +136,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Booster Speed | Hits | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000 … 61,440,000 |
 | Booster Charges | Hits | A booster takes 1 more pass to break | 3 | ×8 | 12,000, 96,000, 768,000 |
 | One-Way | Hits | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×8 | 10,000, 80,000, 640,000 |
-| Explosion | Procs | 2.25% chance a brick is explosive: it blasts the bricks around it when it breaks | 1 |  | 1 key |
+| Explosion | Procs | 5% chance a brick is explosive: it blasts the bricks around it when it breaks | 1 |  | 1 key |
 | Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 20,000, 160,000 |
 | Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 15,000, 21,000, 29,400 … 259,301,061 |
 | Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 25,000 |
@@ -163,7 +163,8 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 900, 7,200, 57,600, 460,800 |
 
 - That is 52 upgrades on 52 nodes, 619 copies, 71 gold and 4 keys in all; about 220 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, procs, splitters, Shove, boosters, Vaults, and the pay Bounty adds to), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
-- **The brick kinds' chances** add up to 19.25% with everything owned: Explosion 2.25%, Splitter 4%, Shove 8%, Booster 5%.
+- **The brick kinds' chances** add up to 22% with everything owned: Explosion 5% (divided by the explosive brick's area with Cluster and Payload, so the field's share of red stays the same), Splitter 4%, Shove 8%, Booster 5%.
+- **Cluster's and Payload's fragments** land just past their thrower's blast, overlapping it by 15 to 35% of their own blast: a 2 × 2's 147 to 173 units out at the base reach, a 4 × 4's 294 to 346 ([bricks.md](bricks.md#explosive-bricks)).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. The card is in [art.md](../art.md#upgrade-screen).
 

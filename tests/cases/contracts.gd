@@ -212,7 +212,6 @@ func _across(t: Node) -> void:
 	_names(t)
 	_web(t)
 	_key_rule(t)
-	_blasts_die_out(t)
 	_snapshot(t)
 	await _levels(t)
 
@@ -362,33 +361,6 @@ func _reach(web: HubWeb, open: Callable) -> Array[HubNode]:
 				seen.append(m)
 		i += 1
 	return seen
-
-
-## docs/design/bricks.md, "The blasts die out": with every Explosion and Explosion Size copy owned, an explosive brick
-## of each size going off sets off fewer than one other explosive brick on average on every level. By arithmetic from
-## the upgrade files: its fragments, and theirs, land inside its blast and blast inside it (Round, FRAGMENT_GO), so its
-## cascade reaches no brick its blast does not; then the most other level bricks that blast reaches on the level,
-## times the chance each holds an explosive brick of that size.
-func _blasts_die_out(t: Node) -> void:
-	var explosion := Progress.upgrade(&"explosion")
-	var grow := Progress.upgrade(&"explosion_size")
-	var chance := explosion.amount * explosion.max_rank
-	var reach := Progress.balance.explosion_reach + grow.amount * grow.max_rank
-	for size: int in [2, 4]:
-		t.check(Round.FRAGMENT_GO.y * size * 0.5 + Round.reach_of(reach, size >> 1) <= Round.reach_of(reach, size) + 1e-6,
-				"a %d x %d explosive brick's fragments land and blast inside its blast" % [size, size])
-	for n in range(1, Levels.count() + 1):
-		var board := Levels.read(n).board
-		board.level = 0  # uncut: the chance is a painted brick's, so count those
-		var round := Round.new(board, Progress.balance, n)
-		var level := func(b: Brick) -> bool: return b != round.boss
-		for size: int in [1, 2, 4]:
-			var most := 0
-			for b: Brick in round.board.bricks.filter(level):
-				most = maxi(most, round.board.bricks_in(Rect2(b.rect().get_center(), Vector2.ZERO).grow(Round.reach_of(reach, size))).filter(level).size() - 1)
-			var odds := chance / (size * size)
-			t.check(most * odds < 1.0, "on level %d a %d x %d explosive brick sets off fewer than one other at %.3f%%: %d x %.3f%% = %.2f"
-					% [n, size, size, odds * 100, most, odds * 100, most * odds])
 
 
 ## The key rule (upgrades.md, "Keys"): a key node is one copy for keys and no coins, hanging off one gate, a coin

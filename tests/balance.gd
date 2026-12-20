@@ -553,7 +553,7 @@ func _check() -> Dictionary:
 	out.lost_rate = lost / 40.0
 	verdict.call("player", out.lost_rate <= LOST, "\none ball lost in %s of rounds, at most %s wanted" % [_pct(out.lost_rate), _pct(LOST)])
 	stats = _stats(2, "max")
-	stats.explosion_chance = 0.2  # explosive bricks are rare (2.25%), so the damage check does not wait on the rolls for one
+	stats.explosion_chance = 0.2  # explosive bricks are rare (5%), so the damage check does not wait on the rolls for one
 	var a := _play(2, stats, 7)
 	var b := _play(2, stats, 7)
 	out.same_seed_same_line = a == b

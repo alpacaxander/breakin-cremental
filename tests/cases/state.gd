@@ -25,7 +25,7 @@ const TABLE := {
 	&"crit": [D, 10, 2500, &"crit_chance", 0.05, false],
 	&"crit_damage": [D, 40, 8000, &"crit_damage", 0.25, false],
 	&"combo_damage": [D, 30, 25000, &"combo_damage", 0.1, false],
-	&"explosion": [P, 1, 0, &"explosion_chance", 0.0225, false],
+	&"explosion": [P, 1, 0, &"explosion_chance", 0.05, false],
 	&"explosion_size": [P, 2, 20000, &"explosion_reach", 32.0, false],
 	&"explosion_damage": [P, 30, 15000, &"explosion_damage", 0.25, false],
 	&"cluster": [P, 1, 25000, &"explosive_grow", 1.0, false],

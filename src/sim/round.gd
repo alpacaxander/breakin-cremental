@@ -82,7 +82,8 @@ extends RefCounted
 ## it (ONE BRICK HIT), pushes the field back a column at the end of the step, before the moves (ONE STEP, 4): every
 ## body, the boss included, moves -columns at once (_push), so `moved` drops by as many and the pattern's copies and
 ## what each body owes keep their places. It carries a ball in its way the same distance, stopping short of the back
-## wall. The beat keeps its time. Shoves in the same step add up. `shifted` is emitted with -columns.
+## wall; a push that would pin a ball there goes a column less, as many times as it must. The beat keeps its time.
+## Shoves in the same step add up. `shifted` is emitted with -columns.
 ##
 ## BRICK HP. Each level brick's HP is its painted HP times its column's (as painted), for a pattern from the
 ## leftmost level brick's column to the last before Board.pattern_end() (on a board with no length, the rightmost
@@ -207,10 +208,10 @@ extends RefCounted
 ##                    it, CHAIN_DELAY s later if a proc's did (_hit). Going off is a blast (explode) reaching
 ##                    reach_of(stats.explosion_reach, size) and then, past 1 x 1, FRAGMENTS fragments of half its
 ##                    size (`fragments`), FRAGMENTS_APART degrees apart from a random turn (one draw), each turned
-##                    up to FRAGMENT_TURN more and landing FRAGMENT_GO times half its thrower's size out (one draw
-##                    each), on the grid. Each flies FRAGMENT_FLY s through everything and goes off where it lands
-##                    as an explosive brick of its size does, its own fragments and all. A blast's hit that breaks
-##                    an explosive brick sets it off for the same damage.
+##                    up to FRAGMENT_TURN more and landing fragment_out() out on the larger axis, past its blast by
+##                    FRAGMENT_GO times its own blast's reach (one draw each), on the grid. Each flies FRAGMENT_FLY s
+##                    through everything and goes off where it lands as an explosive brick of its size does, its own
+##                    fragments and all. A blast's hit that breaks an explosive brick sets it off for the same damage.
 ## A ball's hit then rolls the other procs (_roll), in this order, one rng draw each, and none for a chance of 0:
 ##   Chain Lightning  with Chain Lightning owned (lightning_chance > 0), lightning_chance plus the ball's static
 ##                    charge (Ball.static_charge: it grows stats.static_growth a second in _move, up to
@@ -377,13 +378,14 @@ const NORMAL: Array[int] = [4, 3, 3, 2]
 const SHAPES := {4: [Vector2i(1, 4), Vector2i(2, 2), Vector2i(4, 1)], 3: [Vector2i(1, 3), Vector2i(3, 1)], 2: [Vector2i(1, 2), Vector2i(2, 1)]}
 ## Explosion (PROCS AND CHAINS): units each grid square of an explosive brick's size past the first adds to its
 ## blast's reach (64, 128 and 256 for 1, 2 and 4 at a 64 explosion_reach); the fragments one past 1 x 1 throws, and
-## degrees apart; the most degrees one is turned more at random; units out it lands, times half its thrower's size,
-## so it and what it throws stay inside its thrower's blast; and seconds it flies.
+## degrees apart; the most degrees one is turned more at random; how far past its thrower's blast it lands on the
+## larger axis, in its own blast's reach (fragment_out), so 15 to 35% of its blast's width overlaps its thrower's;
+## and seconds it flies.
 const BLAST_GROW := 64.0
 const FRAGMENTS := 4
 const FRAGMENTS_APART := 90.0
 const FRAGMENT_TURN := 20.0
-const FRAGMENT_GO := Vector2(36.0, 64.0)
+const FRAGMENT_GO := Vector2(0.3, 0.7)
 const FRAGMENT_FLY := 0.5
 
 
@@ -952,7 +954,8 @@ func _detonate(at: Vector2, size: int, damage: float) -> void:
 		var f := Fragment.new()
 		var way := Vector2.RIGHT.rotated(deg_to_rad(turn + FRAGMENTS_APART * i + rng.randf_range(-FRAGMENT_TURN, FRAGMENT_TURN)))
 		f.from = at
-		f.to = (at + way * rng.randf_range(FRAGMENT_GO.x, FRAGMENT_GO.y) * size * 0.5).clamp(Vector2.ZERO, Vector2(back_wall(), board.size().y))
+		var out := fragment_out(stats.explosion_reach, size, rng.randf_range(FRAGMENT_GO.x, FRAGMENT_GO.y))
+		f.to = (at + way * out / maxf(absf(way.x), absf(way.y))).clamp(Vector2.ZERO, Vector2(back_wall(), board.size().y))
 		f.size = size >> 1
 		f.at = clock + FRAGMENT_FLY
 		fragments.append(f)
@@ -1282,7 +1285,8 @@ func _carry(way: Array[Rect2], by: float) -> void:
 
 ## Moves the whole field `columns` toward the paddle at once, or with fewer than 0 away from it (KNOCKBACK), carrying
 ## the balls in its way, and emits `shifted`; `moved` goes with it, so the pattern's copies keep their places. Returns
-## false, moving nothing, if a body would leave the grid on the paddle side.
+## false, moving nothing, if a body would leave the grid on the paddle side. Away from it, it moves a column less while
+## a ball in its way would be pinned against the back wall, where the bricks behind it would close over it.
 func _push(columns: int) -> bool:
 	var by := -columns * Board.SQUARE
 	var way: Array[Rect2] = []
@@ -1291,6 +1295,8 @@ func _push(columns: int) -> bool:
 		if rect.position.x + by < 0.0:
 			return false
 		way.append(_sweep(rect, by))
+	if by > 0.0 and balls.any(func(ball: Ball) -> bool: return _in(ball, way) and ball.pos.x + by > board.size().x - ball.size * 0.5):
+		return columns < -1 and _push(columns + 1)
 	board.move(board.bricks, Vector2i(-columns, 0))
 	_carry(way, by)
 	moved += columns
@@ -1335,6 +1341,12 @@ static func explosive_size(grow: float) -> int:
 ## How far the blast of an explosive brick of `size` squares a side reaches (PROCS AND CHAINS), from `reach`, a 1 x 1's.
 static func reach_of(reach: float, size: int) -> float:
 	return reach + BLAST_GROW * (size - 1)
+
+
+## How far out a fragment of an explosive brick of `size` squares a side lands (PROCS AND CHAINS), on the larger axis
+## (the blasts are squares), from `reach`, a 1 x 1's: past its thrower's blast by `go` times its own blast's reach.
+static func fragment_out(reach: float, size: int, go: float) -> float:
+	return reach_of(reach, size) + go * reach_of(reach, size >> 1)
 
 
 ## The three passes (FILLING): the painted bricks `made`, on the board, give up their squares, which are filled again.

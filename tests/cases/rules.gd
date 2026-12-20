@@ -1582,6 +1582,11 @@ func _knockback() -> void:
 	round.hit_brick(b.brick(breaks[3] + Vector2i(3, 0)), Round.Cause.BLAST, Vector2.RIGHT)
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(22, 1)) != null and heard.size() == 2 and heard[1][1] == 1, "a plain brick's break pushes nothing, and the field steps on")
+	var pin := Round.new(_board({FAR: SOLID, Vector2i(55, 3): 1}), _sealed(_board()), 1)
+	pin.balls[0].put(Vector2(920, 224), Vector2.LEFT)  # between (55, 3) and the back wall: 3 columns would pin it there
+	pin._push(-3)
+	t.check(pin.moved == -2 and pin.board.brick(Vector2i(57, 3)) != null and pin.balls[0].pos.x == 952.0,
+			"a push that would pin a ball against the back wall under a brick goes a column less (%d)" % pin.moved)
 
 
 ## Boosters (Round, BOOSTERS): a level brick that is no other kind is made a booster at
@@ -1734,8 +1739,8 @@ static func _cut(round: Round, cells: Array, bombs: Dictionary) -> void:
 ## Round, PROCS AND CHAINS (Explosion): an explosive brick of 1, 2 or 4 squares a side, rolled as bricks are filled, takes the squares of the bricks
 ## it sits in, whose squares above and below it are filled as shorter plain bricks, and its HP is theirs by area; where it
 ## does not fit it is the biggest that does. Going off it blasts at its size's reach and, past 1 x 1, throws FRAGMENTS
-## fragments of half its size that fly FRAGMENT_FLY s, land near it and go off as an explosive brick of their size
-## does. A fragment's blast sets off an explosive brick it reaches and hurts the boss once.
+## fragments of half its size that fly FRAGMENT_FLY s, land just past its blast and go off as an explosive brick of
+## their size does. A fragment's blast sets off an explosive brick it reaches and hurts the boss once.
 func _explosives() -> void:
 	var row := {FAR: SOLID}
 	for x in range(20, 24):
@@ -1778,13 +1783,16 @@ func _explosives() -> void:
 			for i in n:
 				want.append(64.0 * side)
 		var thrown := flying.all(func(f: Round.Fragment) -> bool:
-				var way := f.from.distance_to(f.to)
-				return f.size == size >> 1 and f.from.is_equal_approx(centre) and way >= Round.FRAGMENT_GO.x * size * 0.5 - NEAR and way <= Round.FRAGMENT_GO.y * size * 0.5 + NEAR)
+				var off := (f.to - f.from).abs()
+				var way := maxf(off.x, off.y)  # on the larger axis, as the blasts are squares
+				var edge := f.to.x <= 0.0 or f.to.y <= 0.0 or f.to.x >= round.back_wall() or f.to.y >= round.board.size().y
+				return f.size == size >> 1 and f.from.is_equal_approx(centre) and (edge or way >= Round.fragment_out(64.0, size, Round.FRAGMENT_GO.x) - NEAR
+						and way <= Round.fragment_out(64.0, size, Round.FRAGMENT_GO.y) + NEAR))
 		var late := went.slice(2).all(func(e: Array) -> bool: return absf(e[2] - went[1][2] - Round.FRAGMENT_FLY * roundf(log(went[1][1] / e[1]) / log(2.0))) < TICK * 1.5)
 		t.check(reaches == want and went[1][0].is_equal_approx(centre) and flying.size() == (Round.FRAGMENTS if size > 1 else 0) and thrown and late
 				and round.fragments.is_empty() and round.over,
 				"a %d x %d goes off at its centre reaching %d and %s (%s)" % [size, size, 64 * size,
-				"throws nothing" if size == 1 else "throws 4 fragments of half its size that land near it and go off FRAGMENT_FLY s later, as one of their size; the round waits for them", reaches])
+				"throws nothing" if size == 1 else "throws 4 fragments of half its size that land just past its blast and go off FRAGMENT_FLY s later, as one of their size; the round waits for them", reaches])
 
 	var gap := row.duplicate()
 	gap.erase(Vector2i(21, 3))
