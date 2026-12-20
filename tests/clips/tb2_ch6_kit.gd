@@ -61,6 +61,11 @@ static func play(round: Round, hold: float, wait: float, ticks: int, tick: Calla
 		played += 1
 
 
+## A staged clip changes the round here, built but not yet stepped or drawn (plan/188's booster wall).
+func stage(_round: Round) -> void:
+	pass
+
+
 func record(main: Main) -> void:
 	Hand.quiet()
 	Settings.music_volume = 0.0
@@ -70,6 +75,7 @@ func record(main: Main) -> void:
 	screen.set_physics_process(false)
 	screen.call("start", start)
 	var round: Round = screen.get("round")
+	stage(round)
 	var fx: Fx = screen.get("fx")
 	var arena: LevelArena = screen.get("_arena")
 	# The HUD's launch line ("Click, or press Space...") while a ball waits: the trailer shows no control hints.

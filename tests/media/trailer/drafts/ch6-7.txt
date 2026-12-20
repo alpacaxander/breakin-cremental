@@ -4,14 +4,28 @@
 # Retimed in 180 on the masters 181 re-recorded (burn and explosion on new seeds; respawn's ball comes back at 12.6 s).
 # Cut it alone with: MEDIA=/abs/docs/business/media OUT=<dir> tests/media/trailers.sh trailer tests/media/trailer/drafts/ch6-7.txt
 
-# Replaces old 6.1 to 6.5 (volley, Black Hole, shockwave): the four procs, each alone on level 3's late save with
-# Multiball, and Explosion's big one last.
-chapter 6a Mechanics: the procs
+# Replaces old 6.1 to 6.5 (volley, Black Hole, shockwave): procs and odd bricks, each alone, and Explosion's big
+# one last. Plan/188 put the splitter in Burn's place (6a.3, was tb2_ch6_burn|7.30|3) and the booster in the small
+# blasts' (6a.4, was tb2_ch6_blasts|1.15|3). 6a.3 is 6b.1's master: one ball becoming eight on March. 6a.4 is
+# staged: Multiball's line of seven flies through a wall of boosters 4 thick (Booster Speed maxed: +150 units/s a
+# pass, 500 to 1,100) with the field behind it empty, so the first four come out the back 2.2 times as fast; their
+# boosters' 4 charges are then spent, so the last three go through the holes at 500, the slow tail of the line.
+chapter 6a Mechanics
 6a.1 tb2_ch6_lightning|1.10|3|1|
 6a.2 tb2_ch6_frag|0.80|3|1|
-6a.3 tb2_ch6_burn|7.30|3|1|
-6a.4 tb2_ch6_blasts|1.15|3|1|
+6a.3 tb2_ch6_splitter|1.00|3|1|
+6a.4 tb2_ch6_boostline|0.70|4|1|
 6a.5 tb2_ch6_explosion|1.70|4|1|
+
+# 6a's alternative cuts (plan/188): 6a2.3 the splitter on level 3 as the rest of 6a (staged: the ball leaves
+# straight for a pocket, whose front cell is made a splitter; 1 ball to 6 from 1.02 to 1.44 s, 8 by 2.3 s).
+# 6a2.4 the wall's boosters given 7 charges (the game's most is 4), so the whole line comes out fast.
+chapter 6a2 Mechanics (alternatives)
+6a2.1 tb2_ch6_lightning|1.10|3|1|
+6a2.2 tb2_ch6_frag|0.80|3|1|
+6a2.3 tb2_ch6_split3|0.80|3|1|
+6a2.4 tb2_ch6_boostall|0.70|4|1|
+6a2.5 tb2_ch6_explosion|1.70|4|1|
 
 # The build beyond the procs: one ball splitting into eight, the booster, the Guide's line, a lost ball coming
 # back, and the boss throwing bricks.
