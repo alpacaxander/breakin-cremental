@@ -61,7 +61,8 @@ extends Node
 ##     if it can't, it saves for it:
 ##     cheapest: the cheapest copy on offer. save up: the cheapest node not yet owned (the next unlock of the
 ##     web) that costs at most SAVE rounds of pay more than it holds, else the cheapest copy. <category> first:
-##     the cheapest copy of that category within the same reach, else the cheapest.
+##     the cheapest copy of that category within the same reach, else the cheapest; damage and procs first
+##     takes the cheapest copy of either of the two.
 ##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
 ##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
@@ -239,7 +240,7 @@ class Path:
 	var name: String
 	var strategy: String  ## its name without the key order
 	var pick: String  ## cheapest, value, save or category
-	var category: int  ## for category: the Upgrade.Category it buys first
+	var categories: Array  ## for category: the Upgrade.Category values it buys first
 	var keys: Array  ## the key upgrades' ids, in the order it takes them
 	var ranks: Dictionary[StringName, int] = {}
 	var coins := 0
@@ -252,12 +253,12 @@ class Path:
 	var rounds := []
 	var changes := []
 
-	func _init(p_name: String, p_pick: String, p_keys: Array, p_category := -1) -> void:
+	func _init(p_name: String, p_pick: String, p_keys: Array, p_categories := []) -> void:
 		name = p_name
 		strategy = p_name
 		pick = p_pick
 		keys = p_keys
-		category = p_category
+		categories = p_categories
 
 	## Its ranks as _stats reads them, with one more copy of `plus` if given.
 	func ranks_arg(plus: StringName = &"") -> String:
@@ -636,17 +637,19 @@ func _page() -> void:
 	print("%.0f kB to %s" % [html.length() / 1000.0, ProjectSettings.globalize_path(to)])
 
 
-## The strategies (THE PATHS): best value, save up, each category first, and cheapest first in each order of
-## the key nodes; all but the last take the keys in order of their key price, unless `every_order`. A path in more
-## than one order is named "<strategy>, keys <order>"; today's order comes first.
+## The strategies (THE PATHS): best value, save up, damage and procs first (193), each other category first, and
+## cheapest first in each order of the key nodes; all but the last take the keys in order of their key price,
+## unless `every_order`. A path in more than one order is named "<strategy>, keys <order>"; today's order first.
 func _strategies(every_order: bool) -> Array:
 	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
 	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
 	var ids := keyed.map(func(u: Upgrade) -> StringName: return u.id)
-	var kinds := [["best value", "value", -1], ["save up", "save", -1]]
+	var both := [Upgrade.Category.DAMAGE, Upgrade.Category.PROCS]
+	var kinds := [["best value", "value", []], ["save up", "save", []], ["damage and procs first", "category", both]]
 	for c in Upgrade.Category.size():
-		kinds.append(["%s first" % Upgrade.Category.keys()[c].to_lower(), "category", c])
-	kinds.append(["cheapest", "cheapest", -1])
+		if c not in both:
+			kinds.append(["%s first" % Upgrade.Category.keys()[c].to_lower(), "category", [c]])
+	kinds.append(["cheapest", "cheapest", []])
 	var out := []
 	for k: Array in kinds:
 		var all: bool = every_order or k[1] == "cheapest"
@@ -897,7 +900,7 @@ func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
 		"save":
 			pick = offer.filter(func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0 and near.call(n))
 		"category":
-			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category == p.category and near.call(n))
+			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category in p.categories and near.call(n))
 		"value":
 			var best: HubNode = null
 			var top := 0.0
