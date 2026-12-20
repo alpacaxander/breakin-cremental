@@ -1,7 +1,7 @@
 ---
 id: 194
 title: "Explosive bricks: more common, fragments landing further out, no die-out rule"
-status: running
+status: done
 kind: build
 blocked_by: [192]
 ---
@@ -47,3 +47,9 @@ Blast damage stays as it is.
 ## Feedback
 
 ## Notes
+Built in 72b41c9.
+- **Chance:** Explosion is 5% (was 2.25%), still divided by the explosive brick's area (1.25% a painted brick at 2 × 2, 0.31% at 4 × 4), so the field's share of red stays the same as Cluster and Payload grow them. With everything owned the brick kinds add up to 22%.
+- **Fragments:** `Round.FRAGMENT_GO` is now (0.3, 0.7): a fragment lands past its thrower's blast by 0.3 to 0.7 of its own blast's reach, measured on the larger axis since blasts are squares (`Round.fragment_out`). "A little overlap" = 15 to 35% of the fragment's blast width inside its thrower's. At the base reach (64) a 2 × 2's fragments land 147 to 173 units out (were 36 to 64) and a 4 × 4's 294 to 346 (were 72 to 128). Explosion Size moves them out with the blasts. One thrown past the grid's edge lands on the edge, as before, and overlaps more there.
+- **Die-out rule:** gone from bricks.md ("Nothing caps a chain" now says a chain may clear much of the field) and its check from contracts.gd. Blast damage untouched.
+- **A side fix:** with the new chance the physics fuzz (seed 13) found a ball pinned inside a brick. A blast cascade broke several shove bricks in one step, and the 5-column push carried a ball that sat between a brick and the back wall: the ball stopped at the wall and the brick closed over it. `Round._push` now goes a column less, as many times as it must, while a carried ball would be pinned. physics.md ("Carried balls") says so, and rules.gd checks it.
+- **Checked:** `tests/run.sh test` all ok. `bot sample level=3 ranks=max seeds=40`, before and after: explosion damage mean 2,149 → 7,500 (median 985 → 4,635). Coins (630k → 597k mean), distance, time and kills are within noise, so other sources gave up the kills it took. No shot list shows fragments, so nobody has seen the new spread on screen yet.
