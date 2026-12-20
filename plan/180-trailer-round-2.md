@@ -1,7 +1,7 @@
 ---
 id: 180
 title: "Trailer round 2: put it together in the same artifact"
-status: running
+status: needs-input
 kind: explore
 parent: 169
 blocked_by: [175, 179, 181, 182]
@@ -35,3 +35,18 @@ The trailer cut takes 2a in place of 2b, and the new work of 175, 181, 182 and 1
 ## Notes
 - From 181 (7e604ce): 16 masters with a volley were re-recorded and main.txt's in-points moved, but the drafts' in-points were not retimed. The alternatives in `tests/media/trailer/drafts/` need retiming against the new masters before the artifact shows them.
 - From the planner: the masters of 170 to 175, 181 and 182 were recorded before 177 (Brick Density), so their maxed builds (1a.4, 4a after, 5a) show the patterns undense. 179 records on main with it. Raise it as a question in the artifact; no re-record unless the user asks.
+- Artifact, updated in place: https://claude.ai/artifact/9VZPoDTCCouWtLp6yUsFVe ("Round 2" on top: what changed this round; then the old-to-new table, the full cut with its lanes, and each chapter's cuts by id beside every alternative, 31 open questions in gold by their cuts).
+
+**Made.** `tests/media/trailer/main.txt`: 1a (1a.2 is 182's `tb2_ch1_two|7.6|4`), 2a for chapter 2, 175's 3a in the gap, 4a, 5a, 6a, 7, 179's take as 8a, end. 9 chapters, 33 cuts, 162 beats (59.3 s, was 55.6 s). `tests/media/trailers.sh main` exits 0: -17.6 LUFS, true peak -3.3 dBTP. The masters are 181's re-recordings where it made them (main.txt's in-points were already retimed in 181; 2a's tb2_ch2_loop is Store-driven and frame-identical past the opening, so the draft's in-points hold).
+- Retimed `drafts/ch6-7.txt` against 181's masters: 6a as main.txt has it; 6c.3 burn 7.35, 6c.7 explosion 1.80 (the new seeds, matching 6a); 6b.4 respawn 11.85 (the lost ball now comes back at 12.62 s, from a 640x360 scout of the same tick-stepped round). 6b.2 booster stays at 1.00 (the volley going in). The Store-driven drafts (ch1-2, ch4-5) and ch3/ch8 (recorded after 181) needed nothing.
+- Ids: as 174, a draft's bare id takes its letter in main.txt: 175's 3 is 3a, 179's 8 is 8a (173's tb2_ch8_kill takes are gone, so the old 8a/8b/8c ids are free; 8b and 8c are now 179's).
+- The artifact's alternatives play from 720p cuts of each draft (scratch copies carrying the letter ids); the defaults play from the main cut with its music. All 88 files replaced, so no stale poster or video stays.
+
+**My calls.**
+- Chapter 3: **3a**. It spends chapter 1's own 111,825, so the story holds; 3b's million is the open question 175 raised about overclaiming.
+- Chapter 8: **8a** (179's pick, 24 beats). It gives the boss 8 beats, which is what the user asked for, and keeps the trailer under 60 s (8c would make it 60.7 s).
+- Music: the same thread on the new ids. bhd at 2a, bhdl from 2a.2 held into the spree, bhdl1 at 3a+12 as the buys speed up (175 timed the fast part for it), bhdl12 at 4a, bhdl123 at 5a.5, bhdl1234 at 8a (now 24 beats of it), b at the card.
+
+**New questions** (in the artifact with the carried ones from 170 to 179 and the planner's Brick Density note on 1a.4, 4a.1 and 5a):
+1. 2a.2 (9.4 to 12.0 s of tb2_ch2_loop) and 1a.3 (11.4 to 12.9 s) come from the same round, so the +2,961 cash-out plays twice, 4 s apart (174 warned of this). Keep it, end 2a.2 on the break at 5 beats, or give 1a.3 another cash-out?
+2. 6b.4: on 181's re-record the respawned ball shows up 0.4 s before the master ends. Re-record tb2_ch6_respawn 1.5 s longer?
