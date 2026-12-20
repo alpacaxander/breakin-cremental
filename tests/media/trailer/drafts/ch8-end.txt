@@ -32,6 +32,57 @@ chapter 8c Climax (the long boss)
 8c.4 tb2_ch8_giant|62.3|2|1|
 8c.5 tb2_ch8_giant|63.3|2|1|
 
+# plan/189: four more exciting boss fights for 8a, each a chapter that replaces 8a whole (8a.4 to 8a.7, and 8a.1 to
+# 8a.3 from its own master, the same seed and build as tb2_ch8_giant: the board at 0.3, the x42 cash-out at 5.9).
+# 8a.2 (the procs tearing it) is dropped from each, so the boss gets more without the chapter growing. Each master is
+# tests/clips/tb2_ch8_<name>.gd on tb2_ch8_fight.gd: the boss's hole now tears open from nothing, hit by hit, to the
+# kill (in tb2_ch8_giant it starts at 60% and barely moves), and each adds one thing on top.
+
+# 8d: the swarm. As the boss comes in, seven more balls fan out of the paddle at it: eight white trails hammer its face
+# while the hole opens, then a cut to the hole torn wide, straight into the kill, the key and LEVEL CLEARED. 22 beats.
+chapter 8d Climax (the swarm)
+8d.1 tb2_ch8_swarm|0.3|3|1|
+8d.2 tb2_ch8_swarm|5.9|4|1|
+8d.3 tb2_ch8_swarm|55.7|6|1|
+8d.4 tb2_ch8_swarm|59.4|3|1|
+8d.5 tb2_ch8_swarm|60.5|2|1|
+8d.6 tb2_ch8_swarm|61.6|2|1|
+8d.7 tb2_ch8_swarm|63.1|2|1|
+
+# 8e: the close call. The boss walks on until its face is 14 columns from the paddle, a wall the height of the arena
+# right on top of it; one ball rattles in the slot and the hole opens to the kill with the loss line in reach. 22 beats.
+chapter 8e Climax (the close call)
+8e.1 tb2_ch8_close|0.3|3|1|
+8e.2 tb2_ch8_close|5.9|4|1|
+8e.3 tb2_ch8_close|106.3|6|1|
+8e.4 tb2_ch8_close|109.3|3|1|
+8e.5 tb2_ch8_close|110.4|2|1|
+8e.6 tb2_ch8_close|111.6|2|1|
+8e.7 tb2_ch8_close|112.8|2|1|
+
+# 8f: all in. The close call with the swarm and the boss throwing every 0.6 s: eight balls in the slot, blasts, the
+# paddle flashing red, x10, then the hole wide and the kill landing with the combo's cash-out flash. 22 beats.
+chapter 8f Climax (all in)
+8f.1 tb2_ch8_allin|0.3|3|1|
+8f.2 tb2_ch8_allin|5.9|4|1|
+8f.3 tb2_ch8_allin|106.3|6|1|
+8f.4 tb2_ch8_allin|110.5|3|1|
+8f.5 tb2_ch8_allin|111.6|2|1|
+8f.6 tb2_ch8_allin|113.0|2|1|
+8f.7 tb2_ch8_allin|114.4|2|1|
+
+# 8g: the boss fights back. Where 8a's boss stands, it throws its checkerboard every 0.6 s and the procs blow each
+# throw up in front of it while the hole opens. The quietest of the four: the throws land in only 2 columns, mostly
+# blocked by the bricks left at the moat. 22 beats.
+chapter 8g Climax (the boss fights back)
+8g.1 tb2_ch8_rage|0.3|3|1|
+8g.2 tb2_ch8_rage|5.9|4|1|
+8g.3 tb2_ch8_rage|55.7|6|1|
+8g.4 tb2_ch8_rage|59.6|3|1|
+8g.5 tb2_ch8_rage|61.1|2|1|
+8g.6 tb2_ch8_rage|62.7|2|1|
+8g.7 tb2_ch8_rage|64.3|2|1|
+
 chapter end End card
 end.1 tb2_end_card|0|16|1|
 
