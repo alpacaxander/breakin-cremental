@@ -9,8 +9,12 @@ extends Node
 ##                                          (src/debug/phases.gd, the Admin presets), ranks on top
 ##   tests/run.sh bot paths                 every strategy's upgrade path from a fresh save (THE PATHS, below)
 ##   tests/run.sh bot paths strategy=value rounds=60 seeds=15   the paths whose names hold "value"
-##   tests/run.sh bot presets               every strategy's path in every key order, cut at its phase changes into the
-##                                          phase table, src/debug/phases.json (THE PRESETS): run it after a balance pass
+##   tests/run.sh bot procs                 a path for each proc's personality (PROCS), compared side by side on coins a
+##                                          round, the rounds to each phase and clear per level, and each proc's share
+##                                          of the damage (_compare); then bot page from=procs to=<a page>
+##   tests/run.sh bot presets               every strategy's path in every key order, and each proc's in its own, cut
+##                                          at its phase changes into the phase table, src/debug/phases.json (THE
+##                                          PRESETS): run it after a balance pass
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
@@ -62,7 +66,11 @@ extends Node
 ##     cheapest: the cheapest copy on offer. save up: the cheapest node not yet owned (the next unlock of the
 ##     web) that costs at most SAVE rounds of pay more than it holds, else the cheapest copy. <category> first:
 ##     the cheapest copy of that category within the same reach, else the cheapest; damage and procs first
-##     takes the cheapest copy of either of the two.
+##     takes the cheapest copy of either of the two. <proc> first (bot procs, PROCS): the cheapest copy of that
+##     proc's upgrades (those whose icon draws its glyph, UpgradeIcon.ICON) or the first of a node on the web's way
+##     from the seed to them (its gates; a keyed proc's once a key is in hand) within the same reach, else the
+##     cheapest. Its keys: its own key node first, then those of no proc (Splitter), then the other procs' in
+##     today's order.
 ##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
 ##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
@@ -117,6 +125,10 @@ const PROBES := 5
 ## The most rounds of pay (the last round's) a path saves for the copy its strategy wants beyond what it holds;
 ## past that it buys the cheapest instead (save up and <category> first; THE PATHS).
 const SAVE := 3
+## The procs' personalities (bot procs): a name -> its glyph (UpgradeIcon.ICON, so its upgrades) and its damage
+## source (Tally.damage).
+const PROCS := {"explosion": [&"blast", "explosion"], "chain lightning": [&"zap", "lightning"],
+		"frag": [&"frag", "frag"], "burn": [&"burn", "burn"]}
 
 var _sources: Array = Round.SOURCES.values() + Round.EXTRAS  # what a round's damage is tallied under (Tally.damage)
 var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "base": "0"}
@@ -239,8 +251,10 @@ class Player:
 class Path:
 	var name: String
 	var strategy: String  ## its name without the key order
-	var pick: String  ## cheapest, value, save or category
+	var pick: String  ## cheapest, value, save, category or proc
 	var categories: Array  ## for category: the Upgrade.Category values it buys first
+	var ids := []  ## for proc: the ids of its proc's upgrades, any copy of which it buys first
+	var gates := []  ## for proc: the ids of the nodes on the way to them, whose first copy it buys first
 	var keys: Array  ## the key upgrades' ids, in the order it takes them
 	var ranks: Dictionary[StringName, int] = {}
 	var coins := 0
@@ -293,9 +307,12 @@ func _ready() -> void:
 		"sample":
 			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20")), _args.ranks))}
 		"paths":
-			result = _paths(false)
+			result = _paths(_strategies(false))
+		"procs":
+			result = _paths(_procs())
+			_compare(result.paths)
 		"presets":
-			result = _paths(true)
+			result = _paths(_strategies(true) + _procs())
 			_presets(result.paths)
 		"worker":  # one share of a batch (_batch): the rounds of the units in `jobs`, to `file`
 			var f := FileAccess.open(_args.file, FileAccess.WRITE)
@@ -313,7 +330,7 @@ func _ready() -> void:
 			var level := int(_args.level)
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, paths, presets, page, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, paths, procs, presets, page, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -539,6 +556,7 @@ func _pct(share: float) -> String:
 ## - A sample split over 2 workers gives the rounds this process plays on the same seeds.
 ## - A cheapest-first path's first 3 rounds play level 1, phase 1 from round 1, and buy on round 1; the same path
 ##   again plays no new round and comes out the same.
+## - Each proc personality wants its own upgrades, has gates, and takes its own key node first if it has one.
 func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
@@ -583,15 +601,21 @@ func _check() -> Dictionary:
 	out.reused = _rounds.size() == played and json.call(again.rounds) == json.call(path.rounds)
 	verdict.call("reuse", out.reused, "the same path again plays %d new rounds, the same path: %s" % [_rounds.size() - played,
 			"yes" if out.reused else "NO"])
+	var procs := _procs()
+	out.procs = procs.all(func(p: Path) -> bool: return (p.ids.size() >= 3 and not p.gates.is_empty()
+			and (p.keys.front() in p.ids or not p.keys.any(func(id: StringName) -> bool: return id in p.ids))
+			and p.keys.size() == _key_ids().size()))
+	verdict.call("procs", out.procs, "the procs' personalities: %s" % "; ".join(procs.map(func(p: Path) -> String:
+			return "%s wants %s, gates %s, keys %s" % [p.name, p.ids, p.gates, p.keys])))
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
 	return out
 
 
-## THE PATHS (at the top): every strategy's path, played side by side, and their summary.
-func _paths(every_order: bool) -> Dictionary:
-	var paths := _strategies(every_order).filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
+## THE PATHS (at the top): the `paths` whose names hold `strategy`, played side by side, and their summary.
+func _paths(paths: Array) -> Dictionary:
+	paths = paths.filter(func(p: Path) -> bool: return not _args.has("strategy") or _args.strategy in p.name)
 	var cache := ProjectSettings.globalize_path(OUT.path_join("cache"))
 	var file := cache.path_join("%s.bin" % _fingerprint())
 	DirAccess.make_dir_recursive_absolute(cache)
@@ -641,9 +665,7 @@ func _page() -> void:
 ## cheapest first in each order of the key nodes; all but the last take the keys in order of their key price,
 ## unless `every_order`. A path in more than one order is named "<strategy>, keys <order>"; today's order first.
 func _strategies(every_order: bool) -> Array:
-	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
-	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
-	var ids := keyed.map(func(u: Upgrade) -> StringName: return u.id)
+	var ids := _key_ids()
 	var both := [Upgrade.Category.DAMAGE, Upgrade.Category.PROCS]
 	var kinds := [["best value", "value", []], ["save up", "save", []], ["damage and procs first", "category", both]]
 	for c in Upgrade.Category.size():
@@ -659,6 +681,71 @@ func _strategies(every_order: bool) -> Array:
 				p.name += ", keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id))
 			out.append(p)
 	return out
+
+
+## The key upgrades' ids in today's order: by key price, then id.
+func _key_ids() -> Array:
+	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
+	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
+	return keyed.map(func(u: Upgrade) -> StringName: return u.id)
+
+
+## A "<proc> first" path for each of PROCS (THE PATHS): its proc's upgrades, its gates (the web is a tree, so the
+## nodes on the way from the seed to them) and its key order.
+func _procs() -> Array:
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var up := {web.seed_node(): null}  # node -> the node it hangs off
+	var queue := [web.seed_node()]
+	while queue:
+		var n: HubNode = queue.pop_front()
+		for m in web.neighbours(n):
+			if not up.has(m):
+				up[m] = n
+				queue.append(m)
+	var glyph := func(id: StringName) -> StringName: return UpgradeIcon.ICON.get(id, [&""])[0]
+	var procs: Array = PROCS.values().map(func(v: Array) -> StringName: return v[0])
+	var out := []
+	for name: String in PROCS:
+		var mine := web.nodes().filter(func(n: HubNode) -> bool: return glyph.call(n.upgrade.id) == PROCS[name][0])
+		var gates := []
+		for n: HubNode in mine:
+			var at: HubNode = up[n]
+			while at and at not in mine:
+				if at.upgrade.id not in gates:
+					gates.append(at.upgrade.id)
+				at = up[at]
+		var keys := _key_ids()
+		var own := keys.filter(func(id: StringName) -> bool: return glyph.call(id) == PROCS[name][0])
+		var p := Path.new("%s first" % name, "proc", own + keys.filter(func(id: StringName) -> bool: return glyph.call(id) not in procs)
+				+ keys.filter(func(id: StringName) -> bool: return glyph.call(id) in procs and id not in own))
+		p.ids = mine.map(func(n: HubNode) -> StringName: return n.upgrade.id)
+		p.gates = gates
+		out.append(p)
+	web.free()
+	return out
+
+
+## The proc personalities side by side (bot procs): for each, per level the rounds its phases start (phase 3 is
+## the clear), the coins a round it played there (mean) and each proc's share of the damage in those rounds.
+func _compare(paths: Array) -> void:
+	print("\nTHE PROCS: per level, the rounds phases 1 / 2 / 3 start (3: the clear), coins a round played there, damage")
+	for p: Dictionary in paths:
+		var copies: int = p.rounds.reduce(func(sum: int, r: Dictionary) -> int: return sum + r.bought.size(), 0)
+		var last: Variant = p.phases.get(Levels.count(), [null, null, null])[2]
+		print("%s: %s, %d copies, keys %s" % [p.name, "last clear round %d" % last if last != null else "no last clear in %d rounds" % p.rounds.size(),
+				copies, " > ".join(p.keys.map(func(id: Variant) -> String: return String(id)))])
+		for level: int in p.phases:
+			var played: Array = p.rounds.filter(func(r: Dictionary) -> bool: return r.level == level)
+			var coins: float = played.reduce(func(sum: float, r: Dictionary) -> float: return sum + r.coins, 0.0) / maxi(played.size(), 1)
+			var damage := {}
+			for r: Dictionary in played:
+				for source in r.damage:
+					damage[String(source)] = damage.get(String(source), 0.0) + r.damage[source]
+			var total: float = maxf(damage.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0), 1.0)
+			print("  level %d: %s; %s coins a round over %d rounds; %s" % [level,
+					" / ".join(p.phases[level].slice(0, 3).map(func(r: Variant) -> String: return "x" if r == null else str(r))),
+					_num(coins), played.size(), ", ".join(PROCS.values().map(func(v: Array) -> String:
+							return "%s %s" % [v[1], _pct(damage.get(v[1], 0.0) / total)]))])
 
 
 ## THE PRESETS (Phases): from each path, the node names it bought in order and, for each level's three phases and
@@ -901,6 +988,10 @@ func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
 			pick = offer.filter(func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0 and near.call(n))
 		"category":
 			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category in p.categories and near.call(n))
+		"proc":  # a keyed proc's gates only once a key is held for it
+			var gates: bool = Progress.keys() > 0 or p.keys.front() not in p.ids
+			pick = offer.filter(func(n: HubNode) -> bool: return (n.upgrade.id in p.ids
+					or gates and n.upgrade.id in p.gates and Progress.rank(n.upgrade) == 0) and near.call(n))
 		"value":
 			var best: HubNode = null
 			var top := 0.0

@@ -45,6 +45,8 @@ select:focus-visible,a:focus-visible,tr:focus-visible{outline:2px solid var(--cy
 
 <h2>Strategies</h2>
 <div class="scroll"><table id="paths"></table></div>
+<div class="lab" style="margin-top:14px">Per level: the rounds phases 1 · 2 · 3 start (3 is the clear; x: never), the coins a round it played there (mean), and the % of that level's damage from explosion · lightning · frag · burn</div>
+<div class="scroll"><table id="cmp"></table></div>
 <div class="ch"><div class="lab">Coins a round, every strategy (log scale), the picked one lit</div><svg id="all"></svg></div>
 
 <h2 id="pick"></h2>
@@ -105,7 +107,7 @@ const cleared = (p, l) => p.rounds.find(r => r.level == l && r.killed)?.round;
   const off = all.filter(s => !s.ok).length;
   const lens = P.map(p => cleared(p, LV.at(-1))).filter(Boolean);
   $('head').textContent = `${lens.length} of ${P.length} strategies clear level ${LV.at(-1)}${lens.length ? `, in ${Math.min(...lens)} to ${Math.max(...lens)} rounds` : ''}; ${off} of ${all.length} finished phases miss their band`;
-  $('run').textContent = `bot paths, ${D.args.seeds || 11} seeds a step, at most ${D.args.rounds || 150} rounds; ${Math.round(D.seconds)} s`;
+  $('run').textContent = `bot ${esc(D.args.mode || 'paths')}, ${D.args.seeds || 11} seeds a step, at most ${D.args.rounds || 150} rounds; ${Math.round(D.seconds)} s`;
 }
 
 let sel = 0, mark = null;
@@ -135,6 +137,18 @@ function drawTable() {
     return `<tr tabindex="0" data-i="${i}" class="${i == sel ? 'on' : ''}"><td>${esc(p.name)}</td><td class="n">${p.rounds.length}</td>${LV.map(l => `<td class="n">${cleared(p, l) ?? '<span class="off">never</span>'}</td>`).join('')}<td class="n">${copies}</td><td class="n ${p.flags.length ? 'off' : 'ok'}">${p.flags.length}</td></tr>`;
   });
   $('paths').innerHTML = `<tr><th>Strategy</th><th>Rounds</th>${LV.map(l => `<th>Level ${l} cleared</th>`).join('')}<th>Copies</th><th>Flags</th></tr>` + rows.join('');
+}
+// Per level, every strategy: its phases, coins a round and the procs' share of the damage (195's comparison).
+{
+  const PROC = ['explosion', 'lightning', 'frag', 'burn'], col = k => SRC.find(s => s[0] == k)[1];
+  $('cmp').innerHTML = `<tr><th>Strategy</th>${LV.map(l => `<th>L${l} phases</th><th>L${l} coins a round</th><th>L${l} procs %</th>`).join('')}</tr>` + P.map(p => `<tr><td>${esc(p.name)}</td>` + LV.map(l => {
+    const b = p.phases[l], on = p.rounds.filter(r => r.level == l);
+    if (!b) return '<td class="n m">-</td><td class="n m">-</td><td class="n m">-</td>';
+    const dmg = {}; let tot = 0;
+    for (const r of on) for (const k in r.damage) { dmg[k] = (dmg[k] || 0) + r.damage[k]; tot += r.damage[k]; }
+    return `<td class="n">${b.slice(0, 3).map(v => v ?? '<span class="off">x</span>').join(' · ')}</td><td class="n">${on.length ? fmt(on.reduce((a, r) => a + r.coins, 0) / on.length) : '-'}</td>`
+      + `<td class="n">${PROC.map(k => `<span style="color:${col(k)}">${Math.round((dmg[k] || 0) / (tot || 1) * 100)}</span>`).join(' · ')}</td>`;
+  }).join('') + '</tr>').join('');
 }
 $('paths').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(+tr.dataset.i); });
 $('paths').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-i]'); if (tr && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); pick(+tr.dataset.i); } });
