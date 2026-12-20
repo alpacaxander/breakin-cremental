@@ -1,7 +1,7 @@
 ---
 id: 188
 title: "Trailer chapter 6a: a splitter cut and a booster cut in place of Burn and the blasts"
-status: running
+status: done
 kind: explore
 parent: 169
 ---
@@ -36,3 +36,7 @@ Like 170 to 173: its own worktree reset to main, masters in the shared `raw/`, a
 ## Feedback
 
 ## Notes
+- **Done (2469aca on branch worktree-agent-a1925c3b2ec41c55f, cherry-picked to main):** chapter 6a in `tests/media/trailer/drafts/ch6-7.txt` (17 beats; cuts clean, -17.4 LUFS), alternatives in block `6a2`. New masters `tb2_ch6_boostline` (6.0 s), `tb2_ch6_boostall` (6.0 s), `tb2_ch6_split3` (5.0 s); `tb2_ch6_kit.gd` gained a `stage(round)` hook.
+  - 6a.3 pick: `tb2_ch6_splitter|1.00|3` (6b.1's master, one ball to eight on March). Alt 6a2.3: `tb2_ch6_split3`, staged on level 3's late save (a lone ball met no splitter in 4 s on 8 seeds; the launch is aimed and the brick made a maxed splitter).
+  - 6a.4 pick: `tb2_ch6_boostline|0.70|4`, staged: level 3, booster upgrades and Multiball maxed, no One-Way, the field cleared to one booster wall 4 squares thick at the front, nothing behind. 7 balls in a line; the first four leave at 1,100 (2.2x), then the boosters' 4 charges are spent and the last three pass at 500. Alt 6a2.4: `tb2_ch6_boostall`, 7 charges a booster (beyond the game's 4) so the whole line speeds up.
+- **Questions for 190's artifact:** 6a.3: 6b.1's March master (navy) or the staged level 3 one (matches 6a, a smaller swarm)? 6a.4: is a fully staged field (an empty arena with one booster wall) acceptable? The game's true 4 charges (slow tail) or the 7-charge alternative? The COMBO 10 / COMBO 25 call-outs and orange flash land as the line passes the wall: keep, or record hidden (172's open question)?
