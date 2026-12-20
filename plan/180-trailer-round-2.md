@@ -1,7 +1,7 @@
 ---
 id: 180
 title: "Trailer round 2: put it together in the same artifact"
-status: ready
+status: running
 kind: explore
 parent: 169
 blocked_by: [175, 179, 181, 182]
