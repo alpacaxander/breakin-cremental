@@ -1,7 +1,7 @@
 ---
 id: 199
 title: "Admin panel: the key order as a row of the four key nodes to reorder, not a 24-item dropdown"
-status: running
+status: done
 kind: build
 ---
 
@@ -47,3 +47,10 @@ In the Admin panel's presets (184), the key order dropdown, which lists all 24 o
 ## Feedback
 
 ## Notes
+Built in 43a35ba. `src/debug/admin.gd`: the key order dropdown is gone; `_order_row` lays the four key nodes out in the picked order in a 3-column grid, `[<] name [>]`, as in the preview. `<` swaps a node with the one above it and `>` with the one below; the swap's order becomes `_keys` and the panel redraws, so the phase buttons follow it (disabled where the path never gets there, as before). Adjacent swaps reach all 24 orders. `_pick` now handles only the personality dropdown.
+
+Your call:
+- Glyphs: plain `<` and `>` text buttons in the panel's default theme, as the preview has them; no labels. `<` moves a node earlier in the order (up), `>` later (down).
+- A partial table: an arrow is disabled when its swap gives an order the table lacks, and also at the ends of the list (the top `<`, the bottom `>`). A personality with one order (the four proc personalities) shows its order as a plain list with no arrows.
+
+Checked: `tests/run.sh test` passes. contracts.gd now presses Frag's `<` twice on cheapest, checks that Frag comes first, and applies that path's Level 3.1; it also checks that frag first shows no arrows. I looked at screenshots from a throwaway shot list, since deleted: `tests/out/shots/zz_admin_tmp/admin_best.png` (best value, the arrows, the top `<` and bottom `>` dimmed) and `tests/out/shots/zz_admin_tmp/admin_frag.png` (frag first, the plain list).
