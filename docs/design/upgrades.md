@@ -93,7 +93,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 | 3 | Boss Rush | Hits | Boss Rush (12,000) |
 | 3 | Booster | Hits | Booster (10,000), Booster Charges (12,000), Booster Speed (15,000), One-Way (10,000) |
 | 3 | Burn | Procs | Burn (10,000), Kindling (12,000), Burn Damage (12,000) |
-| 3, key | Explosion | Procs | Explosion (1 key), Explosion Damage (15,000), Explosion Size (20,000), Cluster (25,000); Payload (12 gold) |
+| 3, key | Explosion | Procs | Explosion (1 key), Explosion Size (8,000), Cluster (12,000), Explosion Damage (30,000); Payload (12 gold) |
 | 3, key | Frag | Procs | Frag (1 key), Magazine (30,000), Frag Damage (30,000); Shards (6 gold) |
 
 *Italic* marks a base mechanic, in play from the first round.
@@ -104,7 +104,7 @@ A mechanic belongs to the level whose band its unlock's first price falls in, or
 
 A price is the first price times the growth for every copy owned, rounded to a whole coin (or gold). A key node is one copy for 1 key. The copies and prices are first values, set by the bands above and moved by 145's measurements; the owner rebalances after playing.
 
-- **Typical upgrades** grow ×1.35 to ×1.45 a copy and hold 30 to 50 copies: the damage stats and the procs' damage shares, which have no natural top.
+- **Typical upgrades** grow ×1.35 to ×1.45 a copy and hold 30 to 50 copies: the damage stats and the procs' damage shares, which have no natural top (Lightning Damage grows ×1.6, as its copies add twice as much: 196).
 - **Upgrades with a natural ceiling** grow ×5 to ×10 a copy and hold few: ball speed (at most ×3 its base), the chances (crit at most 50%, the brick kinds at most 40% together), the combo window, the Return Lane, the Shield and the like. They improve slowly, over the 10 to 20 levels the game is planned to have, so the demo may hold one or two copies of the later ones.
 
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
@@ -136,14 +136,14 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Booster Speed | Hits | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000 … 61,440,000 |
 | Booster Charges | Hits | A booster takes 1 more pass to break | 3 | ×8 | 12,000, 96,000, 768,000 |
 | One-Way | Hits | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×8 | 10,000, 80,000, 640,000 |
-| Explosion | Procs | 5% chance a brick is explosive: it blasts the bricks around it when it breaks | 1 |  | 1 key |
-| Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 20,000, 160,000 |
-| Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 15,000, 21,000, 29,400 … 259,301,061 |
-| Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 25,000 |
+| Explosion | Procs | 10% chance a brick is explosive: it blasts the bricks around it when it breaks | 1 |  | 1 key |
+| Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 8,000, 64,000 |
+| Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
+| Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 12,000 |
 | Chain Lightning | Procs | 6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance | 1 |  | 1 key |
 | Static | Procs | Static charge grows 2% a second faster | 5 | ×8 | 1,500, 12,000, 96,000 … 6,144,000 |
 | Capacitor | Procs | Static charge holds 10% more | 4 | ×8 | 2,500, 20,000, 160,000, 1,280,000 |
-| Lightning Damage | Procs | Lightning does +25% of the hit's damage | 30 | ×1.4 | 1,200, 1,680, 2,352 … 20,744,085 |
+| Lightning Damage | Procs | Lightning does +50% of the hit's damage | 30 | ×1.6 | 1,200, 1,920, 3,072 … 996,920,997 |
 | Frag | Procs | The paddle loads the ball with a charge: its next brick hit throws 3 shards | 1 |  | 1 key |
 | Magazine | Procs | The paddle loads one charge more | 4 | ×8 | 30,000, 240,000, 1,920,000, 15,360,000 |
 | Frag Damage | Procs | Shards do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
@@ -163,7 +163,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 900, 7,200, 57,600, 460,800 |
 
 - That is 52 upgrades on 52 nodes, 619 copies, 71 gold and 4 keys in all; about 220 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, procs, splitters, Shove, boosters, Vaults, and the pay Bounty adds to), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
-- **The brick kinds' chances** add up to 22% with everything owned: Explosion 5% (divided by the explosive brick's area with Cluster and Payload, so the field's share of red stays the same), Splitter 4%, Shove 8%, Booster 5%.
+- **The brick kinds' chances** add up to 27% with everything owned: Explosion 10% (divided by the explosive brick's area with Cluster and Payload, so the field's share of red stays the same), Splitter 4%, Shove 8%, Booster 5%.
 - **Cluster's and Payload's fragments** land just past their thrower's blast, overlapping it by 15 to 35% of their own blast: a 2 × 2's 147 to 173 units out at the base reach, a 4 × 4's 294 to 346 ([bricks.md](bricks.md#explosive-bricks)).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.
 - **The text on the card** is the upgrade's `text`: what one copy does. It names no number that tuning may change beyond the copy's own amount. The card is in [art.md](../art.md#upgrade-screen).

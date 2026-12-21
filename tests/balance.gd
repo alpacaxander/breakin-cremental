@@ -68,8 +68,8 @@ extends Node
 ##     the cheapest copy of that category within the same reach, else the cheapest; damage and procs first
 ##     takes the cheapest copy of either of the two. <proc> first (bot procs, PROCS): the cheapest copy of that
 ##     proc's upgrades (those whose icon draws its glyph, UpgradeIcon.ICON) or the first of a node on the web's way
-##     from the seed to them (its gates; a keyed proc's once a key is in hand) within the same reach, else the
-##     cheapest. Its keys: its own key node first, then those of no proc (Splitter), then the other procs' in
+##     from the seed to them (its gates, once its unlock is in reach: a key in hand, or Burn's price within the
+##     same reach) within the same reach, else the cheapest. Its keys: its own key node first, then those of no proc (Splitter), then the other procs' in
 ##     today's order.
 ##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
@@ -718,7 +718,9 @@ func _procs() -> Array:
 		var own := keys.filter(func(id: StringName) -> bool: return glyph.call(id) == PROCS[name][0])
 		var p := Path.new("%s first" % name, "proc", own + keys.filter(func(id: StringName) -> bool: return glyph.call(id) not in procs)
 				+ keys.filter(func(id: StringName) -> bool: return glyph.call(id) in procs and id not in own))
-		p.ids = mine.map(func(n: HubNode) -> StringName: return n.upgrade.id)
+		var unlock: HubNode = mine.filter(func(n: HubNode) -> bool: return up[n] not in mine).front()
+		mine.erase(unlock)
+		p.ids = [unlock.upgrade.id] + mine.map(func(n: HubNode) -> StringName: return n.upgrade.id)  # its unlock first
 		p.gates = gates
 		out.append(p)
 	web.free()
@@ -988,8 +990,9 @@ func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
 			pick = offer.filter(func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0 and near.call(n))
 		"category":
 			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category in p.categories and near.call(n))
-		"proc":  # a keyed proc's gates only once a key is held for it
-			var gates: bool = Progress.keys() > 0 or p.keys.front() not in p.ids
+		"proc":  # its gates only once its unlock is in reach: a key in hand, or (Burn) its price
+			var unlock := Progress.upgrade(p.ids.front())
+			var gates: bool = Progress.keys() > 0 if unlock.keys > 0 else Progress.cost(unlock) <= budget
 			pick = offer.filter(func(n: HubNode) -> bool: return (n.upgrade.id in p.ids
 					or gates and n.upgrade.id in p.gates and Progress.rank(n.upgrade) == 0) and near.call(n))
 		"value":

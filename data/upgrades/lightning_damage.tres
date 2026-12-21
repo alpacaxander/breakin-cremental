@@ -6,10 +6,10 @@
 script = ExtResource("1")
 title = "Lightning Damage"
 category = 2
-text = "Lightning does +25% of the hit's damage"
+text = "Lightning does +50% of the hit's damage"
 first_cost = 1200
-growth = 1.4
+growth = 1.6
 max_rank = 30
 stat = &"lightning_damage"
-amount = 0.25
+amount = 0.5
 shows = 2
