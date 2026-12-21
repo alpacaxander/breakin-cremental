@@ -38,6 +38,17 @@ Everything that can be set up before anything is public. It starts with getting 
 
 **The timers that wait for the public page:** the two weeks of Coming Soon before release, wishlists, and Next Fest (which needs the page public).
 
+### Onboarding as the LLC
+
+The game is published by Cheddule LLC, the California single-member LLC set up for Cheddule; its records (formation, EIN letter, operating agreement, bank, addresses) are in `../cheddule/notes/business-setup-handoff.md`, the documents in the company Google Drive and the EIN in the password manager. Never put the EIN or the home address in this repo.
+
+- Register as a **Company**, so the LLC signs the Steam Distribution Agreement and takes the payouts; that is what keeps the game's business inside the LLC.
+- Valve's form says the legal name must match three records: the entity that owns the game, the bank payee and the name tied to the tax ID. A mismatch blocks release, and fixing it means another verification wait (up to 30 days). Copy each name from its document, character for character: the legal name from the stamped Articles, the bank payee from the Chase account.
+- The LLC must own the rights to the game. Today they are its author's; sign them over to the LLC in writing before onboarding, and keep the page with the LLC's papers.
+- Tax: Valve's form allows a US single-member LLC's tax legal name to be the owner's own name. Answer the interview as a disregarded entity, and use a name and tax ID pair exactly as the IRS has them.
+- The studio name players see is set separately on the store page, so the LLC's name need not show there.
+- Steam's revenue is the LLC's income: it goes on the LLC's yearly California return (Form 568, see the handoff doc).
+
 **While the reviews run:**
 
 - The demo itself: the checklist's "Waiting on a human" (play it, tune level 3 (13), the music (15), the other machines (12), the bugs).
