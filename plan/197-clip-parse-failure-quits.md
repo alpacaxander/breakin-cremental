@@ -1,7 +1,7 @@
 ---
 id: 197
 title: A clip whose script fails to load quits instead of recording forever
-status: running
+status: done
 kind: build
 ---
 
@@ -26,3 +26,5 @@ None: found by 189's agent. If a clip script fails to parse, `tests/clips.gd` do
 ## Feedback
 
 ## Notes
+- Built (ae7c08d): the guard is in `tests/clips.gd` only. A script with a parse error still loads, as a GDScript that can't instantiate, so `.new()` gave null and the next line stopped `_ready` while the movie kept recording. Now `load()` is checked with `can_instantiate()` and a bad script goes through `_fail` (push_error, quit 1). `tests/run.sh` needed nothing: its `clean` fails on the error, and its EXIT trap deletes the AVI and override.cfg.
+- Checked under `timeout 60` with MEDIA set to a scratch folder in tests/out/: before the fix, a throwaway `tests/clips/zz_bad197.gd` with a parse error ran into the timeout (exit 124). After it, that clip exited 1 in 4 s ("tests/clips/zz_bad197.gd does not load"), and a missing clip exited 1 in 3 s on the check that was already there. Neither left an AVI in tests/out/clips/, an mp4, or override.cfg. The throwaway clip and the scratch folder are deleted. `tests/run.sh test`: ok.
