@@ -26,6 +26,13 @@ The 40-day review wait heard earlier has no source; the longest reports found ar
 
 Everything that can be set up before anything is public. It starts with getting into Steam's review queue, since that is the longest wait, and fills the wait with the page, the media and the build.
 
+**Started:**
+
+| Date | What | Earliest end |
+|---|---|---|
+| 2026-12-21 | Steamworks onboarding submitted as Cheddule LLC (W-9 as a disregarded single-member LLC); identity verification pending | about 2027-01-20 (tax verification, up to 30 days) |
+| 2026-12-21 | App fee paid | 2027-01-11 (the 21-day wait before release) |
+
 **The timers that start in private.** Everything Steam reviews can be done before the page is public; start each as early as it can go. Steps 1 and 2 don't need the name.
 
 1. Steamworks onboarding: the digital paperwork, then bank and tax details and identity verification. Tax verification "may take up to 30 days" ([Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)), and no game releases without it.
