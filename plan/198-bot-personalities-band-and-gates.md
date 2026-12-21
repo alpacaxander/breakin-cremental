@@ -1,7 +1,7 @@
 ---
 id: 198
 title: "Bot personalities: a band of affordable upgrades, a bias not a filter, and keys' gates unlocked"
-status: ready
+status: running
 kind: build
 blocked_by: [196]
 ---
