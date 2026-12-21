@@ -62,18 +62,22 @@ extends Node
 ##   - key nodes first, in the path's order: the next one as soon as the keys cover it, never one out of turn
 ##     (by key price, cheapest first, for all but the "cheapest, keys" paths, one for each order);
 ##   - then in each wallet (coins, gold) apart, again and again, the copy the strategy wants, if it can pay;
-##     if it can't, it saves for it:
-##     cheapest: the cheapest copy on offer. save up: the cheapest node not yet owned (the next unlock of the
-##     web) that costs at most SAVE rounds of pay more than it holds, else the cheapest copy. <category> first:
-##     the cheapest copy of that category within the same reach, else the cheapest; damage and procs first
-##     takes the cheapest copy of either of the two. <proc> first (bot procs, PROCS): the cheapest copy of that
-##     proc's upgrades (those whose icon draws its glyph, UpgradeIcon.ICON) or the first of a node on the web's way
-##     from the seed to them (its gates, once its unlock is in reach: a key in hand, or Burn's price within the
-##     same reach) within the same reach, else the cheapest. Its keys: its own key node first, then those of no proc (Splitter), then the other procs' in
-##     today's order.
+##     if it can't, it saves for it. Its BAND is what it holds plus SAVE rounds of its highest pay so far.
+##     Every strategy first wants its keys' gates: while it holds a key, the first copy of the node on the web's
+##     way from the seed to its next key node (the web is a tree), if in the band (198). Then:
+##     cheapest: the cheapest copy on offer.
 ##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
 ##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
+##     save up, <category> first and <proc> first: in the band, the top score, a copy's value (coins a round
+##     per coin, taken as 1 / its cost: every copy assumed worth the same) times BIAS if it is of its kind;
+##     with nothing in the band, the cheapest. So it buys its kind unless a copy of another costs under 1 /
+##     BIAS as much. Its kind: save up, a node not yet owned (the next unlock of the web); <category> first,
+##     a copy of that category (damage and procs first: of either); <proc> first (bot procs, PROCS), a copy of
+##     that proc's upgrades (those whose icon draws its glyph, UpgradeIcon.ICON) or the first of a node on the
+##     web's way from the seed to them (its gates, once its unlock is in reach: a key in hand, or Burn's price
+##     in the band). A proc's keys: its own key node first, then those of no proc (Splitter), then the other
+##     procs' in today's order.
 ## A level's phases come from its median rounds, played or not: phase 1 from its first round after the unlock,
 ## phase 2 from the first that takes REACHED of the boss's HP (a kill takes all of it), phase 3 from the first
 ## that kills it, to the round level N + 1 overtakes it: its median round pays more than the median of N's
@@ -122,9 +126,10 @@ const SHRINK := 0.77
 const OVERTAKE := [0.25, 0.75]
 ## The most copies the best-value path measures a round in each wallet (THE PATHS).
 const PROBES := 5
-## The most rounds of pay (the last round's) a path saves for the copy its strategy wants beyond what it holds;
-## past that it buys the cheapest instead (save up and <category> first; THE PATHS).
+## A path's band, in rounds of its highest pay so far: the most it saves for a copy beyond what it holds (THE PATHS).
 const SAVE := 3
+## How much more a copy of its kind scores than another, for save up, <category> first and <proc> first (THE PATHS).
+const BIAS := 5.0
 ## The procs' personalities (bot procs): a name -> its glyph (UpgradeIcon.ICON, so its upgrades) and its damage
 ## source (Tally.damage).
 const PROCS := {"explosion": [&"blast", "explosion"], "chain lightning": [&"zap", "lightning"],
@@ -135,6 +140,7 @@ var _args := {"mode": "sample", "level": "all", "ranks": "fresh", "base": "0"}
 var _boards := {}  # level -> Board, read once
 var _aims := {}  # level -> its LevelData.aims as cell centres, for Player
 var _rounds := {}  # the paths' rounds: "level ranks seed" -> its round (_play), each played once (_run)
+var _up := {}  # upgrade id -> the id of the node it hangs off on the way from the seed, &"" for the seed (_tree)
 
 
 ## Stands in for a person at the mouse. See THE PLAYER at the top.
@@ -262,6 +268,7 @@ class Path:
 	var unlocked := 1
 	var level := 1  ## the level it played last
 	var pay := [0, 0]  ## what the last round paid: coins, gold
+	var best := [0, 0]  ## the most a round has paid, coins and gold apart: its band (THE PATHS)
 	var probes := {}  ## best value: upgrade id -> the coins a round one more copy adds, this round
 	var phases := {1: [1, null, null, null]}  ## level -> the rounds its phase 1, 2 and 3 start and it is overtaken
 	var rounds := []
@@ -557,6 +564,7 @@ func _pct(share: float) -> String:
 ## - A cheapest-first path's first 3 rounds play level 1, phase 1 from round 1, and buy on round 1; the same path
 ##   again plays no new round and comes out the same.
 ## - Each proc personality wants its own upgrades, has gates, and takes its own key node first if it has one.
+## - Every path, fresh with a key in hand and just the price of the way, unlocks its first key node through its gates.
 func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
@@ -607,6 +615,22 @@ func _check() -> Dictionary:
 			and p.keys.size() == _key_ids().size()))
 	verdict.call("procs", out.procs, "the procs' personalities: %s" % "; ".join(procs.map(func(p: Path) -> String:
 			return "%s wants %s, gates %s, keys %s" % [p.name, p.ids, p.gates, p.keys])))
+	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+	var stuck := []  # each path, fresh with a key in hand and just the price of its way to its first key node
+	for p: Path in _strategies(false) + procs:
+		_use(p)
+		Progress.unlocked = 2
+		for id: StringName in _way(p.keys.front()) + [p.keys.front()]:
+			var u := Progress.upgrade(id)
+			if u.in_gold:
+				Progress.gold += Progress.cost(u)
+			else:
+				Progress.coins += Progress.cost(u)
+		if p.keys.front() not in _spend(p, web):
+			stuck.append(p.name)
+	web.free()
+	out.gates = stuck.is_empty()
+	verdict.call("gates", out.gates, "a key in hand, every path unlocks its first key node: %s" % ("yes" if out.gates else "NO: %s" % ", ".join(stuck)))
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
@@ -690,40 +714,56 @@ func _key_ids() -> Array:
 	return keyed.map(func(u: Upgrade) -> StringName: return u.id)
 
 
-## A "<proc> first" path for each of PROCS (THE PATHS): its proc's upgrades, its gates (the web is a tree, so the
-## nodes on the way from the seed to them) and its key order.
+## The web as a tree from the seed (_up): upgrade id -> the id of the node it hangs off, &"" for the seed.
+func _tree() -> Dictionary:
+	if _up.is_empty():
+		var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
+		_up[web.seed_node().upgrade.id] = &""
+		var queue := [web.seed_node()]
+		while queue:
+			var n: HubNode = queue.pop_front()
+			for m in web.neighbours(n):
+				if not _up.has(m.upgrade.id):
+					_up[m.upgrade.id] = n.upgrade.id
+					queue.append(m)
+		web.free()
+	return _up
+
+
+## The ids of the nodes on the web's way from the seed to `id`, nearest first, not `id` itself.
+func _way(id: StringName) -> Array:
+	var out := []
+	var at: StringName = _tree()[id]
+	while at != &"":
+		out.append(at)
+		at = _up[at]
+	return out
+
+
+## A "<proc> first" path for each of PROCS (THE PATHS): its proc's upgrades, its gates (the nodes on the web's way
+## from the seed to them) and its key order.
 func _procs() -> Array:
-	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
-	var up := {web.seed_node(): null}  # node -> the node it hangs off
-	var queue := [web.seed_node()]
-	while queue:
-		var n: HubNode = queue.pop_front()
-		for m in web.neighbours(n):
-			if not up.has(m):
-				up[m] = n
-				queue.append(m)
 	var glyph := func(id: StringName) -> StringName: return UpgradeIcon.ICON.get(id, [&""])[0]
 	var procs: Array = PROCS.values().map(func(v: Array) -> StringName: return v[0])
 	var out := []
 	for name: String in PROCS:
-		var mine := web.nodes().filter(func(n: HubNode) -> bool: return glyph.call(n.upgrade.id) == PROCS[name][0])
+		var mine: Array = _tree().keys().filter(func(id: StringName) -> bool: return glyph.call(id) == PROCS[name][0])
 		var gates := []
-		for n: HubNode in mine:
-			var at: HubNode = up[n]
-			while at and at not in mine:
-				if at.upgrade.id not in gates:
-					gates.append(at.upgrade.id)
-				at = up[at]
+		for id: StringName in mine:
+			for at: StringName in _way(id):
+				if at in mine:
+					break
+				if at not in gates:
+					gates.append(at)
 		var keys := _key_ids()
 		var own := keys.filter(func(id: StringName) -> bool: return glyph.call(id) == PROCS[name][0])
 		var p := Path.new("%s first" % name, "proc", own + keys.filter(func(id: StringName) -> bool: return glyph.call(id) not in procs)
 				+ keys.filter(func(id: StringName) -> bool: return glyph.call(id) in procs and id not in own))
-		var unlock: HubNode = mine.filter(func(n: HubNode) -> bool: return up[n] not in mine).front()
+		var unlock: StringName = mine.filter(func(id: StringName) -> bool: return _up[id] not in mine).front()
 		mine.erase(unlock)
-		p.ids = [unlock.upgrade.id] + mine.map(func(n: HubNode) -> StringName: return n.upgrade.id)  # its unlock first
+		p.ids = [unlock] + mine  # its unlock first
 		p.gates = gates
 		out.append(p)
-	web.free()
 	return out
 
 
@@ -880,6 +920,7 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	p.pay = [int(r.coins), int(r.gold)]
 	p.coins += p.pay[0]
 	p.gold += p.pay[1]
+	p.best = [maxi(p.best[0], p.pay[0]), maxi(p.best[1], p.pay[1])]
 	if r.killed and level == p.unlocked:
 		p.unlocked += 1
 		if p.unlocked <= Levels.count():
@@ -952,17 +993,16 @@ func _probe_ids(p: Path, web: HubWeb) -> Array:
 ## ids bought, one per copy.
 func _spend(p: Path, web: HubWeb) -> Array:
 	var bought := []
-	for id: StringName in p.keys:
-		var u := Progress.upgrade(id)
-		if Progress.rank(u) == 0:
-			var n: HubNode = web.nodes().filter(func(m: HubNode) -> bool: return m.upgrade == u).front()
-			if web.buyable(n):
-				_own(u)
-				bought.append(id)
-			break
 	var more := true
 	while more:
 		more = false
+		var key := _next_key(p)
+		if key:
+			var n: HubNode = web.nodes().filter(func(m: HubNode) -> bool: return m.upgrade == key).front()
+			if web.buyable(n):
+				_own(key)
+				bought.append(key.id)
+				more = true
 		for in_gold: bool in [false, true]:
 			var want := _want(p, _offer(web, in_gold), in_gold)
 			if want and web.buyable(want):
@@ -976,36 +1016,55 @@ func _spend(p: Path, web: HubWeb) -> Array:
 	return bought
 
 
+## The path's next key node, in its order, not yet owned; null once it owns them all.
+func _next_key(p: Path) -> Upgrade:
+	for id: StringName in p.keys:
+		if Progress.rank(Progress.upgrade(id)) == 0:
+			return Progress.upgrade(id)
+	return null
+
+
 ## The node the path goes for among `offer`, the nodes on offer in one wallet (gold or coins), by its strategy (THE
 ## PATHS); null if none.
 func _want(p: Path, offer: Array, in_gold: bool) -> HubNode:
-	var cheapest := func(nodes: Array) -> HubNode:
-		return null if nodes.is_empty() else nodes.reduce(func(a: HubNode, b: HubNode) -> HubNode:
-				return b if Progress.cost(b.upgrade) < Progress.cost(a.upgrade) else a)
-	var budget: int = (Progress.gold if in_gold else Progress.coins) + SAVE * p.pay[int(in_gold)]
-	var near := func(n: HubNode) -> bool: return Progress.cost(n.upgrade) <= budget
-	var pick: Array = offer
+	var cost := func(n: HubNode) -> float: return maxf(Progress.cost(n.upgrade), 1.0)
+	var budget: int = (Progress.gold if in_gold else Progress.coins) + SAVE * p.best[int(in_gold)]
+	var band := offer.filter(func(n: HubNode) -> bool: return Progress.cost(n.upgrade) <= budget)
+	var key := _next_key(p)
+	if key and Progress.keys() > 0:  # its keys' gates first
+		var way := _way(key.id)
+		for n: HubNode in band:
+			if n.upgrade.id in way and Progress.rank(n.upgrade) == 0:
+				return n
+	var kind: Callable  # save up, <category> first, <proc> first: is a copy of its kind
 	match p.pick:
 		"save":
-			pick = offer.filter(func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0 and near.call(n))
+			kind = func(n: HubNode) -> bool: return Progress.rank(n.upgrade) == 0
 		"category":
-			pick = offer.filter(func(n: HubNode) -> bool: return n.upgrade.category in p.categories and near.call(n))
+			kind = func(n: HubNode) -> bool: return n.upgrade.category in p.categories
 		"proc":  # its gates only once its unlock is in reach: a key in hand, or (Burn) its price
 			var unlock := Progress.upgrade(p.ids.front())
 			var gates: bool = Progress.keys() > 0 if unlock.keys > 0 else Progress.cost(unlock) <= budget
-			pick = offer.filter(func(n: HubNode) -> bool: return (n.upgrade.id in p.ids
-					or gates and n.upgrade.id in p.gates and Progress.rank(n.upgrade) == 0) and near.call(n))
+			kind = func(n: HubNode) -> bool: return (n.upgrade.id in p.ids
+					or gates and n.upgrade.id in p.gates and Progress.rank(n.upgrade) == 0)
 		"value":
 			var best: HubNode = null
 			var top := 0.0
 			for n: HubNode in offer:
-				var value: float = p.probes.get(n.upgrade.id, 0.0) / maxf(Progress.cost(n.upgrade), 1.0)
+				var value: float = p.probes.get(n.upgrade.id, 0.0) / cost.call(n)
 				if value > top and Progress.can_buy(n.upgrade):
 					best = n
 					top = value
 			if best:
 				return best
-	return cheapest.call(pick if pick else offer)
+	# ponytail: a copy's value is taken as 1 / its cost, unmeasured. Probe the band as best value does (PROBES) if
+	# the bias should weigh real worth; that samples a few more sets of upgrades a round for every path.
+	if band.is_empty():  # nothing in the band: the cheapest
+		kind = Callable()
+		band = offer
+	var score := func(n: HubNode) -> float: return (BIAS if kind.is_valid() and kind.call(n) else 1.0) / cost.call(n)
+	return null if band.is_empty() else band.reduce(func(a: HubNode, b: HubNode) -> HubNode:
+			return b if score.call(b) > score.call(a) else a)
 
 
 ## Buys the next copy of `u` in Progress, as Progress.buy does, without saving.
