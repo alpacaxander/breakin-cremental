@@ -1,7 +1,7 @@
 ---
 id: 201
 title: Frag's key node moved off Combo Damage
-status: ready
+status: running
 kind: build
 blocked_by: [200]
 ---
