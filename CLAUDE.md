@@ -56,7 +56,7 @@ Every value in the docs is provisional. Where the docs give no number, pick a se
 - `docs/design/upgrades.md`: the upgrade web and its rules (keys, previews, undo) and its five categories (Damage, Speed, Procs, Survival, Gold). It gives the mechanics by level and lists the 52 upgrades with effects and costs.
 - `docs/art.md`: every size, position, effect, font and UI rule, in pixels at a 1280 × 720 frame, and how the upgrade screen behaves. It links the mockup artifacts; if they disagree, fix whichever is wrong so they match. It lists where the mockups are behind the docs.
 - `docs/devtools.md`: the Admin panel and the dev tools still to build. `docs/demo-release.md`: what is left before the demo is released.
-- `docs/business/`: the business side. `release-and-marketing.md` (storefronts, pricing, marketing, the timeline to launch), `store-kit.md` (store tags and stated length, privacy policy, creator outreach, festivals, name candidates: drafts) and `media/` (store screenshots and clips; see demo-release.md item 27).
+- `docs/business/media/`: store screenshots and clips; see demo-release.md item 27.
 - `docs/palette.md`: the only place colours are defined, each hue tied to one meaning.
 - `docs/audio.md`: how sound is synthesised by a script (reused from the purged build), the cue list, playback rules, and how the music is made and played.
 - `docs/architecture.md`: how the code is organised. Rules (`src/sim/`, no nodes) are kept apart from screens and data; it gives the scene tree, autoloads (with the save file's format), the round's signals, the hints' contract, the file layout and the tests. Follow it when writing code.

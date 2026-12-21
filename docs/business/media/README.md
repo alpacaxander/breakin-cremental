@@ -106,7 +106,7 @@ Found with `grep -rnI "cremental\|[Bb]reak[Ii]n\b\|BREAKIN"` (outside `tests/out
 - `tests/run.sh`: the Linux build's file name in the `export` check (follows `export_presets.cfg`). The build files in `build/` take the same names.
 - `assets/audio/gen.mjs` and the page it writes, `assets/audio/demo.html`: the page title and heading.
 - `flake.nix`: the description.
-- Docs: `CLAUDE.md`, `docs/design.md` (title and logline), `docs/art.md` (the mockup link's name and the menu title spec), `docs/architecture.md` and `docs/devtools.md` (the user folder), `docs/demo-release.md` (items 17 and 27, and the Windows and Linux file names), `docs/business/release-and-marketing.md` (the trademark section and the recommendations' heading), `docs/business/store-kit.md` (throughout; name candidates in section 5).
+- Docs: `CLAUDE.md`, `docs/design.md` (title and logline), `docs/art.md` (the mockup link's name and the menu title spec), `docs/architecture.md` and `docs/devtools.md` (the user folder), `docs/demo-release.md` (items 17 and 27, and the Windows and Linux file names).
 - The mockup artifact "BreakIn cremental look" linked from `docs/art.md`.
 
 ## Still needs the name
