@@ -10,6 +10,7 @@ Gathered 2026-12-21. Check each on Steamworks again before planning a date on it
 
 | Wait | Length | Source |
 |---|---|---|
+| Onboarding | the paperwork, then bank, tax and identity; tax verification "may take up to 30 days", and no game releases before it is done | [Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding) |
 | App fee to first release | $100 a product, then 21 days before the first titles can release | [Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding), [App fee](https://partner.steamgames.com/doc/gettingstarted/appfee) |
 | Store page review | submit at least 7 business days before the page should be live; it comes before the build review | [Coming Soon](https://partner.steamgames.com/doc/store/coming_soon), [Review process](https://partner.steamgames.com/doc/store/review_process) |
 | Build review | usually 3 to 5 business days; since Valve's post of 3 Nov 2026 "up to 12 business days", with developers reporting 20 to 23 days. Plan to fail it once. | [Make Tech Easier, updated 2 Dec 2026](https://maketecheasier.com/steam-build-review-backlog-delays/) |
@@ -25,12 +26,17 @@ The 40-day review wait heard earlier has no source; the longest reports found ar
 
 Everything that can be set up before anything is public. It starts with getting into Steam's review queue, since that is the longest wait, and fills the wait with the page, the media and the build.
 
-**First, in this order:**
+**The timers that start in private.** Everything Steam reviews can be done before the page is public; start each as early as it can go. Steps 1 and 2 don't need the name.
 
-1. Pick the name (17). The store page, the capsules, the trailer end cards and the cover all carry it, so the page can't go into review without it.
-2. Make a Steamworks account and finish onboarding (identity, tax and bank details), then pay the app fee for the game. The 21-day clock starts at the payment.
-3. Draft the store page and send it to review (17), with a description, tags, screenshots and capsules. Once it is approved, the page stays private until we decide to publish it.
-4. Upload the build and send it to review. Before that, pre-check it here (25) and run it on a real Windows machine (12), since that is the build Steam's reviewers will run. Which build Steam reviews first (the game or the demo) is to confirm in Steamworks.
+1. Steamworks onboarding: the digital paperwork, then bank and tax details and identity verification. Tax verification "may take up to 30 days" ([Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)), and no game releases without it.
+2. The app fee ($100). The 21-day wait before the game can release starts at the payment. Valve ties it to release; whether it also holds back a Coming Soon page is not said.
+3. Pick the name (17). The store page, the capsules, the trailer end cards and the cover all carry it, so the page can't go into review without it.
+4. Store page review (17): the description, tags, screenshots and capsules, submitted at least 7 business days before the page should be live. Once it is approved, the page stays private until we publish it.
+5. Build review: after the page review; up to 12 business days now, and plan to fail it once. Before it, pre-check the build here (25) and on a real Windows machine (12), since that is the build Steam's reviewers run. Whether a build can be reviewed while the page is private, and which build goes first (the game or the demo), is to confirm in Steamworks.
+6. The demo's own review: a separate app with its own checklist, which can go live while the game is Coming Soon.
+7. A Steam Playtest app, if we want private playtests on Steam: its review checks only the capsules and icons.
+
+**The timers that wait for the public page:** the two weeks of Coming Soon before release, wishlists, and Next Fest (which needs the page public).
 
 **While the reviews run:**
 
@@ -73,7 +79,7 @@ The milestones in a likely order, to be placed on dates during phase 1.
 Besides the review queue:
 
 - **The name.** It blocks the store page, which blocks everything public.
-- **Steam's paperwork.** Onboarding, then the 21-day wait after the fee. Both can run alongside the name search.
+- **Steam's paperwork.** Onboarding (tax verification up to 30 days), then the 21-day wait after the fee. Neither needs the name, so both can start now.
 - **A GPU and a Windows machine.** All the media was rendered in software (27), and no build has run on Windows (12). Neither can be done on this machine.
 - **Time spent wishlisted.** Wishlists build only while the page is public. A short gap between the announcement and the release costs more than anything in this list can save.
 - **One Next Fest.** Choosing the edition commits the demo's quality and the release's timing. June 2027 needs a public page and the demo in review by May.
