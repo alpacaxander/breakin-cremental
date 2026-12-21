@@ -50,13 +50,13 @@ func run(t: Node) -> void:
 	# The web runs 8 steps below the seed and the view about 6 at zoom 1: a drag reaches the far row, and the
 	# arrows reach every shown node and bring each into view. Then the same walk part of the way through the web, where
 	# some nodes are hidden.
-	var far: HubNode = at.call(&"Magazine")
+	var far: HubNode = at.call(&"LightningDamage")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
 	var rows := func() -> bool: return far.global_position.y >= web.global_position.y and far.get_global_rect().end.y <= web.get_global_rect().end.y
-	t.check(not rows.call(), "at first the far row (Magazine) is below the view")
+	t.check(not rows.call(), "at first the far row (Lightning Damage) is below the view")
 	web.move(Vector2(0, -99999))
-	t.check(rows.call(), "a drag up brings the far row (Magazine) into the view's rows")
+	t.check(rows.call(), "a drag up brings the far row (Lightning Damage) into the view's rows")
 	_walk(t, web, "every node owned")
 	for count in [5, 12, 20]:
 		HubWeb.own_first(count)
