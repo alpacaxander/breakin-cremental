@@ -43,7 +43,11 @@ func _ready() -> void:
 	if args.is_empty() or not FileAccess.file_exists(CLIPS.path_join(args[0] + ".gd")):
 		_fail("no clip: tests/run.sh clip <name> [knob=value...], with tests/clips/<name>.gd")
 		return
-	var clip: RefCounted = (load(CLIPS.path_join(args[0] + ".gd")) as GDScript).new()
+	var script := load(CLIPS.path_join(args[0] + ".gd")) as GDScript
+	if script == null or not script.can_instantiate():  # a parse error loads a script that can't make a clip
+		_fail("tests/clips/%s.gd does not load" % args[0])
+		return
+	var clip: RefCounted = script.new()
 	for arg in args.slice(1):
 		var kv := arg.split("=", true, 1)
 		if kv.size() != 2 or not kv[0] in clip:
