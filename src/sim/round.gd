@@ -220,7 +220,9 @@ extends RefCounted
 ##                    last. A jump goes from the brick the arc
 ##                    struck last (at first the brick hit) to a random brick on the grid ARC_REACH from it, point to
 ##                    point (Board.point), that the arc has not struck, and gives it a proc hit of base * stats.lightning_damage
-##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first.
+##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first. The boss grounds it:
+##                    in view with its Board.point at most ARC_REACH.y from there (from the boss itself always), the
+##                    jump goes to the boss instead, its hit times the jumps left, this one included, and the arc ends.
 ##   Frag             no draw: a ball with Frag charges left (Ball.frag_charges: the paddle's face and launch() load
 ##                    int(stats.frag_charges), a load filling it up) spends one on the hit, break or not, and
 ##                    CHAIN_DELAY s later int(stats.frag_shards) shards (_frag) leave the brick's Board.point,
@@ -883,9 +885,9 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 	for source: StringName in extras:
 		if extras[source] <= 0.0:
 			continue
-		tally.dealt(source, taken * extras[source])
+		tally.dealt(source, taken * extras[source], brick == boss)
 		own -= taken * extras[source]
-	tally.dealt(SOURCES[cause], own)
+	tally.dealt(SOURCES[cause], own, brick == boss)
 	if brick.core:
 		if brick.hp <= 0.0:
 			tally.gold += 1
@@ -1077,22 +1079,30 @@ func _spread(brick: Brick, base: float) -> void:
 ## An arc's jump (PROCS AND CHAINS), with `left` jumps to go, this one included, and `struck` the bricks it has
 ## struck, the last the one it jumps from, for `base` the damage of the ball's hit that started it. It jumps from
 ## that brick's Board.point near `near` (the ball's hit, then where the jump before landed) to a random brick on the
-## grid whose Board.point from there is ARC_REACH away, centre to centre, that it has not struck.
+## grid whose Board.point from there is ARC_REACH away, centre to centre, that it has not struck. The boss grounds
+## it: in view and at most ARC_REACH.y away (from itself always, struck or not), the jump goes to the boss, for every
+## jump left at once, and the arc ends (no draw).
 func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
 	var from := Board.point(struck.back(), near)
-	var reach: Array[Brick] = []
-	for brick in board.bricks:
-		var way := from.distance_to(Board.point(brick, from))
-		if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not struck.has(brick):
-			reach.append(brick)
-	if reach.is_empty():
-		return
-	var to := reach[rng.randi_range(0, reach.size() - 1)]
+	var to := boss
+	var grounds := board.holds(boss) and board.in_view(boss) and from.distance_to(Board.point(boss, from)) <= ARC_REACH.y
+	if not grounds:
+		var reach: Array[Brick] = []
+		for brick in board.bricks:
+			var way := from.distance_to(Board.point(brick, from))
+			if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not struck.has(brick):
+				reach.append(brick)
+		if reach.is_empty():
+			return
+		to = reach[rng.randi_range(0, reach.size() - 1)]
 	var at := Board.point(to, from)
 	struck.append(to)
 	arced.emit(from, at, struck.size() == 2)
-	_hit(to, Cause.ARC, from.direction_to(at), base * stats.lightning_damage, base * stats.explosion_damage)
-	if left > 1:
+	# ponytail: grounded from the boss itself, from == at: a bolt of no length, its node and shake only. A short
+	# bolt into the boss if that reads as nothing on screen.
+	var dir := from.direction_to(at) if at != from else Vector2.RIGHT
+	_hit(to, Cause.ARC, dir, base * stats.lightning_damage * (left if grounds else 1), base * stats.explosion_damage)
+	if left > 1 and not grounds:
 		_go(false, _arc.bind(at, struck, left - 1, base))
 
 

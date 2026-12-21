@@ -1153,6 +1153,24 @@ func _procs() -> void:
 		t.check(same and round.over and round.reason == Round.End.BALL_LOST and ticks[0] * TICK > (reach - 0.5) * Round.CHAIN_DELAY,
 				"with %d jumps an arc hits %d bricks down the row for its damage, a CHAIN_DELAY apart, the round waiting for it (%s)" % [jumps, reach, arcs])
 
+	# The boss grounds an arc (200): from the boss itself, or from a brick 128 units from it, the arc's one jump goes
+	# to the boss for all 3 jumps at once (3 x 0.5 x 2) and ends there, the brick near it untouched.
+	for from_boss: bool in [true, false]:
+		var near_boss := _board({Vector2i(12, 0): SOLID})
+		near_boss.length = 20
+		near_boss.boss_hp = SOLID
+		var grounded := _sealed(near_boss, {&"lightning_chance": 1.0, &"arc_jumps": 3.0})
+		grounded.ball_speed = 0.0
+		round = Round.new(near_boss, grounded, 1)
+		var arcs := [0]
+		round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: arcs[0] += 1)
+		var hit: Brick = round.boss if from_boss else round.board.brick(Vector2i(12, 0))
+		round._roll(round.balls[0], hit, 2.0, Vector2.RIGHT, hit.rect().get_center())
+		_run(round, 0.5)
+		t.check(arcs[0] == 1 and round.boss.max_hp - round.boss.hp == 3.0 and round.board.brick(Vector2i(12, 0)).hp == SOLID
+				and round.tally.boss_damage == {&"lightning": 3.0},
+				"an arc from %s grounds in the boss, its hit worth every jump left (%d arcs, %s)" % ["the boss" if from_boss else "a brick near it", arcs[0], round.tally.boss_damage])
+
 	# Static: a ball in play gains static_growth a second up to static_cap, and the paddle puts it back to 0. With
 	# no Chain Lightning owned it draws no number; owned, it adds to the chance.
 	round = Round.new(_board({FAR: SOLID}), _sealed(_board(), {&"static_growth": 0.02, &"static_cap": 0.05}), 1)

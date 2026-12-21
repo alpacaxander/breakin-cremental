@@ -26,6 +26,8 @@ var gold := 0
 ## HP taken off every body, the boss and Vaults included, by source (Round.SOURCES; a ball hit's extras under Round.EXTRAS):
 ## what each proc upgrade's damage comes to. Overkill is not counted.
 var damage := {}
+## The same, the boss's alone.
+var boss_damage := {}
 ## How the round ended, set once when it does (Round._end).
 var score := 0.0  ## The score (Coins.points)
 var cleared := false  ## The level is cleared: the boss died (Round.End.CLEARED)
@@ -52,6 +54,8 @@ func _record(combo: Combo, points: float) -> void:
 	run.worth += points
 
 
-## Counts `hp` taken off a body by `source` (damage).
-func dealt(source: StringName, hp: float) -> void:
+## Counts `hp` taken off a body by `source` (damage), and off the boss too if `on_boss` (boss_damage).
+func dealt(source: StringName, hp: float, on_boss := false) -> void:
 	damage[source] = damage.get(source, 0.0) + hp
+	if on_boss:
+		boss_damage[source] = boss_damage.get(source, 0.0) + hp

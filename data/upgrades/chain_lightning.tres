@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Chain Lightning"
 category = 2
-text = "6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance"
+text = "6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance"
 keys = 1
 max_rank = 1
 stat = &"lightning_chance"

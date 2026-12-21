@@ -34,7 +34,7 @@ const TABLE := {
 	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 30, "Blasts do +25% of the hit's damage", 30000, 1.4],
 	&"cluster": ["Cluster", Upgrade.Category.PROCS, 1, "Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives", 12000, 1.0],
 	&"payload": ["Payload", Upgrade.Category.PROCS, 1, "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives", 12, 1.0],
-	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 1, "6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance", 0, 1.0],
+	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 1, "6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance", 0, 1.0],
 	&"static": ["Static", Upgrade.Category.PROCS, 5, "Static charge grows 2% a second faster", 1500, 8.0],
 	&"capacitor": ["Capacitor", Upgrade.Category.PROCS, 4, "Static charge holds 10% more", 2500, 8.0],
 	&"lightning_damage": ["Lightning Damage", Upgrade.Category.PROCS, 30, "Lightning does +50% of the hit's damage", 1200, 1.6],

@@ -140,7 +140,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 8,000, 64,000 |
 | Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
 | Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 12,000 |
-| Chain Lightning | Procs | 6% chance a ball's hit arcs to 3 more bricks; away from the paddle, its static charge raises the chance | 1 |  | 1 key |
+| Chain Lightning | Procs | 6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance | 1 |  | 1 key |
 | Static | Procs | Static charge grows 2% a second faster | 5 | ×8 | 1,500, 12,000, 96,000 … 6,144,000 |
 | Capacitor | Procs | Static charge holds 10% more | 4 | ×8 | 2,500, 20,000, 160,000, 1,280,000 |
 | Lightning Damage | Procs | Lightning does +50% of the hit's damage | 30 | ×1.6 | 1,200, 1,920, 3,072 … 996,920,997 |

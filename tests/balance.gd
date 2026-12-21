@@ -493,7 +493,7 @@ func _play(level: int, stats: Balance, seed: int, trace := false) -> Dictionary:
 	return {"seed": seed, "coins": round.coins, "gold": round.tally.gold, "distance": minf(came / way, 1.0) if way > 0.0 else 0.0,
 			"boss": 1.0 if round.tally.cleared else 1.0 - float(round.boss.hp) / round.boss.max_hp if round.boss else 0.0,
 			"killed": round.tally.cleared,
-			"time": steps[0] * STEP, "damage": round.tally.damage, "paddle": paddle.length / stats.paddle_size,
+			"time": steps[0] * STEP, "damage": round.tally.damage, "boss_damage": round.tally.boss_damage, "paddle": paddle.length / stats.paddle_size,
 			"end": String(Round.End.find_key(round.reason)).to_lower() if round.over else "stopped",
 			"bricks": round.tally.broken, "best_combo": round.tally.best_combo, "lost": lost[0], "hopeless": lost[1]}
 
@@ -784,10 +784,16 @@ func _compare(paths: Array) -> void:
 				for source in r.damage:
 					damage[String(source)] = damage.get(String(source), 0.0) + r.damage[source]
 			var total: float = maxf(damage.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0), 1.0)
-			print("  level %d: %s; %s coins a round over %d rounds; %s" % [level,
+			var boss := {}
+			for r: Dictionary in played:
+				for source in r.get("boss_damage", {}):
+					boss[String(source)] = boss.get(String(source), 0.0) + r.boss_damage[source]
+			var on_boss: float = maxf(boss.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0), 1.0)
+			print("  level %d: %s; %s coins a round over %d rounds; %s; of the boss's: %s" % [level,
 					" / ".join(p.phases[level].slice(0, 3).map(func(r: Variant) -> String: return "x" if r == null else str(r))),
 					_num(coins), played.size(), ", ".join(PROCS.values().map(func(v: Array) -> String:
-							return "%s %s" % [v[1], _pct(damage.get(v[1], 0.0) / total)]))])
+							return "%s %s" % [v[1], _pct(damage.get(v[1], 0.0) / total)])),
+					", ".join(PROCS.values().map(func(v: Array) -> String: return "%s %s" % [v[1], _pct(boss.get(v[1], 0.0) / on_boss)]))])
 
 
 ## THE PRESETS (Phases): from each path, the node names it bought in order and, for each level's three phases and
@@ -935,7 +941,7 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	for l: int in med:
 		sampled[l] = {"coins": med[l].coins, "distance": med[l].distance, "boss": med[l].boss, "killed": med[l].killed}
 	p.rounds.append({"round": round, "level": level, "coins": r.coins, "gold": r.gold, "distance": r.distance,
-			"boss": r.boss, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "bought": bought,
+			"boss": r.boss, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "boss_damage": r.boss_damage, "bought": bought,
 			"held": {"coins": p.coins, "gold": p.gold, "keys": Progress.keys()}, "levels": sampled})
 
 
