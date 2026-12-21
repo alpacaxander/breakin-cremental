@@ -1,7 +1,7 @@
 ---
 id: 197
 title: A clip whose script fails to load quits instead of recording forever
-status: draft
+status: ready
 kind: build
 ---
 
