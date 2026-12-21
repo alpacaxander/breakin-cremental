@@ -1,5 +1,5 @@
 extends RefCounted
-## A verb at real speed (docs/demo-release.md, item 27): the upgrade web filling in from a fresh save to the end of
+## A verb at real speed (docs/business/demo-release.md, item 27): the upgrade web filling in from a fresh save to the end of
 ## the phase table, one node after another in its buying order (src/debug/phases.gd), each bought with a double
 ## click. Before each level's band the coins it costs come in through Progress.finish_round, as a round pays them,
 ## clearing the level before (so its key comes too, and the level panel moves on). When the next node is outside

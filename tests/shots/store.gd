@@ -1,5 +1,5 @@
 extends RefCounted
-## The store page's pictures (docs/demo-release.md, item 17), from real play with the bloom and the CRT: a big
+## The store page's pictures (docs/business/demo-release.md, item 17), from real play with the bloom and the CRT: a big
 ## combo's cash-out mid-flight, a busy late round on level 3, the web well filled in, and
 ## level 1 early. The rounds are played by the balance bot's player (tests/balance.gd, Player) through the
 ## mouse, as a person would. Most are strips; pick the best frame by eye and copy it to docs/business/media/.

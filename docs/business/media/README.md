@@ -1,6 +1,6 @@
 # Store and marketing media
 
-Every asset made for item 27 of `docs/demo-release.md`, how to remake it, and where the placeholder name still lives. All of it is real play (the balance bot's good player, bloom and CRT on, the real Main scene), rendered with llvmpipe under xvfb on a machine with no GPU.
+Every asset made for item 27 of `docs/business/demo-release.md`, how to remake it, and where the placeholder name still lives. All of it is real play (the balance bot's good player, bloom and CRT on, the real Main scene), rendered with llvmpipe under xvfb on a machine with no GPU.
 
 The name is not final. The placeholder name is on no asset; the "Bust the Brick" logo (a candidate) is on the renders and the logo set alone (`render/`, `brand/logo/`). Other assets that will need a title have an empty title zone, filled by running their script again with `TITLE` set.
 
@@ -106,7 +106,7 @@ Found with `grep -rnI "cremental\|[Bb]reak[Ii]n\b\|BREAKIN"` (outside `tests/out
 - `tests/run.sh`: the Linux build's file name in the `export` check (follows `export_presets.cfg`). The build files in `build/` take the same names.
 - `assets/audio/gen.mjs` and the page it writes, `assets/audio/demo.html`: the page title and heading.
 - `flake.nix`: the description.
-- Docs: `CLAUDE.md`, `docs/design.md` (title and logline), `docs/art.md` (the mockup link's name and the menu title spec), `docs/architecture.md` and `docs/devtools.md` (the user folder), `docs/demo-release.md` (items 17 and 27, and the Windows and Linux file names).
+- Docs: `CLAUDE.md`, `docs/design.md` (title and logline), `docs/art.md` (the mockup link's name and the menu title spec), `docs/architecture.md` and `docs/devtools.md` (the user folder), `docs/business/demo-release.md` (items 17 and 27, and the Windows and Linux file names).
 - The mockup artifact "BreakIn cremental look" linked from `docs/art.md`.
 
 ## Still needs the name

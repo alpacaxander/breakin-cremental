@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The trailer cuts (docs/demo-release.md, item 27), cut from the recorded masters in $MEDIA/raw/ (tests/run.sh clip)
+# The trailer cuts (docs/business/demo-release.md, item 27), cut from the recorded masters in $MEDIA/raw/ (tests/run.sh clip)
 # into $MEDIA/video/, all 1920 x 1080 at 60 fps, H.264 CRF 16 with AAC:
 #   trailer_main      ~34 s, trailer 1 from tests/media/trailer/main.txt: chapters of cuts under one music thread (the
 #                     hook, an upgrade spree, the combo climbing, the climax, the end card)

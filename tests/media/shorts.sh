@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Short-form pieces cut from the recorded masters in $MEDIA/raw (see docs/demo-release.md item 27):
+# Short-form pieces cut from the recorded masters in $MEDIA/raw (see docs/business/demo-release.md item 27):
 #
 #   tests/media/shorts.sh [vertical|loop|gif|web ...]    all four when no argument is given
 #

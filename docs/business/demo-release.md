@@ -8,7 +8,7 @@ The numbers are fixed ids: refer to an item by its number, and don't renumber wh
 
 These two change what the rest of the list means.
 
-- [ ] **1. Where it is released.** itch.io (free, no review, a web build is possible) or a Steam demo (the audience `design.md` names, but it needs a store page, the fee and a review of some days). itch.io first is the cheaper way to get strangers playing.
+- [x] **1. Where it is released.** Steam, with itch.io kept for private playtests and perhaps a public web build later; see [release-timeline.md](release-timeline.md).
 - [ ] **2. What the demo asks of the player at the end.** A wishlist, a feedback form, a Discord, or nothing. Items 8 and 10 need the link.
 
 ## Waiting on a human
@@ -20,18 +20,18 @@ What the build left for a person, gathered when the release branches merged (202
 - The game starts windowed (6); fullscreen is the Settings toggle or Alt+Enter, kept in settings.cfg.
 - `WISHLIST_URL` and `FEEDBACK_URL` in `src/ui/links.gd` are empty, so both buttons are hidden on the menu and the end screen (2, 8, 10).
 - `MADE_BY` in `src/menu/credits.gd` is the placeholder `YOUR NAME` (19).
-- The game is "Bust the Brick" on the menu (the logo), in the window title and in the Windows build; the save folder keeps its old name, `breakin-cremental`, so older saves still load. No trademark check has been done (17).
+- The game is "Bust the Brick" on the menu (the logo), in the window title and in the Windows build; the save folder keeps its old name, `breakin-cremental`, so older saves still load (17).
 - The .pck ships beside the binary, not embedded, and the Windows .exe is unsigned, with Godot's default icon (3).
 - Under Reduce flashing, shake is halved, not off.
 - The boot splash shows icon.png on Godot's default background: `tests/cases/layers.gd` keeps colours out of project.godot (5).
 
 ### Decide
 
-- Items 1 and 2, which the links above wait on.
+- Item 2, which the links above wait on.
 - Whether a renamed or removed node refunding at today's price, and a removed upgrade at its `Progress.GONE` prices, is what a save is owed; a changed price on a node that still exists refunds nothing (16).
-- A name, then a full trademark clearance search; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
+- A name; and whether a rename also changes `config/custom_user_dir_name`, which leaves existing saves behind (17).
 - A short description, to be written from the new logline, and the store tags and their order (17).
-- Which festivals to apply to (Journiarc's itch.io showcase closes Dec 15, 2026, MGN Feb 28, 2027, Monochropoly Mar 2, 2027); most need a public Steam page first. Set a reminder for the 2027 An Event About Incrementals, Short Games Showcase and Tiny Teams.
+- Which festivals to apply to (MGN Feb 28, 2027, Monochropoly Mar 2, 2027); most need a public Steam page first. Set a reminder for the 2027 An Event About Incrementals, Short Games Showcase and Tiny Teams.
 - The demo's length (O15): design.md says 35 minutes, the bot ~20 rounds (about 25 minutes, measured on the old 20 s rounds, before the redesign). Time a fresh save by hand.
 - .pck beside the binary or embedded (`binary_format/embed_pck`; antivirus tools flag some embedded ones), and whether an unsigned Windows .exe is acceptable (SmartScreen warns) (3).
 - Whether `build/<platform>/licences/` (the engine's notices and three OFL files) covers what the storefront needs, or a README should point to it (3).
@@ -41,7 +41,6 @@ What the build left for a person, gathered when the release branches merged (202
 - Whether the end screen gets its own music or a quieter mix; today it keeps the Summary's (8).
 - Whether halved shake under Reduce flashing is enough, or shake should go to zero.
 - Which store media to use, from `docs/business/media/README.md` (27).
-- The trailers' end card says FREE DEMO and WISHLIST ON STEAM, hard-coded in `tests/media/trailers.sh`: change it if item 1 picks itch.io (27).
 
 ### Look and listen
 
@@ -74,7 +73,7 @@ What the build left for a person, gathered when the release branches merged (202
 
 - `WISHLIST_URL` and `FEEDBACK_URL` in `src/ui/links.gd`, once item 2 is decided; check each opens in the system browser on Windows and Linux (10).
 - `MADE_BY` in `src/menu/credits.gd` (19).
-- A privacy policy that matches what ships (the play log, the feedback link, Steam Cloud), with a contact address and date, a public URL, and a read by someone qualified (17).
+- A privacy policy that matches what ships (the play log, the feedback link, Steam Cloud), with a contact address and date, and a public URL (17).
 - The cover image and the three sentences (17).
 - The full game's price, level count, node count and length in the About text and the launch email (17).
 - A version number in the Windows preset, and the icon in `application/icon` (3, 5).
@@ -113,7 +112,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### Teaching the game
 
-- [x] **9. Onboarding, priority 1.** Items O1, O2, O3 and O5 in [design.md](design.md#onboarding). Built (the hint table at the top of `src/autoload/hints.gd`). Nobody has seen them in motion.
+- [x] **9. Onboarding, priority 1.** Items O1, O2, O3 and O5 in [design.md](../design.md#onboarding). Built (the hint table at the top of `src/autoload/hints.gd`). Nobody has seen them in motion.
 
 ### Hearing back
 
@@ -134,11 +133,10 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 The demo works without these, and is noticeably worse.
 
-- [x] **14. Onboarding, priority 2.** Items O8 to O10 in [design.md](design.md#onboarding), less whatever item 11 shows nobody needs. Built; item 11 decides which stay.
+- [x] **14. Onboarding, priority 2.** Items O8 to O10 in [design.md](../design.md#onboarding), less whatever item 11 shows nobody needs. Built; item 11 decides which stay.
 - [ ] **15. Music.** One piece per level in stems, with heat layers and cash-out payoffs (see audio.md), heard only in the browser demo. Listen to it in the game. Check the default volumes (0.5 and 0.5) on speakers and on headphones.
 - [x] **16. Saves across tweaks.** The numbers and the web will change after release. Decide what a player's save is owed: today a file from an older version is upgraded step by step, and an unreadable or newer one is set aside. A web node that is renamed or removed needs a rule (the version 1 upgrade refunds as coins; the same would do). Built (the refund rule in `src/autoload/progress.gd`: a dropped node refunds at today's price, a removed upgrade at its `Progress.GONE` prices); tested headless only. Whoever removes an upgrade adds its prices to `GONE`.
 - [ ] **17. A store page.** A cover image, four or five screenshots (`tests/run.sh shots` takes them from the real game), a short clip of a big combo with the bloom up, and three sentences. The game's name on the menu and in the project ("Bust the Brick") should match what the page calls it. Partly built: screenshots, clips, trailers and capsules in `docs/business/media/` (item 27). The three sentences and the name are still to do, and the cover waits on the name.
-- [ ] **26. Clear the name.** It needs a full trademark clearance search and an attorney's opinion before any public page.
 - [ ] **27. Review the store media and expand it.** Real play by the bot's good player, bloom and CRT on, the best frame picked by eye. Built, every piece listed with its command in `docs/business/media/README.md`: 31 recorded masters (`tests/run.sh clip <name>`, one file each in `tests/clips/`; git-ignored in `raw/`), three trailers, four verticals, a loop and the fast web fill (`tests/media/trailers.sh`, `tests/media/shorts.sh`; git-ignored in `video/`), six GIFs, ten 1080p screenshots (`tests/run.sh shots store_hd`), and the icon sizes, .ico, emoji, palette sheet, 4K frames, library hero and six capsules with their title zones (`tests/media/brand.sh`). The committed GIFs, screenshots, palette sheet, 4K frames, capsules and banners showed the game before the redesign and were deleted (123); the icons, four emoji, the avatar, the library logo and the logo renders stay. No asset shows the placeholder name. Waits on the name: the capsules' and verticals' titles and the trailers' end cards (one `TITLE=` command each, README), the library logo and the cover. Waits on a GPU: everything was rendered with llvmpipe, so re-record and re-cut it all (README, last section) before anything goes public. The git-ignored clips and videos show it too (Setup, placed items, the timer, the footer), so the clip scripts that recorded cut mechanics were deleted (124; four are left in `tests/clips/`), and new ones are needed for the advancing field and the boss before the re-record. Nobody has watched or heard any of it (see Look and listen).
 - [x] **18. Web build**, if item 1 is itch.io. Check that bloom, HDR 2D and the CRT look the same in the web renderer, and that the synthesised audio starts (browsers hold audio until the first click). Built (`tests/run.sh export web`, single-threaded); checked only in headless Chrome. Its bloom is weaker than desktop's (`GLOW_COMPAT` in `src/main.gd`) and nobody has heard its audio.
 - [x] **19. Credits.** One screen or a few lines in Settings: you, Godot, the three fonts, Endesga 64. Built (`src/menu/credits.gd`, in Settings); "Made by" is still the placeholder `YOUR NAME`.

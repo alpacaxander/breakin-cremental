@@ -1,5 +1,5 @@
 extends RefCounted
-## The Steam screenshots (docs/demo-release.md, item 27) at 1920 x 1080, from real play as tests/shots/store.gd takes
+## The Steam screenshots (docs/business/demo-release.md, item 27) at 1920 x 1080, from real play as tests/shots/store.gd takes
 ## them (the bot's player at the mouse, bloom and CRT on): the cash-out mid-flight, a busy round on each level,
 ## level 1 fresh beside level 1 maxed at the same moment, the web late in the game, one
 ## node's card in it, the Summary after a big round and the end screen. Most are strips; pick the best frame by eye

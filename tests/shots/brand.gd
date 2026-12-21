@@ -1,5 +1,5 @@
 extends RefCounted
-## The 4K frames the brand stills are cut from (docs/demo-release.md, item 27): a busy level 3 and the web mostly
+## The 4K frames the brand stills are cut from (docs/business/demo-release.md, item 27): a busy level 3 and the web mostly
 ## bought, from real play as in tests/shots/store.gd, whose setups these reuse, with every onboarding hint
 ## already seen so no "CATCH IT" sits on the art. tests/media/brand.sh runs this list on a virtual display big enough
 ## for 3840 x 2160 and crops the frames it picks into the capsules. A plain `tests/run.sh shots` skips it: xvfb-run's

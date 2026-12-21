@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The brand stills (docs/demo-release.md, item 27) into docs/business/media/brand/: the icon at every size and as a
+# The brand stills (docs/business/demo-release.md, item 27) into docs/business/media/brand/: the icon at every size and as a
 # Windows .ico, the Discord emoji, the palette sheet, the Steam library hero and the capsule brief (each Steam capsule
 # and the itch.io cover, as a crop of a real 4K frame, clean and with its title zone outlined), and the logo set in
 # logo/: each capsule with the logo, the Steam library logo, an avatar and banners, from the logo renders.

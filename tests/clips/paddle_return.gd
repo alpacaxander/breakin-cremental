@@ -1,5 +1,5 @@
 extends RefCounted
-## A verb (docs/demo-release.md, item 27): the paddle chasing the mouse and angling the return off its edge. Play
+## A verb (docs/business/demo-release.md, item 27): the paddle chasing the mouse and angling the return off its edge. Play
 ## on level 1 with fresh stats (the paddle at its slowest, so the chase shows). The hand launches low and stays
 ## put while the ball is away; once the ball is on its way back past `late` of the arena, the hand jumps to where it
 ## will arrive, set off by `edge` of the paddle's half length (the other end each time), so the paddle races there

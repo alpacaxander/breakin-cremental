@@ -1,6 +1,6 @@
 class_name EndScreen
 extends Control
-## The end of the demo (docs/demo-release.md, item 8): once, after the Summary of the round that won it, the level
+## The end of the demo (docs/business/demo-release.md, item 8): once, after the Summary of the round that won it, the level
 ## screen hands over to this one (Level._ending) in place of wherever the player was going next. It says the demo
 ## is over, thanks the player, offers the wishlist (first, so it starts selected) and the feedback link (Links;
 ## either is hidden while its URL is empty). Keep Playing, the back button and Esc go to
