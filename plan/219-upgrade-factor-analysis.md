@@ -1,7 +1,7 @@
 ---
 id: 219
 title: How much upgrades count on each level pattern, across rows, density and speed
-status: ready
+status: running
 kind: explore
 parent: 211
 blocked_by: [213, 214, 215, 216, 217, 218]
@@ -33,3 +33,4 @@ Run 218's sweep on every pattern (the three demo levels and the picks of 203 to 
 - Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes
+- Runner, before dispatch: one sweep (`bot sweep level=blocks rows=40 density=50 speed=60 workers=8`, 11 sets of 20 rounds) took 20 s on this 16-core machine; the medians at sets 81 and 91 came out 13,468 and 8,467, so 20 seeds a set is noisy at the top.
