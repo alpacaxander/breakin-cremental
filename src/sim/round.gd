@@ -1198,7 +1198,8 @@ func _sort() -> void:
 		front = mini(front, move.lane(span.end.x - 1, _first))
 		rear = maxi(rear, move.lane(span.end.x - 1, _first))
 	for b in spans:
-		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat)
+		@warning_ignore("integer_division")
+		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
 		_advance_at = minf(_advance_at, b.next_at)
 	moved += move.by
 	_cycle_at += move.every

@@ -68,6 +68,8 @@ var repeat := 0
 ## The layouts the pattern packs to (densify): Vector4i(repeat, band, shift, the advance's size), the first as
 ## painted, as the level's scene gives them (levels/level.gd). Empty for a board with no density. Shared and read-only.
 var density: Array[Vector4i] = []
+## Stairs (densify): the columns each brick row's bands stand right of the row above's; 0 for a pattern of layouts.
+var slope := 0
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -265,8 +267,12 @@ func _like(b: Brick, y: int) -> bool:
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's.
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
+## out stairs instead (_stairs).
 func densify(percent: float) -> void:
+	if slope > 0 and not bricks.is_empty():
+		_stairs(percent)
+		return
 	var layout := 0
 	for k in density.size():
 		if absf(_fill(k) - percent) < absf(_fill(layout) - percent):
@@ -305,6 +311,30 @@ func densify(percent: float) -> void:
 		advance.size = now.w
 
 
+# Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
+# row's `slope` columns right of the row above's, so the channel between two bands runs on into the row below
+# through an opening of the channel less the slope. The channel stays as painted (`repeat` less the band, from
+# `fill`) and the band is widened or narrowed to `percent`, so the opening is the same at every density; `repeat`
+# becomes the band and channel. A band is never narrower than the slope, or the bands would part and the opening
+# grow: 8 columns of channel and a slope of 4 hold 33% at the least. ponytail: one HP all over, the first painted
+# brick's; a stairs scene paints 1 HP. Over 95% asked lays 95%.
+func _stairs(percent: float) -> void:
+	var channel := repeat - roundi(repeat * fill / 100.0)
+	var p := clampf(percent, 1.0, 95.0)
+	var band := maxi(slope, roundi(channel * p / (100.0 - p)))
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var right: int = bricks.map(func(b: Brick) -> int: return b.at.x).max()
+	var hp := bricks[0].hp
+	bricks.clear()
+	squares.clear()
+	repeat = band + channel
+	@warning_ignore("integer_division")
+	for r in rows / 2:
+		for x in range(first, right + 1):
+			if posmod(x - first - slope * r, repeat) < band:
+				put(Brick.new(hp), square(Vector2i(x, r)))
+
+
 # Layout `k`'s fill in percent (densify): `fill` times the first layout's period (repeat x band) over its own.
 func _fill(k: int) -> float:
 	return fill * density[0].x * density[0].y / (density[k].x * density[k].y)
@@ -333,6 +363,7 @@ func copy() -> Board:
 	b.advance = advance
 	b.repeat = repeat
 	b.density = density
+	b.slope = slope
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed

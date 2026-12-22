@@ -38,6 +38,9 @@ extends TileMapLayer
 ## Its density, the share of the pattern that is bricks in percent, at each Brick Density rank: index 0 the pattern as
 ## painted, then one a rank (Board.fills).
 @export var fills: Array[float] = []
+## Stairs (Board.slope): the columns each brick row's diagonal bands stand right of the row above's, and its density
+## widens the bands rather than taking a layout. 0 for a pattern of layouts.
+@export var slope := 0
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).

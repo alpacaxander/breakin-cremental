@@ -124,6 +124,7 @@ func run(t: Node) -> void:
 		_throws(t, n, board)
 		_density(t, n, board)
 		_generator(t, n, board)
+	_stairs(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -196,6 +197,51 @@ static func _generator(t: Node, n: int, board: Board) -> void:
 	for rows in [12, 40]:
 		var paced := Round.new(Levels.read(n, rows, 0.0, 30.0).board, stats, 1).board
 		t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "level %d at %d rows and a speed of 30 s takes 30 s to the loss line" % [n, rows])
+
+
+## Stairs (levels/stairs.tscn, Levels.read_named, not in the list): at 25, 50 and 67% and each Brick Density rank its
+## bands, each brick row's 4 columns right of the row above's, leave channels 8 wide that open 4 columns onto the row
+## below, the bands widening with the rank (Board._stairs); it grows to 64 rows and paces to a speed; its rows step
+## down, then up, by turns, the boss with the last (LevelMove ROWS); it comes on with no body stuck, and its boss throws it.
+static func _stairs(t: Node) -> void:
+	var level := Levels.read_named("stairs")
+	var n := Levels.count() + 1
+	t.check(Levels.read_named("none") == null and level.title == "Stairs" and level.board.level == n and level.board.rows == 20,
+			"Stairs reads by name as level %d, 20 rows, past the list's last" % n)
+	var stats: Balance = Progress.balance.duplicate()
+	var repeats := []  # each one's period: its band and channel
+	for built in [[0.0, 0], [0.0, 1], [0.0, 2], [25.0, 0], [67.0, 0]]:  # 50, 60, 67, 33 at the least, 67%
+		stats.brick_density = built[1]
+		var board := Round.new(Levels.read_named("stairs", 0, built[0]).board, stats, 1).board
+		repeats.append(board.repeat)
+		var steps := true
+		for r in board.rows / 2 - 1:
+			var channel := 0
+			var opening := 0
+			for x in range(24, 24 + board.repeat):
+				var empty := not board.squares.has(Vector2i(x, 4 * r))
+				channel += int(empty)
+				opening += int(empty and not board.squares.has(Vector2i(x, 4 * r + 4)))
+			steps = steps and channel == 8 and opening == 4
+		t.check(steps, "Stairs at %d%% and rank %d keeps channels 8 wide, opening 4 columns onto the row below (every %d columns)" % [built[0], built[1], board.repeat])
+	t.check(repeats == [16, 20, 24, 12, 24], "Stairs' bands widen from 8 columns by Brick Density, 4 at the least: every %s columns" % [repeats])
+	stats.brick_density = 0
+	var big := Round.new(Levels.read_named("stairs", 64).board, stats, 1).board
+	t.check(big.rows == 64 and big.squares.has(Vector2i(24, 124)) != big.squares.has(Vector2i(32, 124)), "Stairs grows to 64 rows, the stairs going on to the last")
+	var paced := Round.new(Levels.read_named("stairs", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Stairs at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	var m := level.board.advance
+	var h := level.board.rows * 2
+	var at := func(span: Rect2i, cycle: int) -> float: return m.wave_at(span, 0, 0, 0, 0, h, cycle) / m.every
+	var top := Rect2i(0, 0, 1, 4)
+	var bottom := Rect2i(0, h - 4, 1, 4)
+	var boss := Rect2i(0, 0, 1, h)
+	t.check(m.by == 1 and at.call(top, 0) == 0.0 and is_equal_approx(at.call(bottom, 0), 0.9) and is_equal_approx(at.call(top, 1), 0.9)
+			and at.call(bottom, 1) == 0.0 and is_equal_approx(at.call(boss, 0), 0.9) and is_equal_approx(at.call(boss, 1), 0.9),
+			"Stairs steps 1 column, its rows rolling over the cycle down, then up, by turns, the boss with the last")
+	_comes_on(t, "Stairs", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Stairs at 64 rows and 67%", Levels.read_named("stairs", 64, 67.0).board, Progress.balance.duplicate())
+	_throws(t, n, level.board)
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's

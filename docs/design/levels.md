@@ -29,7 +29,7 @@ The whole level is built when the round starts, so every brick is known up front
   - **March**, by band: a band is a brick row and the empty row under it. The bands of brick rows 0 and 4 step, then those of rows 2 and 6 right after (0.15 s), 2 columns each, every 2 s: a zipper.
   - **Checkerboard**, by column of squares (8 columns wide from the pattern's front), in pairs from the front: in each pair the rear column steps a square's width into the front column's holes, which makes a solid band, and the front column follows half a cycle later. The pairs ripple from the back to the front, 0.1 s apart. 8 columns each, every 8 s.
 - **A body's wave comes from where it is**, never from a group of its own: each cycle sorts every body by where it stands in the pattern once it has made the steps it owes, so thrown bricks, Vaults, cut pieces and the boss move with the wave their place puts them in. A body across two waves moves with the later, so whatever is in front of it has gone. Two upgrades change the advance. Boss Slow: a ball's hit on the boss holds the field's current cycle 0.1 s longer a copy, at most once a cycle, so the waves still to step that cycle step that much later. And a broken shove brick pushes the whole field back a column ([bricks.md](bricks.md#shove-bricks)), at the end of the step it lands in, carrying with it a ball the field's way back overlaps. The field stands still while a ball waits on the paddle for its launch.
-- In the scene this is `advance`: one `LevelMove` with `waves` (lanes, bands or pairs; one wave of the whole field for the bot's and the tests' boards), `by`, `size` (a lane's or square's width in columns, a band's height in squares), `apart`, `first` and `every`.
+- In the scene this is `advance`: one `LevelMove` with `waves` (lanes, bands, pairs or rows; one wave of the whole field for the bot's and the tests' boards), `by`, `size` (a lane's or square's width in columns, a band's height in squares), `apart`, `first` and `every`.
 - **A blocked body waits alone.** It moves as far as it can and owes the rest, going on the moment it is clear, while the rest of its wave goes on. A body in a Checkerboard hole it cannot interlock with waits for the column in front, half a cycle, then catches up. While a ball is in the way of a body about to move, or of the back wall riding on the boss, the body waits; once a ball has held it 2 s (`Round.ADVANCE_WAIT`) it goes anyway and carries the balls in its way its step toward the paddle, so a round with many balls still ends. No arrangement of bodies stops the field for good.
 - Each wave's step is shown in three beats ([art.md](../art.md#effects), "Moving level"): its bodies' paddle-side faces glow for 0.4 s before it, held while they wait, the picture slides them over 0.12 s, a little behind the rules, and they land with a small shake, squares and a low thunk.
 - **The loss line** is about 4 brick widths right of the paddle's face: on the first column boundary at least 64 units from it, and one column into the grid at least (Arena Size; see "Arena size"), so the advance brings a brick right onto it. A brick whose paddle-side face stands on the line has touched it, and the round goes on; the step that would carry one past it crosses the line. A level brick that crosses breaks, pays nothing, counts as no break and sets nothing off, and the field goes on; each brick that crosses takes its share of the paddle's length ([physics.md](physics.md#paddle)). They break in danger-red squares, a danger-red ring marks the paddle, and ball lost plays. The boss crossing loses the round. The line is danger red, 2 px wide, and fades in as the nearest level brick comes within 64 units of it.
@@ -193,5 +193,24 @@ The first column walls off the others: the ball reaches them only through a hole
    |........................████████........................████████...........|.............████████
    |........................████████........................████████...........|.............████████
    |........................████████........................████████...........|.............████████
+   +---------------------------------------------------------------------------+
+```
+
+## Stairs (not in the list)
+
+`levels/stairs.tscn`, 203's pick, read by name (`Levels.read_named`, the bot's `level=stairs`) and played as the level after the last; it is not in the game's list until 211 places it. 75 × 20 (zoom 0.95). Diagonal bands 8 columns wide, each brick row's 4 columns right of the row above's (45°), with channels 8 wide between them, so a channel runs on into the row below through an opening of 4 columns, which the ball can take diagonally down the steps. Painted at columns 24–71, cut straight at the front, and `repeat` 16 copies it to the moat at column 100; 240 bricks painted, all 1 HP, their HP from 25 at the front to 50 at the back, a boss of 9,000 at column 104 (March's numbers, until 211 sets one HP for every pattern). Its density is 50% as painted; the channels stay 8 wide and its `slope` widens the bands instead (`Board._stairs`), 8, 12 then 16 columns at Brick Density ranks 0 to 2 (50, 60, 67%), so the opening is 4 columns at every density. A band is never narrower than the 4-column slope, so it holds 33% at the least. It comes on by rows (`waves` rows), 1 column a cycle, every 1 s: each cycle rolls over the brick rows, one stepping every cycle over their count (0.1 s on 10 brick rows), so the shear never stops, top to bottom, then bottom to top the next cycle, the boss with the last; 73 s from the back wall to the loss line. Each line below is a brick row:
+
+```
+   +---------------------------------------------------------------------------+
+   |........................████████........████████........████████...........|
+   |............................████████........████████........████████.......|
+   |................................████████........████████........████████...|
+   |........................████........████████........████████........████...|
+|  |........................████████........████████........████████...........|
+|  |............................████████........████████........████████.......|
+   |................................████████........████████........████████...|
+   |........................████........████████........████████........████...|
+   |........................████████........████████........████████...........|
+   |............................████████........████████........████████.......|
    +---------------------------------------------------------------------------+
 ```

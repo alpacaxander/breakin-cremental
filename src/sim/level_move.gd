@@ -10,6 +10,7 @@ enum Waves {
 	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
 	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
 	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
+	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 }
 
 @export var waves := Waves.FIELD
@@ -33,9 +34,15 @@ func lane(x: int, first: int) -> int:
 
 ## Seconds into its cycle that a body whose squares as painted are `span` steps (`waves`), on a pattern whose front
 ## column is `first` and that repeats every `repeat` columns: `front` is the frontmost lane and `rear` the rearmost
-## column of squares of any body. A body across waves goes with the later.
-func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int) -> float:
+## column of squares of any body, on a grid `height` squares tall in cycle `cycle` from 0. A body across waves goes
+## with the later.
+func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, height: int, cycle: int) -> float:
 	match waves:
+		Waves.ROWS:  # down in an even cycle, by its bottom row, up in an odd one, by its top row
+			var count := ceili(float(height) / size)
+			@warning_ignore("integer_division")
+			var k := (span.end.y - 1) / size if cycle % 2 == 0 else count - 1 - span.position.y / size
+			return k * every / count
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart
 		Waves.BANDS:  # B after A

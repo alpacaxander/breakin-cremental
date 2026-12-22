@@ -52,7 +52,19 @@ static func keys(number: int) -> int:
 static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelData:
 	if number < 0 or not ResourceLoader.exists(path(number)):
 		return null
-	var layer: TileMapLayer = load(path(number)).instantiate()
+	return _read(path(number), number, rows, density, speed)
+
+
+## A pattern not yet in the game's list (211 places it), levels/<name>.tscn such as stairs, read as read() reads a
+## level and played as the level after the last (Board.level, so its bricks pay as that level's would). Null if there
+## is no such pattern.
+static func read_named(name: String, rows := 0, density := 0.0, speed := 0.0) -> LevelData:
+	var file := "%s/%s.tscn" % [DIR, name]
+	return _read(file, count() + 1, rows, density, speed) if ResourceLoader.exists(file) else null
+
+
+static func _read(file: String, number: int, rows: int, density: float, speed: float) -> LevelData:
+	var layer: TileMapLayer = load(file).instantiate()
 	var level := LevelData.new()
 	level.number = number
 	level.title = layer.title
@@ -63,6 +75,7 @@ static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelD
 	level.board.advance = layer.advance
 	level.board.repeat = layer.repeat
 	level.board.density = layer.density
+	level.board.slope = layer.slope
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
 	level.board.level = number
@@ -73,7 +86,7 @@ static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelD
 		var hp: int = tile.get_custom_data(&"hp")
 		var waiting: bool = layer.advance != null and cell.x >= level.board.cols and level.board.has_cell(Vector2i(0, cell.y))
 		if not level.board.has_cell(cell) and not waiting:
-			push_error("%s: the tile at %s is outside the %d-row grid" % [path(number), cell, layer.rows])
+			push_error("%s: the tile at %s is outside the %d-row grid" % [file, cell, layer.rows])
 		elif hp == 0:
 			level.aims.append(cell)
 		else:

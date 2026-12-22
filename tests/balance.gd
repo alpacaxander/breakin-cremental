@@ -22,7 +22,8 @@ extends Node
 ##                                          a short path
 ##
 ## Keys (all optional):
-##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
+##   level    a level number, all (the default), or the name of a pattern not in the list, such as stairs
+##            (Levels.read_named, played as the level after the last). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
 ##   rows, density, speed   the level built at these rows, density (percent) and speed (seconds from the back wall
 ##            to the loss line) instead of its own (Levels.read, THE GENERATOR); Arena Size and Brick Density apply on top
@@ -336,7 +337,7 @@ func _ready() -> void:
 		"check":
 			result = _check()
 		"trace":
-			var level := int(_args.level)
+			var level: int = _levels()[0]
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
 			push_error("unknown mode %s: sample, paths, procs, presets, page, check or trace" % _args.mode)
@@ -353,7 +354,9 @@ func _ready() -> void:
 
 
 func _levels() -> Array:
-	return range(1, Levels.count() + 1) if _args.level == "all" else [int(_args.level)]
+	if _args.level == "all":
+		return range(1, Levels.count() + 1)
+	return [int(_args.level) if _args.level.is_valid_int() else Levels.count() + 1]  # a name: a pattern not in the list (Levels.read_named)
 
 
 ## A level's board, read once. Level 0 is the test board: a level-1-sized grid whose one brick, at the back
@@ -366,7 +369,10 @@ func _board(level: int) -> Board:
 			_boards[level] = b
 			_aims[level] = [] as Array[Vector2]
 		else:
-			var data := Levels.read(level, int(_args.get("rows", "0")), float(_args.get("density", "0")), float(_args.get("speed", "0")))
+			var rows := int(_args.get("rows", "0"))
+			var density := float(_args.get("density", "0"))
+			var speed := float(_args.get("speed", "0"))
+			var data := Levels.read(level, rows, density, speed) if level <= Levels.count() else Levels.read_named(_args.level, rows, density, speed)
 			_boards[level] = data.board
 			var aims: Array[Vector2] = []
 			for cell in data.aims:
