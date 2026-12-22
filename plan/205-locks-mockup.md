@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -25,6 +25,8 @@ Corridor becomes Locks. Its movement cycle is: bricks move into the middle and c
 - Slabs, 6 columns wide.
 - A snap takes 0.4 s.
 - Four equal beats.
+- Brick Density narrows the corridor (the lane that locks and unlocks), so the blocks take more of each column.
+- Arena Size scales everything with the arena, so the density stays the same.
 
 ## Your call
 - What closes the middle (the top and bottom bricks, or others), how far, and how long each beat lasts.
@@ -37,6 +39,9 @@ Corridor becomes Locks. Its movement cycle is: bricks move into the middle and c
 - Round 1: "The layout I was thinking was more like column alternating between: A (25% blocks -> 50% empty -> 25% blocks) and B (Same but these column snapps closed on lock and back open on unlock)" Round 2 (`r/205-2-*.html`): some designs of that layout: columns alternate between A, a column with blocks on its top 25% and bottom 25% and the middle 50% empty, which never closes, and B, the same column, which snaps closed on lock and back open on unlock. The cycle (close, move, open, move) stands. Round 1's four questions left unanswered.
 - Round 2: "Slabs look good but the columns should be thicker." Round 3 (`r/205-3-*.html`): E Slabs with thicker columns than round 2's 3. Round 2's four questions left unanswered.
 - Round 3, the user's answers: "1. 6 columns. 3. Snap should be 0.4s 4. Equal is good." Question 2 (B looking different from A at rest) left unanswered. And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 4 (`r/205-4-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call.
+
+- Round 4, the user: "These questions are kind of hard to answer. I would say that reducing the size of the corridor (which gets locked / unlocked) makes the arena more dense and increasing the size of the arean should scale everything to keep the density. Does this make sense?" The planner confirmed the reading below. Whether B looks different from A at rest is left to the build.
+
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-1 (`plan/mockups-ball/r/205-1-locks.html`, gallery version `1797967918-bd62`; `index.html` lists it). Both left in the tree, not committed. It has five designs on a 16-row field (60 × 32 squares, level 2's zoom). Each runs live with a boss and a ball playing itself. A beat strip in the HUD (CLOSE MOVE OPEN MOVE) lights the beat the cycle is on.

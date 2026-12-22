@@ -1,7 +1,7 @@
 ---
 id: 208
 title: Mockups of brick movement in the style of Space Invaders
-status: needs-input
+status: backlog
 kind: explore
 parent: 202
 ---
@@ -30,6 +30,9 @@ A new concept whose movement is like Space Invaders: a formation sweeps across, 
 
 ## Feedback
 - Round 1, the user's answers: "1. C Squadrons 2. Speed up (a little bit) 3. At the edge of bricks still standing 4. I am not sure yet. Use your own default." And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 2 (`r/208-2-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call. Question 4 (the boss and the formation) is the implementer's call.
+
+- Round 2, the user: "208: Defered"
+
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m208-1 (gallery round 208-1, `plan/mockups-ball/r/208-1-invaders.html`; the round's file and its gallery line are in the working tree, not committed).

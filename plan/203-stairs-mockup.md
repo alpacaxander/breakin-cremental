@@ -1,7 +1,7 @@
 ---
 id: 203
 title: Mockups of Stairs, a level of diagonal stripes
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -26,6 +26,8 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 - The shear flips direction each cycle.
 - The advance steps 1 column.
 - The opening where a channel runs on into the row below (round 2 rank 0: 4 columns) is the same size at every Brick Density rank.
+- Brick Density widens the bands (8, 12, 16 columns: 50, 60, 67%), the channels staying 8 wide; 67% at rank 2 is fine.
+- Stairs starts at 20 rows.
 
 ## Your call
 - The designs: stripe angle, width and spacing, and the delay between rows.
@@ -39,6 +41,9 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 - Round 2, the user's answers: "1. I like the flip. 1 column steps. 2. The stairs have a gap so that the ball can go diagonally down the steps. Higher densities should keep this gap. Give me an ascii representation that identifies the gap I am refering to." Planner's reading, sent back as ASCII to confirm before round 3: the opening where a channel runs on into the row below (the channel's width less the 4-column shift: 4 columns at rank 0, 2 at rank 1, none at rank 2).
 
 - Shown the ASCII (the `v` opening, where a channel runs on into the row below), the user: "Yes, this opening should be constant size regardless of density." Round 3 (`r/203-3-*.html`): D Wide Bands, flipping, 1-column steps, at each Arena Size copy and Brick Density rank, the opening the same at every rank.
+
+- Round 3, the user: "1. Yes, this is good. 2. Add a todo ticket to organize level density from ~25% to ~67%. This density is ok 3. Lets start levels at a base of 20." Closed; the density ticket is 210.
+
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m203-1 (gallery round 203-1, `plan/mockups-ball/r/203-1-stairs.html`; the round's file and its gallery line are in the working tree, not committed).

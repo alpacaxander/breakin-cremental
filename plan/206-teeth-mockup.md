@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -22,6 +22,9 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
 ## Decided
 - The concept as pitched: interleaved combs, top teeth step, then bottom teeth.
 - C Molars, moving as C2 Relay (the combs switch walls one at a time) with C7 Hard behind's timing (the bottom comb 0.15 s after the top).
+- The combs switch walls a second apart (Relay), not hard behind.
+- Brick Density widens the teeth.
+- The teeth grow with the arena.
 
 ## Your call
 - The designs: tooth length, width and spacing, and the timing between the two combs.
@@ -33,6 +36,9 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
 - Round 1: "Give some iterations on C with more interesting movement patterns. Sides switching sides; Sides snapping back and forth; etc" Round 2 (`r/206-2-*.html`): iterations on C Molars with more interesting movement patterns, such as the sides switching sides and the sides snapping back and forth. Round 1's four questions left unanswered.
 - Round 2: "C from round 1 but some versions where the bricks move together or very soon after each other or waves." Round 3 (`r/206-3-*.html`): round 1's C Molars, in versions where the bricks move together, or very soon after each other, or in waves. Round 2's three questions left unanswered.
 - Round 3, the user's answers: "1. C2 swap with the hard behind movement from c7". Asked whether that meant C1 Swap or C2 Relay, they chose "C2 Relay". And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 4 (`r/206-4-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call.
+
+- Round 4, the user: "1. Relay 2. Density should widen the teeth 3. It should grow with the arena"
+
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m206-1 (`plan/mockups-ball/r/206-1-teeth.html`, linked in the gallery; the gallery files are left for the planner's gallery commit). Five live designs on a 24-row field (90 columns, about level 5's size), each running its cycle with a ball playing itself:
