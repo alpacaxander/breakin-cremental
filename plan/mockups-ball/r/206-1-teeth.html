@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teeth round 1</title>
+<meta name="claude:search" content="Five live play screens of a horizontal breakout level concept called Teeth: combs of bricks hanging from the top wall and rising from the bottom wall, their teeth interleaved into a zigzag channel. The top comb steps toward the paddle, then the bottom comb, so the channel narrows and reopens every cycle. Designs vary tooth width, length, spacing and spine; controls for timing between the combs, time, unbreakable bricks and showing which comb each brick belongs to. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 2px;color:var(--gold)}
+.spec{color:var(--dim);font-size:14px;margin:0 0 6px}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Teeth, round 1</h1>
+<div class="ctl top">
+<div class="grp" data-k="timing"><span>BOTTOM STEPS</span><button data-v="half">Half a cycle after the top</button><button data-v="after">Right after, 0.15 s</button></div>
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button></div>
+<div class="grp" data-k="hits"><span>BRICKS</span><button data-v="3">3 hits</button><button data-v="off">Unbreakable</button></div>
+<div class="grp" data-k="waves"><span>COMBS</span><button data-v="off">Hidden</button><button data-v="on">Shown</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div id="designs"></div>
+
+<script>
+{
+const st = {timing: 'half', speed: '1', hits: '3', waves: 'off'};
+// w: tooth width (columns); g: gap between a top tooth and the bottom tooth beside it (columns);
+// L: tooth lengths in bricks below the spine, cycling tooth by tooth; spine: bricks along the wall; step: columns each comb steps a cycle
+const DESIGNS = [
+  {id: 'A', name: 'Comb', w: 2, g: 3, L: [7], spine: 1, step: 3, say: 'The pitch as drawn: a spine along each wall, teeth 2 wide. Each comb steps the whole gap, so a top tooth closes onto the bottom tooth in front of it and the channel shuts on one side, then the bottom comb opens it again: the teeth bite.'},
+  {id: 'B', name: 'Fangs', w: 1, g: 2, L: [10], spine: 0, step: 2, say: 'Thin teeth, long and deep: each tip comes within 2 bricks of the far wall. No spine, so the ball can slip round a tip along the wall. A bite every cycle.'},
+  {id: 'C', name: 'Molars', w: 4, g: 4, L: [7], spine: 0, step: 4, say: 'Wide, blunt teeth that overlap only 2 bricks: a shallow zigzag with wide pockets. Each comb steps 4, a bite every 4 s.'},
+  {id: 'D', name: 'Saw', w: 2, g: 3, L: [8, 4], spine: 1, step: 2, say: 'Teeth alternate long and short, so the channel is deep in some places and open in others, where a ball passes straight through. Each comb steps 2 of the 3-column gap: the channel narrows to 1 column and never shuts.'},
+  {id: 'E', name: 'Zipper', w: 1, g: 1, L: [9], spine: 0, step: 1, say: 'The tightest: 1-wide teeth 1 column apart, a channel the ball barely fits. Each comb steps 1, so the teeth chatter, a bite every second.'},
+];
+const ROWS = 24, START = 30, BOSSC = 112, BOSSW = 32, BOSSHP = 60, BEAT = 1;
+const COL = {plain: '#ff6afe', boss: '#7d09ff'};
+const WAVE = ['#0cf1ff', '#d3fc7e'];
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, WARN = .4, WAIT = 2;
+const GX = 110, GY = 94;
+const K = (c, q) => (c + 64) * 128 + q;
+const mod = (a, n) => ((a % n) + n) % n;
+
+function makeLevel(D, cv) {
+  const cx = cv.getContext('2d');
+  const Z = 1.1875 * 16 / ROWS, QR = ROWS * 2, H = QR * Q, GW = ROWS * 3.75 * CW;
+  const LANE = 69 / Z, PADX = -LANE; // the paddle's face, in units left of the grid
+  const LOSS = Math.max(1, Math.ceil((64 - LANE) / 16));
+  const P = 2 * (D.w + D.g), SP = 4 * D.spine; // a comb's period in columns; spine height in squares
+  let bodies, occ, ball, pad, parts, now, Pd, nextCycle, end, endT, boss, pinched, bricks;
+
+  function add(b) { bodies.add(b); for (let c = b.c; c < b.c + b.w; c++) for (let q = b.q; q < b.q + b.h; q++) occ.set(K(c, q), b); }
+  function remove(b) { bodies.delete(b); for (let c = b.c; c < b.c + b.w; c++) for (let q = b.q; q < b.q + b.h; q++) if (occ.get(K(c, q)) === b) occ.delete(K(c, q)); }
+  const body = (kind, c, q, w, h, hp) => ({kind, c, q, w, h, hp, max: hp, queue: [], pending: 0, due: 0, off: 0, ballT: 0, wave: 0});
+
+  // the pattern: a top tooth where (x - START) mod P < w, a bottom tooth g columns behind it, spines along both walls
+  function pattern(brick) {
+    for (let x = START; x < BOSSC - 8; x++) {
+      const m = mod(x - START, P), k = Math.floor((x - START) / P);
+      if (D.spine) { brick(x, 0); brick(x, QR - 4); }
+      if (m < D.w) for (let i = 0; i < D.L[k % D.L.length]; i++) brick(x, SP + 4 * i);
+      else if (m >= D.w + D.g && m < 2 * D.w + D.g) for (let i = 0; i < D.L[(k + 1) % D.L.length]; i++) brick(x, QR - SP - 4 * (i + 1));
+    }
+  }
+  function build() {
+    bodies = new Set(); occ = new Map(); parts = [];
+    now = 0; Pd = 0; nextCycle = 1; end = null; endT = 0; pinched = 0; bricks = 0;
+    const hp = st.hits === 'off' ? Infinity : +st.hits;
+    pattern((c, q) => { add(body('plain', c, q, 1, 4, hp)); bricks++; });
+    boss = body('boss', BOSSC, 0, BOSSW, QR, BOSSHP); add(boss);
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+    pad = {y: H / 2};
+  }
+  const perCol = () => bricks / (BOSSC - 8 - START);
+
+  // ---------- the advance: wave 0 the top comb, wave 1 the bottom; a body's comb comes from where it stands in the pattern ----------
+  const cycleT = () => D.step * BEAT;
+  function comb(b, rel) {
+    if (b === boss) return 1; // across both: it goes with the later
+    if (D.spine && b.q < SP) return 0;
+    if (D.spine && b.q >= QR - SP) return 1;
+    const m = mod(rel(b) - START, P);
+    if (m < D.w) return 0;
+    if (m >= D.w + D.g && m < 2 * D.w + D.g) return 1;
+    return b.q + b.h / 2 < QR / 2 ? 0 : 1; // in a gap (a thrown brick): the wall it is nearer
+  }
+  function startCycle() {
+    const T = cycleT(), off = st.timing === 'half' ? T / 2 : .15;
+    const rel = b => b.c - b.pending + Pd; // its column in the pattern once it has made every move it owes
+    for (const b of bodies) { b.wave = comb(b, rel); b.queue.push({t: now + (b.wave ? off : 0), d: D.step}); b.pending += D.step; }
+    Pd += D.step;
+    nextCycle += T;
+  }
+  const colFree = (b, c) => { for (let q = b.q; q < b.q + b.h; q++) { const o = occ.get(K(c, q)); if (o && o !== b) return false; } return true; };
+  const ballIn = (x0, x1, y0, y1) => ball.x + BS > x0 && ball.x < x1 && ball.y + BS > y0 && ball.y < y1;
+  const ballClear = () => { for (const b of bodies) if (ballIn(b.c * CW, (b.c + b.w) * CW, b.q * Q, (b.q + b.h) * Q)) return false; return true; };
+  function tryMove(b, dt) {
+    let n = 0;
+    while (n < b.due && colFree(b, b.c - n - 1)) n++; // as far as it can; it owes the rest
+    if (!n) return;
+    const x0 = (b.c - n) * CW, x1 = b.c * CW, y0 = b.q * Q, y1 = (b.q + b.h) * Q;
+    let carry = false;
+    if (ballIn(x0, x1, y0, y1)) {
+      b.ballT += dt;
+      if (b.ballT < WAIT) return;
+      carry = true; // waited 2 s: it carries the ball
+    }
+    remove(b); b.c -= n; add(b);
+    b.due -= n; b.pending -= n; b.off += n * CW; b.ballT = 0;
+    if (carry) {
+      ball.x = x0 - BS - .01;
+      // ponytail: a ball carried into the tooth in front is pushed out toward that tooth's tip; the game would need its own rule
+      if (!ballClear()) { pinched++; const dir = b.wave ? 1 : -1; for (let i = 0; i < 200 && !ballClear(); i++) ball.y = Math.max(0, Math.min(H - BS, ball.y + dir * 4)); }
+    }
+    if (b.c < LOSS) {
+      if (b === boss) finish('lost');
+      else { remove(b); burst(LOSS * CW, (b.q + b.h / 2) * Q, '#ff0040', 6); }
+    }
+  }
+  function advance(dt) {
+    if (end) return;
+    while (now >= nextCycle) startCycle();
+    const moving = [];
+    for (const b of bodies) {
+      while (b.queue.length && b.queue[0].t <= now) b.due += b.queue.shift().d;
+      if (b.due) moving.push(b);
+    }
+    moving.sort((a, b) => a.c - b.c); // front first, so a comb clears its own way
+    for (const b of moving) if (bodies.has(b)) tryMove(b, dt);
+  }
+  const warnK = b => { // the paddle-side glow before a step, held while it waits
+    if (b.due) return 1;
+    if (!b.queue.length) return 0;
+    const t = b.queue[0].t - now; return t < WARN ? 1 - t / WARN : 0;
+  };
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(b) {
+    if (!bodies.has(b)) return;
+    b.hp -= 1;
+    if (b.hp > 0) return;
+    remove(b);
+    burst((b.c + b.w / 2) * CW, (b.q + b.h / 2) * Q, COL[b.kind], b === boss ? 40 : 8);
+    if (b === boss) finish('won');
+  }
+  function finish(how) { end = how; endT = 2.5; }
+
+  // ---------- the ball, playing itself ----------
+  const backX = () => bodies.has(boss) ? Math.min(GW, (boss.c + boss.w) * CW) : GW;
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const c0 = Math.floor(ball.x / CW), q0 = Math.floor(ball.y / Q);
+      let o = null;
+      for (let c = c0; c <= c0 + 1 && !o; c++) for (let q = q0; q <= q0 + 1 && !o; q++) {
+        const b = occ.get(K(c, q));
+        if (b && ballIn(b.c * CW, (b.c + b.w) * CW, b.q * Q, (b.q + b.h) * Q)) o = b;
+      }
+      if (o) {
+        const x0 = o.c * CW, x1 = (o.c + o.w) * CW, y0 = o.q * Q, y1 = (o.q + o.h) * Q;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(o);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); }
+    else now += dt;
+    advance(dt);
+    if (!end) physics(dt);
+    for (const b of bodies) { b.off *= Math.exp(-dt * 25); if (b.off < .2) b.off = 0; } // slides over about 0.12 s, ease out
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  function draw() {
+    cx.fillStyle = '#050f1c'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = '#c7cfdd';
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.fillStyle = '#2a1b52'; cx.fillRect(460, 40, 360, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(460, 40, 360 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : '#ff0040'; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    else if (pinched) { cx.font = '28px "Jersey 10"'; cx.fillStyle = '#92a1b9'; const t = `ball pinched ×${pinched}`; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    const bx = backX();
+    cx.fillStyle = '#123448';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    let near = Infinity; for (const b of bodies) if (b !== boss) near = Math.min(near, (b.c - LOSS) * CW + b.off);
+    const la = Math.max(.15, Math.min(1, 1 - near / 64));
+    cx.globalAlpha = la; cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    const vis = [...bodies].filter(b => b.c * CW + b.off < bx);
+    const rect = b => [b.c * CW + b.off + 1, b.q * Q + 1, b.w * CW - 2, b.h * Q - 2];
+    for (const kind of ['plain', 'boss']) {
+      cx.beginPath(); let any = false;
+      for (const b of vis) if (b.kind === kind) { cx.rect(...rect(b)); any = true; }
+      if (any) { cx.fillStyle = COL[kind]; lit(COL[kind], 9); cx.fill(); unlit(); }
+    }
+    for (const b of vis) {
+      const [x, y, w, h] = rect(b);
+      if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#050f1c'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+      const wk = warnK(b);
+      if (wk) { cx.globalAlpha = .6 * wk; cx.fillStyle = '#c7cfdd'; lit('#c7cfdd', 8 * wk); cx.fillRect(x, y, 3, h); unlit(); cx.globalAlpha = 1; }
+      if (st.waves === 'on' && b !== boss) { cx.fillStyle = WAVE[b.wave]; cx.fillRect(x + w - 4, y, 4, h); }
+    }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = '#00cdf9'; lit('#00cdf9', 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+  }
+  build();
+  return {build, update, draw, perCol};
+}
+
+const host = document.getElementById('designs');
+const levels = DESIGNS.map(D => {
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2>${D.id} ${D.name}</h2><p class="spec"></p><p class="spec"></p><div class="fr"><canvas class="s" width="1280" height="720"></canvas></div>`;
+  host.append(sec);
+  const l = makeLevel(D, sec.querySelector('canvas'));
+  const bc = l.perCol(), [p1, p2] = sec.querySelectorAll('.spec');
+  p1.textContent = `Teeth ${D.w} wide, ${D.g} apart, ${D.L.join(' and ')} bricks long of ${ROWS / 2 - 2 * D.spine}${D.spine ? ', a spine on each wall' : ''}. Each comb steps ${D.step} every ${D.step} s (1 column a second). ${bc.toFixed(1)} bricks a column, ${Math.round(bc / (ROWS / 2) * 100)}% fill, ${ROWS} rows.`;
+  p2.textContent = D.say;
+  return l;
+});
+let last = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of levels) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) l.update(dt / k); l.draw(); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (g.dataset.k === 'hits') levels.forEach(l => l.build());
+}));
+document.getElementById('again').addEventListener('click', () => levels.forEach(l => l.build()));
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
