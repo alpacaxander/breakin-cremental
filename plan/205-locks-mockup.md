@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -101,3 +101,17 @@ Checks: Node against a stubbed canvas, 240 s a design. No two bricks overlap, no
 Questions:
 1. Which width, if any, should go on?
 2. Round 2's questions 2 to 4 still stand: should B look different from A at rest; is 0.05 s a snap or should it be instant; four equal beats, or a longer shut (or open) stretch?
+
+Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-4 (`plan/mockups-ball/r/205-4-slabs-sizes.html`, gallery version `1797973968-4c30`; `index.html` lists it). Both left in the tree, not committed. It is round 3's C Slabs 6 (A and B 6 columns wide, side by side), with the 0.4 s snap and four equal beats fixed, as twelve live screens: a row for each Arena Size copy (16, 20, 24 and 28 rows) and a column for each Brick Density rank (0 to 2). The snap control is gone; the beat, B columns marked and time controls stay.
+
+My calls:
+- Arena Size keeps the A and B layout in shares of the column: each wall's block stays 25% and the lane 50%, so a bigger arena has thicker blocks and a taller lane, not more of them. A block is 4-square bricks from the wall in, with the 1 to 3 squares left over as one smaller brick at its inner face (20 and 28 rows leave 2 squares). The pattern's front keeps its column and its back moves out by the 15 columns a copy adds, so it lays 3, 5, 6 and 7 plugs; the boss comes in as far past it, with the same 36 HP and as wide as the field has rows.
+- Brick Density can't follow the guideline's 25% to 35% to 50%, because Slabs already fill 50% with no gaps to pack. Instead each rank thickens the blocks, from 25% of the column at each wall to 30% and 35%, so the lane narrows from 50% to 40% and 30% and the fill goes from 50% to about 60% and 70%. B's halves still meet in the middle, each crossing half the lane, so they move less at higher density. Rounded to whole squares, at 16 rows the blocks are 8, 10 and 11 squares and the lane 16, 12 and 10.
+- A brick of 3 or 4 squares takes 2 hits and one of 1 or 2 squares takes 1.
+
+Checks: Node against a stubbed canvas, 240 s a screen. No two bricks overlap, none leaves the grid, and every lock moves. 21 rounds won and 6 lost in all; Arena Size 1 lost every round in this sample, the others mostly won. I also looked at one headless Chrome still at 0:00. Nobody has seen it in motion.
+
+Questions:
+1. Should a bigger arena keep the 25/50/25 shares (thicker blocks, taller lane, as here), or keep the blocks 2 bricks deep and give all the new rows to the lane?
+2. Is thickening the blocks the right meaning for Brick Density here, or should density add something else (for example a fixed brick in the lane's middle in A columns, or narrower slabs with more plugs)?
+3. Round 2's question 2 still stands: should B look different from A at rest?
