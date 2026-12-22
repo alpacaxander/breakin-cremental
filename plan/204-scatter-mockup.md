@@ -1,7 +1,7 @@
 ---
 id: 204
 title: Mockups of Scatter, a level of lone bricks, one from Perlin noise
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -47,3 +47,20 @@ Questions:
 1. Which layout, or which ones, should go on to a build, and at what scale and fill?
 2. Lone as built (diagonals allowed), or stricter, with no diagonal neighbours either? Stricter caps the fill at 25% and breaks up the checker patches.
 3. A 32-column wrapping tile, or one noise run the whole length?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m204-2 (`plan/mockups-ball/r/204-2-scatter.html`, gallery version `1797969654-f61f`; `index.html` lists it). Both left in the tree, not committed. Its script ran 130 s of play against a stubbed DOM with no error, and a headless Chrome screenshot of the first frame looks right; nobody has watched it move in a browser yet.
+
+- **Lone dropped** (my call): noise needs bricks touching, and only touching bricks let the fill use flat and 2 × 2 shapes. Round 1 could only cut each lone brick down its own column.
+- **Fractal Perlin** (my call): 1 to 3 octaves (default 3), scale 8, 16 or 32 columns (default 16), the threshold set by quantile so the fill stays at 20, 25 or 33%. Repeat 32 or 64 columns (default 64, as 32 shows the copies plainly), the noise wrapping along x so copies meet without a seam, or none.
+- **The fill is the game's** (bricks.md, "Brick shapes"): explosive 1 × 1s first (2.5% a square, 10% a painted brick's 4), then sizes 3 half the time and 4 or 2 a quarter, a random shape that fits, column by column from the paddle side, then 1 × 1s. Each copy is filled on its own. Each screen lists the share of each size.
+- **Four layouts:**
+  - A Islands: noise painted by brick (1 × 4 squares), as the game paints today. It needs only a new pattern scene. Its edges are steps a brick tall.
+  - B Contours: painted by square, so the edges follow the noise and leave 1 × 1s and 2s along them. It needs the level painted by grid square, not by brick.
+  - C Grain: the noise's height picks the size, with 4s on the peaks, then 3s and 2s, and a dithered fringe of 1 × 1 dust (55% of the bricks are 1 × 1s). It needs painting by square and a per-square size cap in the fill.
+  - D Veins: ridged noise (its zero lines), each brick lying flat or upright along its vein, half of them 4s. It needs painting by square and a per-square way to lie.
+- Movement is unchanged from round 1: the whole field, boss included, a column every 1 s.
+
+Questions:
+1. Which layout should go on to a build, at what scale and octaves?
+2. Is B to D's painting by grid square (a change to how levels paint) worth it, or should the pick stay within A's painting by brick?
+3. Should the pattern be a 64-column wrapping tile or one noise run the whole length? Round 1's question 3 still stands.
