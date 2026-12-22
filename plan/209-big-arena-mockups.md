@@ -1,7 +1,7 @@
 ---
 id: 209
 title: Mockups of very big arenas, to judge removing the 32-row ceiling
-status: draft
+status: running
 kind: explore
 parent: 202
 ---
@@ -30,5 +30,6 @@ Arenas well past today's 32-row ceiling, shown so the user can judge whether the
 - The latest rounds of 203 to 208 in the gallery: `r/203-2-wide-bands-grow.html`, `r/204-4-halftone-sizes.html`, `r/205-4-slabs-sizes.html`, `r/206-4-relay-grow.html`, `r/207-4-shove-sizes.html`, `r/208-2-squadrons-sizes.html`.
 
 ## Feedback
+- Approved as drafted.
 
 ## Notes
