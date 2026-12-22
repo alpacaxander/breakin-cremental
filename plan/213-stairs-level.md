@@ -1,7 +1,7 @@
 ---
 id: 213
 title: Stairs on the level generator
-status: ready
+status: running
 kind: build
 parent: 211
 blocked_by: [212]
