@@ -1,7 +1,7 @@
 ---
 id: 208
 title: Mockups of brick movement in the style of Space Invaders
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -48,3 +48,19 @@ Questions:
 - Speed up as it thins (it punishes breaking bricks, as in the arcade), or keep the pace?
 - Sweep by live bricks (clearing the edges slows the advance) or by the painted box?
 - Should the boss throw new aliens into the formation, or join the fleet's sweep in some way?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m208-2 (gallery round 208-2, `plan/mockups-ball/r/208-2-squadrons-sizes.html`; the round's file and its gallery line are in the working tree, not committed).
+
+What I chose:
+- One design, C Squadrons, on twelve live screens: a section for each Arena Size copy (24, 28, 32, 36 rows) and a screen for each Brick Density rank. Only the screens in view run.
+- Decided as given: a squadron's sweep turns at the edge of its bricks still standing (the painted-box option is gone), and its tick gets quicker as it thins, up to 1.5× at its last brick (round 1's speed-up went to 4×).
+- Arena Size: as levels.md has it, the squadrons keep their columns and the length grows by the 15 columns added, so each copy adds one squadron (5, 6, 7, 8 at density 0). Each file gets taller instead of the pattern tiling down: it holds as many aliens as fit while leaving the rank's least sweep room (6, 7, 8 and 10 aliens at density 0, sweeping 14, 16, 18 and 14 squares). The tick is the step divided by the sweep room + 1, so an untouched squadron still advances 1 column a second at every size. The boss is rows × 2 columns wide, with the same HP. 36 rows goes past the 32-row ceiling in levels.md, because this level starts at 24.
+- Brick Density: rank 0 is round 1 (aliens 2 bricks wide, a file every 3 columns, an alien every 6 squares, a squadron every 15 columns: 27%). Rank 1 puts the aliens half a row apart (every 5 squares) and a squadron every 13 columns (36 to 42%, depending on the size). Rank 2 has aliens 3 wide, a file every 4 columns, aliens every 5 squares, and leaves at least 9 squares of sweep room, a squadron every 16 columns (48 to 52%). At ranks 1 and 2 the squadrons are 2 and 1 columns apart, so a squadron at the wall usually waits for the one ahead and they step in close order.
+- The boss (round 1's question 4): it never sweeps, as in round 1, and it throws as the game's boss does (on its own every 20 s, every 10 s below a third of its HP, and on a ball's hit at most every 5 s). A throw is the next file of aliens. It lands just in front of the moat, in the rearmost squadron's alien rows, and joins that squadron's sweep (the share for its speed-up counts it). It throws nothing if the file would not be at least a column clear of that squadron, or would land within 6 columns of the loss line or on the ball.
+- Kept from round 1: the step at the wall control (2, 4 or 8; 4 by default, still not picked), formations shown, time, and a ball playing itself.
+
+Questions:
+- Does a squadron more each Arena Size copy, with taller files, read right? Or should the squadrons stay as they are and get more room to sweep (fewer steps, so a slower advance unless the tick speeds up)?
+- Do the density ranks pack it the right way: rank 1's tighter aliens and squadrons, rank 2's wider aliens?
+- The boss throws a file into the rearmost squadron. Keep that, or have it throw a whole new squadron?
+- Which step at the wall: 2, 4 or 8 columns?
