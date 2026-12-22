@@ -44,6 +44,7 @@ const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixel
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
+const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -64,9 +65,16 @@ var advance: LevelMove
 ## built (up to its rightmost brick) are copied every `repeat` columns further right, without end, as the level
 ## moves (Round, MOVING LEVELS). 0 repeats nothing.
 var repeat := 0
-## Brick Density (densify): for each rank, 0 as painted, Vector4i(repeat, band, shift, the advance's size), as the
-## level's scene gives them (levels/level.gd). Empty for a board with no density. Shared and read-only.
+## The layouts the pattern packs to (densify): Vector4i(repeat, band, shift, the advance's size), the first as
+## painted, as the level's scene gives them (levels/level.gd). Empty for a board with no density. Shared and read-only.
 var density: Array[Vector4i] = []
+## The pattern's density as painted, in percent: the first layout's fill (densify).
+var fill := 0.0
+## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
+## Levels.read scales them all by the density it is asked for. Shared and read-only.
+var fills: Array[float] = []
+## Seconds a brick takes on average from the back wall to the loss line (pace); 0 keeps the advance as the level sets it.
+var speed := 0.0
 ## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
 ## 0 never ends it. With a boss it is the boss's column, and copies stop MOAT columns short of it (pattern_end,
 ## Round, THE BOSS).
@@ -213,19 +221,22 @@ func pattern_end() -> int:
 	return length - (MOAT if boss_hp > 0 else 0)
 
 
-## Arena Size (Round, BUILDING): `extra` more rows, a multiple of 4, so more columns too, and the bricks as painted
-## tiled down into the new rows by the pattern's own period (_period), each copy a brick like the one it copies, so a
-## pattern that repeats every 4 brick rows on a 10-row grid goes on whole. A length grows by the columns added, so the
+## Arena Size and the rows Levels.read is asked for (Round, BUILDING): `extra` more rows, a multiple of 4, up to
+## MAX_ROWS, so more columns too, and the bricks as painted tiled down into the new rows by the pattern's own period
+## (_period), each copy a brick like the one it copies, so a pattern that repeats every 4 brick rows on a 10-row grid
+## goes on whole. Below 0 the rows go and the bricks on them with them. A length grows by the columns added, so the
 ## boss still starts as far past the back wall; it grows with the rows (boss_size).
 func grow(extra: int) -> void:
 	var height := rows * 2  # squares as painted
 	var period := _period()
 	var was := cols
-	rows += extra
+	rows = clampi(rows + extra, 4, MAX_ROWS)
 	if length > 0:
 		length += cols - was
 	for b in bricks.duplicate():
-		if b.at.y >= height - period:  # the pattern's last period carries on down
+		if b.squares().any(func(s: Vector2i) -> bool: return s.y >= rows * 2):
+			take(b)
+		elif b.at.y >= height - period:  # the pattern's last period carries on down
 			for y in range(b.at.y + period, rows * 2, period):
 				put(b.copy(), Vector2i(b.at.x, y))
 
@@ -248,18 +259,22 @@ func _like(b: Brick, y: int) -> bool:
 	return c != null and c.at == Vector2i(b.at.x, y) and c.hp == b.hp and c.shape == b.shape
 
 
-## Brick Density (Round, BUILDING): the bricks as painted (and grown) laid out again at `rank` of `density`, the most
-## it has. The pattern is bands density[0].y squares tall from the top; band i's bricks, every density[0].x columns
+## Brick Density and the density Levels.read is asked for (Round, BUILDING): the bricks as painted (and grown) laid
+## out again at the layout of `density` whose fill (_fill) is nearest `percent`; the first lays nothing out. The
+## pattern is bands density[0].y squares tall from the top; band i's bricks, every density[0].x columns
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
-## rank's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
-## left of the rightmost is then copied every rank's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the rank's.
-func densify(rank: int) -> void:
-	rank = mini(rank, density.size() - 1)
-	if rank <= 0 or bricks.is_empty():
+## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
+## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's.
+func densify(percent: float) -> void:
+	var layout := 0
+	for k in density.size():
+		if absf(_fill(k) - percent) < absf(_fill(layout) - percent):
+			layout = k
+	if layout <= 0 or bricks.is_empty():
 		return
 	var was := density[0]
-	var now := density[rank]
+	var now := density[layout]
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var height := rows * 2
 	var bands := ceili(float(height) / was.y)
@@ -290,12 +305,37 @@ func densify(rank: int) -> void:
 		advance.size = now.w
 
 
+# Layout `k`'s fill in percent (densify): `fill` times the first layout's period (repeat x band) over its own.
+func _fill(k: int) -> float:
+	return fill * density[0].x * density[0].y / (density[k].x * density[k].y)
+
+
+## Speed: the advance's `every` and `apart` scaled so a brick takes `speed` s on average from the back wall to the
+## loss line, `line` units in (Round.loss_line); `first` stays. With no speed the advance stays as the level sets it.
+func pace(line: float) -> void:
+	if speed <= 0.0 or advance == null:
+		return
+	var scale := speed / crossing(line)
+	advance = advance.duplicate()
+	advance.every *= scale
+	advance.apart *= scale
+
+
+## The seconds a brick takes on average from the back wall to the loss line `line` units in, at the advance's
+## columns a second (`by` over `every`).
+func crossing(line: float) -> float:
+	return (size().x - line) / SQUARE * advance.every / advance.by
+
+
 ## A board that shares nothing with this one.
 func copy() -> Board:
 	var b := Board.new(rows)
 	b.advance = advance
 	b.repeat = repeat
 	b.density = density
+	b.fill = fill
+	b.fills = fills
+	b.speed = speed
 	b.length = length
 	b.boss_hp = boss_hp
 	b.level = level

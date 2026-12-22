@@ -58,7 +58,7 @@ extends Resource
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
 @export var vault: float  ## The chance each column of the pattern brings in a Vault, rolled as the round is built (Round, VAULTS)
 @export var arena_rows: float  ## Rows the arena grows by, a multiple of 4 (Arena Size; Board.grow)
-@export var brick_density: float  ## Brick Density copies: the rank the level packs its pattern at (Board.densify)
+@export var brick_density: float  ## Brick Density copies: the rank whose density the level packs its pattern to (Board.fills, Board.densify)
 @export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
 @export var paddle_regen: float  ## The paddle grows back this share of paddle_size a second while it is short (Round, THE PADDLE'S HP)
 @export var paddle_regen_delay: float  ## Seconds of play after the paddle shrinks before it grows back

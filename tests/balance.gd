@@ -24,6 +24,8 @@ extends Node
 ## Keys (all optional):
 ##   level    a level number, or all (the default). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
+##   rows, density, speed   the level built at these rows, density (percent) and speed (seconds from the back wall
+##            to the loss line) instead of its own (Levels.read, THE GENERATOR); Arena Size and Brick Density apply on top
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
 ##   phase    1 to 3: the phase table's copies at that phase of the level (Phases), on the path of the strategy
 ##            whose name holds `strategy` (default best value) in the first key order that begins with `keys` (key
@@ -364,7 +366,7 @@ func _board(level: int) -> Board:
 			_boards[level] = b
 			_aims[level] = [] as Array[Vector2]
 		else:
-			var data := Levels.read(level)
+			var data := Levels.read(level, int(_args.get("rows", "0")), float(_args.get("density", "0")), float(_args.get("speed", "0")))
 			_boards[level] = data.board
 			var aims: Array[Vector2] = []
 			for cell in data.aims:
@@ -833,7 +835,8 @@ func _fingerprint() -> String:
 		dirs.append_array(Array(DirAccess.get_directories_at(dir)).map(func(d: String) -> String: return dir.path_join(d)))
 	files.erase(Phases.FILE)  # written from the paths, plays no round
 	files.sort()
-	return "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f))).md5_text()
+	var built := str([_args.get("rows"), _args.get("density"), _args.get("speed")])  # the levels as the generator builds them
+	return (built + "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f)))).md5_text()
 
 
 ## Every order of `items`.

@@ -43,7 +43,13 @@ static func keys(number: int) -> int:
 
 ## Level `number` as board data, or null if there is no such level. Each call returns a new LevelData, so the
 ## caller may keep it.
-static func read(number: int) -> LevelData:
+##
+## THE GENERATOR. A level is built from three numbers, each the level's own when 0: `rows` (a multiple of 4, at most
+## Board.MAX_ROWS; Board.grow tiles the pattern down to them or cuts it), `density`, the share of the pattern that is
+## bricks in percent (Board.fills, scaled from the level's own, so Brick Density's ranks step up from it; a round
+## packs to the nearest of the scene's layouts, Board.densify), and `speed`, the seconds a brick takes on average from
+## the back wall to the loss line (Board.speed, Board.pace). The painted scene is the pattern they work on.
+static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelData:
 	if number < 0 or not ResourceLoader.exists(path(number)):
 		return null
 	var layer: TileMapLayer = load(path(number)).instantiate()
@@ -73,5 +79,11 @@ static func read(number: int) -> LevelData:
 		else:
 			level.board.put(Brick.new(hp), Board.square(cell))
 	level.aims.sort()
+	level.board.fill = layer.fills[0] if layer.fills else 0.0
+	for f in layer.fills:  # a new array: the scene's is shared
+		level.board.fills.append(f * density / layer.fills[0] if density > 0.0 else f)
+	level.board.speed = speed
+	if rows > 0:
+		level.board.grow(snappedi(rows, 4) - layer.rows)
 	layer.free()
 	return level

@@ -28,13 +28,16 @@ extends TileMapLayer
 ## there, and phase 2 is the pattern going on around it to its far side (Board.length, Round, THE BOSS).
 ## 0 repeats for ever.
 @export var length := 0
-## Brick Density (Board.densify): what each rank does to the pattern, index 0 the pattern as painted and 1 on each
-## rank, as Vector4i(repeat, band, shift, size). The pattern is bands `band` square rows tall from the top, each
-## band's bricks set every `repeat` columns (index 0 is `repeat` above), every other band `shift` columns further
-## back. A rank lays each band out again on its own numbers from the pattern's front column, and adds bands down
-## while they fit. `size` is the advance's `size` at the rank (LevelMove; index 0 is its own). Empty: density does
-## nothing.
+## The layouts its density packs the pattern to (Board.densify), index 0 the pattern as painted, as
+## Vector4i(repeat, band, shift, size). The pattern is bands `band` square rows tall from the top, each band's bricks
+## set every `repeat` columns (index 0 is `repeat` above), every other band `shift` columns further back. A layout
+## lays each band out again on its own numbers from the pattern's front column, and adds bands down while they fit.
+## `size` is the advance's `size` at the layout (LevelMove; index 0 is its own). A layout's fill is fills[0] times
+## index 0's repeat x band over its own; a round takes the one nearest its density. Empty: density does nothing.
 @export var density: Array[Vector4i] = []
+## Its density, the share of the pattern that is bricks in percent, at each Brick Density rank: index 0 the pattern as
+## painted, then one a rank (Board.fills).
+@export var fills: Array[float] = []
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).

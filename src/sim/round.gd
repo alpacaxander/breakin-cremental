@@ -14,8 +14,9 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied, grows int(stats.arena_rows) rows (Board.grow, Arena Size) and is packed at rank
-##      int(stats.brick_density) (Board.densify, Brick Density); its painted bricks take their column's HP (BRICK HP)
+##   1. The board is copied and its advance paced to its speed (Board.pace), at its own rows, so Arena Size keeps the
+##      columns a second; it grows int(stats.arena_rows) rows (Board.grow, Arena Size) and is packed to its density at
+##      rank int(stats.brick_density) (Board.fills, Board.densify, Brick Density); its painted bricks take their column's HP (BRICK HP)
 ##      and their squares are filled again in three passes (FILLING), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
@@ -549,8 +550,10 @@ var _boss_hit := false  # a ball hit the boss this step
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	board = p_board.copy()
 	stats = p_stats
+	board.pace(loss_line(board, stats))
 	board.grow(int(stats.arena_rows))
-	board.densify(int(stats.brick_density))
+	if board.fills:
+		board.densify(board.fills[mini(int(stats.brick_density), board.fills.size() - 1)])
 	rng.seed = p_seed
 	if board.advance:
 		_cycle_at = board.advance.first

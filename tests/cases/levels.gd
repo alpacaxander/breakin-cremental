@@ -44,6 +44,10 @@ const DENSITY := {
 	3: {"made": [224, 264, 384], "grown": [288, 384, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 2: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
 }
 
+## Each level's own speed (Board.crossing): seconds a brick takes from the back wall to the loss line.
+const SPEED := {1: 41.0, 2: 57.0, 3: 73.0}
+
+
 func run(t: Node) -> void:
 	t.check(Levels.count() == 3, "there are 3 levels")
 	t.check(Levels.read(-1) == null and Levels.read(0) == null and Levels.read(4) == null, "read() of a level that does not exist is null")
@@ -119,6 +123,7 @@ func run(t: Node) -> void:
 			t.check(whole, "level %d's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
 		_throws(t, n, board)
 		_density(t, n, board)
+		_generator(t, n, board)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -131,7 +136,7 @@ static func _density(t: Node, n: int, board: Board) -> void:
 		for rank in 3:
 			var packed := board.copy()
 			packed.grow(arena)
-			packed.densify(rank)
+			packed.densify(board.fills[rank])
 			var right: int = packed.bricks.map(func(b: Brick) -> int: return b.at.x).max()
 			var made := 0
 			var whole := packed.squares.size() == packed.bricks.size() * 4
@@ -153,15 +158,44 @@ static func _density(t: Node, n: int, board: Board) -> void:
 			var stats: Balance = Progress.balance.duplicate()
 			stats.brick_density = rank
 			stats.arena_rows = arena
-			stats.ball_speed = 0.0  # no ball in the way
-			var round := Round.new(board, stats, 1)
-			var behind := 0
-			while round.clock < round.board.advance.every * 8 and not round.over:
-				round.step(1.0 / 60.0, round.paddle.y)
-				for b: Brick in round.board.bricks:
-					behind = maxi(behind, b.owed)
-			t.check(behind <= round.board.advance.by and round.moved >= round.board.advance.by * 7,
-					"level %d at rank %d%s comes on %d columns with no body ever a whole step behind" % [n, rank, " and Arena Size" if arena else "", round.moved])
+			_comes_on(t, "level %d at rank %d%s" % [n, rank, " and Arena Size" if arena else ""], board, stats)
+	for k in board.density.size():  # every layout, as the generator's density picks it
+		var round := _comes_on(t, "level %d at layout %d's density" % [n, k], Levels.read(n, 0, board._fill(k)).board, Progress.balance.duplicate())
+		t.check(round.board.repeat == board.density[k].x, "level %d at %.1f%% density packs to layout %d" % [n, board._fill(k), k])
+
+
+## A round of `board` at `stats` comes on with no body ever a whole step behind (stuck), however its waves fall.
+static func _comes_on(t: Node, what: String, board: Board, stats: Balance) -> Round:
+	stats.ball_speed = 0.0  # no ball in the way
+	var round := Round.new(board, stats, 1)
+	var behind := 0
+	while round.clock < round.board.advance.every * 8 and not round.over:
+		round.step(1.0 / 60.0, round.paddle.y)
+		for b: Brick in round.board.bricks:
+			behind = maxi(behind, b.owed)
+	t.check(behind <= round.board.advance.by and round.moved >= round.board.advance.by * 7,
+			"%s comes on %d columns with no body ever a whole step behind" % [what, round.moved])
+	return round
+
+
+## The generator (Levels.read): the level's own speed and density as painted, rows up to Board.MAX_ROWS and no
+## further, cut short below its own, and a speed paced to the loss line.
+static func _generator(t: Node, n: int, board: Board) -> void:
+	var stats := Progress.balance
+	var line := Round.loss_line(board, stats)
+	t.check(is_equal_approx(board.crossing(line), SPEED[n]), "level %d's bricks take %d s from the back wall to the loss line" % [n, SPEED[n]])
+	var right: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).max()
+	var last := board.squares.keys().filter(func(s: Vector2i) -> bool: return s.x > right - board.repeat).size()
+	t.check(is_equal_approx(100.0 * last / (board.repeat * board.rows * 2), board.fill), "level %d's pattern as painted is %d%% bricks" % [n, board.fill])
+	var big := Levels.read(n, 64).board
+	var arena: Balance = stats.duplicate()
+	arena.arena_rows = 12.0
+	t.check(big.rows == 64 and Levels.read(n, 80).board.rows == 64 and Round.new(big, arena, 1).board.rows == 64, "level %d grows to 64 rows and no further" % n)
+	var small := Levels.read(n, 12).board
+	t.check(small.rows == 12 and small.squares.keys().all(func(s: Vector2i) -> bool: return s.y < 24), "level %d cut to 12 rows keeps only the bricks on them" % n)
+	for rows in [12, 40]:
+		var paced := Round.new(Levels.read(n, rows, 0.0, 30.0).board, stats, 1).board
+		t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "level %d at %d rows and a speed of 30 s takes 30 s to the loss line" % [n, rows])
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's
