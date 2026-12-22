@@ -1,7 +1,7 @@
 ---
 id: 203
 title: Mockups of Stairs, a level of diagonal stripes
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -45,3 +45,16 @@ Questions:
 - Which design (or mix), and which row delay and step?
 - Should the front and back edges follow the diagonal instead of the straight cut at column 28 and 100?
 - Rows step top to bottom only, as decided; want a version where the shear alternates direction each cycle?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m203-2 (gallery round 203-2, `plan/mockups-ball/r/203-2-wide-bands-grow.html`; the round's file and its gallery line are in the working tree, not committed).
+
+What I chose:
+- D Wide bands as decided (45°, each brick row 4 columns right of the one above, bands 8 wide), rolling (the cycle spread over all brick rows, so more rows means a shorter gap between them), vertical cut at column 28 and at the pattern's end. Twelve live views: Brick Density 0 to 2, each at Arena Size 0 to 3. Two across or one across; a view off screen pauses.
+- Arena Size: +4 rows (2 brick rows) and +15 columns a copy, 24, 28, 32 and 36 rows (zoom 0.79, 0.68, 0.59, 0.53). The bands run on down by the same rule; the front stays at column 28; the pattern's end, the moat and the boss move back 15 columns a copy, as levels.md says. 36 rows is past today's 32-row ceiling (a brick 7.4 px wide).
+- Brick Density: the bands keep their 8 columns and the channels narrow, 8, 6, then 4 columns (period 16, 14, 12): 50, 57 and 67% fill. Bricks to the moat: 438/620/824/1064 at rank 0, 501/704/942/1216 at rank 1, 584/820/1101/1416 at rank 2 (Arena Size 0 to 3).
+- Shear: top to bottom every cycle, or flipping (bottom to top every other cycle); the boss always steps with the last row. Step 1, 2 or 4 columns, 1 column a second.
+
+Questions:
+- Does the flip stay, or top to bottom only? And which step: 1, 2 or 4 columns?
+- Density: D starts at 50%, so packing it goes past the 50% the other levels top out at. Keep that (channels 6 and 4), or thin rank 0 (say bands 6 of 16, 38%) so rank 2 lands near 50%?
+- Base size: 24 rows makes Arena Size 3 a 36-row field, past the 32-row ceiling. Keep, or start Stairs at 20 rows (32 at max)?
