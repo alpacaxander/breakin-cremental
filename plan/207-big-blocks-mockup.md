@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -43,3 +43,18 @@ My calls: the gaps are against the top and bottom walls, as assumed. Gap 1, 2 (d
 Questions:
 1. Which designs go on, if any, and with what gap and block width?
 2. Locks needs a new move kind (blocks sliding along the column). Worth it, or keep to steps toward the paddle?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m207-2 (gallery round 207-2, `plan/mockups-ball/r/207-2-wide-tall-and-short.html`; the round's file and its gallery line are in the working tree, not committed). Its logic was run headless for 200 s at four width, space and pace settings: every design advances with nothing stuck, the ball gets behind blocks in all five, and rounds end and rebuild. Nobody has watched it in a browser yet.
+
+Five iterations on D, each a ball playing itself through a whole round on the same 24-row field:
+- **A Wide tall and short:** round 1's D with wide blocks; each block steps 1 column alone, front to back 0.15 s apart.
+- **B Caterpillar:** A, but a wave runs through each block from front to back over 0.4 s, a column at a time, so a wide block crawls.
+- **C Hanging:** the short blocks hang from the top or stand on the bottom by turns, leaving one wide gap each, so the way behind the tall blocks winds.
+- **D Lunge:** the tall blocks step 1 column a beat; the short ones rest three beats and lunge 4 columns on the fourth, so the space behind each tall block shuts and opens again.
+- **E Shoulders:** each block is tall at one end and short at the other (the tall end in front and at the back by turns), so pockets open above and below the short end.
+
+My calls: blocks 16, 24 (default) or 32 columns wide, against round 1's 4 to 8; 6, 10 (default) or 16 columns between them; about 130 columns of blocks whatever the width (3 to 5 blocks), so a round lasts about 2 to 3 minutes at ×1 (TIME 3× to watch faster). A short block is 4 rows short of a tall one at each wall. The gap, bricks, glow and ball are as in round 1.
+
+Questions:
+1. Which of A to E go on, and at what width and space?
+2. Do the Caterpillar's wave and the Lunge's rest-and-lunge go with the per-block ripple, or should one movement carry the whole level?
