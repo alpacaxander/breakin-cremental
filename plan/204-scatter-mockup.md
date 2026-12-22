@@ -1,7 +1,7 @@
 ---
 id: 204
 title: Mockups of Scatter, a level of lone bricks, one from Perlin noise
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -84,3 +84,17 @@ Questions:
 1. Which way of making holes should go on to a build: A Speckle, B Knockout, C Halftone or D Erosion? At what solid, empty and thinning?
 2. A, C and D paint by grid square, B by brick: does the pick need to stay within painting by brick (round 2's question 2)?
 3. A 64-column wrapping tile, or one noise run the whole length (round 1's question 3)?
+
+Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m204-4 (`plan/mockups-ball/r/204-4-halftone-sizes.html`, gallery version `1797973814-ad16`; `index.html` lists it). Both left in the tree, not committed. A headless Chrome screenshot shows the grid and the live screen with no console error; nobody has watched it move in a browser yet.
+
+- **The pick only:** C Halftone (8 × 8 Bayer on the density), painted by square, one fractal-Perlin run along the whole level with nothing tiled. The noise's gradients are hashed by lattice point, so a square's noise is the same at every size: the top rows look alike in all four arenas.
+- **Base** (my call): level 4 at 24 rows as before, with solid 5% and empty 50% (round 3 defaulted to 20/20, a 52% fill), so 27% fill and 3.2 bricks a column as painted, on levels.md's ×1.2 to ×1.3 a level after Checkerboard's 2.5.
+- **Arena Size** (my call, as levels.md does it for today's levels): +4 rows and +15 columns a copy, the pattern's columns keep their place (front at 24), its end and the boss move back by the columns added. NEW ROWS: the noise **runs on** into the new rows at the same scale in squares (default: more blobs, each smaller on screen) or **stretches** with the rows (the same picture, zoomed out). The thresholds are shares of the whole level's noise, so the fill holds at every size (27 to 28%).
+- **Brick Density** (my call): each rank lifts the density until the fill is ×1.4 and ×2 rank 0's, as 25% to 35% to 50% on the other levels: 27%, 38%, 55%. PACK: **Rise** (default) moves the whole density curve up, so the solid cores spread and the thin edges fill in; **Multiply** scales it, so the thin parts fill in and the cores, already solid, stay as they were.
+- **The page:** a grid of the twelve (Arena 0 to 3 down, Density 0 to 2 across), one seed, the whole level to the boss with the noise shaded behind, the opening view in sky and the loss line in red, each with its fill and bricks a column. Click one (or use the top buttons) to play it on the live screen below, the whole field a column a second, its strip under it.
+- **Over the ceiling:** levels.md caps the arena at 32 rows (level 3 maxed). Level 4 at 24 rows maxed is 36 rows (135 × 36, zoom 0.53), past it; so is any level from 4 on with 3 copies.
+
+Questions:
+1. Brick Density: Rise or Multiply?
+2. Arena Size: noise runs on, or stretches?
+3. The 32-row ceiling: may this level go to 36 rows with Arena Size maxed, or should the base be smaller (20 rows, so 32 at most) or Arena Size capped here?
