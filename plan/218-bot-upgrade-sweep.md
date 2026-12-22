@@ -1,7 +1,7 @@
 ---
 id: 218
 title: A bot sweep of end-of-round score against upgrades, at any rows, density and speed
-status: draft
+status: ready
 kind: build
 parent: 211
 blocked_by: [212]
@@ -17,6 +17,7 @@ A bot command that plays one level pattern at a given rows, density and speed wi
 - One command takes a pattern, rows, density and speed, and plays it at a rising series of upgrade sets, giving the median end-of-round coins (and its spread) at each.
 - The HP is the same whatever the pattern, and the same series of upgrade sets is used for every pattern, so two patterns' results compare.
 - It runs over several processes, as `bot sample` does, and has a check in `tests/run.sh bot check`.
+- A new or updated level pattern can be swept with no change to the sweep itself.
 
 ## Decided
 - See 211's Decided. Performance is the end-of-round score: the coins a round pays *(assumed)*.
@@ -31,5 +32,6 @@ A bot command that plays one level pattern at a given rows, density and speed wi
 - CLAUDE.md "Commands" for `tests/run.sh bot ...`.
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

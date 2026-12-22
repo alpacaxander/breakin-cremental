@@ -1,7 +1,7 @@
 ---
 id: 215
 title: Locks on the level generator
-status: draft
+status: ready
 kind: build
 parent: 211
 blocked_by: [212]
@@ -30,5 +30,6 @@ The pick of 205 as a level pattern on the generator: built from rows, density an
 - See 211's Pointers.
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

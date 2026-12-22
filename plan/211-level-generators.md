@@ -1,7 +1,7 @@
 ---
 id: 211
 title: Level generators on three parameters, and how much upgrades count on each
-status: draft
+status: ready
 kind: group
 ---
 
@@ -21,6 +21,8 @@ Then:
 
 And on 209: "Lets make 64 rows the hard cap." 208 (Invaders) is deferred.
 
+On approving: "Note that the implementation should be reusable so I can do this factor check with new or updated levels."
+
 ## Intent
 Every level pattern (Columns, March, Checkerboard, and the picks of 203 to 207) is built from three parameters: its size in rows, its density as a percentage, and its speed, the time a brick takes from coming in to reaching the loss line *(assumed: "entering" is coming into view at the back wall, "the end line" the loss line)*. Then each pattern is played with more and more upgrades, with the same brick and boss HP on every pattern, and one number is derived for each setting of the three parameters: how fast the end-of-round score grows as upgrades are added. The levels are later reorganized by that number.
 
@@ -32,6 +34,7 @@ Every level pattern (Columns, March, Checkerboard, and the picks of 203 to 207) 
 - Generators for Columns, March, Checkerboard and the picks of 203 to 207; not Invaders (208, deferred).
 - 64 rows is the hard cap.
 - The analysis holds the HP the same on every level; performance is the end-of-round score.
+- The factor check is reusable: it can be run again on a new or updated level.
 
 ## Your call (applies to every child)
 - How a generator is organized (a script, a resource, a scene that builds itself) and whether the painted level scenes stay.
@@ -43,5 +46,6 @@ Every level pattern (Columns, March, Checkerboard, and the picks of 203 to 207) 
 - `docs/architecture.md` (how the code is laid out; follow it).
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

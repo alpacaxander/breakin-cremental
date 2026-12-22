@@ -1,7 +1,7 @@
 ---
 id: 212
 title: A level generator on rows, density and speed, with Columns, March and Checkerboard on it
-status: draft
+status: ready
 kind: build
 parent: 211
 
@@ -32,5 +32,6 @@ A level is built from three parameters: rows, density as a percentage, and speed
 - `docs/design.md` open question 3 and `docs/art.md` "Small sizes" (the ceiling, to change to 64).
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

@@ -1,7 +1,7 @@
 ---
 id: 210
 title: Organize the levels' densities from about 25% to about 67%
-status: draft
+status: ready
 kind: explore
 parent: 202
 ---
@@ -29,5 +29,6 @@ Lay out the levels' densities as one range from about 25% to about 67%, so it is
 - The Decided sections of 203 to 207: each level's way of packing.
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

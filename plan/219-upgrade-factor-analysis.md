@@ -1,7 +1,7 @@
 ---
 id: 219
 title: How much upgrades count on each level pattern, across rows, density and speed
-status: draft
+status: ready
 kind: explore
 parent: 211
 blocked_by: [213, 214, 215, 216, 217, 218]
@@ -15,6 +15,7 @@ Run 218's sweep on every pattern (the three demo levels and the picks of 203 to 
 
 ## Done when
 - A report in the ball build gallery (`plan/mockups-ball/r/219-1-*.html`) gives that number for every pattern at each setting tried, shows the score-against-upgrades curves it comes from, and says how the number is worked out in plain words.
+- The whole check (sweep, number and report) reruns from one documented command, for all patterns or one, so a new or updated level can be checked again.
 
 ## Decided
 - See 211's Decided.
@@ -29,5 +30,6 @@ Run 218's sweep on every pattern (the three demo levels and the picks of 203 to 
 - `plan/mockups-ball/r/165-1-bot-report.html` and `tests/run.sh bot page` (how the bot's reports look and are made).
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes

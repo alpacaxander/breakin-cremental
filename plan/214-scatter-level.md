@@ -1,7 +1,7 @@
 ---
 id: 214
 title: Scatter on the level generator
-status: draft
+status: ready
 kind: build
 parent: 211
 blocked_by: [212]
@@ -30,5 +30,6 @@ The pick of 204 as a level pattern on the generator: built from rows, density an
 - See 211's Pointers.
 
 ## Feedback
+- Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes
