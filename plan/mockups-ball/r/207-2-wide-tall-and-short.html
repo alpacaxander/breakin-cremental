@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big blocks round 2</title>
+<meta name="claude:search" content="Five live play screens of a horizontal breakout game whose brick field is wide blocks of bricks, tall ones by turns with short ones, with gaps by the top and bottom walls the ball slips through to get behind them. Each block steps toward the paddle in turn, front to back; the designs vary the shapes and the stepping. Controls for pace, time, gap size, block width and the space between blocks. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+section{margin-bottom:28px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:0 0 2px;color:var(--gold)}
+section p{margin:0 0 8px;color:var(--dim);max-width:1280px}
+.fr{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Big blocks, round 2</h1>
+<div class="ctl top">
+<div class="grp" data-k="pace"><span>PACE</span><button data-v="1">×1</button><button data-v="1.5">×1.5</button><button data-v="2">×2</button></div>
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button></div>
+<div class="grp" data-k="gap"><span>GAP BY THE WALL</span><button data-v="2">1 row</button><button data-v="4">2 rows</button><button data-v="6">3 rows</button></div>
+<div class="grp" data-k="bw"><span>BLOCK</span><button data-v="16">16 columns</button><button data-v="24">24 columns</button><button data-v="32">32 columns</button></div>
+<div class="grp" data-k="sp"><span>SPACE BETWEEN</span><button data-v="6">6 columns</button><button data-v="10">10 columns</button><button data-v="16">16 columns</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div id="designs"></div>
+
+<script>
+{
+// all five at 24 rows (90 columns, zoom 0.79), the size of a mid level: round 1's D, Tall and short, with blocks 16 to 32 columns wide
+const st = {pace: '1', speed: '1', gap: '4', bw: '24', sp: '10'};
+const ROWS = 24, QR = ROWS * 2, CW = 16, Q = 16, BS = 12, S = 500, PL = 96, WARN = .4, WAIT = 2, HP = 3, FIRST = 30, RIP = .15;
+const COL = {plain: '#ff6afe', boss: '#7d09ff'};
+const GX = 110, GY = 94;
+const K = (c, q) => (c + 64) * 128 + q;
+const g = () => +st.gap, W = () => +st.bw, SP = () => +st.sp;
+const N = () => Math.max(3, Math.round(130 / (W() + SP()))); // about 130 columns of blocks whatever their width, so a round stays near 2 minutes
+const blockAt = i => FIRST + i * (W() + SP());
+const SH = () => QR - 2 * g() - 16; // a short block: 4 rows less than a tall one at each wall
+const tall = fill => (c, w, i) => fill(c, w, g(), QR - g(), i);
+const short = fill => (c, w, i) => fill(c, w, g() + 8, g() + 8 + SH(), i);
+const pair = fill => { for (let i = 0; i < N(); i++) (i % 2 ? short : tall)(fill)(blockAt(i), W(), i); };
+const ripple = b => b.kind === 'boss' ? N() * RIP : b.blk * RIP; // round 1's D: each block alone, front to back
+const step = () => b => ({at: ripple(b), dc: -1});
+
+// each design: its blocks (fill(c, w, q0, q1, block) lays bricks of 2 rows, a shorter one at the end), and its cycle:
+// cycle(k) for beat k gives each brick its move {at, dc, dq} (columns, half-rows) or none; b.o is a brick's column within its block
+const DS = [
+  {name: 'Wide tall and short', note: 'Round 1\'s D with wide blocks: tall blocks with a gap at each wall between short ones with wide gaps. Each block steps 1 column alone, front to back 0.15 s apart.',
+    blocks: pair, cycle: step},
+  {name: 'Caterpillar', note: 'A, with each block stepping a column at a time: a wave runs from its front to its back over 0.4 s, so a wide block crawls. The blocks still start 0.15 s apart.',
+    blocks: pair,
+    cycle: () => b => ({at: b.kind === 'boss' ? N() * RIP + .4 / +st.pace : b.blk * RIP + b.o / W() * .4 / +st.pace, dc: -1})},
+  {name: 'Hanging', note: 'The short blocks hang from the top wall or stand on the bottom by turns, so each leaves one wide gap and the way behind the tall blocks winds. Each block steps alone, front to back.',
+    blocks(fill) {
+      for (let i = 0; i < N(); i++) {
+        if (i % 2 === 0) tall(fill)(blockAt(i), W(), i);
+        else if (i % 4 === 1) fill(blockAt(i), W(), 0, g() + 8 + SH(), i);
+        else fill(blockAt(i), W(), QR - g() - 8 - SH(), QR, i);
+      }
+    },
+    cycle: step},
+  {name: 'Lunge', note: 'The tall blocks step 1 column a beat, front to back; the short ones rest three beats and lunge 4 columns on the fourth, so the space behind each tall block shuts and opens again.',
+    blocks: pair,
+    cycle: k => b => b.kind !== 'boss' && b.blk % 2 ? (k % 4 ? null : {at: ripple(b), dc: -4}) : {at: ripple(b), dc: -1}},
+  {name: 'Shoulders', note: 'Each block is tall at one end and short at the other, the tall end in front and at the back by turns, so pockets open above and below the short ends for the ball to get into. Each block steps alone, front to back.',
+    blocks(fill) {
+      const f = Math.ceil(W() / 2);
+      for (let i = 0; i < N(); i++) {
+        const [a, b] = i % 2 ? [short, tall] : [tall, short];
+        a(fill)(blockAt(i), f, i); b(fill)(blockAt(i) + f, W() - f, i);
+      }
+    },
+    cycle: step},
+];
+
+function makeDesign(D, cv) {
+  const cx = cv.getContext('2d');
+  const Z = 1.1875 * 16 / ROWS, H = QR * Q, GW = ROWS * 3.75 * CW;
+  const LANE = 69 / Z, PADX = -LANE;
+  const LOSS = Math.max(1, Math.ceil((64 - LANE) / 16));
+  let bodies, occ, ball, pad, parts, boss, now, beat, nextBeat, end, endT;
+
+  const add = b => { bodies.add(b); for (let c = b.c; c < b.c + b.w; c++) for (let q = b.q; q < b.q + b.h; q++) occ.set(K(c, q), b); };
+  const remove = b => { bodies.delete(b); for (let c = b.c; c < b.c + b.w; c++) for (let q = b.q; q < b.q + b.h; q++) if (occ.get(K(c, q)) === b) occ.delete(K(c, q)); };
+  const body = (kind, c, q, w, h, hp, blk) => ({kind, c, q, w, h, hp, max: hp, blk, o: blk < 0 ? 0 : c - blockAt(blk), queue: [], ox: 0, oy: 0, ballT: 0});
+
+  function build() {
+    bodies = new Set(); occ = new Map(); parts = [];
+    now = 0; beat = 0; nextBeat = 0; end = null; endT = 0;
+    D.blocks((c0, w, q0, q1, blk) => {
+      for (let c = c0; c < c0 + w; c++) for (let q = q0; q < q1; q += 4) add(body('plain', c, q, 1, Math.min(4, q1 - q), HP, blk));
+    });
+    boss = body('boss', blockAt(N()) + 4, 0, 24, QR, 80, -1); add(boss);
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+    pad = {y: H / 2};
+  }
+
+  // ---------- the advance: each beat queues the next beat's moves, so a brick glows on its leading edge before it goes ----------
+  const T = () => 1 / +st.pace; // a beat
+  function tick() {
+    while (now >= nextBeat) {
+      const of = D.cycle(beat + 1), t0 = nextBeat + T();
+      for (const b of bodies) { const m = of(b); if (m) b.queue.push({t: t0 + m.at, dc: m.dc || 0, dq: m.dq || 0}); }
+      beat++; nextBeat += T();
+    }
+  }
+  const free = (b, c0, q0) => { for (let c = c0; c < c0 + b.w; c++) for (let q = q0; q < q0 + b.h; q++) { const o = occ.get(K(c, q)); if (o && o !== b) return false; } return q0 >= 0 && q0 + b.h <= QR; };
+  const ballIn = (x0, x1, y0, y1) => ball.x + BS > x0 && ball.x < x1 && ball.y + BS > y0 && ball.y < y1;
+  function tryMove(b, dt) {
+    const m = b.queue[0], c = b.c + m.dc, q = b.q + m.dq;
+    if (!free(b, c, q)) return; // behind one that waits; it goes when that one has
+    if (ballIn(Math.min(c, b.c) * CW, (Math.max(c, b.c) + b.w) * CW, Math.min(q, b.q) * Q, (Math.max(q, b.q) + b.h) * Q)) { // the whole sweep, for a lunge
+      b.ballT += dt;
+      if (b.ballT < WAIT) return;
+      ball.x = c * CW - BS - .01; // waited 2 s: it pushes the ball out in front
+    }
+    remove(b); b.c = c; b.q = q; add(b);
+    b.queue.shift(); b.ox -= m.dc * CW; b.oy -= m.dq * Q; b.ballT = 0;
+    if (b.c < LOSS) {
+      if (b === boss) finish('lost');
+      else { remove(b); burst(LOSS * CW, (b.q + b.h / 2) * Q, '#ff0040', 6); }
+    }
+  }
+  function advance(dt) {
+    if (end) return;
+    tick();
+    const moving = [...bodies].filter(b => b.queue.length && b.queue[0].t <= now);
+    // the leading bricks first, so a block clears its own way
+    const lead = b => { const m = b.queue[0]; return m.dc ? b.c : m.dq > 0 ? -b.q : b.q; };
+    moving.sort((a, b) => lead(a) - lead(b));
+    for (const b of moving) if (bodies.has(b)) tryMove(b, dt);
+  }
+  const warn = b => { // how lit its leading edge is, and which edge
+    const m = b.queue[0]; if (!m) return null;
+    const t = m.t - now, k = t <= 0 ? 1 : t < WARN ? 1 - t / WARN : 0;
+    return k ? {k, side: m.dc ? 'l' : m.dq > 0 ? 'b' : 't'} : null;
+  };
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(b) {
+    if (!bodies.has(b) || --b.hp > 0) return;
+    remove(b);
+    burst((b.c + b.w / 2) * CW, (b.q + b.h / 2) * Q, COL[b.kind], b === boss ? 40 : 8);
+    if (b === boss) finish('won');
+  }
+  function finish(how) { end = how; endT = 2.5; }
+
+  // ---------- the ball, playing itself ----------
+  const backX = () => bodies.has(boss) ? Math.min(GW, (boss.c + boss.w) * CW) : GW;
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const c0 = Math.floor(ball.x / CW), q0 = Math.floor(ball.y / Q);
+      let o = null;
+      for (let c = c0; c <= c0 + 1 && !o; c++) for (let q = q0; q <= q0 + 1 && !o; q++) {
+        const b = occ.get(K(c, q));
+        if (b && ballIn(b.c * CW, (b.c + b.w) * CW, b.q * Q, (b.q + b.h) * Q)) o = b;
+      }
+      if (o) {
+        const x0 = o.c * CW, x1 = (o.c + o.w) * CW, y0 = o.q * Q, y1 = (o.q + o.h) * Q;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(o);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    // the paddle aims for the walls now and then, so the ball goes for the gaps
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? Math.sin(now * .7) * 40 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); }
+    else now += dt;
+    advance(dt);
+    if (!end) physics(dt);
+    for (const b of bodies) { b.ox *= Math.exp(-dt * 25); b.oy *= Math.exp(-dt * 25); if (Math.abs(b.ox) < .2) b.ox = 0; if (Math.abs(b.oy) < .2) b.oy = 0; } // slides over about 0.12 s, ease out
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  function draw() {
+    cx.fillStyle = '#0e071b'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = '#c7cfdd';
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.fillStyle = '#2a1b52'; cx.fillRect(460, 40, 360, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(460, 40, 360 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : '#ff0040'; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    const bx = backX();
+    cx.fillStyle = '#2a2f4e';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    let near = Infinity; for (const b of bodies) if (b !== boss) near = Math.min(near, (b.c - LOSS) * CW + b.ox);
+    cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    const vis = [...bodies].filter(b => b.c * CW + b.ox < bx);
+    const rect = b => [b.c * CW + b.ox + 1, b.q * Q + b.oy + 1, b.w * CW - 2, b.h * Q - 2];
+    for (const kind of ['plain', 'boss']) {
+      cx.beginPath(); let any = false;
+      for (const b of vis) if (b.kind === kind) { cx.rect(...rect(b)); any = true; }
+      if (any) { cx.fillStyle = COL[kind]; lit(COL[kind], 9); cx.fill(); unlit(); }
+    }
+    for (const b of vis) {
+      const [x, y, w, h] = rect(b);
+      if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#0e071b'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+      const wk = warn(b);
+      if (wk) {
+        cx.globalAlpha = .6 * wk.k; cx.fillStyle = '#c7cfdd'; lit('#c7cfdd', 8 * wk.k);
+        if (wk.side === 'l') cx.fillRect(x, y, 3, h); else cx.fillRect(x, wk.side === 'b' ? y + h - 3 : y, w, 3);
+        unlit(); cx.globalAlpha = 1;
+      }
+    }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = '#00cdf9'; lit('#00cdf9', 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+  }
+  build();
+  return {build, update, draw, on: true};
+}
+
+const host = document.getElementById('designs');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+host.innerHTML = DS.map((D, i) => `<section><h2>${String.fromCharCode(65 + i)} ${esc(D.name)}</h2><p>${esc(D.note)}</p><div class="fr"><canvas class="s" width="1280" height="720"></canvas></div></section>`).join('');
+const cvs = [...host.querySelectorAll('canvas')];
+const designs = DS.map((D, i) => makeDesign(D, cvs[i]));
+// ponytail: only the designs on screen run, so five canvases stay smooth; one that scrolls off pauses where it is
+const seen = new IntersectionObserver(es => es.forEach(e => designs[cvs.indexOf(e.target)].on = e.isIntersecting));
+cvs.forEach(c => seen.observe(c));
+let last = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const d of designs) if (d.on) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) d.update(dt / k); d.draw(); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (g.dataset.k === 'gap' || g.dataset.k === 'bw' || g.dataset.k === 'sp') designs.forEach(d => d.build());
+}));
+document.getElementById('again').addEventListener('click', () => designs.forEach(d => d.build()));
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+render(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
