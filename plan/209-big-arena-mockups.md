@@ -1,7 +1,7 @@
 ---
 id: 209
 title: Mockups of very big arenas, to judge removing the 32-row ceiling
-status: ready
+status: running
 kind: explore
 parent: 202
 ---
