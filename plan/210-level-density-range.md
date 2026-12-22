@@ -1,7 +1,7 @@
 ---
 id: 210
 title: Organize the levels' densities from about 25% to about 67%
-status: ready
+status: running
 kind: explore
 parent: 202
 ---
