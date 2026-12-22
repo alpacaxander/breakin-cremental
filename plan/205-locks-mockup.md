@@ -109,7 +109,7 @@ My calls:
 - Brick Density can't follow the guideline's 25% to 35% to 50%, because Slabs already fill 50% with no gaps to pack. Instead each rank thickens the blocks, from 25% of the column at each wall to 30% and 35%, so the lane narrows from 50% to 40% and 30% and the fill goes from 50% to about 60% and 70%. B's halves still meet in the middle, each crossing half the lane, so they move less at higher density. Rounded to whole squares, at 16 rows the blocks are 8, 10 and 11 squares and the lane 16, 12 and 10.
 - A brick of 3 or 4 squares takes 2 hits and one of 1 or 2 squares takes 1.
 
-Checks: Node against a stubbed canvas, 240 s a screen. No two bricks overlap, none leaves the grid, and every lock moves. 21 rounds won and 6 lost in all; Arena Size 1 lost every round in this sample, the others mostly won. I also looked at one headless Chrome still at 0:00. Nobody has seen it in motion.
+Checks: Node against a stubbed canvas, 240 s a screen. No two bricks overlap, none leaves the grid, and every lock moves. 19 rounds won and 7 lost in all; Arena Size 1 lost every round in this sample, the others mostly won. I also looked at one headless Chrome still at 0:00. Nobody has seen it in motion.
 
 Questions:
 1. Should a bigger arena keep the 25/50/25 shares (thicker blocks, taller lane, as here), or keep the blocks 2 bricks deep and give all the new rows to the lane?
