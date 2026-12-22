@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -33,3 +33,27 @@ Corridor becomes Locks. Its movement cycle is: bricks move into the middle and c
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-1 (`plan/mockups-ball/r/205-1-locks.html`, gallery version `1797967918-bd62`; `index.html` lists it). Both left in the tree, not committed. It has five designs on a 16-row field (60 × 32 squares, level 2's zoom). Each runs live with a boss and a ball playing itself. A beat strip in the HUD (CLOSE MOVE OPEN MOVE) lights the beat the cycle is on.
+- A Jaws: 2-wide blocks from both walls. Each half moves half the lane to meet the other, all at once.
+- B Canal: fixed banks one brick deep run along both walls, with 1-wide gates every 6 columns. The gates close front to back and open back to front, at most 0.15 s apart. Shut, the lane is a row of chambers, and the ball stays trapped in one until it breaks out or the gates open.
+- C Zipper: teeth from the top and bottom by turns, each crossing the whole lane past the other. Shut, the middle is a solid band with pockets at the walls.
+- D Bolts: a fixed stop on one wall and a bolt on the other that crosses the whole lane into it. The sides swap from lock to lock, and every other bolt moves 0.1 s later. At rest it looks like A; only the motion (or Movers: Marked) tells them apart.
+- E Tumblers: pins of 1 to 3 bricks every other column, at both walls. Open, the lane's edges are ragged; shut, every pin meets one middle line, rippling front to back 0.03 s apart.
+
+My calls:
+- In every design the top and bottom bricks close the middle. B adds fixed banks and D adds fixed stops.
+- The open lane is 4 rows (8 squares) tall and runs straight to the boss by default. Winding steps its middle a brick up and down from lock to lock.
+- Shut closes the lane fully. "A ball's gap short" stops every lock a square short of shutting: that leaves a gap of 2 squares in A, B and E and 1 square in D. C's teeth still overlap, so the option changes little there.
+- A cycle is four equal beats: the locks close at the start, the field moves on the second beat, the locks open on the third and the field moves on the fourth.
+- The default beat is 1 s with 2 columns a move, which keeps the guideline's column a second. 0.5 s with 1 column and 2 s with 4 columns are offered too.
+- A lock with the ball in its way waits up to 2 s, then carries the ball toward the paddle, as the advance does. The field's moves carry the ball at once.
+- The slide takes 0.12 s, as today, or 0.4 s. The warning glow sits on the face a lock leads with (its bottom face when it closes downward).
+- Fill is about 25%, and about 33% in B with its banks. Bricks take 2 hits and the boss 36, so some rounds clear and some are lost.
+
+Checks: I ran it in Node against a stubbed canvas, 240 s a design over three settings. No two bricks overlap, none leaves the grid, every design's locks move, and both wins and losses happen. I also looked at one headless Chrome still at 0:00. Nobody has seen it in motion yet.
+
+Questions:
+1. Which designs, if any, should go on? Should any be mixed (for example B's banks with E's pins)?
+2. Should the open lane run straight to the boss, or wind?
+3. Should the locks shut fully, or stop a ball's gap short so the ball can still slip through?
+4. Is four equal beats the right rhythm, or should the closed (or open) stretch last longer?
