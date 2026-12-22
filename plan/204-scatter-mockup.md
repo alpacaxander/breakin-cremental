@@ -1,7 +1,7 @@
 ---
 id: 204
 title: Mockups of Scatter, a level of lone bricks, one from Perlin noise
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -65,3 +65,18 @@ Questions:
 1. Which layout should go on to a build, at what scale and octaves?
 2. Is B to D's painting by grid square (a change to how levels paint) worth it, or should the pick stay within A's painting by brick?
 3. Should the pattern be a 64-column wrapping tile or one noise run the whole length? Round 1's question 3 still stands.
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m204-3 (`plan/mockups-ball/r/204-3-density.html`, gallery version `1797971124-b34a`; `index.html` lists it). Both left in the tree, not committed. A headless Chrome screenshot after 8 s of play shows all four layouts running with no console error; nobody has watched it move in a browser yet.
+
+- **Density** (my call): fractal Perlin (scale 8, 16 or 32 columns, default 16; 1 to 3 octaves, default 2), turned into ranks over the tile so the controls are shares, not raw values. The top SOLID share of the noise (10, 20 or 35%) has density 1, no holes; the bottom EMPTY share (0, 20 or 40%) has density 0; between, the density falls from 1 to 0, Even (linear), Early (squared: holes soon after the solid core) or Late (square root: it stays nearly solid longer). Defaults give about a 52% fill. All four layouts use the same density, seed for seed, so they differ only in how the holes form. The strip under each shades the density behind the bricks.
+- **Four layouts:**
+  - A Speckle: each square painted at the density's odds, then the game's fill. Holes start as single squares, and as it thins the bricks shrink to 1 × 1s on their own.
+  - B Knockout: the field filled solid with the game's bricks of 1 to 4 squares, then each brick kept at the density's odds at its middle, so every hole is a brick's shape and the sizes stay mixed to the end. It could be painted by brick as the game paints today, with the knockout a step of the round's fill.
+  - C Halftone: an 8 × 8 Bayer dither on the squares, so holes open in a fixed order: a grid of pinholes, then rows of them, then a checker lattice of 1 × 1s.
+  - D Erosion: a second noise a quarter the scale eats the squares where it is above the density, so holes open as small pits that widen and join.
+- Repeat, fill (explosive 1 × 1s first, sizes 3, 4 and 2) and movement unchanged from round 2: 64-column wrapping tile by default, the whole field a column a second.
+
+Questions:
+1. Which way of making holes should go on to a build: A Speckle, B Knockout, C Halftone or D Erosion? At what solid, empty and thinning?
+2. A, C and D paint by grid square, B by brick: does the pick need to stay within painting by brick (round 2's question 2)?
+3. A 64-column wrapping tile, or one noise run the whole length (round 1's question 3)?
