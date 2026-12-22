@@ -1,7 +1,7 @@
 ---
 id: 215
 title: Locks on the level generator
-status: ready
+status: running
 kind: build
 parent: 211
 blocked_by: [212]
