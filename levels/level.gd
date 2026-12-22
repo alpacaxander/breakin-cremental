@@ -41,6 +41,9 @@ extends TileMapLayer
 ## Stairs (Board.slope): the columns each brick row's diagonal bands stand right of the row above's, and its density
 ## widens the bands rather than taking a layout. 0 for a pattern of layouts.
 @export var slope := 0
+## Scatter (Board.noise): the noise its density follows over the whole pattern, by square, and its density rises on it
+## rather than taking a layout (Board.densify). Paint its front column. None for a pattern of layouts.
+@export var noise: FastNoiseLite
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
 @export_enum("violet", "sea", "rust") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).

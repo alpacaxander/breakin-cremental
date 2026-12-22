@@ -98,7 +98,8 @@ extends RefCounted
 ##   1. The odd kinds (_odd): each painted brick, from the paddle side on, while still whole, rolls them in this order
 ##      and the first it rolls takes squares: an explosive brick (PROCS AND CHAINS), a splitter (SPLITTERS), a shove
 ##      brick (KNOCKBACK), a booster (BOOSTERS) and, but in a throw, a Vault (VAULTS). A splitter, shove brick or
-##      booster is the painted brick's own 4 squares.
+##      booster is the painted brick's own squares. One shorter than 4 squares (Scatter's, painted by square,
+##      Board._scatter) rolls each at its share of 4, and makes no explosive brick taller than itself.
 ##   2. Normal bricks (_normal), on each square left, column by column from the paddle side and down each: a size
 ##      drawn from NORMAL (one draw), less while none of its SHAPES fits there, down to 2, and one of the shapes of
 ##      that size that fit, drawn (one draw, none if only one fits), its top left corner on the square.
@@ -1410,19 +1411,21 @@ func _rest(free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
 ## Pass 1 (FILLING): the painted brick `host`, whole in `free`, rolls the odd kinds, and the first it rolls is made.
 func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
 	var size := explosive_size(stats.explosive_grow)
-	if _rolls(stats.explosion_chance / (size * size)):
-		while size > 1 and not _fits(free, host.at + Vector2i(1 - size, 0), Vector2i(size, 4)):
+	var tall := host.shape[0].size.y  # 4 squares, or fewer on a level painted by square (Board._scatter)
+	var share := tall / 4.0
+	if _rolls(stats.explosion_chance / (size * size) * share):
+		while size > 1 and (size > tall or not _fits(free, host.at + Vector2i(1 - size, 0), Vector2i(size, tall))):
 			size >>= 1
-		_body(free, host.at + Vector2i(1 - size, rng.randi_range(0, 4 - size)), Vector2i(size, size), out).explosive = true
-	elif _rolls(stats.splitter_chance):
+		_body(free, host.at + Vector2i(1 - size, rng.randi_range(0, tall - size)), Vector2i(size, size), out).explosive = true
+	elif _rolls(stats.splitter_chance * share):
 		var b := _body(free, host.at, host.shape[0].size, out, maxi(int(stats.splitter_hits), 1))
 		b.splitter = true
 		b.halves = stats.splitter_split > 0.0
-	elif _rolls(stats.shove):
+	elif _rolls(stats.shove * share):
 		_body(free, host.at, host.shape[0].size, out).shove = true
-	elif _rolls(stats.booster_chance):
+	elif _rolls(stats.booster_chance * share):
 		_body(free, host.at, host.shape[0].size, out, maxf(stats.booster_charges, 1.0)).booster = true
-	elif not host.thrown and _rolls(stats.vault):
+	elif not host.thrown and _rolls(stats.vault * share):
 		_vault(host.at + Vector2i(-1, rng.randi_range(1, 2)), free, out)
 
 

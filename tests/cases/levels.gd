@@ -125,6 +125,7 @@ func run(t: Node) -> void:
 		_density(t, n, board)
 		_generator(t, n, board)
 	_stairs(t)
+	_scatter(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -242,6 +243,56 @@ static func _stairs(t: Node) -> void:
 	_comes_on(t, "Stairs", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Stairs at 64 rows and 67%", Levels.read_named("stairs", 64, 67.0).board, Progress.balance.duplicate())
 	_throws(t, n, level.board)
+
+
+## Scatter (levels/scatter.tscn, Levels.read_named, not in the list): one run of noise over the whole pattern,
+## dithered by square (Board._scatter), packs to the density asked and each Brick Density rank, holes and all, with
+## nothing copied; it grows to 64 rows, the noise running on into them; the whole field steps a column a second, paced
+## to a speed; its odd kinds roll on bricks painted by square; it comes on with no body stuck, and its boss throws it.
+static func _scatter(t: Node) -> void:
+	var level := Levels.read_named("scatter")
+	var n := Levels.count() + 1
+	t.check(level.title == "Scatter" and level.board.level == n and level.board.rows == 20, "Scatter reads by name as level %d, 20 rows" % n)
+	var fill := func(board: Board) -> float:  # its squares over the pattern's, front column to the moat
+		return 100.0 * board.squares.values().filter(func(b: Brick) -> bool: return not b.boss).size() / ((board.pattern_end() - 24) * board.rows * 2)
+	for percent in [25.0, 27.5, 38.5, 55.0, 67.0]:
+		var packed := Levels.read_named("scatter", 0, percent).board
+		packed.densify(percent)
+		t.check(absf(fill.call(packed) - percent) < 1.5 and packed.repeat == packed.pattern_end() - 24
+				and packed.bricks.all(func(b: Brick) -> bool: return b.squares().size() <= 4 and b.at.y / 4 == (b.at.y + b.squares().size() - 1) / 4),
+				"Scatter at %d%% fills %.1f%% of its pattern, painted by square in its brick cells, one run with nothing copied" % [percent, fill.call(packed)])
+	var stats: Balance = Progress.balance.duplicate()
+	for rank in 3:
+		stats.brick_density = rank
+		t.check(is_equal_approx(fill.call(Round.new(level.board, stats, 1).board), fill.call(Round.new(Levels.read_named("scatter", 0, level.board.fills[rank]).board, Progress.balance, 1).board)),
+				"Scatter at rank %d of Brick Density packs as the generator at %.1f%%" % [rank, level.board.fills[rank]])
+	stats.brick_density = 0
+	var big := Round.new(Levels.read_named("scatter", 64).board, stats, 1).board
+	t.check(big.rows == 64 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 120) and absf(fill.call(big) - 27.5) < 1.5,
+			"Scatter grows to 64 rows, the noise running on to the last at 27.5%")
+	var m := level.board.advance
+	t.check(m.waves == LevelMove.Waves.FIELD and m.by == 1 and m.every == 1.0 and is_equal_approx(level.board.crossing(Round.loss_line(level.board, stats)), 73.0),
+			"Scatter steps whole, a column a second, 73 s from the back wall to the loss line")
+	var paced := Round.new(Levels.read_named("scatter", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Scatter at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	var odd := Balance.new()
+	for kind: StringName in [&"splitter_chance", &"shove", &"booster_chance"]:
+		odd.put(kind, 0.15)
+	odd.explosion_chance = 0.5
+	odd.explosive_grow = 1.0
+	odd.vault = 1.0
+	var rolled := Round.new(level.board, odd, 1).board
+	var bodies := rolled.bricks.filter(func(b: Brick) -> bool: return not b.boss)
+	var covered: int = bodies.reduce(func(sum: int, b: Brick) -> int: return sum + b.squares().size(), 0)
+	t.check([&"explosive", &"splitter", &"shove", &"booster"].all(func(k: StringName) -> bool: return bodies.any(func(b: Brick) -> bool: return b.get(k)))
+			and covered == rolled.squares.size() - rolled.boss_size().x * rolled.boss_size().y,
+			"with every odd kind rolling, Scatter's bricks painted by square hold them, every square filled once")
+	_comes_on(t, "Scatter", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Scatter at 64 rows and 67%", Levels.read_named("scatter", 64, 67.0).board, Progress.balance.duplicate())
+	var painted := level.board.copy()
+	painted.densify(painted.fill)
+	painted.noise = null  # as painted, so the round keeps it
+	_throws(t, n, painted)
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's

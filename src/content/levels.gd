@@ -76,6 +76,7 @@ static func _read(file: String, number: int, rows: int, density: float, speed: f
 	level.board.repeat = layer.repeat
 	level.board.density = layer.density
 	level.board.slope = layer.slope
+	level.board.noise = layer.noise
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
 	level.board.level = number

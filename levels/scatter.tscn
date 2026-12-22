@@ -1,0 +1,33 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://levels/bricks.tres" id="1_scatter"]
+[ext_resource type="Script" path="res://levels/level.gd" id="2_scatter"]
+[ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_scatter"]
+
+[sub_resource type="Resource" id="Resource_advance"]
+script = ExtResource("3_scatter")
+by = 1
+first = 1.0
+every = 1.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_scatter"]
+noise_type = 3
+seed = 1
+frequency = 0.0625
+fractal_octaves = 2
+
+[node name="Scatter" type="TileMapLayer"]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAAYAAAAAAAAAAAAAAAYAAEAAAAAAAAAAAAYAAIAAAAAAAAAAAAYAAMAAAAAAAAAAAAYAAQAAAAAAAAAAAAYAAUAAAAAAAAAAAAYAAYAAAAAAAAAAAAYAAcAAAAAAAAAAAAYAAgAAAAAAAAAAAAYAAkAAAAAAAAAAAA=")
+tile_set = ExtResource("1_scatter")
+script = ExtResource("2_scatter")
+title = "Scatter"
+boss_hp = 9000
+front_hp = 25.0
+back_hp = 50.0
+advance = SubResource("Resource_advance")
+length = 104
+fills = Array[float]([27.5, 38.5, 55.0])
+noise = SubResource("FastNoiseLite_scatter")
+tint = "sea"
+rows = 20

@@ -45,6 +45,7 @@ const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
 const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
+const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -70,6 +71,8 @@ var repeat := 0
 var density: Array[Vector4i] = []
 ## Stairs (densify): the columns each brick row's bands stand right of the row above's; 0 for a pattern of layouts.
 var slope := 0
+## Scatter (densify): the noise its density follows, by square; null for a pattern of layouts. Shared and read-only.
+var noise: Noise
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -268,8 +271,11 @@ func _like(b: Brick, y: int) -> bool:
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs).
+## out stairs instead (_stairs), and with a `noise` Scatter (_scatter).
 func densify(percent: float) -> void:
+	if noise and not bricks.is_empty():
+		_scatter(percent)
+		return
 	if slope > 0 and not bricks.is_empty():
 		_stairs(percent)
 		return
@@ -335,6 +341,67 @@ func _stairs(percent: float) -> void:
 				put(Brick.new(hp), square(Vector2i(x, r)))
 
 
+# Scatter (densify), 204's Halftone: one run of `noise` over the whole pattern, from its front column (the leftmost
+# painted) to pattern_end() and down every square row. A square's density is 0 on the noise's lowest ranks and rises
+# evenly to 1 over the next SCATTER_RAMP of them; the ramp is risen until the density averages `percent` (Brick
+# Density's Rise: the solid cores spread and the thin edges fill in), and an 8 x 8 Bayer dither paints the square
+# where its density beats its threshold. Painted by square: each run of painted squares in a brick cell is a painted
+# brick of that many, with its share of the HP. The noise is by square, so grown rows run on at the same scale.
+# `repeat` becomes the pattern's span, so nothing is copied and the boss throws its columns. ponytail: one HP all
+# over, the first painted brick's, as _stairs.
+func _scatter(percent: float) -> void:
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	var values := PackedFloat32Array()
+	for x in range(first, pattern_end()):
+		for y in height:
+			values.append(noise.get_noise_2d(x + 0.5, y + 0.5))  # off the lattice, where Perlin is 0
+	var ranks := values.duplicate()
+	ranks.sort()
+	var rise := _rise(clampf(percent, 0.0, 100.0) / 100.0)
+	bricks.clear()
+	squares.clear()
+	repeat = pattern_end() - first
+	var i := 0
+	for x in range(first, pattern_end()):
+		var on: Array[bool] = []
+		for y in height:
+			var density := clampf((ranks.bsearch(values[i]) / (values.size() - 1.0) - rise) / SCATTER_RAMP, 0.0, 1.0)
+			on.append((_bayer(x % 8, y % 8) + 0.5) / 64.0 < density)
+			i += 1
+		for y in height:
+			if on[y] and (y % 4 == 0 or not on[y - 1]):  # a run's top, in its brick cell
+				var run := 1
+				while y + run < height and (y + run) % 4 != 0 and on[y + run]:
+					run += 1
+				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
+
+
+# Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks
+# spread evenly from 0 to 1, found by halving.
+static func _rise(mean: float) -> float:
+	var ramp := func(x: float) -> float:  # the density's integral from the ramp's foot to x past it
+		return 0.0 if x <= 0.0 else (x * x / (2.0 * SCATTER_RAMP) if x < SCATTER_RAMP else x - SCATTER_RAMP / 2.0)
+	var lo := -SCATTER_RAMP
+	var hi := 1.0
+	for k in 30:
+		var at := (lo + hi) / 2.0
+		if ramp.call(1.0 - at) - ramp.call(-at) > mean:
+			lo = at
+		else:
+			hi = at
+	return lo
+
+
+# An 8 x 8 Bayer matrix's threshold at (x, y), 0 to 63 (_scatter).
+static func _bayer(x: int, y: int) -> int:
+	var v := 0
+	for k in 3:
+		v |= (((x >> k) & 1) ^ ((y >> k) & 1)) << (5 - 2 * k) | ((y >> k) & 1) << (4 - 2 * k)
+	return v
+
+
 # Layout `k`'s fill in percent (densify): `fill` times the first layout's period (repeat x band) over its own.
 func _fill(k: int) -> float:
 	return fill * density[0].x * density[0].y / (density[k].x * density[k].y)
@@ -364,6 +431,7 @@ func copy() -> Board:
 	b.repeat = repeat
 	b.density = density
 	b.slope = slope
+	b.noise = noise
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed
