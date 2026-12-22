@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Density range round 1</title>
+<meta name="claude:search" content="A proposal laying out the brick fill of eight levels of a horizontal breakout game (Columns, March, Checkerboard, Teeth, Scatter, Big blocks, Stairs, Locks) at each Brick Density upgrade rank on one range from 25% to 67%: a range chart, a table of how each rank packs, and a picture of each level's pattern at each rank with its measured fill.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825;--brick:#ff6afe;--slate:#2a2f4e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1320px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 8px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:24px 0 8px;color:var(--gold)}
+p{margin:0 0 8px;color:var(--dim);max-width:75ch}
+svg text{font-family:"Chakra Petch",system-ui,sans-serif}
+table{border-collapse:collapse;font-size:15px;width:100%}
+th,td{border-bottom:1px solid var(--slate);padding:6px 8px;text-align:left;vertical-align:top}
+th{font:12px/1.2 "Silkscreen",monospace;letter-spacing:1px;color:var(--dim)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.was{color:var(--dim);text-decoration:line-through;font-size:13px}
+.lv{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:8px 12px;align-items:start;margin-bottom:14px}
+.lv h3{font:400 24px/1 "Jersey 10",monospace;margin:4px 0 0;color:var(--ink)}
+.lv h3 small{display:block;font:13px/1.4 "Chakra Petch",sans-serif;color:var(--dim)}
+.sw canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid var(--line)}
+.sw div{font-size:13px;color:var(--dim)}
+.sw b{color:var(--brick);font-weight:600}
+.hd{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:12px;font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-bottom:6px}
+</style>
+</head>
+<body>
+<h1>Density range: 25% to 67%</h1>
+<p>Each level's fill at each Brick Density rank, the levels in a proposed order. Filled squares are the proposal; hollow ones are where a round mocked it differently.</p>
+
+<svg id="chart" viewBox="0 0 1000 330" width="100%" role="img" aria-label="Range chart of each level's fill at ranks 0, 1 and 2"></svg>
+
+<h2>The table</h2>
+<table id="tbl"><thead><tr><th>Level</th><th>Rows</th><th>Rank 0</th><th>Rank 1</th><th>Rank 2</th><th>How a rank packs</th></tr></thead><tbody></tbody></table>
+
+<h2>The patterns</h2>
+<p>Each level at its own rows, 96 columns of its pattern from the front (the empty columns before it left out). The fill under each is counted from the pattern itself over 7,200 columns.</p>
+<div class="hd"><span></span><span>RANK 0</span><span>RANK 1</span><span>RANK 2</span></div>
+<div id="pats"></div>
+
+<script>
+// Fields are in squares: W columns by H = rows × 2 squares (a grid row is 2 squares; a painted brick is 1 column × 4 squares).
+const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+function hash(x, y) { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y) { // value noise, smoothstepped
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, s = t => t * t * (3 - 2 * t);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * s(fx) + (c - a) * s(fy) + (a - b - c + d) * s(fx) * s(fy);
+}
+
+// Each level: its rows, the proposal's three fills (and the mocked ones where they differ), and a pattern(rank) giving filled(x, y) in squares.
+const LEVELS = [
+  {name: "Columns", from: "levels.md", rows: 12, fill: [25, 33, 50],
+   packs: "Walls 3 wide, 9, 6 and 3 empty columns apart (repeat 12, 9, 6). As built.",
+   pat: r => { const R = [12, 9, 6][r]; return (x, y, H) => x % R < 3; }},
+  {name: "March", from: "levels.md", rows: 16, fill: [25, 38, 47],
+   packs: "Groups 3 × 4 squares; the gaps between groups 3, 2, 1 columns, the empty rows 4, 3, 2 squares, bands added down while they fit. As built.",
+   pat: r => { const g = [3, 2, 1][r], e = [4, 3, 2][r], s = [3, 3, 2][r], P = 3 + g, B = 4 + e;
+     return (x, y, H) => { const b = Math.floor(y / B); if (y % B >= 4 || b * B + 4 > H) return false; return ((x - (b % 2) * s) % P + P) % P < 3; }; }},
+  {name: "Checkerboard", from: "levels.md", rows: 20, fill: [25, 33, 50],
+   packs: "Pairs of checkerboard columns 16, 8 and 0 columns apart (repeat 32, 24, 16). 50% is its ceiling: one checkerboard. As built.",
+   pat: r => { const R = [32, 24, 16][r]; return (x, y, H) => { const cx = Math.floor((x % R) / 8); return cx < 2 && (cx + Math.floor(y / 8)) % 2 === 0; }; }},
+  {name: "Teeth", from: "206 round 4", rows: 24, fill: [29, 35, 50],
+   packs: "Teeth 4, 6, 8 columns wide, the 4-column gap kept; 7, 7 and 9 of 12 bricks long. As mocked.",
+   pat: r => { const w = [4, 6, 8][r], L = [7, 7, 9][r] / 12, P = 2 * w + 8;
+     return (x, y, H) => { const m = x % P; return (m < w && y < L * H) || (m >= w + 4 && m < 2 * w + 4 && y >= H - L * H); }; }},
+  {name: "Scatter", from: "204 round 4", rows: 24, fill: [33, 45, 58], was: [27, 38, 55],
+   packs: "Halftone, Rise: the density curve lifted until the fill is 33, 45, 58%. Lifted from 27, 38, 55 so it climbs past Teeth.",
+   pat: r => { const f = [33, 45, 58][r] / 100; return {quantile: f, v: (x, y) => 0.6 * vnoise(x / 16, y / 16) + 0.3 * vnoise(x / 8 + 50, y / 8) + 0.1 * vnoise(x / 4 + 90, y / 4) + 0.3 * (BAYER[(y % 8) * 8 + (x % 8)] / 64 - 0.5)}; }},
+  {name: "Big blocks", from: "207 round 4", rows: 24, fill: [47, 60, 67],
+   packs: "Blocks 24 wide, tall and short by turns, a 2-row gap at each wall; 10, 6, 3 columns apart, the short ones 4, 2, 2 rows further in. As mocked.",
+   pat: r => { const s = [10, 6, 3][r], i = [4, 2, 2][r], P = 24 + s;
+     return (x, y, H) => { const k = Math.floor(x / P), m = x % P; if (m >= 24) return false; const g = 4 + (k % 2) * i * 2; return y >= g && y < H - g; }; }},
+  {name: "Stairs", from: "203 Decided", rows: 20, fill: [50, 60, 67],
+   packs: "Bands 8, 12, 16 wide, the channels 8 and the 4-column opening kept. Decided.",
+   pat: r => { const b = [8, 12, 16][r], P = b + 8; return (x, y, H) => (x + 4 * Math.floor(y / 4)) % P < b; }},
+  {name: "Locks", from: "205 round 4", rows: 24, fill: [50, 58, 67], was: [50, 60, 70],
+   packs: "Blocks at each wall 25, 29, 33% of the column (12, 14, 16 squares at 24 rows), the lane 50, 42, 33%. Trimmed from 25, 30, 35% so rank 2 ends at 67.",
+   pat: r => { const t = [12, 14, 16][r] / 48; return (x, y, H) => y < t * H || y >= H - t * H; }},
+];
+
+function field(lv, r, W) {
+  const H = lv.rows * 2, p = lv.pat(r), g = new Uint8Array(W * H);
+  if (p.quantile) {
+    const v = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) v[y * W + x] = p.v(x, y);
+    const cut = Float32Array.from(v).sort()[Math.floor(W * H * (1 - p.quantile))];
+    for (let i = 0; i < v.length; i++) g[i] = v[i] >= cut;
+  } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g[y * W + x] = p(x, y, H);
+  return {g, W, H};
+}
+const fillOf = f => Math.round(100 * f.g.reduce((a, b) => a + b, 0) / f.g.length);
+
+// The chart
+const svg = document.getElementById('chart'), X = v => 160 + (v - 20) * 16, NS = 'http://www.w3.org/2000/svg';
+const el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+el('rect', {x: X(25), y: 10, width: X(67) - X(25), height: 8 * 36, fill: '#00cdf9', 'fill-opacity': 0.06});
+for (let v = 20; v <= 70; v += 5) { el('line', {x1: X(v), x2: X(v), y1: 10, y2: 298, stroke: '#2a2f4e'}); el('text', {x: X(v), y: 318, fill: '#92a1b9', 'font-size': 13, 'text-anchor': 'middle'}, v + '%'); }
+for (const v of [25, 67]) el('line', {x1: X(v), x2: X(v), y1: 10, y2: 298, stroke: '#00cdf9', 'stroke-dasharray': '4 4'});
+LEVELS.forEach((lv, i) => {
+  const y = 28 + i * 36;
+  el('text', {x: 150, y: y + 5, fill: '#c7cfdd', 'font-size': 15, 'text-anchor': 'end'}, `${i + 1}  ${lv.name}`);
+  if (lv.was) lv.was.forEach((v, r) => { if (v !== lv.fill[r]) el('rect', {x: X(v) - 5, y: y - 5, width: 10, height: 10, fill: 'none', stroke: '#92a1b9', 'stroke-width': 1.5}); });
+  el('line', {x1: X(lv.fill[0]), x2: X(lv.fill[2]), y1: y, y2: y, stroke: '#ff6afe', 'stroke-width': 2});
+  lv.fill.forEach((v, r) => { el('rect', {x: X(v) - 6, y: y - 6, width: 12, height: 12, fill: '#ff6afe'}); el('text', {x: X(v), y: y - 10, fill: '#92a1b9', 'font-size': 11, 'text-anchor': 'middle'}, v); });
+});
+
+// The table and the patterns
+const tb = document.querySelector('#tbl tbody'), pats = document.getElementById('pats');
+LEVELS.forEach((lv, i) => {
+  const cell = r => lv.was && lv.was[r] !== lv.fill[r] ? `${lv.fill[r]}% <span class="was">${lv.was[r]}%</span>` : `${lv.fill[r]}%`;
+  tb.insertAdjacentHTML('beforeend', `<tr><td>${i + 1} ${lv.name}<br><small style="color:var(--dim)">${lv.from}</small></td><td class="n">${lv.rows}</td><td class="n">${cell(0)}</td><td class="n">${cell(1)}</td><td class="n">${cell(2)}</td><td>${lv.packs}</td></tr>`);
+  const row = document.createElement('div'); row.className = 'lv';
+  row.innerHTML = `<h3>${i + 1} ${lv.name}<small>${lv.rows} rows</small></h3>`;
+  for (let r = 0; r < 3; r++) {
+    const f = field(lv, r, 7200), Wd = 96, px = 4, c = document.createElement('canvas');
+    c.width = Wd * px; c.height = f.H * px; const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0e071b'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#ff6afe';
+    for (let y = 0; y < f.H; y++) for (let x = 0; x < Wd; x++) if (f.g[y * f.W + x]) ctx.fillRect(x * px, y * px, px - (px > 3 ? 1 : 0), px - (px > 3 ? 1 : 0));
+    const d = document.createElement('div'); d.className = 'sw'; d.appendChild(c);
+    d.insertAdjacentHTML('beforeend', `<div>rank ${r}: <b>${fillOf(f)}%</b> fill, ${(lv.rows / 2 * fillOf(f) / 100).toFixed(1)} bricks a column</div>`);
+    row.appendChild(d);
+  }
+  pats.appendChild(row);
+});
+</script>
+</body>
+</html>
