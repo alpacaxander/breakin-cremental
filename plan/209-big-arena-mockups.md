@@ -1,7 +1,7 @@
 ---
 id: 209
 title: Mockups of very big arenas, to judge removing the 32-row ceiling
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -33,3 +33,16 @@ Arenas well past today's 32-row ceiling, shown so the user can judge whether the
 - Approved as drafted.
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m209-1 (gallery round 209-1, `plan/mockups-ball/r/209-1-big-arenas.html`; the round's file and its gallery line are in the working tree, not committed).
+
+What I chose:
+- Levels: all nine, the three demo levels and the latest pick of each of 203 to 208 (Stairs' wide bands, Halftone, Slabs, Molars, Big blocks, Squadrons), picked with a button. Each paints its pattern as its round does (Halftone by square, the others by painted brick), then the game's cut into bricks of 1 to 4 squares.
+- Sizes: 40, 48, 64, 96 and 128 rows, picked with a button. Below the chosen size, the same level at 32 rows, today's ceiling, for comparison. A size past a level's Arena Size 3 is drawn as if Arena Size had more copies: 15 more columns of run a copy, the pattern going on down, the boss rows × 2 columns square, as levels.md has it. Squadrons gets taller files, as 208-2 does, so at 96 and 128 rows its files nearly fill the height.
+- True size: each screen is drawn in device pixels for a 1280 × 720, 1920 × 1080 or 2560 × 1440 screen (1080p by default), with every edge on a whole pixel, as Godot draws with no 2D antialiasing. A gap under half a pixel comes and goes. Wider than the window, it scrolls sideways.
+- Costs: under each screen, the zoom, the bricks to the moat, and on the screen picked: the 1 × 1 and upright brick, the gap, the ball, the paddle (and its share of the open side) in pixels, and how long the ball takes to cross the grid. A table gives the same for every size from 12 to 128 rows.
+- Moving: the ball plays itself, the paddle chases it at its real speed (600 units/s) and counts lost balls, and the field steps a column a second with the boss and moat. Each level's own waves and movement are left out (only the plain advance); the boss throws nothing. Time 1×, 4× or 16× (at 1× the boss takes minutes to arrive on a big field).
+- Toggles: plain bricks or mixed kinds (explosive, splitter, shove, booster, Vault), to judge whether the kinds still read apart; glow on or off (a shadow-blur stand-in for the bloom, sized in screen pixels).
+
+Questions:
+- Up to which size does a level still read and play: 40, 48, 64, or more? Or should the ceiling go and something else answer what a big field costs?
+- If the cap goes, should anything stop shrinking past a size (the gap, the ball, the paddle kept at a least size in pixels), or is shrinking with the field fine?
