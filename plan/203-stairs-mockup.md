@@ -23,6 +23,9 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 - The concept as pitched: diagonal stripes, each row stepping a moment after the one above.
 - D Wide Bands, with the rolling row delay.
 - The front and back edges are a vertical cut.
+- The shear flips direction each cycle.
+- The advance steps 1 column.
+- Higher Brick Density ranks keep the gap that lets the ball run diagonally down the steps.
 
 ## Your call
 - The designs: stripe angle, width and spacing, and the delay between rows.
@@ -32,6 +35,8 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 
 ## Feedback
 - Round 1, the user's answers: "1. D Wide Bands 2. Vertical cut. 3. Where do I see this version? What does this mean? Also, I like the rolling option." Asked what question 3 meant (the shear flipping direction each cycle, top-down then bottom-up), they chose "Add it". And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 2 (`r/203-2-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call. Also D Wide Bands with the shear flipping direction each cycle.
+
+- Round 2, the user's answers: "1. I like the flip. 1 column steps. 2. The stairs have a gap so that the ball can go diagonally down the steps. Higher densities should keep this gap. Give me an ascii representation that identifies the gap I am refering to." Planner's reading, sent back as ASCII to confirm before round 3: the opening where a channel runs on into the row below (the channel's width less the 4-column shift: 4 columns at rank 0, 2 at rank 1, none at rank 2).
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m203-1 (gallery round 203-1, `plan/mockups-ball/r/203-1-stairs.html`; the round's file and its gallery line are in the working tree, not committed).
