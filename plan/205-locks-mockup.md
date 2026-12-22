@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: needs-input
+status: running
 kind: explore
 parent: 202
 ---
@@ -32,6 +32,7 @@ Corridor becomes Locks. Its movement cycle is: bricks move into the middle and c
 
 ## Feedback
 - Round 1: "The layout I was thinking was more like column alternating between: A (25% blocks -> 50% empty -> 25% blocks) and B (Same but these column snapps closed on lock and back open on unlock)" Round 2 (`r/205-2-*.html`): some designs of that layout: columns alternate between A, a column with blocks on its top 25% and bottom 25% and the middle 50% empty, which never closes, and B, the same column, which snaps closed on lock and back open on unlock. The cycle (close, move, open, move) stands. Round 1's four questions left unanswered.
+- Round 2: "Slabs look good but the columns should be thicker." Round 3 (`r/205-3-*.html`): E Slabs with thicker columns than round 2's 3. Round 2's four questions left unanswered.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-1 (`plan/mockups-ball/r/205-1-locks.html`, gallery version `1797967918-bd62`; `index.html` lists it). Both left in the tree, not committed. It has five designs on a 16-row field (60 × 32 squares, level 2's zoom). Each runs live with a boss and a ball playing itself. A beat strip in the HUD (CLOSE MOVE OPEN MOVE) lights the beat the cycle is on.
