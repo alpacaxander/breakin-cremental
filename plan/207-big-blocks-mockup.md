@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: needs-input
+status: ready
 kind: explore
 parent: 202
 ---
@@ -26,6 +26,7 @@ A new concept: big blocks of bricks, with gaps between them and the wall that a 
 - See 202's Pointers.
 
 ## Feedback
+- Round 1: "Give some iterations on D with significantly wider blocks." Round 2 (`r/207-2-*.html`): iterations on D Tall and short, with blocks significantly wider than round 1's. Round 1's two questions left unanswered.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m207-1 (gallery round 207-1, `plan/mockups-ball/r/207-1-big-blocks.html`; the round's file and its gallery line are in the working tree, not committed). Its logic was run headless for 130 s (every design advances, Locks slides, rounds end and rebuild); nobody has watched it in a browser yet.

@@ -1,7 +1,7 @@
 ---
 id: 204
 title: Mockups of Scatter, a level of lone bricks, one from Perlin noise
-status: needs-input
+status: ready
 kind: explore
 parent: 202
 ---
@@ -30,6 +30,7 @@ Several layouts of Scatter, lone bricks spread over the field, at least one of t
 - See 202's Pointers.
 
 ## Feedback
+- Round 1: "This is not really using the variable sized blocks to its fullest protential. It should feel much more like a perlin noise but it doesn't." Round 2 (`r/204-2-*.html`): Perlin layouts that read clearly as noise, making full use of the bricks of 1 to 4 squares (the game's variable sizes). Round 1's "lone" rule (no brick beside another) is the implementer's to keep or drop. Round 1's three questions left unanswered.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m204-1 (`plan/mockups-ball/r/204-1-scatter.html`, gallery version `1797967849-e8f7`; `index.html` lists it). Both left in the tree, not committed. Its script ran 130 s of play against a stubbed DOM with no error; nobody has looked at it in a browser yet.

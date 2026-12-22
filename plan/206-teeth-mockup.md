@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: needs-input
+status: ready
 kind: explore
 parent: 202
 ---
@@ -29,6 +29,7 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
 - See 202's Pointers.
 
 ## Feedback
+- Round 1: "Give some iterations on C with more interesting movement patterns. Sides switching sides; Sides snapping back and forth; etc" Round 2 (`r/206-2-*.html`): iterations on C Molars with more interesting movement patterns, such as the sides switching sides and the sides snapping back and forth. Round 1's four questions left unanswered.
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m206-1 (`plan/mockups-ball/r/206-1-teeth.html`, linked in the gallery; the gallery files are left for the planner's gallery commit). Five live designs on a 24-row field (90 columns, about level 5's size), each running its cycle with a ball playing itself:
