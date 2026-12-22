@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: needs-input
+status: running
 kind: explore
 parent: 202
 ---
@@ -17,6 +17,8 @@ A new concept: big blocks of bricks, with gaps between them and the wall that a 
 
 ## Decided
 - Big blocks, with gaps by the wall for the ball to get behind.
+- C Shove.
+- Its weight comes from the game's existing effects (the advance's glow, slide, landing shake, squares and thunk; art.md "Moving level"), emphasized, not new ones.
 
 ## Your call
 - Which wall the gaps are against: the top and bottom walls *(assumed)* unless a design reads the ask another way.
@@ -28,6 +30,7 @@ A new concept: big blocks of bricks, with gaps between them and the wall that a 
 ## Feedback
 - Round 1: "Give some iterations on D with significantly wider blocks." Round 2 (`r/207-2-*.html`): iterations on D Tall and short, with blocks significantly wider than round 1's. Round 1's two questions left unanswered.
 - Round 2: "I want to see some movents that accentuate the blocks weight." Round 3 (`r/207-3-*.html`): movements that accentuate the blocks' weight. Round 2's two questions left unanswered.
+- Round 3, the user's answers: "1. C Shove 2. Try to reuse existing systems / assets but emphasize them." And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 4 (`r/207-4-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m207-1 (gallery round 207-1, `plan/mockups-ball/r/207-1-big-blocks.html`; the round's file and its gallery line are in the working tree, not committed). Its logic was run headless for 130 s (every design advances, Locks slides, rounds end and rebuild); nobody has watched it in a browser yet.

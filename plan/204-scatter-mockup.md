@@ -1,7 +1,7 @@
 ---
 id: 204
 title: Mockups of Scatter, a level of lone bricks, one from Perlin noise
-status: needs-input
+status: running
 kind: explore
 parent: 202
 ---
@@ -22,6 +22,9 @@ Several layouts of Scatter, lone bricks spread over the field, at least one of t
 ## Decided
 - At least one layout is Perlin-noise-type.
 - The movement as pitched: the whole field as one, no waves *(assumed: the user said nothing against it)*.
+- C Halftone (the dither).
+- Levels painted by square, so the dither keeps its single-square holes.
+- One run of noise for the whole length of the level, no repeating tile.
 
 ## Your call
 - The other layouts, the noise's scale and threshold, and how a noise layout becomes a pattern that repeats.
@@ -32,6 +35,7 @@ Several layouts of Scatter, lone bricks spread over the field, at least one of t
 ## Feedback
 - Round 1: "This is not really using the variable sized blocks to its fullest protential. It should feel much more like a perlin noise but it doesn't." Round 2 (`r/204-2-*.html`): Perlin layouts that read clearly as noise, making full use of the bricks of 1 to 4 squares (the game's variable sizes). Round 1's "lone" rule (no brick beside another) is the implementer's to keep or drop. Round 1's three questions left unanswered.
 - Round 2: "Now give some versions with perlin density of bricks. This would look like high density has no holes, and lower density has higher and higher amounts of holes. Does that make sense?" Round 3 (`r/204-3-*.html`): some versions where Perlin noise sets the density of bricks: where it is high the bricks are solid with no holes, and as it falls there are more and more holes. Round 2's three questions left unanswered.
+- Round 3, the user's answers: "1. C, I like the dither like effect of C. 2. I am not sure what this question means. 3. One run of noise for the whole length of the level." Asked question 2 again (C's single-square holes are finer than today's one-brick tiles), they chose "Paint by square". And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 4 (`r/204-4-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m204-1 (`plan/mockups-ball/r/204-1-scatter.html`, gallery version `1797967849-e8f7`; `index.html` lists it). Both left in the tree, not committed. Its script ran 130 s of play against a stubbed DOM with no error; nobody has looked at it in a browser yet.

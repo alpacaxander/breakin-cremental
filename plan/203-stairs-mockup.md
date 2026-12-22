@@ -1,7 +1,7 @@
 ---
 id: 203
 title: Mockups of Stairs, a level of diagonal stripes
-status: needs-input
+status: running
 kind: explore
 parent: 202
 ---
@@ -21,6 +21,8 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 
 ## Decided
 - The concept as pitched: diagonal stripes, each row stepping a moment after the one above.
+- D Wide Bands, with the rolling row delay.
+- The front and back edges are a vertical cut.
 
 ## Your call
 - The designs: stripe angle, width and spacing, and the delay between rows.
@@ -29,6 +31,7 @@ Several designs of Stairs, as pitched: diagonal stripes of bricks, with each bri
 - See 202's Pointers.
 
 ## Feedback
+- Round 1, the user's answers: "1. D Wide Bands 2. Vertical cut. 3. Where do I see this version? What does this mean? Also, I like the rolling option." Asked what question 3 meant (the shear flipping direction each cycle, top-down then bottom-up), they chose "Add it". And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 2 (`r/203-2-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call. Also D Wide Bands with the shear flipping direction each cycle.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m203-1 (gallery round 203-1, `plan/mockups-ball/r/203-1-stairs.html`; the round's file and its gallery line are in the working tree, not committed).
