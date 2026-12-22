@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: ready
+status: running
 kind: explore
 parent: 202
 ---

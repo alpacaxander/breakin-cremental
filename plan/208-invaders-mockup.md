@@ -1,7 +1,7 @@
 ---
 id: 208
 title: Mockups of brick movement in the style of Space Invaders
-status: ready
+status: running
 kind: explore
 parent: 202
 ---

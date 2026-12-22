@@ -1,7 +1,7 @@
 ---
 id: 203
 title: Mockups of Stairs, a level of diagonal stripes
-status: ready
+status: running
 kind: explore
 parent: 202
 ---
