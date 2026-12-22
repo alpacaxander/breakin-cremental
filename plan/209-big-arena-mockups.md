@@ -1,7 +1,7 @@
 ---
 id: 209
 title: Mockups of very big arenas, to judge removing the 32-row ceiling
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -50,3 +50,14 @@ What I chose:
 Questions:
 - Up to which size does a level still read and play: 40, 48, 64, or more? Or should the ceiling go and something else answer what a big field costs?
 - If the cap goes, should anything stop shrinking past a size (the gap, the ball, the paddle kept at a least size in pixels), or is shrinking with the field fine?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m209-2 (gallery round 209-2, `plan/mockups-ball/r/209-2-big-arenas-true-height.html`).
+
+What changed from round 1:
+- The field's height: a grid row is 32 units (2 squares of 16, as `Board.CELL` is 16 × 32), so the arena frame, the ball's bounds and the paddle's range now fill the frame's 608 game pixels at every size, with no empty lower half. The paddle's share of the open side is counted the same way (96 units of rows × 32), so it is twice round 1's figure.
+- The sizes, capped at 64 rows: 36 (where the 24-row levels land at Arena Size 3), 40, 48, 56 and 64. The table runs 12 to 64 rows (44 and 56 added, 96 and 128 dropped).
+- Everything else as round 1: the nine levels, true size on a 720p, 1080p or 1440p screen beside the same level at 32 rows, plain or mixed kinds, glow, time 1×, 4× or 16×.
+
+Questions:
+- Up to which size does a level still read and play: 36, 40, 48, 56 or 64? Is 64 the ceiling, or should it come down?
+- Past 32 rows, should anything stop shrinking at a least size in pixels (the gap, the ball, the paddle), or is shrinking with the field fine?
