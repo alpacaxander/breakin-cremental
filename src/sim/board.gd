@@ -274,14 +274,17 @@ func _like(b: Brick, y: int) -> bool:
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), and with
-## one of TEETH Teeth (_teeth).
+## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
+## one of TEETH Teeth (_teeth), and with one of SHOVE Blocks (_blocks).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.LOCKS and not bricks.is_empty():
 		_locks(percent)
 		return
 	if advance and advance.waves == LevelMove.Waves.TEETH and not bricks.is_empty():
 		_teeth(percent)
+		return
+	if advance and advance.waves == LevelMove.Waves.SHOVE and not bricks.is_empty():
+		_blocks(percent)
 		return
 	if noise and not bricks.is_empty():
 		_scatter(percent)
@@ -442,6 +445,46 @@ func _teeth(percent: float) -> void:
 		for k in range(0, length, 4):
 			var run := mini(4, length - k)
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k if top else height - k - run))
+
+
+# Blocks (densify), 207's Shove: from the pattern's front column (the leftmost painted) to pattern_end(), blocks 24
+# columns wide, tall and short by turns from tall, a lane (a block and the space behind it) apart, the last cut at the
+# end. A tall block leaves a 4-square gap (2 rows) at each wall whatever the rows (Stretch: Arena Size grows the blocks
+# taller), and a short one steps in further at each wall. Density brings the blocks closer and fills out the short
+# ones together, from 24 columns apart with short blocks a brick tall to 3 apart with every block tall: the point on
+# that way whose fill is nearest `percent`. 4-square bricks from the top of a block down and what is left as one
+# smaller brick at its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so
+# nothing is copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+func _blocks(percent: float) -> void:
+	const WIDTH := 24
+	const GAP := 4
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	var tall := height - GAP * 2
+	@warning_ignore("integer_division")
+	var most := (tall - 4) / 2  # a short block's step in at each wall, leaving it a brick tall
+	var fill_of := func(space: int, step: int) -> float: return 100.0 * WIDTH * (tall - step) / ((WIDTH + space) * height)
+	var space := WIDTH
+	var step := most
+	for i in 101:
+		var sp := roundi(lerpf(WIDTH, 3, i / 100.0))
+		var st := roundi(lerpf(most, 0, i / 100.0))
+		if absf(fill_of.call(sp, st) - percent) < absf(fill_of.call(space, step) - percent):
+			space = sp
+			step = st
+	advance = advance.duplicate()
+	advance.size = WIDTH + space
+	repeat = pattern_end() - first
+	bricks.clear()
+	squares.clear()
+	for x in range(first, first + repeat):
+		if posmod(x - first, advance.size) >= WIDTH:
+			continue
+		var top := GAP + step * (advance.lane(x, first) % 2)
+		for y in range(top, height - top, 4):
+			var run := mini(4, height - top - y)
+			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
 
 
 # Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks

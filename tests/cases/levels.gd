@@ -128,6 +128,7 @@ func run(t: Node) -> void:
 	_scatter(t)
 	_locks(t)
 	_teeth(t)
+	_blocks(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -404,6 +405,58 @@ static func _teeth(t: Node) -> void:
 			"Teeth's ceiling comb steps, the floor's after it with the boss, then they switch walls a second apart: %s" % [seen])
 	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
+	var painted := level.board.copy()
+	painted.densify(painted.fill)
+	_throws(t, n, painted)
+
+
+## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): blocks 24 columns wide from column 24, tall and
+## short by turns, a 4-square gap at each wall and the short ones stepped in further, the space between them and the
+## step closing together with density (Board._blocks), so Arena Size stretches them and Brick Density packs them; it
+## paces to a speed; the boss steps first and the blocks back to front 0.2 s apart, 2 columns every 2 s (LevelMove
+## SHOVE); it comes on with no body stuck, and its boss throws it.
+static func _blocks(t: Node) -> void:
+	var level := Levels.read_named("blocks")
+	var n := Levels.count() + 1
+	t.check(level.title == "Blocks" and level.board.level == n and level.board.rows == 20, "Blocks reads by name as level %d, 20 rows" % n)
+	var shape := func(board: Board) -> Array:  # [the space between the blocks, the short ones' step in], empty if any column differs
+		var h := board.rows * 2
+		var space := 0
+		while not board.squares.has(Vector2i(48 + space, h / 2)):
+			space += 1
+		var step := 0
+		while not board.squares.has(Vector2i(48 + space, 4 + step)):
+			step += 1
+		if board.advance.size != 24 + space or board.repeat != board.pattern_end() - 24:
+			return []
+		for x in range(24, 24 + board.repeat):
+			var top := 4 + step * (board.advance.lane(x, 24) % 2)
+			for y in h:
+				if board.squares.has(Vector2i(x, y)) != (posmod(x - 24, 24 + space) < 24 and y >= top and y < h - top):
+					return []
+		return [space, step]
+	var stats: Balance = Progress.balance.duplicate()
+	var got := []
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0]]:
+		stats.brick_density = built[2]
+		got.append(shape.call(Round.new(Levels.read_named("blocks", built[0], built[1]).board, stats, 1).board))
+	t.check(got == [[10, 5], [6, 2], [4, 1], [22, 13], [11, 7], [13, 27], [7, 10]],
+			"Blocks' space and step in squares, by Brick Density, density and rows: %s" % [got])
+	stats.brick_density = 0
+	var paced := Round.new(Levels.read_named("blocks", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Blocks at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	stats.ball_speed = 0.0  # no ball in the way
+	var round := Round.new(level.board, stats, 1)
+	var fronts: Array = [24, 58, 92].map(func(x: int) -> Brick: return round.board.squares[Vector2i(x, 20)])
+	var seen := []  # at each time: each block's front column, front to back, and the boss's
+	for at in [1.05, 1.25, 1.45, 1.65, 3.05, 3.65]:
+		while round.clock < at:
+			round.step(1.0 / 60.0, round.paddle.y)
+		seen.append(fronts.map(func(b: Brick) -> int: return b.at.x) + [round.boss.at.x])
+	t.check(seen == [[24, 58, 92, 102], [24, 58, 90, 102], [24, 56, 90, 102], [22, 56, 90, 102], [22, 56, 90, 100], [20, 54, 88, 100]],
+			"Blocks' boss steps first, then the blocks back to front 0.2 s apart: %s" % [seen])
+	_comes_on(t, "Blocks", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Blocks at 64 rows and 67%", Levels.read_named("blocks", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
 	_throws(t, n, painted)

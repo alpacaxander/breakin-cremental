@@ -254,3 +254,23 @@ The first column walls off the others: the ball reaches them only through a hole
    ####............####....                ####....####....####....         ........####............
    floor   ceil    floor                   (columns as painted: the steps left out)
 ```
+
+## Blocks (not in the list)
+
+`levels/blocks.tscn`, 207's pick (C Shove), read by name (`Levels.read_named`, the bot's `level=blocks`) and played as the level after the last; it is not in the game's list until 211 places it. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, blocks 24 columns wide, tall and short by turns from tall, the last cut at the moat (`Board._blocks`; nothing tiled). A tall block leaves a gap of 2 rows (4 squares) at each wall, for the ball to get behind it; a short one steps in further at each wall. 4-square bricks from a block's top down and what is left as one smaller brick at its foot, with its share of the HP. Its density is 47% (10 columns apart, short blocks 5 squares in: 48% laid); Brick Density and the generator's density bring the blocks closer and fill out the short blocks together, from 24 columns apart and short blocks a brick tall (about 23%) to 3 apart and every block tall (71% at 20 rows), laying the point on that way nearest the density asked: 47, 60 then 67% at ranks 0 to 2 (10 and 5, 6 and 2, 4 and 1). Arena Size and the generator's rows stretch the blocks taller (Stretch): the gaps keep their 2 rows and the blocks their 24 columns, and the space and step are picked again for the density. HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; sea, no motif. It moves as a shove (the `SHOVE` advance, 2 columns every 2 s, so 73 s from the back wall to the loss line): the boss steps first, then each block's lane (a block and the space behind it) back to front, 0.2 s apart (less if the lanes would take over half a cycle, from about 40 rows), so each block lands as if knocked on by the one behind. ponytail: the weight, the advance's own effects pushed harder (207: a 0.6 s strip, the slide eased in, a bigger shake and more squares), is the arena's to draw when 211 puts Blocks in the game; today it shows the advance's effects as every level does.
+
+```
+   Rank 0 at 20 rows (each line 2 rows, each character 2 columns): from column 24 to the boss
+   ........................................BBBBB
+   ############......................####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############.....++++++++++++.....####..BBBBB
+   ############......................####..BBBBB
+   ........................................BBBBB
+   tall        space short       space cut moat boss
+   The shove: the boss steps, then the cut tall block 0.2 s on, then the short, then the front tall block, 2 columns each
+```
