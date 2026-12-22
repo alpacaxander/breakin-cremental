@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -49,3 +49,12 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
   - C5 Scissors (4 s): both combs at once, opposite ways (2 each, then 4 each the other way, then both forward, the top 6 and the bottom 2), so one gap of each pair shuts from both sides while the other opens to 8.
 - My calls (round 2): the advance keeps "top steps, then bottom" in every design but Scissors; the boss goes with the bottom comb's forward steps only, up to its net gain a cycle (it never snaps back or moves up or down); a vertical slide moves a brick in one go once its end place is free, waiting up to 2 s for the ball like a step, eased over about 0.2 s; a ball carried into a brick is put at the nearest free spot (counted as "ball pinched"). The pre-move glow shows on the side a brick is about to move to. In 600 s headless runs of each design no bricks overlapped; with unbreakable bricks Swap pinched the ball 8 times and Relay 5 (a tooth sliding onto it after its 2 s wait), the others never.
 - Questions (round 2): which movement, if any, to keep? Should switching sides be at once (Swap) or one at a time (Relay)? Should the boss join a comb's snaps, or only its steps as now?
+- Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m206-3 (`plan/mockups-ball/r/206-3-molars-waves.html`, linked in the gallery; the gallery files are left for the planner's gallery commit). Round 1's C Molars, geometry and cycle (4 columns gained every 4 s), beside six versions where the bricks move together, very soon after each other or in waves:
+  - C6 Together: both combs step 4 at once; the zigzag never bites, it lurches a tooth and holds.
+  - C7 Hard behind: the bottom comb 0.15 s after the top, one heavy double clack.
+  - C8 Ripple: round 1's cycle with each comb's step a wave from the paddle end across the screen over 1.2 s (0.2 s a tooth); the bottom wave 2 s after the top.
+  - C9 Zip: one wave for both combs, top, bottom, top, from the paddle end over 1.5 s (0.13 s a tooth).
+  - C10 Backwash: C9 from the boss end toward the paddle.
+  - C11 Whip: C7 with a wave down each tooth, tip first, each brick nearer the wall 0.06 s later, so the teeth bend.
+- My calls (round 3): a wave's timing comes from where each tooth's front stands on screen at the start of the cycle (everything past the right edge, and the boss, at the edge), so a wave sweeps the view whatever the level's length; the boss is its own "tooth", so in Backwash it moves first and in Zip and Ripple last. In 600 s headless runs of each design, 3 hits and unbreakable, no bricks overlapped and the ball was never pinched.
+- Questions (round 3): which version, if any, to keep? If a wave, should it run from the paddle (Ripple, Zip) or from the boss (Backwash), and how fast? Is a wave down each tooth (Whip) worth keeping on top of a field-wide one?
