@@ -1,0 +1,35 @@
+---
+id: 218
+title: A bot sweep of end-of-round score against upgrades, at any rows, density and speed
+status: draft
+kind: build
+parent: 211
+blocked_by: [212]
+---
+
+## Original ask
+See 211.
+
+## Intent
+A bot command that plays one level pattern at a given rows, density and speed with more and more upgrades, the brick and boss HP the same on every pattern, and records the end-of-round score at each step, so 219 can work out how fast the score grows with upgrades.
+
+## Done when
+- One command takes a pattern, rows, density and speed, and plays it at a rising series of upgrade sets, giving the median end-of-round coins (and its spread) at each.
+- The HP is the same whatever the pattern, and the same series of upgrade sets is used for every pattern, so two patterns' results compare.
+- It runs over several processes, as `bot sample` does, and has a check in `tests/run.sh bot check`.
+
+## Decided
+- See 211's Decided. Performance is the end-of-round score: the coins a round pays *(assumed)*.
+
+## Your call
+- The upgrade axis: how "more upgrades" is measured and stepped (coins spent along one fixed purchase order is the planner's suggestion, so every pattern sees the same upgrades in the same order).
+- Which HP every pattern gets, and whether the level's number, which adds to every brick's pay, is held the same too.
+- Seeds a step, and the output format.
+
+## Pointers
+- `tests/balance.gd` (the bot, its keys and modes), `src/sim/balance.gd`, `src/debug/phases.gd` (the phase table).
+- CLAUDE.md "Commands" for `tests/run.sh bot ...`.
+
+## Feedback
+
+## Notes

@@ -1,0 +1,34 @@
+---
+id: 215
+title: Locks on the level generator
+status: draft
+kind: build
+parent: 211
+blocked_by: [212]
+---
+
+## Original ask
+See 211.
+
+## Intent
+The pick of 205 as a level pattern on the generator: built from rows, density and speed, moving as 205 decided, so the bot can play it.
+
+## Done when
+- The pattern builds from rows, a density percentage and a speed, and moves as `plan/205-locks-mockup.md`'s Decided section says.
+- The bot can play it at any rows, density and speed (`tests/run.sh bot sample ...`), and `tests/run.sh test` passes.
+
+## Decided
+- Everything in `plan/205-locks-mockup.md`'s Decided section.
+- It is not added to the game's level list yet; the reorganization (211) decides where it goes *(assumed)*.
+
+## Your call
+- Its base rows, density and speed, its HP, tint and motif, and how the bot names it.
+- Anything `plan/205-locks-mockup.md` leaves open.
+
+## Pointers
+- `plan/205-locks-mockup.md` (Decided, Feedback, Notes) and its latest round, `plan/mockups-ball/r/205-4-slabs-sizes.html`.
+- See 211's Pointers.
+
+## Feedback
+
+## Notes
