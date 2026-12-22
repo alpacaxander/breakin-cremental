@@ -1,7 +1,7 @@
 ---
 id: 203
 title: Mockups of Stairs, a level of diagonal stripes
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -65,3 +65,15 @@ Questions:
 - Does the flip stay, or top to bottom only? And which step: 1, 2 or 4 columns?
 - Density: D starts at 50%, so packing it goes past the 50% the other levels top out at. Keep that (channels 6 and 4), or thin rank 0 (say bands 6 of 16, 38%) so rank 2 lands near 50%?
 - Base size: 24 rows makes Arena Size 3 a 36-row field, past the 32-row ceiling. Keep, or start Stairs at 20 rows (32 at max)?
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m203-3 (gallery round 203-3, `plan/mockups-ball/r/203-3-wide-bands-opening.html`; the round's file and its gallery line are in the working tree, not committed).
+
+What I chose:
+- D Wide bands, 45° (each brick row 4 columns right of the one above), rolling, flipping each cycle, 1-column steps (1 a second), vertical cut; the shear and step controls are gone. Twelve live views as in round 2: Brick Density 0 to 2 at Arena Size 0 to 3 (24 to 36 rows).
+- The opening held: it is the channel less the 4-column shift, so the channels stay 8 wide at every rank and density widens the bands instead: 8, 12, then 16 columns (period 16, 20, 24), 50, 60 and 67% fill. Bricks to the moat: 438/620/824/1064 at rank 0, 531/736/990/1276 at rank 1, 584/828/1094/1416 at rank 2 (Arena Size 0 to 3).
+- An Openings toggle (on by default) draws a sky dash on each row seam where a channel runs on into the row below, so the 4 columns can be checked at every rank and size; mid-shear, while one row has stepped and the next has not, it reads 3 or 5 for a moment.
+
+Questions:
+- Does widening the bands read as Brick Density here, with the opening at 4 columns at every rank?
+- Rank 2 at 67% packs past the 50% the other levels top out at. Keep, or a gentler 8, 10, 12 (50, 56, 60%)?
+- Base size, still open from round 2: 24 rows makes Arena Size 3 a 36-row field, past the 32-row ceiling (209 is judging that cap). Keep, or start Stairs at 20 rows?
