@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -77,3 +77,18 @@ My calls: weight is shown by a wind-up (drawing back or trembling), an eased sta
 Questions:
 1. Which movements go on, and do any combine (say Stomp's short blocks with Quake's landing)?
 2. Should the shake and dust be kept for the game, or only the motion?
+
+Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m207-4 (gallery round 207-4, `plan/mockups-ball/r/207-4-shove-sizes.html`; the round's file and its gallery line are in the working tree, not committed). Its logic was run headless for 250 to 400 s at each gap, stretched and split: all twelve advance, rounds end and rebuild, and the ball is behind the front block 33% to 69% of the time in every one. Nobody has watched it in a browser yet.
+
+Round 3's C Shove (the boss lands first, then each block back to front, 0.2 s apart, 2 columns every second beat, eased in), on twelve live screens: Arena Size 0 to 3 down the page, Brick Density 0 to 2 across (3 across or 1 across).
+
+My calls:
+- **Weight, from the advance's own effects only.** Round 3's draw-back and slate dust are gone. In their place, art.md "Moving level" pushed harder: the warning strip 0.6 s (0.4), 5 units (3), to 85% toward the primary text (60%); the slide eased in over 0.32 s of a beat; the landing shake about 4 px (about 2); 5 squares off each front-face brick in its colour, 16 off the boss's face (3); a brick coming into view filled once more swelling 10 px (6). The thunk is not in the mockup (no sound).
+- **The level:** 24 rows as painted, blocks 24 columns wide, tall and short by turns, a gap at each wall (2 rows by default), the pattern run 136 columns to the moat, the last block cut there.
+- **Arena Size (+4 rows a copy: 24, 28, 32, 36):** the gaps keep their rows and the blocks grow taller (Stretch, the default); the run grows 15 columns a copy, so the boss comes in as far past the back wall; the boss spans every row. Split, a toggle: from 32 rows each block has a third gap, the wall gap's size, through its middle, so a ball has a way behind the block away from the walls. 36 rows is past today's 32-row ceiling (levels.md); a base of 20 rows would keep it under.
+- **Brick Density:** the blocks closer and the short blocks fuller: 10, 6 and 3 columns apart, the short blocks 4, 2 and 2 rows in at each wall. At 24 rows that is 768, 1024 and 1104 bricks to the moat (×1.33, ×1.44); the fill, about 47%, 60% and 67%, starts where the other levels end, since the blocks are solid.
+
+Questions:
+1. Stretch or Split for a bigger arena?
+2. Is Density's packing right (blocks closer, short blocks fuller), or should it widen the blocks instead?
+3. Is the weight right now that it is only the existing effects pushed, or does it need round 3's draw-back back?
