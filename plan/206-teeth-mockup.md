@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -40,3 +40,11 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
   - E Zipper: no spine, 1 wide, 1 apart, 9 long; steps 1 every second, a bite. 37%.
 - My calls: all at 1 column a second; the bottom comb steps half a cycle after the top (a toggle offers right after, 0.15 s). A brick's comb comes from where it stands in the pattern (spine rows by wall, then the tooth columns; a brick in a gap goes with the nearer wall), so thrown bricks fit the existing rule. A step that waits 2 s on a ball and carries it into the tooth in front pushes the ball out toward that tooth's tip (counted on screen as "ball pinched"); in 120 s simulated runs of each design it never happened. Toggles: bricks 3 hits or unbreakable (to watch the channel), combs shown.
 - Questions: which designs to keep, if any? Should the teeth bite (step the whole gap, A B C E) or only narrow the channel (D)? Spines or bare teeth? Half a cycle or right after?
+- Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m206-2 (`plan/mockups-ball/r/206-2-molars-moves.html`, linked in the gallery; the gallery files are left for the planner's gallery commit). Round 1's C Molars geometry in every design (4 wide, 4 apart, 7 of 12 long, no spine, 29% fill, 24 rows), round 1's C beside it for comparison, and five new movement cycles, each gaining 4 columns every 4 s:
+  - C1 Swap (8 s): top steps 4, bottom steps 4, then the combs switch walls at once, the teeth sliding past each other (their columns never overlap); the comb now on the ceiling steps first next cycle, then they switch back.
+  - C2 Relay (8 s): the same steps, but the combs switch one at a time: the top teeth drop to the floor (the whole ceiling an open lane for 1 s), then the bottom teeth rise; on the way back the floor comb rises first, so the floor opens.
+  - C3 Gnash (4 s): after the two steps, the top teeth snap 3 bricks down and back (0.4 s), then the bottom teeth 3 up and back: tips within 2 bricks of the far wall, a lane along their own wall.
+  - C4 Chatter (4 s): each comb snaps forward into the gap, back across into the gap behind, then home, 0.4 s apart (a bite on both sides), then top and bottom step as in round 1.
+  - C5 Scissors (4 s): both combs at once, opposite ways (2 each, then 4 each the other way, then both forward, the top 6 and the bottom 2), so one gap of each pair shuts from both sides while the other opens to 8.
+- My calls (round 2): the advance keeps "top steps, then bottom" in every design but Scissors; the boss goes with the bottom comb's forward steps only, up to its net gain a cycle (it never snaps back or moves up or down); a vertical slide moves a brick in one go once its end place is free, waiting up to 2 s for the ball like a step, eased over about 0.2 s; a ball carried into a brick is put at the nearest free spot (counted as "ball pinched"). The pre-move glow shows on the side a brick is about to move to. In 600 s headless runs of each design no bricks overlapped; with unbreakable bricks Swap pinched the ball 8 times and Relay 5 (a tooth sliding onto it after its 2 s wait), the others never.
+- Questions (round 2): which movement, if any, to keep? Should switching sides be at once (Swap) or one at a time (Relay)? Should the boss join a comb's snaps, or only its steps as now?
