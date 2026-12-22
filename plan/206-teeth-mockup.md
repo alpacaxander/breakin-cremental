@@ -1,7 +1,7 @@
 ---
 id: 206
 title: Mockups of Teeth, interleaved combs from the top and bottom walls
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -60,3 +60,9 @@ Several designs of Teeth, as pitched: combs from the top and bottom walls with i
   - C11 Whip: C7 with a wave down each tooth, tip first, each brick nearer the wall 0.06 s later, so the teeth bend.
 - My calls (round 3): a wave's timing comes from where each tooth's front stands on screen at the start of the cycle (everything past the right edge, and the boss, at the edge), so a wave sweeps the view whatever the level's length; the boss is its own "tooth", so in Backwash it moves first and in Zip and Ripple last. In 600 s headless runs of each design, 3 hits and unbreakable, no bricks overlapped and the ball was never pinched.
 - Questions (round 3): which version, if any, to keep? If a wave, should it run from the paddle (Ripple, Zip) or from the boss (Backwash), and how fast? Is a wave down each tooth (Whip) worth keeping on top of a field-wide one?
+- Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m206-4 (`plan/mockups-ball/r/206-4-relay-grow.html`, linked in the gallery; the gallery files are left for the planner's gallery commit). The pick, live at each Arena Size copy (rows down the page: 24, 28, 32 and 36 rows) and each Brick Density rank (three across), 12 screens:
+  - The cycle (8 s, 8 columns gained, the same at every size and rank): the ceiling comb steps 4 and the floor comb 0.15 s after it; at 2 s the top teeth drop to the floor, then the bottom teeth rise to the ceiling; at 4 s the comb now on the ceiling steps, the floor comb 0.15 s after; at 6 s the floor comb rises, then the ceiling comb drops. A toggle sets the second comb of a wall switch 1 s behind (Relay's open lane, the default) or 0.15 s (hard behind, like the steps).
+  - Arena Size: teeth keep their width and the 4-column gap; they grow longer with the walls, the same share of the column (7 of 12, 8 of 14, 9 of 16, 11 of 18 at rank 0), so fill holds at about 29%. The columns as painted keep their place and the pattern runs 15 columns longer a copy; the boss comes in as far past it.
+  - Brick Density: the teeth widen, 4, 6 and 8 columns, and at rank 2 reach 3/4 of the column (9 of 12 up to 14 of 18); the gap between teeth, and so the 4-column step and the bite, stay. Fill 29%, 32 to 37%, 47 to 51%. The channel narrows only in depth: at rank 2 the tip of a tooth stops 3 or 4 bricks from the far wall.
+- My calls (round 4): the walls switch a second apart by default, since the open lane was what set Relay apart from Swap; the boss goes with the floor comb's forward steps as before. 36 rows is past today's 32-row ceiling (levels.md), which assumes level 3 is the largest; Teeth at 24 rows, maxed, would raise it. In 600 s headless runs of all 12, both switch timings, 3 hits and unbreakable: no bricks overlapped; with 3 hits the ball was never pinched; with unbreakable bricks it was pinched up to 7 times (1 s switch) or 10 (hard behind), at ranks 0 and 1, by a switching tooth sliding onto it after its 2 s wait (round 2's Relay did the same), never at rank 2.
+- Questions (round 4): should the walls switch a second apart or hard behind? Is widening the teeth the right way for density to pack, or should the channel narrow instead (the gap closing from 4 columns to 3 or 2, which slows the advance or takes a shorter step)? Should the teeth grow with the arena, as here, or keep their length so the bigger arena opens a wider middle lane?
