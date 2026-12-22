@@ -35,7 +35,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks and each body short of its place snaps toward it (LOCKS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH). Then the boss throws if its time has come or a ball hit it (THE BOSS).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
@@ -72,6 +72,13 @@ extends RefCounted
 ## holds it as it holds a step, until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the A slab
 ## beside it. `shifted` names what snapped, with 0 columns. ponytail: the rules snap at once and the picture with them;
 ## 205's 0.4 s slide is the arena's to draw when 211 puts Locks in the game.
+##
+## TEETH (LevelMove TEETH, Board._teeth). The steps are waves: the comb on the ceiling first, the floor's LevelMove.apart
+## s on, the boss with the floor's. As each cycle is sorted the odd lanes' switch is set for half a cycle on, and it
+## sets the even lanes' for a quarter cycle after it (_relay_at). A switch (_lock) gives every body of its comb its
+## place, away and home by turns from away, as a lock does: Board.lock squares down for the comb painted on the
+## ceiling, up for the other, so each tooth goes to the other wall and the combs trade walls every cycle; then they snap
+## to it as a lock's do (_snap). ponytail: the rules snap at once, as Locks' do.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -543,10 +550,12 @@ var _respawn := 0.0  # seconds the round has been a ball short (RESPAWN)
 var _cycle_at := INF
 var _advance_at := INF
 var _held := false  # Boss Slow has held the cycle sorted last (_hold)
-# Locks (LOCKS): the clock the next lock is due at (INF for none), whether it shuts, and each B body's home square row
+# Locks and Teeth (LOCKS, TEETH): the clock the next lock or the odd lanes' switch is due at and the even lanes' (INF for
+# none), whether each parity of lanes is away from home, and each moving body's home square row
 # and the square row it is going to.
 var _lock_at := INF
-var _shut := false
+var _relay_at := INF
+var _shut: Array[bool] = [false, false]
 var _homes: Dictionary[Brick, int] = {}
 var _lock_to: Dictionary[Brick, int] = {}
 # Columns of Shove due at the end of the step (KNOCKBACK).
@@ -826,7 +835,9 @@ func step(delta: float, paddle_target: float) -> void:
 		if board.advance:
 			shifted = _advance(delta)
 			if _lock_at <= clock + TIME_SLOP:
-				_lock()
+				_lock(1)
+			if _relay_at <= clock + TIME_SLOP:
+				_lock(0)
 			if _lock_to:
 				_snap(delta)
 		if _throws and boss.hp > 0:
@@ -1226,6 +1237,8 @@ func _sort() -> void:
 		_advance_at = minf(_advance_at, b.next_at)
 	if move.waves == LevelMove.Waves.LOCKS:
 		_lock_at = _cycle_at
+	elif move.waves == LevelMove.Waves.TEETH:
+		_lock_at = _cycle_at + move.every * 0.5
 	moved += move.by
 	_cycle_at += move.every
 	_held = false
@@ -1241,6 +1254,7 @@ func _hold() -> void:
 		b.next_at += stats.boss_slow  # INF, none due, stays INF
 	_advance_at += stats.boss_slow  # the soonest due moved with the rest; -INF, one owing now, stays
 	_lock_at += stats.boss_slow
+	_relay_at += stats.boss_slow
 	_cycle_at += stats.boss_slow
 
 
@@ -1304,19 +1318,28 @@ func _budge(b: Brick, n: int, delta: float) -> bool:
 	return true
 
 
-## Locks (LOCKS): the lock due, shut and open by turns, gives every B body its place.
-func _lock() -> void:
-	_lock_at = INF
-	_shut = not _shut
+## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for the odd lanes (Locks' B slabs, Teeth's comb
+## painted on the ceiling) and 0 for the even (Teeth's other comb), gives every body there its place, away from home
+## and back by turns. On Teeth the odd lanes' switch sets the even lanes' for a quarter cycle on.
+func _lock(odd: int) -> void:
+	var teeth := board.advance.waves == LevelMove.Waves.TEETH
+	if odd == 1:
+		if teeth:
+			_relay_at = _lock_at + board.advance.every * 0.25
+		_lock_at = INF
+	else:
+		_relay_at = INF
+	_shut[odd] = not _shut[odd]
 	var middle := board.rows * Board.SQUARE  # half the grid's height, in units
 	for b in board.bricks:
 		var x := Board.square_at(b.rect().position).x + moved - _owes(b)
-		if b != boss and posmod(board.advance.lane(x, _first), 2) == 1:
+		if b != boss and posmod(board.advance.lane(x, _first), 2) == odd:
 			var home: int = _homes.get_or_add(b, b.at.y)
-			_lock_to[b] = home + (board.lock if b.rect().get_center().y < middle else -board.lock) * int(_shut)
+			var down: bool = odd == 1 if teeth else b.rect().get_center().y < middle
+			_lock_to[b] = home + (board.lock if down else -board.lock) * int(_shut[odd])
 
 
-## Locks (LOCKS): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
+## Locks and Teeth (LOCKS, TEETH): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
 ## in its way has held it less than ADVANCE_WAIT s, `delta` s more now; past that the ball is put out of the way toward
 ## the paddle. `shifted` names what moved, with 0 columns.
 func _snap(delta: float) -> void:

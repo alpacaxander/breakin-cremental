@@ -127,6 +127,7 @@ func run(t: Node) -> void:
 	_stairs(t)
 	_scatter(t)
 	_locks(t)
+	_teeth(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -347,6 +348,62 @@ static func _locks(t: Node) -> void:
 			"Locks' B slabs shut in the middle, the field steps, they open, it steps: %s" % [seen])
 	_comes_on(t, "Locks", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
+	var painted := level.board.copy()
+	painted.densify(painted.fill)
+	_throws(t, n, painted)
+
+
+## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap from column 24,
+## the teeth on the floor and the ceiling by turns, 7/12 of the height long and widened by density (Board._teeth), so
+## Arena Size grows them and Brick Density widens them; it paces to a speed; the ceiling's comb steps 4, the floor's
+## 0.15 s on with the boss, the ceiling's comb switches walls half a cycle on and the other a second after, so the
+## combs trade walls every cycle (Round, TEETH); it comes on with no body stuck, and its boss throws it.
+static func _teeth(t: Node) -> void:
+	var level := Levels.read_named("teeth")
+	var n := Levels.count() + 1
+	t.check(level.title == "Teeth" and level.board.level == n and level.board.rows == 20, "Teeth reads by name as level %d, 20 rows" % n)
+	var shape := func(board: Board) -> Array:  # [the teeth's width, their length], empty if any lane differs
+		var h := board.rows * 2
+		var w := 0
+		while board.squares.has(Vector2i(24 + w, h - 1)):
+			w += 1
+		var length := 0
+		while board.squares.has(Vector2i(24, h - 1 - length)):
+			length += 1
+		if board.advance.size != w + 4 or board.repeat % board.advance.size != 0 or board.lock != h - length:
+			return []
+		for x in range(24, 24 + board.repeat):
+			var tooth := posmod(x - 24, board.advance.size) < w
+			var top := board.advance.lane(x, 24) % 2 == 1
+			for y in h:
+				if board.squares.has(Vector2i(x, y)) != (tooth and (y < length if top else y >= h - length)):
+					return []
+		return [w, length]
+	var stats: Balance = Progress.balance.duplicate()
+	var got := []
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 25.0, 0], [20, 67.0, 0], [24, 0.0, 0], [64, 0.0, 0]]:
+		stats.brick_density = built[2]
+		got.append(shape.call(Round.new(Levels.read_named("teeth", built[0], built[1]).board, stats, 1).board))
+	t.check(got == [[4, 23], [8, 23], [8, 30], [3, 23], [34, 30], [4, 28], [4, 75]],
+			"Teeth's width and length in squares, by Brick Density, density and rows: %s" % [got])
+	stats.brick_density = 0
+	var paced := Round.new(Levels.read_named("teeth", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Teeth at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	stats.ball_speed = 0.0  # no ball in the way
+	var round := Round.new(level.board, stats, 1)
+	var seen := []  # at each time: the front tooth's column and whether it is on the ceiling, the next's, the boss's column
+	for at in [1.05, 1.2, 3.05, 4.05, 5.05, 5.2, 7.05, 8.05, 9.2]:
+		while round.clock < at:
+			round.step(1.0 / 60.0, round.paddle.y)
+		var teeth := round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss)
+		var a: int = teeth.map(func(b: Brick) -> int: return b.at.x).min()
+		var b: int = teeth.map(func(b: Brick) -> int: return b.at.x).filter(func(x: int) -> bool: return x >= a + 4).min()
+		seen.append([a, round.board.squares.has(Vector2i(a, 0)), b, round.board.squares.has(Vector2i(b, 0)), round.boss.at.x])
+	t.check(seen == [[24, false, 28, true, 104], [20, false, 28, true, 100], [20, false, 28, false, 100], [20, true, 28, false, 100],
+			[16, true, 28, false, 100], [16, true, 24, false, 96], [16, true, 24, true, 96], [16, false, 24, true, 96], [12, false, 20, true, 92]],
+			"Teeth's ceiling comb steps, the floor's after it with the boss, then they switch walls a second apart: %s" % [seen])
+	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
 	_throws(t, n, painted)

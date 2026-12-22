@@ -73,7 +73,8 @@ var density: Array[Vector4i] = []
 var slope := 0
 ## Scatter (densify): the noise its density follows, by square; null for a pattern of layouts. Shared and read-only.
 var noise: Noise
-## Locks (densify, Round, LOCKS): the squares each half of a B slab moves to shut, half the lane; 0 for no locks.
+## Locks (densify, Round, LOCKS): the squares each half of a B slab moves to shut, half the lane; Teeth (TEETH): the
+## squares a tooth moves to switch walls, the height less its length; 0 for neither.
 var lock := 0
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
@@ -273,10 +274,14 @@ func _like(b: Brick, y: int) -> bool:
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), and with an advance of LOCKS Locks (_locks).
+## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), and with
+## one of TEETH Teeth (_teeth).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.LOCKS and not bricks.is_empty():
 		_locks(percent)
+		return
+	if advance and advance.waves == LevelMove.Waves.TEETH and not bricks.is_empty():
+		_teeth(percent)
 		return
 	if noise and not bricks.is_empty():
 		_scatter(percent)
@@ -406,6 +411,37 @@ func _locks(percent: float) -> void:
 			var run := mini(4, block - k)
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k))
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, height - k - run))
+
+
+# Teeth (densify), 206's Molars: from the pattern's front column (the leftmost painted) to pattern_end(), as many
+# whole lanes as fit, each a tooth and the advance's `by` columns of gap behind it (the step, so a step bites), the
+# teeth against the floor and the ceiling by turns from the floor (Round, TEETH switches them). A tooth is 7/12 of the
+# grid's height long (so Arena Size grows it and the tips overlap), and as wide as `percent` asks: Brick Density widens
+# the teeth to 8 columns, then lengthens them to 3/4 of the height at 50%, then widens them on; over 70% asked lays
+# 70%. 4-square bricks from the wall in and what is left as one smaller brick at the tip, with its share of the HP.
+# `lock` becomes the height less the length, the advance's `size` the lane, and `repeat` the lanes' span, so nothing is
+# copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+func _teeth(percent: float) -> void:
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	var f := clampf(percent / 100.0, 0.05, 0.7)
+	var length := roundi(height * clampf(f * 1.5, 7.0 / 12.0, 0.75))
+	var width := maxi(1, roundi(advance.by * f / (float(length) / height - f)))
+	lock = height - length
+	advance = advance.duplicate()
+	advance.size = width + advance.by
+	@warning_ignore("integer_division")
+	repeat = (pattern_end() - first) / advance.size * advance.size
+	bricks.clear()
+	squares.clear()
+	for x in range(first, first + repeat):
+		if posmod(x - first, advance.size) >= width:
+			continue
+		var top := advance.lane(x, first) % 2 == 1
+		for k in range(0, length, 4):
+			var run := mini(4, length - k)
+			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k if top else height - k - run))
 
 
 # Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks

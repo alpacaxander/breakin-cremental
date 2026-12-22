@@ -12,6 +12,7 @@ enum Waves {
 	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 	LOCKS,  ## Slabs `size` columns wide from the pattern's front, A and B by turns (Board._locks): at each cycle's start the B slabs' halves snap shut, meeting in the middle, or back open, by turns (Round, LOCKS), and the whole field steps half a cycle on
+	TEETH,  ## Lanes `size` columns wide from the pattern's front, each a tooth and the gap behind it, against the floor and the ceiling by turns from the floor (Board._teeth): the ceiling's comb steps at the cycle's start and the floor's `apart` s on; half a cycle on, the comb painted on the ceiling switches walls, and the other a quarter cycle after it (Round, TEETH), so the combs trade walls every cycle
 }
 
 @export var waves := Waves.FIELD
@@ -41,6 +42,10 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 	match waves:
 		Waves.LOCKS:  # the lock at the cycle's start, the step half a cycle on
 			return every * 0.5
+		Waves.TEETH:  # the floor's comb after the ceiling's: the odd lanes are on the ceiling in an even cycle
+			for j in range(lane(span.position.x, first), lane(span.end.x - 1, first) + 1):
+				if posmod(j, 2) == cycle % 2:
+					return apart
 		Waves.ROWS:  # down in an even cycle, by its bottom row, up in an odd one, by its top row
 			var count := ceili(float(height) / size)
 			@warning_ignore("integer_division")
