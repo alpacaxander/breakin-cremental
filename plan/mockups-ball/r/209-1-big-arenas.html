@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big arenas round 1</title>
+<meta name="claude:search" content="Live play screens of a horizontal breakout game's levels at very big arena sizes, 40 to 128 rows, past today's 32-row ceiling, drawn at their true size in pixels on a 720p, 1080p or 1440p screen beside the same level at 32 rows, with a table of what each size costs: brick, gap, ball and paddle in pixels, the zoom, and how long the ball takes to cross. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.top{position:sticky;top:0;left:0;background:var(--bg);padding:8px 0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.top button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.top button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.top button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+p{margin:0 0 8px;color:var(--dim);max-width:1280px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:20px 0 4px;color:var(--gold)}
+.fr{overflow-x:auto;margin-bottom:8px}
+canvas{display:block}
+table{border-collapse:collapse;font-size:14px;margin:8px 0 24px}
+th,td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{font:12px/1.2 "Silkscreen",monospace;letter-spacing:1px;color:var(--dim);font-weight:400}
+tr.now td{color:var(--gold)}
+tr.past td{color:var(--ink)}
+tr.today td{color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>Big arenas, round 1</h1>
+<div class="top">
+<div class="grp" data-k="level"><span>LEVEL</span></div>
+<div class="grp" data-k="rows"><span>ROWS</span><button data-v="40">40</button><button data-v="48">48</button><button data-v="64">64</button><button data-v="96">96</button><button data-v="128">128</button></div>
+<div class="grp" data-k="screen"><span>SCREEN</span><button data-v="1">1280 × 720</button><button data-v="1.5">1920 × 1080</button><button data-v="2">2560 × 1440</button></div>
+<div class="grp" data-k="kinds"><span>BRICKS</span><button data-v="plain">Plain</button><button data-v="mixed">Mixed kinds</button></div>
+<div class="grp" data-k="glow"><span>GLOW</span><button data-v="on">On</button><button data-v="off">Off</button></div>
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="1">1×</button><button data-v="4">4×</button><button data-v="16">16×</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<p>Each screen is drawn at its true size on the screen picked: one game pixel is one, one and a half or two of your screen's pixels, with hard edges as Godot draws them, so a gap under half a pixel comes and goes. Scroll sideways if it is wider than the window. The field steps a column a second (the plain advance, not each level's waves), the ball plays itself and the paddle chases it at its real speed.</p>
+<h2 id="h-big"></h2><p id="p-big"></p><div class="fr"><canvas id="big"></canvas></div>
+<h2 id="h-ref"></h2><p id="p-ref"></p><div class="fr"><canvas id="ref"></canvas></div>
+<h2>What each size costs</h2>
+<p id="p-tab"></p>
+<table id="tab"></table>
+
+<script>
+{
+const st = {level: 'columns', rows: '64', screen: '1.5', kinds: 'plain', glow: 'on', speed: '1'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, PT = 12, PSPEED = 600, GX = 110, GY = 94, MOAT = 4;
+const COL = {plain: '#ff6afe', expl: '#e0552e', split: '#00cdf9', shove: '#99e65f', boost: '#0069aa', vault: '#ff6afe', boss: '#7d09ff'};
+const mod = (a, n) => ((a % n) + n) % n;
+const K = (c, q) => c * 1024 + q;
+
+// ---------- the levels: each paints grid squares (16 x 16 units; a painted brick is 1 column x 4 squares) ----------
+// r0: its own rows; f: the pattern's front column; e0: its last column before the moat at r0. Past r0 each 4 rows adds 15 columns to the run, as Arena Size does.
+// halftone noise, as 204-4: fractal Perlin, one run along the level, an 8 x 8 Bayer dither
+const hash = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function perlin(s) {
+  const f = t => t * t * t * (t * (t * 6 - 15) + 10), lerp = (a, b, t) => a + (b - a) * t;
+  return (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    const d = (di, dj) => { const a = hash(i + di, j + dj, s) * 6.2832; return Math.cos(a) * (u - di) + Math.sin(a) * (v - dj); };
+    return lerp(lerp(d(0, 0), d(1, 0), f(u)), lerp(d(0, 1), d(1, 1), f(u)), f(v));
+  };
+}
+const bayer = (x, y) => { let v = 0; for (let i = 0; i < 3; i++) v |= ((x >> i & 1 ^ y >> i & 1) << 5 - 2 * i) | ((y >> i & 1) << 4 - 2 * i); return v; };
+function halftone(g) {
+  const n1 = perlin(3), n2 = perlin(4), keys = [], vals = [];
+  for (let c = g.f; c <= g.E; c++) for (let q = 0; q < g.QR; q++) { keys.push(K(c, q)); vals.push((n1((c + .5) / 16, (q + .5) / 16) + .5 * n2((c + .5) / 8, (q + .5) / 8)) / 1.5); }
+  const idx = keys.map((_, i) => i).sort((a, b) => vals[a] - vals[b]), on = new Set();
+  idx.forEach((i, j) => { const v = Math.max(0, Math.min(1, (j / (idx.length - 1) - .5) / .45)); if ((bayer(mod(keys[i] >> 10, 8), (keys[i] & 1023) % 8) + .5) / 64 < v) on.add(keys[i]); });
+  return (c, q) => on.has(K(c, q));
+}
+const LEVELS = [
+  {id: 'columns', name: '1 Columns', r0: 12, f: 29, e0: 91, paint: () => c => mod(c - 29, 12) < 3},
+  {id: 'march', name: '2 March', r0: 16, f: 22, e0: 93, paint: () => (c, q) => { const b = q >> 2, s = b % 4 === 2 ? 3 : 0; return b % 2 === 0 && c >= 22 + s && mod(c - 22 - s, 6) < 3; }},
+  {id: 'checker', name: '3 Checkerboard', r0: 20, f: 24, e0: 99, paint: () => (c, q) => { const l = mod(c - 24, 32); return l < 16 && ((l >> 3) + (q >> 3)) % 2 === 0; }},
+  {id: 'stairs', name: 'Stairs 203', r0: 24, f: 28, e0: 100, paint: () => (c, q) => mod(c - 28 - (q >> 2) * 4, 16) < 8},
+  {id: 'halftone', name: 'Halftone 204', r0: 24, f: 24, e0: 101, paint: halftone},
+  {id: 'slabs', name: 'Slabs 205', r0: 16, f: 26, e0: 71, paint: g => { const b = Math.round(g.QR * .25); return (c, q) => q < b || q >= g.QR - b; }},
+  {id: 'molars', name: 'Molars 206', r0: 24, f: 30, e0: 94, paint: g => { const t = 4 * Math.round(g.ROWS / 2 * 7 / 12); return (c, q) => { const l = mod(c - 30, 16); return l < 4 ? q < t : l >= 8 && l < 12 && q >= g.QR - t; }; }},
+  {id: 'blocks', name: 'Big blocks 207', r0: 24, f: 30, e0: 165, paint: g => (c, q) => { const i = Math.floor((c - 30) / 34), l = mod(c - 30, 34), s = 4 + (i % 2 ? 8 : 0); return l < 24 && q >= s && q < g.QR - s; }},
+  {id: 'squad', name: 'Squadrons 208', r0: 24, f: 44, e0: 114, paint: g => {
+    const aliens = Math.floor((g.QR - 14 - 4) / 6) + 1, tall = (aliens - 1) * 6 + 4, top = Math.floor((g.QR - tall) / 2);
+    return (c, q) => { const j = Math.floor((c - 44) / 15), l = mod(c - 44, 15), y = q - top; return 44 + 15 * j + 11 <= g.E && l < 11 && l % 3 < 2 && y >= 0 && y < tall && y % 6 < 4; };
+  }},
+];
+
+// the size's numbers, in units and in game pixels (1280 x 720)
+function geom(L, rows) {
+  const a = (rows - L.r0) / 4, E = L.e0 + 15 * a, Z = 1.1875 * 16 / rows, LANE = 69 / Z;
+  return {L, ROWS: rows, QR: rows * 2, H: rows * 64, GW: rows * 3.75 * CW, COLS: rows * 3.75, a, f: L.f, E, BC: E + MOAT + 1, BW: rows * 2, Z,
+    LANE, PADX: -LANE, LOSS: Math.max(1, Math.ceil((64 - LANE) / 16))};
+}
+
+// the game's cut (Round.NORMAL, Round.SHAPES): bricks of 4, 3 and 2 squares, mostly 3, column by column, then 1 x 1s
+const NORMAL = r => r < .5 ? 3 : r < .75 ? 4 : 2;
+const SHAPES = {4: [[1, 4], [2, 2], [4, 1]], 3: [[1, 3], [3, 1]], 2: [[1, 2], [2, 1]], 1: [[1, 1]]};
+function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function layout(g, mixed, seed) {
+  const on = g.L.paint(g), rand = rng(seed), taken = new Set(), bricks = [];
+  const free = (c, q) => c <= g.E && q < g.QR && !taken.has(K(c, q)) && on(c, q);
+  const fits = (c, q, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!free(c + i, q + j)) return false; return true; };
+  for (let c = g.f; c <= g.E; c++) for (let q = 0; q < g.QR; q++) {
+    if (!free(c, q)) continue;
+    for (let s = NORMAL(rand()); s >= 1; s--) {
+      const ok = SHAPES[s].filter(([w, h]) => fits(c, q, w, h)); if (!ok.length) continue;
+      const [w, h] = ok[Math.floor(rand() * ok.length)], r = rand();
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) taken.add(K(c + i, q + j));
+      const kind = !mixed ? 'plain' : r < .07 ? 'expl' : r < .10 ? 'split' : r < .12 ? 'shove' : r < .14 ? 'boost' : r < .15 ? 'vault' : 'plain';
+      bricks.push({kind, c, q, w, h, hp: w * h >= 3 ? 2 : 1, max: w * h >= 3 ? 2 : 1});
+      break;
+    }
+  }
+  return bricks;
+}
+
+// ---------- a screen ----------
+function makeScreen(cv) {
+  const cx = cv.getContext('2d');
+  let g, k, bodies, occ, boss, ball, pad, parts, now, shift, slide, next, end, endT, lost, dirty;
+  const layer = document.createElement('canvas'), lx = layer.getContext('2d');
+
+  function place(b, set) { for (let c = b.c; c < b.c + b.w; c++) for (let q = b.q; q < b.q + b.h; q++) set ? occ.set(K(c, q), b) : occ.delete(K(c, q)); }
+  function build(rows) {
+    g = geom(LEVELS.find(l => l.id === st.level), rows); k = +st.screen;
+    const W = Math.round(1280 * k), Hd = Math.round(720 * k), dpr = devicePixelRatio || 1;
+    cv.width = layer.width = W; cv.height = layer.height = Hd; cv.style.width = W / dpr + 'px'; cv.style.height = Hd / dpr + 'px';
+    bodies = new Set(layout(g, st.kinds === 'mixed', 7 + rows)); occ = new Map();
+    for (const b of bodies) place(b, true);
+    boss = {kind: 'boss', c: g.BC, q: 0, w: g.BW, h: g.QR, hp: 60, max: 60}; bodies.add(boss); place(boss, true);
+    g.n = bodies.size - 1;
+    ball = {x: 20, y: g.H / 2, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)}; pad = {y: g.H / 2};
+    parts = []; now = 0; shift = 0; slide = 0; next = 1; end = null; endT = 0; lost = 0; dirty = true;
+    return g;
+  }
+
+  // the field: bodies keep their pattern columns; shift is how far it has come on
+  const sx = b => (b.c - shift) * CW;
+  const ballIn = (x0, x1, y0, y1) => ball.x + BS > x0 && ball.x < x1 && ball.y + BS > y0 && ball.y < y1;
+  function step() {
+    shift++; slide = 1; dirty = true;
+    for (const b of [...bodies]) {
+      if (b.c - shift >= g.LOSS) continue;
+      if (b === boss) { end = 'lost'; endT = 2.5; return; }
+      bodies.delete(b); place(b, false); burst(g.LOSS * CW, (b.q + b.h / 2) * Q, '#ff0040', 4);
+    }
+    for (let i = 0; i < 3; i++) { const o = touching(); if (o) ball.x = sx(o) - BS - .01; }
+  }
+  function touching() {
+    const c0 = Math.floor(ball.x / CW) + shift, q0 = Math.floor(ball.y / Q);
+    for (let c = c0; c <= c0 + 1; c++) for (let q = q0; q <= q0 + 1; q++) {
+      const b = occ.get(K(c, q));
+      if (b && ballIn(sx(b), sx(b) + b.w * CW, b.q * Q, (b.q + b.h) * Q)) return b;
+    }
+  }
+  function burst(x, y, col, n = 8) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(b) {
+    dirty = true;
+    if (--b.hp > 0) return;
+    bodies.delete(b); place(b, false);
+    burst(sx(b) + b.w * CW / 2, (b.q + b.h / 2) * Q, COL[b.kind], b === boss ? 40 : 8);
+    if (b === boss) { end = 'won'; endT = 2.5; }
+  }
+  const backX = () => bodies.has(boss) ? Math.min(g.GW, sx(boss) + boss.w * CW) : g.GW;
+
+  function physics(dt) {
+    const n = Math.ceil(S * dt / 3), h = dt / n, bx = backX();
+    for (let i = 0; i < n; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > g.H) { ball.y = g.H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= g.PADX && ball.x >= g.PADX - PT && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * .785;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = g.PADX;
+      }
+      if (ball.x < g.PADX - 60) { lost++; ball.x = g.PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const o = touching();
+      if (o) {
+        const x0 = sx(o), x1 = x0 + o.w * CW, y0 = o.q * Q, y1 = y0 + o.h * Q;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(o);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    // the paddle chases where the ball is, at its real speed
+    const want = ball.y + BS / 2;
+    pad.y += Math.max(-PSPEED * dt, Math.min(PSPEED * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(g.H - PL / 2, pad.y));
+  }
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(g.ROWS); return; }
+    now += dt;
+    if (now >= next) { next += 1; step(); }
+    if (end) return;
+    physics(dt);
+    if (slide) { slide = Math.max(0, slide - dt / .12); dirty = true; }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+
+  // ---------- draw, in device pixels, every edge on a whole pixel ----------
+  const D = v => Math.round(v * k);
+  const R = (path, ux, uy, uw, uh) => { // a rect in arena units
+    const x0 = D(GX + ux * g.Z), x1 = D(GX + (ux + uw) * g.Z), y0 = D(GY + uy * g.Z), y1 = D(GY + (uy + uh) * g.Z);
+    if (x1 > x0 && y1 > y0) path.rect(x0, y0, x1 - x0, y1 - y0);
+  };
+  const glow = (c, col, blur) => { c.shadowColor = col; c.shadowBlur = st.glow === 'on' ? blur * k : 0; };
+  function drawBricks() {
+    const c = lx, off = (shift - slide) * CW; // the picture slides over 0.12 s behind the rules
+    c.clearRect(0, 0, layer.width, layer.height);
+    c.save(); c.beginPath(); c.rect(D(GX), D(GY), D(backX() * g.Z), D(g.H * g.Z)); c.clip();
+    const vis = [...bodies].filter(b => { const x = b.c * CW - off; return x < backX() && x + b.w * CW > -g.LANE; });
+    for (const kind of Object.keys(COL)) {
+      const p = new Path2D(); let any = false;
+      for (const b of vis) if (b.kind === kind) { R(p, b.c * CW - off + 1, b.q * Q + 1, b.w * CW - 2, b.h * Q - 2); any = true; }
+      if (any) { c.fillStyle = COL[kind]; glow(c, COL[kind], 9); c.fill(p); }
+    }
+    c.shadowBlur = 0;
+    const holes = new Path2D(), sky = new Path2D(), gold = new Path2D();
+    for (const b of vis) {
+      const x = b.c * CW - off + 1, y = b.q * Q + 1, w = b.w * CW - 2, h = b.h * Q - 2;
+      if (b.hp < b.max) { const s = 1 - b.hp / b.max; R(holes, x + w * (1 - s) / 2, y + h * (1 - s) / 2, w * s, h * s); }
+      if (b.kind === 'boost') R(sky, x + w * .3, y + h * .3, w * .4, h * .4);
+      if (b.kind === 'vault') R(gold, x + 3, y + 3, w - 6, h - 6);
+    }
+    c.fillStyle = '#ffc825'; glow(c, '#ffc825', 6); c.fill(gold);
+    c.fillStyle = '#00cdf9'; glow(c, '#00cdf9', 6); c.fill(sky);
+    c.shadowBlur = 0; c.fillStyle = '#050f1c'; c.fill(holes);
+    c.restore();
+  }
+  function draw() {
+    if (dirty) { drawBricks(); dirty = false; }
+    const c = cx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#050f1c'; c.fillRect(0, 0, cv.width, cv.height);
+    // the HUD, fixed in size
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.font = '40px "Jersey 10"'; c.textBaseline = 'middle'; c.fillStyle = '#c7cfdd';
+    const s = Math.floor(now); c.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    c.fillStyle = '#2a1b52'; c.fillRect(460, 40, 360, 10);
+    c.fillStyle = COL.boss; c.fillRect(460, 40, 360 * Math.max(0, boss.hp) / boss.max, 10);
+    c.font = '28px "Jersey 10"'; c.fillStyle = '#92a1b9';
+    const t = end === 'won' ? 'BOSS DOWN' : end === 'lost' ? 'THE BOSS CROSSED' : `${g.ROWS} ROWS · LOST ${lost}`;
+    c.fillText(t, 1252 - c.measureText(t).width, 46);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    // walls: fixed 6 px, the back one riding on the boss
+    const bx = backX();
+    c.fillStyle = '#2a2f4e';
+    c.fillRect(D(GX - 4), D(GY - 6), D(bx * g.Z + 10), D(6)); c.fillRect(D(GX - 4), D(GY + g.H * g.Z), D(bx * g.Z + 10), D(6)); c.fillRect(D(GX + bx * g.Z), D(GY), D(6), D(g.H * g.Z));
+    // the loss line, 2 px whatever the zoom
+    c.fillStyle = '#ff0040'; c.globalAlpha = .5; c.fillRect(D(GX + g.LOSS * CW * g.Z) - Math.round(k), D(GY), Math.max(1, D(2)), D(g.H * g.Z)); c.globalAlpha = 1;
+    c.drawImage(layer, 0, 0);
+    for (const p of parts) { c.globalAlpha = p.life / p.max; c.fillStyle = p.col; const q = new Path2D(); R(q, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); c.fill(q); }
+    c.globalAlpha = 1;
+    const pb = new Path2D(), ps = new Path2D(), bl = new Path2D();
+    R(pb, g.PADX - PT, pad.y - PL / 2, PT - 4, PL); R(ps, g.PADX - 4, pad.y - PL / 2, 4, PL);
+    c.fillStyle = '#657392'; c.fill(pb); c.fillStyle = '#00cdf9'; glow(c, '#00cdf9', 6); c.fill(ps);
+    const ux = ball.vx / S, uy = ball.vy / S;
+    c.shadowBlur = 0; c.fillStyle = '#fff';
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { c.globalAlpha = a; const t = new Path2D(); R(t, ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); c.fill(t); });
+    c.globalAlpha = 1; R(bl, ball.x, ball.y, BS, BS); glow(c, '#fff', 12); c.fill(bl); c.shadowBlur = 0;
+  }
+  return {build, update, draw, get g() { return g; }};
+}
+
+// ---------- the page ----------
+const big = makeScreen(document.getElementById('big')), ref = makeScreen(document.getElementById('ref'));
+const px = (v, k) => (v * k).toFixed(v * k < 10 ? 1 : 0);
+function costs(rows, k) {
+  const Z = 19 / rows;
+  return {Z, sq: px(14 * Z, k), up: `${px(14 * Z, k)} × ${px(62 * Z, k)}`, gap: px(2 * Z, k), ball: px(12 * Z, k), pad: px(96 * Z, k),
+    share: (100 * 96 / (64 * rows)).toFixed(1), cross: (rows * 3.75 * 16 / 500).toFixed(1)};
+}
+const screenName = () => ({1: '1280 × 720', 1.5: '1920 × 1080', 2: '2560 × 1440'})[st.screen];
+function describe(g) {
+  const c = costs(g.ROWS, +st.screen), more = g.a > 3 ? `, as if Arena Size had ${g.a} copies (it has 3)` : g.a > 0 ? `, Arena Size ${g.a}` : '';
+  return `${g.COLS} × ${g.ROWS}, zoom ${g.Z.toFixed(2)}${more}; ${g.n.toLocaleString()} bricks to the moat, the boss ${g.BW} columns square at column ${g.BC}. ` +
+    `On a ${screenName()} screen: a 1 × 1 brick ${c.sq} px, an upright brick ${c.up}, the gap between bricks ${c.gap}, the ball ${c.ball}, the paddle ${c.pad} px long (${c.share}% of the open side); the ball crosses the grid in ${c.cross} s.`;
+}
+function table() {
+  const k = +st.screen, sizes = [12, 16, 20, 24, 28, 32, 36, 40, 48, 64, 96, 128];
+  document.getElementById('p-tab').textContent = `In screen pixels at ${screenName()} (one game pixel is ${st.screen}). A 1 × 1 brick is 14 units square, an upright one 14 × 62, the gap 2 units, the ball 12, the paddle 96; the grid is fixed on screen at 1140 × 608 game pixels. Grey: the sizes in the game today; gold: the size shown above.`;
+  document.getElementById('tab').innerHTML = '<tr><th>ROWS</th><th>GRID</th><th>ZOOM</th><th>1 × 1 BRICK</th><th>UPRIGHT BRICK</th><th>GAP</th><th>BALL</th><th>PADDLE</th><th>OF THE SIDE</th><th>BALL CROSSES</th></tr>' +
+    sizes.map(r => { const c = costs(r, k); return `<tr class="${r === +st.rows ? 'now' : r <= 32 ? 'today' : 'past'}"><td>${r}</td><td>${r * 3.75} × ${r}</td><td>${c.Z.toFixed(2)}</td><td>${c.sq}</td><td>${c.up}</td><td>${c.gap}</td><td>${c.ball}</td><td>${c.pad}</td><td>${c.share}%</td><td>${c.cross} s</td></tr>`; }).join('');
+}
+function rebuild() {
+  const L = LEVELS.find(l => l.id === st.level);
+  const a = big.build(+st.rows), b = ref.build(32);
+  document.getElementById('h-big').textContent = `${L.name} at ${a.ROWS} rows`;
+  document.getElementById('p-big').textContent = describe(a);
+  document.getElementById('h-ref').textContent = `${L.name} at 32 rows, today's ceiling`;
+  document.getElementById('p-ref').textContent = describe(b);
+  table();
+}
+
+const lv = document.querySelector('[data-k=level]');
+lv.insertAdjacentHTML('beforeend', LEVELS.map(l => `<button data-v="${l.id}">${l.name}</button>`).join(''));
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (g.dataset.k !== 'speed') rebuild();
+}));
+document.getElementById('again').addEventListener('click', rebuild);
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0); last = t;
+  for (const s of [big, ref]) { const n = Math.ceil(dt * +st.speed / .02); for (let i = 0; i < n; i++) s.update(dt * +st.speed / n); s.draw(); }
+  requestAnimationFrame(frame);
+}
+render(); rebuild();
+document.fonts.ready.then(() => requestAnimationFrame(frame));
+window.__screens = [big, ref];
+}
+</script>
+</body>
+</html>
