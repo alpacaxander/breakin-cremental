@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -58,3 +58,25 @@ Questions:
 2. Should the open lane run straight to the boss, or wind?
 3. Should the locks shut fully, or stop a ball's gap short so the ball can still slip through?
 4. Is four equal beats the right rhythm, or should the closed (or open) stretch last longer?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-2 (`plan/mockups-ball/r/205-2-locks.html`, gallery version `1797969543-bc15`; `index.html` lists it). Both left in the tree, not committed. It runs round 1's engine on the same 16-row field (60 × 32 squares). The columns alternate A and B. A has 2 bricks on its top 25% and 2 on its bottom 25%, with the middle 50% empty, and never moves. B is the same, but its two halves snap together on lock: each moves 8 squares, so together they fill the middle 50% and leave the walls open. On unlock they snap back. The cycle is close, move, open, move, four equal beats. Five designs:
+- A Weave: A and B 1 column wide, side by side. Open, the middle is a straight corridor between two solid bands. Shut, every other column plugs it.
+- B Rooms: A and B 1 wide, 2 empty columns apart. Shut, A blocks the walls and B blocks the middle, so the field becomes sealed rooms and the ball stays in its room until it breaks out or the locks open.
+- C Ripple: A and B 1 wide, 1 apart. The B columns shut front to back, 0.05 s apart, and open back to front.
+- D Gates: B 3 wide between 1-wide A posts, 2 empty columns apart.
+- E Slabs: A and B 3 wide, side by side.
+
+My calls:
+- B's halves meet in the middle, not at a wall: it is the only way 25% + 25% of bricks can fill the middle 50%.
+- The snap is 0.05, 0.12 (the default) or 0.4 s. The field's slide stays 0.12 s.
+- The beat is 0.5, 1 or 2 s, as in round 1. Bricks take 2 hits and the boss 36.
+- Round 1's winding lane and "a ball's gap short" options are dropped, because the layout now fixes the lane. "B columns: Marked" puts a dot on the B bricks.
+- A lock with the ball in its way waits up to 2 s, then pushes the ball toward the paddle, as in round 1.
+
+Checks: Node against a stubbed canvas, 240 s a design. No two bricks overlap, none leaves the grid, and every lock moves. All five designs won 3 rounds and lost none: the open corridor leads straight to the boss. Nobody has seen it in motion.
+
+Questions:
+1. Which designs, if any, should go on, and at what widths and spacing?
+2. Should B look different from A when at rest, or should only the motion tell them apart?
+3. Is 0.05 s a snap, or should it be faster still (instant)?
+4. Round 1's question 4 again: four equal beats, or should the shut (or open) stretch last longer?
