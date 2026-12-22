@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -81,3 +81,19 @@ Questions:
 2. Should B look different from A when at rest, or should only the motion tell them apart?
 3. Is 0.05 s a snap, or should it be faster still (instant)?
 4. Round 1's question 4 again: four equal beats, or should the shut (or open) stretch last longer?
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m205-3 (`plan/mockups-ball/r/205-3-slabs.html`, gallery version `1797971014-9b8e`; `index.html` lists it). Both left in the tree, not committed. It is round 2's E Slabs (A and B side by side, the same engine, field, cycle and controls) at four widths:
+- A Slabs 4: A and B 4 columns wide; shut, five 4-wide plugs.
+- B Slabs 5: 5 wide; four plugs.
+- C Slabs 6: 6 wide; three plugs.
+- D Slabs 8: 8 wide; two plugs.
+
+My calls:
+- A and B are the same width in each design, as in round 2's E. Only whole slabs are laid between the pattern's front and back columns, so wider slabs mean fewer plugs.
+- A slab is still made of 1 × 2 bricks, so a thick slab is more bricks, not bigger ones.
+
+Checks: Node against a stubbed canvas, 240 s a design. No two bricks overlap, none leaves the grid, and every lock moves. All four won 3 rounds and lost none. Nobody has seen it in motion.
+
+Questions:
+1. Which width, if any, should go on?
+2. Round 2's questions 2 to 4 still stand: should B look different from A at rest; is 0.05 s a snap or should it be instant; four equal beats, or a longer shut (or open) stretch?
