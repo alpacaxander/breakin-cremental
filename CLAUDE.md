@@ -32,6 +32,7 @@ tests/run.sh bot              # a sample of every level on a fresh save: what a 
 tests/run.sh bot check        # the bot's own self-check, 5 seconds
 tests/run.sh bot sample level=1 ranks=max seeds=200 workers=8   # one sample over 8 processes; keys are in tests/balance.gd
 tests/run.sh bot sample level=3 phase=2            # the copies the phase table (src/debug/phases.gd) owns at a phase; ranks= adds on top
+tests/run.sh bot sweep level=stairs rows=32 density=40 speed=60   # end-of-round coins at 11 upgrade sets along one fixed buying order, every pattern at level 2's HP (steps=, seeds=, hp=)
 tests/run.sh bot paths        # an upgrade path for each strategy from a fresh save: phases, the web at each change, flags (strategy=, rounds=, seeds=)
 tests/run.sh bot procs        # a path for each proc's personality (Explosion, Chain Lightning, Frag, Burn first), compared on coins a round, rounds to each phase and clear, and each proc's share of the damage; bot page from=procs to=<page> draws it
 tests/run.sh bot page         # bot paths' JSON into the gallery's report page, plan/mockups-ball/r/138-1-bot-report.html (from=, to=)

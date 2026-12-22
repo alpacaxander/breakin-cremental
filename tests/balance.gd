@@ -15,6 +15,7 @@ extends Node
 ##   tests/run.sh bot presets               every strategy's path in every key order, and each proc's in its own, cut
 ##                                          at its phase changes into the phase table, src/debug/phases.json (THE
 ##                                          PRESETS): run it after a balance pass
+##   tests/run.sh bot sweep level=stairs rows=32 density=40 speed=60   end-of-round coins against upgrades (THE SWEEP)
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
@@ -27,6 +28,9 @@ extends Node
 ##            back (_board)
 ##   rows, density, speed   the level built at these rows, density (percent) and speed (seconds from the back wall
 ##            to the loss line) instead of its own (Levels.read, THE GENERATOR); Arena Size and Brick Density apply on top
+##   hp       a level number: every pattern played with its brick and boss HP and its number (so its pay a brick),
+##            whatever its own (sweep: HELD by default)
+##   steps    sweep: the upgrade sets it plays (default 11)
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
 ##   phase    1 to 3: the phase table's copies at that phase of the level (Phases), on the path of the strategy
 ##            whose name holds `strategy` (default best value) in the first key order that begins with `keys` (key
@@ -37,7 +41,7 @@ extends Node
 ##            1 plays them in this one. The results do not depend on it
 ##   out      the JSON's name, tests/out/bot/<out>.json, and its workers' folder (default: the mode), so several
 ##            runs can go at once
-##   strategy paths and presets: only those whose names hold this (default: all); sample: see phase
+##   strategy paths and presets: only those whose names hold this (default: all); sample: see phase; sweep: its ORDER
 ##   rounds   paths: the most rounds a path plays (default 150)
 ##   from     page: the paths' JSON, tests/out/bot/<from>.json (default paths)
 ##   to       page: the page written (default PAGE); a new round's page starts as a copy of PAGE
@@ -86,6 +90,14 @@ extends Node
 ## that kills it, to the round level N + 1 overtakes it: its median round pays more than the median of N's
 ## clearing rounds. N is not sampled after. A path stops once the last level is cleared and every level before it
 ## overtaken, or after `rounds`.
+## THE SWEEP (`bot sweep`, for 219) plays a pattern at `steps` sets of upgrades, from fresh to the last, each a sample
+## of `seeds` rounds, and gives each set's end-of-round coins: median, quartiles, min and max. Its ORDER is the copies
+## the phase table's path (Phases.path, best value in today's key order unless `strategy` and `keys` say) bought,
+## from a fresh save to after the last clear, without Arena Size and Brick Density (UNSWEPT: they would change the
+## rows and density being swept). Set k owns the first k / (steps - 1) of it. Every pattern takes level HELD's HP and
+## number (`hp`), so with the same order its results compare with any other's. A new or changed pattern sweeps as it
+## is (`level=<name>` for one not in the list). The JSON: {sweeps: [{level, hp, rows, density, speed, steps: [{copies,
+## coins_spent, gold_spent (what the set's copies cost, each at its rank), ranks, coins (each round's), summary}]}]}.
 ## THE PRESETS (`bot presets`) play every strategy in every key order, and cut each path at its phase changes into
 ## Phases.FILE (_presets): the phase table the Admin panel and `phase=` read.
 ## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
@@ -133,6 +145,9 @@ const PROBES := 5
 const SAVE := 3
 ## How much more a copy of its kind scores than another, for save up, <category> first and <proc> first (THE PATHS).
 const BIAS := 5.0
+## THE SWEEP: the level whose HP and number every pattern takes, and the upgrades left out of its ORDER.
+const HELD := 2
+const UNSWEPT: Array[StringName] = [&"arena_size", &"brick_density"]
 ## The procs' personalities (bot procs): a name -> its glyph (UpgradeIcon.ICON, so its upgrades) and its damage
 ## source (Tally.damage).
 const PROCS := {"explosion": [&"blast", "explosion"], "chain lightning": [&"zap", "lightning"],
@@ -318,6 +333,8 @@ func _ready() -> void:
 			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20")), _args.ranks))}
 		"paths":
 			result = _paths(_strategies(false))
+		"sweep":
+			result = {"sweeps": _levels().map(func(level: int) -> Dictionary: return _sweep(level, int(_args.get("steps", "11")), int(_args.get("seeds", "20"))))}
 		"procs":
 			result = _paths(_procs())
 			_compare(result.paths)
@@ -340,7 +357,7 @@ func _ready() -> void:
 			var level: int = _levels()[0]
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, paths, procs, presets, page, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, sweep, paths, procs, presets, page, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -373,6 +390,12 @@ func _board(level: int) -> Board:
 			var density := float(_args.get("density", "0"))
 			var speed := float(_args.get("speed", "0"))
 			var data := Levels.read(level, rows, density, speed) if level <= Levels.count() else Levels.read_named(_args.level, rows, density, speed)
+			if _args.has("hp"):  # every pattern at one level's HP and pay a brick (THE SWEEP)
+				var held := Levels.read(int(_args.hp)).board
+				data.board.front_hp = held.front_hp
+				data.board.back_hp = held.back_hp
+				data.board.boss_hp = held.boss_hp
+				data.board.level = held.level
 			_boards[level] = data.board
 			var aims: Array[Vector2] = []
 			for cell in data.aims:
@@ -545,6 +568,46 @@ func _summary(rounds: Array) -> Dictionary:
 	return out
 
 
+## THE SWEEP (at the top): `level` at `steps` sets of upgrades rising along ORDER, `seeds` rounds each, all in one batch
+## over the workers. Prints a line a set and returns {level, hp, rows, density, speed, steps}.
+func _sweep(level: int, steps: int, seeds: int) -> Dictionary:
+	_args.get_or_add("hp", str(HELD))
+	var ids := Progress.web_nodes()
+	var order: Array = Phases.path(_args.get("strategy", ""), _args.get("keys", "")).bought.filter(func(n: String) -> bool:
+			return ids[StringName(n)] not in UNSWEPT)
+	var first := int(_args.base) + 1
+	var sets := []
+	var units := []
+	for i in steps:
+		var copies := roundi(i * order.size() / float(maxi(steps - 1, 1)))
+		HubWeb.own_named(order.slice(0, copies))
+		var spent := [0, 0]
+		var parts := []
+		for id: StringName in Progress.ranks:
+			var u := Progress.upgrade(id)
+			for r in Progress.ranks[id]:
+				spent[int(u.in_gold)] += u.cost(r)
+			parts.append("%s:%d" % [id, Progress.ranks[id]])
+		var ranks := ",".join(parts) if parts else "fresh"
+		sets.append({"copies": copies, "coins_spent": spent[0], "gold_spent": spent[1], "ranks": ranks})
+		units.append_array(range(first, first + seeds).map(func(s: int) -> Array: return [level, ranks, s]))
+	var got := _batch(units)
+	var name: Variant = level if level <= Levels.count() else _args.level  # a name: a pattern not in the list
+	print("\nsweep of level %s at level %s's HP, rows %s, density %s, speed %s: %d seeds a set from %d" % [name,
+			_args.hp, _args.get("rows", "own"), _args.get("density", "own"), _args.get("speed", "own"), seeds, first])
+	print("%-7s %-9s %-7s %-8s %-8s %-8s %-8s %-8s %s" % ["copies", "spent", "gold", "min", "p25", "median", "p75", "max", "killed"])
+	for i in steps:
+		var rounds := got.slice(i * seeds, (i + 1) * seeds)
+		var set: Dictionary = sets[i]
+		set.coins = rounds.map(func(r: Dictionary) -> int: return r.coins)
+		set.summary = _summary(rounds)
+		var c: Dictionary = set.summary.coins
+		print("%-7d %-9d %-7d %-8s %-8s %-8s %-8s %-8s %s" % [set.copies, set.coins_spent, set.gold_spent, _num(c.min), _num(c.p25),
+				_num(c.median), _num(c.p75), _num(c.max), _pct(set.summary.killed)])
+	return {"level": name, "hp": int(_args.hp), "rows": int(_args.get("rows", "0")),
+			"density": float(_args.get("density", "0")), "speed": float(_args.get("speed", "0")), "steps": sets}
+
+
 ## Min, quartiles (linear between neighbours), max and mean.
 func _quartiles(values: Array) -> Dictionary:
 	var v := values.duplicate()
@@ -573,6 +636,7 @@ func _pct(share: float) -> String:
 ##   again plays no new round and comes out the same.
 ## - Each proc personality wants its own upgrades, has gates, and takes its own key node first if it has one.
 ## - Every path, fresh with a key in hand and just the price of the way, unlocks its first key node through its gates.
+## - A sweep holds every pattern at HELD's HP and number, and its last set, the whole ORDER, pays more than a fresh one.
 func _check() -> Dictionary:
 	const LOST := 0.1
 	var out := {}
@@ -639,6 +703,14 @@ func _check() -> Dictionary:
 	web.free()
 	out.gates = stuck.is_empty()
 	verdict.call("gates", out.gates, "a key in hand, every path unlocks its first key node: %s" % ("yes" if out.gates else "NO: %s" % ", ".join(stuck)))
+	_args.hp = str(HELD)
+	_boards.clear()
+	var held := Levels.read(HELD).board
+	var hp := func(b: Board) -> Array: return [b.front_hp, b.back_hp, b.boss_hp, b.level]
+	var sweep := _sweep(1, 2, 2)
+	out.sweep = range(1, Levels.count() + 1).all(func(l: int) -> bool: return hp.call(_board(l)) == hp.call(held)) \
+			and sweep.steps[0].ranks == "fresh" and sweep.steps[1].summary.coins.median > sweep.steps[0].summary.coins.median
+	verdict.call("sweep", out.sweep, "a sweep at level %d's HP: %s" % [HELD, "yes" if out.sweep else "NO"])
 	out.failed = failed
 	if failed:
 		push_error("the bot's check failed: %s" % ", ".join(failed))
@@ -841,7 +913,7 @@ func _fingerprint() -> String:
 		dirs.append_array(Array(DirAccess.get_directories_at(dir)).map(func(d: String) -> String: return dir.path_join(d)))
 	files.erase(Phases.FILE)  # written from the paths, plays no round
 	files.sort()
-	var built := str([_args.get("rows"), _args.get("density"), _args.get("speed")])  # the levels as the generator builds them
+	var built := str([_args.get("rows"), _args.get("density"), _args.get("speed"), _args.get("hp")])  # the levels as the generator builds them
 	return (built + "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f)))).md5_text()
 
 

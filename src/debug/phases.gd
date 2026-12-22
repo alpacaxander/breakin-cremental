@@ -21,14 +21,19 @@ static var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(F
 ## The copies owned when a level's phase (1 to 3) starts, in buying order, on the path of the first strategy whose
 ## name holds `strategy`, in the first key order that begins with `keys`. A level past the last is after its clear.
 static func owned(level: int, phase: int, strategy := "", keys := "") -> Array[StringName]:
-	var s: String = table.keys().filter(func(k: String) -> bool: return not strategy or strategy in k).front()
-	var order: String = table[s].keys().filter(func(k: String) -> bool: return k.begins_with(keys)).front()
-	var path: Dictionary = table[s][order]
+	var path := path(strategy, keys)
 	var cuts: Array = path.cuts[mini(level, path.cuts.size()) - 1]
 	var cut: Variant = cuts[mini(phase, cuts.size()) - 1]
 	var out: Array[StringName] = []
 	if cut == null:
-		push_error("the %s path, keys %s, never reaches level %d phase %d" % [s, order, level, phase])
+		push_error("the %s path, keys %s, never reaches level %d phase %d" % [strategy, keys, level, phase])
 	else:
 		out.assign(path.bought.slice(0, int(cut)).map(func(n: String) -> StringName: return StringName(n)))
 	return out
+
+
+## The path of the first strategy whose name holds `strategy`, in the first key order that begins with `keys`:
+## {bought, cuts} (FILE).
+static func path(strategy := "", keys := "") -> Dictionary:
+	var s: String = table.keys().filter(func(k: String) -> bool: return not strategy or strategy in k).front()
+	return table[s][table[s].keys().filter(func(k: String) -> bool: return k.begins_with(keys)).front()]
