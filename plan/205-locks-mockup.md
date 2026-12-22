@@ -1,7 +1,7 @@
 ---
 id: 205
 title: Mockups of Locks: bricks close the middle, the field moves, they open, it moves
-status: ready
+status: running
 kind: explore
 parent: 202
 ---

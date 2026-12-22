@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: ready
+status: running
 kind: explore
 parent: 202
 ---
