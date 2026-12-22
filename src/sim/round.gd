@@ -35,7 +35,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks and each body short of its place snaps toward it (LOCKS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
@@ -62,6 +62,16 @@ extends RefCounted
 ## is made at or past that column as painted, so the pattern ends and the board can be wiped; with 0 it goes on for
 ## ever. A copy is a level brick like any.
 ## The rules move it at once; only the picture slides (LevelArena). step_in() says when a body's next step is due.
+##
+## LOCKS (LevelMove LOCKS, Board._locks). As each cycle is sorted its lock is set for the cycle's start, shut and open by
+## turns from shut. Then (_lock) every body but the boss whose column as painted, its steps still to come taken off
+## (_owes), is in a B slab (an odd lane of LevelMove.lane) is given its place: its home, the square row it stood on at
+## its first lock, open, and Board.lock squares nearer the middle shut, down for one whose centre is above the middle,
+## up for one below, so the halves meet there. From then on each step (_snap), each body short of its place moves
+## toward it as far as it can, nearest the middle first, up to the first square of another body; a ball in its way
+## holds it as it holds a step, until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the A slab
+## beside it. `shifted` names what snapped, with 0 columns. ponytail: the rules snap at once and the picture with them;
+## 205's 0.4 s slide is the arena's to draw when 211 puts Locks in the game.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -106,6 +116,7 @@ extends RefCounted
 ##   3. A 1 x 1 on a square where no size of 2 or more fits.
 ## On a board with Board.level 0 (one built by hand) pass 2 draws nothing and makes only upright bricks, the
 ## tallest that fits, so a painted brick no kind took stays whole.
+## On Locks (LOCKS) no body crosses from one slab to the next, by its columns as painted.
 ##
 ## THE SHIELD (docs/design/physics.md). shield_layers() layers, all up as the round starts; `shield` counts those
 ## up. They stand behind the paddle: layer i (0 the backmost) is a strip SHIELD_STRIP wide whose
@@ -459,7 +470,8 @@ signal caught(brick: Brick)
 ## Emitted after its brick_broken.
 signal spread(brick: Brick, bricks: Array[Brick])
 
-## Bodies of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS), or away (KNOCKBACK).
+## Bodies of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS), or away (KNOCKBACK), or
+## up or down with 0 (LOCKS).
 ## `bricks`: every body that moved as far, off-grid ones too, already in its new place. The arena slides them in from `columns` back (LevelArena,
 ## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
 signal shifted(bricks: Array[Brick], columns: int)
@@ -531,6 +543,12 @@ var _respawn := 0.0  # seconds the round has been a ball short (RESPAWN)
 var _cycle_at := INF
 var _advance_at := INF
 var _held := false  # Boss Slow has held the cycle sorted last (_hold)
+# Locks (LOCKS): the clock the next lock is due at (INF for none), whether it shuts, and each B body's home square row
+# and the square row it is going to.
+var _lock_at := INF
+var _shut := false
+var _homes: Dictionary[Brick, int] = {}
+var _lock_to: Dictionary[Brick, int] = {}
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to as painted, the brick].
@@ -807,6 +825,10 @@ func step(delta: float, paddle_target: float) -> void:
 			_sort()
 		if board.advance:
 			shifted = _advance(delta)
+			if _lock_at <= clock + TIME_SLOP:
+				_lock()
+			if _lock_to:
+				_snap(delta)
 		if _throws and boss.hp > 0:
 			var timed := _throw_at <= clock + TIME_SLOP
 			var hit := _boss_hit and _hit_throw_at <= clock + TIME_SLOP
@@ -1202,6 +1224,8 @@ func _sort() -> void:
 		@warning_ignore("integer_division")
 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
 		_advance_at = minf(_advance_at, b.next_at)
+	if move.waves == LevelMove.Waves.LOCKS:
+		_lock_at = _cycle_at
 	moved += move.by
 	_cycle_at += move.every
 	_held = false
@@ -1216,6 +1240,7 @@ func _hold() -> void:
 	for b in board.bricks:
 		b.next_at += stats.boss_slow  # INF, none due, stays INF
 	_advance_at += stats.boss_slow  # the soonest due moved with the rest; -INF, one owing now, stays
+	_lock_at += stats.boss_slow
 	_cycle_at += stats.boss_slow
 
 
@@ -1265,7 +1290,7 @@ func _room(b: Brick) -> int:
 # s, `delta` s more now; past that it carries the balls in its way. Returns whether it moved.
 func _budge(b: Brick, n: int, delta: float) -> bool:
 	var by := -n * Board.SQUARE
-	var way: Array[Rect2] = [_sweep(b.rect(), by)]
+	var way: Array[Rect2] = [_sweep(b.rect(), Vector2(by, 0.0))]
 	if b == boss and back_wall(by) < back_wall():  # the back wall riding on the boss sweeps the whole height
 		way.append(Rect2(back_wall(by), 0.0, back_wall() - back_wall(by), board.size().y))
 	if balls.any(_in.bind(way)):
@@ -1279,9 +1304,61 @@ func _budge(b: Brick, n: int, delta: float) -> bool:
 	return true
 
 
-# `rect` over the whole way it goes moving `by` units along x.
-static func _sweep(rect: Rect2, by: float) -> Rect2:
-	return rect.merge(Rect2(rect.position + Vector2(by, 0.0), rect.size))
+## Locks (LOCKS): the lock due, shut and open by turns, gives every B body its place.
+func _lock() -> void:
+	_lock_at = INF
+	_shut = not _shut
+	var middle := board.rows * Board.SQUARE  # half the grid's height, in units
+	for b in board.bricks:
+		var x := Board.square_at(b.rect().position).x + moved - _owes(b)
+		if b != boss and posmod(board.advance.lane(x, _first), 2) == 1:
+			var home: int = _homes.get_or_add(b, b.at.y)
+			_lock_to[b] = home + (board.lock if b.rect().get_center().y < middle else -board.lock) * int(_shut)
+
+
+## Locks (LOCKS): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
+## in its way has held it less than ADVANCE_WAIT s, `delta` s more now; past that the ball is put out of the way toward
+## the paddle. `shifted` names what moved, with 0 columns.
+func _snap(delta: float) -> void:
+	var due: Array[Brick] = []
+	for b: Brick in _lock_to.keys():
+		if not board.holds(b):
+			_lock_to.erase(b)
+			_homes.erase(b)
+		elif b.at.y == _lock_to[b]:
+			_lock_to.erase(b)
+		else:
+			due.append(b)
+	var inward := func(b: Brick) -> int: return b.at.y * signi(_lock_to[b] - b.at.y)
+	due.sort_custom(func(a: Brick, b: Brick) -> bool: return inward.call(a) > inward.call(b))
+	var went: Array[Brick] = []
+	for b in due:
+		var step := Vector2i(0, signi(_lock_to[b] - b.at.y))
+		var n := 0
+		while b.at.y + step.y * n != _lock_to[b] and b.squares(b.at + step * (n + 1)).all(func(s: Vector2i) -> bool: return board.squares.get(s, b) == b):
+			n += 1
+		if n == 0:
+			continue
+		var way: Array[Rect2] = [_sweep(b.rect(), Vector2(step * n) * Board.SQUARE)]
+		if balls.any(_in.bind(way)):
+			b.held += delta
+			if b.held < ADVANCE_WAIT:
+				continue
+			for ball in balls:
+				if _in(ball, way):
+					var x := way[0].position.x - ball.size * 0.5 - EDGE_SLOP
+					ball.from.x += x - ball.pos.x
+					ball.pos.x = x
+		board.move([b], step * n)
+		b.held = 0.0
+		went.append(b)
+	if went:
+		shifted.emit(went, 0)
+
+
+# `rect` over the whole way it goes moving `by` units.
+static func _sweep(rect: Rect2, by: Vector2) -> Rect2:
+	return rect.merge(Rect2(rect.position + by, rect.size))
 
 
 # True if `ball` overlaps any of `way`.
@@ -1309,7 +1386,7 @@ func _push(columns: int) -> bool:
 		var rect := b.rect()
 		if rect.position.x + by < 0.0:
 			return false
-		way.append(_sweep(rect, by))
+		way.append(_sweep(rect, Vector2(by, 0.0)))
 	if by > 0.0 and balls.any(func(ball: Ball) -> bool: return _in(ball, way) and ball.pos.x + by > board.size().x - ball.size * 0.5):
 		return columns < -1 and _push(columns + 1)
 	board.move(board.bricks, Vector2i(-columns, 0))
@@ -1441,8 +1518,11 @@ func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick])
 	_body(free, at, Vector2i.ONE, out)
 
 
-# True if every square of a rectangle `size` squares from `at` is in `free`.
-static func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
+# True if every square of a rectangle `size` squares from `at` is in `free`, and on Locks in one slab (FILLING).
+func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
+	var move := board.advance
+	if move and move.waves == LevelMove.Waves.LOCKS and move.lane(at.x + moved, _first) != move.lane(at.x + size.x - 1 + moved, _first):
+		return false
 	for x in size.x:
 		for y in size.y:
 			if not free.has(at + Vector2i(x, y)):

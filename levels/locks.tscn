@@ -1,0 +1,28 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://levels/bricks.tres" id="1_locks"]
+[ext_resource type="Script" path="res://levels/level.gd" id="2_locks"]
+[ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_locks"]
+
+[sub_resource type="Resource" id="Resource_advance"]
+script = ExtResource("3_locks")
+waves = 5
+by = 2
+size = 6
+first = 1.0
+every = 2.0
+
+[node name="Locks" type="TileMapLayer"]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAAYAAAAAAAAAAAAAAAYAAEAAAAAAAAAAAAYAAIAAAAAAAAAAAAYAAMAAAAAAAAAAAAYAAQAAAAAAAAAAAAYAAUAAAAAAAAAAAAYAAYAAAAAAAAAAAAYAAcAAAAAAAAAAAAYAAgAAAAAAAAAAAAYAAkAAAAAAAAAAAA=")
+tile_set = ExtResource("1_locks")
+script = ExtResource("2_locks")
+title = "Locks"
+boss_hp = 9000
+front_hp = 25.0
+back_hp = 50.0
+advance = SubResource("Resource_advance")
+length = 104
+fills = Array[float]([50.0, 60.0, 70.0])
+tint = "rust"
+rows = 20

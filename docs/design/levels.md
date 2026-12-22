@@ -218,3 +218,20 @@ The first column walls off the others: the ball reaches them only through a hole
 ## Scatter (not in the list)
 
 `levels/scatter.tscn`, 204's pick (C Halftone), read by name (`Levels.read_named`, the bot's `level=scatter`) and played as the level after the last; it is not in the game's list until 211 places it. 75 × 20 (zoom 0.95). One run of fractal Perlin noise (the scene's `noise`: 2 octaves, 16 columns to a cell, by square) over the whole pattern, from column 24 (the one column the scene paints) to the moat at column 100, with nothing tiled: a square's density is 0 on the noise's lowest ranks and rises evenly to 1 over the next 45% of them (`Board.SCATTER_RAMP`), and an 8 × 8 Bayer dither paints the squares whose density beats their threshold, so holes open one square at a time. It is painted by square: each run of painted squares in a brick cell is a painted brick of that many, with its share of the HP, and rolls the odd kinds at its share. Its density is 27.5% (round 4's 50% empty and 5% solid); Brick Density and the generator's density rise the whole curve (Rise), so the cores spread and the edges fill in: 27.5, 38.5 then 55% at ranks 0 to 2 (×1.4, ×2, as on the other levels). Arena Size and the generator's rows run the noise on into the new rows at the same scale. HP 25 to 50 and a boss of 9,000 at column 104 (March's numbers, until 211 sets one HP for every pattern); sea, no motif. The whole field, the boss included, comes on as one (`waves` field), 1 column every 1 s: 73 s from the back wall to the loss line.
+
+## Locks (not in the list)
+
+`levels/locks.tscn`, 205's pick (Slabs 6), read by name (`Levels.read_named`, the bot's `level=locks`) and played as the level after the last; it is not in the game's list until 211 places it. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, as many whole slabs as fit, 6 columns wide, A and B by turns from A (12 slabs, to column 95, on 20 rows; nothing tiled). Every column of a slab has a block against each wall, half the density of the height each (a square at least, the lane between 2 squares at least): 4-square bricks from the wall in and what is left as one smaller brick at the block's inner face, with its share of the HP. No brick is cut across two slabs. A never moves but with the field. Its density is 50% (blocks of 25%, the lane 50%); Brick Density and the generator's density thicken the blocks and narrow the lane: 50, 60 then 70% at ranks 0 to 2. Arena Size and the generator's rows keep the shares, so a bigger arena has thicker blocks and a taller lane; the slabs stay 6 wide. HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; rust, no motif. It moves in four equal beats (the `LOCKS` advance, 2 columns every 2 s, so 73 s from the back wall to the loss line): the B slabs' halves snap together in the middle, each half the lane (`Round._lock`), the whole field steps 2 columns, they snap back open, the field steps again. Shut, a B slab is solid but for a strip at each wall, half the lane tall, so below 50% density those strips open onto the A lanes beside it; at 50% and up each A lane is a sealed room. A lock with a ball in its way waits for it, 2 s at most, then puts the ball out of the way toward the paddle. The rules snap at once; 205's 0.4 s slide is still to draw.
+
+```
+   Open (50%, scaled to 8 squares tall)                     Shut
+   ######++++++######++++++                       ######......######......
+   ######++++++######++++++                       ######......######......
+   ........................                       ......++++++......++++++
+   ........................                       ......++++++......++++++
+   ........................                       ......++++++......++++++
+   ........................                       ......++++++......++++++
+   ######++++++######++++++                       ######......######......
+   ######++++++######++++++                       ######......######......
+   A     B     A     B                            A     B     A     B
+```

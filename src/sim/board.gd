@@ -73,6 +73,8 @@ var density: Array[Vector4i] = []
 var slope := 0
 ## Scatter (densify): the noise its density follows, by square; null for a pattern of layouts. Shared and read-only.
 var noise: Noise
+## Locks (densify, Round, LOCKS): the squares each half of a B slab moves to shut, half the lane; 0 for no locks.
+var lock := 0
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -271,8 +273,11 @@ func _like(b: Brick, y: int) -> bool:
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), and with a `noise` Scatter (_scatter).
+## out stairs instead (_stairs), with a `noise` Scatter (_scatter), and with an advance of LOCKS Locks (_locks).
 func densify(percent: float) -> void:
+	if advance and advance.waves == LevelMove.Waves.LOCKS and not bricks.is_empty():
+		_locks(percent)
+		return
 	if noise and not bricks.is_empty():
 		_scatter(percent)
 		return
@@ -378,6 +383,31 @@ func _scatter(percent: float) -> void:
 				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
 
 
+# Locks (densify), 205's Slabs: from the pattern's front column (the leftmost painted) to pattern_end(), as many
+# whole slabs as fit, the advance's `size` columns wide, A and B by turns (A first; Round, LOCKS moves B). Every column
+# of a slab is a block against each wall, `percent` / 2 of the grid's height (so Arena Size keeps the shares) and a
+# square at the least, with the lane between them 2 squares at the least: 4-square bricks from the wall in and what is
+# left as one smaller brick at the block's inner face, with its share of the HP. Brick Density thickens the blocks,
+# narrowing the lane. `lock` becomes half the lane, and `repeat` the slabs' span, so nothing is copied and the boss
+# throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+func _locks(percent: float) -> void:
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	var block := clampi(roundi(height * percent / 200.0), 1, rows - 1)
+	lock = rows - block
+	var w := advance.size
+	@warning_ignore("integer_division")
+	repeat = (pattern_end() - first) / w * w
+	bricks.clear()
+	squares.clear()
+	for x in range(first, first + repeat):
+		for k in range(0, block, 4):
+			var run := mini(4, block - k)
+			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k))
+			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, height - k - run))
+
+
 # Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks
 # spread evenly from 0 to 1, found by halving.
 static func _rise(mean: float) -> float:
@@ -432,6 +462,7 @@ func copy() -> Board:
 	b.density = density
 	b.slope = slope
 	b.noise = noise
+	b.lock = lock
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed

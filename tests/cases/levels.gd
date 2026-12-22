@@ -126,6 +126,7 @@ func run(t: Node) -> void:
 		_generator(t, n, board)
 	_stairs(t)
 	_scatter(t)
+	_locks(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -292,6 +293,62 @@ static func _scatter(t: Node) -> void:
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
 	painted.noise = null  # as painted, so the round keeps it
+	_throws(t, n, painted)
+
+
+## Locks (levels/locks.tscn, Levels.read_named, not in the list): whole slabs 6 columns wide from column 24 to the
+## moat, every column a block against each wall of half the density (Board._locks), so Brick Density narrows the lane
+## and Arena Size keeps the shares; no body is cut across two slabs (Round, FILLING); it paces to a speed; the B slabs'
+## halves snap shut in the middle at the cycle's start, the field steps half a cycle on, they open the next, and the
+## field steps again (Round, LOCKS); it comes on with no body stuck, and its boss throws it.
+static func _locks(t: Node) -> void:
+	var level := Levels.read_named("locks")
+	var n := Levels.count() + 1
+	t.check(level.title == "Locks" and level.board.level == n and level.board.rows == 20, "Locks reads by name as level %d, 20 rows" % n)
+	var blocks := func(board: Board) -> int:  # the block every slab column has at each wall, -1 if any differs
+		var h := board.rows * 2
+		var block := 0
+		while board.squares.has(Vector2i(24, block)):
+			block += 1
+		for x in range(24, 24 + board.repeat):
+			for y in h:
+				if board.squares.has(Vector2i(x, y)) != (y < block or y >= h - block):
+					return -1
+		return block if board.repeat % 12 == 0 and board.pattern_end() - 24 - board.repeat < 6 and board.lock * 2 == h - 2 * block else -1
+	var stats: Balance = Progress.balance.duplicate()
+	var got := []
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 25.0, 0], [20, 67.0, 0], [64, 0.0, 0]]:
+		stats.brick_density = built[2]
+		got.append(blocks.call(Round.new(Levels.read_named("locks", built[0], built[1]).board, stats, 1).board))
+	t.check(got == [10, 12, 14, 5, 13, 32], "Locks' blocks at each wall, by Brick Density, density and rows, are half its density of the height: %s squares" % [got])
+	var odd := Balance.new()
+	for kind: StringName in [&"splitter_chance", &"shove", &"booster_chance"]:
+		odd.put(kind, 0.15)
+	odd.explosion_chance = 0.5
+	odd.explosive_grow = 2.0
+	odd.vault = 1.0
+	var rolled := Round.new(level.board, odd, 1)
+	t.check(rolled.board.bricks.all(func(b: Brick) -> bool: return b.boss or rolled.board.advance.lane(b.rect().position.x / Board.SQUARE, 24) == rolled.board.advance.lane(b.rect().end.x / Board.SQUARE - 1, 24)),
+			"Locks cuts no body across two slabs, with every odd kind rolling")
+	stats.brick_density = 0
+	var paced := Round.new(Levels.read_named("locks", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Locks at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	stats.ball_speed = 0.0  # no ball in the way
+	var round := Round.new(level.board, stats, 1)
+	var m := round.board.advance
+	var middle := round.board.rows
+	var seen := []  # at each beat: the front column, an A column's middle, a B column's middle and its top wall
+	for beat in 5:
+		while round.clock < m.first + m.every * 0.5 * beat + 0.05:
+			round.step(1.0 / 60.0, round.paddle.y)
+		var a: int = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss).map(func(b: Brick) -> int: return b.at.x).min()
+		seen.append([a, round.board.squares.has(Vector2i(a, middle)), round.board.squares.has(Vector2i(a + 6, middle)), round.board.squares.has(Vector2i(a + 6, 0))])
+	t.check(seen == [[24, false, true, false], [22, false, true, false], [22, false, false, true], [20, false, false, true], [20, false, true, false]],
+			"Locks' B slabs shut in the middle, the field steps, they open, it steps: %s" % [seen])
+	_comes_on(t, "Locks", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
+	var painted := level.board.copy()
+	painted.densify(painted.fill)
 	_throws(t, n, painted)
 
 

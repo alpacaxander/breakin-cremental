@@ -11,6 +11,7 @@ enum Waves {
 	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
 	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
+	LOCKS,  ## Slabs `size` columns wide from the pattern's front, A and B by turns (Board._locks): at each cycle's start the B slabs' halves snap shut, meeting in the middle, or back open, by turns (Round, LOCKS), and the whole field steps half a cycle on
 }
 
 @export var waves := Waves.FIELD
@@ -38,6 +39,8 @@ func lane(x: int, first: int) -> int:
 ## with the later.
 func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, height: int, cycle: int) -> float:
 	match waves:
+		Waves.LOCKS:  # the lock at the cycle's start, the step half a cycle on
+			return every * 0.5
 		Waves.ROWS:  # down in an even cycle, by its bottom row, up in an odd one, by its top row
 			var count := ceili(float(height) / size)
 			@warning_ignore("integer_division")
