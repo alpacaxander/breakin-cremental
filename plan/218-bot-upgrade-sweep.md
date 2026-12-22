@@ -1,7 +1,7 @@
 ---
 id: 218
 title: A bot sweep of end-of-round score against upgrades, at any rows, density and speed
-status: ready
+status: running
 kind: build
 parent: 211
 blocked_by: [212]
