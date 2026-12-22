@@ -1,7 +1,7 @@
 ---
 id: 207
 title: Mockups of big blocks with gaps to the wall the ball gets behind
-status: running
+status: needs-input
 kind: explore
 parent: 202
 ---
@@ -59,3 +59,18 @@ My calls: blocks 16, 24 (default) or 32 columns wide, against round 1's 4 to 8; 
 Questions:
 1. Which of A to E go on, and at what width and space?
 2. Do the Caterpillar's wave and the Lunge's rest-and-lunge go with the per-block ripple, or should one movement carry the whole level?
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m207-3 (gallery round 207-3, `plan/mockups-ball/r/207-3-weight.html`; the round's file and its gallery line are in the working tree, not committed). Its logic was run headless for 200 s at four pace, gap, width and space settings: every design advances with nothing stuck, the ball gets behind blocks in all five, and rounds end and rebuild. Nobody has watched it in a browser yet.
+
+Five movements on round 2's wide tall and short blocks (default 24 columns, 10 apart), each a ball playing itself through a whole round:
+- **A Thud:** round 2's A made heavy: each block draws back, starts slow and lands hard, 1 column a beat, front to back 0.15 s apart.
+- **B Heave:** each block trembles for most of a beat, then lurches 2 columns and grinds to a stop, every second beat.
+- **C Shove:** the boss lands first, then each block from back to front 0.2 s apart, as if knocked on by the one behind; 2 columns every second beat.
+- **D Stomp:** short blocks lift 3 rows, carry 2 columns and drop with a thud; tall blocks drag 2 columns on the other beat. The lift shuts the gap above a short block and opens the one below.
+- **E Quake:** every block and the boss at once, 4 columns every fourth beat: a long draw back, a slow start and one landing that shakes the arena.
+
+My calls: weight is shown by a wind-up (drawing back or trembling), an eased start, and a landing that shakes the arena (3 to 10 px, the HUD still) and kicks slate dust off the front face and the faces by the walls. A move of several columns commits a cell each time its eased motion passes half of one, so the ball meets the bricks where they are drawn. Each block now moves and waits as one (round 2's bricks moved one by one and could fall out of step). Every design keeps 1 column a beat on average. Gap, bricks, glow, ball and controls are as in round 2.
+
+Questions:
+1. Which movements go on, and do any combine (say Stomp's short blocks with Quake's landing)?
+2. Should the shake and dust be kept for the game, or only the motion?
