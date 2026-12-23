@@ -1,7 +1,7 @@
 ---
 id: 133
 title: Incremental pacing: new phase goals, paddle HP, a bot that charts, and upgrades moved to fit
-status: ready
+status: done
 kind: group
 ---
 
@@ -147,3 +147,6 @@ Each line below is the user's, or was proposed in the planning chat and accepted
 - `docs/design.md` ("Progression"), `docs/design/upgrades.md`, `docs/design/overview.md`, `docs/design/physics.md`, `docs/design/bricks.md`, `docs/design/levels.md`.
 - `tests/balance.gd`, `src/debug/phases.gd`, `src/debug/admin.gd`, `src/hub/web.tscn`, `data/upgrades/`, `data/balance.tres`.
 - `plan/096-measure-ball-build.md`: the last measured report and its gallery page.
+
+## Feedback
+- The user: "Close 133". Every child is done.
