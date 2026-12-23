@@ -1,0 +1,37 @@
+---
+id: 220
+title: Every level pattern at 25, 33, 50 and 67% density
+status: draft
+kind: build
+parent: 211
+---
+
+## Original ask
+> 210, Update the patterns so every level has 25, 33, 50, 67 percent density values. These are goals so just do the closest that a pattern is capable of getting without breaking the pattern inspiration.
+
+And on 209: "Each level should determine its own implementation of fullfilling the speed, density, and size parameters."
+
+## Intent
+Each of the eight level patterns (Columns, March, Checkerboard, Stairs, Scatter, Locks, Teeth, Big blocks) has density values of 25, 33, 50 and 67%. They are goals: each pattern lays out as close to each as it can without breaking the idea behind it, in its own way.
+
+## Done when
+- Each pattern builds at each of the four goals, and its actual fill at each is listed (in levels.md or the scene) beside the goal.
+- Where a pattern can't reach a goal (Checkerboard holds at most 50%, Stairs at least 33% today), it lays out at its closest and the shortfall is recorded.
+- `tests/run.sh test` and `tests/run.sh bot check` pass.
+
+## Decided
+- The four goals: 25, 33, 50 and 67%. Closest the pattern allows; its idea comes first.
+- Each level decides how it meets them (209).
+- Density's way of packing on each new level, as decided in 203 to 207 (their Decided sections).
+
+## Your call
+- How Brick Density's ranks map onto the four values *(Brick Density has 2 ranks today, so 3 values; asked of the user)*.
+- What each pattern changes to reach a value.
+
+## Pointers
+- See 211's Pointers. Each pattern's scene in `levels/` and its ticket's Notes (212 to 217).
+- `plan/210-level-density-range.md` Notes and `plan/mockups-ball/r/210-1-density-range.html` (the proposal 210 made).
+
+## Feedback
+
+## Notes

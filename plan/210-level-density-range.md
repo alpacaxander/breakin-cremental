@@ -1,7 +1,7 @@
 ---
 id: 210
 title: Organize the levels' densities from about 25% to about 67%
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -19,6 +19,7 @@ Lay out the levels' densities as one range from about 25% to about 67%, so it is
 
 ## Decided
 - The range runs from about 25% to about 67%; 67% (Stairs at rank 2) is fine.
+- Every level has density values of 25, 33, 50 and 67%, as goals: each pattern gets as close as it can without breaking its idea.
 
 ## Your call
 - Which levels it covers, and the order they come in.
@@ -30,6 +31,9 @@ Lay out the levels' densities as one range from about 25% to about 67%, so it is
 
 ## Feedback
 - Approved: "Mark all as ready and make sure the runner is looping."
+
+- Round 1, the user: "210, Update the patterns so every level has 25, 33, 50, 67 percent density values. These are goals so just do the closest that a pattern is capable of getting without breaking the pattern inspiration." Closed; the build is 220.
+
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m210-1 (gallery round 210-1, `plan/mockups-ball/r/210-1-density-range.html`, gallery version `1797978512-1d2d`; the round's file and its gallery line are in the working tree, not committed). A headless Chrome screenshot shows it whole with no error.

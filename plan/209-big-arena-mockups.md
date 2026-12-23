@@ -1,7 +1,7 @@
 ---
 id: 209
 title: Mockups of very big arenas, to judge removing the 32-row ceiling
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -18,6 +18,8 @@ Arenas well past today's 32-row ceiling, shown so the user can judge whether the
 ## Decided
 - The cap in question is the 32-row ceiling.
 - 64 rows is the hard cap on arena size (grid rows, as levels.md counts them).
+- 64 rows is fine as the upper limit.
+- Each level decides for itself how it meets the speed, density and size parameters.
 
 ## Your call
 - Which levels: the latest picks of 203 to 208, the three demo levels, or both.
@@ -34,6 +36,9 @@ Arenas well past today's 32-row ceiling, shown so the user can judge whether the
 - Approved as drafted.
 
 - Round 1, the user: "Lets make 64 rows the hard cap. Make sure to check if this prototype is using squares or bricks when it is refering to rows." The planner checked: the bricks, zoom and pixel sizes use the game's grid rows (a painted brick 2 rows tall, a row 2 squares), but the arena frame, the ball's bounds and the paddle's share of the side use 64 units a row where the game has 32 (`H: rows * 64`; `Board.CELL` is 16 × 32), so every field draws twice as tall as it would, its lower half empty. Round 2 (`r/209-2-*.html`): round 1 with the height fixed, the sizes capped at 64.
+
+
+- Round 2, the user: "209, 64 Looks ok as an upper limit. Each level should determine its own implementation of fullfilling the speed, density, and size parameters." Closed.
 
 
 ## Notes

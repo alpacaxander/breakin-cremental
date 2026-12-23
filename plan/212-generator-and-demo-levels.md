@@ -34,6 +34,9 @@ A level is built from three parameters: rows, density as a percentage, and speed
 ## Feedback
 - Approved: "Mark all as ready and make sure the runner is looping."
 
+- After it closed, on its question (Arena Size keeping columns a second or the seconds to cross), the user: "212, Use columns a second." As built; nothing to change.
+
+
 ## Notes
 - Built: `Levels.read(n, rows, density, speed)` is the generator (0 = the level's own), and the bot takes `rows=`, `density=`, `speed=` (in the paths' cache fingerprint too). The painted scenes stay as the pattern it works on. Rows: `Board.grow` tiles down or cuts, clamped at `Board.MAX_ROWS` 64; docs' 32-row ceiling is now 64 (levels.md, art.md, design.md OQ 3). Bot samples (fresh, max, phase 2, mid ranks) are identical to before, JSON for JSON; `tests/run.sh test` passes.
 - Density: each scene's `fills` gives the percent at each Brick Density rank (Columns 25/33.3/50, March 25/34.3/50, Checkerboard 25/33.3/50); a set density scales them, so ranks step up from it. A round packs to the scene's `density` layout whose fill is nearest; I added layouts (Columns repeat 12 to 4, 25-75%; March 30, 40, 57, 67%). Checkerboard keeps only its 3: a pair steps a square's width, so `repeat` must stay a multiple of 8, and 50% is the most a checkerboard holds.
