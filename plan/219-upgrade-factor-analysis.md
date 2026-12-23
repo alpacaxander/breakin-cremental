@@ -39,6 +39,6 @@ Run 218's sweep on every pattern (the three demo levels and the picks of 203 to 
 - The number (my call): the planner's elasticity, with coins spent as the upgrade axis (the copies are uneven: a key node is worth far more than a crit copy): the least-squares slope of ln(median coins) on ln(coins spent), over the sets scoring above 0 (fresh scores 0 at HP 2), up to the set with the best median (past it the boss dies sooner and cuts the round). The curves fit well (r2 0.89 to 0.98), so the straight line holds.
 - Findings: at 40 rows, 46%, 60 s, Teeth 2.24, Locks 1.91, Checkerboard 1.80, Blocks 1.77, Columns 1.63, March 1.42, Stairs 1.36, Scatter 1.24. Rows is the big lever: the factor rises from 20 to 64 rows on all 8 patterns (mean 1.32 to 1.96). Slower speed lowers it on all 8 (30 s 1.83, 120 s 1.54). Density is mixed (up on 4, down on 4). Noise: the same sweep on other seeds moved by up to 0.4 (Teeth 2.24, then 1.87), so smaller gaps are not real.
 - Questions:
-  1. Is coins spent the right upgrade axis, or do you want copies owned (closer to "number of upgrades"; it gives larger factors and the same order, mostly)?
+  1. Is coins spent the right upgrade axis, or do you want copies owned (closer to "number of upgrades"; untested, it would give larger factors)?
   2. Is 30 seeds enough? 60 seeds would roughly halve the ±0.4 noise and take about 90 min.
   3. Commit the `bot factor` mode and the page as they are?
