@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jostle: squares of bricks that spin and bounce</title>
+<meta name="claude:search" content="Three live play screens of a horizontal breakout game level where the bricks come in squares that drift, spin and bounce off each other and the walls while the field comes on toward the paddle: free drift, up-and-down lanes, and a packed rack knocked loose by the ball. Sliders set the arena size in rows, the brick density and the seconds to the loss line. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span,label{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+label{display:flex;align-items:center;gap:8px}
+label b{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);letter-spacing:0;min-width:3.2em}
+input[type=range]{width:150px;accent-color:var(--sky);min-height:44px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible,input:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+h3{font:400 28px/1 "Jersey 10",monospace;margin:0 0 4px;color:var(--gold)}
+h3 small{font:14px/1.3 "Chakra Petch",system-ui,sans-serif;color:var(--dim);margin-left:8px}
+p{margin:0 0 8px;color:var(--dim);font-size:14px;max-width:70ch}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(600px,1fr));gap:24px 16px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<h1>Jostle</h1>
+<div class="ctl top">
+<label for="rows">Arena size <b id="rowsv"></b><input id="rows" type="range" min="16" max="64" step="4" value="24"></label>
+<label for="dens">Density <b id="densv"></b><input id="dens" type="range" min="10" max="70" step="5" value="35"></label>
+<label for="speed">Speed <b id="speedv"></b><input id="speed" type="range" min="20" max="240" step="10" value="90"></label>
+<div class="grp" data-k="sizes"><span>SQUARES</span><button data-v="64">Small</button><button data-v="mixed">Mixed</button><button data-v="192">Large</button></div>
+<div class="grp" data-k="motion"><span>MOTION</span><button data-v="0.5">½×</button><button data-v="1">1×</button><button data-v="2">2×</button></div>
+<div class="grp" data-k="time"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div class="row" id="all"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const st = {sizes: 'mixed', motion: '1', time: '1'};
+const COL = {plain: '#ff6afe', expl: '#e0552e', boss: '#7d09ff'};
+const CW = 16, BS = 12, S = 500, PL = 96, MOAT = 4, RMAX = 140;
+const DRIFT = 40, KNOCK = {drift: 250, lanes: 250, rack: 420}, E = {drift: .9, lanes: .9, rack: .5};
+const THROW_EVERY = 20, THROW_COOLDOWN = 5;
+const DESIGNS = [
+  {mode: 'drift', name: 'A Drift', blurb: 'Every square drifts and spins inside the field, bouncing off the walls, the moat and each other, while the whole field comes on. A hit shoves and spins the square it lands on.'},
+  {mode: 'lanes', name: 'B Lanes', blurb: 'Each square slides only up and down its lane, spinning, and bounces off the walls and the squares above and below it. Lanes are a square’s spin apart, so they never touch.'},
+  {mode: 'rack', name: 'C Rack', blurb: 'The squares come on packed and still. A hit knocks one sliding and spinning into the rest; friction settles them again.'},
+];
+const spin = s => .9 * 64 / s; // rad/s: a small square spins 3 times as fast as a large one
+const pickSize = () => st.sizes !== 'mixed' ? +st.sizes : (r => r < .5 ? 64 : r < .85 ? 128 : 192)(Math.random());
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function config() {
+  const ROWS = +$('rows').value, COLS = ROWS * 3.75, Z = 1.1875 * 16 / ROWS, LANE = 69 / Z;
+  const LOSS = Math.max(1, Math.ceil((64 - LANE) / 16)), FRONT = Math.round(COLS * .5), END = FRONT + Math.round(COLS * .85);
+  return {ROWS, COLS, Z, H: ROWS * 32, LANE, PADX: -LANE, LOSS, FRONT, END, BOSS_W: ROWS * 2, d: +$('dens').value / 100, speed: +$('speed').value,
+    adv: (COLS - LOSS) * CW / +$('speed').value};
+}
+
+function makeDesign(D, cv, info) {
+  const cx = cv.getContext('2d'), mode = D.mode, GX = 110, GY = 94;
+  let g, H, bodies, boss, ball, pad, parts, timers, now, off, end, endT, throwNext, throwHit, fill;
+  const mult = () => +st.motion;
+
+  // ---------- a square of bricks: a rigid body, its bricks 16 × 64 in its own frame ----------
+  function hull(b) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const k of b.bricks) { x0 = Math.min(x0, k.x0); y0 = Math.min(y0, k.y0); x1 = Math.max(x1, k.x1); y1 = Math.max(y1, k.y1); }
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, c = Math.cos(b.a), s = Math.sin(b.a);
+    if (mx || my) { b.fx += c * mx - s * my; b.y += s * mx + c * my; for (const k of b.bricks) { k.x0 -= mx; k.x1 -= mx; k.y0 -= my; k.y1 -= my; } }
+    b.hw = (x1 - x0) / 2; b.hh = (y1 - y0) / 2; b.R = Math.hypot(b.hw, b.hh);
+    const m = b.bricks.length; b.imx = b.lockX ? 0 : 1 / m; b.imy = 1 / m; b.iI = 3 / (m * (b.hw * b.hw + b.hh * b.hh));
+  }
+  function body(fx, y, s, lockX) {
+    const b = {fx, y, s, vx: 0, vy: 0, a: 0, w: 0, bricks: [], lockX, thermo: mode !== 'rack'};
+    for (let c = 0; c < s / 16; c++) for (let r = 0; r < s / 64; r++)
+      b.bricks.push({x0: -s / 2 + c * 16, y0: -s / 2 + r * 64, x1: -s / 2 + c * 16 + 16, y1: -s / 2 + r * 64 + 64, hp: 2, max: 2, kind: Math.random() < .08 ? 'expl' : 'plain'});
+    hull(b);
+    const sg = Math.random() < .5 ? -1 : 1;
+    if (mode === 'drift') { const t = rnd(0, 6.283); b.vx = DRIFT * Math.cos(t); b.vy = DRIFT * Math.sin(t); b.w = sg * spin(s); }
+    if (mode === 'lanes') { b.vy = sg * DRIFT * rnd(.6, 1.3); b.w = -sg * spin(s); }
+    return b;
+  }
+
+  // Density: strips of squares front to back, each strip as wide as its squares need to move, holding as many as the density asks
+  function pack() {
+    const out = [], x0 = g.FRONT * CW, x1 = g.END * CW; let x = x0, area = 0;
+    for (;;) {
+      const s = pickSize(), foot = mode === 'lanes' ? s * 1.42 : s;
+      const minW = mode === 'lanes' ? foot + 8 : mode === 'drift' ? s * 1.25 : s + 8;
+      const nMax = Math.max(1, Math.floor(H * (mode === 'lanes' ? .7 : mode === 'drift' ? .85 : .92) / s));
+      const nEx = g.d * minW * H / (s * s);
+      const n = Math.min(nMax, Math.ceil(nEx)), w = Math.max(minW, n * s * s / (g.d * H)); // past nMax a strip holds less than asked
+      if (x + w > x1) break;
+      const slot = H / n, jit = mode === 'rack' ? 0 : .8;
+      for (let i = 0; i < n; i++) {
+        out.push(body(x + w / 2 + (w - foot) / 2 * jit * rnd(-1, 1), (i + .5) * slot + (slot - s) / 2 * (mode === 'rack' ? .15 : jit) * rnd(-1, 1), s, mode === 'lanes'));
+        area += s * s;
+      }
+      x += w;
+    }
+    fill = area / ((x - x0) * H);
+    return out;
+  }
+
+  function build() {
+    g = config(); H = g.H; parts = []; timers = []; now = 0; off = 0; end = null; endT = 0;
+    bodies = pack();
+    boss = {fx: (g.END + MOAT) * CW, hp: 60, max: 60};
+    throwNext = THROW_EVERY; throwHit = -Infinity;
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.5), vy: S * Math.sin(-.5)};
+    pad = {y: H / 2};
+    info.innerHTML = `${bodies.length} squares · fill ${(fill * 100).toFixed(0)}%${Math.abs(fill - g.d) > .015 ? ` (asked ${Math.round(g.d * 100)}%)` : ''} · ${g.COLS} × ${g.ROWS} · ${(g.adv / CW).toFixed(2)} columns/s`;
+  }
+
+  // ---------- rigid-body contacts: separating axes on the squares' boxes, an impulse with spin ----------
+  const axes = b => { const c = Math.cos(b.a), s = Math.sin(b.a); return [[c, s], [-s, c]]; };
+  const verts = b => { const [u, v] = axes(b); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [b.fx + u[0] * i * b.hw + v[0] * j * b.hh, b.y + u[1] * i * b.hw + v[1] * j * b.hh]); };
+  const inside = (b, p) => { const [u, v] = axes(b), dx = p[0] - b.fx, dy = p[1] - b.y; return Math.abs(dx * u[0] + dy * u[1]) <= b.hw + .01 && Math.abs(dx * v[0] + dy * v[1]) <= b.hh + .01; };
+  function sat(A, B) {
+    const ua = axes(A), ub = axes(B), dx = B.fx - A.fx, dy = B.y - A.y;
+    let best = Infinity, n = null;
+    for (const u of [...ua, ...ub]) {
+      const ra = A.hw * Math.abs(ua[0][0] * u[0] + ua[0][1] * u[1]) + A.hh * Math.abs(ua[1][0] * u[0] + ua[1][1] * u[1]);
+      const rb = B.hw * Math.abs(ub[0][0] * u[0] + ub[0][1] * u[1]) + B.hh * Math.abs(ub[1][0] * u[0] + ub[1][1] * u[1]);
+      const d = dx * u[0] + dy * u[1], o = ra + rb - Math.abs(d);
+      if (o <= 0) return null;
+      if (o < best) { best = o; n = d < 0 ? [-u[0], -u[1]] : u; }
+    }
+    const pts = [...verts(A).filter(p => inside(B, p)), ...verts(B).filter(p => inside(A, p))];
+    const p = pts.length ? [pts.reduce((s, q) => s + q[0], 0) / pts.length, pts.reduce((s, q) => s + q[1], 0) / pts.length] : [(A.fx + B.fx) / 2, (A.y + B.y) / 2];
+    return {n, d: best, p};
+  }
+  function resolve(A, B, n, d, p, e) { // A null: a wall. n points from A to B
+    const rA = A ? [p[0] - A.fx, p[1] - A.y] : [0, 0], rB = [p[0] - B.fx, p[1] - B.y];
+    const vA = A ? [A.vx - A.w * rA[1], A.vy + A.w * rA[0]] : [0, 0], vB = [B.vx - B.w * rB[1], B.vy + B.w * rB[0]];
+    const vn = (vB[0] - vA[0]) * n[0] + (vB[1] - vA[1]) * n[1];
+    const cA = rA[0] * n[1] - rA[1] * n[0], cB = rB[0] * n[1] - rB[1] * n[0];
+    const lA = A ? A.imx * n[0] * n[0] + A.imy * n[1] * n[1] : 0, lB = B.imx * n[0] * n[0] + B.imy * n[1] * n[1];
+    const k = lA + lB + (A ? A.iI * cA * cA : 0) + B.iI * cB * cB;
+    if (vn < 0 && k) {
+      const j = -(1 + e) * vn / k;
+      if (A) { A.vx -= j * n[0] * A.imx; A.vy -= j * n[1] * A.imy; A.w -= j * cA * A.iI; }
+      B.vx += j * n[0] * B.imx; B.vy += j * n[1] * B.imy; B.w += j * cB * B.iI;
+    }
+    if (lA + lB) {
+      const c = Math.max(0, d - .5) * .8 / (lA + lB);
+      if (A) { A.fx -= n[0] * c * A.imx; A.y -= n[1] * c * A.imy; }
+      B.fx += n[0] * c * B.imx; B.y += n[1] * c * B.imy;
+    }
+  }
+  function side(b, vs, depth, n) {
+    let d = 0, px = 0, py = 0, k = 0;
+    for (const p of vs) { const q = depth(p); if (q > 0) { d = Math.max(d, q); px += p[0]; py += p[1]; k++; } }
+    if (k) resolve(null, b, n, d, [px / k, py / k], E[mode]);
+  }
+  function walls(b) {
+    const vs = verts(b), back = g.END * CW;
+    side(b, vs, p => -p[1], [0, 1]);
+    side(b, vs, p => p[1] - H, [0, -1]);
+    side(b, vs, p => p[0] - back, [-1, 0]); // the moat
+    if (mode === 'drift' && !b.thrown) side(b, vs, p => g.FRONT * CW - p[0], [1, 0]); // the field's front
+  }
+  function integrate(b, dt) {
+    const m = mult();
+    if (b.thermo) { // A and B: each square keeps to its own drift and spin
+      const T = DRIFT * m, sp = Math.hypot(b.vx, b.vy);
+      if (sp < 1) { const t = rnd(0, 6.283); b.vx = b.lockX ? 0 : T * Math.cos(t); b.vy = T * Math.sin(t) || T; }
+      else { const f = 1 + (T / sp - 1) * Math.min(1, dt * .7); b.vx *= f; b.vy *= f; }
+      const wt = spin(b.s) * m, aw = Math.abs(b.w);
+      if (aw < .01) b.w = wt; else b.w *= 1 + (wt / aw - 1) * Math.min(1, dt * .7);
+    } else { b.vx *= Math.exp(-dt); b.vy *= Math.exp(-dt); b.w *= Math.exp(-1.6 * dt); }
+    if (b.lockX) b.vx = 0;
+    b.fx += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+  }
+  function contacts() {
+    bodies.sort((p, q) => p.fx - q.fx);
+    for (let i = 0; i < bodies.length; i++) {
+      const A = bodies[i];
+      for (let j = i + 1; j < bodies.length; j++) {
+        const B = bodies[j];
+        if (B.fx - A.fx > A.R + RMAX) break;
+        if (Math.hypot(B.fx - A.fx, B.y - A.y) >= A.R + B.R) continue;
+        const c = sat(A, B); if (c) resolve(A, B, c.n, c.d, c.p, E[mode]);
+      }
+      walls(A);
+    }
+  }
+
+  // ---------- breaking ----------
+  const wc = (b, k) => { const lx = (k.x0 + k.x1) / 2, ly = (k.y0 + k.y1) / 2, c = Math.cos(b.a), s = Math.sin(b.a); return [b.fx + lx * c - ly * s, b.y + lx * s + ly * c]; };
+  function burst(x, y, col, n = 8) { // frame units: the bits ride with the field
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function knock(b, px, py, jx, jy) { b.vx += jx * b.imx; b.vy += jy * b.imy; b.w += ((px - b.fx) * jy - (py - b.y) * jx) * b.iI; }
+  function hit(b, k, dmg = 1) {
+    if (k.hp <= 0) return;
+    k.hp -= dmg; if (k.hp > 0) return;
+    const [x, y] = wc(b, k);
+    burst(x, y, COL[k.kind]);
+    b.bricks.splice(b.bricks.indexOf(k), 1);
+    if (b.bricks.length) hull(b);
+    if (k.kind === 'expl') timers.push({t: now + .15, fn: () => {
+      parts.push({ring: true, x, y, r: 64, life: .3, max: .3, col: COL.expl, vx: 0, vy: 0});
+      for (const o of bodies) {
+        if (!o.bricks.length || Math.hypot(o.fx - x, o.y - y) > o.R + 72) continue;
+        const d = Math.hypot(o.fx - x, o.y - y) || 1, J = 300 * mult();
+        knock(o, x, y, (o.fx - x) / d * J, (o.y - y) / d * J); // the blast throws the squares around it
+        for (const q of [...o.bricks]) { const [qx, qy] = wc(o, q); if (Math.max(Math.abs(qx - x), Math.abs(qy - y)) <= 72) hit(o, q, 2); }
+      }
+    }});
+  }
+  function hitBoss() {
+    boss.hp--;
+    if (now - throwHit >= THROW_COOLDOWN) { throwHit = now; bossThrow(); }
+    if (boss.hp <= 0) { burst(boss.fx + 40, H / 2, COL.boss, 40); finish('won'); }
+  }
+  function bossThrow() { // a small square flung from the moat, spinning, toward the paddle
+    const x = g.END * CW - 40;
+    for (let t = 0; t < 6; t++) {
+      const y = rnd(40, H - 40);
+      if (bodies.some(o => Math.hypot(o.fx - x, o.y - y) < o.R + 46)) continue;
+      const b = body(x, y, 64, false);
+      b.thrown = true; b.thermo = mode === 'drift'; b.vx = -180 * mult(); b.vy = rnd(-60, 60); b.w = rnd(-3, 3);
+      bodies.push(b); burst(x, y, COL.boss, 10);
+      return;
+    }
+  }
+  function finish(how) { end = how; endT = 2.5; }
+
+  // ---------- the ball, playing itself ----------
+  const GW = () => g.COLS * CW, bossX = () => boss.fx - off, backX = () => end === 'won' ? GW() : Math.min(GW(), bossX());
+  function ballVsSquares() {
+    const px = ball.x + BS / 2 + off, py = ball.y + BS / 2, r = 7; let best = null;
+    for (const b of bodies) {
+      if (!b.bricks.length || Math.abs(b.fx - px) > b.R + r || Math.abs(b.y - py) > b.R + r) continue;
+      const c = Math.cos(b.a), s = Math.sin(b.a), dx = px - b.fx, dy = py - b.y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+      if (Math.abs(lx) > b.hw + r || Math.abs(ly) > b.hh + r) continue;
+      for (const k of b.bricks) {
+        const qx = clamp(lx, k.x0, k.x1), qy = clamp(ly, k.y0, k.y1), ex = lx - qx, ey = ly - qy, dd = Math.hypot(ex, ey);
+        let depth, nx, ny;
+        if (dd > 0) { if (dd >= r) continue; depth = r - dd; nx = ex / dd; ny = ey / dd; }
+        else { const o = [lx - k.x0, k.x1 - lx, ly - k.y0, k.y1 - ly], m = Math.min(...o); depth = m + r; [nx, ny] = [[-1, 0], [1, 0], [0, -1], [0, 1]][o.indexOf(m)]; }
+        if (!best || depth > best.depth) best = {b, k, depth, nx: nx * c - ny * s, ny: nx * s + ny * c, px: b.fx + qx * c - qy * s, py: b.y + qx * s + qy * c};
+      }
+    }
+    if (!best) return;
+    const {b, k, depth, nx, ny} = best;
+    ball.x += nx * depth; ball.y += ny * depth;
+    const vn = ball.vx * nx + ball.vy * ny;
+    if (vn >= 0) return;
+    ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny;
+    const J = KNOCK[mode] * mult();
+    knock(b, best.px, best.py, -nx * J, -ny * J);
+    hit(b, k);
+  }
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); if (!end && bx === bossX()) hitBoss(); }
+      if (ball.vx < 0 && ball.x <= g.PADX && ball.x >= g.PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = clamp((ball.y + BS / 2 - pad.y) / (PL / 2), -1, 1) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = g.PADX;
+      }
+      if (ball.x < g.PADX - 60) { ball.x = g.PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      ballVsSquares();
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y = clamp(pad.y + clamp(want - pad.y, -900 * dt, 900 * dt), PL / 2, H - PL / 2);
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); }
+    else {
+      now += dt; off += g.adv * dt; // the field comes on at a steady rate; the squares move inside it
+      for (const b of bodies) integrate(b, dt);
+      contacts(); contacts();
+      const line = g.LOSS * CW + off; // a brick crossing the loss line breaks
+      for (const b of bodies) if (b.fx - b.R < line) for (const k of [...b.bricks]) { const [x, y] = wc(b, k); if (x - 8 < line) { k.hp = 0; b.bricks.splice(b.bricks.indexOf(k), 1); burst(line, y, '#ff0040', 6); if (b.bricks.length) hull(b); } }
+      if (now >= throwNext) { throwNext += boss.hp < boss.max / 3 ? THROW_EVERY / 2 : THROW_EVERY; bossThrow(); }
+      if (bossX() < g.LOSS * CW) finish('lost');
+      physics(dt);
+    }
+    for (const t of timers.filter(t => t.t <= now)) t.fn();
+    timers = timers.filter(t => t.t > now);
+    bodies = bodies.filter(b => b.bricks.length);
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  function quad(b, x0, y0, x1, y1) {
+    const c = Math.cos(b.a), s = Math.sin(b.a), X = b.fx - off;
+    [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](X + x * c - y * s, b.y + x * s + y * c));
+    cx.closePath();
+  }
+  function draw() {
+    const Z = g.Z;
+    cx.fillStyle = '#050f1c'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = '#c7cfdd';
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.fillStyle = '#2a1b52'; cx.fillRect(460, 40, 360, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(460, 40, 360 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : '#ff0040'; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    const bx = backX();
+    cx.fillStyle = '#123448';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    const LX = g.LOSS * CW;
+    let near = Infinity; for (const b of bodies) near = Math.min(near, b.fx - off - b.R - LX);
+    cx.globalAlpha = clamp(1 - near / 64, .15, 1); cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(LX - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    const vis = bodies.filter(b => b.fx - off + b.R > -g.LANE && b.fx - off - b.R < bx);
+    for (const kind of ['plain', 'expl']) {
+      cx.beginPath(); let any = false;
+      for (const b of vis) for (const k of b.bricks) if (k.kind === kind) { quad(b, k.x0 + 1, k.y0 + 1, k.x1 - 1, k.y1 - 1); any = true; }
+      if (any) { cx.fillStyle = COL[kind]; lit(COL[kind], 9); cx.fill(); unlit(); }
+    }
+    cx.beginPath(); // holes sized by the share lost
+    for (const b of vis) for (const k of b.bricks) if (k.hp < k.max) {
+      const f = (1 - k.hp / k.max) / 2, mx = (k.x0 + k.x1) / 2, my = (k.y0 + k.y1) / 2, hw = (k.x1 - k.x0 - 2) * f, hh = (k.y1 - k.y0 - 2) * f;
+      quad(b, mx - hw, my - hh, mx + hw, my + hh);
+    }
+    cx.fillStyle = '#050f1c'; cx.fill();
+    if (!end || end === 'lost') { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bossX() + 1, 1, g.BOSS_W * CW - 2, H - 2); unlit();
+      const k = 1 - boss.hp / boss.max; if (k > 0) { cx.fillStyle = '#050f1c'; const w = g.BOSS_W * CW - 2; cx.fillRect(bossX() + 1 + w * (1 - k) / 2, 1 + (H - 2) * (1 - k) / 2, w * k, (H - 2) * k); } }
+    for (const p of parts) {
+      cx.globalAlpha = p.life / p.max; const x = p.x - off;
+      if (p.ring) { cx.strokeStyle = p.col; cx.lineWidth = 3; lit(p.col, 10); const r = p.r * (1 - p.life / p.max); cx.strokeRect(x - r, p.y - r, 2 * r, 2 * r); }
+      else { cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(g.PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = '#00cdf9'; lit('#00cdf9', 6); cx.fillRect(g.PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+  }
+  build();
+  return {build, update, draw, on: false};
+}
+
+const all = $('all'), designs = [];
+for (const D of DESIGNS) {
+  const div = document.createElement('div');
+  div.innerHTML = `<h3>${D.name}<small></small></h3><p>${D.blurb}</p><div class="fr"><canvas class="s" width="1280" height="720"></canvas></div>`;
+  all.append(div);
+  designs.push(makeDesign(D, div.querySelector('canvas'), div.querySelector('small')));
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.time; last = t;
+  for (const l of designs) if (l.on) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) l.update(dt / k); l.draw(); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() {
+  groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k])));
+  $('rowsv').textContent = $('rows').value + ' rows'; $('densv').textContent = $('dens').value + '%'; $('speedv').textContent = $('speed').value + ' s';
+}
+const rebuild = () => { render(); designs.forEach(l => l.build()); };
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v;
+  if (g.dataset.k === 'sizes') rebuild(); else render();
+}));
+for (const id of ['rows', 'dens', 'speed']) $(id).addEventListener('input', rebuild);
+$('again').addEventListener('click', rebuild);
+const frames = [...document.querySelectorAll('.fr')];
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+const seen = new IntersectionObserver(es => { for (const e of es) designs[frames.indexOf(e.target)].on = e.isIntersecting; }); // ponytail: only screens in view run
+frames.forEach(f => { fit.observe(f); seen.observe(f); });
+rebuild(); requestAnimationFrame(frame);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
