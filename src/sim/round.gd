@@ -1269,9 +1269,7 @@ func _sort() -> void:
 		front = mini(front, move.lane(span.end.x - 1, _first))
 		rear = maxi(rear, move.lane(span.end.x - 1, _first))
 	for b in spans:
-		if move.waves == LevelMove.Waves.INVADERS:  # the squadrons sweep on their own (INVADERS); the boss banks no step
-			if b != boss:
-				continue
+		if move.waves == LevelMove.Waves.INVADERS and b == boss:  # it banks no step (INVADERS)
 			b.owed = 0
 		@warning_ignore("integer_division")
 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
@@ -1429,7 +1427,8 @@ func _march() -> bool:
 		return false
 	var groups: Array[Array] = []
 	for s in _squads:
-		groups.append([])
+		var g: Array[Brick] = []
+		groups.append(g)
 	for b in board.bricks:
 		if b.squad >= 0:
 			groups[b.squad].append(b)
@@ -1437,8 +1436,7 @@ func _march() -> bool:
 	var back := -1  # the back column of the nearest squadron ahead with bodies left
 	for i in _squads.size():
 		var s := _squads[i]
-		var group: Array[Brick] = []
-		group.assign(groups[i])
+		var group: Array[Brick] = groups[i]
 		if group.is_empty():
 			continue
 		var box := group[0].rect()

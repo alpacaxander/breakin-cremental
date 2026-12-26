@@ -53,6 +53,8 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 				return 0.0
 			var last := lane(first + repeat - 1, first)
 			return (last + 1 - lane(span.end.x - 1, first)) * minf(apart, every * 0.5 / (last + 2))
+		Waves.INVADERS:  # only the boss (the one body the whole height): the squadrons sweep on their own (Round, INVADERS)
+			return 0.0 if span.size.y >= height else INF
 		Waves.ROWS:  # down in an even cycle, by its bottom row, up in an odd one, by its top row
 			var count := ceili(float(height) / size)
 			@warning_ignore("integer_division")
