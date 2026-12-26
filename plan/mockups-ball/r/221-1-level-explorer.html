@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level explorer round 1</title>
+<meta name="claude:search" content="An explorer for the eight levels of a horizontal breakout game (Columns, March, Checkerboard, Stairs, Scatter, Locks, Teeth, Big blocks): three sliders set the arena size in rows, the brick density in percent and the speed in seconds a brick takes to reach the loss line, and every level redraws as the game's generator builds it, with its field coming on toward the loss line and a strip of the whole level to the boss. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825;--brick:#ff6afe;--slate:#2a2f4e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:2px solid var(--line);padding:12px 16px}
+h1{font:400 40px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 4px}
+header p{margin:0 0 10px;color:var(--dim);font-size:14px;max-width:90ch}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px 20px;align-items:end}
+label{display:grid;gap:2px;font-size:14px;color:var(--dim)}
+label b{color:var(--ink);font-size:16px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--sky)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.play{display:flex;gap:4px}
+button{font:inherit;font-size:14px;color:inherit;background:none;border:2px solid var(--line);min-height:44px;min-width:44px;padding:0 10px;cursor:pointer}
+button:hover{background:#00396d}
+button[aria-pressed=true]{border-color:var(--sky)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:16px;padding:16px}
+.lv h2{font:400 28px/1 "Jersey 10",monospace;margin:0 0 4px;color:var(--gold)}
+.lv .st{font-size:13px;color:var(--dim);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.lv .st b{color:var(--ink);font-weight:600}
+.lv .st i{font-style:normal;color:var(--brick)}
+canvas{display:block;width:100%;image-rendering:pixelated;background:#08040f;outline:2px solid var(--slate)}
+canvas.strip{margin-top:6px}
+.clock{font-size:13px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}
+#load{padding:24px;color:var(--dim)}
+@media(max-width:760px){.ctl{grid-template-columns:minmax(0,1fr)}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Every level, as the generator builds it</h1>
+<p>Each level is <code>Levels.read(n, rows, density, speed)</code> built into a round on a fresh save, exported from Godot. The inputs apply to all eight; Own is each level's own value. Below each field, the whole level to the boss, the window in sky.</p>
+<div class="ctl">
+<label for="rows">Arena size <b id="rowsv"></b><input id="rows" type="range" min="0" max="14" step="1" value="0"></label>
+<label for="dens">Density <b id="densv"></b><input id="dens" type="range" min="0" max="19" step="1" value="0"></label>
+<label for="speed">Speed, back wall to loss line <b id="speedv"></b><input id="speed" type="range" min="0" max="47" step="1" value="0"></label>
+<div class="play"><button id="p1" aria-pressed="false">1×</button><button id="p4" aria-pressed="true">4×</button><button id="p16" aria-pressed="false">16×</button><button id="restart">Restart</button></div>
+</div>
+</header>
+<div id="load">Loading the levels…</div>
+<main id="grid"></main>
+<script>
+{
+const ROWS = [0, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64];
+const DENS = [0, 10, 15, 20, 25, 30, 33, 35, 40, 45, 50, 55, 60, 65, 67, 70, 75, 80, 85, 90];
+const SPEED = [0, ...Array.from({length: 47}, (_, i) => 10 + i * 5)]; // 10 to 240 s
+const SLIDE = 0.12, HOLD = 2; // the step's slide (art.md), the pause before a card starts over
+const $ = id => document.getElementById(id);
+let LV = [], cards = [], rate = 4;
+
+async function load() {
+  const res = await fetch('221-1-levels.txt');
+  const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    $('load').textContent = `Loading the levels… ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`;
+  }
+  const b64 = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(text);
+}
+
+// One level at the current inputs: its board, the field's pace, and the full level drawn once to `off`.
+function build(card) {
+  const lv = LV[card.i], b = lv.boards[`${ROWS[+$('rows').value]},${DENS[+$('dens').value]}`];
+  const S = SPEED[+$('speed').value], H = b.rows * 2, g = b.g.split('\n');
+  const every = b.every * (S > 0 ? S / b.cross : 1), cross = S > 0 ? S : b.cross;
+  const full = b.length + b.boss, p = Math.max(2, Math.floor(900 / b.cols)), gap = p >= 5 ? 1 : 0;
+  const off = document.createElement('canvas');
+  off.width = full * p; off.height = H * p;
+  const c = off.getContext('2d');
+  c.fillStyle = '#ff6afe';
+  let filled = 0, first = Infinity;
+  g.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
+    const ch = row.charCodeAt(x) - 97; // a: alone, b: same brick right, c: same brick below, d: both
+    if (ch < 0) continue;
+    filled++; first = Math.min(first, x);
+    c.fillRect(x * p, y * p, p - (ch & 1 ? 0 : gap), p - (ch & 2 ? 0 : gap));
+  }});
+  c.fillStyle = '#7d09ff';
+  c.fillRect(b.length * p, 0, b.boss * p, H * p);
+  const span = Math.min(b.end, b.w) - first;
+  const steps = Math.floor((b.length - b.line) / b.by) + 1; // until the boss stands past the line
+  Object.assign(card, {b, p, off, every, cross, H, end: b.first + (steps - 1) * every, t: 0, held: 0,
+    fill: span > 0 ? 100 * filled / (span * H) : 0});
+  card.view.width = b.cols * p; card.view.height = H * p;
+  const sw = Math.min(1200, full * Math.max(1, Math.floor(1200 / full)));
+  card.strip.width = sw; card.strip.height = Math.max(8, Math.round(sw * H / full));
+  const asked = DENS[+$('dens').value] || lv.fills[0];
+  card.st.innerHTML = `<b>${b.rows}</b> rows × <b>${b.cols}</b> columns · fill <i>${card.fill.toFixed(1)}%</i> asked ${+asked.toFixed(1)}% · <b>${cross.toFixed(0)} s</b> to the line, ${(b.by / every).toFixed(2)} columns/s (${b.by} every ${every.toFixed(2)} s) · ${b.n} bricks`;
+}
+
+function offset(card) {
+  const {b, every, t} = card;
+  if (t < b.first) return 0;
+  const k = Math.floor((t - b.first) / every), into = t - b.first - k * every;
+  return b.by * (k + Math.min(1, into / SLIDE));
+}
+
+function draw(card) {
+  const {b, p, off, view, strip, H} = card, v = view.getContext('2d'), s = strip.getContext('2d');
+  const o = offset(card), gone = o + b.line; // painted columns left of here have crossed the line and broken
+  v.clearRect(0, 0, view.width, view.height);
+  const w = Math.min(b.cols - b.line, b.length + b.boss - gone);
+  if (w > 0) v.drawImage(off, gone * p, 0, w * p, H * p, b.line * p, 0, w * p, H * p);
+  v.fillStyle = '#ff0040';
+  v.fillRect(b.line * p - 1, 0, Math.max(2, p / 3), view.height);
+  const k = strip.width / (b.length + b.boss);
+  s.clearRect(0, 0, strip.width, strip.height);
+  s.drawImage(off, 0, 0, off.width, off.height, 0, 0, strip.width, strip.height);
+  s.fillStyle = 'rgba(8,4,15,.75)';
+  s.fillRect(0, 0, gone * k, strip.height);
+  s.strokeStyle = '#00cdf9'; s.lineWidth = 2;
+  s.strokeRect(o * k + 1, 1, b.cols * k - 2, strip.height - 2);
+  card.clock.textContent = `${card.t.toFixed(0)} s of ${card.end.toFixed(0)} s, when the boss reaches the line with nothing broken`;
+}
+
+function rebuild() {
+  $('rowsv').textContent = ROWS[+$('rows').value] ? ROWS[+$('rows').value] + ' rows' : 'Own';
+  $('densv').textContent = DENS[+$('dens').value] ? DENS[+$('dens').value] + '%' : 'Own';
+  $('speedv').textContent = SPEED[+$('speed').value] ? SPEED[+$('speed').value] + ' s' : 'Own';
+  cards.forEach(c => { build(c); draw(c); });
+}
+
+let last = 0;
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000) * rate; last = now;
+  for (const c of cards) {
+    if (c.t >= c.end) { c.held += dt / rate; if (c.held > HOLD) { c.t = 0; c.held = 0; } }
+    else c.t = Math.min(c.end, c.t + dt);
+    draw(c);
+  }
+  requestAnimationFrame(tick);
+}
+
+load().then(data => {
+  LV = data;
+  $('load').remove();
+  $('grid').innerHTML = LV.map((lv, i) => `<section class="lv"><h2></h2><div class="st"></div><canvas class="view" aria-label="The field"></canvas><canvas class="strip" aria-label="The whole level"></canvas><div class="clock"></div></section>`).join('');
+  cards = [...document.querySelectorAll('.lv')].map((el, i) => {
+    el.querySelector('h2').textContent = `${i < 3 ? i + 1 + ' ' : ''}${LV[i].title}`;
+    return {i, view: el.querySelector('.view'), strip: el.querySelector('.strip'), st: el.querySelector('.st'), clock: el.querySelector('.clock')};
+  });
+  for (const id of ['rows', 'dens', 'speed']) $(id).addEventListener('input', rebuild);
+  rebuild();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(t => { last = t; tick(t); });
+}).catch(e => { $('load').textContent = 'The levels did not load: ' + e.message; });
+
+for (const [id, r] of [['p1', 1], ['p4', 4], ['p16', 16]]) $(id).addEventListener('click', () => {
+  rate = r;
+  for (const x of ['p1', 'p4', 'p16']) $(x).setAttribute('aria-pressed', x === id);
+});
+$('restart').addEventListener('click', () => cards.forEach(c => { c.t = 0; c.held = 0; draw(c); }));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
