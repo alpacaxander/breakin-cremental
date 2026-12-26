@@ -129,6 +129,7 @@ func run(t: Node) -> void:
 	_locks(t)
 	_teeth(t)
 	_blocks(t)
+	_invaders(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -460,6 +461,93 @@ static func _blocks(t: Node) -> void:
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
 	_throws(t, n, painted)
+
+
+## Invaders (levels/invaders.tscn, Levels.read_named, not in the list): squadrons of 4 files of aliens from column 44
+## to the moat, as tall as the rows let them, in the style and at the pitch the density picks (Board._invaders), so
+## Arena Size makes them taller and Brick Density packs them; it paces to a speed; each squadron sweeps a square a tick,
+## turning at the edge of its bricks still standing, and steps 4 columns at a wall, 1 column a second whole and quicker
+## as it thins, waiting while it would come within a column of the one ahead, the boss stepping alone behind them
+## (LevelMove INVADERS); a sweep shoves a ball out of its way; it comes on with no body stuck; and its boss throws a
+## small squadron in front of the moat, which sweeps as the others do.
+static func _invaders(t: Node) -> void:
+	var level := Levels.read_named("invaders")
+	var n := Levels.count() + 1
+	t.check(level.title == "Invaders" and level.board.level == n and level.board.rows == 24, "Invaders reads by name as level %d, 24 rows" % n)
+	var squadron := func(round: Round, j: int) -> Array: return round.board.bricks.filter(func(b: Brick) -> bool: return b.squad == j)
+	var place := func(round: Round, j: int) -> Vector2i:  # a squadron's front column and top square
+		var at := Vector2i(1 << 30, 1 << 30)
+		for b: Brick in squadron.call(round, j):
+			at = at.min(Board.square_at(b.rect().position))
+		return at
+	var stats: Balance = Progress.balance.duplicate()
+	var got := []
+	for built in [[24, 0.0, 0], [24, 0.0, 1], [24, 0.0, 2], [28, 0.0, 0], [64, 0.0, 0], [24, 10.0, 0], [12, 0.0, 0]]:
+		stats.brick_density = built[2]
+		var round := Round.new(Levels.read_named("invaders", built[0], built[1]).board, stats, 1)
+		var board := round.board
+		var first: Array = squadron.call(round, 0).reduce(func(a: Array, b: Brick) -> Array: return a + b.squares(), [])
+		var whole := true  # each squadron is the first, `size` columns on
+		for j in round._squads.size():
+			var these: Array = squadron.call(round, j).reduce(func(a: Array, b: Brick) -> Array: return a + b.squares(), [])
+			whole = whole and these.size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
+		got.append([board.advance.size, board.lock, round._squads.size(), first.size()] if whole else [])
+	t.check(got == [[15, 14, 5, 192], [13, 14, 5, 224], [16, 9, 4, 384], [15, 16, 6, 224], [18, 16, 12, 608], [40, 14, 2, 192], [15, 10, 2, 96]],
+			"Invaders' squadron pitch, sweep room, squadrons and squares a squadron, by Brick Density, density and rows: %s" % [got])
+	stats.brick_density = 0
+	var paced := Round.new(Levels.read_named("invaders", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Invaders at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	stats.ball_speed = 0.0  # no ball in the way
+	var round := Round.new(level.board, stats, 1)
+	for b: Brick in squadron.call(round, 2):
+		if b.rect().end.y > (7 + 30) * Board.SQUARE:
+			round.board.take(b)  # squadron 2's bottom aliens: it sweeps on further down
+	var tick: float = round._beat(round._squads[0], round._squads[0].total)
+	var seen := []  # at each time: squadrons 0 to 2's places, and the boss's column
+	for at in [0.3, 2.1, 2.2, 4.0, 4.4, 5.1]:
+		while round.clock < at:
+			round.step(1.0 / 60.0, round.paddle.y)
+		seen.append([place.call(round, 0), place.call(round, 1), place.call(round, 2), round.boss.at.x])
+	var want := [[Vector2i(44, 8), Vector2i(59, 6), Vector2i(74, 8), 119], [Vector2i(44, 14), Vector2i(59, 0), Vector2i(74, 15), 115],
+			[Vector2i(40, 14), Vector2i(55, 0), Vector2i(74, 15), 115], [Vector2i(40, 7), Vector2i(55, 7), Vector2i(70, 18), 115],
+			[Vector2i(40, 6), Vector2i(55, 8), Vector2i(70, 17), 115], [Vector2i(40, 3), Vector2i(55, 11), Vector2i(70, 14), 111]]
+	t.check(is_equal_approx(tick, 4.0 / 15.0) and is_equal_approx(round._beat(round._squads[0], 0), tick / (1.0 + Round.THIN_FAST)) and seen == want,
+			"Invaders' squadrons sweep a square every %.3f s, quicker as they thin, and step 4 columns at a wall, at the edge of their bricks still standing, the boss alone: %s" % [tick, seen])
+	stats.brick_density = 1  # squadrons 2 columns apart: one steps only as the one ahead does
+	round = Round.new(level.board, stats, 1)
+	for b: Brick in squadron.call(round, 0):
+		if b.rect().end.y > (7 + 30) * Board.SQUARE:
+			round.board.take(b)  # squadron 0 sweeps on further down, and squadron 1 waits at its wall for it
+	seen = []
+	for at in [2.0, 3.1, 3.4, 3.6]:
+		while round.clock < at:
+			round.step(1.0 / 60.0, round.paddle.y)
+		seen.append([place.call(round, 0), place.call(round, 1)])
+	t.check(seen == [[Vector2i(44, 15), Vector2i(57, 0)], [Vector2i(44, 19), Vector2i(57, 0)], [Vector2i(40, 19), Vector2i(57, 0)], [Vector2i(40, 18), Vector2i(53, 0)]],
+			"At Brick Density 1, Invaders' squadron 1 waits at its wall while a step would bring it within a column of squadron 0: %s" % [seen])
+	stats.brick_density = 0
+	round = Round.new(level.board, stats, 1)
+	var ball: Ball = round.balls[0]
+	ball.put(Vector2(44.5, 11.5) * Board.SQUARE, Vector2.LEFT)  # just below squadron 0's first alien, which sweeps down
+	while round.clock < 0.3:
+		round.step(1.0 / 60.0, round.paddle.y)
+	t.check(is_equal_approx(ball.pos.y, 12 * Board.SQUARE + ball.size * 0.5 + Round.EDGE_SLOP) and round.board.bricks_in(ball.rect()).is_empty(),
+			"Invaders' sweep shoves a ball in its way on ahead of it: at %s" % ball.pos)
+	for b: Brick in squadron.call(round, 4):
+		round.board.take(b)  # the rearmost squadron cleared: room for a throw
+	var landed: Array[Brick] = []
+	round.thrown.connect(landed.append_array)
+	while round.clock < Round.THROW_EVERY + 0.1:
+		round.step(1.0 / 60.0, round.paddle.y)
+	var throw := place.call(round, 5) as Vector2i
+	var boss := int(round.boss_rect().position.x / Board.SQUARE)
+	var squares: int = landed.reduce(func(sum: int, b: Brick) -> int: return sum + b.squares().size(), 0)
+	while round.clock < Round.THROW_EVERY + 1.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+	t.check(landed.all(func(b: Brick) -> bool: return b.thrown and b.squad == 5) and squares == 48 and throw == Vector2i(boss - Board.MOAT - 5, 16)
+			and place.call(round, 5).y != 16, "Invaders' boss throws a squadron of 2 files of 3 aliens in front of the moat, in the middle, which sweeps: %d squares at %s" % [squares, throw])
+	_comes_on(t, "Invaders", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Invaders at 64 rows and 67%", Levels.read_named("invaders", 64, 67.0).board, Progress.balance.duplicate())
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's

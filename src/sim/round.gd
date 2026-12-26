@@ -35,7 +35,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH). Then the boss throws if its time has come or a ball hit it (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
@@ -79,6 +79,21 @@ extends RefCounted
 ## place, away and home by turns from away, as a lock does: Board.lock squares down for the comb painted on the
 ## ceiling, up for the other, so each tooth goes to the other wall and the combs trade walls every cycle; then they snap
 ## to it as a lock's do (_snap). ponytail: the rules snap at once, as Locks' do.
+##
+## INVADERS (LevelMove INVADERS, Board._invaders). As the round is built each lane of LevelMove.lane, from the front,
+## is a squadron (Squad, Brick.squad; a splitter's halves keep it), the first sweeping down, the next up, by turns, each from
+## the middle of its room (Board.lock). Each sweeps on its own (_march): a tick every `every` / (room + 1) s, quicker as
+## it thins, up to 1 + THIN_FAST times at its last square (_beat), so a whole squadron comes on `by` columns a cycle. A
+## tick moves it a square its way, or, with the edge of its bodies still standing at that wall, `by` columns toward
+## the paddle (the grid's edge at the most), and it turns. A step that would bring it within a column of the squadron
+## ahead is not taken: it waits at the wall, ticking, until there is room. A squadron never waits for a ball: a sweep
+## shoves a ball it moves onto out ahead of the body, or behind it at a wall (_sway), and a step carries the balls in
+## its way (_carry). Only the boss is sorted into the cycles, stepping `by` at each start as far as it can, and what it
+## could not take is dropped, so it follows the field and never leaps a gap. Boss Slow holds the ticks too. The boss
+## throws Board.squad (_throw_squad), a new squadron of the painted bricks it lists, its back column just in front of
+## the moat and in the middle of the height, sweeping against the rearmost squadron, filled and paying nothing as any
+## throw; none lands less than a column clear of the rearmost squadron, nearer the loss line than THROW_CLEAR columns
+## or on a ball. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -391,6 +406,8 @@ const THROW_COOLDOWN := 5.0
 const THROW_RAGE := 1.0 / 3.0
 const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
+## Invaders (INVADERS): how much quicker a squadron ticks at its last square than whole, 0.5 for 1.5 times.
+const THIN_FAST := 0.5
 ## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
 const VAULT_MORE := 4
 ## A normal brick's size in squares (FILLING, pass 2), drawn evenly from these: 3 half the time, 4 and 2 a quarter
@@ -426,6 +443,14 @@ class Fragment:
 	var to: Vector2  ## Where it lands and goes off
 	var size: int  ## Grid squares a side
 	var at: float  ## The clock it lands at
+
+
+## A squadron of Invaders (INVADERS): its bodies are those whose Brick.squad is its index in _squads.
+class Squad:
+	var dir := 1  ## The way it sweeps: 1 down, -1 up
+	var room := 0  ## Squares it has to sweep as made, the grid's height less its own
+	var total := 0  ## Its squares as made
+	var next := INF  ## The clock its next tick is due at
 
 
 ## A brick took a hit and is still there, on the board. `hp_left` is its hp after the hit.
@@ -573,6 +598,7 @@ var _thrown := 0  # columns of _throws thrown
 var _throw_at := THROW_EVERY
 var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BOSS)
 var _boss_hit := false  # a ball hit the boss this step
+var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -609,6 +635,15 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		boss.boss = true
 		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column, as a thrown brick
 		board.put(boss, Vector2i(board.length, 0))
+	if board.advance and board.advance.waves == LevelMove.Waves.INVADERS:  # a squadron a lane, neighbours sweeping opposite ways
+		var lanes := {}
+		for b in board.bricks:
+			if b != boss:
+				lanes.get_or_add(board.advance.lane(b.at.x, _first), []).append(b)
+		var order := lanes.keys()
+		order.sort()
+		for j in order.size():
+			_enlist(lanes[order[j]], board.lock, -1 if j % 2 else 1)
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
@@ -840,6 +875,8 @@ func step(delta: float, paddle_target: float) -> void:
 				_lock(0)
 			if _lock_to:
 				_snap(delta)
+			if _squads:
+				shifted = _march() or shifted
 		if _throws and boss.hp > 0:
 			var timed := _throw_at <= clock + TIME_SLOP
 			var hit := _boss_hit and _hit_throw_at <= clock + TIME_SLOP
@@ -1232,6 +1269,10 @@ func _sort() -> void:
 		front = mini(front, move.lane(span.end.x - 1, _first))
 		rear = maxi(rear, move.lane(span.end.x - 1, _first))
 	for b in spans:
+		if move.waves == LevelMove.Waves.INVADERS:  # the squadrons sweep on their own (INVADERS); the boss banks no step
+			if b != boss:
+				continue
+			b.owed = 0
 		@warning_ignore("integer_division")
 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
 		_advance_at = minf(_advance_at, b.next_at)
@@ -1245,7 +1286,7 @@ func _sort() -> void:
 
 
 ## A ball's hit on the boss with Boss Slow (MOVING LEVELS): once a cycle, the waves of the cycle sorted last still to
-## step, and the next cycle, come stats.boss_slow s later.
+## step, and the next cycle, come stats.boss_slow s later, and so do the Invaders squadrons' next ticks.
 func _hold() -> void:
 	if _held or stats.boss_slow <= 0.0 or not board.advance:
 		return
@@ -1256,6 +1297,8 @@ func _hold() -> void:
 	_lock_at += stats.boss_slow
 	_relay_at += stats.boss_slow
 	_cycle_at += stats.boss_slow
+	for s in _squads:
+		s.next += stats.boss_slow
 
 
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
@@ -1377,6 +1420,116 @@ func _snap(delta: float) -> void:
 		went.append(b)
 	if went:
 		shifted.emit(went, 0)
+
+
+## Invaders (INVADERS): each squadron whose tick is due, front to back, sweeps a square, or at a wall steps toward the
+## paddle and turns, and its next tick is set. Returns whether any stepped.
+func _march() -> bool:
+	if not _squads.any(func(s: Squad) -> bool: return s.next <= clock + TIME_SLOP):
+		return false
+	var groups: Array[Array] = []
+	for s in _squads:
+		groups.append([])
+	for b in board.bricks:
+		if b.squad >= 0:
+			groups[b.squad].append(b)
+	var stepped := false
+	var back := -1  # the back column of the nearest squadron ahead with bodies left
+	for i in _squads.size():
+		var s := _squads[i]
+		var group: Array[Brick] = []
+		group.assign(groups[i])
+		if group.is_empty():
+			continue
+		var box := group[0].rect()
+		var left := 0
+		for b in group:
+			box = box.merge(b.rect())
+			left += b.squares().size()
+		if s.next <= clock + TIME_SLOP:
+			s.next = clock + _beat(s, left)
+			var front := int(box.position.x / Board.SQUARE)
+			var n := mini(board.advance.by, front)
+			if (box.end.y < board.size().y) if s.dir > 0 else (box.position.y > 0.0):  # short of the wall
+				_sway(group, s.dir)
+			elif n > 0 and front - n >= back + 2:  # a column apart at the least, or it waits at the wall
+				var way: Array[Rect2] = []
+				for b in group:
+					way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
+				board.move(group, Vector2i(-n, 0))
+				_carry(way, -n * Board.SQUARE)
+				shifted.emit(group, n)
+				box.position.x -= n * Board.SQUARE
+				s.dir = -s.dir
+				stepped = true
+		back = int(box.end.x / Board.SQUARE) - 1
+	return stepped
+
+
+# Invaders (INVADERS): moves `group` a square up (`dir` -1) or down (1), shoving each ball it moves onto out ahead of
+# the body, or behind it if a wall is in the way, and emits `shifted` with 0 columns.
+func _sway(group: Array[Brick], dir: int) -> void:
+	board.move(group, Vector2i(0, dir))
+	for ball in balls:
+		for b in group:
+			var r := b.rect()
+			if Collide.overlap(r, ball.rect()):
+				var half := ball.size * 0.5 + EDGE_SLOP
+				var y := r.end.y + half if dir > 0 else r.position.y - half
+				if y < half or y > board.size().y - half:
+					y = r.position.y - half if dir > 0 else r.end.y + half
+				ball.from.y += y - ball.pos.y
+				ball.pos.y = y
+				break
+	shifted.emit(group, 0)
+
+
+# Invaders (INVADERS): a new squadron of `bodies`, the next in _squads, with `room` squares to sweep, sweeping `dir`.
+func _enlist(bodies: Array, room: int, dir: int) -> void:
+	var s := Squad.new()
+	s.dir = dir
+	s.room = room
+	for b: Brick in bodies:
+		b.squad = _squads.size()
+		s.total += b.squares().size()
+	s.next = clock + _beat(s, s.total)
+	_squads.append(s)
+
+
+# Invaders (INVADERS): seconds from one tick of `s` to the next with `left` of its squares standing: the advance's
+# cycle over its room and the step, so a whole squadron comes on `by` columns a cycle, quicker as it thins.
+func _beat(s: Squad, left: int) -> float:
+	return board.advance.every / (s.room + 1) / (1.0 + THIN_FAST * (1.0 - float(left) / s.total))
+
+
+# Invaders' throw (THE BOSS, INVADERS): Board.squad as a new squadron, its back column just in front of the moat and
+# in the middle of the height, sweeping against the rearmost squadron, unless it would land less than a column clear of
+# the rearmost, nearer the loss line than THROW_CLEAR columns, or on a ball.
+func _throw_squad() -> void:
+	var size := Vector2i.ZERO
+	for o in board.squad:
+		size = size.max(o + Vector2i(1, 4))
+	var room := board.rows * 2 - size.y
+	@warning_ignore("integer_division")
+	var at := Vector2i(int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - size.x, room / 2)
+	var box := Rect2(Vector2(at) * Board.SQUARE, Vector2(size) * Board.SQUARE)
+	var back := -1
+	var rear: Squad = null
+	for b in board.bricks:
+		if b.squad >= 0 and int(b.rect().end.x / Board.SQUARE) > back:
+			back = int(b.rect().end.x / Board.SQUARE)
+			rear = _squads[b.squad]
+	if at.x <= back or box.position.x < loss_line(board, stats) + THROW_CLEAR * Board.SQUARE \
+			or balls.any(func(b: Ball) -> bool: return Collide.overlap(box, b.rect())):
+		return
+	var landed: Array[Brick] = []
+	for o in board.squad:
+		var brick := _make(board.put(Brick.new(_seeds[0][1].hp), at + o), board.length)  # past the pattern's last column: its back HP
+		brick.thrown = true
+		landed.append(brick)
+	var bodies := _fill(landed)
+	_enlist(bodies, room, -rear.dir if rear else 1)
+	thrown.emit(bodies)
 
 
 # `rect` over the whole way it goes moving `by` units.
@@ -1589,6 +1742,9 @@ func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]
 
 ## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
 func _throw_bricks() -> void:
+	if _squads:
+		_throw_squad()
+		return
 	var front := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_COLUMNS
 	var clear := loss_line(board, stats) + THROW_CLEAR * Board.SQUARE
 	var landed: Array[Brick] = []

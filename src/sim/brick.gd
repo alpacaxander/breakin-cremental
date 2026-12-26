@@ -51,6 +51,8 @@ var depth := 0
 ## columns) is due at, INF for none. A copy owes what the body it copies does.
 var owed := 0
 var next_at := INF
+## On Invaders (Round, INVADERS): the squadron it sweeps with, an index of Round._squads; -1 for none. Its halves keep it.
+var squad := -1
 ## Seconds a ball has held its owed step (Round.ADVANCE_WAIT).
 var held := 0.0
 
@@ -100,4 +102,5 @@ func copy() -> Brick:
 	b.owed = owed
 	b.next_at = next_at
 	b.held = held
+	b.squad = squad
 	return b

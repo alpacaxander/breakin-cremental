@@ -74,8 +74,12 @@ var slope := 0
 ## Scatter (densify): the noise its density follows, by square; null for a pattern of layouts. Shared and read-only.
 var noise: Noise
 ## Locks (densify, Round, LOCKS): the squares each half of a B slab moves to shut, half the lane; Teeth (TEETH): the
-## squares a tooth moves to switch walls, the height less its length; 0 for neither.
+## squares a tooth moves to switch walls, the height less its length; Invaders (INVADERS): the squares a squadron has
+## to sweep, the height less its own; 0 for none.
 var lock := 0
+## Invaders (densify, Round, INVADERS): the small squadron the boss throws, its painted bricks' top squares from its
+## front column and top square. Empty for any other pattern.
+var squad: Array[Vector2i] = []
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -275,8 +279,11 @@ func _like(b: Brick, y: int) -> bool:
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
 ## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), and with one of SHOVE Blocks (_blocks).
+## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), and with one of INVADERS Invaders (_invaders).
 func densify(percent: float) -> void:
+	if advance and advance.waves == LevelMove.Waves.INVADERS and not bricks.is_empty():
+		_invaders(percent)
+		return
 	if advance and advance.waves == LevelMove.Waves.LOCKS and not bricks.is_empty():
 		_locks(percent)
 		return
@@ -487,6 +494,53 @@ func _blocks(percent: float) -> void:
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
 
 
+# Invaders (densify), 208's Squadrons: from the pattern's front column (the leftmost painted) to pattern_end(), as many
+# squadrons as fit, the advance's `size` columns apart, each 4 files of aliens, an alien a painted brick tall and its
+# style's width. Its styles are 208 round 2's Brick Density ranks, [alien width in columns, file pitch in columns, alien
+# pitch in squares, least sweep room in squares, squadron pitch in columns]: aliens 2 wide every 6 squares, then
+# closer (every 5) and the squadrons closer, then 3 wide. A file holds as many aliens as fit leaving its style's least
+# room (Arena Size makes the squadrons taller), every squadron from the middle of that room. The style is the one whose
+# fill at its own pitch is nearest `percent` (27, 36 and 50% at 24 rows), and the squadrons' pitch, a column apart at
+# the least, the one that brings its fill nearest; about 50% at most. `lock` becomes the room, `squad` the boss's
+# throw (2 files of half the aliens, rounded up), and `repeat` the run, so nothing is copied. ponytail: one HP all
+# over, the first painted brick's, as _stairs.
+func _invaders(percent: float) -> void:
+	const FILES := 4
+	const STYLES := [[2, 3, 6, 14, 15], [2, 3, 5, 10, 13], [3, 4, 5, 9, 16]]
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	var aliens_of := func(s: Array) -> int: return maxi(1, floori(float(height - s[3] - 4) / s[2]) + 1)
+	var off := func(s: Array, p: int) -> float: return absf(100.0 * FILES * aliens_of.call(s) * s[0] * 4 / (p * height) - percent)
+	var style: Array = STYLES[0]
+	for s: Array in STYLES:
+		if off.call(s, s[4]) < off.call(style, style[4]):
+			style = s
+	var width: int = (FILES - 1) * style[1] + style[0]
+	var pitch := width + 1
+	for p in range(width + 1, pattern_end() - first + 1):
+		if off.call(style, p) < off.call(style, pitch):
+			pitch = p
+	var aliens: int = aliens_of.call(style)
+	lock = height - (aliens - 1) * style[2] - 4
+	@warning_ignore("integer_division")
+	var top := lock / 2
+	advance = advance.duplicate()
+	advance.size = pitch
+	repeat = pattern_end() - first
+	bricks.clear()
+	squares.clear()
+	squad = []  # a new array: a copy shares it
+	for file in FILES:
+		for r in aliens:
+			for dx: int in style[0]:
+				var at := Vector2i(file * style[1] + dx, r * style[2])
+				for x in range(first, pattern_end() - width + 1, pitch):
+					put(Brick.new(hp), at + Vector2i(x, top))
+				if file < 2 and r < ceili(aliens / 2.0):
+					squad.append(at)
+
+
 # Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks
 # spread evenly from 0 to 1, found by halving.
 static func _rise(mean: float) -> float:
@@ -542,6 +596,7 @@ func copy() -> Board:
 	b.slope = slope
 	b.noise = noise
 	b.lock = lock
+	b.squad = squad
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed

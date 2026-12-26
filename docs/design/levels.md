@@ -274,3 +274,39 @@ The first column walls off the others: the ball reaches them only through a hole
    tall        space short       space cut moat boss
    The shove: the boss steps, then the cut tall block 0.2 s on, then the short, then the front tall block, 2 columns each
 ```
+
+## Invaders (not in the list)
+
+`levels/invaders.tscn`, 208's pick (C Squadrons), read by name (`Levels.read_named`, the bot's `level=invaders`) and played as the level after the last; it is not in the game's list until 211 places it. 90 × 24 (zoom 0.79), as 208's mockups. From column 44 (the one column the scene paints) to the moat, squadrons of 4 files of aliens, an alien a painted brick tall (`Board._invaders`; nothing tiled): at rank 0 aliens 2 columns wide every 6 squares, a file every 3 columns, 6 aliens a file leaving 14 squares to sweep, a squadron every 15 columns (5 squadrons, 27%). Brick Density packs it as 208's round 2 does: rank 1 puts the aliens closer (every 5 squares) and the squadrons too (every 13 columns, 36%), and rank 2 makes the aliens 3 wide, a file every 4 columns, leaving at least 9 squares to sweep (every 16 columns, 50%). The generator's density picks the style whose own fill is nearest, then the squadrons' pitch (a column apart at the least) that brings it nearest: from 2 squadrons 40 columns apart at 10% to about 50% at most (67% asked lays rank 2's 50%). Arena Size and the generator's rows make each file taller (as many aliens as fit leaving the style's least room) and the length grows by the columns added, so a copy adds a squadron: 6 squadrons of 7 aliens at 28 rows, 12 of 19 at 64 rows (at 18 columns, to hold 27%). HP 25 to 50 and a boss of 9,000 at column 119; rust, no motif.
+
+It moves as invaders (the `INVADERS` advance, Round's INVADERS): each squadron ticks a square down or up, neighbours opposite ways from the middle of their room, and at the wall (the edge of its bricks still standing, so clearing a squadron's top or bottom aliens lets it sweep further and step less often) its tick is a step of 4 columns toward the paddle instead, and it sweeps back. A tick is the 4 s cycle over its room + 1, so a whole squadron comes on 1 column a second (89 s from the back wall to the loss line at 24 rows), and it ticks a little quicker as it thins, up to 1.5× at its last square. A squadron at the wall whose step would bring it within a column of the one ahead waits there, so at rank 1, 2 columns apart, squadrons step in close order. A squadron never waits for the ball: its sweep shoves the ball out of its way. The boss never sweeps: it steps 4 columns every 4 s as far as it can and banks none, so it follows the field. It throws as every boss does (every 20 s, 10 s below a third of its HP, and on a ball's hit at most every 5 s): a new, small squadron, 2 files of half the aliens (3 at rank 0), just in front of the moat and in the middle of the height, sweeping against the rearmost squadron; none lands less than a column clear of the rearmost squadron, so throws fill the gaps the player opens at the back. ponytail: no glow before a squadron's step (`step_in`), and the 0.12 s slide is the arena's; both wait for 211 to put Invaders in the game.
+
+```
+   Rank 0 at 24 rows as built (each line a row, each character a column): from column 44 to the boss
+   ...........................................................................BBBB
+   ...........................................................................BBBB
+   ...........................................................................BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....##.##.##.##....BBBB
+   ...........................................................................BBBB
+   ...........................................................................BBBB
+   ...........................................................................BBBB
+   squadron 0     1              2              3              4          moat boss
+   0, 2 and 4 sweep down first, 1 and 3 up; each has 14 squares (7 rows) to sweep, then steps 4 columns
+```
