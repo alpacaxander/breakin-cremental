@@ -1,7 +1,7 @@
 ---
 id: 223
 title: Jostle mockup (squares of bricks that rotate and bounce)
-status: needs-input
+status: done
 kind: explore
 parent: 202
 ---
@@ -22,6 +22,8 @@ A mockup of a level off the strict grid: squares of bricks that rotate, move sid
 - Its bricks come in squares that rotate, move side to side, and bounce off each other and the walls.
 - Each mockup shows its movement, not a still layout (202).
 - Every level takes Arena size (rows, up to 64), Density (%) and Speed (seconds from entering to the loss line); each level decides how it meets them (209, 211).
+- Design C, Rack, with mixed-size squares.
+- Bricks come into the arena exactly on the grid: no variance in their placement.
 
 ## Your call
 - What "side to side" is in the horizontal arena (toward and away from the paddle, up and down, or free) *(assumed: free drift while the field comes on toward the paddle)*.
@@ -35,6 +37,7 @@ A mockup of a level off the strict grid: squares of bricks that rotate, move sid
 - Gallery rules: `plan/mockups-ball/index.html` (round line in `M`, STATUS map).
 
 ## Feedback
+- Round 1, the user: "C Rack is what I like most with mixed sized squares. But the bricks should come into the arena on the grid exactly. Right now there seems to be a little bit of varience in the placement. Lock this in." Closed; the build is 224 (draft).
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m223-1 (gallery round 223-1, `plan/mockups-ball/r/223-1-jostle.html`, gallery version `1798317607-b9bb`; the round and its gallery line are in the working tree, not committed). Headless Chrome runs of 30 s at 16 rows/60%/large, 24 rows/35%/mixed, 40 rows/20% and 64 rows/70%/small show all three with no error; 64 rows at 70% small (about 1,100 squares a screen) costs under 2 ms a physics step.
