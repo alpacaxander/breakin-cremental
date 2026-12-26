@@ -1,7 +1,7 @@
 ---
 id: 208
 title: Mockups of brick movement in the style of Space Invaders
-status: backlog
+status: done
 kind: explore
 parent: 202
 ---
@@ -20,6 +20,10 @@ A new concept whose movement is like Space Invaders: a formation sweeps across, 
 - C Squadrons.
 - It speeds up a little as it thins.
 - The sweep turns at the edge of the bricks still standing.
+- A bigger arena makes the squadrons taller, to keep about the same density.
+- The density ranks pack it as round 2 does: rank 1 puts the aliens and squadrons closer, rank 2 makes the aliens wider.
+- The boss throws a new, small squadron.
+- A squadron steps 4 columns at the wall.
 
 ## Your call
 - The formation's shape, the sweep's step and speed, and whether it speeds up as it thins.
@@ -32,6 +36,8 @@ A new concept whose movement is like Space Invaders: a formation sweeps across, 
 - Round 1, the user's answers: "1. C Squadrons 2. Speed up (a little bit) 3. At the edge of bricks still standing 4. I am not sure yet. Use your own default." And, for all six concepts: "I need versions of all of these which handle the increased arena size and density changes from upgrades." Round 2 (`r/208-2-*.html`): the pick, at each Arena Size copy (0 to 3, +4 rows each) and each Brick Density rank (0 to 2), as levels.md "Arena size" describes them for the three levels today. How this level grows and packs is the implementer's call. Question 4 (the boss and the formation) is the implementer's call.
 
 - Round 2, the user: "208: Defered"
+
+- Round 2, the user: "A. Bigger arena should make squadrons taller to keep the rough density. B. Good C. New, small squadron D. 4 Mark this as decided / approved." (A to D are round 2's four questions.) Closed; the build is 222.
 
 
 ## Notes
