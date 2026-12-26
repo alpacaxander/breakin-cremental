@@ -1,7 +1,7 @@
 ---
 id: 221
 title: Every level with adjustable Arena Size, Density and Speed
-status: running
+status: needs-input
 kind: explore
 parent: 211
 ---
@@ -39,3 +39,13 @@ One page that shows all the levels, where the user can adjust Arena size, Densit
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m221-1 (gallery round 221-1, `plan/mockups-ball/r/221-1-level-explorer.html` with its data `r/221-1-levels.txt`, gallery version `1798316987-1521`; the round's files, its gallery line and the exporter `tests/dump_levels.gd`/`.tscn` are in the working tree, not committed). Headless Chrome screenshots at own values and at 64 rows, 67%, 55 s show all eight with no error.
+
+- How the layouts get in: exported, not ported. `tests/dump_levels.gd` builds `Round.new(Levels.read(n, rows, density), fresh stats, seed 1)` for every level at each arena size (own, 12 to 64 rows by 4) and density (own, 10 to 90% by 5, plus 33 and 67), makes the pattern's copies out to the moat as `Round._repeat` would as the field comes on, and writes every brick's squares (gzip, 3.9 MB). 2,400 rounds, under 3 minutes to regenerate.
+- Speed is not exported: it only scales the advance's `every` (Board.pace), so the page works it out from the built board's `crossing`, as the game does. The field steps `by` columns every `every` s, all at once (each level's own waves, the Locks snap and the Teeth switch are not shown), and bricks past the loss line are gone. Playback at 1×, 4× or 16×; each level starts over when its boss reaches the line.
+- Inputs are shared by all eight levels so they compare side by side. Each level shows its rows × columns, its measured fill beside the asked density (the pattern's squares from its front to the moat, so Columns reads 28.6% at 25% from its end walls), the seconds to the line, the columns a second and its bricks.
+
+Questions:
+1. A speed set together with rows holds the seconds, not the columns a second: `Levels.read` grows the board before `Round` paces it, so 64 rows at 55 s comes on at 4.35 columns a second (own speed keeps 1 column a second at any size, 239 s to the line at 64 rows). Arena Size, which grows after the pace, keeps the columns a second as 212 decided. Is that what Speed should mean for the generator's rows, or should a set speed be measured at the level's own rows?
+2. What the density slider shows today (220 left open): Checkerboard stops at 50%; Columns, March and Checkerboard jump between their layouts (Columns asked 67% builds 60.5%); March at 64 rows and 67% turns into long horizontal bars. Anything here to change before 220 is decided?
+3. Should round 2 show each level's waves (the Locks snap, the Teeth switch, the lanes) instead of the whole field stepping at once? That needs frames exported from the real round, not the page's model.
