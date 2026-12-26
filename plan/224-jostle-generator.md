@@ -1,7 +1,7 @@
 ---
 id: 224
 title: Jostle on the level generator
-status: draft
+status: ready
 kind: build
 parent: 211
 blocked_by: [212]
@@ -36,5 +36,6 @@ The pick of 223 as a level pattern on the generator: Rack, with mixed-size squar
 - See 211's Pointers.
 
 ## Feedback
+- Approved: "Yes" (to building 224 after the 222 simplify pass).
 
 ## Notes
