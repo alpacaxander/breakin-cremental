@@ -1,7 +1,7 @@
 ---
 id: 226
 title: Cannon (mockup)
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -32,3 +32,15 @@ A mockup of a new Cannon for the ball build. Assumptions are fine.
 - Approved: asked for directly.
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m226-1 (gallery round 226-1, `plan/mockups-ball/r/226-1-cannon.html`, gallery version `1798319201-f745`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome with stills at several times, both looks.
+
+My calls:
+- The Cannon is a fifth proc with its own trigger, a key node in Procs (1 key) as the other key procs are. Its shot is the same in every design: a sky (`00cdf9`, the procs' colour) cannonball fired right that takes a proc hit of 200% of the ball's damage on each brick it meets (+25% a Cannon Damage copy, 30 copies), up to its Pierce (6 to start, +2 a Pierce copy), and ends at the back wall. The boss stops it, taking every pierce it has left in one hit, as it grounds an arc (written, not shown: no boss in the panels). It sets off what any proc hit does (explosive bricks, burn spread), nothing more.
+- Three designs, one per trigger, none used by the four procs: **A Powder** (breaks: each break but the Cannon's own and the loss line's packs 1 powder, fires at 8 from the paddle's centre; the stripe is the gauge), **B Sweet spot** (a skill trigger: a catch on the paddle's middle 20% fires along the ball's way 0.05 s after it, bouncing off the walls as a shard) and **C Sentry** (the advance: every 4th step a gun on the rail behind the paddle slides to the row with the brick nearest the loss line and fires; a defence proc). Each has a fifth upgrade bought in gold: Grapeshot (3 shots), Twin (a second straight shot) and Broadside (the rows above and below too).
+- Two looks for the shot: **Slug**, an 18-unit sky square (bigger than the ball's 12, sky so never taken for it) with a tail of shrinking squares and slate smoke puffs; **Rail**, an instant beam that thins and fades over 0.4 s. Both have a muzzle flash (two square rings, a light pool, sparks forward), the paddle or gun kicking back 8 units, a sky flash and a forward burst on each brick, and shake up to the procs' cap.
+- Mockup numbers, not balance: plain bricks 1 HP (so the powder gauge fills in seconds), the field a column every 2.2 s, the paddle aiming for the sweet spot about a third of the time in B.
+
+Questions:
+1. Which trigger, A Powder, B Sweet spot or C Sentry (or a mix)?
+2. Which look, Slug or Rail?
+3. Is a fifth key proc right, or should it replace one of the four or sit behind one of them on the web?
