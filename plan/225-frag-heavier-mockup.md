@@ -1,7 +1,7 @@
 ---
 id: 225
 title: A heavier Frag look (mockup)
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -31,3 +31,8 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - Approved: asked for directly.
 
 ## Notes
+- Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-1 (`plan/mockups-ball/r/225-1-frag-heavier.html`, its line in `plan/mockups-ball/index.html`; neither committed).
+- What I chose: four looks on a ladder, each keeping the one before it. All four panels play the same round, the arena's full height at level 2's zoom with a ball playing itself, so only the look differs. A Today (073 C, as `fx.gd` draws it). B Tracers: a 3 × 14 needle and an 80-unit streak that bends at the walls and lingers 0.25 s dim; where it lands, a square ring, 6 squares and a 6-unit swell. C Volley: B, plus a sky pip on the ball's corners for each charge, corner marks locking onto the struck brick over the 0.15 s, a muzzle ring and a 0.12 shake on the throw. D Barrage: C, plus an 18 × 4 bolt with a square head and a pool of light, the shard sticking in the brick for 0.12 s, an edge flash, a cross, and a 0.06 shake for each landing. Everything stays sky, square and lit only by bloom; Frag's rules are unchanged. The sound for each look is written under its panel (from today's tick up to a thump on the throw and a heavier click on landing).
+- Controls: Open field (about 20% full), Packed (about 45%), or Busy (packed, plus explosive bricks with 073 C's blue blast and a second ball); 3, 5 or 7 shards; heat 0 or 0.75; ¼× speed.
+- Finding: in a packed field most shards hit the next brick a few units away, so they are in flight for only a few frames, and today's three 2-unit squares where they land are all that shows. That is likely why Frag disappears. The weight has to come from the throw and the landing (C's and D's), not only from the flight. Explosion and Chain Lightning are sky too, so in Busy the shapes have to tell the procs apart: streaks and corner marks for Frag, against the blast's rings.
+- Questions: 1. Which look (or which pieces from several)? 2. Show Frag's charges on the ball (C's pips)? art.md says today they don't show. 3. Is D's shake on every landing too much once 7 shards land together? It stays under the procs' 0.5 cap.
