@@ -422,13 +422,20 @@ func _draw_bricks() -> void:
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
 		var rect := brick.rect()
-		if _slid.has(brick):
-			rect.position.x += _slide(_slid[brick].y) * Board.SQUARE * _slid[brick].x
-		if fly > 0.0 and _flying.has(brick):
-			rect.position.x += fly * _flying[brick]
-		rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
-		if rect.size.x <= 2.0:
-			continue  # waiting off screen on a moving level, or still wholly behind the back wall
+		var turned := brick.crate and brick.crate.loose  # Jostle's: drawn in its crate's frame, uncut
+		if turned:
+			if not board.in_view(brick):
+				continue
+			rect = brick.box()
+			_bricks.draw_set_transform_matrix(brick.crate.xform())
+		else:
+			if _slid.has(brick):
+				rect.position.x += _slide(_slid[brick].y) * Board.SQUARE * _slid[brick].x
+			if fly > 0.0 and _flying.has(brick):
+				rect.position.x += fly * _flying[brick]
+			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
+			if rect.size.x <= 2.0:
+				continue  # waiting off screen on a moving level, or still wholly behind the back wall
 		if brick == round.boss:
 			_boss(rect, px)
 			continue
@@ -438,6 +445,9 @@ func _draw_bricks() -> void:
 			_brick(rect, brick, px, Palette.lit_brick(brick))
 		if brick.burn > 0.0:
 			_smoulder(rect.grow(-1.0), 1.0 - brick.hp / brick.max_hp, px, brick.at.x + brick.at.y / 4)
+		if turned:
+			_bricks.draw_set_transform_matrix(Transform2D.IDENTITY)
+			continue  # no step glow: it never steps on its own (Round, JOSTLE)
 		var glow := _step_glow(brick)
 		if glow > 0.0:
 			_glowing = true

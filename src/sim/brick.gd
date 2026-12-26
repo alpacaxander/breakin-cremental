@@ -55,6 +55,8 @@ var next_at := INF
 var squad := -1
 ## Seconds a ball has held its owed step (Round.ADVANCE_WAIT).
 var held := 0.0
+## On Jostle (Board._jostle, Round, JOSTLE): the crate it is part of; null for none. Its pieces and halves keep it.
+var crate: Crate
 
 
 ## A brick of `p_hp` that is a rectangle of `size` squares: 1 x 4, a brick cell, by default.
@@ -74,15 +76,21 @@ func squares(from := at) -> Array[Vector2i]:
 	return out
 
 
-## Its rectangle in units: the whole of its shape's, for one that is not a rectangle too.
+## Its rectangle in units: the whole of its shape's, for one that is not a rectangle too. In a loose crate, the
+## bounding rectangle of its box turned onto the board.
 func rect() -> Rect2:
-	var box := shape[0]
+	return crate.xform() * box() if crate and crate.loose else box()
+
+
+## Its rectangle on its squares (`at`): where it stands, or in a loose crate where it stands in the crate's frame.
+func box() -> Rect2:
+	var r := shape[0]
 	for i in range(1, shape.size()):
-		box = box.merge(shape[i])
-	return Rect2(Vector2(at + box.position) * Board.SQUARE, Vector2(box.size) * Board.SQUARE)
+		r = r.merge(shape[i])
+	return Rect2(Vector2(at + r.position) * Board.SQUARE, Vector2(r.size) * Board.SQUARE)
 
 
-## A copy that shares nothing with it, at the same `at`.
+## A copy that shares nothing with it but its crate, at the same `at`.
 func copy() -> Brick:
 	var b := Brick.new(hp)
 	b.at = at
@@ -103,4 +111,5 @@ func copy() -> Brick:
 	b.next_at = next_at
 	b.held = held
 	b.squad = squad
+	b.crate = crate
 	return b

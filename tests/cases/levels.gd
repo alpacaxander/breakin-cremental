@@ -130,6 +130,7 @@ func run(t: Node) -> void:
 	_teeth(t)
 	_blocks(t)
 	_invaders(t)
+	_jostle(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -547,6 +548,123 @@ static func _invaders(t: Node) -> void:
 			and place.call(round, 5).y != 16, "Invaders' boss throws a squadron of 2 files of 3 aliens in front of the moat, in the middle, which sweeps: %d squares at %s" % [squares, throw])
 	_comes_on(t, "Invaders", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Invaders at 64 rows and 67%", Levels.read_named("invaders", 64, 67.0).board, Progress.balance.duplicate())
+
+
+## Jostle (levels/jostle.tscn, Levels.read_named, not in the list): crates of 4, 8 and 12 squares a side, racked
+## exactly on the grid at its density, rows and rank (Board._jostle), filled within each crate; a ball's hit knocks one
+## loose, sliding and spinning; a turned crate turns the ball and stops it entering, a blast and a shard reach it, and
+## it crosses the loss line; the field steps whole; the boss throws a small crate, flung loose (Round, JOSTLE).
+static func _jostle(t: Node) -> void:
+	var level := Levels.read_named("jostle")
+	var n := Levels.count() + 1
+	t.check(level.title == "Jostle" and level.board.level == n and level.board.rows == 20, "Jostle reads by name as level %d, 20 rows" % n)
+	var got := []
+	var racked := true  # every crate a whole square of painted bricks, exactly on brick cells
+	for built in [[20, 25.0], [20, 40.0], [20, 55.0], [20, 70.0], [64, 40.0], [12, 40.0]]:
+		var board := Levels.read_named("jostle", built[0]).board
+		var first: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
+		board.densify(built[1])
+		var crates := {}
+		for b: Brick in board.bricks:
+			racked = racked and b.crate and b.shape == [Rect2i(0, 0, 1, 4)] and b.at.y % 4 == 0
+			crates.get_or_add(b.crate, []).append(b)
+		for c: Crate in crates:
+			var side := c.half.x * 2.0 / Board.SQUARE
+			racked = racked and side in [4.0, 8.0, 12.0] and c.half.x == c.half.y and crates[c].size() * 4 == side * side and not c.loose \
+					and fmod(c.rect().position.y, Board.BRICK.y) == 0.0 and fmod(c.rect().position.x, Board.SQUARE) == 0.0
+		got.append(roundi(100.0 * board.squares.size() / ((board.pattern_end() - first) * board.rows * 2)))
+	t.check(racked and got == [26, 39, 53, 68, 40, 38], "Jostle racks crates 4, 8 and 12 squares a side, each its painted bricks whole on brick cells, at 25, 40, 55 and 70%%, 64 and 12 rows: %s%%" % [got])
+	var stats: Balance = Progress.balance.duplicate()
+	var round := Round.new(level.board, stats, 1)
+	var within := round.board.bricks.all(func(b: Brick) -> bool: return b.boss or (b.crate and Rect2(b.crate.pos - b.crate.half, b.crate.half * 2.0).encloses(b.box())))
+	t.check(within and round.board.bricks.any(func(b: Brick) -> bool: return b.squares().size() < 4), "Jostle's crates are filled as any bricks, no body across two")
+	var paced := Round.new(Levels.read_named("jostle", 40, 0.0, 30.0).board, stats, 1).board
+	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Jostle at 40 rows and a speed of 30 s takes 30 s to the loss line")
+	var run_to := func(r: Round, at: float) -> void:
+		while r.clock < at and not r.over:
+			r.step(1.0 / 60.0, r.paddle.y)
+	var front := func(r: Round) -> Crate:  # the frontmost crate
+		var best: Crate = null
+		for b: Brick in r.board.bricks:
+			if b.crate and (best == null or b.crate.pos.x < best.pos.x):
+				best = b.crate
+		return best
+	# A ball's hit knocks a crate loose: off the squares, sliding away and spinning.
+	var c: Crate = front.call(round)
+	var was := c.pos
+	round.balls[0].put(c.pos - Vector2(c.half.x + 20.0, 20.0), Vector2.RIGHT)
+	run_to.call(round, 0.5)
+	var off := c.bricks.all(func(b: Brick) -> bool: return not b.squares().any(func(s: Vector2i) -> bool: return round.board.squares.get(s) == b))
+	t.check(c.loose and off and c.pos.x > was.x and c.angle != 0.0 and round.board.loose.size() <= 3,
+			"a ball's hit knocks Jostle's crate loose, off the squares, sliding (%.0f units) and spinning (%.2f rad) into the rest: %d loose" % [c.pos.x - was.x, c.angle, round.board.loose.size()])
+	# A turned crate: the ball bounces off its face, turned with it, and never enters it.
+	round = Round.new(level.board, stats, 1)
+	c = front.call(round)
+	round.board.loosen(c)
+	c.angle = PI / 4.0
+	round.board.file(c)
+	var hits: Array[Brick] = []
+	round.brick_hit.connect(func(x: Brick, _hp: float, _c: Round.Cause) -> void: hits.append(x))
+	round.brick_broken.connect(func(x: Brick, _c: Round.Cause, _d: Vector2, _p: int) -> void: hits.append(x))
+	var ball: Ball = round.balls[0]
+	ball.put(c.pos - Vector2(c.half.length() + 30.0, 10.0), Vector2.RIGHT)
+	var inside := false
+	while hits.is_empty() and round.clock < 1.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+		inside = inside or round.board.loose_at(ball.pos) != null
+	t.check(hits and hits[0].crate == c and not inside and ball.dir.x < 0.0 and absf(ball.dir.y) > absf(ball.dir.x),
+			"a ball meeting Jostle's crate turned 45 degrees bounces off its face, turned with it, never inside it: off along %s" % ball.dir)
+	# A blast and a shard reach a turned crate's bodies.
+	round = Round.new(level.board, stats, 1)
+	c = front.call(round)
+	round.board.loosen(c)
+	c.angle = 0.3
+	round.board.file(c)
+	var b: Brick = c.bricks[0]
+	round.explode(b.rect().get_center(), 4.0, 1.0)
+	var blasted := b.hp < b.max_hp or not round.board.holds(b)
+	var shard := Round.Shard.new()
+	shard.pos = c.pos - Vector2(c.half.length() + 10.0, 0.0)
+	shard.dir = Vector2.RIGHT
+	shard.left = 400.0
+	shard.base = 1.0
+	round.shards.append(shard)
+	var struck: Array[Brick] = []
+	round.shard_hit.connect(func(s: Brick, _p: Vector2, _d: Vector2) -> void: struck.append(s))
+	run_to.call(round, 0.3)
+	t.check(blasted and c.vel != Vector2.ZERO and struck.size() == 1 and struck[0].crate == c, "a blast and a shard reach the bodies of Jostle's turned crate, and the blast knocks it")
+	# The field steps whole, racked and loose; a loose crate crosses the loss line.
+	stats.ball_speed = 0.0  # no ball in the way
+	round = Round.new(level.board, stats, 1)
+	c = front.call(round)
+	round.board.loosen(c)
+	var still: Brick = round.board.bricks.filter(func(x: Brick) -> bool: return x.crate and x.crate != c)[0]
+	var at := [still.at.x, c.pos.x]
+	run_to.call(round, round.board.advance.first + 0.05)
+	t.check(still.at.x == at[0] - 1 and c.pos.x == at[1] - Board.SQUARE and round.board.loose.size() == 1, "Jostle's field steps a column at once, racked and loose crates alike")
+	var gone: Array[Brick] = []
+	round.crossed.connect(gone.append_array)
+	c.vel = Vector2(-600.0, 0.0)
+	run_to.call(round, round.clock + 3.0)
+	t.check(gone and gone.all(func(x: Brick) -> bool: return x.crate == c) and round.paddle.length < stats.paddle_size,
+			"a loose crate sliding onto the loss line breaks there, %d bodies, and shrinks the paddle" % gone.size())
+	# The boss throws a small crate, racked on a brick row in front of the moat, flung loose toward the paddle.
+	round = Round.new(level.board, stats, 1)
+	for x: Brick in round.board.bricks.duplicate():
+		if not x.boss:
+			round.board.take(x)
+	round._push(40)
+	var landed: Array[Brick] = []
+	round.thrown.connect(landed.append_array)
+	round._throw_crate()
+	var moat := round.boss_rect().position.x - Board.MOAT * Board.SQUARE
+	c = landed[0].crate if landed else null
+	var squares: int = landed.reduce(func(sum: int, x: Brick) -> int: return sum + x.squares().size(), 0)
+	t.check(c and landed.all(func(x: Brick) -> bool: return x.thrown and x.crate == c) and squares == 16 and c.loose and c.vel.x < 0.0
+			and c.angle == 0.0 and c.pos.x == moat - 2 * Board.SQUARE and fmod(c.pos.y - Board.BRICK.y * 0.5, Board.BRICK.y) == 0.0,
+			"Jostle's boss throws a crate of 4 x 4 squares on a brick row just in front of the moat, flung loose toward the paddle")
+	_comes_on(t, "Jostle", level.board, Progress.balance.duplicate())
+	_comes_on(t, "Jostle at 64 rows and 67%", Levels.read_named("jostle", 64, 67.0).board, Progress.balance.duplicate())
 
 
 ## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's

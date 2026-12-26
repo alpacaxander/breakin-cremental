@@ -15,7 +15,7 @@ var surface: Surface
 ## The ball's centre at the moment of contact, in round units.
 var point: Vector2
 ## A unit vector pointing from the surface back toward the ball. A brick hit resolves against exactly one edge,
-## so this is always one of LEFT, RIGHT, UP, DOWN.
+## so this is always one of LEFT, RIGHT, UP, DOWN, but on a loose crate (Jostle), where it is turned with the crate.
 var normal: Vector2
 ## How far the ball travelled along its direction before the contact, in units.
 var travel: float

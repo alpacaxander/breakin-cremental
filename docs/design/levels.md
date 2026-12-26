@@ -310,3 +310,25 @@ It moves as invaders (the `INVADERS` advance, Round's INVADERS): each squadron t
    squadron 0     1              2              3              4          moat boss
    0, 2 and 4 sweep down first, 1 and 3 up; each has 14 squares (7 rows) to sweep, then steps 4 columns
 ```
+
+## Jostle (not in the list)
+
+`levels/jostle.tscn`, 223's pick (C Rack, with mixed sizes), read by name (`Levels.read_named`, the bot's `level=jostle`) and played as the level after the last; it is not in the game's list until 211 places it. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, strips of crates (`Board._jostle`, `Crate`; nothing tiled): a crate is a square of painted bricks 4, 8 or 12 columns a side (1, 2 or 3 bricks tall), a strip's crates all one size, the strips small, medium, small, large, small, medium by turns, and small strips fill what is left at the end. A strip holds as many crates as bring it to the density at a column wider than they are (at most 92% of the height), spread evenly down it on whole brick rows and centred across it, and is as wide as brings its fill nearest the density. Every crate stands exactly on the grid: no variance in their places. Its density is 40% (39% laid at 20 rows), 55 and 70% at ranks 1 and 2 (53 and 68% laid), from about 10% to 70% at the generator's. The crates keep their sizes as the arena grows (Arena Size and the generator's rows), so a taller one holds more of them, the density kept. HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; sea, no motif.
+
+It moves as a rack (the `JOSTLE` advance, Round's JOSTLE): the field and the boss step a column every second together (73 s from the back wall to the loss line), and every crate stands still on the grid until something knocks it loose. A ball's hit on a crate knocks it at the point it hit, against the face: it slides and spins off, slowed by friction till it stops, off the grid, and meets the crates it runs into (separating axes, an impulse with spin, restitution 0.5), knocking a racked one loose in turn, and the top and bottom walls and the moat's front. A blast knocks every crate it reaches away from its centre. A ball meets a turned crate's bricks on their faces turned with it (physics.md, "Turned bricks"); a blast, a burn's spread and a shard reach them, and the loss line breaks them, by their bounding boxes. A crate that loses bricks shrinks to the box of the bricks it has left (round 1's), and loose crates step with the field. The boss throws as every boss does (every 20 s, 10 s below a third of its HP, and on a ball's hit at most every 5 s): a small crate, 4 columns a side at the back HP, on a brick row just in front of the moat (from a random one on, where it is clear), flung loose toward the paddle at 180 units/s, up to 60 up or down, spinning up to 3 rad/s. ponytail: no glow before a step and no slide drawn for a loose crate.
+
+```
+   Rank 0 at 20 rows as built (each line a brick row, 2 rows; each character a column): from column 24 to the boss
+   ................................................................................BB
+   ####...########..####....############...####...########..####...########........BB
+   .......########..........############..........########.........########........BB
+   ####.............####....############...####.............####...................BB
+   .......########................................########.........########........BB
+   ####...########..####...................####...########..####...########........BB
+   .........................############...........................................BB
+   ####...########..####....############...####...########..####...########........BB
+   .......########..........############..........########.........########........BB
+   ####.............####...................####.............####...................BB
+   small  medium     small  large           small  medium    small  medium     moat boss
+   5 small crates a strip, 5 columns; 3 medium, 12 columns; 2 large, 18 columns: each 40% of its strip
+```

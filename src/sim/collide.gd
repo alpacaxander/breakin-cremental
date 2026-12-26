@@ -19,6 +19,8 @@ class_name Collide
 ##     a ball moving right, such as one the Shield sent back, passes through it from behind. If the paddle moves
 ##     onto a ball that is heading out, the ball bounces where it is and is then let out of the paddle.
 ##   - The Shield's face (Round, THE SHIELD) is a wall for a ball moving left that is not already past it.
+##   - A body of a loose crate (Jostle, Crate) is met in the crate's frame, on the face the ray enters through
+##     there, so its normal is that face's, turned with the crate (crates()).
 ##   - A booster is met as any brick; Round lets the ball through it (BOOSTERS), and the bricks in Ball.through are not met.
 ##   - A ball that is already inside something by more than SKIN is let out of it, never pushed.
 
@@ -30,6 +32,7 @@ const SKIN := 0.01
 # lies along an axis the coordinate the ball's centre has on it (else NAN). Kept here so a miss allocates nothing.
 static var _normal: Vector2
 static var _plane: float
+static var _met: Brick  # what the last crates() met
 
 
 ## The first thing `ball` touches while moving `distance` units along its dir, or null if nothing is in the way.
@@ -121,6 +124,14 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 					surface = Hit.Surface.BRICK
 					brick = b
 
+	e = crates(round.board, a, d, gone, far, h, func(b: Brick) -> bool: return b in ball.through) if round.board.loose else INF
+	if e < t:
+		t = e
+		normal = _normal
+		plane = NAN
+		surface = Hit.Surface.BRICK
+		brick = _met
+
 	if t > limit:
 		return null
 	var hit := Hit.new()
@@ -136,6 +147,35 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 	if surface == Hit.Surface.BRICK:
 		hit.brick = brick
 	return hit
+
+
+## Where the ray from `a` along `d` first enters a body of a loose crate (Board.loose, Jostle), each grown by `h` in
+## the crate's frame, as a distance from `a` past `gone` and up to `far` or a little past: the ray is taken into each
+## crate's frame and met as _slab meets an upright brick, so it is exact for a point and, for a ball, as if the ball
+## turned with the crate. INF for none. Bodies `skip` (Brick -> bool) is true for are not met. _met is the body met,
+## and _normal its face's normal turned onto the board. ponytail: a crate is met where it stands as the move starts,
+## as a step of the field is; one moving onto a ball lets it out, as any body.
+static func crates(board: Board, a: Vector2, d: Vector2, gone: float, far: float, h: float, skip: Callable) -> float:
+	var t := INF
+	var best := Vector2.ZERO
+	var path := Rect2(a + d * gone, Vector2.ZERO).expand(a + d * far).grow(h + 1.0)
+	for c in board.crates_in(path):
+		var to := c.xform()
+		var back := to.affine_inverse()
+		var la := back * a
+		var ld := back.basis_xform(d)
+		for b in c.bricks:
+			if skip.call(b):
+				continue
+			for s in b.shape:
+				var r := Rect2(Vector2(b.at + s.position) * Board.SQUARE, Vector2(s.size) * Board.SQUARE).grow(h)
+				var e := _slab(r.position.x, r.position.y, r.end.x, r.end.y, la, ld, gone)
+				if e < t:
+					t = e
+					best = to.basis_xform(_normal)
+					_met = b
+	_normal = best
+	return t
 
 
 ## Where the ray from `a` along `d` enters the rectangle (l, t, r, b), as a distance from `a`. INF if it misses,

@@ -35,7 +35,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS). Then the boss throws if its time has come or a ball hit it (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
@@ -94,6 +94,20 @@ extends RefCounted
 ## the moat and in the middle of the height, sweeping against the rearmost squadron, filled and paying nothing as any
 ## throw; none lands less than a column clear of the rearmost squadron, nearer the loss line than THROW_CLEAR columns
 ## or on a ball. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
+##
+## JOSTLE (LevelMove JOSTLE, Board._jostle, Crate). The field is crates of bricks, racked: still and exactly on the
+## grid, their bodies on its squares, filled as any (FILLING) but never across two crates. Only the boss is sorted
+## into the cycles; at each cycle's start the rest of the field steps `by` columns with it at once (_drift), racked
+## and loose alike, carrying the balls in its way. A ball's hit on a crate's body knocks the crate (_shove): a
+## racked one goes loose (Board.loosen) and takes KNOCK at the hit's point, against the face hit, so it slides and
+## spins; an explosion knocks each crate it reaches BLAST_KNOCK away from its centre. Each step every loose crate
+## that moves slides and spins on, slowed by friction till it stops (_jostle, Crate.integrate), and meets each crate it
+## overlaps, as 223's Rack: a racked one goes loose as it is met, and both take the impulse; and the walls: the top,
+## the bottom and the moat's front (the back wall's, with no boss). A loose crate's bodies are off the squares, met in
+## its frame (Collide.crates, Board.bricks_in by their bounding boxes, Board.loose_at) and cross the loss line by their
+## bounding boxes; a crate shrinks to the bodies it has left. The boss throws a racked crate of THROW_CRATE columns
+## (_throw_crate) on whole brick rows in front of the moat, from a random one on, where it is clear, and flings it
+## loose toward the paddle, spinning. ponytail: no step glow and no slide drawn for a loose crate.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -408,6 +422,12 @@ const THROW_COLUMNS := 2
 const THROW_CLEAR := 6
 ## Invaders (INVADERS): how much quicker a squadron ticks at its last square than whole, 0.5 for 1.5 times.
 const THIN_FAST := 0.5
+## Jostle (JOSTLE): the impulse of a ball's hit on a crate and of a blast, in units/s of a painted brick's mass; the
+## columns a side of the boss's crate, and its fling: units/s toward the paddle, the most up or down, and rad/s of spin.
+const KNOCK := 420.0
+const BLAST_KNOCK := 300.0
+const THROW_CRATE := 4
+const FLING := Vector3(180.0, 60.0, 3.0)
 ## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
 const VAULT_MORE := 4
 ## A normal brick's size in squares (FILLING, pass 2), drawn evenly from these: 3 half the time, 4 and 2 a quarter
@@ -599,6 +619,7 @@ var _throw_at := THROW_EVERY
 var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BOSS)
 var _boss_hit := false  # a ball hit the boss this step
 var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
+var _drifts: Array[float] = []  # when Jostle's field steps next, soonest first: a fast one sorts its next cycle first (JOSTLE)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -877,6 +898,12 @@ func step(delta: float, paddle_target: float) -> void:
 				_snap(delta)
 			if _squads:
 				shifted = _march() or shifted
+			while _drifts and _drifts[0] <= clock + TIME_SLOP:
+				_drifts.pop_front()
+				_drift()
+				shifted = true
+			if board.loose:
+				shifted = _jostle(delta) or shifted
 		if _throws and boss.hp > 0:
 			var timed := _throw_at <= clock + TIME_SLOP
 			var hit := _boss_hit and _hit_throw_at <= clock + TIME_SLOP
@@ -1014,6 +1041,11 @@ func blast(cell: Vector2i, reach: float, damage := 1.0) -> void:
 func explode(centre: Vector2, reach: float, damage := 1.0) -> void:
 	var hit := board.bricks_in(Rect2(centre, Vector2.ZERO).grow(reach))
 	exploded.emit(centre, reach, hit)
+	var crates := {}
+	for b in hit:
+		if b.crate and not crates.has(b.crate):
+			crates[b.crate] = true
+			_shove(b.crate, centre, centre.direction_to(b.crate.pos) * BLAST_KNOCK)
 	for b in hit:
 		var away := Board.point(b, centre) - centre
 		_hit(b, Cause.BLAST, away.normalized() if away else Vector2.RIGHT, damage, damage)
@@ -1199,8 +1231,9 @@ func _frag(thrower: Brick, near: Vector2, dir: Vector2, base: float) -> void:
 ## brick the field moved onto it is the first it meets.
 func _fly(shard: Shard, delta: float) -> void:
 	var here := Board.square_at(shard.pos)
-	var under: Brick = board.squares.get(here)
+	var under: Brick = board.squares.get(here, board.loose_at(shard.pos) if board.loose else null)
 	var skip := shard.thrower.rect() if shard.thrower else Rect2()  # it, or its halves (SPLITTERS)
+	var skips := func(b: Brick) -> bool: return skip.encloses(b.rect())
 	if under and not skip.encloses(under.rect()) and board.grid().has_point(shard.pos):
 		_land(shard, under)
 		return
@@ -1226,6 +1259,10 @@ func _fly(shard: Shard, delta: float) -> void:
 					if e < t:
 						t = e
 						met = b
+		var crated := Collide.crates(board, shard.pos, d, 0.0, go, 0.0, skips) if board.loose else INF  # a loose crate's (JOSTLE)
+		if crated < t:
+			t = crated
+			met = Collide._met
 		var wall := INF if d.y == 0.0 else ((0.0 if d.y < 0.0 else bottom) - shard.pos.y) / d.y
 		var out := INF if d.x == 0.0 else ((back if d.x > 0.0 else side) - shard.pos.x) / d.x
 		if t <= minf(go, minf(wall, out)):
@@ -1278,6 +1315,8 @@ func _sort() -> void:
 		_lock_at = _cycle_at
 	elif move.waves == LevelMove.Waves.TEETH:
 		_lock_at = _cycle_at + move.every * 0.5
+	elif move.waves == LevelMove.Waves.JOSTLE:
+		_drifts.append(_cycle_at)
 	moved += move.by
 	_cycle_at += move.every
 	_held = false
@@ -1294,6 +1333,8 @@ func _hold() -> void:
 	_advance_at += stats.boss_slow  # the soonest due moved with the rest; -INF, one owing now, stays
 	_lock_at += stats.boss_slow
 	_relay_at += stats.boss_slow
+	for i in _drifts.size():
+		_drifts[i] += stats.boss_slow
 	_cycle_at += stats.boss_slow
 	for s in _squads:
 		s.next += stats.boss_slow
@@ -1530,6 +1571,91 @@ func _throw_squad() -> void:
 	thrown.emit(bodies)
 
 
+# Jostle (JOSTLE): the whole field but the boss steps `by` columns toward the paddle at once, racked and loose,
+# carrying the balls in its way.
+func _drift() -> void:
+	var n := board.advance.by
+	var group: Array[Brick] = []
+	var way: Array[Rect2] = []
+	for b in board.bricks:
+		if b != boss:
+			group.append(b)
+			way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
+	board.move(group, Vector2i(-n, 0))
+	_carry(way, -n * Board.SQUARE)
+	shifted.emit(group, n)
+
+
+# Jostle (JOSTLE): each loose crate that moves slides and spins on `delta` s and meets the crates it overlaps, a racked
+# one going loose, and the walls. True if one that moved stands on the loss line, so it may have crossed.
+func _jostle(delta: float) -> bool:
+	var back := boss_rect().position.x - Board.MOAT * Board.SQUARE if boss else board.size().x
+	var line := loss_line(board, stats)
+	var crossing := false
+	var moved_crates := {}
+	for c in board.loose.duplicate():  # a copy: what it meets joins the list
+		if c.still() or c.bricks.is_empty():
+			continue
+		c.integrate(delta)
+		moved_crates[c] = true
+		var near := {}
+		for b in board.bricks_in(c.rect().grow(Board.SQUARE)):  # grown: what moved this step was filed where it was
+			if b.crate and b.crate != c:
+				near[b.crate] = true
+		for o: Crate in near:
+			var touch := Crate.touch(c, o)
+			if touch:
+				if not o.loose:
+					board.loosen(o)
+				Crate.resolve(c, o, touch[0], touch[1], touch[2])
+				moved_crates[o] = true
+		c.walls(board.size().y, back)
+		crossing = crossing or c.rect().position.x < line
+	for c: Crate in moved_crates:
+		board.file(c)
+	return crossing
+
+
+# Jostle (JOSTLE): `crate` takes a blow of `impulse` at `point`, going loose if racked.
+func _shove(crate: Crate, point: Vector2, impulse: Vector2) -> void:
+	if not crate.loose:
+		board.loosen(crate)
+	crate.knock(point, impulse)
+
+
+# Jostle's throw (THE BOSS, JOSTLE): a crate of THROW_CRATE columns of painted bricks at the back HP, its back column
+# just in front of the moat, on the first brick rows from a random one on, round the height, where it is on the grid,
+# clear of every body and ball and no nearer the loss line than THROW_CLEAR columns; filled, then flung loose toward
+# the paddle, a little up or down and spinning (FLING).
+func _throw_crate() -> void:
+	@warning_ignore("integer_division")
+	var tall := THROW_CRATE / 4
+	@warning_ignore("integer_division")
+	var shelves := board.rows / 2
+	var x := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_CRATE
+	var from := rng.randi_range(0, shelves - tall)
+	for k in shelves - tall + 1:
+		var at := Board.square(Vector2i(x, (from + k) % (shelves - tall + 1)))
+		var box := Rect2(Vector2(at) * Board.SQUARE, Vector2(THROW_CRATE, THROW_CRATE) * Board.SQUARE)
+		if not board.grid().encloses(box) or box.position.x < loss_line(board, stats) + THROW_CLEAR * Board.SQUARE \
+				or board.bricks_in(box) or balls.any(func(b: Ball) -> bool: return Collide.overlap(box, b.rect())):
+			continue
+		var crate := Crate.new()
+		var landed: Array[Brick] = []
+		for dx in THROW_CRATE:
+			for r in tall:
+				var brick := Brick.new(_seeds[0][1].hp)
+				brick.crate = crate
+				brick.thrown = true
+				landed.append(_make(board.put(brick, at + Vector2i(dx, r * 4)), board.length))  # past the pattern's last column: its back HP
+		var bodies := _fill(landed)
+		board.loosen(crate)
+		crate.vel = Vector2(-FLING.x, rng.randf_range(-FLING.y, FLING.y))
+		crate.spin = rng.randf_range(-FLING.z, FLING.z)
+		thrown.emit(bodies)
+		return
+
+
 # `rect` over the whole way it goes moving `by` units.
 static func _sweep(rect: Rect2, by: Vector2) -> Rect2:
 	return rect.merge(Rect2(rect.position + by, rect.size))
@@ -1692,14 +1818,16 @@ func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick])
 	_body(free, at, Vector2i.ONE, out)
 
 
-# True if every square of a rectangle `size` squares from `at` is in `free`, and on Locks in one slab (FILLING).
+# True if every square of a rectangle `size` squares from `at` is in `free`, all of one crate (JOSTLE), and on Locks
+# in one slab (FILLING).
 func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
 	var move := board.advance
 	if move and move.waves == LevelMove.Waves.LOCKS and move.lane(at.x + moved, _first) != move.lane(at.x + size.x - 1 + moved, _first):
 		return false
 	for x in size.x:
 		for y in size.y:
-			if not free.has(at + Vector2i(x, y)):
+			var s := at + Vector2i(x, y)
+			if not free.has(s) or free[s].crate != free[at].crate:
 				return false
 	return true
 
@@ -1742,6 +1870,9 @@ func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]
 func _throw_bricks() -> void:
 	if _squads:
 		_throw_squad()
+		return
+	if board.advance and board.advance.waves == LevelMove.Waves.JOSTLE:
+		_throw_crate()
 		return
 	var front := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_COLUMNS
 	var clear := loss_line(board, stats) + THROW_CLEAR * Board.SQUARE
@@ -1875,6 +2006,8 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			ball.boost += stats.boss_boost
 			_boss_hit = true
 			_hold()
+		if brick.crate:
+			_shove(brick.crate, hit.point, -hit.normal * KNOCK)
 		# each extra as a multiple of the plain hit, then as its share of the whole (hit_brick)
 		var extras := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,
 				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}

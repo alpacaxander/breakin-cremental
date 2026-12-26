@@ -46,6 +46,7 @@ const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the 
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
 const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
 const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
+const BIN := 64.0  ## Jostle (file): the side in units of the squares the loose crates are filed by
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -57,8 +58,11 @@ var cols: int:
 ## On a moving level (advance) a level brick may also be right of the grid, off screen: nothing reaches or draws
 ## it until some of it has moved onto the grid (in_view).
 var bricks: Array[Brick] = []
-## The body covering each square. A square with no entry is empty.
+## The body covering each square. A square with no entry is empty. A loose crate's bodies (Jostle) are on none.
 var squares: Dictionary[Vector2i, Brick] = {}
+## Jostle (Crate, Round, JOSTLE): the crates gone loose with bodies left, in the order they went.
+var loose: Array[Crate] = []
+var _bins: Dictionary[Vector2i, Array] = {}  # each BIN-unit square of the board -> the loose crates filed over it (file)
 ## A moving level: how it comes on toward the paddle (Round, MOVING LEVELS). Null for a level that stands still.
 ## Shared and read-only.
 var advance: LevelMove
@@ -103,6 +107,13 @@ var back_hp := 1.0
 
 func _init(p_rows := BASE_ROWS) -> void:
 	rows = p_rows
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:  # a crate and its bodies hold each other: let them go with the board
+		for b in bricks:
+			if b.crate:
+				b.crate.bricks.clear()
 
 
 ## Screen pixels per unit: SCALE * 16 / rows.
@@ -152,41 +163,134 @@ static func square_at(point: Vector2) -> Vector2i:
 
 
 ## Puts `brick` on the board with its shape measured from the square `at`, and returns it. A body on any of its
-## squares is taken off first.
+## squares is taken off first. A body of a crate joins it; in a loose one `at` is in the crate's frame and it covers
+## no square.
 func put(brick: Brick, at: Vector2i) -> Brick:
 	brick.at = at
-	var covers := brick.squares()
-	for s in covers:
-		if squares.has(s):
-			take(squares[s])
+	var crate := brick.crate
+	if crate and crate.loose:
+		if not loose.has(crate):
+			loose.append(crate)
+	else:
+		var covers := brick.squares()
+		for s in covers:
+			if squares.has(s):
+				take(squares[s])
+		for s in covers:
+			squares[s] = brick
 	bricks.append(brick)
-	for s in covers:
-		squares[s] = brick
+	if crate:
+		crate.bricks.append(brick)
+		crate.hull()
+		if crate.loose:
+			file(crate)
 	return brick
 
 
 ## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
-## move onto must be free or one of theirs.
+## move onto must be free or one of theirs. A loose crate goes as far, its bodies keeping their squares in its frame.
 func move(group: Array[Brick], step: Vector2i) -> void:
+	var crates := {}
 	for brick in group:  # all off first, so what moves is never written over by itself
-		for s in brick.squares():
-			squares.erase(s)
+		if brick.crate:
+			crates[brick.crate] = true
+		if not (brick.crate and brick.crate.loose):
+			for s in brick.squares():
+				squares.erase(s)
 	for brick in group:
-		brick.at += step
-		for s in brick.squares():
-			squares[s] = brick
+		if not (brick.crate and brick.crate.loose):
+			brick.at += step
+			for s in brick.squares():
+				squares[s] = brick
+	for c: Crate in crates:
+		c.pos += Vector2(step) * SQUARE
+		if not c.loose:
+			c.home = c.pos  # its frame is the board's
+		else:
+			file(c)
 
 
-## Takes `brick` off the board. It keeps its `at`.
+## Takes `brick` off the board. It keeps its `at`, and leaves its crate, which shrinks to the bodies it has left.
 func take(brick: Brick) -> void:
 	bricks.erase(brick)
-	for s in brick.squares():
-		squares.erase(s)
+	var crate := brick.crate
+	if not (crate and crate.loose):
+		for s in brick.squares():
+			squares.erase(s)
+	if crate:
+		crate.bricks.erase(brick)
+		crate.hull()
+		if crate.bricks.is_empty():
+			loose.erase(crate)
+			file(crate)
 
 
 ## True if `brick` is on the board.
 func holds(brick: Brick) -> bool:
+	if brick and brick.crate and brick.crate.loose:
+		return brick.crate.bricks.has(brick)
 	return brick != null and squares.get(brick.at + brick.shape[0].position) == brick
+
+
+## Jostle (Round, JOSTLE): `crate`, racked, goes loose: its bodies leave the squares and stand in its frame.
+func loosen(crate: Crate) -> void:
+	for b in crate.bricks:
+		for s in b.squares():
+			squares.erase(s)
+	crate.loose = true
+	loose.append(crate)
+	file(crate)
+
+
+## Jostle: files the loose crate `c` under the bins its rect() covers, out of those it was under, or under none once
+## it is racked or empty. A crate is found by the bins it was last filed under (crates_in), so whatever moves one
+## files it again: Board.move, loosen and Round._jostle.
+func file(c: Crate) -> void:
+	for k in c.bins:
+		var under: Array = _bins[k]
+		under.erase(c)
+		if under.is_empty():
+			_bins.erase(k)
+	c.bins.clear()
+	if not c.loose or c.bricks.is_empty():
+		return
+	var r := c.rect()
+	var a := Vector2i((r.position / BIN).floor())
+	var b := Vector2i((r.end / BIN).floor())
+	for x in range(a.x, b.x + 1):
+		for y in range(a.y, b.y + 1):
+			var k := Vector2i(x, y)
+			_bins.get_or_add(k, []).append(c)
+			c.bins.append(k)
+
+
+## Jostle: the loose crates whose rect() overlaps `area`, by the bins they were last filed under (file).
+func crates_in(area: Rect2) -> Array[Crate]:
+	var out: Array[Crate] = []
+	if _bins.is_empty():
+		return out
+	var seen := {}
+	var a := Vector2i((area.position / BIN).floor())
+	var b := Vector2i((area.end / BIN).floor())
+	for x in range(a.x, b.x + 1):
+		for y in range(a.y, b.y + 1):
+			for c: Crate in _bins.get(Vector2i(x, y), []):
+				if not seen.has(c):
+					seen[c] = true
+					if c.rect().intersects(area):
+						out.append(c)
+	return out
+
+
+## The body of a loose crate under `point`, or null.
+func loose_at(point: Vector2) -> Brick:
+	for c in crates_in(Rect2(point, Vector2.ZERO).grow(0.5)):
+		if c.rect().has_point(point):
+			var p := c.xform().affine_inverse() * point
+			for b in c.bricks:
+				if b.box().has_point(p):
+					return b
+	return null
 
 
 ## True if every square `brick` would cover from `at` is free.
@@ -213,7 +317,8 @@ static func point(brick: Brick, near: Vector2) -> Vector2:
 
 
 ## Every body with a square on the grid that overlaps `area` (touching edges do not count), by column from the
-## paddle side and then down, by its first such square. A blast reaches this way.
+## paddle side and then down, by its first such square, then each of a loose crate whose rect() does. A blast
+## reaches this way.
 func bricks_in(area: Rect2) -> Array[Brick]:
 	var first := square_at(area.position).max(Vector2i.ZERO)
 	var last := square_at(area.end).min(Vector2i(cols - 1, rows * 2 - 1))  # never a square off the grid
@@ -224,6 +329,10 @@ func bricks_in(area: Rect2) -> Array[Brick]:
 			var b: Brick = squares.get(Vector2i(x, y))
 			if b and not seen.has(b) and Rect2(Vector2(x, y) * SQUARE, Vector2.ONE * SQUARE).intersects(area):
 				seen[b] = true
+				out.append(b)
+	for c in crates_in(area):  # then a loose crate's, by its rect(), after those
+		for b in c.bricks:
+			if b.rect().intersects(area):  # ponytail: a turned body's bounding box; its own box in the crate's frame if a blast's corners show it
 				out.append(b)
 	return out
 
@@ -279,8 +388,12 @@ func _like(b: Brick, y: int) -> bool:
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
 ## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
 ## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), and with one of INVADERS Invaders (_invaders).
+## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), with one of INVADERS Invaders (_invaders), and
+## with one of JOSTLE Jostle (_jostle).
 func densify(percent: float) -> void:
+	if advance and advance.waves == LevelMove.Waves.JOSTLE and not bricks.is_empty():
+		_jostle(percent)
+		return
 	if advance and advance.waves == LevelMove.Waves.INVADERS and not bricks.is_empty():
 		_invaders(percent)
 		return
@@ -541,6 +654,53 @@ func _invaders(percent: float) -> void:
 					squad.append(at)
 
 
+# Jostle (densify), 223's Rack: from the pattern's front column (the leftmost painted) to pattern_end(), strips of
+# crates (Crate) front to back, each strip's crates of one side, in squares, by turns from SIDES (half the strips small,
+# a third medium, a sixth large, as 223's mixed). A strip holds as many crates as bring its fill to `percent` at a
+# column more than their side wide, at most RACK_FULL of the height, spread evenly down it on whole brick rows and
+# centred across it, and is as wide as brings its fill nearest `percent` (small strips fill the end): from one crate of a strip to about 70% at
+# most. A crate is its side in columns by its side over 4 painted bricks, racked, every one exactly on the grid. The
+# sides stay as the arena grows, so a taller arena holds more crates. `repeat` becomes the run, so nothing is copied.
+# ponytail: one HP all over, the first painted brick's, as _stairs.
+func _jostle(percent: float) -> void:
+	const SIDES := [4, 8, 4, 12, 4, 8]
+	const RACK_FULL := 0.92
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var hp := bricks[0].hp
+	var height := rows * 2
+	@warning_ignore("integer_division")
+	var shelves := rows / 2  # brick rows
+	var f := clampf(percent / 100.0, 0.01, 1.0)
+	repeat = pattern_end() - first
+	bricks.clear()
+	squares.clear()
+	var x := first
+	var k := 0
+	while true:
+		var side: int = SIDES[k % SIDES.size()]
+		@warning_ignore("integer_division")
+		var tall := side / 4
+		var n := clampi(ceili(f * (side + 1) * height / (side * side)), 1, maxi(1, floori(RACK_FULL * shelves / tall)))
+		var w := maxi(side + 1, roundi(n * side * side / (f * height)))
+		if x + w > pattern_end():  # small strips fill what is left
+			if side == SIDES[0]:
+				break
+			k += 1
+			continue
+		@warning_ignore("integer_division")
+		var left := x + (w - side) / 2
+		for i in n:
+			var crate := Crate.new()
+			var top := clampi(roundi((i + 0.5) * shelves / n - tall * 0.5), 0, shelves - tall)
+			for dx in side:
+				for r in tall:
+					var b := Brick.new(hp)
+					b.crate = crate
+					put(b, square(Vector2i(left + dx, top + r)))
+		x += w
+		k += 1
+
+
 # Scatter (_scatter): the rank at which its density starts above 0 for the density to average `mean` over ranks
 # spread evenly from 0 to 1, found by halving.
 static func _rise(mean: float) -> float:
@@ -605,6 +765,10 @@ func copy() -> Board:
 	b.level = level
 	b.front_hp = front_hp
 	b.back_hp = back_hp
+	var crates := {}  # each crate's copy. ponytail: racked only, as every board is copied before its round plays
 	for brick in bricks:
-		b.put(brick.copy(), brick.at)
+		var c := brick.copy()
+		if c.crate:
+			c.crate = crates.get_or_add(brick.crate, Crate.new())
+		b.put(c, brick.at)
 	return b
