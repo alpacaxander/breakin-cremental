@@ -1231,9 +1231,10 @@ func _frag(thrower: Brick, near: Vector2, dir: Vector2, base: float) -> void:
 ## brick the field moved onto it is the first it meets.
 func _fly(shard: Shard, delta: float) -> void:
 	var here := Board.square_at(shard.pos)
-	var under: Brick = board.squares.get(here, board.loose_at(shard.pos) if board.loose else null)
+	var under: Brick = board.squares.get(here)
+	if not under and board.loose:
+		under = board.loose_at(shard.pos)
 	var skip := shard.thrower.rect() if shard.thrower else Rect2()  # it, or its halves (SPLITTERS)
-	var skips := func(b: Brick) -> bool: return skip.encloses(b.rect())
 	if under and not skip.encloses(under.rect()) and board.grid().has_point(shard.pos):
 		_land(shard, under)
 		return
@@ -1259,7 +1260,8 @@ func _fly(shard: Shard, delta: float) -> void:
 					if e < t:
 						t = e
 						met = b
-		var crated := Collide.crates(board, shard.pos, d, 0.0, go, 0.0, skips) if board.loose else INF  # a loose crate's (JOSTLE)
+		var crated := Collide.crates(board, shard.pos, d, 0.0, go, 0.0, func(b: Brick) -> bool: return skip.encloses(b.rect())) \
+				if board.loose else INF  # a loose crate's (JOSTLE)
 		if crated < t:
 			t = crated
 			met = Collide._met
@@ -1492,12 +1494,7 @@ func _march() -> bool:
 			if (box.end.y < board.size().y) if s.dir > 0 else (box.position.y > 0.0):  # short of the wall
 				_sway(group, s.dir)
 			elif n > 0 and front - n >= back + 2:  # a column apart at the least, or it waits at the wall
-				var way: Array[Rect2] = []
-				for b in group:
-					way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
-				board.move(group, Vector2i(-n, 0))
-				_carry(way, -n * Board.SQUARE)
-				shifted.emit(group, n)
+				_shift(group, n)
 				box.position.x -= n * Board.SQUARE
 				s.dir = -s.dir
 				stepped = true
@@ -1574,13 +1571,18 @@ func _throw_squad() -> void:
 # Jostle (JOSTLE): the whole field but the boss steps `by` columns toward the paddle at once, racked and loose,
 # carrying the balls in its way.
 func _drift() -> void:
-	var n := board.advance.by
 	var group: Array[Brick] = []
-	var way: Array[Rect2] = []
 	for b in board.bricks:
 		if b != boss:
 			group.append(b)
-			way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
+	_shift(group, board.advance.by)
+
+
+# The bodies `group` step `n` columns toward the paddle, carrying the balls in their way (INVADERS, JOSTLE).
+func _shift(group: Array[Brick], n: int) -> void:
+	var way: Array[Rect2] = []
+	for b in group:
+		way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
 	board.move(group, Vector2i(-n, 0))
 	_carry(way, -n * Board.SQUARE)
 	shifted.emit(group, n)
@@ -1605,8 +1607,7 @@ func _jostle(delta: float) -> bool:
 		for o: Crate in near:
 			var touch := Crate.touch(c, o)
 			if touch:
-				if not o.loose:
-					board.loosen(o)
+				board.loosen(o)
 				Crate.resolve(c, o, touch[0], touch[1], touch[2])
 				moved_crates[o] = true
 		c.walls(board.size().y, back)
@@ -1618,8 +1619,7 @@ func _jostle(delta: float) -> bool:
 
 # Jostle (JOSTLE): `crate` takes a blow of `impulse` at `point`, going loose if racked.
 func _shove(crate: Crate, point: Vector2, impulse: Vector2) -> void:
-	if not crate.loose:
-		board.loosen(crate)
+	board.loosen(crate)
 	crate.knock(point, impulse)
 
 

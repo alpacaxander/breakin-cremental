@@ -79,7 +79,12 @@ func squares(from := at) -> Array[Vector2i]:
 ## Its rectangle in units: the whole of its shape's, for one that is not a rectangle too. In a loose crate, the
 ## bounding rectangle of its box turned onto the board.
 func rect() -> Rect2:
-	return crate.xform() * box() if crate and crate.loose else box()
+	return crate.xform() * box() if loose() else box()
+
+
+## True if it is a body of a loose crate (Jostle): off the squares, in its crate's frame.
+func loose() -> bool:
+	return crate != null and crate.loose
 
 
 ## Its rectangle on its squares (`at`): where it stands, or in a loose crate where it stands in the crate's frame.

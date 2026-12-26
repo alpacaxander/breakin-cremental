@@ -168,7 +168,7 @@ static func square_at(point: Vector2) -> Vector2i:
 func put(brick: Brick, at: Vector2i) -> Brick:
 	brick.at = at
 	var crate := brick.crate
-	if crate and crate.loose:
+	if brick.loose():
 		if not loose.has(crate):
 			loose.append(crate)
 	else:
@@ -194,11 +194,11 @@ func move(group: Array[Brick], step: Vector2i) -> void:
 	for brick in group:  # all off first, so what moves is never written over by itself
 		if brick.crate:
 			crates[brick.crate] = true
-		if not (brick.crate and brick.crate.loose):
+		if not brick.loose():
 			for s in brick.squares():
 				squares.erase(s)
 	for brick in group:
-		if not (brick.crate and brick.crate.loose):
+		if not brick.loose():
 			brick.at += step
 			for s in brick.squares():
 				squares[s] = brick
@@ -214,7 +214,7 @@ func move(group: Array[Brick], step: Vector2i) -> void:
 func take(brick: Brick) -> void:
 	bricks.erase(brick)
 	var crate := brick.crate
-	if not (crate and crate.loose):
+	if not brick.loose():
 		for s in brick.squares():
 			squares.erase(s)
 	if crate:
@@ -227,13 +227,15 @@ func take(brick: Brick) -> void:
 
 ## True if `brick` is on the board.
 func holds(brick: Brick) -> bool:
-	if brick and brick.crate and brick.crate.loose:
+	if brick and brick.loose():
 		return brick.crate.bricks.has(brick)
 	return brick != null and squares.get(brick.at + brick.shape[0].position) == brick
 
 
-## Jostle (Round, JOSTLE): `crate`, racked, goes loose: its bodies leave the squares and stand in its frame.
+## Jostle (Round, JOSTLE): `crate`, if racked, goes loose: its bodies leave the squares and stand in its frame.
 func loosen(crate: Crate) -> void:
+	if crate.loose:
+		return
 	for b in crate.bricks:
 		for s in b.squares():
 			squares.erase(s)
@@ -274,7 +276,10 @@ func crates_in(area: Rect2) -> Array[Crate]:
 	var b := Vector2i((area.end / BIN).floor())
 	for x in range(a.x, b.x + 1):
 		for y in range(a.y, b.y + 1):
-			for c: Crate in _bins.get(Vector2i(x, y), []):
+			var k := Vector2i(x, y)
+			if not _bins.has(k):
+				continue
+			for c: Crate in _bins[k]:
 				if not seen.has(c):
 					seen[c] = true
 					if c.rect().intersects(area):

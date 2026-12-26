@@ -576,7 +576,7 @@ static func _jostle(t: Node) -> void:
 	t.check(racked and got == [26, 39, 53, 68, 40, 38], "Jostle racks crates 4, 8 and 12 squares a side, each its painted bricks whole on brick cells, at 25, 40, 55 and 70%%, 64 and 12 rows: %s%%" % [got])
 	var stats: Balance = Progress.balance.duplicate()
 	var round := Round.new(level.board, stats, 1)
-	var within := round.board.bricks.all(func(b: Brick) -> bool: return b.boss or (b.crate and Rect2(b.crate.pos - b.crate.half, b.crate.half * 2.0).encloses(b.box())))
+	var within := round.board.bricks.all(func(b: Brick) -> bool: return b.boss or (b.crate and b.crate.box().encloses(b.box())))
 	t.check(within and round.board.bricks.any(func(b: Brick) -> bool: return b.squares().size() < 4), "Jostle's crates are filled as any bricks, no body across two")
 	var paced := Round.new(Levels.read_named("jostle", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Jostle at 40 rows and a speed of 30 s takes 30 s to the loss line")

@@ -43,9 +43,14 @@ func xform() -> Transform2D:
 	return _to
 
 
+## Its box in its own frame.
+func box() -> Rect2:
+	return Rect2(home - half, half * 2.0)
+
+
 ## Its box's bounding rectangle on the board.
 func rect() -> Rect2:
-	return xform() * Rect2(home - half, half * 2.0)
+	return xform() * box()
 
 
 ## The box and mass taken again from its bodies (Board.put, Board.take), its centre kept where it stands.
@@ -99,10 +104,9 @@ static func touch(a: Crate, b: Crate) -> Array:
 	var d := b.pos - a.pos
 	if d.length() >= a.half.length() + b.half.length():
 		return []
-	var axes := a._axes() + b._axes()
 	var depth := INF
 	var n := Vector2.ZERO
-	for u: Vector2 in axes:
+	for u: Vector2 in [Vector2.RIGHT.rotated(a.angle), Vector2.DOWN.rotated(a.angle), Vector2.RIGHT.rotated(b.angle), Vector2.DOWN.rotated(b.angle)]:
 		var o := a._reach(u) + b._reach(u) - absf(d.dot(u))
 		if o <= 0.0:
 			return []
@@ -111,14 +115,15 @@ static func touch(a: Crate, b: Crate) -> Array:
 			n = -u if d.dot(u) < 0.0 else u
 	var sum := Vector2.ZERO
 	var k := 0
-	for p in a._corners():
-		if b._holds(p):
-			sum += p
-			k += 1
-	for p in b._corners():
-		if a._holds(p):
-			sum += p
-			k += 1
+	for pair in [[a, b], [b, a]]:  # each one's corners inside the other's box
+		var of: Crate = pair[0]
+		var other: Crate = pair[1]
+		var back := other.xform().affine_inverse()
+		var box := other.box().grow(0.01)
+		for p in of._corners():
+			if box.has_point(back * p):
+				sum += p
+				k += 1
 	return [n, depth, sum / k if k else (a.pos + b.pos) * 0.5]
 
 
@@ -150,24 +155,16 @@ func _inertia() -> float:
 	return mass * half.length_squared() / 3.0
 
 
-func _axes() -> Array[Vector2]:
-	return [Vector2.RIGHT.rotated(angle), Vector2.DOWN.rotated(angle)]
-
-
 # Its box's half width along the unit `u`.
 func _reach(u: Vector2) -> float:
-	var ax := _axes()
-	return half.x * absf(ax[0].dot(u)) + half.y * absf(ax[1].dot(u))
+	var l := u.rotated(-angle)  # in its own frame
+	return half.x * absf(l.x) + half.y * absf(l.y)
 
 
 func _corners() -> PackedVector2Array:
 	var to := xform()
-	var box := Rect2(home - half, half * 2.0)
-	return PackedVector2Array([to * box.position, to * Vector2(box.end.x, box.position.y), to * box.end, to * Vector2(box.position.x, box.end.y)])
-
-
-func _holds(p: Vector2) -> bool:
-	return Rect2(home - half, half * 2.0).grow(0.01).has_point(xform().affine_inverse() * p)
+	var r := box()
+	return PackedVector2Array([to * r.position, to * Vector2(r.end.x, r.position.y), to * r.end, to * Vector2(r.position.x, r.end.y)])
 
 
 # The wall through `on` whose normal `n` points into the field: the corners past it push it back.

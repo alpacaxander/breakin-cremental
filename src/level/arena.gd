@@ -422,7 +422,7 @@ func _draw_bricks() -> void:
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
 		var rect := brick.rect()
-		var turned := brick.crate and brick.crate.loose  # Jostle's: drawn in its crate's frame, uncut
+		var turned := brick.loose()  # Jostle's: drawn in its crate's frame, uncut
 		if turned:
 			if not board.in_view(brick):
 				continue
