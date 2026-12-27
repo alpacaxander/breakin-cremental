@@ -1,7 +1,7 @@
 ---
 id: 258
 title: "Black hole look: Pit"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -30,3 +30,19 @@ Mock up the Pit look for the Black hole. 256 to 259 each make one look, at the s
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m258-1 (gallery round 258-1, `plan/mockups-ball/r/258-1-black-hole-pit.html`, gallery version `1798411219-9141`; the round and its gallery line are in the working tree, not committed). Headless Chrome stills (`?t=1.4&hole=1&view=3&seed=7`, with `shaft=tilt`, `pull=swallow`, `trig=dark`; collapse at `t=10.56` and `10.75` with `seed=7`) show it with no error.
+
+What I chose (all within the concept; behaviour is 227's unchanged):
+- **The shaft:** each step down is 0.78 the size of the one above, outlined in a ladder from lit sky (the rim, the only lit step) through `0098dc`, `0069aa`, `00396d`, `0c2e44`, `03193f`, each floor a shade darker toward the base, which eats the glow. Two faint dim terraces stand between the rim and the edge of its reach, so the ground slopes in. The lit rim is only the lip; nothing turns (round 1's spinning inner square is gone).
+- **Opening:** the rim at once, 15% wide and settling in 0.2 s, and a step dug every 0.04 s under it; one sky square closes in from twice the mouth.
+- **Pulling:** each pulse runs a light down the whole slope, reach edge to floor, in 0.24 s. Pieces slide to the rim (0.3 of their life), then drop step by step, resting on each, shrinking by the step's ratio and losing their glow past the first step.
+- **Feeding:** a swallowed brick falls in whole as a square its size, with 6 pieces; the rim flashes and grows 12 units; the mouth widens with the reach (32 to 48 at 1.5×) and the shaft digs a step deeper (4, up to 8). Swallow's crush still happens at round 1's 16 units, so a dragged brick slips under the pit's dark before it falls.
+- **Collapse:** the steps cave in from the rim down over 0.2 s, the lit lip falling to the floor; then three square rings (sky, sky, dim) 0.05 s apart, with round 1's pool and squares. Its damage lands 0.2 s after the hole ends (round 1: 0.12 s).
+- **Dark brick:** a closed pit, the 2 × 2 with its rim at 70% and two still steps.
+- **Kept** round 1's Pull and Balls toggles (255's default). **Added** Shaft (straight down, or tilted: the deep steps lean toward the screen's middle with dim lines down its corners) and View (Field, or Close at 3× easing to the newest hole), and `?seed=` for repeatable stills.
+- Noticed, not changed: round 1's feeding has no cap on time, so a hole in Grind can last 10 s on a full field (`seed=7`).
+
+Questions:
+1. Does the shaft read as a pit at field size, or does it need Close's size to read (a bigger mouth than the 2 × 2)?
+2. Straight down or tilted?
+3. Do the falling pieces' step-by-step drop and the pulse's light down the slope read, or is it too busy beside the bricks?
