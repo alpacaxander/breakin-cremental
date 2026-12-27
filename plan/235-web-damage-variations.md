@@ -1,7 +1,7 @@
 ---
 id: 235
 title: "Three layouts of the Damage branch (compass web round 6)"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [234]
@@ -37,6 +37,7 @@ Round 1: Three variations of the Damage branch (the east arm of the compass web)
 - Round 1 (2026-12-27): "There is roughly a sliding scale of how interesting a damage upgrade is based on if it is just a number increase or if it adds some kind of condition to the damage. I would like these different kinds to be mixed throughout the damage progression.
 Give another variation where upgrades go down 1 and to the right 2 with branches goin diagonally up and to the right with keays on the main bottom path."
 - Round 2 (2026-12-27): "Reorganize this to move the crit and crit+ to right after damage 2." Then: "Cancel that actually" (stopped before anything changed).
+- Round 3 (2026-12-27): "Remove the other versions of damage. Instead lets get some variations of stairs with different organizations of the spine vs the branches off the spine." Closed: 239 removes Lanes, Rungs and Line; 240 to 242 are Stairs variations. Questions 3 to 5 not answered.
 
 ## Notes
 Round 6's Damage switcher: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage.js`, gallery version `1798349907-c4d8`; the file is in the working tree, not committed). Checked in headless Chrome: each of the three gives no `232-6:` warning, no line over a tile, and no crossing or shared line between two parents. Screenshots taken at level 10 P3.
