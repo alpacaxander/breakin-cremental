@@ -40,3 +40,4 @@ The game will have 10 levels, so 7 more after Columns, March and Checkerboard. E
 ## Feedback
 
 ## Notes
+- 2026-12-26: every child is closed (203 to 208 and 223, Jostle). The 10 levels are designed and built (211). Open for the user: close 202?

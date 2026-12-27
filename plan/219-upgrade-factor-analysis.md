@@ -42,3 +42,4 @@ Run 218's sweep on every pattern (the three demo levels and the picks of 203 to 
   1. Is coins spent the right upgrade axis, or do you want copies owned (closer to "number of upgrades"; untested, it would give larger factors)?
   2. Is 30 seeds enough? 60 seeds would roughly halve the ±0.4 noise and take about 90 min.
   3. Commit the `bot factor` mode and the page as they are?
+- 2026-12-26, planner: these results predate Invaders (222) and Jostle (224), which `bot factor` picks up by itself from `levels/`, and 220's density goals (still a draft), which would change every pattern's densities. Rerun after the user answers the questions above and 220 is settled. `tests/balance.gd`'s `bot factor` and `r/219-1-upgrade-factor.html` are still uncommitted in the working tree.

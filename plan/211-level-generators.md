@@ -49,3 +49,8 @@ Every level pattern (Columns, March, Checkerboard, and the picks of 203 to 207) 
 - Approved: "Mark all as ready and make sure the runner is looping."
 
 ## Notes
+- 2026-12-26, open for the user (planner session ended):
+  - All 10 patterns are on the generator: the 8 of 212 to 217, Invaders (222) and Jostle (224). None but levels 1 to 3 is in the game's level list; the order waits on the factor ranking (219) and the density goals (220, still a draft by the user's choice).
+  - Jostle balance (224's Notes): at 64 rows and 30 s with every upgrade maxed, 4 of 8 bot rounds are lost within seconds, mostly from loose crates the player's own hits knock over the loss line (129 of 157 crossings in one round); at 20 rows every maxed round clears. Options: crates knocked loose don't hurt the paddle, cap a loose crate's speed, or keep it as a hazard of big fast arenas.
+  - Not yet seen on screen: Invaders (no glow before a squadron's step, no slide; 222) and Jostle (224).
+  - Untracked files from a Godot import during 213: `tests/clips/tb2_*.gd.uid` (11). Commit or delete?
