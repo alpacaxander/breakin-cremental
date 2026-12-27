@@ -45,7 +45,7 @@ aside h2{font:400 24px/1 "Jersey 10",monospace;margin:14px 0 6px;color:var(--sec
 #ed input[type=checkbox]{width:24px;height:24px;accent-color:var(--sky)}#ed input[type=color]{height:36px;padding:2px}
 #ed .id{font-size:13px;color:var(--sec);margin:0 0 6px}#ed .grp{margin:6px 0 4px}
 .br{display:grid;grid-template-columns:1fr 52px;gap:6px;margin-bottom:6px}
-body.edit #view svg{touch-action:none}body.edit #view g[data-id]{cursor:grab}
+body.edit #view svg{touch-action:none}body.edit #view g[data-id]{cursor:grab}body.edit #view [data-link]{cursor:crosshair}
 dialog{background:var(--panel);color:var(--ink);border:2px solid var(--line);width:min(760px,94vw);padding:14px 18px}
 dialog::backdrop{background:#0e071bcc}
 dialog h2{font:400 26px/1 "Jersey 10",monospace;margin:12px 0 6px;color:var(--sec)}dialog h2:first-child{margin-top:0}
@@ -362,7 +362,11 @@ function draw() {
  }
  for (const id of ids) if (shown(id)) s += tile(id, st[id]);
  if (edit && N[sel]) { const [px, py] = P[sel].map(u), o = (N[sel].fun ? TF : T) / 2 + 22;
-  s += `<rect x="${px - o}" y="${py - o}" width="${2 * o}" height="${2 * o}" fill="none" stroke="var(--sky)" stroke-width="4" stroke-dasharray="12 6" pointer-events="none"/>`; }
+  s += `<rect x="${px - o}" y="${py - o}" width="${2 * o}" height="${2 * o}" fill="none" stroke="var(--sky)" stroke-width="4" stroke-dasharray="12 6" pointer-events="none"/>`;
+  if (N[sel].parent && !drag) s += `<rect data-link x="${px - 11}" y="${py - o - 11}" width="22" height="22" fill="var(--sky)"/>`; }
+ if (drag?.link) { const t = drag.to, [ax, ay] = P[drag.link].map(u), [bx, by] = (t ? P[t] : drag.at).map(u);
+  s += `<polyline points="${ax},${ay} ${bx},${by}" fill="none" stroke="var(--sky)" stroke-width="5" stroke-dasharray="14 8" pointer-events="none"/>`;
+  if (t) { const o = (N[t].fun ? TF : T) / 2 + 10; s += `<rect x="${bx - o}" y="${by - o}" width="${2 * o}" height="${2 * o}" fill="none" stroke="var(--sky)" stroke-width="4" pointer-events="none"/>`; } }
  view.innerHTML = s + '</svg>'; size();
 
  const ps = S[cur], pc = D.pacing[ps.level - 1], cnt = k => Object.values(st).filter(x => x === k).length, keyIds = ids.filter(isKey);
@@ -417,14 +421,15 @@ new ResizeObserver(() => zoom === 'fit' && size()).observe(view);
 view.addEventListener('wheel', e => { e.preventDefault(); zoomTo(zs * Math.exp(-e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, {passive: false});
 let pan = null;
 view.addEventListener('pointerdown', e => {
- if (e.button || edit && e.target.closest('g[data-id]')) return;
+ if (e.button || edit && e.target.closest('g[data-id],[data-link]')) return;
  pan = {x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop}; view.classList.add('pan');
 });
 addEventListener('pointermove', e => { if (pan) { view.scrollLeft = pan.l - (e.clientX - pan.x); view.scrollTop = pan.t - (e.clientY - pan.y); } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { pan = null; view.classList.remove('pan'); });
 $('ghost').onclick = e => { ghost = !ghost; e.target.setAttribute('aria-pressed', ghost); draw(); };
 
-// Editing: pick a node to edit its fields, drag it (or its subtree) to another slot.
+// Editing: pick a node to edit its fields, drag it (or its subtree) to another slot; drag its handle (or Shift-drag it) onto
+// another node to hang it off that one, a node of any branch, as the Parent list allows. A drop on itself, a descendant or no node changes nothing.
 const COST = ['coins', 'key', 'gold'];
 const desc = id => [id, ...Object.keys(N).filter(k => N[k].parent === id).flatMap(desc)];
 const opt = (v, list) => list.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -489,18 +494,22 @@ function del() {
 const slot = e => { const m = view.querySelector('svg').getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x / PITCH, q.y / PITCH]; };
 view.addEventListener('pointerdown', e => {
  if (!edit || e.button) return;
- const g = e.target.closest('g[data-id]');
- if (!g) { if (sel) { sel = null; form(); draw(); } return; }
- e.preventDefault(); const id = g.dataset.id; if (sel !== id) { sel = id; form(); }
+ const g = e.target.closest('g[data-id]'), h = e.target.closest('[data-link]');
+ if (!g && !h) { if (sel) { sel = null; form(); draw(); } return; }
+ e.preventDefault(); const id = h ? sel : g.dataset.id; if (sel !== id) { sel = id; form(); }
+ if (h || e.shiftKey && N[id].parent) { drag = {link: id, to: null, at: slot(e), pre: ser(), vb: bounds()}; card.style.display = 'none'; draw(); return; }
  const ids = sub ? desc(id) : [id];
  drag = {ids, at: slot(e), p0: ids.map(k => P[k].slice()), pre: ser(), vb: bounds(), d: [0, 0]};
  card.style.display = 'none'; draw();
 });
 addEventListener('pointermove', e => {
+ if (drag?.link) { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('g[data-id]')?.dataset.id;
+  drag.at = slot(e); drag.to = t && !desc(drag.link).includes(t) ? t : null; draw(); return; }
  if (!drag) return; const s = slot(e), d = [Math.round(s[0] - drag.at[0]), Math.round(s[1] - drag.at[1])];
  if (same(d, drag.d)) return; drag.d = d; drag.ids.forEach((k, i) => P[k] = [drag.p0[i][0] + d[0], drag.p0[i][1] + d[1]]); draw();
 });
-addEventListener('pointerup', () => { if (!drag) return; const p = drag.pre; drag = null; commit(p); draw(); });
+addEventListener('pointerup', () => { if (!drag) return; const p = drag.pre, {link, to} = drag; drag = null;
+ if (to) N[link].parent = to; commit(p); form(); draw(); });
 $('edit').onclick = e => { edit = !edit; e.target.setAttribute('aria-pressed', edit); document.body.classList.toggle('edit', edit); if (!edit) sel = null; redo(); };
 
 // Export: the changes from the start as JSON, a summary line each, for pasting into a chat; Load takes one back.

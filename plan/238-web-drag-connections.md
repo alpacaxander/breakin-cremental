@@ -1,7 +1,7 @@
 ---
 id: 238
 title: Drag to change connections in the compass web's edit mode
-status: running
+status: done
 kind: build
 parent: 229
 ---
@@ -38,3 +38,7 @@ In round 6's edit mode, let the user change which node a node hangs off (its par
 - Approved: asked for directly.
 
 ## Notes
+Round 6 edited in place (`plan/mockups-ball/r/232-6-branches.html`, gallery version `1798408117-042c`, the page alone). In edit mode the selected node shows a small sky handle above it; drag the handle, or Shift-drag any node, onto another node to hang it off that one. While dragging, a dashed sky line runs from the node to the pointer and snaps to a solid sky box round a valid target; dropping on itself, a descendant or empty ground changes nothing. A plain drag still moves the node (or subtree) with no line. The root shows no handle and Shift on it just moves it. It goes through `commit()`, so Undo and the export carry it like any other parent change.
+- **Gesture:** handle plus Shift-drag. The handle makes it findable, and Shift skips selecting the node first. No hint text.
+- **Across branches:** allowed, as the Parent list allows it; the node keeps its own branch.
+- **Checked** in headless Chrome over all 80 mixes (5 Damage × 4 Health × 4 Arena): a handle drag in each of Damage, Health and Arena sets the parent, records one undo step, shows in the export, draws its new line and undoes cleanly; a drop on a descendant or on itself changes nothing; a Shift-drag across branches works; the root gets no handle or link; a plain move still moves and draws no link line. No errors or new warnings. 234's edit and export checks pass, with the current variation names standing in for its throwaway ones.
