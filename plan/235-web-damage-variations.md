@@ -1,7 +1,7 @@
 ---
 id: 235
 title: "Three layouts of the Damage branch (compass web round 6)"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [234]
