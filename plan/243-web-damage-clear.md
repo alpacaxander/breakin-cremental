@@ -1,7 +1,7 @@
 ---
 id: 243
 title: Round 6's Damage menu cleared for six new concepts
-status: running
+status: done
 kind: build
 parent: 229
 ---
@@ -35,3 +35,7 @@ Take every earlier Damage layout out of round 6's Damage menu (Round 5, Stairs, 
 - Approved: asked for directly.
 
 ## Notes
+Round 5, Stairs, Ladder, Conditions and Stat stairs are gone: `r/232-6-damage.js` and `-240.js` to `-242.js` are deleted from the tree and the gallery (last at 9b851c7); gallery version `1798410228-8698`, only the page changed.
+- **The six files:** 244 writes `r/232-6-damage-244.js`, 245 `-245.js`, 246 `-246.js`, 247 `-247.js`, 248 `-248.js`, 249 `-249.js`, beside the page, in 234's format (`branch: 'Damage'`, a name of its own). The page loads them by `<script src>` in that order, so the menu reads 244 to 249; each publishes only its own file (publish_files, patch mode).
+- **The fallback:** while no Damage file is there, Damage draws round 5's layout and its menu shows "Round 5"; once one is, "Round 5" drops out of the Damage menu and the first file's variation is the default (a saved mix naming "Round 5" falls to it).
+- Checked in headless Chrome: with no Damage file, all 16 Health × Arena mixes draw with no `232-6:` warning or error and their exports name the mix; with two throwaway Damage files, the menu lists only those two and all 32 mixes pass the same. The drag connections were not re-checked (their code is untouched).
