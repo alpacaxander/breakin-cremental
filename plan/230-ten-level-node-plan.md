@@ -1,7 +1,7 @@
 ---
 id: 230
 title: The node plan for a 10-level web
-status: ready
+status: done
 kind: build
 parent: 229
 ---
@@ -35,3 +35,7 @@ Write the one node plan that 231 to 233's mockups draw, so they show the same we
 - Approved: "Ready and set up a /runner loop"
 
 ## Notes
+- Wrote `plan/mockups-ball/r/230-nodes.json`, with 95 nodes (today's 52, none cut, and 43 new) and the copies owned and on offer at all 30 phase starts, plus `230-nodes.md`, which gives the calls made. No game code or doc changes.
+- Outliers go where the session suggested, plus Boss Slow and the Shield in Health and Burn and Frag in Procs. The keys go to the nodes in this order, one per clear and each spent at that level's phase 3: Chain Lightning, Arena Size, Splitter, Damage II, Explosion, Damage III, Shove, Brick Density, Paddle Size II (229's Paddle II). Every key node has coin ranks 2 and up.
+- Fun upgrades are spread so each level has 1 to 3. Explosion moves to level 5, Cluster to 6, Payload to 10, Frag to 9, One-Way to 8, Shove to 7 and the Shield and Burn to 4. The new brick and the new proc are placeholders at levels 6 and 8. The new gold sinks are Overkill, Midas, Gilded Bricks, Second Wind and the placeholders' gold upgrades.
+- The copies owned come from arithmetic on 229's table: 422 coin and gold copies plus the keys. They match its copies per level within 2. Prices and gold balances are not worked out, and the offer phase stands in for the price band.
