@@ -1,7 +1,7 @@
 ---
 id: 234
 title: Round 6 of the compass web, with a switcher for each branch's layout
-status: ready
+status: done
 kind: build
 parent: 229
 ---
@@ -39,3 +39,10 @@ Make round 6 of the compass web: round 5 with a control for each of Damage, Heal
 - Approved: asked for directly.
 
 ## Notes
+Round 6: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-branches.html`, gallery version `1798349436-8dcf`). Round 5 with a select a branch (Damage, Health, Arena) in the header, each with only "Round 5" for now. Checked in headless Chrome with throwaway variation files: all 12 mixes of 2 × 2 × 3 draw 95 tiles, step the 30 phase starts and zoom with no error; round 5's mix warns of nothing; an edit, a switch away and back, an export (it names the three variations) and loading an export of another mix all work.
+
+What I chose:
+- **The files:** 235 writes `r/232-6-damage.js`, 236 `r/232-6-health.js`, 237 `r/232-6-arena.js`, beside the page; the page loads all three by `<script src>` and a missing one leaves "Round 5" alone. Each file is one statement: `(window.V232 ??= []).push({branch: 'Damage', name: 'Fan', about: 'one line, the option's tooltip', pos, parent, spine, lines, offer, owned}, ...)` with one object a variation, every field but branch and name optional. Publish it to the gallery with publish_files, listing only that file (patch mode keeps the rest); a conflict means another agent published first: get the version and retry.
+- **What a variation may change**, for its own branch's nodes only (never the root `damage`, never another branch's; ids, names, copies and branch stay round 5's): `pos` `{id: [x, y]}` in slots, the root at [0, 0], x right, y down (unlisted nodes keep round 5's slot, the page's `P` inside its script block); `parent` `{id: parentId}`, a node of its own branch or the root; `spine` `[ids]`, the nodes whose line in from the parent is drawn thick (given, it replaces round 5's for the branch); `lines` `{id: [[x, y], ...]}`, the route of a node's line in (else round 5's where the node, its parent and the parent's slot are unchanged, else a square elbow); `offer` `{id: {level, phase}}`; `owned` `{id: [30 counts]}`, its copies owned at each phase start (index (level - 1) × 3 + phase - 1).
+- **What it must keep, so every mix works:** its branch in its wedge, as round 5 is: a node v slots off its arm's axis at least |v| + 1 slots out along it, a line's corners at least |v| + 0.5 out (within one slot of the root, keep round 5's lines); no two nodes on one slot. If it moves an offer, it gives `owned` for the nodes whose counts change, worked out by 230's rule as 232 round 5 did, holding its branch's total at each phase start to round 5's, so every mix spends the same copies a round; a node with no `owned` keeps round 5's counts, held back until its offer and capped at its copies, as an edit is. The page says in the console (`232-6:` warnings) where a variation breaks any of these.
+- **On offer** is now worked out live (offer reached, parent owned), which matches round 5's plan exactly on every phase start, so a moved parent or offer shows right. Edits are kept per mix in this browser (as their export, so a variation file's later changes still show); round 5's saved edits don't carry over.
