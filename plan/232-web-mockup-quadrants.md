@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -75,3 +75,14 @@ Questions:
 1. Is this the compass you meant (cardinal points), or did you want the arms on the diagonals (NE, SE, SW, NW), as "ordinal" strictly means?
 2. Side shoots on both sides of the spine, as here, or all on one side, as rounds 1 and 2 had them?
 3. The web is bigger with no folds. Fine, or fold the long arms (Procs, Health) back inside their wedge?
+
+Round 4: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-4 (gallery round 232-4, `plan/mockups-ball/r/232-4-zoom.html`, gallery version `1798345834-5f72`; the round and its gallery line are in the working tree, not committed). Round 3 with zoom, nothing else changed. Checked in headless Chrome at 1400 × 820: Fit, a wheel zoom (the point under the pointer stays put), +, 1:1, a pan, stepping a phase and turning Edit on keep the zoom, Fit again, the 15% floor.
+
+What I chose:
+- **Zoom:** the mouse wheel, or a trackpad pinch, zooms about the pointer; **-** and **+** in the header (or the - and + keys) step by 25% about the view's centre, with the level shown between them; 15% to 300%. **Fit** (or 0) fits the whole web and refits when the window changes; **1:1** is full size. Stepping phases, Hidden nodes and Edit keep the zoom.
+- **Pan:** drag the background (or a tile outside Edit) to pan; the scrollbars still work. In Edit, dragging a tile still moves it, at any zoom.
+- Round 3's saved edits carry over (same browser key, same layout); an export now says round `232-4`, its positions as round 3's.
+- Not done: a touch-screen pinch zooms the whole page, as the browser does; say if you want the web itself to pinch on a phone or tablet.
+
+Question:
+1. Anything else to change, or an export to work from?
