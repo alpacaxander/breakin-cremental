@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -89,3 +89,17 @@ What I chose:
 
 Question:
 1. Anything else to change, or an export to work from?
+
+Round 5: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-5 (gallery round 232-5, `plan/mockups-ball/r/232-5-procs-line.html`, its own plan `plan/mockups-ball/r/232-5-nodes.json`, gallery version `1798346559-8b45`; the round, its plan and its gallery line are in the working tree, not committed). Round 4 with the Procs line as read in Feedback; Damage, Health and Arena keep round 4's layout (Arena gains Burn). Checked in headless Chrome at 1400 × 820 at level 1 P1, 5 P1 and 10 P3.
+
+What I chose:
+- **The line:** Frag, the new brick, the new proc run straight south from the root, drawn thick. Off each, its own upgrades hang **west** and its keyed proc with that proc's upgrades **east** (Chain Lightning off Frag, Splitter off the new brick, Explosion off the new proc), each side a tidy tree with depth running across the line and siblings down it. Frag sits 5 slots out so Chain Lightning's side (4 deep) keeps out of the Damage and Health wedges; a free row parts each unlock's block from the next.
+- **Parents:** Frag < Damage; Chain Lightning and the new brick < Frag; Splitter and the new proc < the new brick; Explosion < the new proc; Burn < Combo (Arena), Kindling and Burn Damage under it as before. Every other parent as 230.
+- **Offers that moved** (level and phase): Frag 1.2; Magazine and Frag Damage 2.1; Shards 3.1; Frag Damage II 4.2; Static and Lightning Damage 2.2; Capacitor and Arcs 2.3; Lightning Damage II 7.2; the new brick 3.2, its ladder 4.1, its gold 5.2; the new proc 5.1, its damage 5.2, its gold 6.2. Chain Lightning, Splitter, Explosion and their upgrades, and Burn's, keep 230's offers. The key order is unchanged (K1 Chain Lightning, K3 Splitter, K5 Explosion), since each unlock now comes before its key in the same level. Gold nodes all come after the Vault.
+- **Fun by level now:** 1 Multiball, Combo, Frag, Chain Lightning; 2 Vault; 3 Booster, the new brick, Splitter; 4 Shield, Burn; 5 the new proc, Splitter Split, Explosion; 6 Cluster; 7 Shove; 8 One-Way; 9 none; 10 Payload. Levels 9 and 10 offer 4 new nodes each.
+- **Copies owned** are redone over the whole web by 230's rule (each phase's buys, new nodes first, then the copy due soonest). 230 didn't record each node's pace, so each node keeps the pace its own 230 counts give it (that reproduces 230 to within about 12 copies a phase start out of some 235, with the same 22 maxed), and a moved node takes the pace of the unmoved node with its copies whose offer is nearest its new one. So Damage, Health and Arena counts shift a little from round 4. 19 nodes are maxed by level 10 P3.
+- Edits are kept under a new browser key, so round 3 and 4's saved edits don't carry over; an export says round `232-5` and plan `232-5-nodes.json`.
+
+Questions:
+1. Own upgrades west and keyed procs east: right way round, or the other?
+2. Level 9 now has no fun upgrade (Frag and the new proc left it). Fine, or move something there?
