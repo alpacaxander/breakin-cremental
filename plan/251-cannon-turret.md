@@ -1,7 +1,7 @@
 ---
 id: 251
 title: "Cannon look: Turret"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -32,3 +32,18 @@ Mock up the Turret look for the Cannon, an object on the board that fires a Rail
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m251-1 (gallery round 251-1, `plan/mockups-ball/r/251-1-cannon-turret.html`, gallery version `1798411285-b752`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome with stills at several times, each plate style and trigger.
+
+My calls:
+- Size and place: a 2 × 2 of grid squares (32 × 32 units), half a brick row across 2 columns, rolled into the pattern like an explosive brick (3% a painted brick with Cannon owned, after the explosive roll). It cannot be broken; the ball bounces off it. At the loss line it powers down (slate squares) and costs the paddle nothing.
+- Firing: a 0.15 s wind-up (the charge light flares pale, the barrel draws back 3, a ring closes on the muzzle), then round 1's Rail along its row from the muzzle, an 8-unit recoil, and a 1.2 s reload shown by the charge light filling from the bottom. A trigger while it reloads does nothing. With Paddle, every ready Turret on screen fires, nearest first, 0.04 s apart.
+- The beam keeps round 1's numbers (200% of the ball's damage a brick, Pierce 6, the boss taking every pierce left). It passes over other Turrets without setting them off, as a proc's hit sets off only explosive bricks and burns.
+- Trigger: a toggle in the mockup (Hit, Paddle, Both). On the web I wrote Hit as the base (Cannon, 1 key) and Paddle as an upgrade (Linked, 2,500 coins). Other upgrades: Cannon Damage, Pierce, Reload (to 0.6 s), Emplacement (+1% a painted brick) and Broadside in gold (beams along the rows above and below).
+- The look: three plate styles to pick from (A Quarters, B Hatch, C Wedge), a sky barrel that stays inside the square at rest, and the charge light at the breech. A stills grid draws each style idle, charging, firing and reloading at 4×.
+- Mockup numbers, not balance: bricks of 2 HP (one beam hit breaks one), a Turret in about 4 of 10 brick groups, the field a column every 2.2 s.
+
+Questions:
+1. Which plate style: A Quarters, B Hatch or C Wedge?
+2. Trigger: Hit as the base with Paddle bought later (Linked), both from the start, or one only?
+3. Should the Turret be unbreakable and pass the loss line free, or break and pay as a brick (and cost the paddle as one)?
+4. Should a beam set off the Turrets it crosses (a chain), or pass over them as now?
