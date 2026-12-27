@@ -1,7 +1,7 @@
 ---
 id: 249
 title: "Damage concept: Gradient"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -40,3 +40,26 @@ Mock up the Gradient concept for the Damage branch (the east arm of the compass 
 - Approved: asked for directly.
 
 ## Notes
+**Gradient** is in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-249.js`, gallery version `1798410527-2b45`, only that file published; the file is in the working tree, not committed). Checked in headless Chrome: all 16 Health × Arena mixes give no `232-6:` warning or error; a script check finds no shared slot, no line over a tile it doesn't join, no crossing, and every parent owned by its child's offer. Screenshot taken at level 10 P3.
+
+What I chose:
+- **Position:** x is time, about half a slot a phase (x = 3 + phase start ÷ 2, rounded, with a nudge where two would share a slot), so the branch is 16 slots long. |y| is how conditional an upgrade is, in five bands: 0 the Damage tiers (the axis), 1 plain multipliers, 2 a chance or a fixed target, 3 and 4 the brick's or the round's state. North holds the ball's hits on bricks, south the boss, the ball and the combo.
+- **Parent:** the keys sit on the axis (root, Damage II, III, IV), and each opens a fan: every node hangs off an earlier node of its key's fan that is one band nearer the axis or in its own band, so lines run only outward and on, drawn straight. Each key gates everything offered after it, as in Stairs.
+- **My scale** is 235's with one change: Crit Damage sits with Crit in band 2, since it acts only on a crit (235 called it plain).
+- **Offers and copies owned** are Stairs' (its 7 moved offers; owned copied from 9b851c7), which already mix the kinds by level. No other offer moved.
+
+Nodes level by level (band, side, parent):
+- L1: Boss Damage (2 S, root).
+- L2: Damage % (1 N, root), Ball Speed (1 S, root), Opener (3 N, Damage %).
+- L3: Crit (2 N, Damage %), Crit Damage (2 N, Crit), Execute (4 N, Opener), Boss Rush (3 S, Boss Damage).
+- L4: Boss Damage II (2 S, Boss Damage), Deep Strike (3 N, Opener), Damage II key (0, root).
+- L5: Damage % II (1 N, Damage II), Crit Damage II (2 N, Damage % II), Combo Damage (4 S, Damage II).
+- L6: Execute II (4 N, Crit Damage II), Damage III key (0, Damage II).
+- L7: Boss Damage III (2 S, Damage III), Opener II (3 N, Damage III), Boss Rush II (3 S, Boss Damage III).
+- L8: Damage % III (1 N, Damage III), Combo Damage II (4 S, Boss Rush II).
+- L9: Damage IV (0, Damage III), Deep Strike II (3 N, Damage IV).
+- L10: Overkill (4 N, Deep Strike II; gold), Boss Damage IV (2 S, Damage IV).
+
+Questions:
+1. Does Gradient read as a map of the plain-to-conditional scale? Would you rather the bands be wider apart (one empty row between) at the cost of a taller branch?
+2. Some parents follow the fan rule over the game's logic (Combo Damage II hangs off Boss Rush II, Execute II off Crit Damage II). Fine, or should parents follow the stat instead (each tier off its last tier), which would make the bands read as lanes?
