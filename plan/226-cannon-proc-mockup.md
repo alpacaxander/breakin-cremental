@@ -1,7 +1,7 @@
 ---
 id: 226
 title: Cannon (mockup)
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -30,6 +30,8 @@ A mockup of a new Cannon for the ball build. Assumptions are fine.
 
 ## Feedback
 - Approved: asked for directly.
+- Round 1: "For cannon. I like the lazer beam ish look for the cannon firing but I don't like the design for the sentry. I want it to be something that is an indipendant object on the board and fires based on either being hit or the paddle being hit. Give me some new mockups including variations of what the cannon itself could look like."
+- Closed. Round 2 is 250 (group) and its children 251 to 254, one look each.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m226-1 (gallery round 226-1, `plan/mockups-ball/r/226-1-cannon.html`, gallery version `1798319201-f745`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome with stills at several times, both looks.

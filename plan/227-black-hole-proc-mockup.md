@@ -1,7 +1,7 @@
 ---
 id: 227
 title: Black hole (mockup)
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -30,6 +30,8 @@ A mockup of a new Black hole for the ball build. Assumptions are fine.
 
 ## Feedback
 - Approved: asked for directly.
+- Round 1: "For black hole, Give a few different mockups on what the black could actually look like."
+- Closed. Round 2 is 255 (group) and its children 256 to 259, one look each.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m227-1 (gallery round 227-1, `plan/mockups-ball/r/227-1-black-hole.html`, gallery version `1798319261-725f`; the round and its gallery line are in the working tree, not committed). Headless Chrome stills (`?t=2&hole=1&pull=swallow&build=max` and the like) show it with no error.
