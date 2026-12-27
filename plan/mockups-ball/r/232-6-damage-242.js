@@ -1,0 +1,37 @@
+// 242: a Stairs variation for 232-6's Damage branch (234's Notes; 239's file). Slots, the root at [0, 0], x out along the arm, y down.
+// The spine is Stairs' 1 down, 2 right a node; each diagonal is one stat. Offers are Stairs' but Ball Speed, L2 P3 to L2 P1, so no two spine nodes share a phase.
+(window.V232 ??= []).push(
+ {branch: 'Damage', name: "Stat stairs",
+  about: "Stairs with a stat on each diagonal: the spine holds the Damage tiers, the keys among them, and each stat's first upgrade in offer order; its later tiers climb the diagonal off it.",
+  pos: {boss_damage: [2,1], boss_damage_2: [3,0], boss_damage_3: [4,-1], boss_damage_4: [5,-2], ball_speed: [4,2], boss_rush: [5,1], boss_rush_2: [6,0], damage_percent: [6,3], damage_percent_2: [7,2], damage_percent_3: [8,1], opener: [8,4], opener_2: [9,3], crit: [10,5], crit_damage: [11,4], crit_damage_2: [12,3], execute: [12,6], execute_2: [13,5], deep_strike: [14,7], deep_strike_2: [15,6], damage_2: [16,8], combo_damage: [18,9], combo_damage_2: [19,8], damage_3: [20,10], damage_4: [22,11], overkill: [24,12]},
+  parent: {boss_damage: "damage", boss_damage_2: "boss_damage", boss_damage_3: "boss_damage_2", boss_damage_4: "boss_damage_3", ball_speed: "boss_damage", boss_rush: "ball_speed", boss_rush_2: "boss_rush", damage_percent: "ball_speed", damage_percent_2: "damage_percent", damage_percent_3: "damage_percent_2", opener: "damage_percent", opener_2: "opener", crit: "opener", crit_damage: "crit", crit_damage_2: "crit_damage", execute: "crit", execute_2: "execute", deep_strike: "execute", deep_strike_2: "deep_strike", damage_2: "deep_strike", combo_damage: "damage_2", combo_damage_2: "combo_damage", damage_3: "combo_damage", damage_4: "damage_3", overkill: "damage_4"},
+  spine: ['boss_damage', 'ball_speed', 'damage_percent', 'opener', 'crit', 'execute', 'deep_strike', 'damage_2', 'combo_damage', 'damage_3', 'damage_4', 'overkill'],
+  lines: {boss_damage: [[0,0], [2,1]], boss_damage_2: [[2,1], [3,0]], boss_damage_3: [[3,0], [4,-1]], boss_damage_4: [[4,-1], [5,-2]], ball_speed: [[2,1], [4,2]], boss_rush: [[4,2], [5,1]], boss_rush_2: [[5,1], [6,0]], damage_percent: [[4,2], [6,3]], damage_percent_2: [[6,3], [7,2]], damage_percent_3: [[7,2], [8,1]], opener: [[6,3], [8,4]], opener_2: [[8,4], [9,3]], crit: [[8,4], [10,5]], crit_damage: [[10,5], [11,4]], crit_damage_2: [[11,4], [12,3]], execute: [[10,5], [12,6]], execute_2: [[12,6], [13,5]], deep_strike: [[12,6], [14,7]], deep_strike_2: [[14,7], [15,6]], damage_2: [[14,7], [16,8]], combo_damage: [[16,8], [18,9]], combo_damage_2: [[18,9], [19,8]], damage_3: [[18,9], [20,10]], damage_4: [[20,10], [22,11]], overkill: [[22,11], [24,12]]},
+  offer: {opener: {level: 2, phase: 3}, deep_strike: {level: 4, phase: 1}, combo_damage: {level: 5, phase: 2}, boss_rush_2: {level: 7, phase: 3}, combo_damage_2: {level: 8, phase: 2}, deep_strike_2: {level: 9, phase: 2}, overkill: {level: 10, phase: 1}, ball_speed: {level: 2, phase: 1}},
+  owned: {
+   boss_damage: [0, 0, 6, 8, 9, 10, 10, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 14, 14, 15, 15, 15, 15, 15, 16],
+   damage_percent: [0, 0, 0, 0, 0, 5, 7, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 13, 13, 13, 13, 13, 14],
+   ball_speed: [0, 0, 0, 0, 1, 2, 3, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7],
+   crit: [0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5],
+   opener: [0, 0, 0, 0, 0, 0, 3, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7],
+   crit_damage: [0, 0, 0, 0, 0, 0, 0, 0, 4, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8],
+   execute: [0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6],
+   boss_rush: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3],
+   deep_strike: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6],
+   combo_damage: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6],
+   boss_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9],
+   damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 10, 10, 10, 10, 12, 12, 13, 13, 14, 15, 15, 15, 15, 16, 16, 16, 17],
+   damage_percent_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9],
+   crit_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6],
+   execute_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4],
+   damage_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 7, 8, 8, 9, 9, 9, 9, 9, 10, 10, 11],
+   boss_damage_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5],
+   boss_rush_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   combo_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 3],
+   opener_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
+   overkill: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+   damage_percent_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 4, 4],
+   deep_strike_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+   damage_4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 4, 5],
+   boss_damage_4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2]}}
+);
