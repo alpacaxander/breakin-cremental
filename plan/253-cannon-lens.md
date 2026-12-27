@@ -1,7 +1,7 @@
 ---
 id: 253
 title: "Cannon look: Lens"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -30,6 +30,7 @@ Mock up the Lens look for the Cannon, an object on the board that fires a Rail b
 - `plan/250-cannon-on-the-board.md`: the shared brief and pointers.
 
 ## Feedback
+- 2026-12-27: "For the black hole mockup, go back to the last time this game had a black hole and revive that design. Put the black hole mockups into one mockup for deciding the visual look. Do the same for cannon. Also include some new variations of 'cannon drone'." Closed; the looks go into one mockup (264 Black hole, 265 Cannon; Drone variations 266 to 268).
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m253-1 (gallery round 253-1, `plan/mockups-ball/r/253-1-cannon-lens.html`, gallery version `1798411250-1248`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome with stills at several times in both triggers. Over one 42 s loop Hit fired 17 times (11 right, 3 down, 3 left) and Paddle 15 times.

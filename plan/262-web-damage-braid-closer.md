@@ -39,6 +39,7 @@ Keep Damage's Braid layout, moved closer to the root.
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "I did reorganizations to use." (No export given yet; asked for one.)
 
 ## Notes
 The closer Braid is in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-246.js`, gallery version `1798412208-2342`; the file is in the working tree, not committed). Checked in headless Chrome: all 16 Health × Arena mixes with Braid give no `232-6:` warning or error while stepping every phase start, and export names Braid. The page is unchanged, so edits and drag connections work as before.

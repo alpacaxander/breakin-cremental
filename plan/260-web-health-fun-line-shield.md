@@ -39,6 +39,7 @@ In Health's Fun line layout, hang Return Lane and Second Wind off the Shield. *(
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "I did reorganizations to use." (No export given yet; asked for one.)
 
 ## Notes
 Fun line now hangs Return Lane and Second Wind off the Shield: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (Health select, "Fun line"; only `plan/mockups-ball/r/232-6-health.js` changed (its Fun line object) and only that file was republished, gallery version `1798412272-5b72`). Checked in headless Chrome: all 96 mixes in the menus (6 Damage × 4 Health × 4 Arena) draw 95 tiles and step the 30 phase starts with no `232-6:` warning or error, and an export still names the variations.

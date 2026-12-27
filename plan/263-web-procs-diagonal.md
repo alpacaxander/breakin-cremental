@@ -42,6 +42,7 @@ Procs keeps round 5's line south through Frag, the new brick and the new proc, b
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "I did reorganizations to use." (No export given yet; asked for one.)
 
 ## Notes
 Round 6 updated: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-branches.html`, gallery version `1798412224-42cd`; only that file published). Checked in headless Chrome: every mix of the menus draws with no `232-6:` warning or error, and Export still fills; edits and drag connections are code I did not touch.

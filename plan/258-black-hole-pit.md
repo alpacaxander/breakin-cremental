@@ -1,7 +1,7 @@
 ---
 id: 258
 title: "Black hole look: Pit"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -28,6 +28,7 @@ Mock up the Pit look for the Black hole. 256 to 259 each make one look, at the s
 - `plan/255-black-hole-looks.md`: the shared brief and pointers.
 
 ## Feedback
+- 2026-12-27: "For the black hole mockup, go back to the last time this game had a black hole and revive that design. Put the black hole mockups into one mockup for deciding the visual look. Do the same for cannon. Also include some new variations of 'cannon drone'." Closed; the looks go into one mockup (264 Black hole, 265 Cannon; Drone variations 266 to 268).
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m258-1 (gallery round 258-1, `plan/mockups-ball/r/258-1-black-hole-pit.html`, gallery version `1798411219-9141`; the round and its gallery line are in the working tree, not committed). Headless Chrome stills (`?t=1.4&hole=1&view=3&seed=7`, with `shaft=tilt`, `pull=swallow`, `trig=dark`; collapse at `t=10.56` and `10.75` with `seed=7`) show it with no error.
