@@ -1,7 +1,7 @@
 ---
 id: 235
 title: "Three layouts of the Damage branch (compass web round 6)"
-status: needs-input
+status: ready
 kind: explore
 parent: 229
 blocked_by: [234]
@@ -11,9 +11,12 @@ blocked_by: [234]
 See 234.
 
 ## Intent
-Three variations of the Damage branch (the east arm of the compass web) for round 6's switcher, so the user can swap between them and round 5's layout.
+Round 2 (see Feedback): a fourth variation, a staircase. Its main path steps 1 down and 2 right a node, holds the keys, and its branches run diagonally up and to the right. Its Damage progression mixes plain number upgrades with conditional ones throughout, rather than grouping them.
+
+Round 1: Three variations of the Damage branch (the east arm of the compass web) for round 6's switcher, so the user can swap between them and round 5's layout.
 
 ## Done when
+- Round 2: the staircase is a fourth option in the Damage switcher, beside Lanes, Rungs and Line, with the same checks as round 1 (no `232-6:` warning in any mix). Notes say which upgrades it treats as plain and which as conditional, and how they alternate by level.
 - Three variations of Damage, each a distinct idea of how the branch is laid out and ordered, are in the file 234's Notes give Damage, each with a short name and a line saying its idea.
 - Each works with any choice of the other two branches' variations, as 234's Notes require.
 - Your variation file is in the gallery beside round 6: publish only that file (re-read the live version just before, so no other file is lost), and add nothing to the page or `index.html`.
@@ -22,6 +25,7 @@ Three variations of the Damage branch (the east arm of the compass web) for roun
 - See 234's Decided. 235, 236 and 237 each do one branch (Damage, Health, Arena), at the same time.
 
 ## Your call
+- Round 2: which nodes besides the keys run on the staircase, where each branch leaves it, and how far the upgrades are reordered by level to mix the kinds. Moving offers is allowed by 234's rules (give `owned`, holding the branch's total at each phase start to round 5's). Whether "conditional" covers Crit, Boss Damage, Overkill and the like is a judgement on the user's sliding scale: record it. *(assumed)* Lanes, Rungs and Line stay as they are.
 - The three ideas, and everything about them within 234's rules: what runs on the spine, the order and grouping of the nodes, which side shoots go which way, offers if 234 allows moving them.
 
 ## Pointers
@@ -30,6 +34,8 @@ Three variations of the Damage branch (the east arm of the compass web) for roun
 
 ## Feedback
 - Approved: asked for directly.
+- Round 1 (2026-12-27): "There is roughly a sliding scale of how interesting a damage upgrade is based on if it is just a number increase or if it adds some kind of condition to the damage. I would like these different kinds to be mixed throughout the damage progression.
+Give another variation where upgrades go down 1 and to the right 2 with branches goin diagonally up and to the right with keays on the main bottom path."
 
 ## Notes
 Round 6's Damage switcher: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage.js`, gallery version `1798349907-c4d8`; the file is in the working tree, not committed). Checked in headless Chrome: each of the three gives no `232-6:` warning, no line over a tile, and no crossing or shared line between two parents. Screenshots taken at level 10 P3.
