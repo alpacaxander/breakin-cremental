@@ -1,7 +1,7 @@
 ---
 id: 242
 title: "A Stairs variation for Damage: a stat on each diagonal"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [239]
@@ -36,6 +36,7 @@ One variation of Stairs (235's round 2) for round 6's Damage menu: the same stai
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "None of these are really speaking to me. Give me some brand new concepts for laying out the damage section." Closed; questions not answered.
 
 ## Notes
 **Stat stairs** is the last option in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-242.js`, gallery version `1798409339-618d`, only that file published; the file is uncommitted). Its idea: Stairs with one stat on each diagonal; the spine holds the Damage tiers (keys among them) and each stat's first upgrade in offer order, and that stat's later tiers climb the diagonal off it. Checked in headless Chrome over all 64 mixes as the files stand (Round 5, Stairs, 241's Conditions, Stat stairs × 4 Health × 4 Arena): no `232-6:` warning or error, and every Stat stairs node is on offer at its own phase start (its parent owned).

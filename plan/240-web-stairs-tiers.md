@@ -1,7 +1,7 @@
 ---
 id: 240
 title: "A Stairs variation for Damage: the tiers' spine"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [239]
@@ -36,6 +36,7 @@ One variation of Stairs (235's round 2) for round 6's Damage menu: the same stai
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "None of these are really speaking to me. Give me some brand new concepts for laying out the damage section." Closed; questions not answered.
 
 ## Notes
 **Ladder** is the third Damage choice in round 6: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-240.js`, gallery version `1798409474-693a`, only that file updated; the file is in the working tree, not committed). Its line: Stairs with only the plain numbers on the main path, Damage and Damage % taking turns with the keys among them; every condition, crit and boss upgrade sits on the diagonals, in offer order. Checked in headless Chrome over all 80 mixes (5 Damage × 4 Health × 4 Arena as the files stand, every phase start drawn): 95 tiles, no `232-6:` warning, no error. Checked by script: no two nodes on one slot, each parent owned by its child's offer, and each key an ancestor of everything offered after it.

@@ -1,7 +1,7 @@
 ---
 id: 241
 title: "A Stairs variation for Damage: the conditions' spine"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [239]
@@ -36,6 +36,7 @@ One variation of Stairs (235's round 2) for round 6's Damage menu: the same stai
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "None of these are really speaking to me. Give me some brand new concepts for laying out the damage section." Closed; questions not answered.
 
 ## Notes
 **Conditions** is the third choice in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-241.js`, gallery version `1798409330-99ef`, only that file updated; the file is in the working tree, not committed). Its line: Stairs with the conditions on the spine; the plain and boss upgrades run up the diagonals. Checked in headless Chrome: all 48 mixes (3 Damage × 4 Health × 4 Arena) step every phase start with no `232-6:` warning or error; no line crosses another or passes within 0.75 slot of a tile it doesn't join.
