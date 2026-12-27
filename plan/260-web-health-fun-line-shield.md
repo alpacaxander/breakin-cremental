@@ -1,7 +1,7 @@
 ---
 id: 260
 title: "Health Fun line: Return Lane and Second Wind off the Shield"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 ---
@@ -41,3 +41,13 @@ In Health's Fun line layout, hang Return Lane and Second Wind off the Shield. *(
 - Approved: asked for directly.
 
 ## Notes
+Fun line now hangs Return Lane and Second Wind off the Shield: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (Health select, "Fun line"; only `plan/mockups-ball/r/232-6-health.js` changed (its Fun line object) and only that file was republished, gallery version `1798412272-5b72`). Checked in headless Chrome: all 96 mixes in the menus (6 Damage × 4 Health × 4 Arena) draw 95 tiles and step the 30 phase starts with no `232-6:` warning or error, and an export still names the variations.
+
+What moved and what I chose:
+- **Where:** Return Lane at [-8, -1], off the Shield [-7, 0] by an elbow at half a slot north (as Multiball's north block was drawn), beside Shield Recharge [-7, -1]. Second Wind still hangs off Return Lane, now at [-8, -2]. So both reach the Shield, and the two "ball comes back" nodes stay a pair. Their old slots under Multiball ([-4, -1], [-4, -2]) are left empty. Nothing else moved.
+- **Offer:** Return Lane moves from level 2 to **level 5 phase 1**. With the Shield as its parent it can't come before level 4, and holding Health's copies owned to round 5's at every phase start rules out level 4: what it would have owned from level 2 has to go to nodes whose next copy comes due no sooner than 5.1. It then takes 2 copies by 5.2 and 3 by 6.1. Second Wind keeps level 7 (the Shield and Return Lane are owned well before then).
+- **Copies owned** (`owned`, by 230's rule as 234 asks: the freed buys go to the copy due soonest, so Health's total matches round 5 at all 30 phase starts): Paddle Speed's 6th copy moves from 5.1 to 2.2, Multiball's 5th from 3.2 to 2.2, Paddle Size's 6th from 5.1 to 3.2, Regen's 6th from 6.1 to 3.2. All other nodes keep round 5's counts.
+- The wedge holds: the nearest slot is 8 out and 2 off the axis.
+
+Question:
+1. Return Lane now comes at level 5, not 2. Is that fine, or should it stay early (it would then need another parent, or a different place)?
