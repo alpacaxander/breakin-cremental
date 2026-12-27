@@ -1,7 +1,7 @@
 ---
 id: 231
 title: "10-level web, layout A: Cross (mockup)"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -29,6 +29,7 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Rounds 231, 232 and 233 go into the gallery at about the same time: add your `M` line inside the `M` list of `plan/mockups-ball/index.html`, before its `];`, and publish just after re-reading both it and the live version, so no other round's line is lost.
 
 ## Feedback
+- Round 1: "232 is the closest." Closed.
 - Approved: "Ready and set up a /runner loop"
 
 ## Notes
