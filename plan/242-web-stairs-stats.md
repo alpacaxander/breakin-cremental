@@ -1,7 +1,7 @@
 ---
 id: 242
 title: "A Stairs variation for Damage: a stat on each diagonal"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [239]

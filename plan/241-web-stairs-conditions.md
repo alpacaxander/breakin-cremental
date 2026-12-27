@@ -1,7 +1,7 @@
 ---
 id: 241
 title: "A Stairs variation for Damage: the conditions' spine"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [239]

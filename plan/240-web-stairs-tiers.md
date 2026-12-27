@@ -1,7 +1,7 @@
 ---
 id: 240
 title: "A Stairs variation for Damage: the tiers' spine"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [239]
