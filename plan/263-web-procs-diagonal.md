@@ -1,7 +1,7 @@
 ---
 id: 263
 title: "Procs line: diagonal branches, closer to the root"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 ---
@@ -44,3 +44,11 @@ Procs keeps round 5's line south through Frag, the new brick and the new proc, b
 - Approved: asked for directly.
 
 ## Notes
+Round 6 updated: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-branches.html`, gallery version `1798412224-42cd`; only that file published). Checked in headless Chrome: every mix of the menus draws with no `232-6:` warning or error, and Export still fills; edits and drag connections are code I did not touch.
+
+What I chose:
+- **The angle:** 45 degrees. Each side's tidy tree is sheared so a step in depth goes one slot out and one slot down; siblings still stack down the line, so a side reads as parallel diagonal chains. A line in from a parent goes half a slot diagonally, down the gap if the child is a later sibling, then half a slot diagonally in (a straight diagonal for a first child). Sides as round 5 (own upgrades west, keyed proc east).
+- **How far in:** Frag moves from 4 slots out to 2, where the other arms start (the root's own Damage shoots keep their room). Each next unlock sits as near as leaves one free slot under the last block in every column, and at least 2 below the last unlock: the new brick at 5 (was 7), the new proc at 7 (was 9). The deepest node is now row 11 (was 10), since the diagonals reach down.
+- **How:** edited round 5's Procs layout code in the page (no variation file or menu). With 45-degree diagonals the wedge holds by itself, so nothing was cut short.
+
+Question: 45 degrees, or shallower (e.g. 2 out for each 1 down), which would widen the branch but shorten it?
