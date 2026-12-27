@@ -1,7 +1,7 @@
 ---
 id: 247
 title: "Damage concept: Evolutions"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -38,6 +38,7 @@ Mock up the Evolutions concept for the Damage branch (the east arm of the compas
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 **Evolutions** is in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-247.js`, gallery version `1798410698-448f`, only that file; the file is in the working tree, not committed). I checked it in headless Chrome over all 16 Health × Arena mixes. None gives a `232-6:` warning, no line runs over a tile it doesn't join, and no two parents' lines cross anywhere in the web.

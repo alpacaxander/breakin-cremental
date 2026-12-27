@@ -1,7 +1,7 @@
 ---
 id: 249
 title: "Damage concept: Gradient"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -38,6 +38,7 @@ Mock up the Gradient concept for the Damage branch (the east arm of the compass 
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 **Gradient** is in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-249.js`, gallery version `1798410527-2b45`, only that file published; the file is in the working tree, not committed). Checked in headless Chrome: all 16 Health × Arena mixes give no `232-6:` warning or error; a script check finds no shared slot, no line over a tile it doesn't join, no crossing, and every parent owned by its child's offer. Screenshot taken at level 10 P3.

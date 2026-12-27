@@ -1,7 +1,7 @@
 ---
 id: 246
 title: "Damage concept: Braid"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -38,6 +38,7 @@ Mock up the Braid concept for the Damage branch (the east arm of the compass web
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 **Braid** is in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-246.js`, gallery version `1798410552-ab91`; the file is in the working tree, not committed). Checked in headless Chrome: all 16 Health × Arena mixes with Braid give no `232-6:` warning or error. No line runs over a tile it doesn't join, and every parent is owned by its child's offer. The branch is 16 slots wide and 5 tall (y -2 to 2).

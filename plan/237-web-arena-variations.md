@@ -1,7 +1,7 @@
 ---
 id: 237
 title: "Three layouts of the Arena branch (compass web round 6)"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [234]
@@ -30,6 +30,7 @@ Three variations of the Arena branch (the north arm of the compass web) for roun
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 Arena's three layouts are in round 6's Arena switcher: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-arena.js`, gallery version `1798349899-7b83`, only that file added). Checked in headless Chrome: each loads with no `232-6:` warning and draws the whole web; a variation touches only Arena's wedge, so it mixes with any Damage and Health choice.

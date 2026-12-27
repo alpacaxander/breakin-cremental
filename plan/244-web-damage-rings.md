@@ -1,7 +1,7 @@
 ---
 id: 244
 title: "Damage concept: Rings"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -38,6 +38,7 @@ Mock up the Rings concept for the Damage branch (the east arm of the compass web
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 **Rings** is the first option in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-244.js`, gallery version `1798410588-45fb`; only that file was published, and it is in the working tree, not committed). Checked in headless Chrome: all 16 mixes with Health's and Arena's four choices step every phase start with no `232-6:` warning or error. A script also checked the wedge, no two tiles closer than 0.95 slots, no line within 0.6 slots of a tile it doesn't join, and no crossing between lines of different parents. Fits at about 43%, where Stairs needed 33%.

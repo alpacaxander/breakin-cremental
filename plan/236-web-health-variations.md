@@ -1,7 +1,7 @@
 ---
 id: 236
 title: "Three layouts of the Health branch (compass web round 6)"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [234]
@@ -30,6 +30,7 @@ Three variations of the Health branch (the west arm of the compass web) for roun
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 Round 6 with Health's three layouts: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (pick them in the Health select; `plan/mockups-ball/r/232-6-health.js`, gallery version `1798349807-1a54`, only that file added). Checked in headless Chrome against round 5's Damage and Arena: each draws all 20 Health nodes, steps the 30 phase starts and gives no `232-6:` warning.

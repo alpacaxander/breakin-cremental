@@ -1,7 +1,7 @@
 ---
 id: 248
 title: "Damage concept: Builds"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -38,6 +38,7 @@ Mock up the Builds concept for the Damage branch (the east arm of the compass we
 
 ## Feedback
 - Approved: asked for directly.
+- 2026-12-27: "Move the health fun line lane & wind to be connected to shield. Arena generations is good but move combo closer to seed. Damage braid is good but move closer to seed. Procs make the branches off of main more diagonal down and move closer to seed." Closed; follow-ups 260 to 263.
 
 ## Notes
 **Builds** is the fifth option in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-248.js`, gallery version `1798410687-71a8`, only that file published; the file is in the working tree, not committed). Checked in headless Chrome over all 16 Health × Arena mixes with Builds: no `232-6:` warning or error, and every Damage node's parent is owned at its offer.
