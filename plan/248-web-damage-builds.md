@@ -1,7 +1,7 @@
 ---
 id: 248
 title: "Damage concept: Builds"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [243]
@@ -40,3 +40,28 @@ Mock up the Builds concept for the Damage branch (the east arm of the compass we
 - Approved: asked for directly.
 
 ## Notes
+**Builds** is the fifth option in round 6's Damage menu: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-248.js`, gallery version `1798410687-71a8`, only that file published; the file is in the working tree, not committed). Checked in headless Chrome over all 16 Health × Arena mixes with Builds: no `232-6:` warning or error, and every Damage node's parent is owned at its offer.
+
+What I chose:
+- **The shape:** three lanes, Crit north (y -2), State on the axis (the brick's and the round's state: Opener, Execute, Deep Strike, Combo), Boss south (y 2). They fork from the root, meet at Damage II (K4), fork, meet at Damage III (K6), fork, meet at Damage IV; then each lane's last upgrade forks off Damage IV alone. Each cell reads as a diamond. No thick lines: no lane is the main one.
+- **Position:** the lane says the build; x is time, roughly a column a phase within each cell, so the three merges stand at L4 P3, L6 P3 and L9 P1.
+- **Parent:** the node before it in its lane; a lane's first node hangs off the root or the merge before it.
+- **The nearest version (needs your say, question 1):** a node has one parent, so each merge's real parent is the State lane's last node; the Crit and Boss lanes' last lines run on through their last tile into the merge, drawn only. In this plan every lane's end is owned before each merge's offer, so nothing on screen differs.
+- **Lane contents:** Damage % I, II and III went one to each lane (State, Boss, Crit), so every lane has a node in every cell. Boss has plain (Ball Speed, Damage % II) and lightly conditional upgrades but no conditional one.
+- **Offers and copies owned:** Stairs' (235, round 2) unchanged, its 7 moved offers included; no more moved.
+
+Nodes by level (lane; plain / light / conditional):
+- L1: Boss Damage (Boss, light).
+- L2: Damage % (State, plain), Ball Speed (Boss, plain), Opener (State, cond).
+- L3: Crit (Crit, light), Crit Damage (Crit, plain), Execute (State, cond), Boss Rush (Boss, light).
+- L4: Deep Strike (State, cond), Boss Damage II (Boss, light), Damage II K4 (merge, plain).
+- L5: Damage % II (Boss, plain), Crit Damage II (Crit, plain), Combo Damage (State, cond).
+- L6: Execute II (State, cond), Damage III K6 (merge, plain).
+- L7: Boss Damage III (Boss, light), Opener II (State, cond), Boss Rush II (Boss, light).
+- L8: Damage % III (Crit, plain), Combo Damage II (State, cond).
+- L9: Damage IV (merge, plain), Deep Strike II (State's last, cond).
+- L10: Overkill (Crit's last, cond, gold), Boss Damage IV (Boss's last, light).
+
+Questions:
+1. Should a merge really take any of the three lanes (a node with several parents, any one owned), as the drawn lines say? The web's format has one parent a node, so that would be a change to the web itself.
+2. Are Crit, State and Boss the builds you want, and is Combo right in State rather than Crit?
