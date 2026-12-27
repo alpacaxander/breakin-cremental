@@ -1,7 +1,7 @@
 ---
 id: 248
 title: "Damage concept: Builds"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]

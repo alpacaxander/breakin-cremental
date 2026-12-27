@@ -1,7 +1,7 @@
 ---
 id: 246
 title: "Damage concept: Braid"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]

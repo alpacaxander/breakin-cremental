@@ -1,7 +1,7 @@
 ---
 id: 247
 title: "Damage concept: Evolutions"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]

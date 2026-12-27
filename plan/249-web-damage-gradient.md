@@ -1,7 +1,7 @@
 ---
 id: 249
 title: "Damage concept: Gradient"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]

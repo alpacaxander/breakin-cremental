@@ -1,7 +1,7 @@
 ---
 id: 245
 title: "Damage concept: Flowers"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]

@@ -1,7 +1,7 @@
 ---
 id: 244
 title: "Damage concept: Rings"
-status: ready
+status: running
 kind: explore
 parent: 229
 blocked_by: [243]
