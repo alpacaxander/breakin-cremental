@@ -1,7 +1,7 @@
 ---
 id: 257
 title: "Black hole look: Lens"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -30,3 +30,18 @@ Mock up the Lens look for the Black hole. 256 to 259 each make one look, at the 
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m257-1 (gallery round 257-1, `plan/mockups-ball/r/257-1-black-hole-lens.html`, gallery version `1798411270-fd2c`). The round file and its gallery line are in the working tree, not committed. I checked headless Chrome stills of opening, feeding, Swallow, Maxed with several holes, and a frame 0.06 to 0.5 s after a collapse. There were no errors.
+
+Calls made:
+- **Behaviour:** round 1's, unchanged. Round 1's Trigger, Pull, Balls and Build toggles are kept, plus two new ones: Warp (Strong, or Soft at half the pull) and Grid.
+- **The hole:** a black square core of 12 units (base fill on the glow too, so it eats the bloom) in a thin 1.5-unit sky ring 4 units out. Each brick it swallows adds 1.5 units to the core, up to 24. The ring turns slowly. Round 1's dim squares falling in are dropped, because the bend does that job.
+- **The bend:** everything within 2.2× its reach is drawn pulled toward the core (half the distance at the core, falling off with the square of the distance) and twisted a little the way it turns. Distance is square (the larger of across and down), so the bend and the ripple are squares, like a reach. It bends the grid, the dust, the walls, the loss line, the bricks and their holes, the pieces, the balls and the paddle. The HUD's mass meter does not bend. Only the drawing bends: collision is where things really are.
+- **Opening:** the pull overshoots and settles over 0.3 s as the ring closes in from the reach. **Pulse:** the pull throbs 25% deeper and the ring flashes. **Feeding:** the core grows and the reach widens, so the bend widens with it. **Collapse:** over the last 0.6 s the pull deepens to nearly twice and twists, and the ring tightens and spins up. Then the core shuts in 0.12 s and a square ripple (14 units, 0.6 s) runs out through the field with round 1's blast.
+- **Grid:** the game draws no grid lines today, so the default is Near: the square lines light up only where they bend, and the rest of the field looks as it does now. All draws them faint everywhere.
+- **In the game** this would be one screen-space distortion shader over the field, run before the bloom, not per-shape warping.
+
+Questions:
+1. Grid: Near (lines appear only where the field bends), All (a faint grid always), or Hide (only the bricks, dust and balls show the bend)?
+2. Is the Strong warp right, or Soft?
+3. Should the walls, the loss line and the paddle bend too, or should the bend stay on the bricks, pieces and balls?
+4. Round 1's questions still stand: Trigger (Mass or Dark brick), Pull (Grind or Swallow), whether holes bend the balls' paths, and whether it is a fifth key node.
