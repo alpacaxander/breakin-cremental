@@ -1,7 +1,7 @@
 ---
 id: 253
 title: "Cannon look: Lens"
-status: ready
+status: running
 kind: explore
 parent: 250
 ---

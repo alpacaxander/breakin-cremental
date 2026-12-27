@@ -1,7 +1,7 @@
 ---
 id: 259
 title: "Black hole look: Jets"
-status: ready
+status: running
 kind: explore
 parent: 255
 ---

@@ -1,7 +1,7 @@
 ---
 id: 254
 title: "Cannon look: Coil"
-status: ready
+status: running
 kind: explore
 parent: 250
 ---

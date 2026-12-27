@@ -1,7 +1,7 @@
 ---
 id: 257
 title: "Black hole look: Lens"
-status: ready
+status: running
 kind: explore
 parent: 255
 ---

@@ -1,7 +1,7 @@
 ---
 id: 252
 title: "Cannon look: Drone"
-status: ready
+status: running
 kind: explore
 parent: 250
 ---

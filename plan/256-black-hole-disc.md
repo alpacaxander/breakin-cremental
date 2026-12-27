@@ -1,7 +1,7 @@
 ---
 id: 256
 title: "Black hole look: Accretion disc"
-status: ready
+status: running
 kind: explore
 parent: 255
 ---

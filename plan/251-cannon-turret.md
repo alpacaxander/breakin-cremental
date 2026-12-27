@@ -1,7 +1,7 @@
 ---
 id: 251
 title: "Cannon look: Turret"
-status: ready
+status: running
 kind: explore
 parent: 250
 ---
