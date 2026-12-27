@@ -87,6 +87,9 @@ dialog #out{font:13px/1.4 ui-monospace,monospace}
  <div class="grp"><button id="load">Load</button><span id="msg"></span></div>
 </dialog>
 <script src="232-6-damage.js"></script>
+<script src="232-6-damage-240.js"></script>
+<script src="232-6-damage-241.js"></script>
+<script src="232-6-damage-242.js"></script>
 <script src="232-6-health.js"></script>
 <script src="232-6-arena.js"></script>
 <script>
@@ -229,7 +232,7 @@ let cur = 0, zoom = 'fit', zs = 1, ghost = false, edit = false, sel = null, sub 
 const NAME = {}; for (const b in BR) NAME[b] = b;
 D.nodes.forEach(n => { n.label = abbr(n); n.key = KEYNO[n.id] ?? null; n.note = ''; });
 const ser = () => JSON.stringify({N, P, BR, NAME, notes});
-// Round 6: Damage, Health and Arena each draw round 5's layout or a variation from the branch's own file (232-6-damage.js,
+// Round 6: Damage, Health and Arena each draw round 5's layout or a variation from the branch's own file (232-6-damage.js and -damage-240.js to -242.js,
 // -health.js, -arena.js), which pushes {branch, name, about, pos, parent, spine, lines, offer, owned} onto window.V232 (234's Notes).
 // A mix's start is round 5 with each chosen variation laid over its own branch; edits are kept per mix, as their export.
 const R5 = ser(), VARS = {}, choice = {}, BE = {}, OWN = {}; // BE: the start's line into each node; OWN: a variation's copies owned
