@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: ready
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -32,3 +32,17 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Approved: "Ready and set up a /runner loop"
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-1 (gallery round 232-1, `plan/mockups-ball/r/232-1-quadrants.html`, gallery version `1798336647-0364`; the round and its gallery line are in the working tree, not committed). `#l4p2` and the like open the round on a phase start. Checked in headless Chrome at 1400 × 820 and 1000 × 700; a layout check found no overlapping tiles, no line over a tile and no shared line.
+
+What I chose:
+- **Pinwheel, as 141's C:** Damage top right, Procs bottom right, Health bottom left, Arena top left, each in a box tinted its branch's dim with its name and nodes owned (e.g. DAMAGE 13/26) outside the corner. Colours are the game's: Damage coral, Procs sky, Health Control's green; Arena takes Hits' lemon, so gold stays the currency's.
+- **Spine:** from each branch's head, the path through the most key nodes, then the deepest. It is drawn thick: Damage runs Damage > Damage % > Crit > Crit Damage > Damage II > III > Damage % III > IV > Boss Damage IV, Procs through Chain Lightning, Splitter, Explosion to Frag, Health through Multiball, Shield, Shove to Paddle Size II, Arena through Bounty, Arena Size, Brick Density. A long spine folds back on itself, at most twice, each run above the last run's shoots, so the branch fills its quarter. The folds are the ones that let the whole web fit the view largest (20 × 14 slots, from 28 × 21 unfolded).
+- **Side shoots:** every other node hangs off its parent on square elbow lines: down to the gap between rows, along, and into the child. The tree is packed so that no line crosses a tile or another line. The game's rule of one slot across or diagonal holds only for the spine's first steps.
+- **States** follow art.md's table: owned fills from the bottom by its share of copies, dashed and pulsing while copies are left, MAX when full; on offer with none owned is dashed; a preview is slate with no count; hidden nodes are off, or ghosts with "Hidden nodes" on. Previews use art.md's rule cut down: linked to an owned or offered node, or up to 3 links behind an owned or offered key node, with key nodes hidden until the first key. Coins and affordability aren't modelled, so "on offer" never reads as "can't afford".
+- **Marks:** key node: a violet frame (the keys' colour) with a K1 to K9 tag. Fun upgrade: a bigger tile with a white-grey diamond on its corner. Gold-priced: a gold bar top left. Copies bought since the last step: an amber ring and +N, also listed in the side panel.
+- **Labels:** the game's glyphs aren't in a page, so each tile shows a short name (DMG, ZAP, P SPD), its tier under it, and its copies. Hover gives the full card.
+
+Questions:
+1. Is the folded spine readable, or would you take a longer, unfolded web that pans (28 × 21 slots) for a straight spine?
+2. Should the key nodes sit on the spine as they do here, so each branch reads as a ladder of keys, or be free to sit where their parent puts them?
+3. Arena in lemon: fine, or should it take gold (its Bounty and Vault nodes are income)?
