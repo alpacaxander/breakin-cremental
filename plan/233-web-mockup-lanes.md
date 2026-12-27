@@ -1,7 +1,7 @@
 ---
 id: 233
 title: "10-level web, layout C: Lanes (mockup)"
-status: ready
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -32,3 +32,6 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Approved: "Ready and set up a /runner loop"
 
 ## Notes
+- Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (gallery, "10-level web, C Lanes"; file `plan/mockups-ball/r/233-1-lanes.html`, 230's JSON inlined, trimmed to the fields drawn).
+- My calls: x is the node's offer phase (31 columns: the root, then L1 P1 to L10 P3, levels in alternating bands); y is a grid packing of each lane's subtrees, so a parent sits at the top of its children. The root (Damage) is centred at the left, one edge into each lane. A key node's subtree claims its rows from the key's column to the end, so its wall (a violet bar at the key, the rows behind it hatched) blocks exactly what it gates; it turns amber when buyable and a dashed outline once opened. Procs and Arena have side paths that run past their walls (Burn and the new proc past Splitter's and Explosion's; Booster and the Vault past Arena Size's), so those walls cover only part of the lane. States: owned (filled, copies bar, "max"), on offer (outline, currency glyph), preview (parent owned, band not reached: slate), hidden (dashed, unnamed unless "Name hidden"). The copies bought since the last step are ringed and tagged +N, NEW or KEY, and listed by branch in the header. Fun nodes carry a diamond and a second frame. Columns past the current phase are dimmed. Fit scales the whole web to the window; at full size it scrolls to the current phase.
+- Questions: does the lane-and-wall shape read as the tree you want, or should the walls span the whole lane (which would wall off the side paths too)? Is placing nodes by offer phase useful, or would depth from the root be clearer?
