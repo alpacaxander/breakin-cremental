@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: ready
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -47,3 +47,15 @@ Questions:
 1. Is the folded spine readable, or would you take a longer, unfolded web that pans (28 × 21 slots) for a straight spine?
 2. Should the key nodes sit on the spine as they do here, so each branch reads as a ladder of keys, or be free to sit where their parent puts them?
 3. Arena in lemon: fine, or should it take gold (its Bounty and Vault nodes are income)?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-2 (gallery round 232-2, `plan/mockups-ball/r/232-2-editable.html`, gallery version `1798338018-028a`; the round and its gallery line are in the working tree, not committed). Round 1 as it was, with editing on top. Checked in headless Chrome: a drag, a rename, a branch change, an add, a delete, a branch rename, export, loading it back (same text), undo.
+
+What I chose:
+- **Edit** (header) shows every node, hidden ones as labelled ghosts, and a panel. Drag a node to another slot (whole slots, the game web's grid); with **Drag subtree** on, what hangs off it comes too. Pick a node to change its name, tile label, effect, branch, parent, copies, rank 1 and later-rank costs, key number, offer level and phase, fun mark, and a note of your own. **Add child** puts a new node in the nearest free slot; **Delete** hands its children to its parent. The four branches can be renamed and recoloured. **Undo** (or Ctrl+Z) and **Reset** to round 1.
+- Lines: round 1's where neither end moved and the parent is the same, else a square elbow. Branch boxes are drawn round wherever their nodes now are.
+- Copies owned at each phase start are still 230's arithmetic: an edit holds a node back until its offer and caps it at its copies, but doesn't re-run the buys. A new node is on offer from its offer phase with none owned.
+- **Export** (header): a notes box for anything general, then the changes as JSON: a `summary` line for each change (e.g. "Crit: moved [3,0] -> [5,1]", "Opener: removed"), then `branches`, `changed`, `added` and `removed` by node id, positions in slots from the root. Copy puts it on the clipboard to paste into the chat; the box under it loads an export back.
+- Edits are kept in this browser only (they survive a reload and a republish, not another device); the export is what carries them.
+
+Question:
+1. Paste an export into the chat with the changes you want, or name anything else you want to be able to change in the page.
