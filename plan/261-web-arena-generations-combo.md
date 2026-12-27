@@ -1,7 +1,7 @@
 ---
 id: 261
 title: "Arena Generations: Combo closer to the root"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 ---
@@ -41,3 +41,14 @@ Keep Arena's Generations layout, with Combo moved closer to the root.
 - Approved: asked for directly.
 
 ## Notes
+Generations with Combo closer to the root: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (Arena: Generations; gallery version `1798412233-287b`, only `r/232-6-arena.js` sent). The file's Lanes and Fork are untouched. Checked in headless Chrome: all 48 mixes of Damage (Round 5, Braid, Rings) × Health (Round 5, Fun line, Lanes, Timeline) × Arena (Round 5, Lanes, Fork, Generations) draw with no `232-6:` warning or error, and level 10 P3 shows all 23 Arena nodes. The page code is unchanged, so edits, drag connections and export work as before.
+
+What moved:
+- **Combo** from 3 out to 2 out, where round 5 has it and where the other three arms start, so its trunk from the root is as short as theirs. It can't go to 1 out: Damage's lines from the root reach 1 slot off its axis there.
+- **The whole tree moves in with it**, a row each: Combo's children are 3 out, the last node (Gilded) is 8 out, where it was 9.
+- To fit the narrower rows near the root (the wedge allows 2 slots each side at 3 out, 3 at 4 out), it packs tighter: Combo Window, Bounty and Burn sit 2 apart, not 3; Booster sits just left of Combo Window, with nothing under Combo Window itself; Bounty is over the middle of Vault and Arena Size.
+- **Kindling and Burn Damage swap sides** (both are offered at level 4 P3, so the offer order still holds): Burn Damage II now runs straight up from Burn Damage on the right edge without clashing with Brick Density. Kindling now sits right above Brick Density, with no line between them.
+- No parent, offer or copies changed.
+
+Question:
+1. Is the whole tree moving one row in what you wanted, or should only Combo move, with the rows above it left where they were (a longer line from Combo to its children)?
