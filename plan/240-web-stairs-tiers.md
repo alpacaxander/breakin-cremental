@@ -1,7 +1,7 @@
 ---
 id: 240
 title: "A Stairs variation for Damage: the tiers' spine"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [239]
@@ -38,3 +38,27 @@ One variation of Stairs (235's round 2) for round 6's Damage menu: the same stai
 - Approved: asked for directly.
 
 ## Notes
+**Ladder** is the third Damage choice in round 6: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-damage-240.js`, gallery version `1798409474-693a`, only that file updated; the file is in the working tree, not committed). Its line: Stairs with only the plain numbers on the main path, Damage and Damage % taking turns with the keys among them; every condition, crit and boss upgrade sits on the diagonals, in offer order. Checked in headless Chrome over all 80 mixes (5 Damage × 4 Health × 4 Arena as the files stand, every phase start drawn): 95 tiles, no `232-6:` warning, no error. Checked by script: no two nodes on one slot, each parent owned by its child's offer, and each key an ancestor of everything offered after it.
+
+What I chose:
+- **The concept, changed:** the planner's spine of only the Damage tiers (Damage, II, III, IV) can't work in this shape. Ten of the 25 nodes are offered before Damage II (L4 P3), so they would all hang off the root, and the wedge allows only one diagonal off the root. So the spine is the plain ladder: the Damage and Damage % tiers taking turns, plus Ball Speed (plain on 235's scale). Ball Speed is there because the nodes before the first key need three diagonals: L3 P2 offers three nodes, and a diagonal is a chain, so it can't hold two nodes from one phase. Crit Damage is plain on 235's scale but stays behind Crit, since it does nothing without it.
+- **Offers and copies owned:** Stairs' own (its 7 moved offers included), read from its object, so the two differ only in layout. Nothing moved.
+- **Lines:** each straight from parent to child. The root's diagonal sits 2 from Damage %'s (from Damage % on, they sit 3 apart as in Stairs), because no slot off the root can sit further up. The branch is 16 slots wide (Stairs 19) and runs from 3 up to 7 down.
+
+**Spine** (1 down, 2 right a step): Damage (root), Damage % (L2), Ball Speed (L2), Damage II (key, L4), Damage % II (L5), Damage III (key, L6), Damage % III (L8), Damage IV (L9).
+
+**Diagonals**, level by level, each a chain in offer order:
+- Off the root: Boss Damage (L1), Boss Rush (L3), Boss Damage II (L4).
+- Off Damage %: Opener (L2), Execute (L3), Deep Strike (L4).
+- Off Ball Speed: Crit (L3), Crit Damage (L3).
+- Off Damage II: Combo Damage (L5), Execute II (L6).
+- Off Damage % II: Crit Damage II (L5).
+- Off Damage III: Boss Damage III (L7), Opener II (L7), Boss Rush II (L7).
+- Off Damage % III: Combo Damage II (L8), Overkill (L10).
+- Off Damage IV: Deep Strike II (L9), Boss Damage IV (L10).
+
+**How it differs from Stairs:** Stairs' spine takes turns between the kinds (Boss Damage, Damage %, Crit, Execute, Damage II, Combo Damage, Damage III, Damage IV, Boss Damage IV). Ladder's spine is all plain, and the kinds take turns across the diagonals instead: each level's conditional sits one step off the plain ladder. Its diagonals also tend to keep one stat family each: boss off the root, conditions off Damage %, crit off Ball Speed. Same as Stairs: each key gates everything offered after it, and the whole spine is owned by each spine node's next offer.
+
+Questions:
+1. Is a spine of all plain numbers (with Ball Speed) the reading you want for this variation, or should it be strictly the Damage tiers, at the cost of a long root diagonal or moved offers?
+2. Ball Speed sits on the spine, so Damage II's parent is Ball Speed. Fine, or should Ball Speed move to a diagonal (which needs one offer moved, such as Execute or Boss Rush to L3 P3)?
