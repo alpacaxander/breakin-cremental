@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: needs-input
+status: running
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -29,6 +29,9 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Rounds 231, 232 and 233 go into the gallery at about the same time: add your `M` line inside the `M` list of `plan/mockups-ball/index.html`, before its `];`, and publish just after re-reading both it and the live version, so no other round's line is lost.
 
 ## Feedback
+- Round 4: "Lets rework the procs order. Lets make a single line going down which unlocks the non key procs. Each unlock will have two branches branching off of the main line. One is upgrades for the non key proc and another is a keyed proc unlock with its upgrades." Then, to the planner's proposal (line steps Burn | Chain Lightning, Frag | Splitter, New proc | Explosion; questions: 1 where the new splitter-like brick goes, 2 keeping the key procs' levels, 3 Burn needing Combo): "Swap burn and frag in the order. 1. See 3 2. The levels will need reshuffling so do not stick to the previously decided level order. 3. Move burn to arena instead."
+  - Read as *(assumed)*: the Procs line runs down from the root as Frag (its upgrades one side, Chain Lightning and its upgrades the other), then the new splitter-like brick (placeholder) in the place Burn left (Splitter and its upgrades), then the new proc (placeholder) (Explosion and its upgrades). Burn, Kindling and Burn Damage move to Arena, off Combo. Each proc's gold upgrade stays in its own side branch.
+  - Offer levels, phases and the key order may be reshuffled to fit; redo the copies owned at each phase start by 230's arithmetic (`plan/mockups-ball/r/230-nodes.md`). The round carries its own copy of the plan; 230's files stay as they are. Keep round 4's zoom, editing and export.
 - Round 3: "Add the ability to zoom" (Round 3's questions 1 to 3 not answered: keep its choices.)
 - Round 2: "Can you reorient the zones & upgrades to be like ordinal directions where damage is east, procs are south, etc." (Read as the four compass directions, keeping round 1's clockwise order: Damage east, Procs south, Health west, Arena north *(assumed)*. Keep round 2's editing and export.)
 - Round 1: "232 is the closest. Update this artifact to allow me to move, rename, and customize some things. Then let me export it somehow so I can share it with you to describe changes I want." (Questions 1 to 3 not answered: keep round 1's choices.)
