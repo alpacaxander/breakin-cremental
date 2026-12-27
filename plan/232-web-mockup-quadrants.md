@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -60,3 +60,17 @@ What I chose:
 
 Question:
 1. Paste an export into the chat with the changes you want, or name anything else you want to be able to change in the page.
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-3 (gallery round 232-3, `plan/mockups-ball/r/232-3-compass.html`, gallery version `1798345555-daef`; the round and its gallery line are in the working tree, not committed). Round 2 with a new layout. Checked in headless Chrome at 1400 × 820 (level 1 P1, 5 P2, 10 P3) and an edit smoke test (a move, a branch change, an add, export). A layout check found no shared slot, no line over a tile, no line shared between two parents, and every arm in its own wedge.
+
+What I chose:
+- **Compass:** Damage east, Procs south, Health west, Arena north, as assumed in Feedback. Each arm's spine (picked as before: most key nodes, then deepest) runs straight out along its axis. Side shoots now grow outward beside the spine on both sides, depth running out along the axis like the spine, instead of hanging across it; a tie goes to the emptier side.
+- **Wedges:** each arm keeps between the diagonals through the root (a node v slots off the axis sits at least v + 1 slots out), so arms never meet. A shoot that doesn't fit runs further out on a long straight line; if it still doesn't, the spine from there on moves a slot out (the gaps on the Damage and Arena spines near the root). Procs, Health and Arena start 2 slots out so the root's own Damage shoots (Boss Damage, Ball Speed) have room.
+- **No folds:** the web is 23 × 20 slots (round 2: 20 × 14), so at Fit the tiles are about three quarters round 2's size. 1:1 still scrolls.
+- **Ground:** each arm sits on a tinted hull drawn round its nodes (the root stands alone), which follows a drag; its name and count sit past its far end on the axis.
+- **Editing:** as round 2, starting from this layout. Round 3 keeps its edits under its own browser key, so round 2's saved edits don't carry over, and an export's positions are from this layout.
+
+Questions:
+1. Is this the compass you meant (cardinal points), or did you want the arms on the diagonals (NE, SE, SW, NW), as "ordinal" strictly means?
+2. Side shoots on both sides of the spine, as here, or all on one side, as rounds 1 and 2 had them?
+3. The web is bigger with no folds. Fine, or fold the long arms (Procs, Health) back inside their wedge?
