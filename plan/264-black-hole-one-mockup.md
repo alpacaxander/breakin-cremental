@@ -1,7 +1,7 @@
 ---
 id: 264
 title: "Black hole round 3: the old design revived, every look in one mockup"
-status: ready
+status: running
 kind: explore
 parent: 255
 ---
