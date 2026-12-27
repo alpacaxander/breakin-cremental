@@ -1,7 +1,7 @@
 ---
 id: 237
 title: "Three layouts of the Arena branch (compass web round 6)"
-status: ready
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [234]
@@ -32,3 +32,17 @@ Three variations of the Arena branch (the north arm of the compass web) for roun
 - Approved: asked for directly.
 
 ## Notes
+Arena's three layouts are in round 6's Arena switcher: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (`plan/mockups-ball/r/232-6-arena.js`, gallery version `1798349899-7b83`, only that file added). Checked in headless Chrome: each loads with no `232-6:` warning and draws the whole web; a variation touches only Arena's wedge, so it mixes with any Damage and Health choice.
+
+- **Lanes:** Combo opens five straight lanes side by side, a theme each, in the order offered: Vault, Bounty, the keys up the middle (Arena Size, Long Field, Brick Density, thick), Combo Window into the Booster, Burn.
+- **Fork:** Combo forks in two thick trunks: gold west (Bounty, Vault and its line to Gilded, with Bounty II and III and Midas beside it) and the field east (Arena Size, Long Field, Brick Density), with the Booster moved behind Arena Size; Combo Window, then Burn, up the middle.
+- **Generations:** round 5's tree, unchanged, drawn top-down: each buy from Combo is a row further out, a parent over the middle of its children, siblings in the order they are offered.
+
+What I chose:
+- No offer moved, so copies owned are round 5's everywhere. Every re-parent puts a node under one owned by the time it is offered, so no offer shows later than in round 5.
+- Re-parented: Lanes chains each lane (Arena Size off Combo, Brick Density off Long Field, Bounty II and III off Bounty, Vault Size off Midas, the Booster nodes one after another); Fork has Arena Size off Combo, Brick Density off Long Field, the Booster off Arena Size, Burn off Combo Window, Bounty II and III off Bounty.
+- Lanes and Fork take Bounty II and III out from behind the keys (round 5 had them behind Arena Size and Brick Density); Fork puts the Booster behind Arena Size in their place. Lanes leaves Brick Density gating nothing.
+
+Questions:
+1. Which Arena layout, or which parts of each, do you want to keep?
+2. Should Bounty II and III stay behind the keys, as round 5 has them, or is it fine for them to stack on Bounty?
