@@ -1,15 +1,16 @@
 class_name LevelDialog
 extends Control
 ## The level dialog that the top bar's PLAY opens (plan/mockups/r/049-6-upgrade-web-back.html, X): over the dimmed
-## screen, a panel with one picture per level, left to right, then BACK and PLAY. A locked level is dimmed under a
-## padlock and can't be picked; a cleared one has a tick on its corner; a playable one has no mark. The picked level
-## has the lit border. A click picks a level and a double click plays it; PLAY plays the picked one. BACK, a click on
-## the dim and Esc close it. While it shows, the arrows and Tab stay on its buttons.
+## screen, a panel with one picture per level, left to right in rows of ROW, then BACK and PLAY. A locked level is
+## dimmed under a padlock and can't be picked; a cleared one has a tick on its corner; a playable one has no mark.
+## The picked level has the lit border. A click picks a level and a double click plays it; PLAY plays the picked one.
+## BACK, a click on the dim and Esc close it. While it shows, the arrows and Tab stay on its buttons.
 ##
 ## It keeps the picked level while closed: the hub plays that level's bed, and a newly unlocked level is picked.
 
-const THUMB := Vector2(240, 120)  ## A level's picture: the whole grid scaled to fit
-const CARD := Vector2(272, 152)
+const THUMB := Vector2(176, 88)  ## A level's picture: the whole grid scaled to fit
+const CARD := Vector2(208, 120)
+const ROW := 5  ## Cards a row: 10 levels in two
 const LOCKED_ALPHA := 0.3  ## How much of a locked level's picture shows over the base colour
 const DIM := 0.82  ## How much of the base colour covers the screen behind
 const BADGE := 32.0  ## The tick's square, reaching 12 px past the card's corner
@@ -34,8 +35,10 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 20)
 	panel.add_child(box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 20)
+	var row := GridContainer.new()
+	row.columns = ROW
+	row.add_theme_constant_override(&"h_separation", 20)
+	row.add_theme_constant_override(&"v_separation", 20)
 	box.add_child(row)
 	for n in range(1, Progress.level_count + 1):
 		var card := Button.new()
@@ -72,8 +75,8 @@ func _ready() -> void:
 		var c := _cards[i]
 		c.focus_neighbor_left = c.get_path_to(_cards[maxi(i - 1, 0)])
 		c.focus_neighbor_right = c.get_path_to(_cards[mini(i + 1, _cards.size() - 1)])
-		c.focus_neighbor_top = c.get_path_to(c)
-		c.focus_neighbor_bottom = c.get_path_to(_go)
+		c.focus_neighbor_top = c.get_path_to(_cards[i - ROW] if i >= ROW else c)
+		c.focus_neighbor_bottom = c.get_path_to(_cards[i + ROW] if i + ROW < _cards.size() else _go)
 		c.focus_next = c.get_path_to(_back)
 		c.focus_previous = c.get_path_to(_go)
 	for b: Button in [_back, _go]:
@@ -171,8 +174,8 @@ func _draw_card(card: Button, n: int) -> void:
 		UpgradeIcon.draw(card, &"tick", Rect2(badge.position + Vector2(4, 4), Vector2.ONE * 8 * UNIT), Palette.lit(Palette.PLAYER), Palette.PLAYER_DIM)
 
 
-## Level n's whole grid scaled to fit THUMB at `at`, each brick 1 px short each way. `shown` fades the bricks toward
-## the base colour, unlit, as a locked level's are.
+## Level n's whole grid scaled to fit THUMB at `at`, each brick 1 px short each way, 1 px at least. `shown` fades the
+## bricks toward the base colour, unlit, as a locked level's are.
 func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
 	ci.draw_rect(Rect2(at, THUMB), Palette.BASE)
 	ci.draw_rect(Rect2(at - Vector2(0.5, 0.5), THUMB + Vector2.ONE), Palette.WALL, false, 1)
@@ -188,4 +191,4 @@ func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
 			continue  # waiting off screen on a moving level
 		var b := brick.rect()
 		var c := Palette.brick(brick)
-		ci.draw_rect(Rect2(from + b.position * k, b.size * k - Vector2.ONE), c if shown == 1.0 else Palette.BASE.lerp(c.clamp(), shown))
+		ci.draw_rect(Rect2(from + b.position * k, (b.size * k - Vector2.ONE).max(Vector2.ONE)), c if shown == 1.0 else Palette.BASE.lerp(c.clamp(), shown))

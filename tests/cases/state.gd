@@ -205,7 +205,7 @@ func _keys(t: Node) -> void:
 	var key := Progress.upgrade(KEY)
 	Progress.coins = 99999
 	t.check(Progress.keys() == 0 and not Progress.can_buy(key) and not Progress.buy(key), "with no level cleared there is no key, and coins can't buy a key node")
-	t.check(Progress.level_keys == ([1, 1, 1] as Array[int]), "the first clears of levels 1, 2 and 3 pay 1 key each (%s)" % [Progress.level_keys])
+	t.check(Progress.level_keys.size() == Levels.count() and Progress.level_keys.all(func(k: int) -> bool: return k == 1), "every level's first clear pays 1 key (%s)" % [Progress.level_keys])
 	Progress.finish_round(1, 0, true)
 	t.check(Progress.keys() == 1 and Progress.can_buy(key), "level 1's first clear pays one key, enough for a key node")
 	Progress.finish_round(1, 0, true)

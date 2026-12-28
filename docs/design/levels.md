@@ -54,6 +54,16 @@ The whole level is built when the round starts, so every brick is known up front
 | Boss HP (`boss_hp`) | 1,400 | 9,000 | 100,000 |
 | Brick HP, front to back | 2 to 25 | 25 to 50 | 50 to 150 |
 
+Levels 4 to 10 (295) are all Columns, level 1's scene at their own rows, until each gets its own pattern (298): its walls painted to every row at columns 29–31, 41–43 and 53–55 and repeated every 12, its HP ×3 a level, the boss's with it, and its advance faster so the bricks arriving a second grow ×1.3 a level and the boss reaches the line at about 85 + 5 × level seconds (see "Designing a level"); 296 retunes them. Each step is 2 columns.
+
+| What | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|
+| Cycle (`every`) | 1.85 s | 1.66 s | 1.46 s | 1.26 s | 1.08 s | 0.91 s | 0.77 s |
+| Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
+| Boss in view, at the line (untouched field) | ~28 s, ~105 s | ~27 s, ~110 s | ~31 s, ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
+| Boss HP (`boss_hp`) | 300,000 | 900,000 | 2.7M | 8.1M | 24.3M | 72.9M | 218.7M |
+| Brick HP, front to back | 150 to 450 | 450 to 1,350 | 1,350 to 4,050 | 4,050 to 12,150 | 12,150 to 36,450 | 36,450 to 109,350 | 109,350 to 328,050 |
+
 ## Arena size
 
 Levels come in different sizes. The arena keeps the same shape and the same place on screen (the grid is 1140 × 608 px at (110, 94)), and the view zooms to fit the level.
@@ -66,14 +76,15 @@ Levels come in different sizes. The arena keeps the same shape and the same plac
 - **Bigger levels are harder to defend.** The paddle and ball keep their size in cells, so on a bigger level the paddle covers less of the open side and the ball takes longer to cross the board. Paddle size and ball speed upgrades are the answer to that.
 - **Arena Size makes every level bigger.** Each copy (3 at most; [upgrades.md](upgrades.md#the-list)) adds 4 rows to every level as a round is built (`Board.grow`), so 15 columns too, and the view zooms to fit as for a bigger level. The painted pattern tiles down into the new rows by its own period, the fewest brick rows it repeats by (4 on March and Checkerboard, whose 10 rows are not a multiple of it), so it goes on whole and a column holds 2 more bricks a copy at 25% fill; the columns as painted keep their place, so first contact comes 1 to 3 beats sooner as the lane, fixed on screen, grows in units; `length` grows by the columns added, so the boss still comes in as far past the back wall and the round runs that many beats longer. The boss spans every row and grows with them, with the same HP. Owned copies always apply: undoing one is the way back to a smaller arena. The level dialog's pictures and the Summary show the level at its own size.
 - **Brick Density packs every level tighter.** Each copy (2 at most; [upgrades.md](upgrades.md#the-list)) raises the level's density, the share of its pattern that is bricks, as a round is built (`Board.densify`), after Arena Size, so more bricks come on in a round: the fill goes from 25% to about 35% to about 50%, longer combos and procs that find more to hit. Each level's scene gives its density at each rank (`fills`, in percent, the first as painted) and the layouts its pattern packs to (`density`, a repeat, band, shift and advance `size` each, the first as painted); a round packs to the layout whose fill is nearest its density, a layout's fill being the painted fill times the painted repeat × band over its own. The pattern is bands of rows from the top, each band's bricks set every `repeat` columns from the pattern's front and every other band shifted back; a layout lays each band out again on its own numbers and adds bands down while they fit, and the advance's `size` takes the layout's so the waves follow the new spacing. The length stays, so the boss comes in as far away; the moat, the boss's throws (the pattern as packed) and Arena Size work as ever. Each layout below gives its ranks.
-- **The generator.** Every level is built from three numbers (`Levels.read`; the bot's `rows=`, `density=` and `speed=`), each the level's own unless set: its **rows**, which tile the painted pattern down (or cut it) as Arena Size does; its **density** in percent, which scales its `fills`, so Brick Density's ranks step up from it; and its **speed**, the seconds a brick takes on average from coming into view at the back wall to the loss line, which scales the advance's `every` and `apart` (`Board.pace`; `by` stays, so the waves keep their shape). Speed is set at the level's rows, before Arena Size, so Arena Size keeps the columns a second and its rounds run longer, as ever. The levels' own speeds are 36 s (Columns), 52 s (March) and 68 s (Checkerboard), all 1 column a second (5 s each less since 291 moved the loss line in for the cannons; 296 retunes the pacing). The painted scene is the pattern the three work on.
-- **The ceiling is 64 rows** (`Board.MAX_ROWS`, a hard cap; 240 × 64, zoom 0.30: a brick draws 4.2 × 18.4 px and the ball 3.6 px). The demo's largest is level 3 with Arena Size maxed (120 × 32, zoom 0.59): a brick draws 8.3 × 36.8 px and the ball 7.1 px. From 48 rows the lane would put the loss line on or left of the grid's edge, so it sits one column into the grid at least (`Round.loss_line`), and from 20 rows the combo's fire grows its cells with the field so a step costs no more (`ComboFire.MOST_HEIGHT`).
+- **The generator.** Every level is built from three numbers (`Levels.read`; the bot's `rows=`, `density=` and `speed=`), each the level's own unless set: its **rows**, which tile the painted pattern down (or cut it) as Arena Size does; its **density** in percent, which scales its `fills`, so Brick Density's ranks step up from it; and its **speed**, the seconds a brick takes on average from coming into view at the back wall to the loss line, which scales the advance's `every` and `apart` (`Board.pace`; `by` stays, so the waves keep their shape). Speed is set at the level's rows, before Arena Size, so Arena Size keeps the columns a second and its rounds run longer, as ever. The levels' own speeds are 36 s (Columns), 52 s (March) and 68 s (Checkerboard), all 1 column a second (5 s each less since 291 moved the loss line in for the cannons; 296 retunes the pacing). Levels 4 to 10 cross in 78, 83, 85, 83, 80, 75 and 68 s (295). The painted scene is the pattern the three work on.
+- **The ceiling is 64 rows** (`Board.MAX_ROWS`, a hard cap; 240 × 64, zoom 0.30: a brick draws 4.2 × 18.4 px and the ball 3.6 px). Level 10 is 48 rows, 64 with Arena Size maxed. The demo's largest is level 3 with Arena Size maxed (120 × 32, zoom 0.59): a brick draws 8.3 × 36.8 px and the ball 7.1 px. From 48 rows the lane would put the loss line on or left of the grid's edge, so it sits one column into the grid at least (`Round.loss_line`), and from 20 rows the combo's fire grows its cells with the field so a step costs no more (`ComboFire.MOST_HEIGHT`).
 
 | Level | Name | Rows | Grid | Zoom |
 |---|---|---|---|---|
 | 1 | Columns | 12 | 45 × 12 | 1.58 |
 | 2 | March | 16 | 60 × 16 | 1.19 |
 | 3 | Checkerboard | 20 | 75 × 20 | 0.95 |
+| 4 to 10 | Columns | 24 to 48, +4 a level | 90 × 24 to 180 × 48 | 0.79 to 0.40 |
 
 ```
  paddle   loss line           brick grid (rows × 3.75 columns wide)               back wall
@@ -101,6 +112,7 @@ Guidelines for a level's size, density, advance and HP, so the pay grows steadil
 | 1 Columns | 12 | 25% | 1.5 | 1 | 1.5 | ~93 s |
 | 2 March | 16 | 25% | 2 | 1 | 2 | ~95 s |
 | 3 Checkerboard | 20 | 25% | 2.5 | 1 | 2.5 | ~101 s |
+| 4 to 10 Columns | 24 to 48 | 25% | 3 to 6 | 1.08 to 2.61 | 3.25 to 15.7 (×1.3 a level) | ~105 to ~135 s |
 
 The brick HP grows about ×3 a level on average (2 to 25, 25 to 50, 50 to 150; 164, 165), each front at the last back: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (165, the best-value path): a round pays a median of about 450, 5,500 and 27,000 coins on levels 1 to 3, ×12 then ×5 a level rather than a steady ×6: Combo, bought late in level 1's phase 2, multiplies level 2's pay from its first rounds, and level 3 is played for only 9 rounds.
 

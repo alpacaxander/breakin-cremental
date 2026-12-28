@@ -49,8 +49,8 @@ const SPEED := {1: 36.0, 2: 52.0, 3: 68.0}  # 5 columns less since 291 moved the
 
 
 func run(t: Node) -> void:
-	t.check(Levels.count() == 3, "there are 3 levels")
-	t.check(Levels.read(-1) == null and Levels.read(0) == null and Levels.read(4) == null, "read() of a level that does not exist is null")
+	t.check(Levels.count() == 10, "there are 10 levels")
+	t.check(Levels.read(-1) == null and Levels.read(0) == null and Levels.read(11) == null, "read() of a level that does not exist is null")
 	t.check(Levels.read(1).board != Levels.read(1).board, "each read() returns a new board")
 	# The tile set every level is painted with: tile n is an n + 1 HP brick. No level uses the 3 and 4 HP tiles now.
 	var tile_set: TileSet = load("res://levels/bricks.tres")  # kept in a variable: a tile reads its data through its set

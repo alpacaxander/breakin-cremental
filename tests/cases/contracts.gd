@@ -439,7 +439,7 @@ func _play(t: Node, what: String, round: Round, sound: bool) -> void:
 	round.brick_hit.connect(func(_cell: Brick, _hp: float, _cause: Round.Cause) -> void: touched[0] += 1)
 	round.brick_broken.connect(func(_brick: Brick, _cause: Round.Cause, _dir: Vector2, _coins: int) -> void: touched[0] += 1)
 	var steps := 0
-	while not round.over and steps < 120 * 180:  # three minutes: the field reaches the line, or its pattern ends, well before
+	while not round.over and steps < 120 * 360:  # six minutes: the field reaches the line, or its pattern ends, well before
 		var target := round.paddle.y
 		var nearest := INF
 		for ball in round.balls:

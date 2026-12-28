@@ -39,7 +39,7 @@ The cues are below. The boss has no cue of its own: its hit and kill reuse boost
 
 ## Music
 
-Each level has its own piece (Columns, March, Checkerboard) in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends. They were picked by ear on 2026-12-01 from the audio handoff's audition page.
+Each level has its own piece (Columns, March, Checkerboard) in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends. They were picked by ear on 2026-12-01 from the audio handoff's audition page. Levels past the last piece (4 to 10, 295) play the last, Checkerboard's, until theirs are made (`Sfx.music`).
 
 ### Music files
 

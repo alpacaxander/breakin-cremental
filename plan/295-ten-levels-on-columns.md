@@ -1,7 +1,7 @@
 ---
 id: 295
 title: Ten levels, all on level 1's pattern
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: [289, 290, 291, 292, 293, 294]
@@ -37,3 +37,8 @@ Make the game 10 levels long, every one built on level 1's pattern (Columns), so
 ## Feedback
 
 ## Notes
+- **Built:** `levels/level_4.tscn` to `level_10.tscn`, each level 1's scene with its walls painted to every row (generated, not hand-painted); boss table, arena and design tables in `docs/design/levels.md`. The level dialog lays its cards in rows of 5 (208 × 120, thumb 176 × 88; art.md), bricks drawn 1 px at least so 48 rows still show. `phases.json` rerun (`bot presets rounds=100`) over 10 levels: most paths clear all 10 by round 68 to 97, so 296 has a lot to tighten. `tests/run.sh test`, `boot` and `bot sample level=10` pass; every level pays 1 key, level 10's buying nothing (upgrades.md), and its clear opens the end screen.
+- **Rows and HP:** rows +4 a level as 1 to 3 step (24 to 48; 64 with Arena Size's 4 copies, the cap). Brick HP ×3 a level, each front at the last back (150–450 up to 109,350–328,050); boss ×3 a level from level 3's 100,000 (218.7M at 10), keeping level 3's boss-to-back ratio.
+- **Speed:** the doc's curve ("Designing a level"), not 1 column a second: on 180 columns that would put the boss on screen or make rounds 3+ minutes. Bricks arriving a second ×1.3 a level (`every` 1.85 s at 4 to 0.77 s at 10), and `length` so the boss reaches the line at about 85 + 5 × level s (120 to 354).
+- **Music:** levels 4 to 10 play Checkerboard's piece (`Sfx.music` clamps to the last); noted in audio.md.
+- **Tests moved:** contracts' maxed round cap 3 → 6 minutes (levels 8 to 10 run 190 to 240 s); play_level's level-3 pass sets `level_count = 3` to stand in for the last level; hints_hub uses level 3's clear (`unlocked = 4`). Fuzz physics stays on levels 1 to 3 (ponytail comment): drawing levels 4 to 10 found seed 13 putting a ball into the paddle on 64 rows and seed 18 parting between tick rates on 40 rows, both still to trace.

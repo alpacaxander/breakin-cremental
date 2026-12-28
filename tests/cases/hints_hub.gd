@@ -89,7 +89,7 @@ func _o9() -> void:
 	t.check(Hints.seen(&"keys") == 1 and _swelling().is_empty(), "and the next visit pulses none")
 	# Level 3's first clear, with the key node undone: the next visit pulses the key nodes its keys can buy, once more.
 	Progress.undo(hole.upgrade)
-	Progress.unlocked = Progress.level_count + 1
+	Progress.unlocked = 4
 	Progress.hints[&"keys"] = 2  # as if level 2's first clear had its pulse too
 	await _open_hub()
 	web = _hub().get_node("Web")
