@@ -1,7 +1,7 @@
 ---
 id: 225
 title: A heavier Frag look (mockup)
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -15,7 +15,7 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - A gallery round (`plan/mockups-ball/r/225-1-*.html`, linked from `plan/mockups-ball/index.html`) shows Frag's new looks next to today's, in play.
 
 ## Decided
-- Only the look changes; Frag's rules stay as `docs/design/bricks.md` "Procs" has them, except that from round 2 the shards shoot from the ball just after it bounces off a brick, with options for the timing (Feedback).
+- Only the look changes; Frag's rules stay as `docs/design/bricks.md` "Procs" has them, except that from round 2 the shards shoot from the ball just after it bounces off a brick, with options for the timing, spread evenly round a full circle (Feedback).
 
 ## Your call
 - How many looks, and what makes them heavier (the shards, their trails, the throw, the hits, light, shake, sound cues described).
@@ -31,6 +31,8 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - Approved: asked for directly.
 
 - "Iterate on the new frag looks. The frag should shoot from the ball just after the ball bounces off of a brick. Allow some options for this timing." (round 2: `r/225-2-...` and its own M line, round 1 stays. The shards now leave from the ball after its bounce; the timing options are the agent's call, and the looks carry over from round 1, changed only as the new throw needs.)
+
+- "The shards on the frag should be evenly distributed in a circle, right now it looks like they all shoot in the same direction" (round 3, of round 2: `r/225-3-...` and its own M line, earlier rounds stay. The shards leave the ball spaced evenly round a full circle, in place of the Its way / Way it came fan; round 2's timings and looks carry over.)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-1 (`plan/mockups-ball/r/225-1-frag-heavier.html`, its line in `plan/mockups-ball/index.html`; neither committed).
