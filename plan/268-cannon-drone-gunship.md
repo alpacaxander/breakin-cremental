@@ -1,10 +1,9 @@
 ---
 id: 268
 title: "Cannon drone variation: Gunship"
-status: ready
+status: running
 kind: explore
 parent: 250
-blocked_by: [265]
 ---
 
 ## Original ask

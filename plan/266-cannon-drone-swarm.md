@@ -1,10 +1,9 @@
 ---
 id: 266
 title: "Cannon drone variation: Swarm"
-status: ready
+status: running
 kind: explore
 parent: 250
-blocked_by: [265]
 ---
 
 ## Original ask

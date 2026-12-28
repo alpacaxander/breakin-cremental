@@ -1,10 +1,9 @@
 ---
 id: 267
 title: "Cannon drone variation: Tether"
-status: ready
+status: running
 kind: explore
 parent: 250
-blocked_by: [265]
 ---
 
 ## Original ask
