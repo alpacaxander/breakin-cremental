@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frag, heavier, round 3: a full circle</title>
+<meta name="claude:search" content="Animated mockup of four looks for a shard proc thrown from the ball just after it bounces off a brick, spaced evenly round a full circle, with a choice of timings, in a horizontal breakout game, from today's thin needles to heavy tracer bolts with a wind-up, a muzzle ring, impact rings and shake, each on a live slice of the brick field with a ball playing itself. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--sky:#00cdf9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1312px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);color:var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}
+figure{margin:0}
+.st{position:relative;aspect-ratio:640/608;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+figcaption{font:400 26px/1 "Jersey 10",monospace;margin-top:8px;color:var(--ink)}
+figcaption b{color:var(--sky);font-weight:400;margin-right:8px}
+figure p{margin:4px 0 0;color:var(--dim);font-size:14px;line-height:1.4}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Frag round the ball</h1>
+<div class="ctl">
+<div id="when"><button data-v="0">0 s</button><button data-v="1">0.05 s</button><button data-v="2">0.1 s</button><button data-v="3">0.15 s</button><button data-v="4">Stream</button><button data-v="5">From the brick</button></div>
+<div id="aim"><button data-v="0">Any turn</button><button data-v="1">One on its way</button></div>
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<div id="shards"><button data-v="3">3 shards</button><button data-v="5">5</button><button data-v="7">7</button></div>
+<div id="field"><button data-v="0">Open</button><button data-v="1">Packed</button><button data-v="2">Busy</button></div>
+<div id="heat"><button data-v="0">Heat 0</button><button data-v=".75">Heat .75</button></div>
+</div>
+<main class="row" id="main"></main>
+<script>
+{
+// Every panel is the arena's full height (16 rows, 512 units) at level 2's zoom, 1.1875 px a unit: 640 x 608 px,
+// the paddle at the left, the field's front 124 units off its face, the back wall at the right. All four play
+// the same round: one sim seed, so the ball, the hits and the shards' ways are the same and only the look differs.
+// Bloom is faked: lit shapes are drawn again to a glow layer that is blurred and laid on top.
+const Z = 1.1875, CW = 640, CH = 608, W = CW / Z, H = 512, SQ = 16, V = 500, SV = 450, DT = 1 / 240;
+const SKY = '#00cdf9', SKY_DIM = '#0069aa', MAG = '#ff6afe', RED = '#ff6a3a', BASE = '#0e071b', SLATE = '#424c6e', WALL = '#2a2f4e';
+const st = {speed: 1, shards: 3, field: 0, heat: 0, when: 1, aim: 0};
+// The shards go out spaced evenly round a full circle, 360 / n apart. Turn: drawn at random for each volley, or set so one
+// shard goes the way the ball is going at the throw (the way it came in, for From the brick). The brick the ball bounced off
+// never stops its own shards, as today.
+// When the shards leave the ball after its bounce. Stream: one at a time, `gap` apart, sweeping round the circle.
+// From the brick: today's rule (bricks.md), from its cell's centre 0.15 s after the hit.
+const WHEN = [{d: 0}, {d: .05}, {d: .1}, {d: .15}, {d: .05, gap: .04}, {d: .15, brick: true}];
+const busy = () => st.field === 2;
+const ease = u => 1 - (1 - u) ** 3;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// The looks. Each one up the ladder keeps what the one before it has.
+const LOOKS = [
+  ['A', 'Today', '073 C: a 2 × 9 needle with two dimmer needles behind it; where it lands, 3 sky squares of 2–3 units and a 4 unit swell. Sound: a light tick.',
+    {needle: [9, 2], tail: 'needles', chips: 3, chipSize: [2, 3], fly: [8, 30], swell: 4}],
+  ['B', 'Tracers', 'A 3 × 14 needle drawing a streak 80 units long that bends where it bounced and lingers 0.25 s dim after it lands. Where it lands, a square ring 12 → 36 units, 6 squares of 3–4 units and a 6 unit swell. Sound: the tick, a little lower.',
+    {needle: [14, 3], tail: 'streak', streak: 80, linger: .25, chips: 6, chipSize: [3, 4], fly: [12, 44], swell: 6, ring: [12, 36, .18]}],
+  ['C', 'Volley', 'B with the throw shown: the ball wears a sky pip at a corner for each charge it holds; a bounce that spends one closes four corner marks on the ball, riding with it, until the throw (none at 0 s), then a muzzle ring 16 → 64 units on the ball as the shards leave, and a shake of 0.12 (half a ring and half a shake a shard in Stream). Sound: a short low thump on the throw, then the ticks.',
+    {needle: [14, 3], tail: 'streak', streak: 80, linger: .25, chips: 6, chipSize: [3, 4], fly: [12, 44], swell: 6, ring: [12, 36, .18],
+     pips: true, windup: true, muzzle: [16, 64, .22], throwShake: .12}],
+  ['D', 'Barrage', 'C made heavy, with a pool of light on the ball as it throws: an 18 × 4 bolt with a 6 unit square head and a pool of sky light under it, a streak 110 long; it sticks in the brick it hits for 0.12 s, the brick flashes a sky edge, a ring 12 → 56 and a cross of four lines burst from it, and each landing shakes 0.06 (under the procs’ cap). Throw shake 0.2. Sound: the thump, and each landing a heavier click with a low tail.',
+    {needle: [18, 4], head: 6, tail: 'streak', streak: 110, linger: .35, chips: 8, chipSize: [3, 5], fly: [14, 56], swell: 8, ring: [12, 56, .22],
+     pips: true, windup: true, muzzle: [16, 88, .26], throwShake: .2, pool: true, embed: .12, edge: true, cross: true, hitShake: .06}],
+];
+
+class Panel {
+  constructor(el, look) {
+    const [gb, ga, cv] = el.querySelectorAll('canvas');
+    this.el = el; this.look = look;
+    for (const c of [gb, ga, cv]) { c.width = CW; c.height = CH; }
+    this.m = cv.getContext('2d'); this.g = ga.getContext('2d'); this.gbx = gb.getContext('2d'); this.ga = ga;
+    this.reset();
+  }
+  reset() {
+    this.sim = mulberry(225 + st.field * 7 + st.shards); this.vis = mulberry(this.look.needle[0]);
+    Object.assign(this, {clock: 0, acc: 0, built: 0, shake: 0, fx: [], ev: [], shards: [], bricks: []});
+    this.build();
+    this.paddle = H / 2;
+    this.balls = [0, ...(busy() ? [1] : [])].map(i => ({x: 30, y: H / 2 + (i ? 120 : -40), vx: V * Math.cos(i ? -.5 : .35), vy: V * Math.sin(i ? -.5 : .35), charges: 3}));
+  }
+  // the field: painted 1 x 4 cells, Open in 1-column checks about 20% full (room for shards to fly), Packed and Busy in
+  // 2-column checks about 45% full, where most shards land on the next brick a few units off; refilled with bricks of 1 to 4 squares (bricks.md, "Brick shapes")
+  build() {
+    const r = this.sim, C0 = 9, NC = 24, NS = H / SQ, painted = [], free = [];
+    this.bricks = []; this.built = this.clock;
+    for (let c = 0; c < NC; c++) { painted[c] = []; free[c] = []; for (let cell = 0; cell < NS / 4; cell++) {
+      const on = st.field ? (Math.floor(c / 2) + cell) % 2 === 0 && r() < .9 : (c + cell) % 2 === 0 && r() < .4; for (let k = 0; k < 4; k++) { painted[c][cell * 4 + k] = on; free[c][cell * 4 + k] = on; }
+      if (on && busy() && r() < .1) { const s = cell * 4 + Math.floor(r() * 4); free[c][s] = false; this.add(C0 + c, s, 1, 1, 'X'); }
+    }}
+    const SH = {4: [[1, 4], [2, 2], [4, 1]], 3: [[1, 3], [3, 1]], 2: [[1, 2], [2, 1]], 1: [[1, 1]]};
+    const fits = (c, s, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!free[c + i]?.[s + j]) return false; return true; };
+    for (let c = 0; c < NC; c++) for (let s = 0; s < NS; s++) {
+      if (!free[c][s]) continue;
+      const u = r(); let size = u < .5 ? 3 : u < .75 ? 4 : 2, pick;
+      for (; size >= 1 && !pick; size--) pick = SH[size].filter(([w, h]) => fits(c, s, w, h)).sort(() => r() - .5)[0];
+      const [w, h] = pick;
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) free[c + i][s + j] = false;
+      this.add(C0 + c, s, w, h, 'B');
+    }
+    this.start = this.bricks.length;
+  }
+  add(c, s, w, h, kind) { const hp = kind === 'X' ? 1 : 3 + w * h; this.bricks.push({x: c * SQ, y: s * SQ, w: w * SQ, h: h * SQ, hp, max: hp, kind, alive: true}); }
+  later(dt, f) { this.ev.push({t: this.clock + dt, f}); }
+  fxAdd(o) { o.t0 = this.clock; this.fx.push(o); return o; }
+  kick(s, cap = .5) { this.shake = Math.max(this.shake, Math.min(cap, this.shake + s * (1 + st.heat))); }
+  get grow() { return 1 + .3 * st.heat; }
+  brickAt(x, y, not) { return this.bricks.find(b => b.alive && b !== not && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); }
+
+  // ---- the rules, stepped at 240 Hz
+  tick() {
+    this.clock += DT;
+    const due = this.ev.filter(e => e.t <= this.clock); this.ev = this.ev.filter(e => e.t > this.clock);
+    due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+    const near = this.balls.filter(b => b.vx < 0).sort((a, b) => a.x - b.x)[0] || this.balls[0];
+    this.paddle += Math.max(-1600 * DT, Math.min(1600 * DT, near.y - this.paddle));
+    for (const b of this.balls) this.moveBall(b);
+    for (const s of this.shards) this.moveShard(s);
+    this.shards = this.shards.filter(s => !s.dead);
+    const alive = this.bricks.filter(b => b.alive).length;
+    if (alive < this.start * .45 || this.clock - this.built > 24) { this.build(); this.shards = []; this.ev = []; }
+  }
+  moveBall(b) {
+    b.x += b.vx * DT; b.y += b.vy * DT;
+    if (b.y < 6) { b.y = 6; b.vy = Math.abs(b.vy); }
+    if (b.y > H - 6) { b.y = H - 6; b.vy = -Math.abs(b.vy); }
+    if (b.x > W - 10) { b.x = W - 10; b.vx = -Math.abs(b.vx); }
+    if (b.x < 26 && b.vx < 0) {  // the paddle's face: a bounce angle from where it struck, and a full load of charges
+      const a = (this.sim() * 2 - 1) * 1;
+      b.x = 26; b.vx = V * Math.cos(a); b.vy = V * Math.sin(a); b.charges = 3;
+      this.paddle = b.y;
+    }
+    const o = this.bricks.find(o => o.alive && b.x + 6 > o.x + 1 && b.x - 6 < o.x + o.w - 1 && b.y + 6 > o.y + 1 && b.y - 6 < o.y + o.h - 1);
+    if (o) {
+      const dir = [b.vx / V, b.vy / V];
+      const ox = Math.min(o.x + o.w - (b.x - 6), b.x + 6 - o.x), oy = Math.min(o.y + o.h - (b.y - 6), b.y + 6 - o.y);
+      if (ox < oy) { b.vx = -b.vx; b.x += b.x < o.x + o.w / 2 ? -ox : ox; } else { b.vy = -b.vy; b.y += b.y < o.y + o.h / 2 ? -oy : oy; }
+      if (Math.abs(b.vx) < V * .35) { b.vx = Math.sign(b.vx || 1) * V * .35; b.vy = Math.sign(b.vy || 1) * Math.sqrt(V * V - b.vx * b.vx); }
+      const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+      if (b.charges > 0) {
+        b.charges--;
+        const w = WHEN[st.when], n = st.shards;
+        const spin = this.sim() * 2 * Math.PI;  // drawn once a volley, so a stream's shots share one circle
+        if (w.brick) { this.onCharge(o, null, w.d); this.later(w.d, () => this.throwShards(cx, cy, o, st.aim ? Math.atan2(dir[1], dir[0]) : spin)); }
+        else {  // from the ball, wherever it is by then, round a circle at a random turn or with one shard the way it is going then
+          this.onCharge(o, b, w.d);
+          let base;  // set at the first shot, so a stream that bounces mid-volley keeps its circle
+          const go = only => this.throwShards(b.x, b.y, o, base ??= st.aim ? Math.atan2(b.vy, b.vx) : spin, only);
+          if (w.gap) for (let i = 0; i < n; i++) this.later(w.d + i * w.gap, () => go(i)); else this.later(w.d, () => go());
+        }
+      }
+      this.hit(o, 1.5, {ball: true, x: b.x, y: b.y, dir: [-dir[0], -dir[1]]});
+    }
+  }
+  throwShards(x, y, from, base, only) {
+    const n = st.shards;
+    for (let i = 0; i < n; i++) {
+      if (only !== undefined && i !== only) continue;
+      const a = base + i * 2 * Math.PI / n;
+      this.shards.push({x, y, dx: Math.cos(a), dy: Math.sin(a), went: 0, from, hist: [[x, y]]});
+    }
+    this.onThrow(x, y, only === undefined ? 1 : .5);
+  }
+  moveShard(s) {
+    s.x += s.dx * SV * DT; s.y += s.dy * SV * DT; s.went += SV * DT;
+    if (s.y < 0) { s.y = -s.y; s.dy = -s.dy; } if (s.y > H) { s.y = 2 * H - s.y; s.dy = -s.dy; }
+    s.hist.unshift([s.x, s.y]); if (s.hist.length > 80) s.hist.length = 80;
+    const o = this.brickAt(s.x, s.y, s.from);
+    if (o) { s.dead = true; this.onShardHit(s, o); this.hit(o, 1, {x: s.x, y: s.y, dir: [-s.dx, -s.dy], shard: true}); }
+    else if (s.went > 260 || s.x > W - 4 || s.x < 0) { s.dead = true; this.onShardGone(s); }
+  }
+  hit(o, dmg, src) {
+    if (!o.alive) return;
+    o.hp -= dmg;
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, col = o.kind === 'X' ? RED : MAG;
+    if (o.hp <= 0) {
+      o.alive = false;
+      const away = src.ball ? Math.atan2(src.dir[1], src.dir[0]) : Math.atan2(cy - src.y, cx - src.x);
+      if (src.ball) this.swell(o, 8, .08, col);
+      this.burst(cx, cy, 8, away, 1.1, [14, 80], [3, 5], col, .45, true);
+      this.kick(.07, .3);
+      if (o.kind === 'X') this.later(.15, () => this.blast(o));
+      return;
+    }
+    if (src.ball) { this.swell(o, 6, .15, col); this.burst(src.x, src.y, 6, Math.atan2(src.dir[1], src.dir[0]), 1, [14, 60], [2, 4], col, .35, true); }
+    else if (!src.shard) { this.swell(o, 4, .12, col); this.burst(cx, cy, 3, 0, Math.PI, [10, 40], [2, 4], col, .3, true); }
+  }
+  // Explosion as built (073's C, blue), only in Busy, to have the other sky proc beside Frag
+  blast(o) {
+    const x = o.x + o.w / 2, y = o.y + o.h / 2, g = this.grow;
+    this.ring(x, y, 16, 96 * g, 3, SKY, .3); this.ring(x, y, 16, 160 * g, 2, SKY_DIM, .45, .4, false);
+    this.pool(x, y, 180, .12, .5);
+    for (let i = 0; i < 14; i++) { const d = 24 + this.vis() * 96; this.spark(x, y, this.vis() * 6.283, d * g, 3 + this.vis() * 3, i % 3 === 2 ? MAG : SKY, .45, {a: 1 - d / 160}); }
+    for (const q of this.bricks) if (q.alive && q.x < x + 64 && q.x + q.w > x - 64 && q.y < y + 64 && q.y + q.h > y - 64) this.hit(q, 2, {x, y});
+    this.kick(.25);
+  }
+
+  // ---- the look: what each panel draws for Frag
+  onCharge(o, ball, life) {
+    const L = this.look; if (!L.windup || life < .02) return;
+    this.fxAdd({life, draw: u => {  // four corner marks closing on the brick, or riding on the ball, until the throw
+      const [bx, by, bw, bh] = ball ? [ball.x - 6, ball.y - 6, 12, 12] : [o.x, o.y, o.w, o.h];
+      const e = 2 + 12 * (1 - ease(u)), k = ball ? 4 : 6, x0 = bx - e, x1 = bx + bw + e, y0 = by - e, y1 = by + bh + e;
+      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) this.line([[x, y + sy * k], [x, y], [x + sx * k, y]], 2, SKY, .5 + .5 * u);
+    }});
+  }
+  onThrow(x, y, k) {  // k: 1 for the whole volley, .5 for each of a stream's shots
+    const L = this.look, g = this.grow * k;
+    if (L.muzzle) { const [a, b, life] = L.muzzle; this.ring(x, y, a * k, b * g, 3, SKY, life); this.ring(x, y, a * k, b * 1.4 * g, 2, SKY_DIM, life * 1.4, .5, false); }
+    if (L.throwShake) this.kick(L.throwShake * k);
+    if (L.pool) this.pool(x, y, 90 * k, .18, .25);
+  }
+  onShardHit(s, o) {
+    const L = this.look, g = this.grow, back = Math.atan2(-s.dy, -s.dx), col = o.kind === 'X' ? RED : MAG;
+    this.burst(s.x, s.y, L.chips, back, .9, [L.fly[0] * g, L.fly[1] * g], L.chipSize, SKY, .3);
+    if (o.hp > 1) this.swell(o, L.swell, .12, col);
+    if (L.ring) this.ring(s.x, s.y, L.ring[0], L.ring[1] * g, 2, SKY, L.ring[2]);
+    if (L.cross) this.fxAdd({life: .18, draw: u => { const d = 4 + 22 * ease(u) * g; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) this.line([[s.x + ax * d * .4, s.y + ay * d * .4], [s.x + ax * d, s.y + ay * d]], 2, SKY, 1 - u); }});
+    if (L.edge && o.hp > 1) this.fxAdd({life: .12, draw: u => this.box(o.x + 1, o.y + 1, o.w - 2, o.h - 2, 2, SKY, 1 - u)});
+    if (L.embed) { const x = s.x, y = s.y, a = Math.atan2(s.dy, s.dx); this.fxAdd({life: L.embed, draw: u => this.needle(x - s.dx * 4, y - s.dy * 4, a, 1 - u * u)}); }
+    if (L.hitShake) this.kick(L.hitShake);
+    this.onShardGone(s);
+  }
+  onShardGone(s) {
+    const L = this.look; if (!L.linger) return;
+    const pts = this.trailPts(s, L.streak);
+    this.fxAdd({life: L.linger, draw: u => this.streak(pts, L.needle[1] * .7, (1 - u) * .6, SKY_DIM, false)});
+  }
+  trailPts(s, len) {  // the shard's path back from where it is, up to len units, bending where it bounced
+    const out = [s.hist[0]]; let d = 0;
+    for (let i = 1; i < s.hist.length && d < len; i++) { const [x0, y0] = s.hist[i - 1], [x1, y1] = s.hist[i]; d += Math.hypot(x1 - x0, y1 - y0); out.push(s.hist[i]); }
+    return out;
+  }
+  needle(x, y, a, alpha = 1) {
+    const L = this.look, g = this.grow, [l, w] = L.needle;
+    this.rot(x, y, l * g, w * g, a, SKY, alpha);
+    if (L.head) this.rot(x + Math.cos(a) * l * g / 2, y + Math.sin(a) * l * g / 2, L.head * g, L.head * g, a, SKY, alpha);
+  }
+  drawShard(s) {
+    const L = this.look, g = this.grow, a = Math.atan2(s.dy, s.dx);
+    if (L.tail === 'needles') for (const [back, l, k] of [[15, 9, .45], [22.5, 6, .25]]) this.rot(s.x - s.dx * back, s.y - s.dy * back, l * g, L.needle[1] * g, a, SKY, k);
+    if (L.tail === 'streak') this.streak(this.trailPts(s, L.streak * g), L.needle[1] * g, .8, SKY, true);
+    this.needle(s.x, s.y, a);
+  }
+  streak(pts, w, alpha, c, lit) {  // a tapering line along the points, fading toward its end
+    const n = pts.length;
+    for (let i = 1; i < n; i++) { const u = i / n; this.line([pts[i - 1], pts[i]], Math.max(.6, w * (1 - u * .7)), c, alpha * (1 - u), lit, 'butt'); }
+  }
+
+  // ---- generic effects
+  swell(o, e0, life, c) { this.fxAdd({life, draw: u => { const e = e0 * ease(u); this.rect(o.x + 1 - e, o.y + 1 - e, o.w - 2 + 2 * e, o.h - 2 + 2 * e, c, (1 - u) * .9); }}); }
+  spark(x, y, ang, d, size, c, life, o = {}) {
+    this.fxAdd({life, draw: u => {
+      const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e, a = (u < .5 ? 1 : 1 - (u - .5) * 2) * (o.a ?? 1);
+      if (o.rim) this.rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, BASE, a, false);
+      this.rect(px - size / 2, py - size / 2, size, size, c, a);
+    }});
+  }
+  burst(x, y, n, ang, spread, d, s, c, life, rim) {
+    const r = this.vis;
+    for (let i = 0; i < n; i++) this.spark(x, y, ang + (r() * 2 - 1) * spread, d[0] + r() * (d[1] - d[0]), s[0] + r() * (s[1] - s[0]), c, life, {rim});
+  }
+  ring(x, y, from, to, w, c, life, a = 1, lit = true) { this.fxAdd({life, draw: u => { const s = from + (to - from) * ease(u); this.box(x - s / 2, y - s / 2, s, s, w, c, a * (1 - u), lit); }}); }
+  pool(x, y, r, a, life) {
+    this.fxAdd({life, under: true, draw: u => this.glow(x, y, r, a * (1 - u))});
+  }
+  glow(x, y, r, k) {
+    const m = this.m, gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, SKY + Math.round(Math.min(1, k) * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, SKY + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- drawing, in units; lit shapes also go to the glow layer
+  each(lit, f) { f(this.m); if (lit) f(this.g); }
+  rect(x, y, w, h, c, a = 1, lit = true) { this.each(lit, k => { k.globalAlpha = a; k.fillStyle = c; k.fillRect(x, y, w, h); }); }
+  box(x, y, w, h, lw, c, a = 1, lit = true) { this.each(lit, k => { k.globalAlpha = a; k.strokeStyle = c; k.lineWidth = lw; k.lineJoin = 'miter'; k.strokeRect(x, y, w, h); }); }
+  line(pts, w, c, a = 1, lit = true, cap = 'square') {
+    this.each(lit, k => { k.globalAlpha = a; k.strokeStyle = c; k.lineWidth = w; k.lineJoin = 'miter'; k.lineCap = cap; k.beginPath(); pts.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y)); k.stroke(); });
+  }
+  rot(cx, cy, w, h, ang, c, a = 1, lit = true) { this.each(lit, k => { k.save(); k.translate(cx, cy); k.rotate(ang); k.globalAlpha = a; k.fillStyle = c; k.fillRect(-w / 2, -h / 2, w, h); k.restore(); }); }
+  drawBrick(b) {
+    const c = b.kind === 'X' ? RED : MAG, iw = b.w - 2, ih = b.h - 2;
+    this.rect(b.x + 1, b.y + 1, iw, ih, c);
+    const f = 1 - b.hp / b.max; if (f <= 0) return;
+    const i = 1 + ((Math.min(iw, ih) - 1) / 2 - 1) * (1 - f);
+    this.rect(b.x + 1 + i, b.y + 1 + i, iw - 2 * i, ih - 2 * i, BASE, 1, false);
+  }
+
+  step(dt) {
+    this.shake = Math.max(0, this.shake - dt / .4);
+    for (this.acc += dt; this.acc >= DT; this.acc -= DT) this.tick();
+    this.fx = this.fx.filter(o => this.clock - o.t0 < o.life);
+  }
+  draw() {
+    const m = this.m, g = this.g, s = this.shake ** 2 * 8;
+    const ox = Math.round((Math.random() * 2 - 1) * s), oy = Math.round((Math.random() * 2 - 1) * s);
+    for (const k of [m, g]) { k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.clearRect(0, 0, CW, CH); k.setTransform(Z, 0, 0, Z, ox, oy); }
+    for (let x = 144; x < W; x += 64) this.rect(x, 0, 16, H, WALL, .28, false);
+    this.rect(W - 4, 0, 4, H, WALL, 1, false);
+    const now = this.clock, L = this.look;
+    for (const o of this.fx) if (o.under) o.draw((now - o.t0) / o.life);
+    if (L.pool) for (const sh of this.shards) this.glow(sh.x, sh.y, 48 * this.grow, .16);
+    for (const b of this.bricks) if (b.alive) this.drawBrick(b);
+    for (const o of this.fx) if (!o.under) o.draw((now - o.t0) / o.life);
+    this.rect(12, this.paddle - 48, 8, 96, SLATE, 1, false); this.rect(18, this.paddle - 48, 2, 96, SKY);
+    for (const b of this.balls) this.drawBall(b);
+    for (const sh of this.shards) this.drawShard(sh);  // over the balls: thrown from the ball, the middle shard trails it inside its white trail
+    m.globalAlpha = 1; g.globalAlpha = 1;
+    const x = this.gbx; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, CW, CH); x.drawImage(this.ga, 0, 0);
+  }
+  drawBall(b) {
+    const sp = Math.hypot(b.vx, b.vy);
+    for (let k = 7; k >= 1; k--) { const d = k * 13, sz = 11 - (k - 1); this.rect(b.x - b.vx / sp * d - sz / 2, b.y - b.vy / sp * d - sz / 2, sz, sz, '#ffffff', .44 - (k - 1) * .06); }
+    this.rect(b.x - 6, b.y - 6, 12, 12, '#ffffff');
+    if (this.look.pips) [[-1, -1], [1, -1], [1, 1], [-1, 1]].slice(0, b.charges).forEach(([sx, sy]) => this.rect(b.x + sx * 8 - 1.5, b.y + sy * 8 - 1.5, 3, 3, SKY));
+  }
+}
+
+const main = document.getElementById('main'), panels = [];
+for (const [k, name, note, look] of LOOKS) {
+  main.insertAdjacentHTML('beforeend', `<figure><div class="st" role="img" aria-label="Frag ${k}, ${name}"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div><figcaption><b>${k}</b>${name}</figcaption><p>${note}</p></figure>`);
+  const p = new Panel(main.lastElementChild.querySelector('.st'), look); p.seen = false; panels.push(p);
+}
+const io = new IntersectionObserver(es => es.forEach(e => panels.find(p => p.el === e.target).seen = e.isIntersecting));
+panels.forEach(p => io.observe(p.el));
+
+// ?t=2.4 stills every panel at that time (for checking frames)
+const still = +new URLSearchParams(location.search).get('t');
+if (still) for (const p of panels) { for (let t = 0; t < still; t += 1 / 60) p.step(1 / 60); p.draw(); }
+let last = performance.now();
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed; last = now;
+  for (const p of panels) { p.step(dt); if (p.seen) p.draw(); }  // all step, so the four stay on one round
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, reset) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st[key])));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = +b.dataset.v; sync(); if (reset) panels.forEach(p => p.reset()); });
+  sync();
+}
+pick('when', 'when', true); pick('aim', 'aim', true); pick('speed', 'speed'); pick('shards', 'shards', true); pick('field', 'field', true); pick('heat', 'heat');
+}
+</script>
+</body>
+</html>

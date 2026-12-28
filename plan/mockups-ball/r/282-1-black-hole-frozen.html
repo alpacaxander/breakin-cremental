@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Hole: frozen at the edge</title>
+<meta name="claude:search" content="An animated mockup of a Black Hole for a horizontal breakout game: a ball whose hits crit three times in a row opens a black hole where it hit, which swallows balls and damages bricks, growing with each, then gives the balls back one at a time from a second hole near the back of the arena or in front of the boss. A ball taken in slows, shrinks and darkens as it reaches the hole and stays frozen on its rim as a dark notch; the exit thaws them out one by one. Switches turn its five upgrades on and off. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1480px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+h2{font:400 28px/1 "Jersey 10",monospace;color:var(--sky);margin:18px 0 6px}
+h2:first-child{margin-top:0}
+p{margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px;align-items:center}
+.ctl span{font:400 22px/1 "Jersey 10",monospace;color:var(--dim);margin-right:2px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+#now{border-color:var(--sky);color:var(--sky)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.st{position:relative;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden;aspect-ratio:960/552}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+aside{background:var(--panel);border:2px solid var(--line);padding:16px}
+aside p,aside li{font-size:15px}
+aside b{color:var(--sky);font-weight:600}
+.alt{color:var(--dim)}
+ul{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-top:2px solid #2a2f4e}
+li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Black Hole: frozen at the edge</h1>
+<div class="ctl">
+<div id="need"><span>Hair Trigger</span><button data-v="3">Off</button><button data-v="2">On</button></div>
+<div id="mass"><span>Mass</span><button data-v="0">Off</button><button data-v="1">On</button></div>
+<div id="feed"><span>Accretion</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+<div id="make"><span>Rebirth</span><button data-v="0">Off</button><button data-v="1">On</button></div>
+<div id="boss"><span>Boss</span><button data-v="0">Out</button><button data-v="1">In</button></div>
+<div id="crit"><span>Crit</span><button data-v=".25">25%</button><button data-v=".5">50%</button><button data-v=".75">75%</button></div>
+<div id="guide"><span>Reach</span><button data-v="1">Show</button><button data-v="0">Hide</button></div>
+<div id="view"><span>View</span><button data-v="0">Field</button><button data-v="1">Close</button></div>
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<button id="now">Crit streak</button>
+</div>
+<div class="wrap">
+<div class="st" id="st" role="img" aria-label="Two balls playing against magenta bricks; a ball that crits three times in a row opens a black hole where it hit, which swallows it and every ball that touches it, each slowing and darkening until it is a dark notch frozen on the rim, and eats the bricks around it, growing; when it closes, a second hole near the back gives the balls back one at a time"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div>
+<aside>
+<h2>What it does</h2>
+<p><b>The streak:</b> a ball whose own hits crit 3 times in a row opens the hole where the last one landed. Only the ball's crit chance counts: a hit that doesn't crit starts the streak again, and the hole's damage is ignored. The squares over a ball are its streak. No hole opens while one stands.</p>
+<p><b>The entry hole:</b> the old look, with damage. Every ball that touches it is taken in and held, the one that opened it first; each makes it 25% bigger (to 2.5×) and sets its time back to 4 s. Every 0.25 s each brick within 64 units (× its size) takes a quarter hit. It pulls balls within 160 units (+64 for each 1× of growth). At its end it hits everything within twice its damage reach.</p>
+<p><b>The exit hole:</b> a different hole that does no damage, opening 0.35 s later in the back 25% of the arena, or the 25% in front of the boss. It gives the balls back one every 0.3 s, in the order taken, each the way it went in, then collapses.</p>
+<p class="alt">The field starts again when it runs low. Brick balls vanish when lost; the two first balls come back on the paddle.</p>
+<h2>Frozen at the edge</h2>
+<p><b>Taken in:</b> a ball that reaches the hole slows to a crawl on its rim where it touched, its trail closing up behind it, and over 0.8 s shrinks from 12 units to 6 as it goes white, sky, the dim blues, then black: a notch in the lit frame that stays there. One notch a ball, so the balls held can be counted round the frame; they ride out with it as it grows. A brick ball freezes on the side its brick fell in.</p>
+<p><b>Given back:</b> the exit shows the same notches on its rim, each on the side it will leave by. The next one warms through the dim blues as its way is dashed, then thaws out: it speeds up from a standstill over 0.25 s, growing and going sky, then white.</p>
+<h2>Upgrades</h2>
+<ul>
+<li><b>Black Hole</b><i>3 crits in a row open the hole</i></li>
+<li><b>Hair Trigger</b><i>2 crits in a row instead</i></li>
+<li><b>Mass</b><i>Each ball taken grows the hole 50% instead of 25%</i></li>
+<li><b>Accretion</b> · 3 ranks<i>Each brick the hole breaks grows it 3%, 6% or 9%</i></li>
+<li><b>Rebirth</b><i>Every 3rd brick the hole breaks becomes a ball, held with the rest and given back the way the brick fell in; it neither grows the hole nor sets its time back</i></li>
+</ul>
+<p class="alt">Names are placeholders.</p>
+</aside>
+</div>
+<script>
+{
+// Units as in the game: a grid square 16, a brick 16 x 64; a 60-column field 512 high under a 40-unit HUD strip.
+// Bloom is faked with blurred copies (073). The old look is 264's; the rules are 278's.
+const W = 960, HUD = 40, H = 552, SQ = 16, R = 2, V = 460, LOSS = 96;
+const C = {plain: '#ff6afe', sky: '#00cdf9', dim: '#0069aa', dark: '#00396d', base: '#0e071b', wall: '#2a2f4e', paddle: '#657392', guide: '#c7cfdd', danger: '#891e2b', boss: '#7d09ff'};
+const LIFE = 4, HALF = 12, DREACH = 64, PREACH = 160, PULL = .01, PULSE = .25, BITE = .25, MAXS = 2.5;
+const GROW = [.25, .5], FEED = [0, .03, .06, .09], EVERY = 3, MAXB = 16;
+const XHALF = 16, XWAIT = .35, XFIRST = .4, XGAP = .3, XEND = .3, ZONE = .25, BOSSX = 720, MOAT = 64;
+const FREEZE = .8, THAW = .25, MARK = 6;   // 282: a ball taken freezes on the rim over 0.8 s as a 6-unit notch; given back, it thaws out over 0.25 s
+const st = {need: 3, mass: 0, feed: 0, make: 0, boss: 0, crit: .5, guide: 0, view: 0, speed: 1};
+const ease = u => 1 - (1 - u) ** 3, easeIn = u => u * u * u;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rng = (() => { const sd = +new URLSearchParams(location.search).get('seed'); if (!sd) return Math.random; let a = sd; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+
+const el = document.getElementById('st');
+const [gbC, gaC, cv] = el.querySelectorAll('canvas');
+const m = cv.getContext('2d'), g = gaC.getContext('2d'), gbx = gbC.getContext('2d');
+let cw = 0, ch = 0, k = 1, G;
+function fit() {
+  cw = el.clientWidth; ch = Math.round(cw * H / W); k = cw / W;
+  cv.width = cw * R; cv.height = ch * R; gaC.width = gbC.width = cw; gaC.height = gbC.height = ch;
+}
+const ro = new ResizeObserver(() => { fit(); if (G) draw(); }); ro.observe(el); fit();
+
+const back = () => st.boss ? BOSSX : W - 8;   // the back wall rides on the boss
+const newBall = (x, y, vx, vy, o = {}) => Object.assign({x, y, vx, vy, trail: [], held: null, skip: null, made: false, streak: 0, force: 0, swell: -9}, o);
+function reset() {
+  G = {clock: 0, shake: 0, fx: [], ev: [], bricks: [], hole: null, exit: null, wait: false, seq: 0, cam: [W / 2, H / 2], refill: 0, bossHit: -9,
+    balls: [0, 1].map(i => newBall(60, HUD + 160 + i * 200, .8, i ? -.6 : .6)), py: HUD + 256};
+  build(false);
+}
+const at = (t, f) => G.ev.push({t, f}), later = (dt, f) => at(G.clock + dt, f);
+const add = o => { o.t0 = G.clock; G.fx.push(o); return o; };
+const kick = (s, cap = .6) => G.shake = Math.max(G.shake, Math.min(cap, G.shake + s));
+
+// the field: columns 20 to 55 (to the moat with the boss in), every 4th empty, 8 brick rows, some bricks halved
+function build(refill) {
+  if (refill) G.bricks = G.bricks.filter(b => b.alive);
+  for (let c = 20; c < 56; c++) {
+    if (c % 4 === 3 || (c + 1) * SQ > back() - MOAT) continue;
+    for (let r = 0; r < 8; r++) {
+      const parts = rng() < .3 ? [[0, 2], [2, 2]] : [[0, 4]];
+      for (const [q, n] of parts) {
+        const b = {cx: c * SQ + 8, cy: HUD + (r * 4 + q) * SQ + n * 8, w: 14, h: n * SQ - 2, hp: 1 + n / 2, max: 1 + n / 2, alive: true, born: G.clock};
+        if (refill && G.bricks.some(o => Math.abs(o.cx - b.cx) < 8 && Math.abs(o.cy - b.cy) < (o.h + b.h) / 2)) continue;
+        G.bricks.push(b);
+      }
+    }
+  }
+  G.count = G.bricks.length;
+}
+
+// ---- drawing: every shape onto the main canvas, and the lit ones onto the glow canvas too
+function rect(x, y, w, h, c, a = 1, lit = true) {
+  for (const [x2, on] of [[m, true], [g, lit]]) if (on) { x2.globalAlpha = a; x2.fillStyle = c; x2.fillRect(x, y, w, h); }
+}
+function quad(cx, cy, w, h, ang, c, a = 1, lit = true, stroke = 0, dash, glowOnly) {
+  for (const [x2, on] of [[m, !glowOnly], [g, lit]]) if (on) {
+    x2.save(); x2.translate(cx, cy); x2.rotate(ang); x2.globalAlpha = a;
+    if (stroke) { x2.strokeStyle = c; x2.lineWidth = stroke; x2.setLineDash(dash || []); x2.strokeRect(-w / 2, -h / 2, w, h); }
+    else { x2.fillStyle = c; x2.fillRect(-w / 2, -h / 2, w, h); }
+    x2.restore();
+  }
+}
+const box = (cx, cy, s, w, c, a = 1, lit = true, ang = 0, dash) => quad(cx, cy, s, s, ang, c, a, lit, w, dash);
+function line(x1, y1, x2, y2, w, c, a = 1, lit = true, dash) {
+  for (const [q, on] of [[m, true], [g, lit]]) if (on) {
+    q.globalAlpha = a; q.strokeStyle = c; q.lineWidth = w; q.setLineDash(dash || []);
+    q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); q.setLineDash([]);
+  }
+}
+function spark(x, y, ang, d, size, c, life) {
+  add({life, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e, a = u < .5 ? 1 : 1 - (u - .5) * 2;
+    rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    rect(px - size / 2, py - size / 2, size, size, c, a);
+  }});
+}
+function burst(x, y, n, ang, spread, d, s, c, life) {
+  for (let i = 0; i < n; i++) spark(x, y, ang + (rng() * 2 - 1) * spread, d[0] + rng() * (d[1] - d[0]), s[0] + rng() * (s[1] - s[0]), c, life);
+}
+function ring(x, y, from, to, w, c, life, a = 1, lit = true) {
+  add({life, draw(u) { box(x, y, Math.max(0, from + (to - from) * ease(u)), w, c, a * (1 - u), lit); }});
+}
+const sqd = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
+
+// ---- the entry hole's size: s from 1 to 2.5 scales its square, its damage reach and its pull
+const half = h => HALF * h.s, dreach = h => DREACH * h.s, preach = h => PREACH + 64 * (h.s - 1);
+function grow(h, d) {
+  const s0 = h.s; h.s = Math.min(MAXS, h.s + d);
+  if (h.s > s0) ring(h.x, h.y, 2 * HALF * s0, 2 * HALF * h.s + 6, 2, C.sky, .2, .7);
+}
+// the ball's way turned to the minimum angles (its horizontal part at least 0.3 of its speed)
+function legal(vx, vy) {
+  const d = Math.hypot(vx, vy) || 1; vx /= d; vy /= d;
+  if (Math.abs(vx) < .3) { vx = (Math.sign(vx) || 1) * .3; vy = (Math.sign(vy) || 1) * Math.sqrt(.91); }
+  return [vx, vy];
+}
+
+// a ball's hit on a brick or the boss: rolls its crit; a streak of `need` opens the hole where it landed
+function ballHit(b, o) {
+  const crit = b.force > 0 ? (b.force--, true) : rng() < st.crit;
+  if (o) hit(o, crit ? 2 : 1); else G.bossHit = G.clock;
+  if (!crit) { b.streak = 0; return false; }
+  b.swell = G.clock; kick(.12, .4);
+  const [cx, cy, c] = o ? [o.cx, o.cy, C.plain] : [back(), b.y, C.boss];
+  burst(o ? cx : back(), cy, 10, Math.atan2(b.y - cy, b.x - cx), 1.1, [28, 110], [2, 4], c, .4);
+  if (++b.streak < st.need) return false;
+  b.streak = 0;
+  if (G.hole || G.exit || G.wait) return false;   // one at a time: a streak finished while one stands is lost
+  openHole(b.x, b.y, b);
+  return true;
+}
+function hit(o, d) {
+  if (!o.alive) return;
+  o.hp -= d;
+  add({life: .12, draw(u) { const e = 5 * ease(u); quad(o.cx, o.cy, o.w + 2 * e, o.h + 2 * e, 0, C.plain, (1 - u) * .8); }});
+  if (o.hp > 0) return;
+  o.alive = false;
+  burst(o.cx, o.cy, 8, Math.PI, 1.1, [14, 80], [3, 5], C.plain, .45);
+  kick(.06, .3);
+}
+
+function openHole(x, y, b) {
+  const h = G.hole = {x, y, t: 0, life: LIFE, s: 1, dp: 0, flash: 0, eaten: 0, spin: rng() < .5 ? -1 : 1};
+  ring(x, y, 24, 42, 3, C.sky, .25);
+  kick(.2);
+  take(b, h);
+}
+// ---- the rim: a place on a square frame as p from 0 to 4 (top, right, bottom, left, clockwise), so a notch rides with the frame as it grows
+function toP(ux, uy) {
+  const n = Math.max(Math.abs(ux), Math.abs(uy)) || 1; ux /= n; uy /= n;
+  if (Math.abs(uy) >= Math.abs(ux)) return uy < 0 ? (ux + 1) / 2 : 2 + (1 - ux) / 2;
+  return ux > 0 ? 1 + (uy + 1) / 2 : 3 + (1 - uy) / 2;
+}
+function fromP(p) { p = (p % 4 + 4) % 4; const s = Math.floor(p), f = p - s; return [[2 * f - 1, -1], [1, 2 * f - 1], [1 - 2 * f, 1], [-1, 1 - 2 * f]][s]; }
+// the free place nearest p, a notch and 2 units clear of those already there
+function slot(h, p, r) {
+  const taken = heldIn(h).map(b => b.held.p).filter(q => q != null), gap = (MARK + 2) / (2 * r);
+  for (let i = 0; i < 40; i++) {
+    const q = p + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * gap;
+    if (taken.every(t => { const d = ((q - t) % 4 + 4) % 4; return Math.min(d, 4 - d) > gap * .99; })) return (q % 4 + 4) % 4;
+  }
+  return p;   // ponytail: a full rim stacks the rest on p; 16 balls fit even at size 1
+}
+const rimR = h => h === G.exit ? (XHALF - 1) * ease(Math.min(1, h.t / .2)) : half(h) - 1.5;
+const markAt = (h, p, out = 0) => { const [ux, uy] = fromP(p), r = rimR(h) + out; return [h.x + ux * r, h.y + uy * r]; };
+// a ball's colour as it freezes (u 0 to 1) or thaws (back down): white, sky, the dim blues, then a black notch outlined dim, eating the frame's glow
+const ICE = [['#ffffff', true], [C.sky, true], [C.dim, false], [C.dark, false]];
+function iced(x, y, z, u, a = 1) {
+  if (u >= 1) { rect(x - z / 2 - 1, y - z / 2 - 1, z + 2, z + 2, C.dim, a, false); rect(x - z / 2, y - z / 2, z, z, C.base, a, true); return; }
+  const [c, lit] = ICE[Math.floor(Math.max(0, u) * 4)];
+  rect(x - z / 2, y - z / 2, z, z, c, a, lit);
+}
+
+// a ball taken in: held, it grows the hole and sets its time back (a ball made from a brick, given its way, does neither)
+// it freezes on the rim where it touched (the opener, at the centre, on the rim ahead of it; a brick ball on the side its brick fell in)
+function take(b, h, dir, from) {
+  const [dx, dy] = from || [b.x - h.x + b.vx * 6, b.y - h.y + b.vy * 6], p = slot(h, toP(dx, dy), half(h) - 1.5);
+  const [x0, y0] = from ? markAt(h, p, 10) : [b.x, b.y];
+  b.held = {h, dir: dir || legal(b.vx, b.vy), k: G.seq++, p, t0: G.clock, x0, y0, trail: b.trail.slice(1, 6)};
+  b.trail = []; b.streak = 0;
+  h.flash = 1;
+  ring(h.x, h.y, 72 * h.s, 2 * half(h), 2, C.sky, .15);
+  if (!dir) { h.life = h.t + LIFE; grow(h, GROW[st.mass]); }
+}
+const heldIn = h => G.balls.filter(b => b.held && b.held.h === h).sort((a, b) => a.held.k - b.held.k);
+// a brick a pulse breaks turns, shrinks and falls in under the core; with Accretion it grows the hole, with Rebirth every 3rd is a ball
+function swallow(o, h) {
+  o.alive = false;
+  const {cx, cy, w} = o, bh = o.h;
+  add({life: .35, under: true, draw(u) { const e = easeIn(u); quad(cx + (h.x - cx) * e, cy + (h.y - cy) * e, w * (1 - e), bh * (1 - e), h.spin * 3 * e, C.plain, 1 - .3 * u); }});
+  for (let i = 0; i < 4; i++) suck(h, cx + (rng() - .5) * w, cy + (rng() - .5) * bh, 2 + rng() * 3, C.plain, .3 + rng() * .15);
+  grow(h, FEED[st.feed]);
+  h.flash = Math.max(h.flash, .6); kick(.04, .3);
+  if (st.make && ++h.eaten % EVERY === 0 && G.balls.length < MAXB) later(.35, () => {
+    if (G.hole !== h) return;
+    const nb = newBall(h.x, h.y, h.x - cx, h.y - cy, {made: true}); G.balls.push(nb);
+    take(nb, h, legal(h.x - cx, h.y - cy), [cx - h.x, cy - h.y]);   // it leaves the way the brick fell in
+  });
+}
+function suck(h, x, y, s, c, life) {
+  const r0 = Math.hypot(x - h.x, y - h.y), a0 = Math.atan2(y - h.y, x - h.x);
+  add({life, draw(u) { const e = easeIn(u), r = r0 * (1 - e), a = a0 + h.spin * 2 * e; rect(h.x + Math.cos(a) * r - s / 2, h.y + Math.sin(a) * r - s / 2, s, s, c, 1 - .5 * u); }});
+}
+const inReach = (h, r) => G.bricks.filter(b => b.alive && sqd(b.cx - h.x, b.cy - h.y) < r);
+
+function stepHole(dt) {
+  const h = G.hole;
+  if (!h) return;
+  h.t += dt; h.flash = Math.max(0, h.flash - dt / .2);
+  if ((h.dp += dt) >= PULSE) {
+    h.dp -= PULSE;
+    for (const o of inReach(h, dreach(h))) {
+      o.hp -= BITE;
+      if (o.hp <= 0) swallow(o, h);
+      else for (let i = 0; i < 2; i++) suck(h, o.cx + (rng() - .5) * o.w, o.cy + (rng() - .5) * o.h, 2 + rng() * 2, C.plain, .35);
+    }
+  }
+  if (h.t >= h.life) closeHole(h);
+}
+function closeHole(h) {
+  G.hole = null; G.wait = true;
+  const {x, y} = h, z = 2 * half(h), ps = heldIn(h).map(b => b.held.p);
+  add({life: .2, draw(u) {   // the frame shuts with its notches on it
+    box(x, y, z * (1 - u), 3, C.sky, 1 - u); quad(x, y, 4, 4, 0, C.sky, 1 - u);
+    for (const p of ps) { const [ux, uy] = fromP(p), r = (z / 2 - 1.5) * (1 - u); iced(x + ux * r, y + uy * r, MARK * (1 - u) + 1, 1, 1 - u); }
+  }});
+  later(.12, () => { const near = inReach(h, 2 * dreach(h)); for (const o of near) hit(o, 1); ring(x, y, z, 4 * dreach(h), 2, C.sky, .35, .6); kick(near.length ? .25 : .1); });
+  later(XWAIT, () => openExit(heldIn(h)));
+}
+
+// ---- the exit hole: in the back 25% of the arena, or the 25% in front of the boss; no damage; one ball every 0.3 s, then gone
+function exitZone() { const b = back(), w = ZONE * (W - 8); return [b - w, b]; }
+function openExit(balls) {
+  G.wait = false;
+  const [x0, x1] = exitZone();
+  let x, y;
+  for (let tr = 0; tr < 20; tr++) {
+    x = x0 + XHALF + rng() * (x1 - x0 - 2 * XHALF - 4); y = HUD + 4 + XHALF + 8 + rng() * (H - HUD - 8 - 2 * XHALF - 16);
+    if (!G.bricks.some(o => o.alive && Math.abs(o.cx - x) < o.w / 2 + XHALF && Math.abs(o.cy - y) < o.h / 2 + XHALF)) break;
+  }
+  const e = G.exit = {x, y, t: 0, next: XFIRST, end: XFIRST + XGAP * (balls.length - 1) + XEND, flash: 0};
+  for (const b of balls) { b.held.h = e; b.held.p = null; b.x = x; b.y = y; }
+  for (const b of balls) b.held.p = slot(e, toP(...b.held.dir), XHALF - 1);   // each notch on the side it will leave by
+  ring(x, y, 72, 2 * XHALF, 2, C.sky, .2);
+}
+function stepExit(dt) {
+  const e = G.exit;
+  if (!e) return;
+  e.t += dt; e.flash = Math.max(0, e.flash - dt / .2);
+  const q = heldIn(e);
+  if (q.length && e.t >= e.next) { fire(q[0], e); e.next += XGAP; }
+  if (!q.length && e.t >= e.end) {
+    G.exit = null;
+    add({life: .25, draw(u) { box(e.x, e.y, 2 * XHALF * (1 - ease(u)), 2, C.sky, 1 - u); }});
+    ring(e.x, e.y, 2 * XHALF, 96, 1.5, C.dim, .35, .8, false);
+  }
+}
+function fire(b, e) {
+  const [vx, vy] = b.held.dir, [x, y] = markAt(e, b.held.p);
+  Object.assign(b, {held: null, x, y, vx, vy, trail: [], streak: 0, thaw: {t0: G.clock, x, y}});   // it thaws out of its notch
+  e.flash = 1;
+  box(e.x, e.y, 2 * XHALF, 3, C.sky);
+  ring(e.x, e.y, 2 * XHALF, 2 * XHALF + 18, 3, C.sky, .25);
+  burst(x, y, 8, Math.atan2(vy, vx), .45, [16, 60], [2, 4], C.sky, .35);
+  kick(.08);
+}
+// thawing: from a standstill on the rim to full speed over 0.25 s along its way, touching nothing; then a ball again
+function stepThaw(b) {
+  const u = Math.min(1, (G.clock - b.thaw.t0) / THAW), d = V * THAW * u * u / 2;
+  b.x = b.thaw.x + b.vx * d; b.y = b.thaw.y + b.vy * d;
+  b.trail.unshift([b.x, b.y]); b.trail.length = Math.min(b.trail.length, 6);
+  if (u < 1 && b.y - 6 > HUD + 4 && b.y + 6 < H - 4 && b.x + 6 < back()) return true;   // a wall on its way ends it early
+  b.thaw = null;
+  b.skip = new Set(G.bricks.filter(o => o.alive && overlaps(b, o)));   // a ball sent out inside a brick is let out of it
+  return false;
+}
+const overlaps = (b, o) => Math.abs(b.x - o.cx) < o.w / 2 + 6 && Math.abs(b.y - o.cy) < o.h / 2 + 6;
+
+function stepBall(b, dt) {
+  if (b.held || (b.thaw && stepThaw(b))) return;
+  let left = V * dt;
+  while (left > 0) {
+    const s = Math.min(4, left); left -= s;
+    b.x += b.vx * s; b.y += b.vy * s;
+    const h = G.hole;
+    if (h) {
+      // the pull, every 4 units: toward the hole, by 0.01 rad a unit at the centre fading to 0 at the reach, never past its bearing
+      const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy), hf = half(h);
+      if (Math.abs(dx) < hf + 6 && Math.abs(dy) < hf + 6) { take(b, h); return; }
+      if (d < preach(h)) {
+        const a = Math.atan2(b.vy, b.vx);
+        let diff = Math.atan2(dy, dx) - a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        const turn = Math.sign(diff) * Math.min(Math.abs(diff), PULL * (1 - d / preach(h)) * s);
+        b.vx = Math.cos(a + turn); b.vy = Math.sin(a + turn);
+      }
+    }
+    if (b.y - 6 < HUD + 4 && b.vy < 0) { b.vy = -b.vy; [b.vx, b.vy] = legal(b.vx, b.vy); }
+    if (b.y + 6 > H - 4 && b.vy > 0) { b.vy = -b.vy; [b.vx, b.vy] = legal(b.vx, b.vy); }
+    if (b.x + 6 > back() && b.vx > 0) {
+      b.vx = -b.vx; [b.vx, b.vy] = legal(b.vx, b.vy); b.x = back() - 6;
+      if (st.boss && ballHit(b, null)) return;   // the boss is a ball hit too, and rolls its crit
+    }
+    if (b.vx < 0 && b.x - 6 <= 32 && b.x - 6 > 18 && Math.abs(b.y - G.py) <= 54) {
+      const an = (b.y - G.py) / 54 * 1.05; b.vx = Math.cos(an); b.vy = Math.sin(an);
+    }
+    if (b.x < -20) {
+      if (b.made) { b.dead = true; return; }
+      Object.assign(b, {x: 40, y: G.py, vx: .8, vy: rng() < .5 ? .6 : -.6, trail: [], streak: 0}); [b.vx, b.vy] = legal(b.vx, b.vy);
+    }
+    if (b.skip) { for (const o of b.skip) if (!o.alive || !overlaps(b, o)) b.skip.delete(o); if (!b.skip.size) b.skip = null; }
+    for (const o of G.bricks) {
+      if (!o.alive || G.clock - o.born < .4 || (b.skip && b.skip.has(o))) continue;
+      const px = o.w / 2 + 6 - Math.abs(b.x - o.cx), py = o.h / 2 + 6 - Math.abs(b.y - o.cy);
+      if (px <= 0 || py <= 0) continue;
+      if (px < py) { b.vx = Math.sign(b.x - o.cx) * Math.abs(b.vx); b.x += Math.sign(b.x - o.cx) * px; }
+      else { b.vy = Math.sign(b.y - o.cy) * Math.abs(b.vy); b.y += Math.sign(b.y - o.cy) * py; }
+      [b.vx, b.vy] = legal(b.vx, b.vy);
+      if (ballHit(b, o)) return;
+      break;
+    }
+  }
+  b.trail.unshift([b.x, b.y]); b.trail.length = Math.min(b.trail.length, 6);
+}
+
+function step(dt) {
+  G.clock += dt; G.shake = Math.max(0, G.shake - dt / .4);
+  const due = G.ev.filter(e => e.t <= G.clock); G.ev = G.ev.filter(e => e.t > G.clock);
+  due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+  for (const b of [...G.balls]) stepBall(b, dt);
+  G.balls = G.balls.filter(b => !b.dead);
+  const come = G.balls.filter(b => !b.held && b.vx < 0).sort((a, b) => a.x - b.x)[0];
+  const ty = come ? come.y : HUD + 256, mv = 900 * dt;
+  G.py = clamp(G.py + clamp(ty - G.py, -mv, mv), HUD + 52, H - 52);
+  stepHole(dt); stepExit(dt);
+  const on = G.hole || G.exit, aim = on ? [on.x, on.y] : [W / 2, H / 2];
+  G.cam = G.cam.map((v, i) => v + (aim[i] - v) * Math.min(1, 3 * dt));
+  G.fx = G.fx.filter(o => G.clock - o.t0 < o.life);
+  // the field starts again when it runs low
+  if (!G.refill && G.bricks.filter(b => b.alive).length < G.count * .45) G.refill = G.clock + 1;
+  if (G.refill && G.clock > G.refill && !on && !G.wait) { G.refill = 0; build(true); }
+}
+
+// ---- drawing
+const fade = b => Math.min(1, (G.clock - b.born) / .4);
+function drawBrick(b) {
+  const a = fade(b), w = b.w, h = b.h;
+  quad(b.cx, b.cy, w, h, 0, C.plain, a);
+  const f = 1 - b.hp / b.max;   // HP lost: a hole inset the same on every side
+  if (f <= 0) return;
+  const t = Math.max(1, (Math.min(w, h) - 1) / 2 * (1 - f));
+  quad(b.cx, b.cy, w - 2 * t, h - 2 * t, 0, C.base, a, false);
+}
+// held balls frozen on the rim: each slows to a stop on its notch, its trail closing up behind it, shrinking and going dark over 0.8 s
+function drawFrozen(h) {
+  for (const b of heldIn(h)) {
+    const o = b.held, u = Math.min(1, (G.clock - o.t0) / FREEZE), [tx, ty] = markAt(h, o.p);
+    const e = 1 - (1 - u) ** 5, x = o.x0 + (tx - o.x0) * e, y = o.y0 + (ty - o.y0) * e, z = 12 - (12 - MARK) * ease(u), f = 1 - (1 - u) ** 2;
+    o.trail.forEach(([px, py], i, all) => iced(px + (x - px) * f, py + (y - py) * f, (10 - 6 * i / all.length) * (1 - .4 * f), u * .99, .4 * (1 - i / all.length) * (1 - u)));
+    iced(x, y, z, u);
+  }
+}
+// on the exit's rim: frozen notches; the next to go warms through the dim blues as its way is dashed
+function drawWaiting(e) {
+  heldIn(e).forEach((b, i) => {
+    const [x, y] = markAt(e, b.held.p), w = i ? 0 : clamp((e.t - (e.next - XGAP)) / XGAP, 0, 1);
+    iced(x, y, MARK + 2 * w, w < 1 / 3 ? 1 : 1 - w / 2);
+  });
+}
+// the old look: three dim rings falling in from the reach, as bright as the pull where they are; under the bricks
+function drawPull(h) {
+  const P = preach(h), hf = half(h);
+  for (let j = 0; j < 3; j++) {
+    const age = h.t - .5 * j;
+    if (age < 0) continue;
+    const u = (age % 1.5) / 1.5, hs = P - (P - hf) * u * u;
+    box(h.x, h.y, 2 * hs, 1, C.dark, .5 * (1 - hs / P), false);
+  }
+}
+function drawHole(h) {
+  const hf = half(h), z = 2 * hf, held = heldIn(h).length, late = h.life - h.t < 1 && Math.sin(G.clock * 38) > 0;
+  quad(h.x, h.y, z, z, 0, C.base, 1, false);
+  box(h.x, h.y, z - 3, 3, C.sky);
+  if (held) quad(h.x, h.y, z - 3, z - 3, 0, C.sky, .5 + .5 * h.flash, true, 6, null, true);   // holding: the frame glows twice as wide
+  if (!late) quad(h.x, h.y, 4, 4, 0, C.sky);   // the last second: the centre blinks
+  drawFrozen(h);
+}
+// the exit: the entry turned inside out; a dim lit-edged square whose rings rise out of it, a dark centre, the next ball's way dashed
+function drawExit(e) {
+  const o = ease(Math.min(1, e.t / .2)), z = 2 * XHALF * o;
+  for (let j = 0; j < 3; j++) {
+    const u = ((e.t + .3 * j) % .9) / .9, hs = XHALF + (96 - XHALF) * Math.sqrt(u);
+    box(e.x, e.y, 2 * hs, 1, C.dim, .45 * (1 - u) * o, false);
+  }
+  quad(e.x, e.y, z, z, 0, C.dark, 1, false);
+  box(e.x, e.y, z - 2, 2, C.sky, 1);
+  if (e.flash) box(e.x, e.y, z + 8 * (1 - e.flash), 2, C.sky, e.flash);
+  quad(e.x, e.y, 4, 4, 0, C.base, 1, false);
+  const q = heldIn(e);
+  if (q.length && e.t > e.next - XGAP) {
+    const [vx, vy] = q[0].held.dir, u = clamp((e.t - (e.next - XGAP)) / XGAP, 0, 1), [mx, my] = markAt(e, q[0].held.p);
+    line(mx + vx * 4, my + vy * 4, mx + vx * (4 + 64 * u), my + vy * (4 + 64 * u), 2, C.sky, .5, true, [6, 6]);
+  }
+  drawWaiting(e);
+}
+function drawBall(b) {
+  if (b.held) return;
+  if (b.thaw) {   // thawing out of its notch: dim, sky, then white, growing to full size
+    const u = Math.min(1, (G.clock - b.thaw.t0) / THAW), c = .74 * (1 - u);
+    b.trail.slice(1).forEach(([x, y], i, all) => iced(x, y, (MARK + 2 + 2 * u) * (1 - .4 * i / all.length), c, .4 * (1 - i / all.length)));
+    iced(b.x, b.y, MARK + 2 + 4 * u, c);
+    return;
+  }
+  const sw = G.clock - b.swell, z = sw < .14 ? 22 - 10 * ease(sw / .14) : 12;   // a crit: it swells to 22 units for 0.14 s
+  b.trail.slice(1).forEach(([x, y], i, all) => { const q = 10 - 6 * i / all.length; rect(x - q / 2, y - q / 2, q, q, '#ffffff', .4 * (1 - i / all.length)); });
+  rect(b.x - z / 2, b.y - z / 2, z, z, '#ffffff');
+  for (let i = 0; i < st.need - 1; i++) rect(b.x - (st.need - 1) * 3.5 + i * 7 + .5, b.y - 15, 4, 4, i < b.streak ? C.sky : C.dark, 1, i < b.streak);   // its streak
+}
+
+function draw() {
+  const s = G.shake ** 2 * 8, ox = (rng() * 2 - 1) * s, oy = (rng() * 2 - 1) * s;
+  m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cw, ch);
+  const Z = st.view ? 2.4 : 1, cx = clamp(G.cam[0], W / 2 / Z, W - W / 2 / Z), cy = clamp(G.cam[1], H / 2 / Z, H - H / 2 / Z);
+  const tx = W / 2 - cx * Z + ox, ty = H / 2 - cy * Z + oy;
+  m.setTransform(k * R * Z, 0, 0, k * R * Z, tx * k * R, ty * k * R); g.setTransform(k * Z, 0, 0, k * Z, tx * k, ty * k);
+  for (const o of G.fx) if (o.under) o.draw((G.clock - o.t0) / o.life);
+  if (G.hole) drawPull(G.hole);
+  if (st.guide) { const [x0, x1] = exitZone(); quad((x0 + x1) / 2, (HUD + H) / 2, x1 - x0 - 2, H - HUD - 10, 0, C.dim, .8, false, 1, [6, 6]); }
+  rect(0, HUD, W, 4, C.wall, 1, false); rect(0, H - 4, W, 4, C.wall, 1, false);
+  if (st.boss) { const hit = G.clock - G.bossHit < .12; rect(BOSSX, HUD + 4, W - BOSSX, H - HUD - 8, C.boss, hit ? 1 : .85); rect(BOSSX + 6, HUD + 10, W - BOSSX, H - HUD - 20, C.base, 1, false); }
+  else rect(W - 8, HUD, 8, H - HUD, C.wall, 1, false);
+  for (let y = HUD + 4; y < H - 4; y += 12) rect(LOSS - 1, y, 2, 6, C.danger, .8, false);
+  for (const b of G.bricks) if (b.alive) drawBrick(b);
+  if (G.hole && st.guide) { box(G.hole.x, G.hole.y, 2 * preach(G.hole), 1, C.guide, .35, false, 0, [3, 3]); box(G.hole.x, G.hole.y, 2 * dreach(G.hole), 1, C.plain, .35, false, 0, [3, 3]); }
+  if (G.hole) drawHole(G.hole);
+  if (G.exit) drawExit(G.exit);
+  for (const o of G.fx) if (!o.under) o.draw((G.clock - o.t0) / o.life);
+  for (const b of G.balls) drawBall(b);
+  rect(24, G.py - 48, 8, 96, C.paddle, 1, false); rect(30, G.py - 48, 2, 96, C.sky);
+  m.globalAlpha = 1; g.globalAlpha = 1;
+  gbx.clearRect(0, 0, cw, ch); gbx.drawImage(gaC, 0, 0);
+}
+
+// ?t=4 stills the frame at that time; ?go=1 starts a streak at once; any control can be set the same way (?boss=1&feed=3)
+const qs = new URLSearchParams(location.search);
+for (const [key, v] of qs) if (key in st) st[key] = +v;
+const still = +qs.get('t');
+reset();
+// Crit streak: the next free ball's next hits crit until the streak is done
+const streakNow = () => { const b = G.balls.find(o => !o.held); if (b) b.force = st.need - b.streak; };
+if (qs.get('go')) streakNow();
+if (still) { for (let t = 0; t < still; t += 1 / 120) step(1 / 120); requestAnimationFrame(() => draw()); }
+let last = performance.now(), seen = true;
+const io = new IntersectionObserver(es => seen = es[0].isIntersecting); io.observe(el);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed * (reduce ? .25 : 1); last = now;
+  if (seen) { const n = Math.ceil(dt / (1 / 120)); for (let i = 0; i < n; i++) step(dt / n); draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, then) {
+  const bx = document.getElementById(id);
+  const sync = () => bx.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st[key])));
+  bx.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = +b.dataset.v; sync(); if (then) then(); if (still) draw(); });
+  sync();
+}
+pick('need', 'need', () => G.balls.forEach(b => b.streak = Math.min(b.streak, st.need - 1)));
+pick('mass', 'mass'); pick('feed', 'feed'); pick('make', 'make');
+pick('boss', 'boss', reset);
+pick('crit', 'crit'); pick('guide', 'guide'); pick('view', 'view'); pick('speed', 'speed');
+document.getElementById('now').addEventListener('click', streakNow);
+}
+</script>
+</body>
+</html>

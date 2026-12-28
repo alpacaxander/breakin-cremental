@@ -1,0 +1,53 @@
+// 248: the Builds layout of the Damage branch for 232-6 (234's Notes). Slots, the root at [0, 0], x out along the arm, y down.
+// Three lanes, Crit north (y -2), State on the axis, Boss south (y 2); they fork from the root and from each merge and meet at the
+// next: Damage II and III (the keys), then Damage IV, after which each lane's last upgrade forks off alone. A node has one parent,
+// so each merge hangs off the State lane; the Crit and Boss lanes' last lines run on into it, drawn only (248's Notes).
+// Offers and copies owned are Stairs' (235, round 2), so its seven moved offers hold; every parent is owned by its child's offer.
+(window.V232 ??= []).push(
+ {branch: 'Damage', name: 'Builds',
+  about: "Damage forks into three builds, Crit, State (the brick's and the round's) and Boss, each a lane with its own plain and conditional upgrades; they meet again at each Damage tier, II and III the keys, and fork from it.",
+  pos: {damage_percent: [3, 0], opener: [4, 0], execute: [5, 0], deep_strike: [6, 0], boss_damage: [3, 2], ball_speed: [4, 2], boss_rush: [5, 2], boss_damage_2: [6, 2],
+   crit: [5,-2], crit_damage: [6,-2], damage_2: [8, 0],
+   crit_damage_2: [10,-2], combo_damage: [10, 0], execute_2: [11, 0], damage_percent_2: [10, 2], damage_3: [13, 0],
+   damage_percent_3: [16,-2], opener_2: [15, 0], combo_damage_2: [16, 0], boss_damage_3: [15, 2], boss_rush_2: [16, 2], damage_4: [18, 0],
+   overkill: [20,-2], deep_strike_2: [20, 0], boss_damage_4: [20, 2]},
+  parent: {damage_percent: "damage", opener: "damage_percent", execute: "opener", deep_strike: "execute", boss_damage: "damage", ball_speed: "boss_damage", boss_rush: "ball_speed", boss_damage_2: "boss_rush",
+   crit: "damage", crit_damage: "crit", damage_2: "deep_strike",
+   crit_damage_2: "damage_2", combo_damage: "damage_2", execute_2: "combo_damage", damage_percent_2: "damage_2", damage_3: "execute_2",
+   damage_percent_3: "damage_3", opener_2: "damage_3", combo_damage_2: "opener_2", boss_damage_3: "damage_3", boss_rush_2: "boss_damage_3", damage_4: "combo_damage_2",
+   overkill: "damage_4", deep_strike_2: "damage_4", boss_damage_4: "damage_4"},
+  spine: [], // no thick lines: no lane is the main one
+  lines: {damage_percent: [[0, 0],[3, 0]], opener: [[3, 0],[4, 0]], execute: [[4, 0],[5, 0]], deep_strike: [[5, 0],[6, 0]],
+   boss_damage: [[0, 0],[3, 2]], ball_speed: [[3, 2],[4, 2]], boss_rush: [[4, 2],[5, 2]], boss_damage_2: [[5, 2],[6, 2],[8, 0]],
+   crit: [[0, 0],[3,-2],[5,-2]], crit_damage: [[5,-2],[6,-2],[8, 0]], damage_2: [[6, 0],[8, 0]],
+   crit_damage_2: [[8, 0],[10,-2],[11,-2],[13, 0]], combo_damage: [[8, 0],[10, 0]], execute_2: [[10, 0],[11, 0]], damage_percent_2: [[8, 0],[10, 2],[11, 2],[13, 0]], damage_3: [[11, 0],[13, 0]],
+   damage_percent_3: [[13, 0],[15,-2],[16,-2],[18, 0]], opener_2: [[13, 0],[15, 0]], combo_damage_2: [[15, 0],[16, 0]], boss_damage_3: [[13, 0],[15, 2]], boss_rush_2: [[15, 2],[16, 2],[18, 0]], damage_4: [[16, 0],[18, 0]],
+   overkill: [[18, 0],[20,-2]], deep_strike_2: [[18, 0],[20, 0]], boss_damage_4: [[18, 0],[20, 2]]},
+  offer: {opener: {level: 2, phase: 3}, deep_strike: {level: 4, phase: 1}, combo_damage: {level: 5, phase: 2}, boss_rush_2: {level: 7, phase: 3}, combo_damage_2: {level: 8, phase: 2}, deep_strike_2: {level: 9, phase: 2}, overkill: {level: 10, phase: 1}},
+  owned: {
+   boss_damage: [0, 0, 6, 8, 10, 10, 10, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 14, 14, 15, 15, 15, 15, 15, 16],
+   damage_percent: [0, 0, 0, 0, 0, 7, 7, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 13, 13, 13, 13, 13, 14],
+   ball_speed: [0, 0, 0, 0, 0, 0, 3, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7],
+   crit: [0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5],
+   opener: [0, 0, 0, 0, 0, 0, 3, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7],
+   crit_damage: [0, 0, 0, 0, 0, 0, 0, 0, 4, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8],
+   execute: [0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6],
+   boss_rush: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3],
+   deep_strike: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6],
+   combo_damage: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6],
+   boss_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9],
+   damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 10, 10, 10, 10, 12, 12, 13, 13, 14, 15, 15, 15, 15, 16, 16, 16, 17],
+   damage_percent_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9],
+   crit_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6],
+   execute_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4],
+   damage_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 7, 8, 8, 9, 9, 9, 9, 9, 10, 10, 11],
+   boss_damage_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5],
+   boss_rush_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   combo_damage_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 3],
+   opener_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
+   overkill: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+   damage_percent_3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 4, 4],
+   deep_strike_2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+   damage_4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 4, 5],
+   boss_damage_4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2]}}
+);

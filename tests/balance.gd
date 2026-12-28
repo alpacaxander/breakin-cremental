@@ -16,6 +16,9 @@ extends Node
 ##                                          at its phase changes into the phase table, src/debug/phases.json (THE
 ##                                          PRESETS): run it after a balance pass
 ##   tests/run.sh bot sweep level=stairs rows=32 density=40 speed=60   end-of-round coins against upgrades (THE SWEEP)
+##   tests/run.sh bot factor                every pattern swept at each setting of FACTOR_AXES, each sweep's upgrade
+##                                          factor worked out and drawn into FACTOR_PAGE (THE FACTOR); level=stairs
+##                                          for one pattern, rows=20,40,64 (and density=, speed=) for other settings
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
@@ -98,6 +101,13 @@ extends Node
 ## number (`hp`), so with the same order its results compare with any other's. A new or changed pattern sweeps as it
 ## is (`level=<name>` for one not in the list). The JSON: {sweeps: [{level, hp, rows, density, speed, steps: [{copies,
 ## coins_spent, gold_spent (what the set's copies cost, each at its rank), ranks, coins (each round's), summary}]}]}.
+## THE FACTOR (`bot factor`, 219): how much upgrades count on a pattern at a setting of rows, density and speed. Each
+## pattern (every level and every other scene in levels/, or just `level`) is swept at the middle of each of
+## FACTOR_AXES, and at each other value of one axis with the other two in the middle. A sweep's factor is the slope of
+## ln(median coins) against ln(coins spent) over its sets with both above 0, up to the set with the highest median
+## (past it the boss dies sooner and the round is cut short): 1.2 means that 10% more spent on upgrades brings about
+## 12% more score. With fewer than 3 such sets it is null. The sweeps, each with its factor, the fit's r2 and
+## intercept, go to tests/out/bot/factor.json and into FACTOR_PAGE's data script, which draws them.
 ## THE PRESETS (`bot presets`) play every strategy in every key order, and cut each path at its phase changes into
 ## Phases.FILE (_presets): the phase table the Admin panel and `phase=` read.
 ## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
@@ -148,6 +158,9 @@ const BIAS := 5.0
 ## THE SWEEP: the level whose HP and number every pattern takes, and the upgrades left out of its ORDER.
 const HELD := 2
 const UNSWEPT: Array[StringName] = [&"arena_size", &"brick_density"]
+## THE FACTOR: each axis's values (the middle one held while another moves) and the report page.
+const FACTOR_AXES := {"rows": [20, 40, 64], "density": [25, 46, 67], "speed": [30, 60, 120]}
+const FACTOR_PAGE := "res://plan/mockups-ball/r/219-1-upgrade-factor.html"
 ## The procs' personalities (bot procs): a name -> its glyph (UpgradeIcon.ICON, so its upgrades) and its damage
 ## source (Tally.damage).
 const PROCS := {"explosion": [&"blast", "explosion"], "chain lightning": [&"zap", "lightning"],
@@ -335,6 +348,8 @@ func _ready() -> void:
 			result = _paths(_strategies(false))
 		"sweep":
 			result = {"sweeps": _levels().map(func(level: int) -> Dictionary: return _sweep(level, int(_args.get("steps", "11")), int(_args.get("seeds", "20"))))}
+		"factor":
+			result = _factor(int(_args.get("steps", "11")), int(_args.get("seeds", "30")))
 		"procs":
 			result = _paths(_procs())
 			_compare(result.paths)
@@ -357,7 +372,7 @@ func _ready() -> void:
 			var level: int = _levels()[0]
 			result = _play(level, _stats(level, _args.ranks), int(_args.get("seed", "1")), true)
 		_:
-			push_error("unknown mode %s: sample, sweep, paths, procs, presets, page, check or trace" % _args.mode)
+			push_error("unknown mode %s: sample, sweep, factor, paths, procs, presets, page, check or trace" % _args.mode)
 			get_tree().quit(1)
 			return
 	result.args = _args
@@ -606,6 +621,85 @@ func _sweep(level: int, steps: int, seeds: int) -> Dictionary:
 				_num(c.median), _num(c.p75), _num(c.max), _pct(set.summary.killed)])
 	return {"level": name, "hp": int(_args.hp), "rows": int(_args.get("rows", "0")),
 			"density": float(_args.get("density", "0")), "speed": float(_args.get("speed", "0")), "steps": sets}
+
+
+## THE FACTOR (at the top): every pattern swept at every setting, each sweep with its factor; writes FACTOR_PAGE.
+func _factor(steps: int, seeds: int) -> Dictionary:
+	var names: Array = range(1, Levels.count() + 1).map(func(n: int) -> String: return str(n))
+	if _args.level == "all":
+		for file in DirAccess.get_files_at(Levels.DIR):
+			if file.ends_with(".tscn") and not file.begins_with("level_"):
+				names.append(file.get_basename())
+	else:
+		names = [_args.level]
+	var axes := {}
+	for axis: String in FACTOR_AXES:
+		axes[axis] = Array(_args[axis].split(",")).map(func(v: String) -> int: return int(v)) if _args.has(axis) else FACTOR_AXES[axis]
+	var middle := {}
+	for axis: String in axes:
+		middle[axis] = axes[axis][axes[axis].size() / 2]
+	var settings := [middle]
+	for axis: String in axes:
+		for v: int in axes[axis]:
+			if v != middle[axis]:
+				var s: Dictionary = middle.duplicate()
+				s[axis] = v
+				settings.append(s)
+	var sweeps := []
+	for name: String in names:
+		for s: Dictionary in settings:
+			_args.level = name
+			for axis: String in s:
+				_args[axis] = str(s[axis])
+			_boards.clear()
+			_aims.clear()
+			var sweep := _sweep(_levels()[0], steps, seeds)
+			sweep.level = name
+			sweep.merge(_fit(sweep.steps))
+			print("factor %s" % ("%.2f (r2 %.2f)" % [sweep.factor, sweep.r2] if sweep.factor != null else "none"))
+			sweeps.append(sweep)
+	print("\n%-10s %s" % ["pattern", " ".join(settings.map(func(s: Dictionary) -> String: return "%9s" % ("%d/%d/%d" % [s.rows, s.density, s.speed])))])
+	for name: String in names:
+		print("%-10s %s" % [name, " ".join(sweeps.filter(func(w: Dictionary) -> bool: return w.level == name).map(func(w: Dictionary) -> String:
+				return "%9s" % ("%.2f" % w.factor if w.factor != null else "-")))])
+	var data := {"sweeps": sweeps, "axes": axes, "middle": middle, "steps": steps, "seeds": seeds, "hp": int(_args.hp)}
+	var page := data.duplicate()  # the page gets each set's spend and score quartiles, not every round
+	page.sweeps = sweeps.map(func(w: Dictionary) -> Dictionary:
+			var out := w.duplicate()
+			out.steps = w.steps.map(func(s: Dictionary) -> Dictionary:
+					var c: Dictionary = s.summary.coins
+					return {"copies": s.copies, "spent": s.coins_spent, "p25": c.p25, "median": c.median, "p75": c.p75,
+							"killed": s.summary.killed})
+			return out)
+	var html := FileAccess.get_file_as_string(FACTOR_PAGE)
+	var a := html.find(PAGE_DATA[0]) + PAGE_DATA[0].length()
+	html = html.substr(0, a) + JSON.stringify(page) + html.substr(html.find(PAGE_DATA[1], a))
+	FileAccess.open(FACTOR_PAGE, FileAccess.WRITE).store_string(html)
+	print("report: %s" % ProjectSettings.globalize_path(FACTOR_PAGE))
+	return data
+
+
+## A sweep's factor (THE FACTOR): the least-squares slope of ln(median coins) on ln(coins spent), with r2 and intercept.
+func _fit(sets: Array) -> Dictionary:
+	var top := 0
+	for i in sets.size():
+		if sets[i].summary.coins.median > sets[top].summary.coins.median:
+			top = i
+	var pts := sets.slice(0, top + 1).filter(func(s: Dictionary) -> bool: return s.coins_spent > 0 and s.summary.coins.median > 0) \
+			.map(func(s: Dictionary) -> Vector2: return Vector2(log(s.coins_spent), log(s.summary.coins.median)))
+	if pts.size() < 3:
+		return {"factor": null, "r2": null, "intercept": null, "fit": pts.size()}
+	var m: Vector2 = pts.reduce(func(sum: Vector2, p: Vector2) -> Vector2: return sum + p, Vector2.ZERO) / pts.size()
+	var sxx := 0.0
+	var sxy := 0.0
+	var syy := 0.0
+	for p: Vector2 in pts:
+		sxx += (p.x - m.x) ** 2
+		sxy += (p.x - m.x) * (p.y - m.y)
+		syy += (p.y - m.y) ** 2
+	var slope := sxy / sxx
+	return {"factor": slope, "r2": sxy * sxy / (sxx * syy) if syy > 0.0 else 1.0, "intercept": m.y - slope * m.x,
+			"fit": pts.size()}
 
 
 ## Min, quartiles (linear between neighbours), max and mean.

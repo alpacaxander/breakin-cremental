@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Hole: Jets</title>
+<meta name="claude:search" content="An animated mockup of a new proc, the Black Hole, in a horizontal breakout game: two balls play themselves against magenta bricks, and a black hole drawn as a quasar opens where a brick broke: a black square core firing two sky jets that flare with each pulse and grow as it feeds, then snap back in as it collapses in a blast. Toggles for the jets' axis, its trigger, its pull, ball bending and its upgrades, with the rules written beside it. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1480px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+h2{font:400 28px/1 "Jersey 10",monospace;color:var(--sky);margin:18px 0 6px}
+h2:first-child{margin-top:0}
+p{margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px;align-items:center}
+.ctl span{font:400 22px/1 "Jersey 10",monospace;color:var(--dim);margin-right:2px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+#now{border-color:var(--sky);color:var(--sky)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.st{position:relative;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden;aspect-ratio:960/552}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+aside{background:var(--panel);border:2px solid var(--line);padding:16px}
+aside p,aside li{font-size:15px}
+aside b{color:var(--sky);font-weight:600}
+.alt{color:var(--dim)}
+ul{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-top:2px solid #2a2f4e}
+li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
+.gold{color:var(--gold)}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Black Hole: Jets</h1>
+<div class="ctl">
+<div id="axis"><span>Jets</span><button data-v="up">Up and down</button><button data-v="along">Along</button></div>
+<div id="trig"><span>Trigger</span><button data-v="mass">Mass</button><button data-v="dark">Dark brick</button></div>
+<div id="pull"><span>Pull</span><button data-v="grind">Grind</button><button data-v="swallow">Swallow</button></div>
+<div id="bend"><span>Balls</span><button data-v="1">Bend</button><button data-v="0">Straight</button></div>
+<div id="build"><span>Build</span><button data-v="base">Base</button><button data-v="some">Some</button><button data-v="max">Maxed</button></div>
+<div id="guide"><span>Reach</span><button data-v="1">Show</button><button data-v="0">Hide</button></div>
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<button id="now">Open one</button>
+</div>
+<div class="wrap">
+<div class="st" id="st" role="img" aria-label="Two balls playing against magenta bricks; black holes open where bricks break as black squares firing two sky jets, pull in the bricks around them and collapse in a sky blue blast"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div>
+<aside>
+<h2>The look</h2>
+<p><b>A quasar.</b> A black 2 × 2 core, the base fill that eats the glow, with an unlit dim edge: only its two sky jets light it. A dim disc of squares slides into its sides, across the jets.</p>
+<p><b>Opening.</b> The core grows from a point in 0.2 s, then both jets fire out of it, a spray of sky squares at their tips as they reach full length (1.25× its reach).</p>
+<p><b>Pulling and feeding.</b> The jets taper from the core's width to a point and flicker. Every pulse they flare half again as wide and fire a bright knot out to their tips. A swallowed brick fires a bigger knot and lengthens both jets by 16 units, up to 5× its reach; a jet that reaches a wall splashes on it.</p>
+<p><b>Collapsing.</b> In its last 0.6 s the jets sputter and thin. Then they cut off: they snap back into the core as it shrinks to nothing, and the blast fires, a sky square out to twice its reach, with a last short flash along the jets' axis.</p>
+<p class="alt">The jets are only a look: they hit nothing. <b>Along</b> turns them to run along the arena, toward the paddle and the boss.</p>
+<h2>Trigger</h2>
+<p><b>Mass.</b> Every level brick that breaks, however it broke, adds its squares (1 to 4) to the field's mass, the row of squares atop the arena. At 24 the break that fills it opens a hole where that brick stood, and the mass starts again. A hole's own breaks, and what they set off, add none.</p>
+<p>No other proc counts breaks, so it rewards a build that already chains: every blast, arc and shard fills it.</p>
+<p class="alt"><b>Or a dark brick.</b> A rare 2 × 2 brick, a dormant hole, rolled as the pattern is made, as an explosive one is: breaking it opens the hole.</p>
+<h2>What it does</h2>
+<p>A hollow 2 × 2 square stands 3 s where it opened. Every 0.25 s each level brick in its reach (64 units on every side, a blast's) takes a proc hit of 25% of the hit's damage, and its pieces stream in. A brick it breaks is swallowed and feeds it: 0.25 s longer, 4 units wider.</p>
+<p>Then it collapses: one proc hit of 100% on every brick in twice its reach.</p>
+<p><b>Grind</b> keeps the bricks on the grid. <b>Swallow</b> drags them off it, turning, and crushes what reaches the hole. Balls in reach bend toward it and are never caught.</p>
+<p>Its hits are proc hits: they set off explosive bricks, spread burns and grow the combo. The boss takes one hit a pulse.</p>
+<h2>Upgrades</h2>
+<ul>
+<li><b>Black Hole</b> · 1 key<i>Mass 24 opens a 3 s hole. A key node past the demo</i></li>
+<li><b>Accretion</b> · 4 copies<i>Opens at 4 less mass (24 to 8)</i></li>
+<li><b>Event Horizon</b> · 2 copies<i>Reach 16 units further (64 to 96)</i></li>
+<li><b>Black Hole Damage</b> · 30 copies<i>Pulses do +5% of the hit's damage</i></li>
+<li><b>Singularity</b> · <span class="gold">3 copies, gold</span><i>The collapse leaves 1 small hole more (half the reach and time)</i></li>
+</ul>
+<p class="alt" style="margin-top:10px">Build: Some is Accretion 2, Event Horizon 1, Singularity 1; Maxed is 4, 2, 3.</p>
+</aside>
+</div>
+<script>
+{
+// Units as in the game: a grid square 16, a brick 16 x 64; a 60-column field 512 high under a 40-unit HUD strip.
+// Bloom is faked with blurred copies (073).
+const W = 960, HUD = 40, H = 552, SQ = 16, R = 2, V = 460;
+const C = {plain: '#ff6afe', exp: '#ff6a3a', sky: '#00cdf9', dim: '#0069aa', base: '#0e071b', wall: '#2a2f4e', paddle: '#657392', guide: '#c7cfdd', danger: '#891e2b'};
+const BUILD = {base: {acc: 0, hor: 0, sing: 0}, some: {acc: 2, hor: 1, sing: 1}, max: {acc: 4, hor: 2, sing: 3}};
+const JET_FEED = 16;
+const LIFE = 3, PULSE = .25, PULSE_DMG = .3, COLLAPSE_DMG = 1.5, FEED_T = .25, FEED_R = 4;
+const st = {axis: 'up', trig: 'mass', pull: 'grind', bend: 1, build: 'base', guide: 1, speed: 1};
+const ease = u => 1 - (1 - u) ** 3, easeIn = u => u * u * u;
+const rng = Math.random;
+const need = () => 24 - 4 * BUILD[st.build].acc, reach0 = () => 64 + 16 * BUILD[st.build].hor;
+
+const el = document.getElementById('st');
+const [gbC, gaC, cv] = el.querySelectorAll('canvas');
+const m = cv.getContext('2d'), g = gaC.getContext('2d'), gbx = gbC.getContext('2d');
+let cw = 0, ch = 0, k = 1, G;
+function fit() {
+  cw = el.clientWidth; ch = Math.round(cw * H / W); k = cw / W;
+  cv.width = cw * R; cv.height = ch * R; gaC.width = gbC.width = cw; gaC.height = gbC.height = ch;
+}
+const ro = new ResizeObserver(() => { fit(); if (G) draw(); }); ro.observe(el); fit();
+
+
+function reset() {
+  G = {clock: 0, shake: 0, fx: [], ev: [], bricks: [], holes: [], mass: 0, flash: 0, refill: 0,
+    balls: [0, 1].map(i => ({x: 60, y: HUD + 160 + i * 200, vx: V * .8, vy: V * (i ? -.6 : .6), trail: []})), py: HUD + 256};
+  build(false);
+}
+const at = (t, f) => G.ev.push({t, f}), later = (dt, f) => at(G.clock + dt, f);
+const add = o => { o.t0 = G.clock; G.fx.push(o); return o; };
+const kick = (s, cap = .6) => G.shake = Math.max(G.shake, Math.min(cap, G.shake + s));
+
+// the field: columns 20 to 55, every 4th empty, 8 brick rows; some bricks halved, a few explosive, dark bricks cut in
+function build(refill) {
+  const dark = new Set(), spots = [];
+  if (st.trig === 'dark') for (let i = 0; i < 3; i++) {
+    const c = 20 + 4 * Math.floor(rng() * 9) + Math.floor(rng() * 2), q = Math.floor(rng() * 8) * 4 + 2 * Math.floor(rng() * 2);
+    spots.push([c, q]); for (const a of [0, 1]) for (const b of [0, 1]) dark.add((c + a) + ',' + (q + b));
+  }
+  const fill = (x, y, w, h, kind, hp) => {
+    const b = {cx: x + w / 2, cy: y + h / 2, w, h, ang: 0, sc: 1, kind, hp, max: hp, alive: true, sq: Math.max(1, Math.round(w * h / 256)), born: G.clock};
+    if (refill && G.bricks.some(o => o.alive && Math.abs(o.cx - b.cx) < (o.w + w) / 2 && Math.abs(o.cy - b.cy) < (o.h + h) / 2)) return;
+    G.bricks.push(b);
+  };
+  if (refill) G.bricks = G.bricks.filter(b => b.alive);
+  for (let c = 20; c < 56; c++) {
+    if (c % 4 === 3) continue;
+    for (let r = 0; r < 8; r++) {
+      let run = [];
+      const flush = () => {
+        if (!run.length) return;
+        const parts = run.length === 4 && rng() < .3 ? [[run[0], 2], [run[2], 2]] : [[run[0], run.length]];
+        for (const [q, n] of parts) fill(c * SQ + 1, HUD + q * SQ + 1, 14, n * SQ - 2, rng() < .06 ? 'exp' : 'plain', rng() < .06 ? 1 : 1 + n / 2);
+        run = [];
+      };
+      for (let q = r * 4; q < r * 4 + 4; q++) dark.has(c + ',' + q) ? flush() : run.push(q);
+      flush();
+    }
+  }
+  for (const [c, q] of spots) fill(c * SQ + 1, HUD + q * SQ + 1, 30, 30, 'dark', 2);
+  G.count = G.bricks.length;
+}
+
+// ---- drawing: every shape onto the main canvas, and the lit ones onto the glow canvas too
+function rect(x, y, w, h, c, a = 1, lit = true) {
+  for (const [x2, on] of [[m, true], [g, lit]]) if (on) { x2.globalAlpha = a; x2.fillStyle = c; x2.fillRect(x, y, w, h); }
+}
+function quad(cx, cy, w, h, ang, c, a = 1, lit = true, stroke = 0, dash) {
+  for (const [x2, on] of [[m, true], [g, lit]]) if (on) {
+    x2.save(); x2.translate(cx, cy); x2.rotate(ang); x2.globalAlpha = a;
+    if (stroke) { x2.strokeStyle = c; x2.lineWidth = stroke; x2.setLineDash(dash || []); x2.strokeRect(-w / 2, -h / 2, w, h); }
+    else { x2.fillStyle = c; x2.fillRect(-w / 2, -h / 2, w, h); }
+    x2.restore();
+  }
+}
+const box = (cx, cy, s, w, c, a = 1, lit = true, ang = 0, dash) => quad(cx, cy, s, s, ang, c, a, lit, w, dash);
+
+function drawBrick(b) {
+  const a = Math.min(1, (G.clock - b.born) / .4), w = b.w * b.sc, h = b.h * b.sc;
+  if (b.kind === 'dark') {
+    quad(b.cx, b.cy, w, h, b.ang, C.base, a, false);
+    box(b.cx, b.cy, w - 2, 2, C.sky, a);
+    box(b.cx, b.cy, 8 * b.sc, 1.5, C.sky, a * .7, true, G.clock * 1.5);
+  } else quad(b.cx, b.cy, w, h, b.ang, C[b.kind], a);
+  const f = 1 - b.hp / b.max;   // HP lost: a hole inset the same on every side
+  if (f <= 0 || b.kind === 'dark') return;
+  const t = Math.max(1, (Math.min(w, h) - 1) / 2 * (1 - f));
+  quad(b.cx, b.cy, w - 2 * t, h - 2 * t, b.ang, C.base, a, false);
+}
+function spark(x, y, ang, d, size, c, life, o = {}) {
+  add({life, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e, a = u < .5 ? 1 : 1 - (u - .5) * 2;
+    rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    rect(px - size / 2, py - size / 2, size, size, c, a * (o.a ?? 1));
+  }});
+}
+function burst(x, y, n, ang, spread, d, s, c, life) {
+  for (let i = 0; i < n; i++) spark(x, y, ang + (rng() * 2 - 1) * spread, d[0] + rng() * (d[1] - d[0]), s[0] + rng() * (s[1] - s[0]), c, life);
+}
+function ring(x, y, from, to, w, c, life, a = 1, lit = true, spin = 0) {
+  add({life, draw(u) { box(x, y, from + (to - from) * ease(u), w, c, a * (1 - u), lit, spin * u); }});
+}
+function pool(x, y, r, a, c, life) {
+  add({life, under: true, draw(u) {
+    const kk = a * (1 - u), gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, c + Math.round(kk * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, c + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }});
+}
+// a piece falling into a hole: a spiral that speeds up as it closes
+function inward(h, x, y, size, c, life) {
+  const r0 = Math.hypot(x - h.x, y - h.y), a0 = Math.atan2(y - h.y, x - h.x), hx = h.x, hy = h.y, spin = h.spin;
+  add({life, draw(u) {
+    const e = easeIn(u), r = r0 * (1 - e), an = a0 + spin * 2.4 * e, s = size * (1 - .7 * e);
+    const px = hx + Math.cos(an) * r, py = hy + Math.sin(an) * r;
+    rect(px - s / 2, py - s / 2, s, s, c, .9);
+  }});
+}
+
+// ---- rules
+function hit(b, dmg, src) {
+  if (!b.alive) return;
+  b.hp -= dmg;
+  if (b.hp > 0) {
+    if (src.ball) { burst(b.cx, b.cy, 3, Math.PI, 1.2, [10, 36], [2, 4], C[b.kind === 'dark' ? 'sky' : b.kind], .3); add({life: .12, draw(u) { const e = 5 * ease(u); quad(b.cx, b.cy, b.w + 2 * e, b.h + 2 * e, b.ang, C[b.kind === 'dark' ? 'sky' : b.kind], (1 - u) * .8); }}); }
+    return;
+  }
+  b.alive = false;
+  const c = b.kind === 'dark' ? C.sky : C[b.kind];
+  if (src.hole) {     // swallowed: every piece goes in, and it feeds the hole
+    const h = src.hole;
+    for (let i = 0; i < 8; i++) inward(h, b.cx + (rng() - .5) * b.w, b.cy + (rng() - .5) * b.h, 3 + rng() * 2, c, .35 + rng() * .2);
+    if (h.alive) { h.life += FEED_T; h.reach = Math.min(h.reach + FEED_R, h.reach0 * 1.5); h.jet = Math.min(h.jet + JET_FEED, h.reach0 * 5); knot(h, h.fed++ % 2 ? 1 : -1, 1.6); }
+  } else {
+    const away = src.ball ? Math.PI : Math.atan2(b.cy - src.y, b.cx - src.x);
+    burst(b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], c, .45);
+    kick(.06, .3);
+  }
+  const quiet = !!(src.hole || src.collapse || src.quiet);   // a hole's breaks, and what they set off, add no mass
+  if (b.kind === 'exp') later(.15, () => blast(b.cx, b.cy, quiet));
+  if (b.kind === 'dark') open(b.cx, b.cy);
+  if (st.trig === 'mass' && !quiet) {
+    G.mass += b.sq;
+    if (G.mass >= need()) { G.mass = 0; G.flash = 1; open(b.cx, b.cy); }
+  }
+}
+
+// an explosive brick: Explosion C (073), a 64-unit square
+function blast(x, y, quiet) {
+  ring(x, y, 16, 96, 2, C.sky, .3);
+  ring(x, y, 16, 160, 2, C.dim, .45, .4, false);
+  pool(x, y, 180, .12, C.sky, .5);
+  for (let i = 0; i < 8; i++) { const d = 24 + rng() * 96; spark(x, y, rng() * 6.283, d, 3 + rng() * 3, i % 3 === 2 ? C.plain : C.sky, .45, {a: 1 - d / 160}); }
+  for (const o of G.bricks) if (o.alive && Math.abs(o.cx - x) < 64 + o.w / 2 && Math.abs(o.cy - y) < 64 + o.h / 2) hit(o, 1.5, {x, y, quiet});
+  kick(.12);
+}
+
+function open(x, y, small) {
+  x = Math.max(120, Math.min(W - 40, x)); y = Math.max(HUD + 24, Math.min(H - 24, y));
+  const r = small ? reach0() / 2 : reach0();
+  const h = {x, y, reach: r, reach0: r, life: small ? LIFE / 2 : LIFE, t: 0, next: PULSE, small, spin: rng() < .5 ? -1 : 1, flash: 0, alive: true, size: small ? 20 : 32, jet: r * 1.25, knots: [], fed: 0, tipped: false};
+  G.holes.push(h);
+  kick(.1);
+}
+const inReach = (h, b, r) => Math.abs(b.cx - h.x) < r + b.w * b.sc / 2 && Math.abs(b.cy - h.y) < r + b.h * b.sc / 2;
+function pulse(h) {
+  h.flash = 1; knot(h, 1, 1); knot(h, -1, 1);
+  for (const b of G.bricks) if (b.alive && inReach(h, b, h.reach)) {
+    for (let i = 0; i < 2; i++) inward(h, b.cx + (rng() - .5) * b.w, b.cy + (rng() - .5) * b.h, 2 + rng() * 2, b.kind === 'dark' ? C.sky : C[b.kind], .3 + rng() * .15);
+    hit(b, PULSE_DMG, {hole: h});
+  }
+}
+function collapse(h) {
+  h.alive = false; G.holes = G.holes.filter(o => o !== h);
+  const {x, y, reach, size, spin} = h;
+  const len = h.jet;   // the jets cut off and snap back in as the core shrinks
+  add({life: .12, draw(u) {
+    const e = ease(u);
+    for (const dir of [1, -1]) jet(x, y, dir, size / 2 * (1 - e), len * (1 - e), size * .45 * (1 - e), 1, G.clock);
+    quad(x, y, size * (1 - e) + 4, size * (1 - e) + 4, 0, C.base, 1, true);
+  }});
+  later(.12, () => {
+    ring(x, y, 8, reach * 4, 3, C.sky, .4);
+    add({life: .2, draw(u) { for (const dir of [1, -1]) jet(x, y, dir, 0, reach * 2 * ease(u), 6 * (1 - u), 1 - u, G.clock); }});
+    ring(x, y, 8, reach * 5, 2, C.dim, .55, .5, false);
+    pool(x, y, reach * 3, .18, C.sky, .55);
+    for (let i = 0; i < (h.small ? 10 : 20); i++) { const d = (.3 + rng() * 1.5) * reach; spark(x, y, rng() * 6.283, d, 3 + rng() * 3, i % 3 === 2 ? C.plain : C.sky, .5, {a: 1 - d / (2 * reach)}); }
+    for (const b of G.bricks) if (b.alive && inReach(h, b, reach * 2)) hit(b, COLLAPSE_DMG, {x, y, collapse: true});
+    kick(h.small ? .15 : .3);
+    if (!h.small) for (let i = 0, n = BUILD[st.build].sing, a0 = rng() * 6.283; i < n; i++) {
+      const an = a0 + i / n * 6.283; open(x + Math.cos(an) * reach, y + Math.sin(an) * reach, true);
+    }
+  });
+}
+
+function stepHoles(dt) {
+  for (const h of [...G.holes]) {
+    h.t += dt; h.flash = Math.max(0, h.flash - dt / .2); stepKnots(h, dt);
+    while (h.next <= h.t && h.next < h.life) { pulse(h); h.next += PULSE; }
+    if (st.pull === 'swallow') for (const b of G.bricks) if (b.alive && inReach(h, b, h.reach)) {
+      const dx = h.x - b.cx, dy = h.y - b.cy, d = Math.hypot(dx, dy), near = Math.max(0, 1 - d / (h.reach * 1.4));
+      const v = (30 + 110 * near) * dt;
+      b.cx += dx / (d || 1) * Math.min(v, d); b.cy += dy / (d || 1) * Math.min(v, d);
+      b.ang += h.spin * (.4 + 2.2 * near) * dt; b.sc = Math.max(.25, Math.min(1, d / 44));
+      if (d < h.size / 2) hit(b, b.hp, {hole: h});
+    }
+    if (h.t >= h.life) collapse(h);
+  }
+}
+
+function stepBall(b, dt) {
+  let left = V * dt;
+  while (left > 0) {
+    const s = Math.min(4, left); left -= s;
+    b.x += b.vx / V * s; b.y += b.vy / V * s;
+    if (st.bend) for (const h of G.holes) {
+      const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy), r = h.reach * 1.6;
+      if (d > r || d < 6) continue;
+      const a = Math.atan2(b.vy, b.vx), want = Math.atan2(dy, dx);
+      let diff = want - a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const turn = Math.sign(diff) * Math.min(Math.abs(diff), .0065 * (1 - d / r) * s);
+      b.vx = V * Math.cos(a + turn); b.vy = V * Math.sin(a + turn);
+    }
+    if (Math.abs(b.vx) < V * .3) {   // the minimum angle
+      const sx = Math.sign(b.vx) || 1; b.vx = sx * V * .3; b.vy = Math.sign(b.vy) * V * Math.sqrt(1 - .09);
+    }
+    if (b.y - 6 < HUD + 4 && b.vy < 0) b.vy = -b.vy;
+    if (b.y + 6 > H - 4 && b.vy > 0) b.vy = -b.vy;
+    if (b.x + 6 > W - 8 && b.vx > 0) b.vx = -b.vx;
+    if (b.vx < 0 && b.x - 6 <= 32 && b.x - 6 > 18 && Math.abs(b.y - G.py) <= 54) {
+      const off = (b.y - G.py) / 54, an = off * 1.05;
+      b.vx = V * Math.cos(an); b.vy = V * Math.sin(an);
+    }
+    if (b.x < -20) { b.x = 40; b.y = G.py; b.vx = V * .8; b.vy = V * (rng() < .5 ? .6 : -.6); }
+    for (const o of G.bricks) {
+      if (!o.alive || G.clock - o.born < .4) continue;
+      const hw = o.w * o.sc / 2 + 6, hh = o.h * o.sc / 2 + 6, px = hw - Math.abs(b.x - o.cx), py = hh - Math.abs(b.y - o.cy);
+      if (px <= 0 || py <= 0) continue;
+      if (px < py) { b.vx = Math.sign(b.x - o.cx) * Math.abs(b.vx); b.x += Math.sign(b.x - o.cx) * px; }
+      else { b.vy = Math.sign(b.y - o.cy) * Math.abs(b.vy); b.y += Math.sign(b.y - o.cy) * py; }
+      hit(o, 1, {ball: true});
+      break;
+    }
+  }
+  b.trail.unshift([b.x, b.y]); b.trail.length = Math.min(b.trail.length, 8);
+}
+
+function step(dt) {
+  G.clock += dt; G.shake = Math.max(0, G.shake - dt / .4); G.flash = Math.max(0, G.flash - dt / .4);
+  const due = G.ev.filter(e => e.t <= G.clock); G.ev = G.ev.filter(e => e.t > G.clock);
+  due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+  for (const b of G.balls) stepBall(b, dt);
+  // the paddle chases the ball coming in soonest
+  const come = G.balls.filter(b => b.vx < 0).sort((a, b) => a.x - b.x)[0];
+  const ty = come ? come.y : HUD + 256, mv = 900 * dt;
+  G.py += Math.max(-mv, Math.min(mv, ty - G.py)); G.py = Math.max(HUD + 52, Math.min(H - 52, G.py));
+  stepHoles(dt);
+  G.fx = G.fx.filter(o => G.clock - o.t0 < o.life);
+  if (!G.refill && G.bricks.filter(b => b.alive).length < G.count * .45) G.refill = G.clock + 1;
+  if (G.refill && G.clock > G.refill && !G.holes.length) { G.refill = 0; build(true); }
+}
+
+// the jets' axis: up and down (across the arena) or along it (toward the paddle and the boss)
+const axis = () => st.axis === 'up' ? [0, 1] : [1, 0];
+function knot(h, dir, big) { h.knots.push({d: h.size / 2, dir, big}); }
+// one jet from the core's edge (d0) out to len: 4-unit slices tapering from w0 to a point, flickering, stopped by the walls
+function jet(x, y, dir, d0, len, w0, a, t, ragged = 0) {
+  const [ax, ay] = axis();
+  for (let d = 0; d < len; d += 4) {
+    const u = d / Math.max(len, 1), fl = .85 + .3 * Math.sin(d * .37 + t * 41 * dir) * Math.sin(d * .11 - t * 23);
+    const w = Math.max(1, w0 * (1 - .85 * u) * fl * (Math.sin(d * .9 + t * 60) > .3 ? 1 - ragged : 1));
+    const px = x + ax * dir * (d0 + d), py = y + ay * dir * (d0 + d);
+    if (px < 0 || px > W - 8 || py < HUD + 4 || py > H - 4) break;
+    if (ax) rect(px, py - w / 2, 4, w, C.sky, a * (1 - .55 * u)); else rect(px - w / 2, py, w, 4, C.sky, a * (1 - .55 * u));
+  }
+}
+function wallAt(h, dir) {   // how far a jet can run before a wall
+  const [ax] = axis();
+  return ax ? (dir > 0 ? W - 8 - h.x : h.x) : (dir > 0 ? H - 4 - h.y : h.y - HUD - 4);
+}
+function drawHole(h) {
+  const grow = ease(Math.min(1, h.t / .2)), s = h.size * grow, end = Math.max(0, 1 - (h.life - h.t) / .6);
+  const out = ease(Math.max(0, Math.min(1, (h.t - .1) / .25))), [ax, ay] = axis();
+  if (out >= 1 && !h.tipped) {   // the jets reach full length: a spray at each tip
+    h.tipped = true;
+    for (const dir of [1, -1]) { const d = Math.min(h.jet, wallAt(h, dir)); burst(h.x + ax * dir * d, h.y + ay * dir * d, 6, Math.atan2(ay * dir, ax * dir), .7, [8, 30], [2, 4], C.sky, .3); }
+  }
+  // the disc: dim squares sliding into the core's sides, across the jets
+  for (let i = 0; i < 6; i++) for (const side of [1, -1]) {
+    const u = (h.t * 1.4 + i / 6) % 1, d = s / 2 + h.reach * .9 * (1 - u) ** 1.5, q = 5 - 2 * u;
+    const wob = (i % 2 ? 3 : -3) * (1 - u), px = h.x + ay * side * d + ax * wob, py = h.y + ax * side * d + ay * wob;
+    rect(px - q / 2, py - q / 2, q, q, C.dim, (.2 + .6 * u) * grow, false);
+  }
+  if (st.guide) box(h.x, h.y, h.reach * 2, .75, C.guide, .3, false, 0, [3, 3]);
+  // the jets: they flare with each pulse and sputter at the end
+  const w0 = s * .45 * (1 + .5 * h.flash) * (1 - .5 * end);
+  for (const dir of [1, -1]) {
+    jet(h.x, h.y, dir, s / 2, h.jet * out, w0, .9, h.t, end * .8);
+    const d = wallAt(h, dir);
+    if (out >= 1 && h.jet >= d) {   // a jet on a wall splashes on it
+      const sw = 10 + 6 * h.flash + 3 * Math.sin(h.t * 50), e = dir > 0 ? 3 : 0;
+      if (ax) rect(h.x + dir * d - e, h.y - sw / 2, 3, sw, C.sky, .8); else rect(h.x - sw / 2, h.y + dir * d - e, sw, 3, C.sky, .8);
+    }
+  }
+  for (const n of h.knots) {
+    const q = (3 + 2 * n.big) * (1 + .3 * h.flash), px = h.x + ax * n.dir * n.d, py = h.y + ay * n.dir * n.d;
+    rect(px - q / 2, py - q / 2, q, q, C.sky, 1);
+  }
+  quad(h.x, h.y, s + 4, s + 4, 0, C.base, 1, true);   // the core eats the light behind it
+  box(h.x, h.y, s + 4, 1.5, C.dim, .9, false);   // an unlit edge, so it reads on an empty field
+}
+function stepKnots(h, dt) {
+  for (const n of h.knots) n.d += (420 + 180 * n.big) * dt;
+  h.knots = h.knots.filter(n => n.d < Math.min(h.jet, wallAt(h, n.dir)));
+}
+
+function draw() {
+  const s = G.shake ** 2 * 8, ox = (rng() * 2 - 1) * s, oy = (rng() * 2 - 1) * s;
+  m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cw, ch);
+  m.setTransform(k * R, 0, 0, k * R, ox * k * R, oy * k * R); g.setTransform(k, 0, 0, k, ox * k, oy * k);
+  // walls, the loss line, and the mass atop
+  rect(0, HUD, W, 4, C.wall, 1, false); rect(0, H - 4, W, 4, C.wall, 1, false); rect(W - 8, HUD, 8, H - HUD, C.wall, 1, false);
+  for (let y = HUD + 4; y < H - 4; y += 12) rect(95, y, 2, 6, C.danger, .8, false);
+  if (st.trig === 'mass') for (let i = 0, n = need(); i < n; i++) {
+    const on = i < G.mass;
+    rect(16 + i * 14, 15, 10, 10, on ? C.sky : C.wall, on ? .9 + .1 * G.flash : 1, on);
+    if (G.flash) rect(16 + i * 14 - 2, 13, 14, 14, C.sky, G.flash * .5);
+  }
+  for (const o of G.fx) if (o.under) o.draw((G.clock - o.t0) / o.life);
+  for (const b of G.bricks) if (b.alive) drawBrick(b);
+  for (const h of G.holes) drawHole(h);
+  for (const o of G.fx) if (!o.under) o.draw((G.clock - o.t0) / o.life);
+  for (const b of G.balls) {
+    b.trail.slice(1, 7).forEach(([x, y], i) => { const z = 10 - i; rect(x - z / 2, y - z / 2, z, z, '#ffffff', .4 - i * .06); });
+    rect(b.x - 6, b.y - 6, 12, 12, '#ffffff');
+  }
+  rect(24, G.py - 48, 8, 96, C.paddle, 1, false); rect(30, G.py - 48, 2, 96, C.sky);
+  m.globalAlpha = 1; g.globalAlpha = 1;
+  gbx.clearRect(0, 0, cw, ch); gbx.drawImage(gaC, 0, 0);
+}
+
+// ?t=4 stills the frame at that time (for checking frames); ?hole=1 opens one at once; any control can be set the same way (?pull=swallow)
+const qs = new URLSearchParams(location.search);
+for (const [key, v] of qs) if (key in st) st[key] = isNaN(+v) ? v : +v;
+const still = +qs.get('t');
+reset();
+if (qs.get('hole')) open(560, HUD + 256);
+if (still) { for (let t = 0; t < still; t += 1 / 120) step(1 / 120); requestAnimationFrame(() => draw()); }
+let last = performance.now(), seen = true;
+new IntersectionObserver(es => seen = es[0].isIntersecting).observe(el);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed * (reduce ? .25 : 1); last = now;
+  if (seen) { const n = Math.ceil(dt / (1 / 120)); for (let i = 0; i < n; i++) step(dt / n); draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, restart) {
+  const box = document.getElementById(id), parse = v => isNaN(+v) ? v : +v;
+  const sync = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = parse(b.dataset.v); sync(); if (restart) reset(); });
+  sync();
+}
+pick('axis', 'axis'); pick('trig', 'trig', true); pick('pull', 'pull', true); pick('build', 'build', true);
+pick('bend', 'bend'); pick('guide', 'guide'); pick('speed', 'speed');
+document.getElementById('now').addEventListener('click', () => {
+  const live = G.bricks.filter(b => b.alive);
+  const b = live[Math.floor(rng() * live.length)];
+  if (b) open(b.cx, b.cy);
+});
+}
+</script>
+</body>
+</html>

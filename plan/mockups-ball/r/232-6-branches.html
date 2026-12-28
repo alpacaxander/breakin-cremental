@@ -146,22 +146,23 @@ const ARMS = [
 const P = {}, E = []; // P: id -> [x, y] in slots; E: {a, b, sp, pts:[[x,y]...]}
 for (const A of ARMS) {
  // Round 5: Procs is a single line down from the root through the unlocks that need no key. Off each, its own upgrades hang west
- // and the keyed proc it opens, with that proc's upgrades, east; each side a tidy tree, depth across the line, siblings down it.
- // Each unlock sits far enough out to keep its block in the wedge, and a free row after the last block.
+ // and the keyed proc it opens, with that proc's upgrades, east; each side a tidy tree. 263: depth runs diagonally, a slot out and
+ // a slot down, siblings down the line, so each branch leaves the line angled down; each unlock sits as near the root as a free
+ // slot below the last block allows (column by column), and at least 2 below the last unlock. The wedge then holds by itself.
  if (A.line) {
-  const pos = {}, lines = []; let u = A.u0, prev = null;
+  const pos = {}, lines = [], hi = [{}, {}]; let u = A.u0, prev = null; // hi[side][|v|]: the deepest slot taken in that column
   for (const id of A.line) {
    const kids = kidsIn(id, A.br).filter(k => !A.line.includes(k)), t = [kids.filter(k => !isKey(k)), kids.filter(isKey)].map(ks => tidy(id, ks).pos);
-   let ui = u, top = 0;
-   for (const tp of t) for (const k in tp) if (k !== id) { ui = Math.max(ui, tp[k][1] + 1 - tp[k][0]); top = Math.max(top, tp[k][0]); }
+   let ui = u;
+   t.forEach((tp, s) => { for (const k in tp) if (k !== id && hi[s][tp[k][1]] != null) ui = Math.max(ui, hi[s][tp[k][1]] + 2 - tp[k][0] - tp[k][1]); });
    pos[id] = [ui, 0];
    lines.push(prev ? {a: prev, b: id, sp: 1, pts: [[pos[prev][0], 0], [ui, 0]]} : {a: 'damage', b: id, sp: 1, pts: [[0, 0], [ui, 0]]});
    t.forEach((tp, s) => { const sg = s ? -1 : 1;
-    for (const k in tp) if (k !== id) pos[k] = [ui + tp[k][0], sg * tp[k][1]];
-    for (const k in tp) if (k !== id) { const [pu, pv] = pos[N[k].parent], [cu, cv] = pos[k];
-     lines.push({a: N[k].parent, b: k, pts: [[pu, pv], [pu, pv + sg * .5], [cu, pv + sg * .5], [cu, cv]]}); }
+    for (const k in tp) if (k !== id) { const [a, d] = tp[k]; pos[k] = [ui + a + d, sg * d]; hi[s][d] = Math.max(hi[s][d] ?? -1e9, ui + a + d); }
+    for (const k in tp) if (k !== id) { const [pu, pv] = pos[N[k].parent], [cu, cv] = pos[k]; // half a slot diagonally, down the gap, diagonally in
+     lines.push({a: N[k].parent, b: k, pts: [[pu, pv], [pu + .5, pv + sg * .5], [cu - .5, pv + sg * .5], [cu, cv]]}); }
    });
-   prev = id; u = ui + top + 2;
+   prev = id; u = ui + 2;
   }
   for (const id in pos) P[id] = A.xy(...pos[id]);
   for (const l of lines) E.push({...l, pts: l.pts.map(q => A.xy(...q))});
