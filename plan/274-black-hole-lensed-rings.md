@@ -1,7 +1,7 @@
 ---
 id: 274
 title: "Black hole look: Lensed pull rings"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 blocked_by: [272]
@@ -34,3 +34,19 @@ One iteration on the Black hole's Old look for 264's Look switch: the Old look (
 - Approved: asked for directly.
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1, Look "Lensed pull rings" (`plan/mockups-ball/r/264-1-look-274.js`, gallery version `1798418457-4e60`; only that file was sent, and it stays in the working tree, not committed). I checked headless Chrome stills of the field with 6 holes and Wormhole 2 (`?look=rings&t=2.6&hit=1&bh=3&worm=2&seed=7`), Close views of a ring falling, a held ball, and the ripple after the end. None showed an error.
+
+**Idea:** the Old look's pull rings still fall in from the reach (Old's u² fall over 1.5 s), but each one turns as it falls, slowly at the reach and faster near the frame. Each grows thicker (1 to 3 units) and changes colour as the Disc's rings do outward, read inward here: dim `00396d`, then `0069aa`, then lit sky inside about 60 units. Two lit rings never fall. They are the Disc's first two (18.6 and 28.8 units) and turn at its speeds round the Old frame, so the inside reads as a turning disc. The Lens bend (`bend: true`, its numbers) draws the rings and the field pulled in and twisted. No grid is drawn.
+
+**Calls made:**
+- There are 4 falling rings, one every 0.375 s, where Old had 3 every 0.5 s, so the disc fills in. Each new ring starts at a new angle.
+- A catch flashes every ring lit (on `h.flash`), and the Lens bend throbs as in the Lens look.
+- At the end, over the last 0.6 s, the rings tighten halfway onto the frame and spin up, as the Disc's do. Then the rings and the frame snap to a point in 0.12 s while the Lens bend shuts, and the Lens look's square ripple runs out.
+- The hole, the opening, the capture, the hold, the exits and the brick are the Old look's.
+- No debris, since 275 covers that.
+
+**How it differs:** from Old, the rings turn, light up as they near the frame, settle into a disc, and are drawn bent. From Lens, the rings take the grid's place, and the core is the Old frame, not a black square in a ring. From Disc, the rings fall in instead of standing at fixed sizes out to the reach (only the inner two stand), the core is the Old frame, and the field bends.
+
+**Questions:**
+1. In Field view the outer falling rings are as faint as Old's. Keep them faint, or brighten them so the turning reads at the game's size?
+2. Keep the two standing inner rings, or let only falling rings make the disc?
