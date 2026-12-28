@@ -36,7 +36,7 @@ The game grows from 3 levels to 10, with the mechanics mocked up this month: the
 5. **Upgrade factor** (299): how much upgrades count on each pattern, on the new web.
 6. **Order** (300): the levels ordered by that factor, higher factor later; then a last balance pass on the real levels (301), and CLAUDE.md brought up to date (302).
 
-The demo is then rebuilt as this game's first 3 levels *(not ticketed yet)*.
+From stage 3 on nothing stops for the owner: a ticket that meets a question only the owner could answer decides it, records it in a `### For review` list in its Notes, and goes on. The demo is then rebuilt as this game's first 3 levels *(not ticketed yet)*.
 
 ## Decided
 - The demo will be rebuilt as the first 3 levels of the full game, so this work changes levels 1 to 3 as well.
