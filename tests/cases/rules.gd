@@ -1418,7 +1418,7 @@ func _cannon() -> void:
 	var round := Round.new(_board({FAR: SOLID}), _stats(stats), 1)
 	var plain := Round.new(_board({FAR: SOLID}), _stats(), 1)
 	t.check(round.cannons.size() == 5 and round.rng.randi() == plain.rng.randi(), "Cannon's ranks make its cannons, and they draw nothing from the round's rng")
-	var home := -round.board.lane() + Round.CANNON_X
+	var home := round.cannon_home()
 	var height := round.board.size().y
 	var ok := true
 	var spread := 0.0

@@ -860,7 +860,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	var n := int(stats.cannon)
 	for i in n:  # in their stack about the paddle's middle, each with its own phases and paces
 		var c := Cannon.new()
-		c.pos = Vector2(-board.lane() + CANNON_X, paddle.y + (i - (n - 1) * 0.5 + _cannon_rng.randf() * 0.5 - 0.25) * CANNON_SPREAD)
+		c.pos = Vector2(cannon_home(), paddle.y + (i - (n - 1) * 0.5 + _cannon_rng.randf() * 0.5 - 0.25) * CANNON_SPREAD)
 		for k in 6:
 			c.phases.append(_cannon_rng.randf() * 9.0)
 		for k in 4:
@@ -1624,6 +1624,11 @@ func in_reach(cannon: Cannon) -> bool:
 	return absf(cannon.pos.y - paddle.y) <= paddle.length * 0.5
 
 
+## The x the cannons drift about (THE CANNON), CANNON_X from the open side.
+func cannon_home() -> float:
+	return -board.lane() + CANNON_X
+
+
 ## A paddle hit at `at` along y (THE CANNON): each cannon in reach fires, nearest the hit first, CANNON_STAGGER s apart.
 func _fire_cannons(at: float) -> void:
 	var ready := cannons.filter(in_reach)
@@ -1677,7 +1682,7 @@ func _rail(from: Vector2, dir: Vector2, pierce: int) -> Array:
 			seen[b] = true
 			met.append([b, from + dir * on[b], dir])
 			if met.size() >= pierce:
-				way.append(from + dir * on[b])
+				way.append(met.back()[1])
 				return [way, met]
 		from += dir * length
 		way.append(from)
@@ -1689,7 +1694,6 @@ func _rail(from: Vector2, dir: Vector2, pierce: int) -> Array:
 
 ## The cannons move a step of `delta` (THE CANNON), as 279 round 4's mockup moves them.
 func _move_cannons(delta: float) -> void:
-	var r := _cannon_rng
 	var n := cannons.size()
 	var near := cannons.duplicate()
 	near.sort_custom(func(a: Cannon, b: Cannon) -> bool: return absf(a.pos.y - paddle.y) < absf(b.pos.y - paddle.y))
@@ -1699,7 +1703,7 @@ func _move_cannons(delta: float) -> void:
 	while _trail.size() > 2 and _trail[1].x < clock - CANNON_DELAY * n:
 		_trail.pop_front()
 	var height := board.size().y
-	var home := -board.lane() + CANNON_X
+	var home := cannon_home()
 	for i in n:
 		var c := cannons[i]
 		var mark := _paddle_was(CANNON_DELAY * c.rank) + (i - (n - 1) * 0.5) * CANNON_SPREAD
@@ -1726,7 +1730,7 @@ func _move_cannons(delta: float) -> void:
 		if c.pos.y < half or c.pos.y > height - half:  # off a wall, its tilt knocked
 			c.vel.y = absf(c.vel.y) * 0.9 * (1.0 if c.pos.y < half else -1.0)
 			c.pos.y = clampf(c.pos.y, half, height - half)
-			c.spin += (r.randf() - 0.5) * 2.0
+			c.spin += (_cannon_rng.randf() - 0.5) * 2.0
 	var by := cannons.duplicate()
 	by.sort_custom(func(a: Cannon, b: Cannon) -> bool: return a.pos.y < b.pos.y)
 	for k in 4:  # neighbours by height bounce apart as they close; a tilted pair needs more room, 32 units a radian
@@ -1740,14 +1744,14 @@ func _move_cannons(delta: float) -> void:
 			b.pos.y += over * 0.5
 			var close := a.vel.y - b.vel.y
 			if close > 0.0:
-				var push := (1.0 + CANNON_BOUNCE) * close * 0.5 + 4.0 + r.randf() * 6.0
-				var spin := (-1.0 if r.randf() < 0.5 else 1.0) * minf(1.2, close * 0.02)
+				var push := (1.0 + CANNON_BOUNCE) * close * 0.5 + 4.0 + _cannon_rng.randf() * 6.0
+				var spin := (-1.0 if _cannon_rng.randf() < 0.5 else 1.0) * minf(1.2, close * 0.02)
 				a.vel.y -= push
 				b.vel.y += push
 				a.spin += spin
 				b.spin -= spin
-				a.vel.x += (r.randf() - 0.5) * close * 0.4
-				b.vel.x += (r.randf() - 0.5) * close * 0.4
+				a.vel.x += (_cannon_rng.randf() - 0.5) * close * 0.4
+				b.vel.x += (_cannon_rng.randf() - 0.5) * close * 0.4
 
 
 ## Where the paddle was `ago` s before now (THE CANNON, Delay), as far back as _trail goes.

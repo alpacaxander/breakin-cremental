@@ -243,34 +243,28 @@ func _set_unlocked(n: int) -> void:
 	Progress.level_unlocked.emit(mini(n, Progress.level_count))
 
 
-## Owns r copies of u on its node; every other node stays as it is. An upgrade with no node yet is ranked as it is.
-## ponytail: off the web till 294 (contracts.gd's OFF_WEB), and a save keeps no rank without a node, so the next
-## load refunds those ranks; this goes once every upgrade has its node.
+## Ranks u at r, on its node or with none yet (contracts.gd's OFF_WEB); every other upgrade stays as it is.
+## ponytail: a save keeps no rank without a node, so the next load refunds an off-web rank till 294 gives every
+## upgrade its node.
 func _set_rank(r: int, u: Upgrade) -> void:
 	if r == Progress.rank(u):
 		return
-	var sold := Progress.web_nodes().values()
-	var off: Dictionary[StringName, int] = {}
-	for id in Progress.ranks:
-		if id not in sold:
-			off[id] = Progress.ranks[id]
-	var others := Progress.copies()
-	if u.id in sold:
-		var node: StringName = _web.nodes().filter(func(n: HubNode) -> bool: return n.upgrade == u).front().name
-		others = others.filter(func(n: StringName) -> bool: return n != node)
-		for i in r:
-			others.append(node)
+	if r:
+		Progress.ranks[u.id] = r
 	else:
-		off[u.id] = r
-	_own(others, off)
+		Progress.ranks.erase(u.id)
+	_changed()
 
 
-## Owns exactly the purchases named (HubWeb.own), and the ranks in `off` of upgrades with no node, saves, tells the
-## screens, and redraws the panel so its spin boxes match: not now, as the button pressed may be one of the children
-## _build frees.
-func _own(names: Array, off: Dictionary[StringName, int] = {}) -> void:
+## Owns exactly the purchases named (HubWeb.own), then _changed.
+func _own(names: Array) -> void:
 	_web.own(names)
-	Progress.ranks.merge(off)
+	_changed()
+
+
+## Saves, tells the screens, and redraws the panel so its spin boxes match: not now, as the button pressed may be one
+## of the children _build frees.
+func _changed() -> void:
 	Progress.save()
 	for u in Progress.upgrades():
 		Progress.rank_changed.emit(u)

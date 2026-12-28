@@ -608,12 +608,12 @@ func _draw_balls() -> void:
 ## lit sky while behind the paddle (a paddle hit fires it) and the dim body unlit otherwise. A shot kicks the barrel
 ## back and slides the block back along its slate rod and home, a new round dropping into the gap.
 func _draw_cannons() -> void:
-	var out := func(u: float) -> float: return 1.0 - pow(1.0 - clampf(u, 0.0, 1.0), 3.0)
+	const OUT := 1.0 / 3.0  # ease()'s cubic ease-out, its input clamped to 0..1
 	for c in round.cannons:
 		var colour := Palette.lit(Palette.PLAYER) if round.in_reach(c) else Palette.PLAYER_DIM
 		var since := round.clock - c.fired
-		var kick: float = RECOIL * (1.0 - out.call(since / RECOIL_TIME))
-		var slide: float = BLOCK_SLIDE * (out.call(since / BLOCK_TIMES.x) if since < BLOCK_TIMES.x else 1.0 - out.call((since - BLOCK_TIMES.x) / BLOCK_TIMES.y))
+		var kick := RECOIL * (1.0 - ease(since / RECOIL_TIME, OUT))
+		var slide := BLOCK_SLIDE * (ease(since / BLOCK_TIMES.x, OUT) if since < BLOCK_TIMES.x else 1.0 - ease((since - BLOCK_TIMES.x) / BLOCK_TIMES.y, OUT))
 		var back := -13.0 - kick
 		_balls.draw_set_transform(c.pos, c.angle)
 		_balls.draw_rect(Rect2(back, -6.0, 21.0, 12.0), colour)  # the barrel's solid back
@@ -622,7 +622,7 @@ func _draw_cannons() -> void:
 		if slide > 0.5:
 			_balls.draw_rect(Rect2(back - slide - 1.0, -1.0, slide + 1.0, 2.0), Palette.PADDLE)
 		if slide > 4.0:
-			var drop: float = 8.0 * (1.0 - out.call((since - 0.02) / 0.06))
+			var drop := 8.0 * (1.0 - ease((since - 0.02) / 0.06, OUT))
 			_balls.draw_rect(Rect2(back - 3.0 - slide * 0.5, -2.0 - drop, 4.0, 4.0), Palette.lit(Palette.PLAYER))
 		_balls.draw_rect(Rect2(back - 19.0 - slide, -6.0, 18.0, 12.0), colour)  # the block
 		_balls.draw_rect(Rect2(back - 15.0 - slide, -2.0, 2.0, 4.0), Palette.BASE)

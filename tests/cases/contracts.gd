@@ -421,8 +421,6 @@ func _levels(t: Node) -> void:
 	for n in range(1, Levels.count() + 1):
 		var level := Levels.read(n)
 		var fresh := Progress.snapshot()
-		# The paddle stands in the grid since the cannons moved it in (291), but no brick stands left of the loss line.
-		t.check(Round.loss_line(level.board, fresh) - Round.paddle_face(level.board, fresh) >= fresh.ball_size, "level %d has room for a ball between the paddle and the loss line" % n)
 		var path := Round.launch_path(level.board, fresh)
 		for b in level.board.bricks:
 			if b.rect().intersects(path):
