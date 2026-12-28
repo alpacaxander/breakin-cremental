@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How much upgrades count on each level pattern, on the new web</title>
+<meta name="claude:search" content="The balance bot's upgrade factor for each of the ten level patterns of a breakout incremental game, on its 10-level upgrade web: how fast the end-of-round score grows as more is spent on upgrades, every pattern at the same arena size, brick density, speed and HP. A ranking with each factor's noise, the level order it gives, log-log charts of score against coins spent with their fitted lines, and how the number is worked out.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--red:#ff0040;--lo:#2f7fa8;--hi:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px;overflow-x:clip}
+h1{font:400 44px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:34px 0 10px;color:var(--gold)}
+p{max-width:70ch}
+.lab{font:12px/1.3 Silkscreen,monospace;color:var(--dim)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse}
+th{font:12px/1.3 Silkscreen,monospace;color:var(--dim);text-align:center;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+th:first-child{text-align:left}
+td{padding:5px 8px;border-bottom:1px solid var(--wall);white-space:nowrap;text-align:center}
+td:first-child{text-align:left}
+td.n{font:400 22px/1 "Jersey 10",monospace}
+td.gap,th.gap{border:0;padding:0 6px}
+.m{color:var(--dim)}
+.rank{display:grid;grid-template-columns:9em minmax(0,1fr) 6em;gap:6px 12px;align-items:center;max-width:900px}
+.rank .bar{position:relative;height:22px}
+.rank .bar i{position:absolute;top:0;bottom:0;left:0;background:var(--cyan)}
+.rank .bar s{position:absolute;top:10px;height:2px;background:var(--dim)}
+.rank b{font:400 26px/1 "Jersey 10",monospace;color:var(--cyan);text-align:right}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.seg button{font:16px "Chakra Petch",sans-serif;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.charts>div{background:var(--panel);border:2px solid var(--line);padding:8px 10px}
+.charts svg{display:block;width:100%;height:240px;overflow:visible}
+[hidden]{display:none!important}
+code{font-size:14px;background:var(--panel);padding:1px 5px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1 id="title">How much upgrades count on each level pattern, on the new web</h1>
+<p id="lede" class="m"></p>
+<div class="rank" id="trends"></div>
+
+<h2>Ranking</h2>
+<p class="m">Every pattern at 40 rows, 33% density and 60 s from the back wall to the loss line, at level 2's brick and boss HP and pay a brick, 60 rounds a set (299, after 298 placed levels 4 to 10 on their own patterns, on the 10-level web and 297's phase table).</p>
+<p class="m" id="rankcap"></p>
+<div class="rank" id="rank"></div>
+<p id="order"></p>
+
+<div id="every">
+<h2>The factor at every setting</h2>
+<p class="m">Each group moves one parameter and holds the other two at the middle; the middle column of each group is the same sweep. A dash: too few sets scored above 0 to fit a line.</p>
+<div class="scroll"><table id="grid"></table></div>
+</div>
+
+<h2>Score against upgrades</h2>
+<p class="m">Median end-of-round coins (log scale) against coins spent on upgrades (log scale), one line per value of the chosen parameter, the other two at the middle. The dashed line is the fit the factor is the slope of; hollow points are left out of it (past the best set, where the boss dies sooner and cuts the round short). Sets whose median is 0 cannot be drawn on a log scale.</p>
+<div class="seg" id="axis"></div>
+<div class="charts" id="charts"></div>
+
+<h2>How the number is worked out</h2>
+<p>Every pattern is played with the same brick and boss HP, and the same pay a brick (level <span id="hp"></span>'s), at the same rows, density and speed, so only its shape and the way it moves differ. The bot plays <span id="steps"></span> sets of upgrades, from a fresh save to everything the best-value path on the 10-level web buys by level 10's clear (Arena Size and Brick Density left out, since they would change the setting), <span id="seeds"></span> rounds each, and takes each set's median end-of-round coins.</p>
+<p>The factor is how fast that score grows as more is spent on upgrades, as a ratio of percentages: plot the score against the coins spent, both on log scales, fit a straight line, and take its slope. A factor of 1 means the score grows in step with what was spent (spend 10% more, score about 10% more); 2 means 10% more spent brings about 20% more score; under 1, upgrades pay back less than in step. High-factor patterns reward a stronger build the most; low-factor ones score about the same whatever is owned.</p>
+<p>The line is fitted over the sets that scored above 0, up to the best set: past it the score falls because the boss dies sooner and ends the round, which says the round got short, not that upgrades stopped helping. The r² says how straight the curve is on the log-log plot (1 is a straight line).</p>
+<p>How sure: the ± is the factor's standard deviation over 200 refits, each on every set's rounds drawn again with replacement (a bootstrap). It undersells the spread a little: the same sweep on seeds 1001 to 1060 moved Teeth from 1.04 to 0.99 and March from 0.86 to 0.79, so a gap under about 0.1 is within noise. On every pattern the factor rests mostly on the first sets: at 7,388 coins spent the medians run from 8 (Columns) to 486 (Invaders), 60× apart, while from 12 million spent every pattern scores within 3× of the others and at the last set within 2.1×, so the patterns that score least with few upgrades have the highest factor. The curve bends there (steep, then flatter), which is why r² is 0.83 to 0.93.</p>
+<p>To check again after adding or changing a pattern: <code>tests/run.sh bot factor</code> for every pattern (every scene in <code>levels/</code> that is not a level placed on another's pattern), or <code>tests/run.sh bot factor level=stairs</code> for one. <code>rows=40 density=33 speed=60 seeds=30 steps=11</code> are the defaults; give a list, such as <code>rows=20,40,64</code>, to move one setting with the others held at their middle (then the table of every setting shows). It rewrites this page.</p>
+
+<script id="data" type="application/json">{"axes":{"density":[33],"rows":[40],"speed":[60]},"hp":2,"middle":{"density":33,"rows":40,"speed":60},"seeds":60,"steps":11,"sweeps":[{"density":33.0,"factor":1.19998263548191,"fit":10,"hp":2,"intercept":-6.64433719857372,"level":"blocks","noise":0.0258901812400836,"r2":0.931904244246606,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":8.0,"p25":3.0,"p75":25.0,"spent":7388},{"copies":89,"killed":0.0166666666666667,"median":1305.0,"p25":452.75,"p75":1915.25,"spent":76038},{"copies":134,"killed":0.65,"median":37975.5,"p25":14511.75,"p75":70100.25,"spent":369048},{"copies":178,"killed":0.716666666666667,"median":72806.0,"p25":14675.25,"p75":144443.5,"spent":1359240},{"copies":223,"killed":0.983333333333333,"median":315899.5,"p25":263067.0,"p75":450118.75,"spent":5853415},{"copies":268,"killed":1.0,"median":518463.5,"p25":405359.5,"p75":618688.0,"spent":11808922},{"copies":312,"killed":0.983333333333333,"median":864315.0,"p25":602821.5,"p75":1070889.25,"spent":22727390},{"copies":357,"killed":1.0,"median":1434244.0,"p25":1031257.75,"p75":1770845.75,"spent":46037995},{"copies":401,"killed":1.0,"median":2550090.0,"p25":1946199.5,"p75":3154954.25,"spent":85140714},{"copies":446,"killed":1.0,"median":2969426.0,"p25":2072737.25,"p75":4309253.0,"spent":151662955}],"title":"Blocks"},{"density":33.0,"factor":0.755330356973227,"fit":10,"hp":2,"intercept":0.921253151400498,"level":"invaders","noise":0.0201369325371779,"r2":0.903556683804009,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":486.0,"p25":197.0,"p75":1312.0,"spent":7388},{"copies":89,"killed":0.0833333333333333,"median":15223.5,"p25":8627.25,"p75":30151.25,"spent":76038},{"copies":134,"killed":0.966666666666667,"median":187604.0,"p25":125946.25,"p75":248790.25,"spent":369048},{"copies":178,"killed":1.0,"median":250586.5,"p25":181861.5,"p75":394550.75,"spent":1359240},{"copies":223,"killed":1.0,"median":338872.0,"p25":244029.0,"p75":459449.75,"spent":5853415},{"copies":268,"killed":1.0,"median":605921.5,"p25":428094.25,"p75":768857.5,"spent":11808922},{"copies":312,"killed":1.0,"median":775639.5,"p25":613432.75,"p75":1004413.0,"spent":22727390},{"copies":357,"killed":1.0,"median":1255752.0,"p25":968434.5,"p75":1734423.25,"spent":46037995},{"copies":401,"killed":1.0,"median":1690257.5,"p25":1345513.75,"p75":1961997.75,"spent":85140714},{"copies":446,"killed":1.0,"median":2210643.0,"p25":1818295.0,"p75":2852002.25,"spent":151662955}],"title":"Invaders"},{"density":33.0,"factor":1.0517491245885,"fit":10,"hp":2,"intercept":-3.94251502715877,"level":"jostle","noise":0.0221234036160481,"r2":0.891278225809757,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":26.0,"p25":4.0,"p75":55.25,"spent":7388},{"copies":89,"killed":0.0166666666666667,"median":3302.5,"p25":1281.0,"p75":7716.5,"spent":76038},{"copies":134,"killed":0.916666666666667,"median":99996.5,"p25":60914.0,"p75":164876.0,"spent":369048},{"copies":178,"killed":0.966666666666667,"median":236552.0,"p25":152600.5,"p75":338493.0,"spent":1359240},{"copies":223,"killed":0.983333333333333,"median":346198.0,"p25":244037.25,"p75":503437.5,"spent":5853415},{"copies":268,"killed":1.0,"median":732694.5,"p25":577810.25,"p75":939152.0,"spent":11808922},{"copies":312,"killed":1.0,"median":1125814.0,"p25":891375.5,"p75":1440746.0,"spent":22727390},{"copies":357,"killed":1.0,"median":1487160.5,"p25":1143443.5,"p75":1720680.0,"spent":46037995},{"copies":401,"killed":1.0,"median":2095403.0,"p25":1597881.75,"p75":2872261.5,"spent":85140714},{"copies":446,"killed":1.0,"median":2669823.5,"p25":1860524.5,"p75":3516545.0,"spent":151662955}],"title":"Jostle"},{"density":33.0,"factor":1.12192564513053,"fit":10,"hp":2,"intercept":-5.21384564492828,"level":"level_1","noise":0.0143342359328881,"r2":0.847616407748332,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":10.0,"p25":0.0,"p75":22.5,"spent":7388},{"copies":89,"killed":0.0,"median":1089.0,"p25":522.75,"p75":2561.75,"spent":76038},{"copies":134,"killed":0.75,"median":167879.5,"p25":127588.75,"p75":235976.0,"spent":369048},{"copies":178,"killed":1.0,"median":309085.0,"p25":235710.0,"p75":442458.5,"spent":1359240},{"copies":223,"killed":0.983333333333333,"median":377442.0,"p25":286535.75,"p75":520898.25,"spent":5853415},{"copies":268,"killed":0.983333333333333,"median":520915.5,"p25":374601.75,"p75":709813.75,"spent":11808922},{"copies":312,"killed":1.0,"median":931850.0,"p25":633775.75,"p75":1177902.5,"spent":22727390},{"copies":357,"killed":1.0,"median":1280638.0,"p25":1098232.75,"p75":1463805.75,"spent":46037995},{"copies":401,"killed":1.0,"median":1840791.5,"p25":1635966.25,"p75":2449460.0,"spent":85140714},{"copies":446,"killed":1.0,"median":2321137.5,"p25":1831750.75,"p75":2943267.5,"spent":151662955}],"title":"Columns"},{"density":33.0,"factor":0.861243823720774,"fit":9,"hp":2,"intercept":0.0550961250799169,"level":"level_2","noise":0.0296704999103395,"r2":0.859438088327895,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":375.5,"p25":234.5,"p75":791.5,"spent":7388},{"copies":89,"killed":0.183333333333333,"median":21678.0,"p25":11307.25,"p75":44431.5,"spent":76038},{"copies":134,"killed":0.983333333333333,"median":423735.0,"p25":310348.5,"p75":682746.0,"spent":369048},{"copies":178,"killed":0.966666666666667,"median":719612.5,"p25":497280.75,"p75":916658.25,"spent":1359240},{"copies":223,"killed":1.0,"median":822119.5,"p25":647552.25,"p75":1082704.75,"spent":5853415},{"copies":268,"killed":1.0,"median":1322894.5,"p25":1075031.25,"p75":1879198.0,"spent":11808922},{"copies":312,"killed":1.0,"median":1779531.5,"p25":1435421.75,"p75":2375834.0,"spent":22727390},{"copies":357,"killed":1.0,"median":2215608.5,"p25":1591248.5,"p75":2725687.25,"spent":46037995},{"copies":401,"killed":1.0,"median":3057109.0,"p25":2117684.0,"p75":3521307.5,"spent":85140714},{"copies":446,"killed":1.0,"median":2902736.0,"p25":2349033.75,"p75":4070104.25,"spent":151662955}],"title":"March"},{"density":33.0,"factor":1.06606065898884,"fit":10,"hp":2,"intercept":-4.46366646820298,"level":"level_3","noise":0.0203386136272148,"r2":0.853644093123928,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":12.0,"p25":4.75,"p75":30.5,"spent":7388},{"copies":89,"killed":0.0333333333333333,"median":2139.0,"p25":1114.5,"p75":3561.5,"spent":76038},{"copies":134,"killed":0.666666666666667,"median":124002.0,"p25":57289.5,"p75":157301.75,"spent":369048},{"copies":178,"killed":0.85,"median":250642.0,"p25":161677.0,"p75":351273.0,"spent":1359240},{"copies":223,"killed":1.0,"median":271615.0,"p25":239132.75,"p75":315928.0,"spent":5853415},{"copies":268,"killed":1.0,"median":464461.5,"p25":395916.25,"p75":617580.25,"spent":11808922},{"copies":312,"killed":1.0,"median":720659.0,"p25":579853.5,"p75":894773.0,"spent":22727390},{"copies":357,"killed":1.0,"median":949620.0,"p25":808441.0,"p75":1175348.0,"spent":46037995},{"copies":401,"killed":1.0,"median":1633995.0,"p25":1374671.0,"p75":1919609.25,"spent":85140714},{"copies":446,"killed":1.0,"median":2019163.0,"p25":1442308.25,"p75":2596618.75,"spent":151662955}],"title":"Checkerboard"},{"density":33.0,"factor":0.986855584187053,"fit":10,"hp":2,"intercept":-3.25888451364159,"level":"locks","noise":0.0217611267990073,"r2":0.910388187394678,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":32.0,"p25":14.25,"p75":93.0,"spent":7388},{"copies":89,"killed":0.216666666666667,"median":6455.5,"p25":2949.25,"p75":11027.5,"spent":76038},{"copies":134,"killed":0.983333333333333,"median":44881.0,"p25":26060.25,"p75":74820.25,"spent":369048},{"copies":178,"killed":1.0,"median":102138.0,"p25":63575.75,"p75":148303.5,"spent":1359240},{"copies":223,"killed":1.0,"median":267206.0,"p25":191877.75,"p75":354278.0,"spent":5853415},{"copies":268,"killed":1.0,"median":485719.5,"p25":389508.75,"p75":615438.0,"spent":11808922},{"copies":312,"killed":1.0,"median":732556.0,"p25":641399.0,"p75":994118.0,"spent":22727390},{"copies":357,"killed":1.0,"median":1067823.5,"p25":770924.5,"p75":1343932.75,"spent":46037995},{"copies":401,"killed":1.0,"median":1466507.5,"p25":1243503.0,"p75":2113641.75,"spent":85140714},{"copies":446,"killed":1.0,"median":1811271.0,"p25":1514362.75,"p75":2276658.5,"spent":151662955}],"title":"Locks"},{"density":33.0,"factor":1.09495105190673,"fit":10,"hp":2,"intercept":-4.59624555633171,"level":"scatter","noise":0.0154556936855242,"r2":0.935169124511091,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":37.0,"p25":20.0,"p75":81.75,"spent":7388},{"copies":89,"killed":0.0,"median":1912.5,"p25":834.0,"p75":4523.0,"spent":76038},{"copies":134,"killed":0.416666666666667,"median":55026.0,"p25":15926.5,"p75":147696.75,"spent":369048},{"copies":178,"killed":0.7,"median":202771.0,"p25":66807.75,"p75":320929.25,"spent":1359240},{"copies":223,"killed":0.983333333333333,"median":400302.5,"p25":303238.0,"p75":542967.75,"spent":5853415},{"copies":268,"killed":1.0,"median":695391.0,"p25":469277.5,"p75":1153236.25,"spent":11808922},{"copies":312,"killed":1.0,"median":1131056.5,"p25":858293.5,"p75":1502991.75,"spent":22727390},{"copies":357,"killed":1.0,"median":1836692.5,"p25":1436626.75,"p75":2258677.75,"spent":46037995},{"copies":401,"killed":1.0,"median":2764886.5,"p25":2438674.0,"p75":3663051.25,"spent":85140714},{"copies":446,"killed":1.0,"median":3711263.0,"p25":2691815.0,"p75":4816557.25,"spent":151662955}],"title":"Scatter"},{"density":33.0,"factor":0.921301657660061,"fit":10,"hp":2,"intercept":-1.87480692427446,"level":"stairs","noise":0.01715638331467,"r2":0.882514512460146,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":90.0,"p25":36.0,"p75":305.0,"spent":7388},{"copies":89,"killed":0.0166666666666667,"median":4457.5,"p25":2167.0,"p75":8929.0,"spent":76038},{"copies":134,"killed":0.683333333333333,"median":161487.5,"p25":82071.75,"p75":272204.5,"spent":369048},{"copies":178,"killed":0.883333333333333,"median":288352.0,"p25":160401.0,"p75":458036.25,"spent":1359240},{"copies":223,"killed":0.983333333333333,"median":301998.0,"p25":243812.5,"p75":457076.0,"spent":5853415},{"copies":268,"killed":1.0,"median":566343.5,"p25":373245.0,"p75":793430.75,"spent":11808922},{"copies":312,"killed":1.0,"median":746552.0,"p25":607505.25,"p75":1054276.25,"spent":22727390},{"copies":357,"killed":1.0,"median":1181695.0,"p25":901755.75,"p75":1757242.75,"spent":46037995},{"copies":401,"killed":1.0,"median":2014115.5,"p25":1626052.75,"p75":2510532.5,"spent":85140714},{"copies":446,"killed":1.0,"median":2373866.5,"p25":1797457.0,"p75":3160031.75,"spent":151662955}],"title":"Stairs"},{"density":33.0,"factor":1.03779780616507,"fit":10,"hp":2,"intercept":-3.80632253735764,"level":"teeth","noise":0.0350754498276247,"r2":0.849690269353745,"rows":40,"speed":60.0,"steps":[{"copies":0,"killed":0.0,"median":0.0,"p25":0.0,"p75":0.0,"spent":0},{"copies":45,"killed":0.0,"median":16.0,"p25":4.0,"p75":115.5,"spent":7388},{"copies":89,"killed":0.15,"median":4239.5,"p25":1227.0,"p75":7917.25,"spent":76038},{"copies":134,"killed":0.816666666666667,"median":147183.0,"p25":66961.25,"p75":214037.0,"spent":369048},{"copies":178,"killed":0.983333333333333,"median":257360.5,"p25":195079.5,"p75":363337.5,"spent":1359240},{"copies":223,"killed":0.95,"median":325233.0,"p25":231786.75,"p75":424184.0,"spent":5853415},{"copies":268,"killed":1.0,"median":583049.5,"p25":474943.75,"p75":820774.0,"spent":11808922},{"copies":312,"killed":1.0,"median":1037464.0,"p25":836074.25,"p75":1219645.75,"spent":22727390},{"copies":357,"killed":1.0,"median":1227722.0,"p25":1022669.5,"p75":1567321.75,"spent":46037995},{"copies":401,"killed":1.0,"median":1766920.5,"p25":1384321.75,"p75":2134555.5,"spent":85140714},{"copies":446,"killed":1.0,"median":2100426.5,"p25":1641756.0,"p75":2692440.25,"spent":151662955}],"title":"Teeth"}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("data").textContent || '{"sweeps":[]}');
+const AX = ["rows", "density", "speed"];
+const UNIT = {rows: " rows", density: "%", speed: " s"};
+const LABEL = {rows: "Rows", density: "Density", speed: "Speed"};
+const titles = Object.fromEntries(D.sweeps.map(w => [w.level, w.title || w.level]));
+const nm = l => titles[l] || String(l);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const f2 = v => v == null ? "–" : v.toFixed(2);
+const mid = D.middle || {};
+const isMid = (w, skip) => AX.every(a => a === skip || +w[a] === +mid[a]);
+const at = (l, a, v) => D.sweeps.find(w => w.level === l && +w[a] === +v && isMid(w, a));
+const levels = [...new Set(D.sweeps.map(w => w.level))];
+const many = AX.some(a => D.axes[a].length > 1);
+document.getElementById("hp").textContent = D.hp;
+document.getElementById("steps").textContent = D.steps;
+document.getElementById("seeds").textContent = D.seeds;
+const setting = s => AX.map(a => s[a] + UNIT[a]).join(", ");
+
+// ranking
+const ranked = levels.map(l => {
+  const w = at(l, "rows", mid.rows);
+  return {l, f: w?.factor, n: w?.noise || 0, r2: w?.r2};
+}).filter(r => r.f != null).sort((a, b) => b.f - a.f);
+const top = Math.max(...ranked.map(r => r.f + 2 * r.n), 0.01);
+document.getElementById("rankcap").textContent = `The factor at ${setting(mid)}, at level ${D.hp}'s HP; the thin line spans the factor ± twice its noise.`;
+document.getElementById("rank").innerHTML = ranked.map(r => `<span>${esc(nm(r.l))}</span><span class="bar"><i style="width:${r.f / top * 100}%;height:22px;opacity:.85"></i><s style="left:${(r.f - 2 * r.n) / top * 100}%;width:${4 * r.n / top * 100}%;background:var(--ink)"></s></span><b>${f2(r.f)}<span class="lab"> ±${f2(r.n)}</span></b>`).join("");
+document.getElementById("order").textContent = `The order it gives, higher factor later: ${ranked.slice().reverse().map(r => nm(r.l)).join(", ")}.`;
+if (ranked.length > 1) {
+  const a = ranked[0], z = ranked[ranked.length - 1];
+  document.getElementById("title").textContent = `Upgrades count most on ${nm(a.l)} (${f2(a.f)}) and least on ${nm(z.l)} (${f2(z.f)})`;
+}
+document.getElementById("lede").textContent = `The upgrade factor on the 10-level web: how fast the end-of-round score grows with the coins spent on upgrades, for ${levels.length} patterns at ${many ? new Set(D.sweeps.map(setting)).size + " settings of rows, density and speed" : "one setting, " + setting(mid)}. 1 means the score grows in step with spending; 2, twice as fast.${many ? " What moving each parameter from its lowest to its highest value does, over every pattern:" : ""}`;
+document.getElementById("every").hidden = !many;
+document.getElementById("axis").hidden = !many;
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+document.getElementById("trends").innerHTML = AX.filter(a => D.axes[a].length > 1).map(a => {
+  const lo = D.axes[a][0], hi = D.axes[a][D.axes[a].length - 1];
+  const pairs = levels.map(l => [at(l, a, lo)?.factor, at(l, a, hi)?.factor]).filter(p => p[0] != null && p[1] != null);
+  const up = pairs.filter(p => p[1] > p[0]).length;
+  return `<span>${LABEL[a]} ${lo} → ${hi}${UNIT[a]}</span><span>${up * 2 === pairs.length ? `factor up on ${up}, down on ${up}` : `factor ${up > pairs.length / 2 ? "up" : "down"} on ${Math.max(up, pairs.length - up)} of ${pairs.length} patterns`}, mean ${f2(mean(pairs.map(p => p[0])))} → ${f2(mean(pairs.map(p => p[1])))}</span><b>${(mean(pairs.map(p => p[1])) - mean(pairs.map(p => p[0])) >= 0 ? "+" : "") + f2(mean(pairs.map(p => p[1])) - mean(pairs.map(p => p[0])))}</b>`;
+}).join("");
+
+// grid
+const shade = v => v == null ? "" : `background:rgba(12,241,255,${(0.08 + 0.5 * v / top).toFixed(2)})`;
+const head = `<tr><th></th>${AX.map(a => `<th class="gap"></th><th colspan="${D.axes[a].length}">${LABEL[a]}</th>`).join("")}</tr><tr><th></th>${AX.map(a => `<th class="gap"></th>` + D.axes[a].map(v => `<th>${v}${UNIT[a]}</th>`).join("")).join("")}</tr>`;
+document.getElementById("grid").innerHTML = head + levels.map(l => `<tr><td>${esc(nm(l))}</td>${AX.map(a => `<td class="gap"></td>` + D.axes[a].map(v => {
+  const w = at(l, a, v);
+  return `<td style="${shade(w?.factor)}"><span class="n">${f2(w?.factor)}</span><br><span class="lab">${w?.r2 != null ? "r² " + w.r2.toFixed(2) : ""}</span></td>`;
+}).join("")).join("")}</tr>`).join("");
+
+// charts
+const COL = ["var(--lo)", "var(--cyan)", "var(--hi)"];
+let axis = "rows";
+const seg = document.getElementById("axis");
+seg.innerHTML = AX.map(a => `<button id="ax-${a}" data-a="${a}" aria-pressed="${a === axis}">${LABEL[a]}</button>`).join("");
+seg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; axis = b.dataset.a; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+const box = document.getElementById("charts");
+box.innerHTML = levels.map(l => `<div><div class="lab">${esc(nm(l))}</div><svg data-l="${esc(l)}"></svg></div>`).join("");
+const pts = w => w.steps.filter(s => s.spent > 0 && s.median > 0);
+const xs = D.sweeps.flatMap(w => pts(w).map(s => Math.log10(s.spent)));
+const ys = D.sweeps.flatMap(w => pts(w).map(s => Math.log10(s.median)));
+const X0 = Math.floor(Math.min(...xs, 2)), X1 = Math.ceil(Math.max(...xs, 3)), Y0 = Math.floor(Math.min(...ys, 0)), Y1 = Math.ceil(Math.max(...ys, 1));
+const pow = e => e >= 6 ? `${10 ** (e - 6)}M` : e >= 3 ? `${10 ** (e - 3)}k` : `${10 ** e}`;
+function draw() {
+  box.querySelectorAll("svg").forEach(svg => {
+    const W = svg.clientWidth, H = 240, L = 34, R = 72, T = 8, B = 22;
+    const px = x => L + (x - X0) / (X1 - X0) * (W - L - R), py = y => H - B - (y - Y0) / (Y1 - Y0) * (H - T - B);
+    let g = "";
+    for (let e = X0; e <= X1; e++) g += `<line x1="${px(e)}" x2="${px(e)}" y1="${T}" y2="${H - B}" stroke="#2a2f4e"/><text x="${px(e)}" y="${H - 6}" fill="#92a1b9" font-size="11" text-anchor="middle">${pow(e)}</text>`;
+    for (let e = Y0; e <= Y1; e++) g += `<line x1="${L}" x2="${W - R}" y1="${py(e)}" y2="${py(e)}" stroke="#2a2f4e"/><text x="${L - 4}" y="${py(e) + 4}" fill="#92a1b9" font-size="11" text-anchor="end">${pow(e)}</text>`;
+    const ends = [];
+    D.axes[axis].forEach((v, j) => {
+      const i = D.axes[axis].length === 1 ? 1 : j;
+      const w = at(svg.dataset.l, axis, v);
+      if (!w) return;
+      const p = pts(w), best = Math.max(...w.steps.map(s => s.median));
+      const peak = w.steps.findIndex(s => s.median === best);
+      if (!p.length) return;
+      g += `<polyline fill="none" stroke="${COL[i]}" stroke-width="2" points="${p.map(s => px(Math.log10(s.spent)) + "," + py(Math.log10(s.median))).join(" ")}"/>`;
+      g += p.map(s => { const after = w.steps.indexOf(s) > peak; return `<rect x="${px(Math.log10(s.spent)) - 3}" y="${py(Math.log10(s.median)) - 3}" width="6" height="6" fill="${after ? "#1a1932" : COL[i]}" stroke="${COL[i]}" stroke-width="1.5"><title>${s.copies} copies, ${s.spent} coins spent: median ${s.median}, quartiles ${s.p25} to ${s.p75}, boss killed in ${Math.round(s.killed * 100)}%</title></rect>`; }).join("");
+      if (w.factor != null) {
+        const fitted = p.filter(s => w.steps.indexOf(s) <= peak), a = Math.log(fitted[0].spent), b = Math.log(fitted[fitted.length - 1].spent);
+        const ln = x => (w.intercept + w.factor * x) / Math.LN10;
+        g += `<line x1="${px(a / Math.LN10)}" y1="${py(ln(a))}" x2="${px(b / Math.LN10)}" y2="${py(ln(b))}" stroke="${COL[i]}" stroke-dasharray="4 4" opacity=".7"/>`;
+      }
+      const last = p[p.length - 1];
+      ends.push({y: py(Math.log10(last.median)), x: px(Math.log10(last.spent)), t: `${v}${UNIT[axis]} ${f2(w.factor)}`, c: COL[i]});
+    });
+    ends.sort((a, b) => a.y - b.y).forEach((e, i, all) => { if (i && e.y - all[i - 1].y < 13) e.y = all[i - 1].y + 13; });
+    g += ends.map(e => `<text x="${e.x + 6}" y="${e.y + 4}" fill="${e.c}" font-size="11">${esc(e.t)}</text>`).join("");
+    svg.innerHTML = g;
+  });
+}
+const ro = new ResizeObserver(draw);
+ro.observe(box);
+}
+</script>
+</body>
+</html>

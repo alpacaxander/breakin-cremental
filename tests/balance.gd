@@ -16,9 +16,10 @@ extends Node
 ##                                          at its phase changes into the phase table, src/debug/phases.json (THE
 ##                                          PRESETS): run it after a balance pass
 ##   tests/run.sh bot sweep level=stairs rows=32 density=40 speed=60   end-of-round coins against upgrades (THE SWEEP)
-##   tests/run.sh bot factor                every pattern swept at each setting of FACTOR_AXES, each sweep's upgrade
-##                                          factor worked out and drawn into FACTOR_PAGE (THE FACTOR); level=stairs
-##                                          for one pattern, rows=20,40,64 (and density=, speed=) for other settings
+##   tests/run.sh bot factor                every pattern swept at FACTOR_AXES' setting, each sweep's upgrade factor
+##                                          and its noise worked out and drawn into FACTOR_PAGE (THE FACTOR);
+##                                          level=stairs for one pattern, rows=20,40,64 (and density=, speed=) to move
+##                                          one setting at a time
 ##   tests/run.sh bot page                  the paths' JSON and the web into the gallery's report page (_page)
 ##   tests/run.sh bot trace level=1 seed=3  one round, printing every bounce, hit and loss
 ##   tests/run.sh bot check                 is the bot itself sane: the player's lost balls, same seed same line,
@@ -103,13 +104,14 @@ extends Node
 ## number (`hp`), so with the same order its results compare with any other's. A new or changed pattern sweeps as it
 ## is (`level=<name>` for one not in the list). The JSON: {sweeps: [{level, hp, rows, density, speed, steps: [{copies,
 ## coins_spent, gold_spent (what the set's copies cost, each at its rank), ranks, coins (each round's), summary}]}]}.
-## THE FACTOR (`bot factor`, 219): how much upgrades count on a pattern at a setting of rows, density and speed. Each
-## pattern (every level and every other scene in levels/, or just `level`) is swept at the middle of each of
+## THE FACTOR (`bot factor`, 219, 299): how much upgrades count on a pattern at a setting of rows, density and speed.
+## Each pattern (every scene in levels/ that is not a place, or just `level`) is swept at the middle of each of
 ## FACTOR_AXES, and at each other value of one axis with the other two in the middle. A sweep's factor is the slope of
 ## ln(median coins) against ln(coins spent) over its sets with both above 0, up to the set with the highest median
 ## (past it the boss dies sooner and the round is cut short): 1.2 means that 10% more spent on upgrades brings about
-## 12% more score. With fewer than 3 such sets it is null. The sweeps, each with its factor, the fit's r2 and
-## intercept, go to tests/out/bot/factor.json and into FACTOR_PAGE's data script, which draws them.
+## 12% more score. With fewer than 3 such sets it is null. Its noise is the factor's standard deviation over
+## BOOTSTRAP refits, each on every set's rounds drawn again with replacement. The sweeps, each with its factor, noise,
+## the fit's r2 and intercept, go to tests/out/bot/factor.json and into FACTOR_PAGE's data script, which draws them.
 ## THE PRESETS (`bot presets`) play every strategy in every key order, and cut each path at its phase changes into
 ## Phases.FILE (_presets): the phase table the Admin panel and `phase=` read.
 ## Per path the JSON holds each round (the level played, its coins, gold, distance, damage by source and bricks,
@@ -164,9 +166,11 @@ const BIAS := 5.0
 ## THE SWEEP: the level whose HP and number every pattern takes, and the upgrades left out of its ORDER.
 const HELD := 2
 const UNSWEPT: Array[StringName] = [&"arena_size", &"brick_density"]
-## THE FACTOR: each axis's values (the middle one held while another moves) and the report page.
-const FACTOR_AXES := {"rows": [20, 40, 64], "density": [25, 46, 67], "speed": [30, 60, 120]}
-const FACTOR_PAGE := "res://plan/mockups-ball/r/219-1-upgrade-factor.html"
+## THE FACTOR: each axis's values (the middle one held while another moves; 299 measures every pattern at one
+## setting, 33% being the lowest density every pattern lays), the refits its noise comes from, and the report page.
+const FACTOR_AXES := {"rows": [40], "density": [33], "speed": [60]}
+const BOOTSTRAP := 200
+const FACTOR_PAGE := "res://plan/mockups-ball/r/299-1-upgrade-factor.html"
 ## The key nodes in 230's key order, one a level's first clear (upgrades.md, "Keys"): every path takes its keys in
 ## it, but a proc personality, which takes its own first (_procs). ponytail: one order, as 230's web gates the keys
 ## roughly in it; a key order of their own per path (once every order, 24 of 4 keys) is 9! paths at 9 keys.
@@ -642,13 +646,15 @@ func _sweep(level: int, steps: int, seeds: int) -> Dictionary:
 
 ## THE FACTOR (at the top): every pattern swept at every setting, each sweep with its factor; writes FACTOR_PAGE.
 func _factor(steps: int, seeds: int) -> Dictionary:
-	var names: Array = range(1, Levels.count() + 1).map(func(n: int) -> String: return str(n))
+	var names := [_args.level]
 	if _args.level == "all":
+		names.clear()
 		for file in DirAccess.get_files_at(Levels.DIR):
-			if file.ends_with(".tscn") and not file.begins_with("level_"):
-				names.append(file.get_basename())
-	else:
-		names = [_args.level]
+			if file.ends_with(".tscn"):
+				var layer: TileMapLayer = load(Levels.DIR.path_join(file)).instantiate()
+				if not layer.pattern:  # a place plays a pattern another scene holds
+					names.append(file.get_basename())
+				layer.free()
 	var axes := {}
 	for axis: String in FACTOR_AXES:
 		axes[axis] = Array(_args[axis].split(",")).map(func(v: String) -> int: return int(v)) if _args.has(axis) else FACTOR_AXES[axis]
@@ -672,13 +678,15 @@ func _factor(steps: int, seeds: int) -> Dictionary:
 			_aims.clear()
 			var sweep := _sweep(_levels()[0], steps, seeds)
 			sweep.level = name
+			sweep.title = (Levels.read(int(name)) if name.is_valid_int() else Levels.read_named(name)).title
 			sweep.merge(_fit(sweep.steps))
-			print("factor %s" % ("%.2f (r2 %.2f)" % [sweep.factor, sweep.r2] if sweep.factor != null else "none"))
+			print("factor %s" % ("%.2f ± %.2f (r2 %.2f)" % [sweep.factor, sweep.noise, sweep.r2] if sweep.factor != null else "none"))
 			sweeps.append(sweep)
-	print("\n%-10s %s" % ["pattern", " ".join(settings.map(func(s: Dictionary) -> String: return "%9s" % ("%d/%d/%d" % [s.rows, s.density, s.speed])))])
+	print("\n%-12s %s" % ["pattern", " ".join(settings.map(func(s: Dictionary) -> String: return "%11s" % ("%d/%d/%d" % [s.rows, s.density, s.speed])))])
 	for name: String in names:
-		print("%-10s %s" % [name, " ".join(sweeps.filter(func(w: Dictionary) -> bool: return w.level == name).map(func(w: Dictionary) -> String:
-				return "%9s" % ("%.2f" % w.factor if w.factor != null else "-")))])
+		var mine := sweeps.filter(func(w: Dictionary) -> bool: return w.level == name)
+		print("%-12s %s" % [mine[0].title, " ".join(mine.map(func(w: Dictionary) -> String:
+				return "%11s" % ("%.2f±%.2f" % [w.factor, w.noise] if w.factor != null else "-")))])
 	var data := {"sweeps": sweeps, "axes": axes, "middle": middle, "steps": steps, "seeds": seeds, "hp": int(_args.hp)}
 	var page := data.duplicate()  # the page gets each set's spend and score quartiles, not every round
 	page.sweeps = sweeps.map(func(w: Dictionary) -> Dictionary:
@@ -696,14 +704,36 @@ func _factor(steps: int, seeds: int) -> Dictionary:
 	return data
 
 
-## A sweep's factor (THE FACTOR): the least-squares slope of ln(median coins) on ln(coins spent), with r2 and intercept.
+## A sweep's factor and its noise (THE FACTOR).
 func _fit(sets: Array) -> Dictionary:
+	var spent := sets.map(func(s: Dictionary) -> int: return s.coins_spent)
+	var out := _line(spent, sets.map(func(s: Dictionary) -> float: return s.summary.coins.median))
+	out.noise = null
+	if out.factor == null:
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var got := []
+	for _b in BOOTSTRAP:
+		var medians := sets.map(func(s: Dictionary) -> float:
+				return _quartiles(s.coins.map(func(_c: int) -> float: return s.coins[rng.randi() % s.coins.size()])).median)
+		var f: Variant = _line(spent, medians).factor
+		if f != null:
+			got.append(f)
+	var m: float = got.reduce(func(sum: float, f: float) -> float: return sum + f, 0.0) / got.size()
+	out.noise = sqrt(got.reduce(func(sum: float, f: float) -> float: return sum + (f - m) ** 2, 0.0) / got.size())
+	return out
+
+
+## The least-squares slope of ln(median) on ln(spent) over the sets with both above 0, up to the highest median,
+## with r2 and intercept; null with fewer than 3 such sets.
+func _line(spent: Array, medians: Array) -> Dictionary:
 	var top := 0
-	for i in sets.size():
-		if sets[i].summary.coins.median > sets[top].summary.coins.median:
+	for i in medians.size():
+		if medians[i] > medians[top]:
 			top = i
-	var pts := sets.slice(0, top + 1).filter(func(s: Dictionary) -> bool: return s.coins_spent > 0 and s.summary.coins.median > 0) \
-			.map(func(s: Dictionary) -> Vector2: return Vector2(log(s.coins_spent), log(s.summary.coins.median)))
+	var pts := range(top + 1).filter(func(i: int) -> bool: return spent[i] > 0 and medians[i] > 0) \
+			.map(func(i: int) -> Vector2: return Vector2(log(spent[i]), log(medians[i])))
 	if pts.size() < 3:
 		return {"factor": null, "r2": null, "intercept": null, "fit": pts.size()}
 	var m: Vector2 = pts.reduce(func(sum: Vector2, p: Vector2) -> Vector2: return sum + p, Vector2.ZERO) / pts.size()
