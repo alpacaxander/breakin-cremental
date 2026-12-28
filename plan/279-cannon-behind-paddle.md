@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -105,3 +105,13 @@ Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 
 **Questions (round 2):**
 5. Is this loose enough, or too loose? Two knobs move it most: the follow's stiffness (0.8) and the speed cap (90).
 6. With the cannon in reach about a fifth of the time at rank 1, should reach grow (say, a cannon fires if any part of it is behind the paddle), or is a rare shot fine?
+
+**Round 3** (the feedback: sliders for the movement, and shots the way the cannon aims): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-3 (gallery round 279-3, Cannon group gr 6; `plan/mockups-ball/r/279-3-cannon-tune.html` and its `M` line, gallery version `1798422258-9350`; in the working tree, not committed). A copy of round 2 with only these changes; the movement starts at round 2's numbers.
+- Sliders (each starts at round 2's value; the Round 2 button puts them all back): Follow (spring stiffness, 0.1 to 6), Damping (0 to 3), Max speed (20 to 300 units/s), Spread (the stack's gap, 0 to 60), Wander (a scale on the three waves, 0 to 2), Float (the bob's force, 0 to 40), Nudge (the random kick, 0 to 120; its tilt kick scales with it), Bounce (0 to 1.5 of the closing speed; the pop scales with it), Lean (tilt a unit/s of climb, 0 to 0.015), Rock (0 to 0.5 rad), Max tilt (0 to 1 rad). Any of them also takes a URL key (`k`, `damp`, `vmax`, `space`, `wander`, `float`, `kick`, `bounce`, `lean`, `rock`, `amax`). Under them, a running count of the share of cannons in reach at a paddle hit, to see what a setting costs in shots.
+- Aim: a cannon no longer levels as it fires; it fires along its barrel from the muzzle and kicks back along it (40 units/s). At round 2's tilt (up to 0.6 rad) a shot leaves up to 34° off level.
+- Walls (my call, with a toggle): Bounce, the default, reflects the beam off the top and bottom walls, up to 4 times, until it has met its pierce of bricks or reaches the back wall, so a steep shot still lands; Stop ends it at the first wall it meets. Bricks are found by a ray test along each leg, in the order the beam meets them; Frag's shards fan about the beam's way at the brick it hits.
+- Checked in node (stub canvas, 69 s at ranks 1, 3 and 5, both wall modes, and a tuned set) and in headless Chrome stills: every cannon in reach at a paddle hit fired and no other; nearly every shot left at an angle, and some bounced off a wall.
+
+**Questions (round 3):**
+7. Should the beam bounce off the top and bottom walls, or stop at them?
+8. Once you have movement you like, the slider values (or the URL) are what I need for the next round or the build.
