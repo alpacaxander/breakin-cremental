@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Hole: the old design, five looks</title>
+<meta name="claude:search" content="An animated mockup of the Black Hole brick revived from an older design of a horizontal breakout game: a rare brick that, when hit, spawns black holes around the field which pull balls in, hold them half a second and send them out faster, with Wormhole sending them out of other holes. A switch draws the holes in five looks on the same play: the old frame with falling pull rings, an accretion disc, a lens bending the field, a pit, and jets. Dark neon arcade look with flat squares and fake bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1480px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--cyan);margin:0 0 8px}
+h2{font:400 28px/1 "Jersey 10",monospace;color:var(--sky);margin:18px 0 6px}
+h2:first-child{margin-top:0}
+p{margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.ctl div{display:flex;gap:6px;align-items:center}
+.ctl span{font:400 22px/1 "Jersey 10",monospace;color:var(--dim);margin-right:2px}
+.ctl button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+#look button{border-width:3px}
+#now{border-color:var(--sky);color:var(--sky)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.st{position:relative;outline:2px solid #2a2f4e;background:var(--bg);overflow:hidden;aspect-ratio:960/552}
+.st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ga{filter:blur(2.5px)}
+.gb{filter:blur(8px);opacity:.75}
+aside{background:var(--panel);border:2px solid var(--line);padding:16px}
+aside p,aside li{font-size:15px}
+aside b{color:var(--sky);font-weight:600}
+.alt{color:var(--dim)}
+ul{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-top:2px solid #2a2f4e}
+li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Black Hole: the old design, five looks</h1>
+<div class="ctl">
+<div id="look"><span>Look</span><button data-v="old">Old</button><button data-v="disc">Disc</button><button data-v="lens">Lens</button><button data-v="pit">Pit</button><button data-v="jets">Jets</button></div>
+<div id="bh"><span>Black Hole</span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+<div id="spd"><span>Speed</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
+<div id="worm"><span>Wormhole</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+<div id="guide"><span>Reach</span><button data-v="1">Show</button><button data-v="0">Hide</button></div>
+<div id="view"><span>View</span><button data-v="0">Field</button><button data-v="1">Close</button></div>
+<div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
+<button id="now">Hit the brick</button>
+</div>
+<div class="wrap">
+<div class="st" id="st" role="img" aria-label="Two balls playing against magenta bricks; a ball breaks the Black Hole brick and black holes appear around the field, pulling the balls in, holding each a moment and sending it out faster"><canvas class="gb"></canvas><canvas class="ga"></canvas><canvas></canvas></div>
+<aside>
+<h2 id="lt"></h2>
+<div id="ld"></div>
+<h2>What it does</h2>
+<p>As the game had it before 081 cut it (037). <b>The brick:</b> 2 × 2, one to a level once Black Hole is owned. Hitting it breaks it and spawns 2 holes per copy, anywhere right of the loss line, each centre at least 128 units from every hole standing (20 tries a hole, else it is left out).</p>
+<p><b>A hole:</b> a 24-unit square that stays put and ignores bricks, for 6 s, and longer while a ball it holds or will send out is still held. It pulls every ball in play within 160 units, turning it by up to 0.01 radians a unit at the centre, fading to nothing at the reach, so a ball never circles it. A ball whose centre enters the square is held there 0.5 s, then sent out the way it came in, 20% of base speed faster (to at most 2×, for the round). The hole that sent it does not pull it again until it has left its reach.</p>
+<p class="alt">The field starts again when it runs low, and the boosts with it.</p>
+<h2>Upgrades</h2>
+<ul>
+<li><b>Black Hole</b> · 3 copies<i>2 holes per copy: 2, 4, 6</i></li>
+<li><b>Black Hole Speed</b> · 2 copies<i>+10% of base speed on each exit: 20%, 30%, 40%</i></li>
+<li><b>Wormhole</b> · 3 copies<i>The ball leaves a random other hole; each copy past the first sends one more ball, a copy, from a random hole. A copy is never copied again</i></li>
+</ul>
+</aside>
+</div>
+<!-- More looks (273, 274, 275): each file pushes one look onto window.BLACK_HOLE_LOOKS. A missing file adds nothing. -->
+<script src="264-1-look-273.js"></script>
+<script src="264-1-look-274.js"></script>
+<script src="264-1-look-275.js"></script>
+<script>
+{
+// Units as in the game: a grid square 16, a brick 16 x 64; a 60-column field 512 high under a 40-unit HUD strip.
+// Bloom is faked with blurred copies (073). The rules are 037's and 58b4a05's; only the drawing changes with Look.
+const W = 960, HUD = 40, H = 552, SQ = 16, R = 2, V = 460;
+const C = {plain: '#ff6afe', sky: '#00cdf9', dim: '#0069aa', dark: '#00396d', base: '#0e071b', wall: '#2a2f4e', paddle: '#657392', guide: '#c7cfdd', danger: '#891e2b'};
+const LIFE = 6, HOLD = .5, REACH = 160, PULL = .01, HALF = 12, SPACE = 128, TRIES = 20, CAP = 2, LOSS = 96;
+const st = {look: 'old', bh: 1, spd: 0, worm: 0, guide: 0, view: 0, speed: 1};
+const ease = u => 1 - (1 - u) ** 3, easeIn = u => u * u * u, backOut = u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rng = (() => { const sd = +new URLSearchParams(location.search).get('seed'); if (!sd) return Math.random; let a = sd; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+
+const TEXT = {
+  old: ['Old', `<p>As <code>art.md</code> drew it at the time, in today's sky where it had the placeables' blue. <b>The hole:</b> a 3-unit lit frame round a base-colour inside, a 4 × 4 lit square at its centre, hollow so a held ball shows.</p>
+<p><b>The pull:</b> three 1-unit square rings of dim blue under the bricks, each falling in from the edge of the reach to the frame over 1.5 s, faster as it goes, one every 0.5 s, each as bright as the pull where it is, so the reach has no hard edge.</p>
+<p><b>Capture:</b> a 2-unit ring closes from 72 to 24 onto the frame in 0.15 s. <b>Hold:</b> the ball sits at the centre, the frame glows twice as wide, and a dashed line grows 64 units along the way it will leave. <b>Launch:</b> the outline grows 18 units in 0.25 s and 8 squares fly along the ball's way.</p>
+<p><b>Wormhole:</b> every hole that will send the ball or a copy out lights and grows its line while it is held; the entry swallows it (a ring closing to nothing), and a copy gets the Splitter's 72-unit ring.</p>
+<p class="alt">The old design gave no opening or ending: here a hole opens with the launch's outline and fades out in 0.2 s. <b>The brick:</b> sky with a small hole at its centre.</p>`],
+  disc: ['Accretion disc', `<p>256's look. A black core inside nested square rings, each 1.55 times the last, the inner ones turning fastest and brightest, out to an unlit rim at the reach: six rings to 160 units. It opens from a point as the rings unfold inside first.</p>
+<p><b>Fitted:</b> the hole hits no bricks, so no debris winds into it; a ball it catches flares the rim instead and runs a beat of light out through the rings, as a swallowed brick did. At the end the rings tighten and spin up, snap to a point and fly out as square shock waves, hitting nothing.</p>
+<p class="alt"><b>The brick:</b> 227's dark 2 × 2, a sky rim round a turning square.</p>`],
+  lens: ['Lens', `<p>257's look. A small black core in a thin turning sky ring, and the field drawn bent toward it out to its reach (160, about 2.2 times the old 64): the grid lines near it, the walls, the bricks, the balls and the paddle. Only the drawing bends.</p>
+<p><b>Fitted:</b> the bend reaches 160 instead of 2.2 × the reach, or six holes would bend the whole field. A ball it catches makes the pull throb deeper and the ring flash; at the end the core shuts and a square ripple runs out, with no blast.</p>
+<p class="alt"><b>The brick:</b> 227's dark 2 × 2.</p>`],
+  pit: ['Pit', `<p>258's look. A square shaft seen from above: a lit sky rim and four steps down, each smaller and darker to a floor that eats the glow, and two faint terraces sloping in to the edge of its reach. It opens by dropping away a step every 0.04 s.</p>
+<p><b>Fitted:</b> with no bricks to fall in, the ball does: held, it sinks down the steps and climbs back out to leave. A light runs down the slope every second, and as it catches a ball. At the end it caves in from the rim down and three rings rise, hitting nothing.</p>
+<p class="alt"><b>The brick:</b> a closed pit, its rim at 70% and two still steps.</p>`],
+  jets: ['Jets', `<p>259's look. A black core with an unlit edge, a dim disc of squares sliding into its sides, and two sky jets up and down, tapering to a point, flickering and stopped by the walls, a knot of light firing out every 0.25 s.</p>
+<p><b>Fitted:</b> a ball it catches flares the jets and fires a bigger knot, as a swallowed brick did; the jets stay 1.25 × the reach. At the end they sputter, snap back into the core and flash along their axis, hitting nothing.</p>
+<p class="alt"><b>The brick:</b> 227's dark 2 × 2.</p>`],
+};
+
+const el = document.getElementById('st');
+const [gbC, gaC, cv] = el.querySelectorAll('canvas');
+const m = cv.getContext('2d'), g = gaC.getContext('2d'), gbx = gbC.getContext('2d');
+let cw = 0, ch = 0, k = 1, G;
+function fit() {
+  cw = el.clientWidth; ch = Math.round(cw * H / W); k = cw / W;
+  cv.width = cw * R; cv.height = ch * R; gaC.width = gbC.width = cw; gaC.height = gbC.height = ch;
+}
+const ro = new ResizeObserver(() => { fit(); if (G) draw(); }); ro.observe(el); fit();
+
+const newBall = (x, y, vx, vy, o = {}) => Object.assign({x, y, vx, vy, mult: 1, trail: [], held: null, out: null, skip: null, copy: false}, o);
+function reset() {
+  G = {clock: 0, shake: 0, fx: [], ev: [], bricks: [], holes: [], dying: [], waves: [], lens: [], cam: [W / 2, H / 2], refill: 0, rebrick: 0,
+    balls: [0, 1].map(i => newBall(60, HUD + 160 + i * 200, .8, i ? -.6 : .6)), py: HUD + 256};
+  build(false);
+}
+const at = (t, f) => G.ev.push({t, f}), later = (dt, f) => at(G.clock + dt, f);
+const add = o => { o.t0 = G.clock; G.fx.push(o); return o; };
+const kick = (s, cap = .6) => G.shake = Math.max(G.shake, Math.min(cap, G.shake + s));
+
+// the field: columns 20 to 55, every 4th empty, 8 brick rows, some bricks halved; one Black Hole brick near the front
+function build(refill) {
+  if (refill) { G.bricks = G.bricks.filter(b => b.alive); for (const b of G.balls) b.mult = 1; }
+  const fill = (x, y, w, h, kind, hp) => {
+    const b = {cx: x + w / 2, cy: y + h / 2, w, h, ang: 0, sc: 1, kind, hp, max: hp, alive: true, born: G.clock};
+    if (refill && G.bricks.some(o => o.alive && Math.abs(o.cx - b.cx) < (o.w + w) / 2 && Math.abs(o.cy - b.cy) < (o.h + h) / 2)) return;
+    G.bricks.push(b);
+  };
+  for (let c = 20; c < 56; c++) {
+    if (c % 4 === 3) continue;
+    for (let r = 0; r < 8; r++) {
+      const parts = rng() < .3 ? [[0, 2], [2, 2]] : [[0, 4]];
+      for (const [q, n] of parts) fill(c * SQ + 1, HUD + (r * 4 + q) * SQ + 1, 14, n * SQ - 2, 'plain', 1 + n / 2);
+    }
+  }
+  G.count = G.bricks.length;
+  if (!G.bricks.some(b => b.alive && b.kind === 'bh')) placeBrick();
+}
+function placeBrick() {
+  const c = 20 + 4 * Math.floor(rng() * 3) + Math.floor(rng() * 2), q = 2 + Math.floor(rng() * 14) * 2;
+  const x = c * SQ + 1, y = HUD + q * SQ + 1, b = {cx: x + 15, cy: y + 15, w: 30, h: 30, ang: 0, sc: 1, kind: 'bh', hp: 1, max: 1, alive: true, born: G.clock};
+  G.bricks = G.bricks.filter(o => !(o.alive && Math.abs(o.cx - b.cx) < (o.w + 30) / 2 && Math.abs(o.cy - b.cy) < (o.h + 30) / 2));
+  G.bricks.push(b);
+}
+
+// ---- drawing: every shape onto the main canvas, and the lit ones onto the glow canvas too.
+// With Lens, everything drawn while `bent` is on goes through warp() (in the game, one distortion shader before the bloom).
+let bent = false;
+function rect(x, y, w, h, c, a = 1, lit = true) {
+  if (bent) return quad(x + w / 2, y + h / 2, w, h, 0, c, a, lit);
+  for (const [x2, on] of [[m, true], [g, lit]]) if (on) { x2.globalAlpha = a; x2.fillStyle = c; x2.fillRect(x, y, w, h); }
+}
+function quad(cx, cy, w, h, ang, c, a = 1, lit = true, stroke = 0, dash, glowOnly) {
+  if (bent && near(cx, cy, Math.hypot(w, h) / 2)) {
+    const pts = outline(cx, cy, w, h, ang);
+    for (const [x2, on] of [[m, !glowOnly], [g, lit]]) if (on) {
+      x2.globalAlpha = a; x2.beginPath(); pts.forEach(([x, y], i) => i ? x2.lineTo(x, y) : x2.moveTo(x, y)); x2.closePath();
+      if (stroke) { x2.strokeStyle = c; x2.lineWidth = stroke; x2.setLineDash(dash || []); x2.stroke(); x2.setLineDash([]); }
+      else { x2.fillStyle = c; x2.fill(); }
+    }
+    return;
+  }
+  for (const [x2, on] of [[m, !glowOnly], [g, lit]]) if (on) {
+    x2.save(); x2.translate(cx, cy); x2.rotate(ang); x2.globalAlpha = a;
+    if (stroke) { x2.strokeStyle = c; x2.lineWidth = stroke; x2.setLineDash(dash || []); x2.strokeRect(-w / 2, -h / 2, w, h); }
+    else { x2.fillStyle = c; x2.fillRect(-w / 2, -h / 2, w, h); }
+    x2.restore();
+  }
+}
+const box = (cx, cy, s, w, c, a = 1, lit = true, ang = 0, dash) => quad(cx, cy, s, s, ang, c, a, lit, w, dash);
+function line(x1, y1, x2, y2, w, c, a = 1, lit = true, dash) {
+  for (const [q, on] of [[m, true], [g, lit]]) if (on) {
+    q.globalAlpha = a; q.strokeStyle = c; q.lineWidth = w; q.setLineDash(dash || []);
+    q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); q.setLineDash([]);
+  }
+}
+function spark(x, y, ang, d, size, c, life, o = {}) {
+  add({life, draw(u) {
+    const e = ease(u), px = x + Math.cos(ang) * d * e, py = y + Math.sin(ang) * d * e, a = u < .5 ? 1 : 1 - (u - .5) * 2;
+    rect(px - size / 2 - 1, py - size / 2 - 1, size + 2, size + 2, C.base, a, false);
+    rect(px - size / 2, py - size / 2, size, size, c, a * (o.a ?? 1));
+  }});
+}
+function burst(x, y, n, ang, spread, d, s, c, life) {
+  for (let i = 0; i < n; i++) spark(x, y, ang + (rng() * 2 - 1) * spread, d[0] + rng() * (d[1] - d[0]), s[0] + rng() * (s[1] - s[0]), c, life);
+}
+function ring(x, y, from, to, w, c, life, a = 1, lit = true, spin = 0) {
+  add({life, draw(u) { box(x, y, Math.max(0, from + (to - from) * ease(u)), w, c, a * (1 - u), lit, spin * u); }});
+}
+function pool(x, y, r, a, c, life) {
+  add({life, under: true, draw(u) {
+    const kk = a * (1 - u), gr = m.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, c + Math.round(kk * 255).toString(16).padStart(2, '0')); gr.addColorStop(.68, c + '00');
+    m.globalAlpha = 1; m.globalCompositeOperation = 'lighter'; m.fillStyle = gr; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.globalCompositeOperation = 'source-over';
+  }});
+}
+
+// ---- the lens (257): each hole draws points toward it, more the nearer, and twists them; a ripple pushes them out as it passes
+const sqd = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
+function warp(x, y) {
+  let kk = 0;
+  for (const h of G.lens) {
+    const dx = x - h.x, dy = y - h.y, d = sqd(dx, dy);
+    if (d >= h.R || d < 1e-3) continue;
+    const q = (1 - d / h.R) ** 2, f = 1 - h.A * q, an = h.tw * q, c = Math.cos(an), s = Math.sin(an);
+    x = h.x + (dx * c - dy * s) * f; y = h.y + (dx * s + dy * c) * f;
+    kk = Math.max(kk, q * Math.min(1, h.A / .5));
+  }
+  for (const w of G.waves) {
+    const dx = x - w.x, dy = y - w.y, d = sqd(dx, dy), off = d - w.r;
+    if (Math.abs(off) >= 28 || d < 1e-3) continue;
+    const p = w.amp * (1 + Math.cos(Math.PI * off / 28)) / 2;
+    x += dx / d * p; y += dy / d * p; kk = Math.max(kk, p / 14);
+  }
+  return [x, y, kk];
+}
+const near = (cx, cy, r) => G.lens.some(h => sqd(cx - h.x, cy - h.y) < h.R + r) || G.waves.some(w => Math.abs(sqd(cx - w.x, cy - w.y) - w.r) < 28 + r * 1.5);
+function outline(cx, cy, w, h, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), pts = [], cs = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  for (let i = 0; i < 4; i++) {
+    const [x0, y0] = cs[i], [x1, y1] = cs[(i + 1) % 4], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3));
+    for (let j = 0; j < n; j++) { const lx = x0 + (x1 - x0) * j / n, ly = y0 + (y1 - y0) * j / n; pts.push(warp(cx + lx * c - ly * s, cy + lx * s + ly * c)); }
+  }
+  return pts;
+}
+// the grid's square lines, lit only where they bend (257's Near)
+function drawGrid() {
+  const paths = Array.from({length: 8}, () => []);
+  const seg = (x0, y0, x1, y1) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6);
+    let p = warp(x0, y0);
+    for (let i = 1; i <= n; i++) {
+      const q = warp(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), a = .5 * Math.max(p[2], q[2]);
+      if (a > .02) paths[Math.min(7, Math.round(a * 10))].push(p, q);
+      p = q;
+    }
+  };
+  for (let x = 64; x < W - 8; x += SQ) seg(x, HUD + 4, x, H - 4);
+  for (let y = HUD + SQ; y < H - 4; y += SQ) seg(64, y, W - 8, y);
+  m.lineWidth = 1; m.strokeStyle = C.guide;
+  paths.forEach((ps, i) => {
+    if (!ps.length) return;
+    m.globalAlpha = i / 10 * .6; m.beginPath();
+    for (let j = 0; j < ps.length; j += 2) { m.moveTo(ps[j][0], ps[j][1]); m.lineTo(ps[j + 1][0], ps[j + 1][1]); }
+    m.stroke();
+  });
+}
+// the Lens look's bend of one hole: reach R, twist tw (radians at the centre), pull A (0 to 0.9: how far points at the centre are drawn in)
+function bendOf(h) {
+  const o = Math.min(1, h.t / .3), end = endOf(h);
+  return {x: h.x, y: h.y, R: REACH, tw: h.spin * (.3 + 1.4 * end) * o, A: Math.min(.9, .35 * backOut(o) * (1 + .25 * h.flash) * (1 + .95 * end))};
+}
+function bends() { const x = extra(); return x ? x.bend : st.look === 'lens'; }
+function lens() {
+  const b = bends(), f = typeof b === 'function' ? h => ({x: h.x, y: h.y, ...b(h, S)}) : bendOf;
+  G.lens = !b ? [] : G.holes.map(f).filter(o => o.R).concat(G.dying.filter(d => d.look === 'lens').map(d => {
+    const u = (G.clock - d.t0) / .12;
+    return {x: d.h.x, y: d.h.y, R: REACH, tw: d.h.spin * 1.7, A: .6 * (1 - easeIn(u))};
+  }));
+  for (const w of G.waves) { const u = (G.clock - w.t0) / w.life; w.r = w.to * ease(u); w.amp = w.amp0 * (1 - u); }
+}
+
+// ---- the pit (258)
+const RATIO = .78, DEEP = 8, LAD = ['#00cdf9', '#0098dc', '#0069aa', '#00396d', '#0c2e44', '#03193f', '#03193f', '#03193f'];
+function stepAt(x, y, S, d) { return [x, y, S * RATIO ** d]; }
+function drawShaft(x, y, S, o) {
+  const n = o.n, first = Math.floor(o.top || 0), a = o.a ?? 1, steps = [];
+  for (let i = first; i < Math.ceil(n); i++) steps.push([i, ...stepAt(x, y, S, i)]);
+  if (!steps.length) return;
+  const [, x0, y0, s0] = steps[0];
+  quad(x0, y0, s0 + 4, s0 + 4, 0, C.base, a, true);
+  for (const [i, sx, sy, ss] of steps) { quad(sx, sy, ss, ss, 0, C.base, a, true); quad(sx, sy, ss, ss, 0, '#03193f', a * .7 * RATIO ** (2 * i), false); }
+  for (const [i, sx, sy, ss] of steps) {
+    const fade = Math.min(1, n - i), lip = i === first;
+    box(sx, sy, ss, lip ? 2 : 1.5, lip ? C.sky : LAD[Math.min(LAD.length - 1, i)], a * fade * (lip ? (o.rim ?? .85) + .15 * (o.flash || 0) : Math.max(.35, 1 - i * .09)), lip);
+    const rp = o.rip ? o.rip(i) : 0;
+    if (rp > 0) box(sx, sy, ss, 1.5, C.sky, a * fade * rp * (1 - i * .08), true);
+  }
+}
+
+// ---- the jets (259), up and down across the arena
+function jet(x, y, dir, d0, len, w0, a, t, ragged = 0) {
+  for (let d = 0; d < len; d += 4) {
+    const u = d / Math.max(len, 1), fl = .85 + .3 * Math.sin(d * .37 + t * 41 * dir) * Math.sin(d * .11 - t * 23);
+    const w = Math.max(1, w0 * (1 - .85 * u) * fl * (Math.sin(d * .9 + t * 60) > .3 ? 1 - ragged : 1)), py = y + dir * (d0 + d);
+    if (py < HUD + 4 || py > H - 4) break;
+    rect(x - w / 2, py, w, 4, C.sky, a * (1 - .55 * u));
+  }
+}
+const wallAt = (h, dir) => dir > 0 ? H - 4 - h.y : h.y - HUD - 4;
+
+// ---- the disc (256)
+const DRATIO = 1.55, SPINS = [3.2, 2, 1.25, .8, .5, .32, .2];
+const nRings = h => { let n = 1; while (n < SPINS.length && HALF * DRATIO ** n <= REACH) n++; return n; };
+const ringHalf = (h, i) => HALF + (HALF * DRATIO ** i - HALF) * (1 - .5 * endOf(h));
+const endOf = h => clamp(1 - (h.life - h.t) / .6, 0, 1);
+
+// ---- rules: the brick, the holes, the pull, the hold, the exit, Wormhole
+function hit(b) {
+  if (!b.alive) return;
+  b.hp -= 1;
+  const c = b.kind === 'bh' ? C.sky : C.plain;
+  if (b.hp > 0) {
+    burst(b.cx, b.cy, 3, Math.PI, 1.2, [10, 36], [2, 4], c, .3);
+    add({life: .12, draw(u) { const e = 5 * ease(u); quad(b.cx, b.cy, b.w + 2 * e, b.h + 2 * e, b.ang, c, (1 - u) * .8); }});
+    return;
+  }
+  b.alive = false;
+  burst(b.cx, b.cy, 8, Math.PI, 1.1, [14, 80], [3, 5], c, .45);
+  kick(.06, .3);
+  if (b.kind === 'bh') spawn();
+}
+// 2 holes a copy, whole square right of the loss line and inside the field, each centre 128 from every hole standing
+function spawn() {
+  kick(.15);
+  for (let i = 0; i < 2 * st.bh; i++) for (let tr = 0; tr < TRIES; tr++) {
+    const x = LOSS + HALF + rng() * (W - 8 - HALF - LOSS - HALF), y = HUD + 4 + HALF + rng() * (H - HUD - 8 - 2 * HALF);
+    if (G.holes.some(h => Math.hypot(h.x - x, h.y - y) < SPACE)) continue;
+    open(x, y); break;
+  }
+}
+function open(x, y) {
+  const h = {x, y, t: 0, life: LIFE, spin: rng() < .5 ? -1 : 1, flash: 0, feed: 0, pt: -9, ang: SPINS.map(() => rng() * .4), born: [], nShow: 1, knots: [], kt: 0, tipped: false};
+  G.holes.push(h);
+  fx('open', h);
+}
+function openFx(h, L) {
+  const {x, y} = h;
+  if (L === 'old') ring(x, y, 24, 42, 3, C.sky, .25);
+  else if (L === 'disc') { add({life: .18, draw(u) { const s = 4 + 10 * (1 - u); rect(x - s / 2, y - s / 2, s, s, C.sky, 1 - u); }}); burst(x, y, 6, 0, Math.PI, [8, 30], [2, 3], C.sky, .25); }
+  else if (L === 'pit') ring(x, y, 32 * 2.4, 32, 2, C.sky, .2);
+}
+// the ball's way turned to the minimum angles (its horizontal part at least 0.3 of its speed)
+function legal(vx, vy) {
+  const d = Math.hypot(vx, vy) || 1; vx /= d; vy /= d;
+  if (Math.abs(vx) < .3) { vx = (Math.sign(vx) || 1) * .3; vy = (Math.sign(vy) || 1) * Math.sqrt(.91); }
+  return [vx, vy];
+}
+function capture(b, h) {
+  const dir = legal(b.vx, b.vy), others = G.holes.filter(o => o !== h), pickH = arr => arr[Math.floor(rng() * arr.length)];
+  const exits = [];
+  if (st.worm && !b.copy) {
+    exits.push(others.length ? pickH(others) : h);
+    for (let i = 1; i < st.worm; i++) exits.push(pickH(G.holes));
+  } else if (st.worm) exits.push(others.length ? pickH(others) : h);
+  else exits.push(h);
+  b.held = {h, t: 0, dir, exits}; b.x = h.x; b.y = h.y; b.trail = [];
+  h.flash = 1; h.feed = 1; h.pt = h.t;
+  for (const e of exits) if (e !== h) e.flash = 1;
+  fx('capture', b, h);
+}
+function captureFx(b, h, L) {
+  if (L === 'old') ring(h.x, h.y, 72, 24, 2, C.sky, .15);
+  if (L === 'jets') h.knots.push({d: 12, dir: rng() < .5 ? 1 : -1, big: 1.6});
+}
+function release(b) {
+  const {h, dir, exits} = b.held, boost = .2 + .1 * st.spd, mult = Math.min(CAP, b.mult + boost);
+  b.held = null;
+  if (!exits.includes(h)) fx('swallow', h);   // the entry swallows it
+  exits.forEach((e, i) => {
+    let o = b;
+    if (i === 0) Object.assign(b, {x: e.x, y: e.y, vx: dir[0], vy: dir[1], mult, out: e});
+    else if (G.balls.length < 16) { o = newBall(e.x, e.y, dir[0], dir[1], {mult, out: e, copy: true}); G.balls.push(o); fx('copy', e); }
+    else return;
+    o.skip = new Set(G.bricks.filter(q => q.alive && overlaps(o, q)));   // a ball sent out inside a brick is let out of it
+    e.feed = Math.max(e.feed, .6); e.pt = e.t;
+    fx('exit', e, dir);
+  });
+}
+function swallowFx(h, L) { if (L === 'old') ring(h.x, h.y, 24, 0, 2, C.sky, .15); }
+function copyFx(e, L) { if (L === 'old') ring(e.x, e.y, 12, 72, 2, C.sky, .3); else ring(e.x, e.y, 12, 48, 1.5, C.sky, .25); }
+function exitFx(e, dir, L) {
+  if (L === 'old') ring(e.x, e.y, 24, 42, 3, C.sky, .25);
+  if (L === 'jets') e.knots.push({d: 12, dir: dir[1] > 0 ? 1 : -1, big: 1.6});
+  burst(e.x + dir[0] * 12, e.y + dir[1] * 12, L === 'old' ? 8 : 6, Math.atan2(dir[1], dir[0]), .45, [16, 60], [2, 4], C.sky, .35);
+}
+const overlaps = (b, o) => Math.abs(b.x - o.cx) < o.w * o.sc / 2 + 6 && Math.abs(b.y - o.cy) < o.h * o.sc / 2 + 6;
+
+function stepHoles(dt) {
+  for (const h of [...G.holes]) {
+    h.t += dt; h.flash = Math.max(0, h.flash - dt / .2); h.feed = Math.max(0, h.feed - dt / .3);
+    // it stays while a ball it holds, or will send out, is still held
+    if (G.balls.some(b => b.held && (b.held.h === h || b.held.exits.includes(h)))) h.life = Math.max(h.life, h.t + .61);
+    const end = endOf(h);
+    for (let i = 0; i < nRings(h); i++) { h.born[i] ??= h.t + .07 * i; h.ang[i] += h.spin * SPINS[i] * (1 + 5 * end) * dt; }
+    h.nShow = Math.min(4, Math.max(h.nShow + dt * 3, 1 + h.t / .04));
+    if (h.t - h.pt > 1) h.pt = h.t;   // the pit's light down the slope, once a second
+    h.kt += dt; if (h.kt >= .25) { h.kt -= .25; h.knots.push({d: 12, dir: 1, big: 1}, {d: 12, dir: -1, big: 1}); }
+    for (const n of h.knots) n.d += (420 + 180 * n.big) * dt;
+    h.knots = h.knots.filter(n => n.d < Math.min(REACH * 1.25, wallAt(h, n.dir)));
+    if (h.t >= h.life) close(h);
+  }
+}
+function close(h) {
+  G.holes = G.holes.filter(o => o !== h);
+  for (const b of G.balls) if (b.out === h) b.out = null;
+  fx('close', h);
+}
+function closeFx(h, L) {
+  const {x, y, spin} = h;
+  if (L === 'old') add({life: .2, draw(u) { box(x, y, 24, 3, C.sky, 1 - u); quad(x, y, 4, 4, 0, C.sky, 1 - u); }});
+  else if (L === 'disc') {
+    const rings = [...Array(nRings(h))].map((_, i) => [ringHalf(h, i), h.ang[i]]);
+    add({life: .12, draw(u) { const e = ease(u); quad(x, y, 2 * HALF * (1 - e) + 4, 2 * HALF * (1 - e) + 4, rings[0][1], C.base, 1, true); rings.forEach(([r, a], i) => box(x, y, 2 * r * (1 - e), Math.max(1, 3 - .5 * i), i < 3 ? C.sky : C.dim, 1 - .15 * i, true, a + spin * u * 4)); }});
+    later(.12, () => rings.forEach(([, a], i) => add({life: .3 + .07 * i, draw(u) { const e = ease(u); box(x, y, 8 + (REACH * (2 - .2 * i) - 8) * e, Math.max(1, 3 - .4 * i), i < 3 ? C.sky : C.dim, (1 - u) * (1 - .12 * i), i < 4, a + spin * (2.5 - .35 * i) * e); }})));
+  } else if (L === 'lens') {
+    G.dying.push({h, t0: G.clock, look: 'lens'});
+    later(.12, () => { G.waves.push({x, y, t0: G.clock, life: .6, to: REACH * 2, amp0: 10, amp: 0, r: 0}); ring(x, y, 8, REACH * 2, 2, C.sky, .4, .6); });
+  } else if (L === 'pit') {
+    const n = h.nShow;
+    add({life: .2, draw(u) { drawShaft(x, y, 32, {n, top: u * n, rim: 1}); }});
+    later(.2, () => { ring(x, y, 8, 96, 2, C.sky, .35); later(.05, () => ring(x, y, 8, 72, 1.5, C.sky, .37, .6)); later(.1, () => ring(x, y, 8, 48, 1.5, C.dim, .4, .7, false)); });
+  } else if (L === 'jets') {
+    add({life: .12, draw(u) { const e = ease(u); for (const dir of [1, -1]) jet(x, y, dir, 12 * (1 - e), REACH * 1.25 * (1 - e), 11 * (1 - e), 1, G.clock); quad(x, y, 28 * (1 - e) + 2, 28 * (1 - e) + 2, 0, C.base, 1, true); }});
+    later(.12, () => { add({life: .2, draw(u) { for (const dir of [1, -1]) jet(x, y, dir, 0, 96 * ease(u), 6 * (1 - u), 1 - u, G.clock); }}); ring(x, y, 8, 64, 2, C.sky, .3); });
+  }
+}
+
+function stepBall(b, dt) {
+  if (b.held) { b.held.t += dt; if (b.held.t >= HOLD) release(b); return; }
+  let left = V * b.mult * dt;
+  while (left > 0) {
+    const s = Math.min(4, left); left -= s;
+    b.x += b.vx * s; b.y += b.vy * s;
+    // the pull, every 4 units: toward each hole in reach, by 0.01 rad a unit at the centre fading to 0 at the reach, never past its bearing
+    for (const h of G.holes) {
+      const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy);
+      if (b.out === h) { if (d > REACH) b.out = null; continue; }
+      if (Math.abs(dx) < HALF && Math.abs(dy) < HALF) { capture(b, h); return; }
+      if (d > REACH) continue;
+      const a = Math.atan2(b.vy, b.vx);
+      let diff = Math.atan2(dy, dx) - a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const turn = Math.sign(diff) * Math.min(Math.abs(diff), PULL * (1 - d / REACH) * s);
+      b.vx = Math.cos(a + turn); b.vy = Math.sin(a + turn);
+    }
+    if (b.y - 6 < HUD + 4 && b.vy < 0) { b.vy = -b.vy; [b.vx, b.vy] = legal(b.vx, b.vy); }
+    if (b.y + 6 > H - 4 && b.vy > 0) { b.vy = -b.vy; [b.vx, b.vy] = legal(b.vx, b.vy); }
+    if (b.x + 6 > W - 8 && b.vx > 0) { b.vx = -b.vx; [b.vx, b.vy] = legal(b.vx, b.vy); }
+    if (b.vx < 0 && b.x - 6 <= 32 && b.x - 6 > 18 && Math.abs(b.y - G.py) <= 54) {
+      const an = (b.y - G.py) / 54 * 1.05; b.vx = Math.cos(an); b.vy = Math.sin(an);
+    }
+    if (b.x < -20) {
+      if (b.copy) { b.dead = true; return; }
+      Object.assign(b, {x: 40, y: G.py, vx: .8, vy: rng() < .5 ? .6 : -.6, out: null, trail: []}); [b.vx, b.vy] = legal(b.vx, b.vy);
+    }
+    if (b.skip) { for (const o of b.skip) if (!o.alive || !overlaps(b, o)) b.skip.delete(o); if (!b.skip.size) b.skip = null; }
+    for (const o of G.bricks) {
+      if (!o.alive || G.clock - o.born < .4 || (b.skip && b.skip.has(o))) continue;
+      const px = o.w / 2 + 6 - Math.abs(b.x - o.cx), py = o.h / 2 + 6 - Math.abs(b.y - o.cy);
+      if (px <= 0 || py <= 0) continue;
+      if (px < py) { b.vx = Math.sign(b.x - o.cx) * Math.abs(b.vx); b.x += Math.sign(b.x - o.cx) * px; }
+      else { b.vy = Math.sign(b.y - o.cy) * Math.abs(b.vy); b.y += Math.sign(b.y - o.cy) * py; }
+      [b.vx, b.vy] = legal(b.vx, b.vy);
+      hit(o);
+      break;
+    }
+  }
+  b.trail.unshift([b.x, b.y]); b.trail.length = Math.min(b.trail.length, 6 + Math.round(8 * (b.mult - 1)));
+}
+
+function step(dt) {
+  G.clock += dt; G.shake = Math.max(0, G.shake - dt / .4);
+  const due = G.ev.filter(e => e.t <= G.clock); G.ev = G.ev.filter(e => e.t > G.clock);
+  due.sort((a, b) => a.t - b.t).forEach(e => e.f());
+  for (const b of [...G.balls]) stepBall(b, dt);
+  G.balls = G.balls.filter(b => !b.dead);
+  const come = G.balls.filter(b => !b.held && b.vx < 0).sort((a, b) => a.x - b.x)[0];
+  const ty = come ? come.y : HUD + 256, mv = 900 * dt;
+  G.py = clamp(G.py + clamp(ty - G.py, -mv, mv), HUD + 52, H - 52);
+  stepHoles(dt);
+  const heldH = G.balls.find(b => b.held), aimH = heldH ? heldH.held.h : G.holes[G.holes.length - 1];
+  const aim = aimH ? [aimH.x, aimH.y] : [W / 2, H / 2];
+  G.cam = G.cam.map((v, i) => v + (aim[i] - v) * Math.min(1, 3 * dt));
+  G.fx = G.fx.filter(o => G.clock - o.t0 < o.life);
+  G.dying = G.dying.filter(o => G.clock - o.t0 < .12);
+  G.waves = G.waves.filter(w => G.clock - w.t0 < w.life);
+  // a new Black Hole brick once the holes are gone; the field starts again when it runs low
+  if (!G.holes.length && !G.bricks.some(b => b.alive && b.kind === 'bh')) { if (!G.rebrick) G.rebrick = G.clock + 1.5; else if (G.clock > G.rebrick) { G.rebrick = 0; placeBrick(); } }
+  if (!G.refill && G.bricks.filter(b => b.alive).length < G.count * .45) G.refill = G.clock + 1;
+  if (G.refill && G.clock > G.refill && !G.holes.length) { G.refill = 0; build(true); }
+}
+
+// ---- each look's brick and hole
+const fade = b => Math.min(1, (G.clock - b.born) / .4);
+function brickFx(b, L) {
+  const a = fade(b), w = b.w, h = b.h;
+  if (L === 'old') { quad(b.cx, b.cy, w, h, 0, C.sky, a); quad(b.cx, b.cy, 14, 14, 0, C.base, a, false); quad(b.cx, b.cy, 4, 4, 0, C.sky, a); }
+  else if (L === 'pit') drawShaft(b.cx, b.cy, w, {n: 3, a, rim: .7});
+  else { quad(b.cx, b.cy, w, h, 0, C.base, a, false); box(b.cx, b.cy, w - 2, 2, C.sky, a); box(b.cx, b.cy, 8, 1.5, C.sky, a * .7, true, G.clock * 1.5); }
+}
+function drawBrick(b) {
+  if (b.kind === 'bh') return fx('brick', b);
+  const a = fade(b), w = b.w, h = b.h;
+  quad(b.cx, b.cy, w, h, 0, C.plain, a);
+  const f = 1 - b.hp / b.max;   // HP lost: a hole inset the same on every side
+  if (f <= 0) return;
+  const t = Math.max(1, (Math.min(w, h) - 1) / 2 * (1 - f));
+  quad(b.cx, b.cy, w - 2 * t, h - 2 * t, 0, C.base, a, false);
+}
+// the old look's pull: three dim rings falling in from the reach, one every 0.5 s, as bright as the pull where they are; under the bricks
+function drawPull(h) {
+  for (let j = 0; j < 3; j++) {
+    const age = h.t - .5 * j;
+    if (age < 0) continue;
+    const u = (age % 1.5) / 1.5, half = REACH - (REACH - HALF) * u * u;
+    box(h.x, h.y, 2 * half, 1, C.dark, .5 * (1 - half / REACH), false);
+  }
+}
+const holding = h => G.balls.some(b => b.held && (b.held.h === h || b.held.exits.includes(h)));
+// the disc's rings, outside its core, unfolding and lit by the beat
+function discRings(h) {
+  const n = nRings(h), end = endOf(h), beat = h.pt < 0 ? -9 : (h.t - h.pt) / .2 * n;
+  for (let i = n - 1; i >= 1; i--) {
+    const u = ease(clamp((h.t - h.born[i]) / .25, 0, 1));
+    if (!u) continue;
+    const r = HALF + (ringHalf(h, i) - HALF) * u, lift = Math.max(0, 1 - Math.abs(beat - i)) * .5, outer = i >= 3;
+    box(h.x, h.y, 2 * r, Math.max(1, 3 - .5 * i), outer ? C.dim : C.sky, Math.min(1, (Math.max(.3, .7 ** i) + lift + .3 * end) * u), !outer || lift > .2, h.ang[i]);
+  }
+}
+function holeFx(h, L) {
+  const end = endOf(h), lit = holding(h);
+  if (L === 'old') {
+    quad(h.x, h.y, 24, 24, 0, C.base, 1, false);
+    box(h.x, h.y, 21, 3, C.sky);
+    if (lit) quad(h.x, h.y, 21, 21, 0, C.sky, .8, true, 6, null, true);   // held: the frame glows twice as wide
+    quad(h.x, h.y, 4, 4, 0, C.sky);
+  } else if (L === 'disc') {
+    const feed = Math.max(h.feed, lit ? .6 : 0);
+    discRings(h);
+    const c = HALF * ease(Math.min(1, h.t / .2));
+    quad(h.x, h.y, 2 * c + 3, 2 * c + 3, h.ang[0], C.base, 1, true);
+    box(h.x, h.y, 2 * c, 3 + end + 2 * feed, C.sky, 1, true, h.ang[0]);
+  } else if (L === 'lens') {
+    const s = 24 * ease(Math.min(1, h.t / .2)), rs = s + 8 * (1 - .75 * end), spin = h.spin * (h.t * .4 + 5 * end * end), fl = Math.max(h.flash, lit ? .6 : 0);
+    quad(h.x, h.y, s, s, 0, C.base, 1, true);
+    box(h.x, h.y, rs, 1.5, C.sky, Math.min(1, .75 + .25 * fl + .25 * end), true, spin);
+    if (fl) box(h.x, h.y, rs + 12 * (1 - fl), 1, C.sky, fl * .5, true, spin);
+  } else if (L === 'pit') {
+    const S = 32 * (1 + .15 * (1 - ease(Math.min(1, h.t / .2)))), dt = h.t - h.pt;
+    const rip = i => Math.max(0, 1 - Math.abs(dt - (i + 3) * .022) / .03);
+    for (const j of [1, 2]) {
+      const sz = S + (REACH * 2 - S) * j / 3;
+      box(h.x, h.y, sz, 1, C.dim, .3 - .08 * j, false);
+      const r = rip(-j); if (r) box(h.x, h.y, sz, 1.5, C.sky, r * .5, true);
+    }
+    drawShaft(h.x, h.y, S, {n: h.nShow, flash: Math.max(h.flash, lit ? 1 : 0), rip});
+    if (h.feed) box(h.x, h.y, S + 12 * (1 - h.feed), 1.5, C.sky, h.feed * .7);
+  } else if (L === 'jets') {
+    const s = 24 * ease(Math.min(1, h.t / .2)), out = ease(clamp((h.t - .1) / .25, 0, 1)), len = REACH * 1.25;
+    if (out >= 1 && !h.tipped) { h.tipped = true; for (const dir of [1, -1]) burst(h.x, h.y + dir * Math.min(len, wallAt(h, dir)), 6, Math.atan2(dir, 0), .7, [8, 30], [2, 4], C.sky, .3); }
+    for (let i = 0; i < 6; i++) for (const side of [1, -1]) {
+      const u = (h.t * 1.4 + i / 6) % 1, d = s / 2 + 58 * (1 - u) ** 1.5, q = 5 - 2 * u, wob = (i % 2 ? 3 : -3) * (1 - u);
+      rect(h.x + side * d - q / 2, h.y + wob - q / 2, q, q, C.dim, (.2 + .6 * u) * Math.min(1, h.t / .2), false);
+    }
+    const fl = Math.max(h.flash, lit ? .7 : 0), w0 = s * .45 * (1 + .5 * fl) * (1 - .5 * end);
+    for (const dir of [1, -1]) {
+      jet(h.x, h.y, dir, s / 2, len * out, w0, .9, h.t, end * .8);
+      const d = wallAt(h, dir);
+      if (out >= 1 && len >= d) { const sw = 10 + 6 * fl + 3 * Math.sin(h.t * 50); rect(h.x - sw / 2, h.y + dir * d - (dir > 0 ? 3 : 0), sw, 3, C.sky, .8); }
+    }
+    for (const n of h.knots) { const q = (3 + 2 * n.big) * (1 + .3 * fl); rect(h.x - q / 2, h.y + n.dir * n.d - q / 2, q, q, C.sky, out); }
+    quad(h.x, h.y, s + 4, s + 4, 0, C.base, 1, true);
+    box(h.x, h.y, s + 4, 1.5, C.dim, .9, false);
+  }
+}
+// while a ball is held: a dashed line in the Guide line's look grows 64 units from each hole that will send it or a copy out
+function drawExits() {
+  for (const b of G.balls) if (b.held) {
+    const {dir, exits, t} = b.held, u = Math.min(1, t / HOLD);
+    for (const e of new Set(exits)) line(e.x + dir[0] * HALF, e.y + dir[1] * HALF, e.x + dir[0] * (HALF + 64 * u), e.y + dir[1] * (HALF + 64 * u), 2, C.sky, .5, true, [6, 6]);
+  }
+}
+function drawBall(b) {
+  let z = 12;
+  if (b.held && look() === 'pit') z = 12 * RATIO ** (3 * Math.sin(Math.PI * Math.min(1, b.held.t / HOLD)));   // it sinks down the steps and climbs back out
+  if (!b.held) b.trail.slice(1).forEach(([x, y], i, all) => { const q = 10 - 6 * i / all.length; rect(x - q / 2, y - q / 2, q, q, '#ffffff', .4 * (1 - i / all.length)); });
+  rect(b.x - z / 2, b.y - z / 2, z, z, '#ffffff');
+}
+
+function draw() {
+  const s = G.shake ** 2 * 8, ox = (rng() * 2 - 1) * s, oy = (rng() * 2 - 1) * s;
+  m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cw, ch);
+  const Z = st.view ? 2.4 : 1, cx = clamp(G.cam[0], W / 2 / Z, W - W / 2 / Z), cy = clamp(G.cam[1], H / 2 / Z, H - H / 2 / Z);
+  const tx = W / 2 - cx * Z + ox, ty = H / 2 - cy * Z + oy;
+  m.setTransform(k * R * Z, 0, 0, k * R * Z, tx * k * R, ty * k * R); g.setTransform(k * Z, 0, 0, k * Z, tx * k, ty * k);
+  lens();
+  for (const o of G.fx) if (o.under) o.draw((G.clock - o.t0) / o.life);
+  bent = !!bends();
+  const x = extra();
+  if (x && x.under) for (const h of G.holes) x.under(h, S);
+  else if (look() === 'old') for (const h of G.holes) drawPull(h);
+  else if (look() === 'lens') drawGrid();
+  rect(0, HUD, W, 4, C.wall, 1, false); rect(0, H - 4, W, 4, C.wall, 1, false); rect(W - 8, HUD, 8, H - HUD, C.wall, 1, false);
+  for (let y = HUD + 4; y < H - 4; y += 12) rect(LOSS - 1, y, 2, 6, C.danger, .8, false);
+  for (const b of G.bricks) if (b.alive) drawBrick(b);
+  bent = false;
+  for (const h of G.holes) { if (st.guide) box(h.x, h.y, REACH * 2, 1, C.guide, .35, false, 0, [3, 3]); fx('hole', h); }
+  for (const o of G.dying) { const u = (G.clock - o.t0) / .12, z = 24 * (1 - easeIn(u)); quad(o.h.x, o.h.y, z, z, 0, C.base, 1, true); box(o.h.x, o.h.y, z + 2 * (1 - u), 2, C.sky, 1, true, o.h.spin * (1 + u * 2)); }
+  for (const o of G.fx) if (!o.under) o.draw((G.clock - o.t0) / o.life);
+  drawExits();
+  bent = !!bends();
+  for (const b of G.balls) drawBall(b);
+  rect(24, G.py - 48, 8, 96, C.paddle, 1, false); rect(30, G.py - 48, 2, 96, C.sky);
+  bent = false;
+  m.globalAlpha = 1; g.globalAlpha = 1;
+  gbx.clearRect(0, 0, cw, ch); gbx.drawImage(gaC, 0, 0);
+}
+
+// ---- looks from files (273 to 275): each hook it gives replaces its base look's (Old unless it names another); S is what the page lends it
+const BUILT = {open: openFx, capture: captureFx, swallow: swallowFx, copy: copyFx, exit: exitFx, close: closeFx, brick: brickFx, hole: holeFx};
+const EXTRA = (window.BLACK_HOLE_LOOKS || []).filter(l => l && l.id && l.name && !TEXT[l.id]);
+const extra = () => EXTRA.find(l => l.id === st.look);
+const look = () => { const x = extra(); return x ? x.base || 'old' : st.look; };
+function fx(name, ...a) { const x = extra(); return x && x[name] ? x[name](...a, S) : BUILT[name](...a, look()); }
+const S = {...BUILT, C, REACH, HALF, HOLD, LIFE, get G() { return G; }, get clock() { return G.clock; },
+  rect, quad, box, line, spark, burst, ring, pool, add, later, kick, ease, easeIn, backOut, clamp, rng, sqd,
+  warp, bend: bendOf, grid: drawGrid, pull: drawPull, discRings, nRings, ringHalf, endOf, holding, fade};
+for (const l of EXTRA) {
+  TEXT[l.id] = [l.name, l.about || ''];
+  const b = document.createElement('button'); b.dataset.v = l.id; b.textContent = l.name; document.getElementById('look').append(b);
+}
+
+const lt = document.getElementById('lt'), ld = document.getElementById('ld');
+const showText = () => { const [n, d] = TEXT[st.look] || TEXT.old; lt.textContent = 'The look: ' + n; ld.innerHTML = d; };
+
+// ?t=4 stills the frame at that time; ?hit=1 breaks the brick at once; any control can be set the same way (?look=pit&worm=2)
+const qs = new URLSearchParams(location.search);
+for (const [key, v] of qs) if (key in st) st[key] = isNaN(+v) ? v : +v;
+const still = +qs.get('t');
+reset();
+const hitNow = () => { const b = G.bricks.find(o => o.alive && o.kind === 'bh'); if (b) { b.hp = 1; hit(b); } else spawn(); };
+if (qs.get('hit')) hitNow();
+if (still) { for (let t = 0; t < still; t += 1 / 120) step(1 / 120); requestAnimationFrame(() => draw()); }
+let last = performance.now(), seen = true;
+new IntersectionObserver(es => seen = es[0].isIntersecting).observe(el);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  if (still) return;
+  const dt = Math.min(.05, (now - last) / 1000) * st.speed * (reduce ? .25 : 1); last = now;
+  if (seen) { const n = Math.ceil(dt / (1 / 120)); for (let i = 0; i < n; i++) step(dt / n); draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function pick(id, key, then) {
+  const bx = document.getElementById(id), parse = v => isNaN(+v) ? v : +v;
+  const sync = () => bx.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === st[key])));
+  bx.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = parse(b.dataset.v); sync(); if (then) then(); if (still) draw(); });
+  sync();
+}
+pick('look', 'look', showText); pick('bh', 'bh'); pick('spd', 'spd'); pick('worm', 'worm');
+pick('guide', 'guide'); pick('view', 'view'); pick('speed', 'speed');
+showText();
+document.getElementById('now').addEventListener('click', hitNow);
+}
+</script>
+</body>
+</html>
