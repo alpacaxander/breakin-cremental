@@ -1,7 +1,7 @@
 ---
 id: 225
 title: A heavier Frag look (mockup)
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -38,3 +38,7 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - Controls: Open field (about 20% full), Packed (about 45%), or Busy (packed, plus explosive bricks with 073 C's blue blast and a second ball); 3, 5 or 7 shards; heat 0 or 0.75; ¼× speed.
 - Finding: in a packed field most shards hit the next brick a few units away, so they are in flight for only a few frames, and today's three 2-unit squares where they land are all that shows. That is likely why Frag disappears. The weight has to come from the throw and the landing (C's and D's), not only from the flight. Explosion and Chain Lightning are sky too, so in Busy the shapes have to tell the procs apart: streaks and corner marks for Frag, against the blast's rings.
 - Questions: 1. Which look (or which pieces from several)? 2. Show Frag's charges on the ball (C's pips)? art.md says today they don't show. 3. Is D's shake on every landing too much once 7 shards land together? It stays under the procs' 0.5 cap.
+- Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-2 (`plan/mockups-ball/r/225-2-frag-from-ball.html`, its line in `plan/mockups-ball/index.html`; neither committed). Round 1 is unchanged.
+- What I chose: round 1's four looks on the same round, the shards leaving from wherever the ball is when they go. When: 0 s (at the bounce), 0.05 s (the default), 0.1 s, 0.15 s, Stream (one shard at a time, 0.04 s apart from 0.05 s, sweeping across the fan; half a muzzle ring and half a shake a shard), or From the brick (today's rule, to compare). Aim: Its way (fanned 30° apart about the way the ball goes at the throw, the default, the plain reading of "shoot from the ball") or Way it came (about its way before the bounce, today's aim, back through the brick it bounced off; that brick never stops its own shards, as today). The look changed only where the throw needed it: C's corner marks close on the ball and ride with it until the throw (none at 0 s), and the muzzle ring and D's pool go off on the ball. Shards are now drawn over the balls, because the middle shard (450 units/s against the ball's 500) trails inside the ball's white trail.
+- Finding: with Its way, most shards miss. A ball that bounces off a brick is usually heading back toward the paddle, so the fan goes out of the field. Shards landed per 3-shard volley over 20 s of the mockup's sim: Packed 0.9 at 0 s, 0.5 at 0.05 s, 0.1 at 0.1 s, 0.05 at 0.15 s (Open about 1 at every timing); Way it came 2.5 to 2.7 Packed and 2.1 to 2.4 Open at every timing; From the brick 2.8 Packed and 2.1 Open. So Its way would cut Frag's damage by half or more, and the later the throw, the more it misses.
+- Questions: 1. Aim: Its way (fewer hits, needs a damage retune) or Way it came (today's hits, but the shards fly back through the brick the ball bounced off)? 2. Which timing? 3. Which look, or which pieces, now that the throw comes from the ball (round 1's questions still stand)?
