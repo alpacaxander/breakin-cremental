@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: needs-input
+status: running
 kind: explore
 parent: 250
 ---
@@ -64,6 +64,8 @@ A mockup that plays this Cannon design, with its three upgrades switchable:
 
 ## Feedback
 - "The cannons should be much looser, much slower, much more vertical / angle bob, more random, and generally more bouncy with each other." (round 2: a new gallery round, `r/279-2-...`, its M line with `g:"Cannon", gr:"5"`; round 1 stays)
+
+- "Can you add some sliders to tune some of the movement variables. Also, it looks like the cannons shoot straight always. It should shoot the way they are aiming." (round 3, of round 2: a new gallery round, `r/279-3-...`, its M line with `g:"Cannon", gr:"6"`; rounds 1 and 2 stay. Which variables get sliders, and what an angled Rail does at the top and bottom walls, are the agent's call.)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 279-1 in the Cannon group, gr 4; `plan/mockups-ball/r/279-1-cannon-behind.html` and its `M` line, gallery version `1798421212-ae26`; both in the working tree, not committed). A new page rather than a mode on 265's: it has no Cannon brick, no hits and no look switch, so little of 265 carried over. Controls: Cannon 0 to 5, Pierce 0 to 3, Frag, speed; `?rank=5&pierce=3&frag=true&t=20` for a still. Checked in headless Chrome: stills at every rank, mid-fire frames, and a scripted 65 s run at rank 5 with Frag (no errors; every cannon in reach at a paddle hit fired, none out of reach; shards thrown once a shot).
