@@ -1,7 +1,7 @@
 ---
 id: 287
 title: "10-level web: the Black hole and Cannon upgrades added, today's layout kept as a preset"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 ---
@@ -65,3 +65,10 @@ Questions:
 1. Cannon at level 3 and Black Hole at level 5, or the other way round?
 2. Rebirth at level 9 (to give it a fun upgrade), or earlier, nearer Accretion (6 P2)?
 3. The Black hole has no damage ladder of its own and the Cannon none by design, so Procs lost the New proc damage ladder (30 copies). Fine, or should the Black hole get one (the hole's damage)?
+
+**Round 2** (same link, round 7 updated in place; gallery version `1798425851-e8f6`; page and `M` line in the working tree, not committed). The owner's round 6 export (`232-6-owner-edits.json`) is now part of both webs' start, so an export from either shows only the changes made after it:
+- **Round 6** (`#r6`) is round 6 with those edits: all 41 nodes at the owner's slots and parents, and the lines into moved nodes drawn as square elbows, as round 6's page drew them while editing. The Procs edits always apply. Each other branch's edits apply only on the variation they were made on (Braid, Fun line, Generations), because on another variation those slots mean nothing.
+- **Round 7** has the same edits, and the new nodes go where the owner left the placeholders. The owner swapped the new brick's sides, so the Cannon's sides are swapped the same way in the line layout (`R7.flip`): Splitter west, its upgrades at [-1,6] to [-3,8]; Pierce at [1,6] and Cannon Frag at [2,7], in the slots of the new brick's ladder and gold. To fill them as the owner did, **Cannon Frag now hangs off Pierce**, not off Cannon (the gold node off the ladder, as the placeholders were). The Black Hole is back in the new proc's slot [0,7], with Explosion and its subtree where the owner put them. Mass [-1,8] and Accretion [-2,9] take the new proc's damage and gold slots, with Rebirth [-3,10] below them and Hair Trigger at [-1,9]. Nothing else moved, and the counts are as in round 1 (97 nodes, 9 keys, 421 copies at level 10 P3).
+- Checked in headless Chrome: in both webs all 96 mixes step all 30 phase starts with no `232-6:` warning. On the owner's mix every edit is in place, and no Procs line runs over a tile it doesn't join.
+
+Question 4: should Cannon Frag need Pierce, or hang off Cannon with Pierce (a sibling at [1,7])?
