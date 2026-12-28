@@ -44,7 +44,9 @@ li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
 <div id="look"><span>Look</span><button data-v="old">Old</button><button data-v="disc">Disc</button><button data-v="lens">Lens</button><button data-v="pit">Pit</button><button data-v="jets">Jets</button></div>
 <div id="bh"><span>Black Hole</span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
 <div id="spd"><span>Speed</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
-<div id="worm"><span>Wormhole</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+<div id="tele"><span>Teleport</span><button data-v="1">On</button><button data-v="0">Off</button></div>
+<div id="worm"><span>Wormhole</span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+<div id="dmg"><span>Damage</span><button data-v="1">On</button><button data-v="0">Off</button></div>
 <div id="guide"><span>Reach</span><button data-v="1">Show</button><button data-v="0">Hide</button></div>
 <div id="view"><span>View</span><button data-v="0">Field</button><button data-v="1">Close</button></div>
 <div id="speed"><button data-v="1">1×</button><button data-v=".25">¼×</button></div>
@@ -58,6 +60,7 @@ li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
 <h2>What it does</h2>
 <p>As the game had it before 081 cut it (037). <b>The brick:</b> 2 × 2, one to a level once Black Hole is owned. Hitting it breaks it and spawns 2 holes per copy, anywhere right of the loss line, each centre at least 128 units from every hole standing (20 tries a hole, else it is left out).</p>
 <p><b>A hole:</b> a 24-unit square that stays put and ignores bricks, for 6 s, and longer while a ball it holds or will send out is still held. It pulls every ball in play within 160 units, turning it by up to 0.01 radians a unit at the centre, fading to nothing at the reach, so a ball never circles it. A ball whose centre enters the square is held there 0.5 s, then sent out the way it came in, 20% of base speed faster (to at most 2×, for the round). The hole that sent it does not pull it again until it has left its reach.</p>
+<p><b>Damage:</b> every 0.25 s each brick within 64 units takes a quarter of a hit; one it breaks is swallowed, adding 0.25 s and 4 units of reach (to 96). At its end it hits everything within twice its reach.</p>
 <p class="alt">The field starts again when it runs low, and the boosts with it.</p>
 <h2>Upgrades</h2>
 <ul>
@@ -78,7 +81,8 @@ li i{font-style:normal;color:var(--dim);display:block;font-size:13px}
 const W = 960, HUD = 40, H = 552, SQ = 16, R = 2, V = 460;
 const C = {plain: '#ff6afe', sky: '#00cdf9', dim: '#0069aa', dark: '#00396d', base: '#0e071b', wall: '#2a2f4e', paddle: '#657392', guide: '#c7cfdd', danger: '#891e2b'};
 const LIFE = 6, HOLD = .5, REACH = 160, PULL = .01, HALF = 12, SPACE = 128, TRIES = 20, CAP = 2, LOSS = 96;
-const st = {look: 'old', bh: 1, spd: 0, worm: 0, guide: 0, view: 0, speed: 1};
+const st = {look: 'old', bh: 1, spd: 0, tele: 0, worm: 1, dmg: 0, guide: 0, view: 0, speed: 1};
+const DREACH = 64, DMAX = 96, PULSE = .25, BITE = .25;   // Damage: 227's proc numbers
 const ease = u => 1 - (1 - u) ** 3, easeIn = u => u * u * u, backOut = u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rng = (() => { const sd = +new URLSearchParams(location.search).get('seed'); if (!sd) return Math.random; let a = sd; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
@@ -301,20 +305,38 @@ const ringHalf = (h, i) => HALF + (HALF * DRATIO ** i - HALF) * (1 - .5 * endOf(
 const endOf = h => clamp(1 - (h.life - h.t) / .6, 0, 1);
 
 // ---- rules: the brick, the holes, the pull, the hold, the exit, Wormhole
-function hit(b) {
+// h: a hole's hit, pulling pieces in (pull) or blasting them away from it
+function hit(b, d = 1, h = null, pull = false) {
   if (!b.alive) return;
-  b.hp -= 1;
-  const c = b.kind === 'bh' ? C.sky : C.plain;
+  b.hp -= d;
+  const c = b.kind === 'bh' ? C.sky : C.plain, away = h ? Math.atan2(b.cy - h.y, b.cx - h.x) : Math.PI;
   if (b.hp > 0) {
-    burst(b.cx, b.cy, 3, Math.PI, 1.2, [10, 36], [2, 4], c, .3);
+    if (pull) for (let i = 0; i < 2; i++) suck(h, b.cx + (rng() - .5) * b.w, b.cy + (rng() - .5) * b.h, 2 + rng() * 2, c, .35);
+    else burst(b.cx, b.cy, 3, away, 1.2, [10, 36], [2, 4], c, .3);
     add({life: .12, draw(u) { const e = 5 * ease(u); quad(b.cx, b.cy, b.w + 2 * e, b.h + 2 * e, b.ang, c, (1 - u) * .8); }});
     return;
   }
   b.alive = false;
-  burst(b.cx, b.cy, 8, Math.PI, 1.1, [14, 80], [3, 5], c, .45);
+  if (pull) return swallow(b, h);
+  burst(b.cx, b.cy, 8, away, 1.1, [14, 80], [3, 5], c, .45);
   kick(.06, .3);
   if (b.kind === 'bh') spawn();
 }
+// a piece spiralling into hole h
+function suck(h, x, y, s, c, life) {
+  const r0 = Math.hypot(x - h.x, y - h.y), a0 = Math.atan2(y - h.y, x - h.x);
+  add({life, draw(u) { const e = easeIn(u), r = r0 * (1 - e), a = a0 + h.spin * 2 * e; rect(h.x + Math.cos(a) * r - s / 2, h.y + Math.sin(a) * r - s / 2, s, s, c, 1 - .5 * u); }});
+}
+// a brick a pulse breaks turns, shrinks and falls in under the hole's core, and feeds it
+function swallow(b, h) {
+  const {cx, cy, w} = b, bh = b.h;
+  add({life: .35, under: true, draw(u) { const e = easeIn(u); quad(cx + (h.x - cx) * e, cy + (h.y - cy) * e, w * (1 - e), bh * (1 - e), h.spin * 3 * e, C.plain, 1 - .3 * u); }});
+  for (let i = 0; i < 4; i++) suck(h, cx + (rng() - .5) * w, cy + (rng() - .5) * bh, 2 + rng() * 3, C.plain, .3 + rng() * .15);
+  h.life += .25; h.dr = Math.min(DMAX, h.dr + 4);
+  h.feed = 1; h.pt = h.t; h.flash = Math.max(h.flash, .6); h.knots.push({d: 12, dir: rng() < .5 ? 1 : -1, big: 1.6});
+  kick(.04, .3);
+}
+const inReach = (h, r) => G.bricks.filter(b => b.alive && b.kind === 'plain' && sqd(b.cx - h.x, b.cy - h.y) < r);
 // 2 holes a copy, whole square right of the loss line and inside the field, each centre 128 from every hole standing
 function spawn() {
   kick(.15);
@@ -325,7 +347,7 @@ function spawn() {
   }
 }
 function open(x, y) {
-  const h = {x, y, t: 0, life: LIFE, spin: rng() < .5 ? -1 : 1, flash: 0, feed: 0, pt: -9, ang: SPINS.map(() => rng() * .4), born: [], nShow: 1, knots: [], kt: 0, tipped: false};
+  const h = {x, y, t: 0, life: LIFE, spin: rng() < .5 ? -1 : 1, flash: 0, feed: 0, pt: -9, ang: SPINS.map(() => rng() * .4), born: [], dr: DREACH, dp: 0, nShow: 1, knots: [], kt: 0, tipped: false};
   G.holes.push(h);
   fx('open', h);
 }
@@ -342,12 +364,12 @@ function legal(vx, vy) {
   return [vx, vy];
 }
 function capture(b, h) {
-  const dir = legal(b.vx, b.vy), others = G.holes.filter(o => o !== h), pickH = arr => arr[Math.floor(rng() * arr.length)];
+  const worm = st.tele ? st.worm : 0, dir = legal(b.vx, b.vy), others = G.holes.filter(o => o !== h), pickH = arr => arr[Math.floor(rng() * arr.length)];
   const exits = [];
-  if (st.worm && !b.copy) {
+  if (worm && !b.copy) {
     exits.push(others.length ? pickH(others) : h);
-    for (let i = 1; i < st.worm; i++) exits.push(pickH(G.holes));
-  } else if (st.worm) exits.push(others.length ? pickH(others) : h);
+    for (let i = 1; i < worm; i++) exits.push(pickH(G.holes));
+  } else if (worm) exits.push(others.length ? pickH(others) : h);
   else exits.push(h);
   b.held = {h, t: 0, dir, exits}; b.x = h.x; b.y = h.y; b.trail = [];
   h.flash = 1; h.feed = 1; h.pt = h.t;
@@ -393,6 +415,7 @@ function stepHoles(dt) {
     h.kt += dt; if (h.kt >= .25) { h.kt -= .25; h.knots.push({d: 12, dir: 1, big: 1}, {d: 12, dir: -1, big: 1}); }
     for (const n of h.knots) n.d += (420 + 180 * n.big) * dt;
     h.knots = h.knots.filter(n => n.d < Math.min(REACH * 1.25, wallAt(h, n.dir)));
+    if (st.dmg && (h.dp += dt) >= PULSE) { h.dp -= PULSE; for (const b of inReach(h, h.dr)) hit(b, BITE, h, true); }
     if (h.t >= h.life) close(h);
   }
 }
@@ -400,6 +423,7 @@ function close(h) {
   G.holes = G.holes.filter(o => o !== h);
   for (const b of G.balls) if (b.out === h) b.out = null;
   fx('close', h);
+  if (st.dmg) later(.12, () => { const near2 = inReach(h, 2 * h.dr); for (const b of near2) hit(b, 1, h); if (near2.length) kick(.2); });   // the collapse's blast, as its shock goes out
 }
 function closeFx(h, L) {
   const {x, y, spin} = h;
@@ -600,7 +624,7 @@ function draw() {
   for (let y = HUD + 4; y < H - 4; y += 12) rect(LOSS - 1, y, 2, 6, C.danger, .8, false);
   for (const b of G.bricks) if (b.alive) drawBrick(b);
   bent = false;
-  for (const h of G.holes) { if (st.guide) box(h.x, h.y, REACH * 2, 1, C.guide, .35, false, 0, [3, 3]); fx('hole', h); }
+  for (const h of G.holes) { if (st.guide) box(h.x, h.y, REACH * 2, 1, C.guide, .35, false, 0, [3, 3]); if (st.guide && st.dmg) box(h.x, h.y, h.dr * 2, 1, C.plain, .35, false, 0, [3, 3]); fx('hole', h); }
   for (const o of G.dying) { const u = (G.clock - o.t0) / .12, z = 24 * (1 - easeIn(u)); quad(o.h.x, o.h.y, z, z, 0, C.base, 1, true); box(o.h.x, o.h.y, z + 2 * (1 - u), 2, C.sky, 1, true, o.h.spin * (1 + u * 2)); }
   for (const o of G.fx) if (!o.under) o.draw((G.clock - o.t0) / o.life);
   drawExits();
@@ -632,6 +656,7 @@ const showText = () => { const [n, d] = TEXT[st.look] || TEXT.old; lt.textConten
 // ?t=4 stills the frame at that time; ?hit=1 breaks the brick at once; any control can be set the same way (?look=pit&worm=2)
 const qs = new URLSearchParams(location.search);
 for (const [key, v] of qs) if (key in st) st[key] = isNaN(+v) ? v : +v;
+if (qs.has('worm') && !qs.has('tele')) { st.tele = +(st.worm > 0); st.worm = Math.max(1, st.worm); }   // older links: worm=0 was no teleport
 const still = +qs.get('t');
 reset();
 const hitNow = () => { const b = G.bricks.find(o => o.alive && o.kind === 'bh'); if (b) { b.hp = 1; hit(b); } else spawn(); };
@@ -654,7 +679,7 @@ function pick(id, key, then) {
   bx.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = parse(b.dataset.v); sync(); if (then) then(); if (still) draw(); });
   sync();
 }
-pick('look', 'look', showText); pick('bh', 'bh'); pick('spd', 'spd'); pick('worm', 'worm');
+pick('look', 'look', showText); pick('bh', 'bh'); pick('spd', 'spd'); pick('tele', 'tele'); pick('worm', 'worm'); pick('dmg', 'dmg');
 pick('guide', 'guide'); pick('view', 'view'); pick('speed', 'speed');
 showText();
 document.getElementById('now').addEventListener('click', hitNow);
