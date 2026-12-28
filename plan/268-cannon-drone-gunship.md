@@ -1,7 +1,7 @@
 ---
 id: 268
 title: "Cannon drone variation: Gunship"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -35,3 +35,16 @@ One new variation of the Cannon's Drone look (252) for 265's look switch. 266, 2
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, look **Gunship** (or `r/265-1-cannon-one.html?look=gunship`). File `plan/mockups-ball/r/265-1-drone-gunship.js` (in the working tree, not committed; gallery version `1798416382-5a06`, that file alone). I checked it in headless Chrome: stills in play with Shots and Rail, and the close-up strip at the moment it fires.
+
+**Idea:** the planner's concept, kept. A heavy gunship in place of a light drone. A 34-unit slate hull floats on two lift fans and a rear thruster, and a chin turret hangs under its nose on a pylon. The hull bobs slowly, but the turret is gimballed and holds its row, so the pylon stretches and shrinks between them. The turret's barrel follows the ball's height on a slow servo (up to about 30°) and snaps level as it fires. A shot slams the barrel 6 units into the turret and shoves the whole ship back and nose up, settling with a heavy wobble while the rear thruster flares and the fans surge. Its five ammo cells along the hull are the hits left: each shot darkens one and throws its spent casing up off the hull.
+
+**How it differs from 252's Drone:** twice the size (box 44 × 44 against 22 × 22). The Drone turns its whole body toward the ball, but the Gunship's hull stays level and only the turret turns. The Drone's gun is its body; the Gunship splits hull and gun, joined by the pylon. Its bob is slower (2 units at 1.7 rad/s, not 3 at 2.6), and its recoil is a damped spring with a pitch, not a straight 7-unit kick. Its hits read as an ammo belt with spent casings, not five pips.
+
+**My calls:**
+- It tracks the ball's height, not the bricks. The revived Cannon only fires straight right, so aiming at bricks would never move the turret. The ball is what fires it, so following the ball is the read.
+- The shot leaves from the turret's muzzle at its row's centre (the page's default), so the behaviour is 265's as is.
+
+**Questions:**
+1. Gunship worth keeping against the Drone, or too big beside a 12-unit ball?
+2. Should the turret track the ball (as built), or sit still and only kick?
