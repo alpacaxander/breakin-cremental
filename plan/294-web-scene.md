@@ -1,7 +1,7 @@
 ---
 id: 294
 title: The 10-level web in the game, laid out as 232's round 7
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [290, 291, 292, 293]
