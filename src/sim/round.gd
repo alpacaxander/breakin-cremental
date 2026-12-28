@@ -1125,10 +1125,9 @@ func _step(delta: float) -> void:
 				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * growing, stats.paddle_size)
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
-		if _knock > 0:
-			if moved > 0:  # 297: never back past where the field began
-				_push(-mini(_knock, moved))
-			_knock = 0
+		if mini(_knock, moved) > 0:  # 297: never back past where the field began
+			_push(-mini(_knock, moved))
+		_knock = 0
 		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
 			_sort()
 		if board.advance:
