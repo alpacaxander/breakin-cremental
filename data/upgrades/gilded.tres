@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Gilded Bricks"
+category = 3
+in_gold = true
+text = "+1% chance a brick pays 1 gold when it breaks"
+first_cost = 30
+growth = 1.5
+max_rank = 5
+stat = &"gilded"
+amount = 0.01
+shows = 2

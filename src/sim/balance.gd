@@ -26,6 +26,7 @@ extends Resource
 @export var deep_strike: float  ## A ball's hit deals this share more for each column its brick stands from the pattern's front (Brick.depth; the boss as the last column)
 @export var boss_damage: float  ## Any hit on the boss, a proc's too, deals this share more: 0.25 is 25% (Round._hit)
 @export var boss_slow: float  ## Seconds a ball's hit on the boss holds the field's cycle, once a cycle (Round, MOVING LEVELS)
+@export var overkill: float  ## A ball's hit that breaks a brick carries this share of the damage past its HP to the ball's next brick hit (Ball.overkill; Round, A BALL'S HIT)
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)
 @export var combo_rank: float  ## 0: combos are off. 1: on. Each rank above 1 widens the window
 @export var explosion_chance: float  ## The chance each level brick holds a 1 x 1 explosive brick, rolled as it is made: 0.01 is 1%; over the size squared at bigger sizes (Round, PROCS AND CHAINS)
@@ -58,6 +59,7 @@ extends Resource
 @export var boss_boost: float  ## Units a second a ball's hit on the boss adds to its Ball.boost, with no cap (Boss Rush; Round, ONE BOUNCE)
 @export var return_lane: float  ## Return Lane copies: an inbound ball past its edge is capped at a share of base_speed (Round.speed_of)
 @export var shove: float  ## The chance each level brick that is neither explosive nor a splitter is a shove brick, rolled as it is made: 0.02 is 2% (Round, KNOCKBACK)
+@export var shove_force: float  ## Columns a shove brick pushes the field back on top of 1 (Shove Force; Round, KNOCKBACK)
 @export var booster_chance: float  ## The chance each level brick that is none of the kinds above is a booster, rolled as it is made (Round, BOOSTERS)
 @export var booster_boost: float  ## Units a second a pass through a booster adds to the ball's Ball.boost, with no cap (Booster Speed)
 @export var booster_charges: float  ## A booster's charges: the passes it takes to break, one chevron each (Booster Charges; Round, BOOSTERS)
@@ -66,9 +68,14 @@ extends Resource
 @export var splitter_hits: float  ## The hits a splitter takes to break, 1 damage each whatever the hit's
 @export var splitter_split: float  ## 1 with Splitter Split owned: a broken splitter leaves 2 small ones in its cell
 @export var vault: float  ## The chance each column of the pattern brings in a Vault, rolled as the round is built (Round, VAULTS)
+@export var vault_size: float  ## Squares a Vault's ring is thicker than 1 (Vault Size; Round._vault)
+@export var vault_gold: float  ## Gold a Vault's core pays on top of 1 (Vault Core; Round, VAULTS)
+@export var gilded: float  ## The chance a level brick that pays coins also pays 1 gold as it breaks (Gilded Bricks; Round, VAULTS)
+@export var long_field: float  ## The share a level's length grows by: the pattern runs that much longer before the moat (Long Field; Round, BUILDING)
 @export var arena_rows: float  ## Rows the arena grows by, a multiple of 4 (Arena Size; Board.grow)
 @export var brick_density: float  ## Brick Density copies: the rank whose density the level packs its pattern to (Board.fills, Board.densify)
 @export var shield: float  ## Shield copies: layers behind the paddle, each sending back one ball the paddle missed (Round, THE SHIELD)
+@export var second_wind: float  ## Times a round the last ball lost comes back on the paddle (Second Wind; Round, ONE STEP, 6)
 @export var paddle_regen: float  ## The paddle grows back this share of paddle_size a second while it is short (Round, THE PADDLE'S HP)
 @export var paddle_regen_delay: float  ## Seconds of play after the paddle shrinks before it grows back
 

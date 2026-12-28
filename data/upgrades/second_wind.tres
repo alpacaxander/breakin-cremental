@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Second Wind"
+category = 4
+in_gold = true
+text = "Once more a round, the last ball lost comes back"
+first_cost = 25
+growth = 2.0
+max_rank = 3
+stat = &"second_wind"
+amount = 1.0
+shows = 1

@@ -21,7 +21,7 @@ var scored := 0.0
 var combos: Array[Run] = []
 ## The highest combo count the round reached.
 var best_combo := 0
-## Gold the Vaults' cores paid (Round, VAULTS): 1 a core, outside the coins and the combo.
+## Gold the round paid (Round, VAULTS): the Vaults' cores' and Gilded Bricks', outside the coins and the combo.
 var gold := 0
 ## HP taken off every body, the boss and Vaults included, by source (Round.SOURCES; a ball hit's extras under Round.EXTRAS):
 ## what each proc upgrade's damage comes to. Overkill is not counted.

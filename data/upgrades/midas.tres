@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Midas"
+category = 3
+in_gold = true
+text = "+10% coins a round"
+first_cost = 10
+growth = 1.5
+max_rank = 10
+stat = &"coins_per_brick"
+amount = 0.1
+percent = true
+shows = 3

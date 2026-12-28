@@ -41,9 +41,10 @@ A failsafe behind the paddle: layers that each send back one ball the paddle mis
 - **Where.** The board's full height, behind the paddle: three strips 3 units wide on a 4.5 unit pitch, the outermost (the face) on the right, its face 3 units behind the paddle, so from 83 to 95 units from the arena's left edge. The cannons float in the 80 units behind it ([The Cannon](#the-cannon)).
 - **Layers.** Each Shield copy is one layer (3 at most), the front strips first, so the face of a full Shield is always 3 units behind the paddle. A round starts with every layer up.
 - **Bounce.** A ball moving left that reaches the Shield's face bounces off it as off a wall, kept to the minimum angles, and the face layer breaks; the layer behind it is the face now. A ball moving right passes through it. With no layer up the side is open, as without the Shield.
-- **Recharge.** A broken layer grows back on its own, in front of those still up, one layer at a time, over 10 s each of play (`shield_recharge`, a first value).
+- **Recharge.** A broken layer grows back on its own, in front of those still up, one layer at a time, over 10 s each of play (`shield_recharge`, a first value), 1 s less a Shield Recharge copy.
 - **Only balls.** It guards against lost balls only: a brick crossing the loss line still shrinks the paddle, and the boss crossing it still loses the round.
 - It stays put: the advance and a Shove pass it by.
+- **Second Wind**, off the Shield's line (260): when the last ball is lost and the round would end, it comes back instead, waiting on the paddle as a Multiball respawn does, once a round a copy.
 
 ## The Cannon
 

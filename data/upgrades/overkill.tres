@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Overkill"
+in_gold = true
+text = "25% of the damage past a broken brick's HP goes to the ball's next brick hit"
+first_cost = 20
+growth = 1.5
+max_rank = 4
+stat = &"overkill"
+amount = 0.25
+shows = 2

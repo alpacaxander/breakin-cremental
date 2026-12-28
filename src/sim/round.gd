@@ -16,7 +16,8 @@ extends RefCounted
 ## BUILDING, in this order:
 ##   1. The board is copied and its advance paced to its speed (Board.pace), at its own rows, so Arena Size keeps the
 ##      columns a second; it grows int(stats.arena_rows) rows (Board.grow, Arena Size) and is packed to its density at
-##      rank int(stats.brick_density) (Board.fills, Board.densify, Brick Density); its painted bricks take their column's HP (BRICK HP)
+##      rank int(stats.brick_density) (Board.fills, Board.densify, Brick Density); its length, if it has one, grows by
+##      stats.long_field of itself, rounded (Long Field), so the boss comes later; its painted bricks take their column's HP (BRICK HP)
 ##      and their squares are filled again in three passes (FILLING), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
@@ -40,7 +41,8 @@ extends RefCounted
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come, no chain is still to land or shard in flight and no Black hole
-##      stands, entry or exit (BALL_LOST). It is cleared only if it ended CLEARED. The
+##      stands, entry or exit (BALL_LOST), unless Second Wind has a comeback left this round (int(stats.second_wind)
+##      a round): then a ball waits on the paddle, as a respawn does (RESPAWN), and play goes on. It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## MOVING LEVELS. A board with an `advance` (LevelMove) comes on toward the paddle in waves. Every `every` s of `clock`
@@ -128,7 +130,7 @@ extends RefCounted
 ##
 ## KNOCKBACK (Shove). A painted brick that is neither explosive nor a splitter rolls stats.shove as it is filled (_odd;
 ## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
-## it (ONE BRICK HIT), pushes the field back a column at the end of the step, before the moves (ONE STEP, 4): every
+## it (ONE BRICK HIT), pushes the field back 1 + int(stats.shove_force) columns (Shove Force) at the end of the step, before the moves (ONE STEP, 4): every
 ## body, the boss included, moves -columns at once (_push), so `moved` drops by as many and the pattern's copies and
 ## what each body owes keep their places. It carries a ball in its way the same distance, stopping short of the back
 ## wall; a push that would pin a ball there goes a column less, as many times as it must. The beat keeps its time.
@@ -217,11 +219,14 @@ extends RefCounted
 ## VAULTS (docs/design/bricks.md, "Vaults"). A painted brick that is none of the kinds above rolls stats.vault as it
 ## is filled (_odd; one rng draw, none for a chance of 0, never in a throw), and one that comes up tries a Vault in
 ## its squares and those toward the paddle (_vault): its core in the column in front of it at its second or third
-## square (one draw), the 8 squares round it, and 0 to VAULT_MORE more touching those (one draw, then one a square),
-## each a 1 x 1 level brick of 1 HP, on squares still to fill. If the 3 x 3 does not fit there is no Vault; a square
-## more that does not fit is left out. The core (Brick.core) pays 1 gold
+## square (one draw), the squares round it in a ring 1 + int(stats.vault_size) thick (8 at 1: Vault Size), and 0 to
+## VAULT_MORE more touching those (one draw, then one a square),
+## each a 1 x 1 level brick of 1 HP, on squares still to fill. If the whole square does not fit there is no Vault; a square
+## more that does not fit is left out. The core (Brick.core) pays 1 + int(stats.vault_gold) gold (Vault Core)
 ## (tally.gold) as it breaks, whatever broke it; its hits score nothing and leave the combo alone: it neither grows
 ## nor restarts, and no combo_changed.
+## Gilded Bricks: a level brick that pays coins (not the boss, a thrown brick or a core) rolls stats.gilded as it breaks
+## (one rng draw, none for a chance of 0) and pays 1 gold (tally.gold) if it comes up.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
 ##   The brick loses the hit's damage, at most the HP it has left: that is the HP taken. A splitter or a booster loses 1 (SPLITTERS, BOOSTERS).
@@ -234,7 +239,7 @@ extends RefCounted
 ##   If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is taken off the board. The tally and `coins` are
-##   updated. A shove brick pushes the field back (KNOCKBACK); a splitter's halves take its place (SPLITTERS).
+##   updated, and a brick that pays coins rolls Gilded Bricks (VAULTS). A shove brick pushes the field back (KNOCKBACK); a splitter's halves take its place (SPLITTERS).
 ##   brick_broken is emitted.
 ##   Hits a blast gives go through hit_brick too.
 ##
@@ -243,7 +248,9 @@ extends RefCounted
 ## column of its Brick.depth (the boss's is the pattern's last column). With stats.crit_chance > 0 it rolls a crit
 ## (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick. That is the base
 ## its procs take their shares of; on the boss any hit, a proc's too, deals 1 + stats.boss_damage times it (_hit). Each extra's share is tallied apart: &"execute", &"opener",
-## &"deep_strike", &"crit" and &"boss" (EXTRAS). After its hit_brick, an explosive brick it broke blasts and it rolls
+## &"deep_strike", &"crit" and &"boss" (EXTRAS). Overkill: the hit also deals the ball's Ball.overkill, set by its last
+## brick hit: stats.overkill of that hit's damage past the HP of the brick it broke (none if it broke none, or a splitter),
+## spent by this one and tallied as &"overkill"; it is no proc's base. After its hit_brick, an explosive brick it broke blasts and it rolls
 ## the other procs (PROCS AND CHAINS).
 ##
 ## PROCS AND CHAINS (docs/design/bricks.md, "Procs" and "Chains"). Each proc deals its share of the damage of the
@@ -393,7 +400,7 @@ enum Cause {
 const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
 		Cause.BURN: &"burn", Cause.HOLE: &"black_hole", Cause.CANNON: &"cannon"}
 ## The extras a ball's hit tallies apart from &"ball" (A BALL'S HIT).
-const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss"]
+const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss", &"overkill"]
 
 ## Why the round ended.
 enum End {
@@ -774,6 +781,7 @@ var _volley_wait := 0.0
 var _volley_from: Vector2
 var _volley_dir: Vector2
 var _respawn := 0.0  # seconds the round has been a ball short (RESPAWN)
+var _winds := 0  # Second Wind's comebacks spent this round (ONE STEP, 6)
 # A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at (-INF while
 # one owes a step: _advance).
 var _cycle_at := INF
@@ -813,6 +821,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	stats = p_stats
 	board.pace(loss_line(board, stats))
 	board.grow(int(stats.arena_rows))
+	board.length += roundi(board.length * stats.long_field)  # Long Field; 0 stays 0, a pattern with no end
 	if board.fills:
 		board.densify(board.fills[mini(int(stats.brick_density), board.fills.size() - 1)])
 	rng.seed = p_seed
@@ -1124,7 +1133,13 @@ func step(delta: float, paddle_target: float) -> void:
 	elif boss_crossed:
 		_end(End.LINE)
 	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty() and hole == null:
-		_end(End.BALL_LOST)
+		if _winds < int(stats.second_wind):  # Second Wind: the last ball comes back, as a respawn does
+			_winds += 1
+			waiting = _spawn(Vector2.ZERO, Vector2.RIGHT)
+			_glue()
+			ball_added.emit(waiting)
+		else:
+			_end(End.BALL_LOST)
 
 
 ## Step 1 of step() alone: the paddle moves toward `paddle_target` at stats.paddle_speed, and nothing else moves.
@@ -1194,7 +1209,7 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 	tally.dealt(SOURCES[cause], own, brick == boss)
 	if brick.core:
 		if brick.hp <= 0.0:
-			tally.gold += 1
+			tally.gold += 1 + int(stats.vault_gold)
 	else:
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
@@ -1207,8 +1222,10 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 	board.take(brick)
 	if brick != boss:
 		tally.broken += 1
+		if not brick.thrown and not brick.core and _rolls(stats.gilded):
+			tally.gold += 1
 		if brick.shove:
-			_knock += 1
+			_knock += 1 + int(stats.shove_force)
 		if brick.halves:
 			_halve(brick)
 	var paid := Coins.total(tally, stats) - coins
@@ -2316,17 +2333,19 @@ func _body(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i, out:
 	return b
 
 
-## A Vault (VAULTS) with its core at the square `core`, its squares out of `free`, if its 3 x 3 all are in it.
+## A Vault (VAULTS) with its core at the square `core`, its squares out of `free`, if its whole square (3 x 3, 5 x 5
+## with a Vault Size copy, ...) is in it.
 func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> void:
-	if not _fits(free, core - Vector2i.ONE, Vector2i(3, 3)):
+	var t := 1 + int(stats.vault_size)  # the ring's thickness (Vault Size)
+	if not _fits(free, core - Vector2i.ONE * t, Vector2i.ONE * (2 * t + 1)):
 		return
 	var squares: Array[Vector2i] = [core]
 	var more: Array[Vector2i] = []
-	for i in 3:
-		for j in 3:
-			if i != 1 or j != 1:
-				squares.append(core + Vector2i(i - 1, j - 1))
-		more.append_array([core + Vector2i(i - 1, -2), core + Vector2i(i - 1, 2), core + Vector2i(-2, i - 1), core + Vector2i(2, i - 1)])
+	for i in range(-t, t + 1):
+		for j in range(-t, t + 1):
+			if i or j:
+				squares.append(core + Vector2i(i, j))
+		more.append_array([core + Vector2i(i, -t - 1), core + Vector2i(i, t + 1), core + Vector2i(-t - 1, i), core + Vector2i(t + 1, i)])
 	more = more.filter(func(s: Vector2i) -> bool: return free.has(s))
 	for n in mini(rng.randi_range(0, VAULT_MORE), more.size()):
 		squares.append(more.pop_at(rng.randi_range(0, more.size() - 1)))
@@ -2500,7 +2519,16 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		for source: StringName in extras:
 			extras[source] /= sum * times
 		var damage := ball_damage() * sum * times
-		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true, extras)
+		var carry := ball.overkill  # Overkill: added to this hit alone, no proc's base
+		ball.overkill = 0.0
+		if carry > 0.0:
+			for source: StringName in extras:
+				extras[source] *= damage / (damage + carry)
+			extras.overkill = carry / (damage + carry)
+		var hp := brick.hp
+		_hit(brick, Cause.BALL, was, damage + carry, damage * stats.explosion_damage, true, extras)
+		if brick.hp <= 0.0 and not brick.splitter:
+			ball.overkill = stats.overkill * maxf(damage + carry - hp, 0.0)
 		_roll(ball, brick, damage, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)

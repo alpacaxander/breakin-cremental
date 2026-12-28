@@ -136,6 +136,17 @@ const ICON := {
 	&"paddle_speed_2": [&"paddle", &"fast"],
 	&"paddle_speed_3": [&"paddle", &"fast"],
 	&"regen_2": [&"paddle", &"cell"],
+	# ponytail: 293's reuse glyphs and badges as placeholders, as 139's did
+	&"overkill": [&"damage", &"pair"],
+	&"midas": [&"coin", &"grow"],
+	&"gilded": [&"coin", &"hp"],
+	&"second_wind": [&"ball", &"plus"],
+	&"vault_rate": [&"vault", &"plus"],
+	&"vault_size": [&"vault", &"grow"],
+	&"vault_core": [&"vault", &"hp"],
+	&"long_field": [&"arena", &"pair"],
+	&"shield_recharge": [&"shield", &"clock"],
+	&"shove_force": [&"shove", &"grow"],
 }
 
 

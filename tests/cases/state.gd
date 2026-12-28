@@ -97,9 +97,20 @@ const TABLE := {
 	&"paddle_speed_2": [C, 10, 5000, &"paddle_speed", 2.0, true],
 	&"paddle_speed_3": [C, 10, 5000000000, &"paddle_speed", 8.0, true],
 	&"regen_2": [C, 10, 6000000, &"paddle_regen", 0.1, false],
+	# 293's, neither tiers nor the Black hole's or the Cannon's
+	&"overkill": [D, 4, 20, &"overkill", 0.25, false],
+	&"midas": [I, 10, 10, &"coins_per_brick", 0.1, true],
+	&"gilded": [I, 5, 30, &"gilded", 0.01, false],
+	&"second_wind": [C, 3, 25, &"second_wind", 1.0, false],
+	&"vault_rate": [I, 5, 20000, &"vault", 0.01, false],
+	&"vault_size": [I, 3, 2000000, &"vault_size", 1.0, false],
+	&"vault_core": [I, 4, 20000000, &"vault_gold", 1.0, false],
+	&"long_field": [I, 5, 2000000, &"long_field", 0.1, false],
+	&"shield_recharge": [C, 5, 25000, &"shield_recharge", -1.0, false],
+	&"shove_force": [C, 3, 72000, &"shove_force", 1.0, false],
 }
 ## The upgrades priced in gold (Upgrade.in_gold); every other in coins (or keys).
-const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split", &"accretion"]
+const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split", &"accretion", &"overkill", &"midas", &"gilded", &"second_wind"]
 ## The key upgrades and their key prices, in 230's key order: the first copy for the keys and no coins, the rest for coins.
 const KEYS := {&"chain_lightning": 1, &"arena_size": 1, &"splitter_chance": 1, &"damage_2": 1, &"explosion": 1, &"damage_3": 1,
 		&"shove": 1, &"brick_density": 1, &"paddle_size_2": 1}
@@ -141,7 +152,7 @@ func _upgrades(t: Node) -> void:
 				"%s's first rank costs its first cost (a key node's, its keys: its second the first cost), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 1273, "the upgrades hold 1273 purchases, not %d" % purchases)
+	t.check(purchases == 1320, "the upgrades hold 1320 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

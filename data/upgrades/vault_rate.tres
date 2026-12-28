@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Vault Rate"
+category = 3
+text = "Vaults come 25% more often"
+first_cost = 20000
+growth = 8.0
+max_rank = 5
+stat = &"vault"
+amount = 0.01
+shows = 2

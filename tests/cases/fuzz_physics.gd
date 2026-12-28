@@ -54,13 +54,18 @@ func _say(wrong: Dictionary, what: String, detail: String) -> void:
 		wrong[what].append(detail)
 
 
+const NEW_293: Array[StringName] = [&"overkill", &"midas", &"gilded", &"second_wind", &"vault_rate", &"vault_size",
+		&"vault_core", &"long_field", &"shield_recharge", &"shove_force"]
+
+
 ## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot. None of the Black hole's: its pull
 ## bends a ball off the angles checked here and its holes hide balls and fire them back with no ball_added, which
 ## the checks do not model (its rules are rules.gd's _black_hole). Skipped, not drawn, so the hunt's seeds are as before.
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	for u: Upgrade in Progress.upgrades():
-		# ponytail: nor the stat tiers (292), so the hunt's seeds are as before; 294 puts them on the web, so draw them then
-		if not String(u.stat).begins_with("black_hole") and String(u.id).right(2) not in ["_2", "_3", "_4"]:
+		# ponytail: nor the stat tiers (292) or 293's new upgrades, so the hunt's seeds are as before; 294 puts them on
+		# the web, so draw them then
+		if not String(u.stat).begins_with("black_hole") and String(u.id).right(2) not in ["_2", "_3", "_4"] and u.id not in NEW_293:
 			Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()
 	Progress.ranks.clear()

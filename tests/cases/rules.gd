@@ -67,6 +67,7 @@ func run(p_t: Node) -> void:
 	_launch()
 	_multiball()
 	_guide()
+	_new_293()
 
 
 ## Round.hold and Round.launch: the ball rides on the paddle and nothing else moves, then leaves within
@@ -2018,6 +2019,46 @@ func _vaults() -> void:
 	t.check(round.tally.gold == 1 and not round.board.holds(v), "the core's break pays 1 gold")
 	t.check(round.combo.count == 1 and round.combo.time_left == window and combos[0] == 1 and round.tally.scored == 1.0 and round.coins == 1,
 			"the core leaves the combo alone, neither growing nor restarting it, and pays no coins")
+	# Vault Size and Vault Core: a ring 2 thick round a core that pays 3 gold.
+	var wide := {FAR: SOLID}
+	for x in range(14, 28):
+		for y in range(1, 6):
+			wide[Vector2i(x, y)] = 1
+	var big := Round.new(_board(wide), _sealed(_board(), {&"vault": 1.0, &"vault_size": 1.0, &"vault_gold": 2.0}), 1)
+	var rich: Array = big.board.bricks.filter(func(b: Brick) -> bool: return b.core and range(25).all(func(i: int) -> bool:
+		var s: Brick = big.board.squares.get(b.at + Vector2i(i % 5 - 2, i / 5 - 2))
+		return s != null and s.hp == 1.0 and s.shape[0].size == Vector2i.ONE))
+	t.check(not rich.is_empty(), "with a Vault Size copy a Vault's core sits in a 5 x 5 of 1 x 1 squares")
+	big.hit_brick(rich[0], Round.Cause.BLAST, Vector2.RIGHT, 1.0)
+	t.check(big.tally.gold == 3, "with two Vault Core copies its core pays 3 gold (%d)" % big.tally.gold)
+	# Gilded Bricks: at a 100% chance a brick that pays coins pays 1 gold too.
+	var gilded := Round.new(_board({FAR: SOLID, Vector2i(20, 3): 1}), _sealed(_board(), {&"gilded": 1.0}), 1)
+	gilded.hit_brick(gilded.board.brick(Vector2i(20, 3)), Round.Cause.BLAST, Vector2.RIGHT, 1.0)
+	t.check(gilded.tally.gold == 1 and gilded.coins == PAY, "with Gilded Bricks at 100% a break pays its coins and 1 gold")
+
+
+## 293's: Overkill, Second Wind, Shove Force and Long Field (Round, A BALL'S HIT, ONE STEP 6, KNOCKBACK, BUILDING).
+func _new_293() -> void:
+	var round := Round.new(_board({FAR: SOLID, Vector2i(20, 3): 1, Vector2i(30, 3): 10}), _sealed(_board(), {&"damage": 5.0, &"overkill": 0.5}), 1)
+	_strike(round, round.board.brick(Vector2i(20, 3)))
+	var took := _strike(round, round.board.brick(Vector2i(30, 3)))
+	t.check(is_equal_approx(took, 7.0) and is_equal_approx(round.tally.damage.get(&"overkill", 0.0), 2.0) and round.balls[0].overkill == 0.0,
+			"Overkill at 50%%: a 5 hit breaking a 1 HP brick carries 2 to the ball's next hit, tallied as overkill and spent (took %s)" % took)
+	var lost := Round.new(_board({FAR: SOLID}), _stats({&"second_wind": 1.0}), 1)
+	lost.balls.clear()
+	_run(lost, TICK)
+	t.check(not lost.over and lost.balls.size() == 1 and lost.waiting == lost.balls[0], "with Second Wind the last ball lost comes back, waiting on the paddle")
+	lost.balls.clear()
+	lost.waiting = null
+	_run(lost, TICK)
+	t.check(lost.over, "and only once a copy: the next loss ends the round")
+	var shove := Round.new(_board({FAR: SOLID, Vector2i(30, 3): 1}), _sealed(_board(), {&"shove": 1.0, &"shove_force": 2.0}), 1)
+	shove.hit_brick(shove.board.brick(Vector2i(30, 3)), Round.Cause.BLAST, Vector2.RIGHT)
+	_run(shove, TICK)
+	t.check(shove.moved == -3, "with two Shove Force copies a shove brick pushes the field back 3 columns (%d)" % shove.moved)
+	var board := _board({FAR: SOLID})
+	board.length = 40
+	t.check(Round.new(board, _sealed(board, {&"long_field": 0.1}), 1).board.length == 44, "Long Field's 10% makes a 40-column field 44")
 
 
 ## A body need not be a rectangle (Board, SQUARES AND BODIES): a staircase of three steps, each 1 x 2 squares a row

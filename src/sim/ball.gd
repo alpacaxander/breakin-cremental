@@ -20,6 +20,8 @@ var static_charge := 0.0
 var frag_charges := 0
 ## Its own hits that crit in a row, toward the Black hole (Round, THE BLACK HOLE). 0 at the start.
 var streak := 0
+## Overkill's carry: damage its next brick hit adds (Round, A BALL'S HIT). 0 at the start.
+var overkill := 0.0
 ## Rules only: the straight line the ball is on. It began at `from` and the ball is `gone` units along it, so
 ## pos is always from + dir * gone. The sweep measures every contact from `from`, never from pos, so where a
 ## ball bounces next does not depend on how the time was cut into steps.

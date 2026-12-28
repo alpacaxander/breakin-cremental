@@ -1,7 +1,7 @@
 class_name LevelSummary
 extends Control
 ## The Summary (docs/design/overview.md, "Level phases"): how the round ended, whether the boss died,
-## the tally by brick type, the gold the Vaults paid, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
+## the tally by brick type, the gold the round paid, each combo's bonus, the coins it paid and the balance they went into, and Retry (Next after a clear that has a level after it) and Upgrades. There is no mockup; it is a panel
 ## over the arena in the language of the other screens, with the back button where the top bar has it.
 ##
 ## It appears a beat (DELAY) after it is opened, so the last hit is seen; the level screen opens it as the round
@@ -111,12 +111,12 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	var shown := 0
 	if bricks:
 		rows.append(_row(grid, Palette.BRICK, "Bricks", str(round.tally.broken), bricks))
-	# The Vaults' cores broken and the gold they paid, 1 each (Round, VAULTS).
+	# The gold the round paid: the Vaults' cores and Gilded Bricks (Round, VAULTS).
 	if round.tally.gold:
 		var gold := _price(round.tally.gold)
 		gold.gold = true
 		gold.text = "+%d" % round.tally.gold
-		rows.append(_row(grid, Palette.GOLD, "Vaults", str(round.tally.gold), gold))
+		rows.append(_row(grid, Palette.GOLD, "Gold", str(round.tally.gold), gold))
 	# Each combo that reached a multiplier, in order, with the bricks in it and the bonus it added. Past
 	# COMBO_ROWS, the ones with the smallest bonus share one last row.
 	var runs := round.tally.combos.filter(func(r: Tally.Run) -> bool: return r.multiplier > 1)

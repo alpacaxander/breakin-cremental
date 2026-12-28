@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Vault Size"
+category = 3
+text = "A Vault's ring is a brick thicker"
+first_cost = 2000000
+growth = 8.0
+max_rank = 3
+stat = &"vault_size"
+amount = 1.0
+shows = 1
