@@ -51,18 +51,18 @@ The whole level is built when the round starts, so every brick is known up front
 | Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
 | Boss in view, at the line (untouched field) | ~51 s, ~93 s | ~39 s, ~95 s | ~29 s, ~101 s |
 | Back wall on its back (untouched field) | ~75 s | ~69 s | ~69 s |
-| Boss HP (`boss_hp`) | 1,400 | 9,000 | 100,000 |
-| Brick HP, front to back | 2 to 25 | 25 to 50 | 50 to 150 |
+| Boss HP (`boss_hp`) | 1,400 | 25,000 | 450,000 |
+| Brick HP, front to back | 2 to 25 | 60 to 120 | 120 to 360 |
 
-Levels 4 to 10 (295) are all Columns, level 1's scene at their own rows, until each gets its own pattern (298): its walls painted to every row at columns 29–31, 41–43 and 53–55 and repeated every 12, its HP ×3 a level, the boss's with it, and its advance faster so the bricks arriving a second grow ×1.3 a level and the boss reaches the line at about 85 + 5 × level seconds (see "Designing a level"); 296 retunes them. Each step is 2 columns.
+Levels 4 to 10 (295) are all Columns, level 1's scene at their own rows, until each gets its own pattern (298): its walls painted to every row at columns 29–31, 41–43 and 53–55 and repeated every 12, its HP (296) each front ×6, ×8, ×6, ×3, ×6, ×6 and ×6 the last level's on levels 4 to 10, its back 3 × its front and its boss 8,000 × its back, and its advance faster so the bricks arriving a second grow ×1.3 a level and the boss reaches the line at about 85 + 5 × level seconds (see "Designing a level"). Each step is 2 columns.
 
 | What | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|
 | Cycle (`every`) | 1.85 s | 1.66 s | 1.46 s | 1.26 s | 1.08 s | 0.91 s | 0.77 s |
 | Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
 | Boss in view, at the line (untouched field) | ~28 s, ~105 s | ~27 s, ~110 s | ~31 s, ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
-| Boss HP (`boss_hp`) | 300,000 | 900,000 | 2.7M | 8.1M | 24.3M | 72.9M | 218.7M |
-| Brick HP, front to back | 150 to 450 | 450 to 1,350 | 1,350 to 4,050 | 4,050 to 12,150 | 12,150 to 36,450 | 36,450 to 109,350 | 109,350 to 328,050 |
+| Boss HP (`boss_hp`) | 17.3M | 138M | 829M | 2.49B | 14.9B | 89.6B | 537B |
+| Brick HP, front to back | 720 to 2,160 | 5,760 to 17,280 | 34,560 to 103,680 | 103,680 to 311,040 | 622,080 to 1.87M | 3.73M to 11.2M | 22.4M to 67.2M |
 
 ## Arena size
 
@@ -114,7 +114,7 @@ Guidelines for a level's size, density, advance and HP, so the pay grows steadil
 | 3 Checkerboard | 20 | 25% | 2.5 | 1 | 2.5 | ~101 s |
 | 4 to 10 Columns | 24 to 48 | 25% | 3 to 6 | 1.08 to 2.61 | 3.25 to 15.7 (×1.3 a level) | ~105 to ~135 s |
 
-The brick HP grows about ×3 a level on average (2 to 25, 25 to 50, 50 to 150; 164, 165), each front at the last back: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (165, the best-value path): a round pays a median of about 450, 5,500 and 27,000 coins on levels 1 to 3, ×12 then ×5 a level rather than a steady ×6: Combo, bought late in level 1's phase 2, multiplies level 2's pay from its first rounds, and level 3 is played for only 9 rounds.
+The brick HP is 2 to 25, 60 to 120 and 120 to 360 on levels 1 to 3 (164, 165, then 296), each front at the last back, and from level 4 each front ×3 to ×8 the last level's (296, the table above), as the web's multipliers stack faster than ×3 a level: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (165, the best-value path): a round pays a median of about 450, 5,500 and 27,000 coins on levels 1 to 3, ×12 then ×5 a level rather than a steady ×6: Combo, bought late in level 1's phase 2, multiplies level 2's pay from its first rounds, and level 3 is played for only 9 rounds.
 
 ## Layouts
 

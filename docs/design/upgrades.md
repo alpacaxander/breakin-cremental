@@ -59,7 +59,7 @@ The ball and the paddle both start slow, and upgrades speed them up. Ball Speed 
 
 ## Mechanics by level
 
-**The goal.** Each level brings in its own kind of power, and prices put a mechanic on a level. The 10-level web (294) offers each upgrade at the level and phase of 230's node plan, as 232's round 7 lays it out; the prices are 292's and 293's placeholders, which the balance pass (296) fits to those offers:
+**The goal.** Each level brings in its own kind of power, and prices put a mechanic on a level. The 10-level web (294) offers each upgrade at the level and phase of 230's node plan, as 232's round 7 lays it out, and the balance pass (296) priced each from its offer (see "296's prices" below):
 
 - **Level 1: basic stats.** The paddle and the ball's damage, so the player feels stronger round by round, and Multiball's first ball, which is what reaches the boss. Late in phase 2, Boss Damage and Boss Slow let a round kill the boss.
 - **Levels 2 and 3: fun mechanics and the first choices.** Combo, Bounty, the Vault and its gold, Damage %, Chain Lightning's and Splitter's ladders, Crit, the Booster and the Cannon, with Arena Size and Splitter as keys.
@@ -89,9 +89,11 @@ A node is offered once what it hangs off is owned; a player who farms an earlier
 
 A price is the first price times the growth for every copy owned, rounded to a whole coin (or gold). A key node's first copy costs 1 key, and its later copies the first price times the growth for every copy past the second. Where a key node's first copy adds more than the rest (`Upgrade.first_amount`), the table gives both. The copies and prices are first values, set by the bands above and moved by 145's measurements; the owner rebalances after playing.
 
+**296's prices.** A coin node offered on level 4 or later is priced from P, about one round's pay at its offer: 107,000, 375,000, 540,000, 1,050,000, 2,600,000, 5,000,000 and 21,600,000 on levels 4 to 10, ×1.3 at phase 2 and ×1.6 at phase 3 (a key node at its phase 3). Its offer is 230's, or later where what it hangs off on the built web comes later (Combo Damage after Damage II, Overkill after Deep Strike II). A one-copy node costs 2 P; a short ladder P, growing ×3 at most (×8 and ×6 ladders were out of reach of a pay that grows ×2 to ×4 a level); a long ladder 0.25 P. A multiplier tier then costs about half its step over the last tier's times P (Boss Damage II 210,000, Damage % II 750,000, Lightning Damage II 750,000), so it is a strong pick but not a free one, and the flat damage tiers twice to three times that rule (Damage II 86,000, III 660,000, IV 3,800,000). Levels 1 to 3 keep 164's and 185's prices, but for Multiball (450), Frag (2,000: on the built web it heads the Procs branch off the seed, so it gates Chain Lightning, the first key) and the Shield (2,500, gating the Return Lane).
+
 - **Typical upgrades** grow ×1.35 to ×1.45 a copy and hold 30 to 50 copies: the damage stats and the procs' damage shares, which have no natural top (Lightning Damage grows ×1.6, as its copies add twice as much: 196).
-- **Stat tiers** (292, from 230's node plan) are stronger copies of a stat upgrade, each its own upgrade with its own ladder and node, adding to the same stat: Damage II (+5) after Damage (+0.5), then III (+20) and IV (+80). Each takes its base's growth and category, 230's copies and effect, and a first price of its base's times 10 for each level between the base's offer and its own in 230's plan (the bands' ×10 a level). Placeholders: the balance pass (296) sets them.
-- **293's new upgrades** (230's node plan, neither tiers nor the Black hole's or the Cannon's): the gold sinks Overkill, Midas, Gilded Bricks and Second Wind, and the coin nodes Vault Rate, Vault Size, Vault Core, Long Field, Shield Recharge and Shove Force. A coin node's first price is its parent's times 10 for each level between their offers in 230, as a tier's, growing ×8; a gold sink's starts at 10 to 30 gold, growing ×1.5 (Second Wind ×2). Placeholders: the balance pass (296) sets them.
+- **Stat tiers** (292, from 230's node plan) are stronger copies of a stat upgrade, each its own upgrade with its own ladder and node, adding to the same stat: Damage II (+5) after Damage (+0.5), then III (+20) and IV (+80). Each takes its base's growth and category, 230's copies and effect, and a first price from its offer's pay (296's prices, below).
+- **293's new upgrades** (230's node plan, neither tiers nor the Black hole's or the Cannon's): the gold sinks Overkill, Midas, Gilded Bricks and Second Wind, and the coin nodes Vault Rate, Vault Size, Vault Core, Long Field, Shield Recharge and Shove Force. A coin node is priced from its offer's pay (296's prices, below); a gold sink's starts at 10 to 30 gold, growing ×1.5 (Second Wind ×2), as 293 set them.
 - **Upgrades with a natural ceiling** grow ×5 to ×10 a copy and hold few: ball speed (at most ×3 its base), the chances (crit at most 50%, the brick kinds at most 40% together), the combo window, the Return Lane, the Shield and the like. They improve slowly, over the 10 to 20 levels the game is planned to have, so the demo may hold one or two copies of the later ones.
 
 | Upgrade | Category | Each copy | Copies | Growth | Prices |
@@ -99,102 +101,102 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Damage | Damage | +0.5 damage a hit | 50 | ×1.15 | 8, 9, 11, 12 … 7,538 |
 | Damage % | Damage | +25% damage | 50 | ×1.35 | 3,500, 4,725, 6,379, 8,611 … 8,519,668,576 |
 | Boss Damage | Damage | +25% damage to the boss | 40 | ×1.4 | 250, 350, 490, 686 … 125,006,732 |
-| Crit | Damage | +5% chance a ball's hit crits, for double damage (50% with all ten) | 10 | ×8 | 2,500, 20,000, 160,000 … 335,544,320,000 |
-| Crit Damage | Damage | A crit does +25% damage more | 40 | ×1.4 | 8,000, 11,200, 15,680 … 4,000,215,409 |
-| Execute | Damage | +20% damage to a brick below half its HP | 40 | ×1.4 | 8,000, 11,200, 15,680 … 4,000,215,409 |
-| Opener | Damage | +25% damage on the first hit on an undamaged brick | 40 | ×1.4 | 6,000, 8,400, 11,760 … 3,000,161,557 |
-| Deep Strike | Damage | +1% damage for each column a brick stands from the pattern's front | 40 | ×1.4 | 12,000, 16,800, 23,520 … 6,000,323,114 |
+| Crit | Damage | +5% chance a ball's hit crits, for double damage (50% with all ten) | 10 | ×8 | 2,500, 20,000, 160,000, 1,280,000 … 335,544,320,000 |
+| Crit Damage | Damage | A crit does +25% damage more | 40 | ×1.4 | 8,000, 11,200, 15,680, 21,952 … 4,000,215,409 |
+| Execute | Damage | +20% damage to a brick below half its HP | 40 | ×1.4 | 8,000, 11,200, 15,680, 21,952 … 4,000,215,409 |
+| Opener | Damage | +25% damage on the first hit on an undamaged brick | 40 | ×1.4 | 6,000, 8,400, 11,760, 16,464 … 3,000,161,557 |
+| Deep Strike | Damage | +1% damage for each column a brick stands from the pattern's front | 40 | ×1.4 | 12,000, 16,800, 23,520, 32,928 … 6,000,323,114 |
 | Combo | Income | Turns combos on | 1 |  | 800 |
-| Combo Window | Income | The combo's window is 0.5 s longer | 6 | ×8 | 1,000, 8,000, 64,000 … 32,768,000 |
-| Combo Damage | Damage | Damage grows by 10% of the combo's multiplier above ×1 | 30 | ×1.45 | 25,000, 36,250, 52,563 … 1,195,672,039 |
-| Bounty | Income | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800 … 2,867,200 |
+| Combo Window | Income | The combo's window is 0.5 s longer | 6 | ×8 | 1,000, 8,000, 64,000, 512,000 … 32,768,000 |
+| Combo Damage | Damage | Damage grows by 10% of the combo's multiplier above ×1 | 30 | ×1.45 | 44,000, 63,800, 92,510, 134,140 … 2,104,382,789 |
+| Bounty | Income | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800, 358,400, 2,867,200 |
 | Vault | Income | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
 | Arena Size | Income | +4 rows of arena: every column holds more bricks | 4 | ×8 | 1 key, 20,000, 160,000, 1,280,000 |
-| Brick Density | Income | The level's pattern packs tighter: more bricks a round (a copy past the level's last density adds nothing) | 4 | ×3 | 1 key, 9,000, 27,000, 81,000 |
+| Brick Density | Income | The level's pattern packs tighter: more bricks a round (a copy past the level's last density adds nothing) | 4 | ×3 | 1 key, 4,000,000, 12,000,000, 36,000,000 |
 | Ball Speed | Hits | +10% ball speed | 20 | ×6 | 4,500, 27,000, 162,000, 972,000 … 2,742,118,830,047,232,000 |
 | Guide | Control | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
 | Guide Bounces | Control | The guide line bounces off walls and bricks | 1 |  | 1,200 |
-| Multiball | Hits | One more ball in the opening volley, and a lost one comes back | 6 | ×4 | 350, 1,400, 5,600 … 358,400 |
+| Multiball | Hits | One more ball in the opening volley, and a lost one comes back | 6 | ×4 | 450, 1,800, 7,200, 28,800 … 460,800 |
 | Splitter | Hits | 4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most); each later copy +1% | 4 | ×4 | 1 key, 25,000, 100,000, 400,000 |
-| Splitter Health | Hits | A splitter takes 1 more hit to break | 4 | ×8 | 1,500, 12,000, 96,000, 768,000 |
+| Splitter Health | Hits | A splitter takes 1 more hit to break | 4 | ×3 | 110,000, 330,000, 990,000, 2,970,000 |
 | Return Lane | Control | A ball coming back by the paddle slows to ×1, ×0.75 or ×0.5 of base speed | 3 | ×10 | 900, 9,000, 90,000 |
-| Boss Rush | Hits | Each of a ball's hits on the boss adds 10 units a second to its speed, for the round | 5 | ×8 | 12,000, 96,000, 768,000 … 49,152,000 |
-| Booster | Hits | +1% chance a brick is a booster: a ball passes through it and speeds up | 5 | ×8 | 10,000, 80,000, 640,000 … 40,960,000 |
-| Booster Speed | Hits | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000 … 61,440,000 |
+| Boss Rush | Hits | Each of a ball's hits on the boss adds 10 units a second to its speed, for the round | 5 | ×8 | 12,000, 96,000, 768,000, 6,144,000, 49,152,000 |
+| Booster | Hits | +1% chance a brick is a booster: a ball passes through it and speeds up | 5 | ×8 | 10,000, 80,000, 640,000, 5,120,000, 40,960,000 |
+| Booster Speed | Hits | A pass through a booster adds 25 units a second more | 5 | ×8 | 15,000, 120,000, 960,000, 7,680,000, 61,440,000 |
 | Booster Charges | Hits | A booster takes 1 more pass to break | 3 | ×8 | 12,000, 96,000, 768,000 |
-| One-Way | Hits | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×8 | 10,000, 80,000, 640,000 |
-| Explosion | Procs | 10% chance a brick is explosive: it blasts the bricks around it when it breaks; each later copy +3% | 4 | ×4 | 1 key, 30,000, 120,000, 480,000 |
-| Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×8 | 8,000, 64,000 |
-| Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
-| Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 12,000 |
+| One-Way | Hits | Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first) | 3 | ×3 | 2,600,000, 7,800,000, 23,400,000 |
+| Explosion | Procs | 10% chance a brick is explosive: it blasts the bricks around it when it breaks; each later copy +3% | 4 | ×3 | 1 key, 600,000, 1,800,000, 5,400,000 |
+| Explosion Size | Procs | Blasts reach 2 grid squares further | 2 | ×3 | 540,000, 1,620,000 |
+| Explosion Damage | Procs | Blasts do +25% of the hit's damage | 30 | ×1.4 | 140,000, 196,000, 274,400, 384,160 … 2,420,143,236 |
+| Cluster | Procs | Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives | 1 |  | 1,400,000 |
 | Chain Lightning | Procs | 6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance; each later copy +1.5% | 5 | ×5 | 1 key, 2,000, 10,000, 50,000, 250,000 |
-| Static | Procs | Static charge grows 2% a second faster | 5 | ×8 | 1,500, 12,000, 96,000 … 6,144,000 |
+| Static | Procs | Static charge grows 2% a second faster | 5 | ×8 | 1,500, 12,000, 96,000, 768,000, 6,144,000 |
 | Capacitor | Procs | Static charge holds 10% more | 4 | ×8 | 2,500, 20,000, 160,000, 1,280,000 |
-| Lightning Damage | Procs | Lightning does +50% of the hit's damage | 30 | ×1.6 | 1,200, 1,920, 3,072 … 996,920,997 |
-| Frag | Procs | The paddle loads the ball with a charge: its next brick hit throws 3 shards | 1 |  | 25,000 |
-| Magazine | Procs | The paddle loads one charge more | 4 | ×8 | 30,000, 240,000, 1,920,000, 15,360,000 |
-| Frag Damage | Procs | Shards do +25% of the hit's damage | 30 | ×1.4 | 30,000, 42,000, 58,800 … 518,602,122 |
-| Burn | Procs | While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it | 1 |  | 10,000 |
-| Kindling | Procs | Burn starts 1 combo step sooner | 5 | ×8 | 12,000, 96,000, 768,000 … 49,152,000 |
-| Burn Damage | Procs | Burns do +25% of the hit's damage | 30 | ×1.4 | 12,000, 16,800, 23,520 … 207,440,849 |
+| Lightning Damage | Procs | Lightning does +50% of the hit's damage | 30 | ×1.6 | 1,200, 1,920, 3,072, 4,915 … 996,920,997 |
+| Frag | Procs | The paddle loads the ball with a charge: its next brick hit throws 3 shards | 1 |  | 2,000 |
+| Magazine | Procs | The paddle loads one charge more | 4 | ×8 | 8,000, 64,000, 512,000, 4,096,000 |
+| Frag Damage | Procs | Shards do +25% of the hit's damage | 30 | ×1.4 | 1,500, 2,100, 2,940, 4,116 … 25,930,106 |
+| Burn | Procs | While the combo runs high, a ball's hit sets the brick burning; a burning brick that breaks spreads it | 1 |  | 270,000 |
+| Kindling | Procs | Burn starts 1 combo step sooner | 5 | ×3 | 170,000, 510,000, 1,530,000, 4,590,000, 13,770,000 |
+| Burn Damage | Procs | Burns do +25% of the hit's damage | 30 | ×1.4 | 44,000, 61,600, 86,240, 120,736 … 760,616,445 |
 | Arcs | Procs | Lightning jumps 2 bricks further | 4 | ×1.5 | 3, 5, 7, 10 gold |
 | Splitter Split | Hits | A broken splitter leaves 2 small ones in its place | 1 |  | 5 gold |
 | Payload | Procs | Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives | 1 |  | 12 gold |
 | Shards | Procs | A frag throws 2 shards more | 3 | ×1.5 | 6, 9, 14 gold |
-| Black Hole | Procs | 3 crits in a row open a black hole where the last landed: it eats balls and bricks, then spits the balls out at the back | 1 |  | 50,000 |
-| Hair Trigger | Procs | 2 crits in a row open a black hole | 1 |  | 150,000 |
-| Mass | Procs | A black hole grows twice as much for each ball it eats | 1 |  | 100,000 |
-| Rebirth | Procs | Every 3rd brick a black hole breaks becomes a ball, spat out with the rest | 1 |  | 300,000 |
+| Black Hole | Procs | 3 crits in a row open a black hole where the last landed: it eats balls and bricks, then spits the balls out at the back | 1 |  | 750,000 |
+| Hair Trigger | Procs | 2 crits in a row open a black hole | 1 |  | 1,100,000 |
+| Mass | Procs | A black hole grows twice as much for each ball it eats | 1 |  | 980,000 |
+| Rebirth | Procs | Every 3rd brick a black hole breaks becomes a ball, spat out with the rest | 1 |  | 10,000,000 |
 | Accretion | Procs | A black hole grows 3% for each brick it breaks | 3 | ×1.5 | 8, 12, 18 gold |
 | Cannon | Procs | A cannon floats behind the paddle: a paddle hit fires it if it is behind the paddle, for half the ball's damage | 5 | ×3 | 40,000, 120,000, 360,000, 1,080,000, 3,240,000 |
-| Pierce | Procs | A cannon's shot goes through 1 brick more | 3 | ×3 | 60,000, 180,000, 540,000 |
-| Cannon Frag | Procs | The paddle loads a cannon's shot with Frag's charges, as it loads a ball | 1 |  | 200,000 |
+| Pierce | Procs | A cannon's shot goes through 1 brick more | 3 | ×3 | 110,000, 330,000, 990,000 |
+| Cannon Frag | Procs | The paddle loads a cannon's shot with Frag's charges, as it loads a ball | 1 |  | 980,000 |
 | Paddle Speed | Control | +50% paddle speed | 10 | ×6 | 5, 30, 180, 1,080 … 50,388,480 |
 | Paddle Size | Control | +20% paddle length | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
 | Regen | Control | A shrunk paddle grows back 2% of its length a second faster | 10 | ×5 | 60, 300, 1,500, 7,500 … 117,187,500 |
 | Recovery | Control | A shrunk paddle starts growing back 0.5 s sooner | 5 | ×6 | 100, 600, 3,600, 21,600, 129,600 |
-| Boss Slow | Control | A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle | 5 | ×8 | 400, 3,200, 25,600 … 1,638,400 |
+| Boss Slow | Control | A ball's hit on the boss holds the field's cycle 0.1 s longer, once a cycle | 5 | ×8 | 400, 3,200, 25,600, 204,800, 1,638,400 |
 | Shield | Control | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×8 | 2,500, 20,000, 160,000 |
-| Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 1 key, 7,200, 57,600, 460,800 |
-| Damage II | Damage | +5 damage a hit | 40 | ×1.15 | 1 key, 8,000, 9,200 … 1,620,347 |
-| Damage III | Damage | +20 damage a hit | 40 | ×1.15 | 1 key, 800,000, 920,000 … 162,034,659 |
-| Damage IV | Damage | +80 damage a hit | 40 | ×1.15 | 800,000,000, 920,000,000, 1,058,000,000 … 186,339,858,250 |
-| Damage % II | Damage | +100% damage | 40 | ×1.35 | 3,500,000, 4,725,000, 6,378,750 … 423,725,904,727 |
-| Damage % III | Damage | +400% damage | 30 | ×1.35 | 3,500,000,000, 4,725,000,000, 6,378,750,000 … 21,074,017,225,804 |
-| Boss Damage II | Damage | +100% damage to the boss | 30 | ×1.4 | 250,000, 350,000, 490,000 … 4,321,684,349 |
-| Boss Damage III | Damage | +400% damage to the boss | 30 | ×1.4 | 250,000,000, 350,000,000, 490,000,000 … 4,321,684,349,194 |
-| Boss Damage IV | Damage | +1,600% damage to the boss | 30 | ×1.4 | 250,000,000,000, 350,000,000,000, 490,000,000,000 … 4,321,684,349,193,670 |
-| Crit Damage II | Damage | A crit does +100% damage more | 30 | ×1.4 | 800,000, 1,120,000, 1,568,000 … 13,829,389,917 |
-| Execute II | Damage | +100% damage to a brick below half its HP | 30 | ×1.4 | 8,000,000, 11,200,000, 15,680,000 … 138,293,899,174 |
-| Opener II | Damage | +100% damage on the first hit on an undamaged brick | 30 | ×1.4 | 60,000,000, 84,000,000, 117,600,000 … 1,037,204,243,806 |
-| Deep Strike II | Damage | +4% damage for each column a brick stands from the pattern's front | 30 | ×1.4 | 1,200,000,000, 1,680,000,000, 2,352,000,000 … 20,744,084,876,130 |
-| Combo Damage II | Damage | Damage grows by 40% of the combo's multiplier above x1 | 30 | ×1.45 | 250,000,000, 362,500,000, 525,625,000 … 11,956,720,394,833 |
-| Boss Rush II | Hits | Each of a ball's hits on the boss adds 40 units a second to its speed, for the round | 5 | ×8 | 120,000,000, 960,000,000, 7,680,000,000, 61,440,000,000, 491,520,000,000 |
-| Booster Speed II | Hits | A pass through a booster adds 100 units a second more | 5 | ×8 | 150,000,000, 1,200,000,000, 9,600,000,000, 76,800,000,000, 614,400,000,000 |
-| Lightning Damage II | Procs | Lightning does +200% of the hit's damage | 30 | ×1.6 | 1,200,000, 1,920,000, 3,072,000 … 996,920,996,839 |
-| Burn Damage II | Procs | Burns do +100% of the hit's damage | 30 | ×1.4 | 12,000,000, 16,800,000, 23,520,000 … 207,440,848,761 |
-| Explosion Damage II | Procs | Blasts do +100% of the hit's damage | 30 | ×1.4 | 3,000,000, 4,200,000, 5,880,000 … 51,860,212,190 |
-| Frag Damage II | Procs | Shards do +100% of the hit's damage | 30 | ×1.4 | 300,000, 420,000, 588,000 … 5,186,021,219 |
-| Bounty II | Income | +5 coins a brick broken | 5 | ×8 | 700,000, 5,600,000, 44,800,000, 358,400,000, 2,867,200,000 |
-| Bounty III | Income | +25 coins a brick broken | 5 | ×8 | 7,000,000,000, 56,000,000,000, 448,000,000,000, 3,584,000,000,000, 28,672,000,000,000 |
-| Paddle Speed II | Control | +200% paddle speed | 10 | ×6 | 5,000, 30,000, 180,000 … 50,388,480,000 |
-| Paddle Speed III | Control | +800% paddle speed | 10 | ×6 | 5,000,000,000, 30,000,000,000, 180,000,000,000 … 50,388,480,000,000,000 |
-| Paddle Size II | Control | +100% paddle length | 10 | ×6 | 1 key, 3,000,000,000, 18,000,000,000 … 5,038,848,000,000,000 |
-| Paddle Size III | Control | +400% paddle length | 10 | ×6 | 30,000,000,000, 180,000,000,000, 1,080,000,000,000 … 302,330,880,000,000,000 |
-| Regen II | Control | A shrunk paddle grows back 10% of its length a second faster | 10 | ×5 | 6,000,000, 30,000,000, 150,000,000 … 11,718,750,000,000 |
-| Boss Slow II | Control | A ball's hit on the boss holds the field's cycle 0.5 s longer, once a cycle | 5 | ×8 | 40,000,000,000, 320,000,000,000, 2,560,000,000,000, 20,480,000,000,000, 163,840,000,000,000 |
+| Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×3 | 1 key, 1,700,000, 5,100,000, 15,300,000 |
+| Damage II | Damage | +5 damage a hit | 40 | ×1.15 | 1 key, 86,000, 98,900 … 17,418,726 |
+| Damage III | Damage | +20 damage a hit | 40 | ×1.15 | 1 key, 660,000, 759,000 … 133,678,594 |
+| Damage IV | Damage | +80 damage a hit | 40 | ×1.15 | 3,800,000, 4,370,000, 5,025,500, 5,779,325 … 885,114,327 |
+| Damage % II | Damage | +100% damage | 40 | ×1.35 | 750,000, 1,012,500, 1,366,875, 1,845,281 … 90,798,408,156 |
+| Damage % III | Damage | +400% damage | 30 | ×1.35 | 5,200,000, 7,020,000, 9,477,000, 12,793,950 … 31,309,968,450 |
+| Boss Damage II | Damage | +100% damage to the boss | 30 | ×1.4 | 210,000, 294,000, 411,600, 576,240 … 3,630,214,853 |
+| Boss Damage III | Damage | +400% damage to the boss | 30 | ×1.4 | 2,100,000, 2,940,000, 4,116,000, 5,762,400 … 36,302,148,533 |
+| Boss Damage IV | Damage | +1,600% damage to the boss | 30 | ×1.4 | 44,000,000, 61,600,000, 86,240,000, 120,736,000 … 760,616,445,458 |
+| Crit Damage II | Damage | A crit does +100% damage more | 30 | ×1.4 | 980,000, 1,372,000, 1,920,800, 2,689,120 … 16,941,002,649 |
+| Execute II | Damage | +100% damage to a brick below half its HP | 30 | ×1.4 | 1,400,000, 1,960,000, 2,744,000, 3,841,600 … 24,201,432,355 |
+| Opener II | Damage | +100% damage on the first hit on an undamaged brick | 30 | ×1.4 | 2,700,000, 3,780,000, 5,292,000, 7,408,800 … 46,674,190,971 |
+| Deep Strike II | Damage | +4% damage for each column a brick stands from the pattern's front | 30 | ×1.4 | 6,800,000, 9,520,000, 13,328,000, 18,659,200 … 117,549,814,298 |
+| Combo Damage II | Damage | Damage grows by 40% of the combo's multiplier above x1 | 30 | ×1.45 | 2,700,000, 3,915,000, 5,676,750, 8,231,288 … 129,132,580,264 |
+| Boss Rush II | Hits | Each of a ball's hits on the boss adds 40 units a second to its speed, for the round | 5 | ×3 | 1,100,000, 3,300,000, 9,900,000, 29,700,000, 89,100,000 |
+| Booster Speed II | Hits | A pass through a booster adds 100 units a second more | 5 | ×3 | 1,100,000, 3,300,000, 9,900,000, 29,700,000, 89,100,000 |
+| Lightning Damage II | Procs | Lightning does +200% of the hit's damage | 30 | ×1.6 | 2,100,000, 3,360,000, 5,376,000, 8,601,600 … 1,744,611,744,468 |
+| Burn Damage II | Procs | Burns do +100% of the hit's damage | 30 | ×1.4 | 2,100,000, 2,940,000, 4,116,000, 5,762,400 … 36,302,148,533 |
+| Explosion Damage II | Procs | Blasts do +100% of the hit's damage | 30 | ×1.4 | 5,200,000, 7,280,000, 10,192,000, 14,268,800 … 89,891,034,463 |
+| Frag Damage II | Procs | Shards do +100% of the hit's damage | 30 | ×1.4 | 210,000, 294,000, 411,600, 576,240 … 3,630,214,853 |
+| Bounty II | Income | +5 coins a brick broken | 5 | ×3 | 380,000, 1,140,000, 3,420,000, 10,260,000, 30,780,000 |
+| Bounty III | Income | +25 coins a brick broken | 5 | ×3 | 5,000,000, 15,000,000, 45,000,000, 135,000,000, 405,000,000 |
+| Paddle Speed II | Control | +200% paddle speed | 10 | ×3 | 110,000, 330,000, 990,000, 2,970,000 … 2,165,130,000 |
+| Paddle Speed III | Control | +800% paddle speed | 10 | ×3 | 22,000,000, 66,000,000, 198,000,000, 594,000,000 … 433,026,000,000 |
+| Paddle Size II | Control | +100% paddle length | 10 | ×3 | 1 key, 8,000,000, 24,000,000 … 52,488,000,000 |
+| Paddle Size III | Control | +400% paddle length | 10 | ×3 | 28,000,000, 84,000,000, 252,000,000, 756,000,000 … 551,124,000,000 |
+| Regen II | Control | A shrunk paddle grows back 10% of its length a second faster | 10 | ×3 | 540,000, 1,620,000, 4,860,000, 14,580,000 … 10,628,820,000 |
+| Boss Slow II | Control | A ball's hit on the boss holds the field's cycle 0.5 s longer, once a cycle | 5 | ×3 | 5,000,000, 15,000,000, 45,000,000, 135,000,000, 405,000,000 |
 | Overkill | Damage | 25% of the damage past a broken brick's HP goes to the ball's next brick hit | 4 | ×1.5 | 20, 30, 45, 68 gold |
 | Midas | Income | +10% coins a round | 10 | ×1.5 | 10, 15, 23, 34 … 384 gold |
 | Gilded Bricks | Income | +1% chance a brick pays 1 gold when it breaks | 5 | ×1.5 | 30, 45, 68, 101, 152 gold |
 | Second Wind | Control | Once more a round, the last ball lost comes back | 3 | ×2 | 25, 50, 100 gold |
 | Vault Rate | Income | Vaults come 25% more often (+1% a brick) | 5 | ×8 | 20,000, 160,000, 1,280,000, 10,240,000, 81,920,000 |
-| Vault Size | Income | A Vault's ring is a brick thicker | 3 | ×8 | 2,000,000, 16,000,000, 128,000,000 |
-| Vault Core | Income | A Vault's core pays 1 gold more | 4 | ×8 | 20,000,000, 160,000,000, 1,280,000,000, 10,240,000,000 |
-| Long Field | Income | The field runs 10% longer before the boss: more bricks a round | 5 | ×8 | 2,000,000, 16,000,000, 128,000,000, 1,024,000,000, 8,192,000,000 |
-| Shield Recharge | Control | A Shield layer grows back 1 s sooner | 5 | ×8 | 25,000, 200,000, 1,600,000, 12,800,000, 102,400,000 |
-| Shove Force | Control | A shove brick pushes the field back 1 column more | 3 | ×8 | 72,000, 576,000, 4,608,000 |
+| Vault Size | Income | A Vault's ring is a brick thicker | 3 | ×3 | 500,000, 1,500,000, 4,500,000 |
+| Vault Core | Income | A Vault's core pays 1 gold more | 4 | ×3 | 540,000, 1,620,000, 4,860,000, 14,580,000 |
+| Long Field | Income | The field runs 10% longer before the boss: more bricks a round | 5 | ×3 | 110,000, 330,000, 990,000, 2,970,000, 8,910,000 |
+| Shield Recharge | Control | A Shield layer grows back 1 s sooner | 5 | ×3 | 380,000, 1,140,000, 3,420,000, 10,260,000, 30,780,000 |
+| Shove Force | Control | A shove brick pushes the field back 1 column more | 3 | ×3 | 2,600,000, 7,800,000, 23,400,000 |
 
-- That is 97 upgrades on 97 nodes, 1,320 copies, 1,977 gold and 9 keys in all; about 250 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, Overkill, procs, splitters, Shove and Shove Force, boosters, Vaults and their upgrades, Gilded Bricks, and the pay Bounty adds to; Midas multiplies a round's coins, `coins_per_brick`), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow, Long Field) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, Shield Recharge, Second Wind, the paddle and its HP, which Regen and Recovery grow back faster).
+- That is 97 upgrades on 97 nodes, 1,320 copies, 1,977 gold and 9 keys in all; about 215 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, Overkill, procs, splitters, Shove and Shove Force, boosters, Vaults and their upgrades, Gilded Bricks, and the pay Bounty adds to; Midas multiplies a round's coins, `coins_per_brick`), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow, Long Field) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, Shield Recharge, Second Wind, the paddle and its HP, which Regen and Recovery grow back faster).
 - **The brick kinds' chances** add up to 39% with everything owned: Explosion 19% (divided by the explosive brick's area with Cluster and Payload, so the field's share of red stays the same), Splitter 7%, Shove 8%, Booster 5%.
 - **Cluster's and Payload's fragments** land just past their thrower's blast, overlapping it by 15 to 35% of their own blast: a 2 × 2's 147 to 173 units out at the base reach, a 4 × 4's 294 to 346 ([bricks.md](bricks.md#explosive-bricks)).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.

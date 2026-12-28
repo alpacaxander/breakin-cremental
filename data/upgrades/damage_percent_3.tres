@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Damage % III"
 text = "+400% damage"
-first_cost = 3500000000
+first_cost = 5200000
 growth = 1.35
 max_rank = 30
 stat = &"damage_percent"

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Boss Damage IV"
 text = "+1,600% damage to the boss"
-first_cost = 250000000000
+first_cost = 44000000
 growth = 1.4
 max_rank = 30
 stat = &"boss_damage"

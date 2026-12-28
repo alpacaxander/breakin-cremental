@@ -78,7 +78,7 @@ const $ = id => document.getElementById(id);
 const D = JSON.parse($('data').textContent);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : (+n).toLocaleString('en', { maximumFractionDigits: n < 10 ? 2 : 0 });
-const P = D.paths, LV = Object.keys(D.bands).map(Number), LC = ['', 'var(--l1)', 'var(--l2)', 'var(--l3)'];
+const P = D.paths, LV = Object.keys(D.bands).map(Number), LC = ['', 'var(--l1)', 'var(--l2)', 'var(--l3)', '#99e65f', '#ffc825', '#ed7614', '#f5555d', '#7a09fa', '#0cf1ff', '#c7cfdd'];
 const LEN = Math.max(...P.map(p => p.rounds.length), 1);
 // Damage sources, in the round's tally order (Round.SOURCES, crit after the ball); the ball keeps its white.
 const SRC = [['ball', '#ffffff'], ['crit', '#f5555d'], ['explosion', '#c64524'], ['lightning', '#0098dc'], ['frag', '#0cf1ff'], ['burn', '#ed7614']];
@@ -99,6 +99,8 @@ const spans = (p, l) => {
     return { k, start: b[k], end, len, ok: len >= band[0] && len <= band[1], open: next == null, band };
   });
 };
+// Copies bought a round while the level is live: from its phase 1 to the round it is overtaken (229's table).
+const copiesIn = (p, l) => { const b = p.phases[l], z = b[3] ?? p.rounds.length + 1, on = p.rounds.filter(r => r.round >= b[0] && r.round < z); return on.length ? (on.reduce((a, r) => a + r.bought.length, 0) / on.length).toFixed(1) : '-'; };
 const cleared = (p, l) => p.rounds.find(r => r.level == l && r.killed)?.round;
 
 // Headline: the finding.
@@ -120,7 +122,7 @@ const linY = (h, top = 1) => v => h - 16 - v / top * (h - 24);
 // Coins on a log scale: [y, the decade ticks], and a path's coins as a line.
 const logY = (h, coins) => {
   const top = Math.log10(Math.max(...coins, 10)), y = v => h - 16 - Math.log10(Math.max(v, 1)) / top * (h - 22);
-  return [y, [0, 1, 2, 3, 4, 5, 6, 7].filter(e => e <= top + 0.5).map(e => [y(10 ** e), fmt(10 ** e)])];
+  return [y, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter(e => e <= top + 0.5).map(e => [y(10 ** e), fmt(10 ** e)])];
 };
 const coinLine = (p, x, y, c, sw) => `<polyline fill="none" stroke="${c}" stroke-width="${sw}" points="${p.rounds.map(r => `${x(r.round)},${y(r.coins)}`).join(' ')}"/>`;
 // Phase starts as dashed lines, and the flagged round as a solid one, on every chart of the picked strategy.
@@ -212,8 +214,8 @@ function drawPicked() {
   }).join(''));
   // the phase table: length against band
   const cell = s => s.start == null ? '<td class="n m">-</td>' : `<td class="n ${s.open ? 'm' : s.ok ? 'ok' : 'off'}">${s.len}${s.open ? '+' : ''}</td>`;
-  $('phases').innerHTML = `<tr><th>Level</th>${[1, 2, 3].map(k => `<th>Phase ${k} rounds</th><th>Wanted</th>`).join('')}<th>From round</th><th>Overtaken</th></tr>`
-    + LV.map(l => { const sp = spans(p, l); return sp.length ? `<tr><td><span class="sq" style="--c:${LC[l]}"></span>${l}</td>${sp.map(s => cell(s) + `<td class="n m">${s.band[0]} to ${s.band[1]}</td>`).join('')}<td class="n">${p.phases[l][0] ?? '-'}</td><td class="n">${p.phases[l][3] ?? '-'}</td></tr>` : ''; }).join('');
+  $('phases').innerHTML = `<tr><th>Level</th>${[1, 2, 3].map(k => `<th>Phase ${k} rounds</th><th>Wanted</th>`).join('')}<th>Copies a round</th><th>Wanted</th><th>From round</th><th>Overtaken</th></tr>`
+    + LV.map(l => { const sp = spans(p, l); return sp.length ? `<tr><td><span class="sq" style="--c:${LC[l]}"></span>${l}</td>${sp.map(s => cell(s) + `<td class="n m">${s.band[0]} to ${s.band[1]}${D.table ? ` (${D.table[l][s.k]})` : ''}</td>`).join('')}<td class="n">${copiesIn(p, l)}</td><td class="n m">${D.table ? D.table[l][3] : '-'}</td><td class="n">${p.phases[l][0] ?? '-'}</td><td class="n">${p.phases[l][3] ?? '-'}</td></tr>` : ''; }).join('');
   // crosshair and tooltip across the stacked charts
   const box = $('charts');
   box.onmousemove = e => {

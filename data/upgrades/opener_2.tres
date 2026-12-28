@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Opener II"
 text = "+100% damage on the first hit on an undamaged brick"
-first_cost = 60000000
+first_cost = 2700000
 growth = 1.4
 max_rank = 30
 stat = &"opener"

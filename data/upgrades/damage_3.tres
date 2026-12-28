@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Damage III"
 text = "+20 damage a hit"
-first_cost = 800000
+first_cost = 660000
 keys = 1
 growth = 1.15
 max_rank = 40

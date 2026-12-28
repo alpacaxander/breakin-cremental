@@ -6,7 +6,7 @@
 script = ExtResource("1")
 title = "Combo Damage II"
 text = "Damage grows by 40% of the combo's multiplier above x1"
-first_cost = 250000000
+first_cost = 2700000
 growth = 1.45
 max_rank = 30
 stat = &"combo_damage"

@@ -63,7 +63,7 @@ extends Node
 ## seconds}. The save is tests/out/bot/save.json (Progress.use), never the player's, and nothing writes it.
 ##
 ## THE PATHS chain samples into what a player's run of the game would be (docs/design.md, "Progression"). Each
-## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken, with
+## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken (and the last one overtaken, to fall back on), with
 ## its upgrades, on `seeds` seeds (the same for every path and round, so each level and set of upgrades is played
 ## once and every path that reaches it shares its rounds, kept on disk for the next run, _paths), and takes each
 ## level's median round, the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
@@ -147,6 +147,10 @@ const REACHED := 0.25
 ## level 10, rounded and never below 1, which gives design.md's table.
 const BAND := [[10, 20], [5, 10], [4, 8]]
 const SHRINK := 0.77
+## 229's pacing table, the 10-level target: level -> rounds of phase 1, 2 and 3, and copies bought a round. The
+## report (_page) shows it beside the paths; the flags keep to BAND.
+const TABLE := {1: [15, 7, 6, 2], 2: [12, 6, 5, 2.4], 3: [9, 4, 4, 2.9], 4: [7, 3, 3, 3.5], 5: [5, 3, 2, 4], 6: [4, 2, 2, 5],
+		7: [3, 2, 1, 6], 8: [2.5, 1, 1, 7], 9: [2, 1, 1, 8.5], 10: [1.5, 1, 1, 10]}
 ## How far into level N + 1's phase 1 it should overtake level N, as a share of that phase (about halfway).
 const OVERTAKE := [0.25, 0.75]
 ## The most copies the best-value path measures a round in each wallet (THE PATHS).
@@ -328,6 +332,12 @@ class Path:
 	## The levels it samples: unlocked, not past the last, not overtaken.
 	func live() -> Array:
 		return phases.keys().filter(func(l: int) -> bool: return phases[l][3] == null)
+
+	## The levels it samples each round: the live ones, and the last one overtaken, to fall back on when the round
+	## after the overtake pays less than it would (a phase 1 where the field swamps the paddle, 296).
+	func sampled() -> Array:
+		var gone := phases.keys().filter(func(l: int) -> bool: return phases[l][3] != null)
+		return live() + ([gone.max()] if gone else [])
 
 	## Done once the last level is cleared and every level before it overtaken.
 	func done() -> bool:
@@ -843,7 +853,7 @@ func _paths(paths: Array) -> Dictionary:
 	var bands := {}
 	for level in range(1, Levels.count() + 1):
 		bands[level] = range(3).map(func(k: int) -> Array: return _band(level, k))
-	return {"paths": out, "bands": bands}
+	return {"paths": out, "bands": bands, "table": TABLE}
 
 
 ## THE PAGE: the paths' JSON, with the web's nodes (cell, colours) and links, written into PAGE's data block, to
@@ -1031,7 +1041,7 @@ func _run(paths: Array, cap: int, seeds: int) -> void:
 					units.append(unit)
 			jobs.append([p, level, plus, keys])
 		for p: Path in live:
-			for level: int in p.live():
+			for level: int in p.sampled():
 				add.call(p, level, &"")
 			for id: StringName in _probe_ids(p, web):
 				add.call(p, p.level, id)
@@ -1075,7 +1085,7 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	var level: int = top if top == p.unlocked and med[top].killed else med.keys().reduce(func(a: int, b: int) -> int:
 			return b if med[b].coins >= med[a].coins else a)
 	for l: int in med:
-		if med.has(l + 1) and med[l + 1].coins > _clear(levels[l]):
+		if p.phases[l][3] == null and med.has(l + 1) and med[l + 1].coins > _clear(levels[l]):
 			p.phases[l][3] = round
 	var r: Dictionary = med[level]
 	p.level = level
