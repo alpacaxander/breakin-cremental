@@ -270,10 +270,13 @@ func _web(t: Node) -> void:
 	for l in links:
 		var r := web.route(l[0], l[1])
 		for n in nodes:
+			if n in l:
+				continue
 			var c := n.home().get_center()
 			for i in r.size() - 1:
-				if n not in l and Geometry2D.get_closest_point_to_segment(c, r[i], r[i + 1]).distance_to(c) < HubNode.SIZE.x * 0.75:
+				if Geometry2D.get_closest_point_to_segment(c, r[i], r[i + 1]).distance_to(c) < HubNode.SIZE.x * 0.75:
 					over.append([l[0].name, l[1].name, n.name])
+					break
 		for m in links:
 			if l[0].name < m[0].name and not (m[0] in l or m[1] in l) and crosses.call(r, web.route(m[0], m[1])):
 				over.append([l[0].name, l[1].name, m[0].name, m[1].name])

@@ -94,9 +94,9 @@ func _take(main: Main, list: String, shot: Dictionary) -> void:
 
 ## Puts Progress on a new save file under tests/out/ and fills it in memory:
 ##   fresh  0 coins, no upgrades, level 1 only
-##   mid    250 coins, level 2 unlocked, every copy of the first half of the web's nodes bought (HubWeb.own_first)
+##   mid    250 coins, level 2 unlocked, every copy of the first half of the web's nodes the key reaches bought (HubWeb.own_first, paid)
 ##   maxed  99999 coins, every level cleared, every web node the keys reach maxed (HubWeb.own_first, paid): the
-##          3 keys buy three of the four key nodes, so keys() is 0, not below
+##          3 keys buy three of the key nodes, so keys() is 0, not below
 ## A setup may change Progress further before it navigates.
 func _seed(save: String) -> void:
 	var path := OUT.path_join("save.json")

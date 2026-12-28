@@ -107,8 +107,7 @@ func _edge(main: Main) -> void:
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
 	var shown := web.nodes().filter(func(n: HubNode) -> bool: return n.visible)
-	shown.sort_custom(func(a: HubNode, b: HubNode) -> bool: return a.cell.x > b.cell.x)
-	_hover(main, shown[0].name)
+	_hover(main, shown.reduce(func(a: HubNode, b: HubNode) -> HubNode: return b if b.cell.x > a.cell.x else a).name)
 
 
 ## The seed selected, then Right: the card follows the selection.
