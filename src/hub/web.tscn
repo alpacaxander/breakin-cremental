@@ -259,13 +259,13 @@ links = Array[NodePath]([NodePath("../Vault")])
 
 [node name="CritDamage" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("crit_damage")
-cell = Vector2i(8, -4)
-links = Array[NodePath]([NodePath("../BallSpeed")])
+cell = Vector2i(10, 4)
+links = Array[NodePath]([NodePath("../Crit")])
 
 [node name="Execute" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("execute")
-cell = Vector2i(10, 4)
-links = Array[NodePath]([NodePath("../Crit")])
+cell = Vector2i(8, -4)
+links = Array[NodePath]([NodePath("../BallSpeed")])
 
 [node name="BoosterSpeed" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("booster_boost")
@@ -280,7 +280,7 @@ links = Array[NodePath]([NodePath("../Frag")])
 [node name="BossRush" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("boss_rush")
 cell = Vector2i(10, -4)
-links = Array[NodePath]([NodePath("../CritDamage")])
+links = Array[NodePath]([NodePath("../Execute")])
 
 [node name="SplitterChance" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("splitter_chance")
@@ -295,7 +295,7 @@ links = Array[NodePath]([NodePath("../Booster")])
 [node name="DeepStrike" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("deep_strike")
 cell = Vector2i(12, 2)
-links = Array[NodePath]([NodePath("../Execute")])
+links = Array[NodePath]([NodePath("../CritDamage")])
 
 [node name="BossDamage2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("boss_damage_2")

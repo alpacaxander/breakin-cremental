@@ -231,9 +231,9 @@ func _names(t: Node) -> void:
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
-## seed without passing through a node of the second. Since 294 Crit Damage and Combo Damage are not on this list:
-## 232's Braid puts Crit Damage off Ball Speed and Combo Damage off Damage II, not off Crit and Combo (for 297).
-const NEEDS := {&"combo_window": &"combo", &"explosion_size": &"explosion",
+## seed without passing through a node of the second. Combo Damage is not on this list: 232's Braid puts it off
+## Damage II, not off Combo (297 kept it: Combo, 800 on level 1, is bought long before Damage II's key).
+const NEEDS := {&"combo_window": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
 		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"static": &"chain_lightning", &"capacitor": &"chain_lightning",
 		&"lightning_damage": &"chain_lightning", &"shards": &"frag", &"magazine": &"frag", &"frag_damage": &"frag",
 		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn", &"splitter_hits": &"splitter_chance", &"splitter_split": &"splitter_chance",

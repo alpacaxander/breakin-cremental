@@ -1704,7 +1704,8 @@ func _waves() -> void:
 
 ## Shove (KNOCKBACK): at stats.shove a level brick that is neither explosive nor a splitter is made a shove brick, and
 ## at 0 none is and no number is drawn. A shove brick's break pushes the whole field back a column at the step's
-## end, carrying a ball in the way; breaks in a step add up, the beat keeps its time, and other breaks push nothing.
+## end, carrying a ball in the way; breaks in a step add up, never past where the field began, the beat keeps its
+## time, and other breaks push nothing.
 func _knockback() -> void:
 	var cell := Vector2i(20, 3)
 	for odds: Dictionary in [{&"explosion_chance": 1.0}, {&"splitter_chance": 1.0}]:
@@ -1723,6 +1724,7 @@ func _knockback() -> void:
 	var stats := _sealed(board, {&"shove": 1.0})
 	stats.ball_speed = 0.0
 	var round := Round.new(board, stats, 1)
+	round.moved = 3  # as if the field had stepped 3 columns
 	t.check(round.board.bricks.all(func(x: Brick) -> bool: return x.shove), "at a 100% chance every level brick is a shove brick")
 	round.balls[0].put(Vector2(344, 96), Vector2.RIGHT)  # in the gap right of (20, 1)
 	var heard: Array = []
@@ -1734,7 +1736,7 @@ func _knockback() -> void:
 	var b := round.board
 	t.check(b.brick(Vector2i(23, 1)) != null and b.brick(Vector2i(33, 3)) != null and b.brick(Vector2i(20, 1)) == null and b.brick(FAR + Vector2i(3, 0)) != null,
 			"three shove bricks broken in a step push the whole field back three columns, off-screen bricks too")
-	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == -3,
+	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == 0,
 			"shifted says where they are, with -3 columns; moved goes back with them")
 	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
 	t.check(is_equal_approx(round._cycle_at, 1.0), "the beat keeps its time")
@@ -2052,10 +2054,12 @@ func _new_293() -> void:
 	lost.waiting = null
 	_run(lost, TICK)
 	t.check(lost.over, "and only once a copy: the next loss ends the round")
-	var shove := Round.new(_board({FAR: SOLID, Vector2i(30, 3): 1}), _sealed(_board(), {&"shove": 1.0, &"shove_force": 2.0}), 1)
-	shove.hit_brick(shove.board.brick(Vector2i(30, 3)), Round.Cause.BLAST, Vector2.RIGHT)
-	_run(shove, TICK)
-	t.check(shove.moved == -3, "with two Shove Force copies a shove brick pushes the field back 3 columns (%d)" % shove.moved)
+	for began: int in [5, 1]:
+		var shove := Round.new(_board({FAR: SOLID, Vector2i(30, 3): 1}), _sealed(_board(), {&"shove": 1.0, &"shove_force": 2.0}), 1)
+		shove.moved = began  # as if the field had stepped that far
+		shove.hit_brick(shove.board.brick(Vector2i(30, 3)), Round.Cause.BLAST, Vector2.RIGHT)
+		_run(shove, TICK)
+		t.check(shove.moved == maxi(began - 3, 0), "with two Shove Force copies a shove brick pushes the field back 3 columns, never past where it began (%d from %d)" % [shove.moved, began])
 	var board := _board({FAR: SOLID})
 	board.length = 40
 	t.check(Round.new(board, _sealed(board, {&"long_field": 0.1}), 1).board.length == 44, "Long Field's 10% makes a 40-column field 44")

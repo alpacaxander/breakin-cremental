@@ -130,7 +130,7 @@ extends RefCounted
 ##
 ## KNOCKBACK (Shove). A painted brick that is neither explosive nor a splitter rolls stats.shove as it is filled (_odd;
 ## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
-## it (ONE BRICK HIT), pushes the field back 1 + int(stats.shove_force) columns (Shove Force) at the end of the step, before the moves (ONE STEP, 4): every
+## it (ONE BRICK HIT), pushes the field back 1 + int(stats.shove_force) columns (Shove Force) at the end of the step, before the moves (ONE STEP, 4), but never past where it began (`moved` 0, 297): every
 ## body, the boss included, moves -columns at once (_push), so `moved` drops by as many and the pattern's copies and
 ## what each body owes keep their places. It carries a ball in its way the same distance, stopping short of the back
 ## wall; a push that would pin a ball there goes a column less, as many times as it must. The beat keeps its time.
@@ -1126,7 +1126,8 @@ func _step(delta: float) -> void:
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
 		if _knock > 0:
-			_push(-_knock)
+			if moved > 0:  # 297: never back past where the field began
+				_push(-mini(_knock, moved))
 			_knock = 0
 		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
 			_sort()

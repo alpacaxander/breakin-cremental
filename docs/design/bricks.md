@@ -92,7 +92,7 @@ Explosion's bricks (ticket 128, from the mockup of 125). An explosive brick is a
 
 ## Shove bricks
 
-Shove makes shove bricks: a painted brick that is neither explosive nor a splitter has 2% chance per copy to be one, rolled as the pattern is filled, after the explosive and splitter rolls (see "Brick shapes"). A shove brick is the painted brick's 1 × 4, with its column's HP. Its break, whatever broke it (a proc's included), pushes the whole field, the boss with it, back 1 column at the end of the step, 1 more a Shove Force copy ([levels.md](levels.md#the-advance)); breaks in one step add up. No other break pushes. A small splitter is a splitter, so never a shove brick.
+Shove makes shove bricks: a painted brick that is neither explosive nor a splitter has 2% chance per copy to be one, rolled as the pattern is filled, after the explosive and splitter rolls (see "Brick shapes"). A shove brick is the painted brick's 1 × 4, with its column's HP. Its break, whatever broke it (a proc's included), pushes the whole field, the boss with it, back 1 column at the end of the step, 1 more a Shove Force copy ([levels.md](levels.md#the-advance)); breaks in one step add up, but never past where the field began: a push stops once the field is back at its start (297: a late cascade broke shove bricks by the hundred and pushed the boss out of reach, so a round with Shove Force ran 9 minutes and paid less). No other break pushes. A small splitter is a splitter, so never a shove brick.
 
 ## Booster bricks
 

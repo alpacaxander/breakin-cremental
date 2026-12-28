@@ -66,8 +66,10 @@ extends Node
 ## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken, and
 ## the last one overtaken to fall back on (Path.sampled), with its upgrades, on `seeds` seeds (the same for every path and round, so each level and set of upgrades is played
 ## once and every path that reaches it shares its rounds, kept on disk for the next run, _paths), and takes each
-## level's median round, the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
-## round clears it, and banks that round's coins and gold; a clear unlocks the next level, whose keys count as
+## level's median round, the middle one by coins, and its mean pay. It plays the level whose rounds pay more coins on
+## average, or the top level if its median round clears it, and banks that level's mean coins and gold, what a player
+## replaying it earns a round (297: a late round is all or nothing, so a median flips with one copy); a median
+## round that clears unlocks the next level, whose keys count as
 ## Progress.keys does. Then it spends by its strategy, through the real web (HubWeb.on_offer, buyable):
 ##   - key nodes first, in the path's order (KEY_ORDER): the next one as soon as the keys cover it, never one out of
 ##     turn; its later copies are coin copies like any other;
@@ -76,7 +78,7 @@ extends Node
 ##     Every strategy first wants its keys' gates: while it holds a key, the first copy of the node on the web's
 ##     way from the seed to its next key node (the web is a tree), if in the band (198). Then:
 ##     cheapest: the cheapest copy on offer.
-##     best value: the copy that adds the most coins a round per coin it costs, measured: each round it also
+##     best value: the copy that adds the most mean coins a round per coin it costs, measured: each round it also
 ##     samples, on the level it played last, one more copy of each of the PROBES cheapest it could pay for
 ##     after a round like the last, on the same seeds; with none that adds anything, the cheapest.
 ##     save up, <category> first and <proc> first: in the band, the top score, a copy's value (coins a round
@@ -1070,8 +1072,10 @@ func _run(paths: Array, cap: int, seeds: int) -> void:
 ## the rounds with one more copy).
 func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: HubWeb) -> void:
 	var med := {}
+	var mean := {}  # level -> [coins, gold]: a sample's mean pay
 	for l: int in levels:
 		med[l] = _median(levels[l])
+		mean[l] = _mean(levels[l])
 		var b: Array = p.phases[l]
 		if b[1] == null and med[l].boss >= REACHED:  # a kill takes all of it
 			b[1] = round
@@ -1080,16 +1084,16 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	p.probes = {}
 	if med.has(p.level):
 		for id: StringName in probes:
-			p.probes[id] = _median(probes[id]).coins - med[p.level].coins
+			p.probes[id] = _mean(probes[id])[0] - mean[p.level][0]
 	var top: int = med.keys().max()
 	var level: int = top if top == p.unlocked and med[top].killed else med.keys().reduce(func(a: int, b: int) -> int:
-			return b if med[b].coins >= med[a].coins else a)
+			return b if mean[b][0] >= mean[a][0] else a)
 	for l: int in med:
 		if p.phases[l][3] == null and med.has(l + 1) and med[l + 1].coins > _clear(levels[l]):
 			p.phases[l][3] = round
 	var r: Dictionary = med[level]
 	p.level = level
-	p.pay = [int(r.coins), int(r.gold)]
+	p.pay = mean[level]
 	p.coins += p.pay[0]
 	p.gold += p.pay[1]
 	p.best = [maxi(p.best[0], p.pay[0]), maxi(p.best[1], p.pay[1])]
@@ -1106,8 +1110,8 @@ func _step(p: Path, round: int, levels: Dictionary, probes: Dictionary, web: Hub
 	var sampled := {}
 	for l: int in med:
 		sampled[l] = {"coins": med[l].coins, "distance": med[l].distance, "boss": med[l].boss, "killed": med[l].killed}
-	p.rounds.append({"round": round, "level": level, "coins": r.coins, "gold": r.gold, "distance": r.distance,
-			"boss": r.boss, "killed": r.killed, "bricks": r.bricks, "damage": r.damage, "boss_damage": r.boss_damage, "bought": bought,
+	p.rounds.append({"round": round, "level": level, "coins": p.pay[0], "gold": p.pay[1], "distance": r.distance,
+			"boss": r.boss, "killed": r.killed, "time": r.time, "bricks": r.bricks, "damage": r.damage, "boss_damage": r.boss_damage, "bought": bought,
 			"held": {"coins": p.coins, "gold": p.gold, "keys": Progress.keys()}, "levels": sampled})
 
 
@@ -1116,6 +1120,15 @@ func _median(rounds: Array) -> Dictionary:
 	var sorted := rounds.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.coins < b.coins)
 	return sorted[(sorted.size() - 1) / 2]
+
+
+## A sample's mean pay: [coins, gold], each rounded down.
+func _mean(rounds: Array) -> Array:
+	var sum := [0.0, 0.0]
+	for r: Dictionary in rounds:
+		sum[0] += r.coins
+		sum[1] += r.gold
+	return [int(sum[0] / rounds.size()), int(sum[1] / rounds.size())]
 
 
 ## What one clear of the level pays: the median coins of its sample's clearing rounds (of all, if none cleared).

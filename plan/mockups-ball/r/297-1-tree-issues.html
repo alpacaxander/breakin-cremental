@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The upgrade tree's major issues</title>
+<meta name="claude:search" content="Ticket 297: the upgrade tree's major issues after the balance pass, the ways to resolve each, what was chosen and its effect on the bot's paths">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--gold:#ffc825;--red:#ff0040;--green:#99e65f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px;overflow-x:clip}
+h1{font:400 44px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 14px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:34px 0 10px;color:var(--gold)}
+h3{font:600 17px/1.3 "Chakra Petch",sans-serif;margin:20px 0 6px;color:var(--cyan)}
+p,li{max-width:900px}
+.lab{font:12px/1.3 Silkscreen,monospace;color:var(--dim)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font:12px/1.3 Silkscreen,monospace;color:var(--dim);text-align:left;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--wall);font-size:15px;white-space:nowrap}
+td.wrap{white-space:normal}
+.off{color:var(--red)}.ok{color:var(--green)}.m{color:var(--dim)}
+.strip{margin:10px 0 4px}.strip svg{display:block;width:100%;overflow:visible}
+#tip{position:fixed;pointer-events:none;background:var(--panel);border:2px solid var(--line);padding:8px 10px;font-size:14px;line-height:1.35;display:none;z-index:2;max-width:360px}
+#tip b{font-weight:600;color:var(--cyan)}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0}
+.sq{display:inline-block;width:12px;height:12px;background:var(--c);margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+
+<body>
+<h1>The upgrade tree's major issues</h1>
+<div class="lab">Ticket 297 · what tuning numbers couldn't fix after 296's balance pass and 228's dead stretches, each resolved for a balanced first pass and recorded for the owner's review · before: 228's final bot presets run; after: the same run (all 11 strategies, 11 seeds a step) with 297's changes</div>
+
+<h2>What counts as major</h2>
+<p>An issue that keeps the first pass from being reasonably balanced, whatever a price or HP number could do: a node nobody buys or that does nothing when bought, a key or gate that blocks too much, a level with no good buy, a proc that dominates, an upgrade that makes rounds worse, or a stretch 228 left. Each was looked for in 228's final paths (tests/out/bot/p228.json), then sampled where the paths could not say why (<span class="m">bot sample level=N phase=P strategy=S</span>, 16 to 32 seeds).</p>
+
+<h2>Resolved</h2>
+
+<h3>1. A late round is all or nothing, and the bot's median makes that a stall (228's stretch 5)</h3>
+<p><b>What.</b> From level 6 a round either sets off a chain or loses every ball within about 20 s: the ball's own hit is about 1% of a front brick's HP (5,000 against 460,000 to 620,000 on level 8), the Columns walls span every row, and the opening volley bounces back off them faster than one paddle can save. Sampled at level 8, phase 2 (best value's copies, 24 seeds): 10 rounds lost every ball in 13 to 31 s with 2 to 119 bricks broken and paid 315 to 99,719; 10 cleared and paid 3.4M to 10.3M; 4 reached the line. The bot took each sample's <i>median</i> round, so with about half the seeds flopping one more copy flipped a level's pay by ×50 to ×200, and the fallback level flipped with it.</p>
+<p><b>Where in the paths.</b> Chain lightning first, level 8, rounds 89 to 118: 82,123 coins a round (from 4.7M), 2 copies in 30 rounds; level 9, rounds 120 to 127 at 299,181. The other paths passed level 8 when their medians happened to clear.</p>
+<p><b>Ways.</b> (a) The bot banks a sample's mean pay, chooses the level by it, and best value measures a copy by it: what a player replaying the level earns a round. (b) The bot plays a different seed each round, a player's draw. (c) The game: the last ball's loss ends the round only after the opening volley's balls have all come back once. (d) Lower the late fronts' HP so the ball opens them. (e) Leave it to 298, whose own patterns for levels 4 to 10 have gaps for the volley.</p>
+<p><b>Chosen: (a).</b> For a player the flop costs a 15 s round beside a 2-minute clear, about a tenth of the coins a minute at the sampled rate, and a retry is the natural move; what stalled was the median, not the game. (b) would add the same noise to every level's phases; (c) and (d) change the round's rules or HP for a pattern 298 replaces. The flop itself stays for 298 and 301 to look at on the real patterns. Phases still come from the median round (a typical round), and a level unlocks when its median round clears.</p>
+<p><b>Effect.</b> All 11 strategies again: chain lightning first clears level 10 on round 106 (was 132) with 38 dead rounds (76). On level 9, rounds 99 to 103, its median round still flops (7,403 to 299,181 coins) but it banks the mean, 5.3M to 7.3M, and buys 3 to 14 copies a round. The mean is lower than the median on most levels, as a few rounds lose the ball early, so the pay is honest and most paths slower: best value 74 rounds (71), save up 79 (70), income first 78 (68), cheapest 93 (89), control first 115 (110), hits first 109 (112). On level 1 the mean round pays 192 to the median's 227, under Multiball's 300 after a round's spending, so in a first run best value went back to a Damage copy a round until round 12 (228's stretch 1). <b>Multiball is 225</b>, the other option 228 tried and set aside only for stretch 5: best value buys it on round 5 again. <b>Left:</b> a level still unlocks only when its median round clears, so where clears are a minority (levels 8 and 9) the bot plays more rounds than a player who clears on a lucky one (best value: rounds 58 to 73 on levels 8 and 9).</p>
+
+<h3>2. Crit Damage was a waypoint that did nothing without Crit</h3>
+<p><b>What.</b> On the built web (232's Braid) the way to Damage II, key 4, ran Damage % → Ball Speed → <b>Crit Damage</b> → Boss Rush → Boss Damage II, while Crit hangs off Opener on the other side. A player who had not bought Crit had to buy a copy of Crit Damage, which multiplies nothing, to go on.</p>
+<p><b>Where in the paths.</b> Every path bought Crit first (best value on round 41, Crit Damage on 44; cheapest 56 and 61), because Crit is 2,500 on the same level; the bot never paid for a dead copy, but a person following the line east would.</p>
+<p><b>Ways.</b> (a) Swap Crit Damage and Execute, which share level 3 and a price (8,000, ×1.4): Execute, which works alone, takes the waypoint off Ball Speed, and Crit Damage hangs off Crit, with Deep Strike behind it. (b) Link Crit Damage off Crit where it stands (a long bent link across the branch). (c) A rule that a node is offered only once the node it grows is owned (new code in the web, its states and undo). (d) Leave it.</p>
+<p><b>Chosen: (a).</b> No node moves, no link is added, no price changes: two upgrades trade places. Crit Damage is now in contracts' NEEDS (nothing reaches it without Crit). <b>Left:</b> Combo Damage off Damage II and Crit Damage II off Damage % II, which can in principle come before Combo or Crit: Combo (800, level 1) and Crit (2,500, level 3) are owned 35 rounds or more before either in every path, and Damage II needs level 4's key.</p>
+<p><b>Effect.</b> Every path still buys Crit before Crit Damage (best value rounds 40 and 44) and now passes Execute on the way to Boss Rush; the phase table, the hub test's cells and contracts follow the swap.</p>
+
+<h3>3. Shove and Shove Force made a late round longer and poorer</h3>
+<p><b>What.</b> A shove brick's break pushes the whole field, the boss with it, back a column (more with Shove Force), whatever broke it. Late, a chain breaks shove bricks by the hundred, so the field and the boss were pushed far back past where they began, out of the view the procs work in, and the round ran on while the advance brought them back. Each copy made the round longer and pay less: a copy that a player pays millions for and that loses coins.</p>
+<p><b>Where.</b> Sampled at level 10, phase 3, income first's copies (Shove 2, Long Field 4; 16 seeds): 251 s and 209M median. One Shove copy fewer: 190 s, 262M. Shove 4: 335 s, 138M. Shove Force 3: 535 s, 119M. Shove 4, Shove Force 3 and Long Field 5 together: 1,076 s (18 minutes), 61M. The paths bought Shove as key 7 and 0 or 1 Shove Force, so their rounds stayed near 3 minutes, but every Shove copy past the first lowered their pay.</p>
+<p><b>Ways.</b> (a) A push never takes the field back past where it began (the field's <span class="m">moved</span> stays at 0 or more). (b) Breaks in one step push once, not once each. (c) Only a ball's own hit on a shove brick pushes. (d) The boss is not pushed. (e) Fewer copies or a weaker push.</p>
+<p><b>Chosen: (a).</b> One line, and it keeps Shove's purpose: it can undo the advance, holding the field off the paddle, but no longer drive the boss away. (b) and (c) blunt it on early levels too, where it is a lifeline; (d) needs the field and the boss to move apart, which the moat and the throws assume they don't.</p>
+<p><b>Effect</b> (same samples): Shove 4: 297 s, 222M (was 335 s, 138M); Shove Force 3: 414 s, 189M (535 s, 119M); Shove 1: 207 s. A held field still makes a longer round, as design.md has it ("rounds last longer only because the player deals more damage and holds the field back"), but a copy no longer pays less a round. Shove Force maxed still holds a round near 7 minutes: left for the owner and 301 (fewer copies, or a push that ends while the boss is in view).</p>
+
+<h2>Weighed and left</h2>
+<div class="scroll"><table>
+<tr><th>Issue</th><th>Found</th><th>Ways</th><th>Decision</th></tr>
+<tr><td class="wrap">Long Field holds a round past 3 minutes (293)</td><td class="wrap">Level 10, phase 3, income first: Long Field 4 → 5 takes a round from 251 s to 267 s and its pay from 209M to 262M, more coins a minute; the 9 to 10 minutes 293 measured were Shove Force's (item 3)</td><td class="wrap">fewer copies; the advance faster by the same share, so the round keeps its length</td><td class="wrap">Left: not major once Shove is capped; a longer field pays for its time</td></tr>
+<tr><td class="wrap">Overkill: carry to the next hit, or pierce to the brick behind (293)</td><td class="wrap">Never bought: offered after Deep Strike II on level 10, which no path buys before the last clear. Late a ball's hit is 0.1 to 1% of the brick damage, so either reading adds little</td><td class="wrap">carry (as built); pierce (a second hit resolved through the brick behind)</td><td class="wrap">Kept the carry: no new collision code for a node no path reaches; the owner can pick on feel</td></tr>
+<tr><td class="wrap">Overkill's carry after a ball's hit breaks a booster (293's simplify pass)</td><td class="wrap">Not reachable: a ball passes through a booster (its hit_brick carries nothing) or, with One-Way, bounces off it as a BOOSTER surface, never a brick hit, so <span class="m">_bounce</span>'s carry never sees a booster</td><td class="wrap">guard <span class="m">brick.booster</span> too; nothing</td><td class="wrap">No change</td></tr>
+<tr><td class="wrap">Midas's 10 copies take 1,134 of the gold (293)</td><td class="wrap">The paths earn 9 to 569 gold in a whole run and end holding 0 to 37: gold is spent, not piling up. They buy 2 to 6 Midas copies (25 to 209 gold); its top copies (up to 384 gold) are a sink no one reaches</td><td class="wrap">fewer copies; a flatter ladder</td><td class="wrap">Left: a ceiling no one reaches does no harm; the gold sinks compete for scarce gold as meant</td></tr>
+<tr><td class="wrap">The Cannon and the Black Hole barely count (296)</td><td class="wrap">Brick damage, best value: cannon 0.02 to 0.3% from level 4 (bought on level 4), black hole 0.1 to 2% from level 6. The ball itself is 0.1 to 2% from level 5: late damage is the procs' chains</td><td class="wrap">The cannon's shot rolls Chain Lightning as a ball's hit does (tried: level 4 and 6 samples, 32 seeds, no change past noise, as shots are few beside a ball's hits); a bigger share (it would stay under 1%)</td><td class="wrap">Left, reverted: both are gates (to Splitter and Explosion) and look; a cannon worth its price needs many more shots, a design question for the owner</td></tr>
+<tr><td class="wrap">Phase 2 is 0 rounds from level 5 (296)</td><td class="wrap">Best value: levels 5 to 10 go from reaching the boss to killing it in the same round; lightning grounded in the boss takes Boss Damage</td><td class="wrap">boss HP (tuning); Boss Damage on the ball's hits only</td><td class="wrap">Left for 301: a number on the real levels, not a tree problem</td></tr>
+<tr><td class="wrap">Chain Lightning dominates</td><td class="wrap">35 to 68% of the brick damage from level 2 on; Explosion catches up from level 8 (30 to 38%)</td><td class="wrap">weaker Lightning Damage; a later key</td><td class="wrap">Left: it is key 1, so it has the most rounds to grow; the others share the late game. Tuning, for 301</td></tr>
+<tr><td class="wrap">The proc personalities stop on levels 3 to 6 (228's stretch 4)</td><td class="wrap">Explosion, frag and burn first reach levels 4, 5 and 6 by round 150</td><td class="wrap">price procs for the level they are bought on</td><td class="wrap">Left: they buy ahead of gates priced for their phase (the Black Hole, 750,000, before Explosion), which "No hard lockouts" makes dear on purpose</td></tr>
+<tr><td class="wrap">Brick Density (key 8) collapses every level (296, run g)</td><td class="wrap">Not seen in 228's run or this one: best value buys it on level 8 and the next round pays more</td><td class="wrap">–</td><td class="wrap">Left</td></tr>
+<tr><td class="wrap">Damage and procs first's bias (228's stretch 3)</td><td class="wrap">Never buys Multiball while Damage is in its category; stops on level 3</td><td class="wrap">weigh a category's bias by measured worth (the bot)</td><td class="wrap">Left: the bot's, not the tree's</td></tr>
+<tr><td class="wrap">Prices and boss HP of 10 to 12 digits (294, 296)</td><td class="wrap">The card widens past 304 px from 8 digits; the HUD's "%d / %d"</td><td class="wrap">a short form (1.2B)</td><td class="wrap">Left: display, not balance</td></tr>
+</table></div>
+
+<h2>The paths afterwards</h2>
+<p>Each strategy's path from a fresh save, 228's final run against this one: the round it clears level 10 (or the level it is on at round 150), the rounds of phases 1/2/3 on levels 1 to 3 (229: 15/7/6, 12/6/5, 9/4/4), and its dead rounds by 228's rule (recounted here). The full report, every path round by round with the web at each phase change, is <a href="297-2-bot-report.html" style="color:var(--cyan)">297-2-bot-report.html</a>.</p>
+<div class="scroll"><table>
+<tr><th>Strategy</th><th>Before</th><th>After</th><th>Phases L1, L2, L3 before</th><th>After</th><th>Dead before</th><th>After</th></tr>
+<tr><td>best value</td><td>L10 on 71</td><td><b>L10 on 74</b></td><td>7/11/6, 9/8/5, 4/5/2</td><td><b>8/12/5, 8/7/6, 6/2/2</b></td><td>0</td><td><b>4</b></td></tr>
+<tr><td>save up</td><td>L10 on 70</td><td><b>L10 on 79</b></td><td>13/3/6, 8/7/9, 8/3/2</td><td><b>13/3/6, 8/7/10, 9/4/3</b></td><td>0</td><td><b>0</b></td></tr>
+<tr><td>damage and procs first</td><td>L3 at 150</td><td><b>L3 at 150</b></td><td>51/1/62, 68/11/16, 15/…</td><td><b>54/3/63, 69/3/19, …</b></td><td>118</td><td><b>128</b></td></tr>
+<tr><td>hits first</td><td>L10 on 112</td><td><b>L10 on 109</b></td><td>7/8/16, 21/5/9, 8/2/2</td><td><b>6/8/17, 20/7/9, 8/3/2</b></td><td>27</td><td><b>16</b></td></tr>
+<tr><td>income first</td><td>L10 on 68</td><td><b>L10 on 78</b></td><td>14/5/4, 8/3/6, 5/0/5</td><td><b>14/5/2, 11/2/13, 12/3/1</b></td><td>7</td><td><b>7</b></td></tr>
+<tr><td>control first</td><td>L10 on 110</td><td><b>L10 on 115</b></td><td>13/30/15, 14/12/7, 6/8/2</td><td><b>11/31/13, 14/12/9, 2/12/2</b></td><td>44</td><td><b>50</b></td></tr>
+<tr><td>cheapest</td><td>L10 on 89</td><td><b>L10 on 93</b></td><td>13/14/10, 17/8/5, 4/3/2</td><td><b>11/15/10, 17/7/6, 5/3/2</b></td><td>20</td><td><b>15</b></td></tr>
+<tr><td>explosion first</td><td>L4 at 150</td><td><b>L4 at 150</b></td><td>13/14/17, 24/12/2, 13/14/1</td><td><b>11/15/16, 22/16/6, 13/14/1</b></td><td>89</td><td><b>90</b></td></tr>
+<tr><td>chain lightning first</td><td>L10 on 132</td><td><b>L10 on 106</b></td><td>13/14/26, 28/7/9, 8/0/2</td><td><b>11/15/24, 26/10/7, 2/4/2</b></td><td>76</td><td><b>38</b></td></tr>
+<tr><td>frag first</td><td>L5 at 150</td><td><b>L5 at 150</b></td><td>13/16/23, 32/2/5, 9/13/1</td><td><b>11/17/22, 23/6/7, 12/9/1</b></td><td>94</td><td><b>97</b></td></tr>
+<tr><td>burn first</td><td>L6 at 150</td><td><b>L6 at 150</b></td><td>13/14/14, 19/4/5, 9/7/1</td><td><b>11/15/14, 18/4/6, 13/6/3</b></td><td>67</td><td><b>71</b></td></tr>
+</table></div>
+<p>Dead rounds over the seven paths that clear level 10: 130 (174). The four that stop by round 150 (damage and procs first, explosion, frag and burn first) are 228's stretches 3 and 4, unchanged. The longest round a path plays on levels 6 to 10 runs 146 to 277 s (control first's); paths now record each round's length (<span class="m">time</span>).</p>
+</body>
+</html>
