@@ -1,7 +1,7 @@
 ---
 id: 289
 title: Frag thrown from the ball in a circle, with look D
-status: ready
+status: running
 kind: build
 parent: 288
 ---
