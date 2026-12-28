@@ -1,7 +1,7 @@
 ---
 id: 295
 title: Ten levels, all on level 1's pattern
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [289, 290, 291, 292, 293, 294]
