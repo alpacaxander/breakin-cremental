@@ -150,9 +150,9 @@ func _clear_1() -> void:
 ## Level 3, zoomed: the frame and the HUD where level 1 has them, a LINE end, a clear.
 func _level_3() -> void:
 	Progress.level_count = 3  # level 3 stands in for the last level, as it was in the demo
+	Progress.unlocked = 3  # before level 1 too: the keys it frees change the key counter's width
 	await _open(1)
 	var rects := _ui_rects()
-	Progress.unlocked = 3
 	await _open(3)
 	var now := _ui_rects()
 	var moved := []

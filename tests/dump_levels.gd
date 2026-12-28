@@ -1,7 +1,7 @@
 extends Node
 # 221 (explore, not committed): every level as Round builds it on a fresh save, for each rows and density, to JSON.
 
-const NAMES := ["1", "2", "3", "stairs", "scatter", "locks", "teeth", "blocks"]
+const NAMES := ["columns", "march", "checkerboard", "stairs", "scatter", "locks", "teeth", "blocks"]
 const ROWS := [0, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64]
 const DENS := [0, 10, 15, 20, 25, 30, 33, 35, 40, 45, 50, 55, 60, 65, 67, 70, 75, 80, 85, 90]
 

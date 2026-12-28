@@ -1,33 +1,33 @@
 extends RefCounted
-## The three levels against docs/design/levels.md: names, sizes, totals, cells picked from its drawings and how
+## The three painted patterns (Columns, March, Checkerboard, read by name) against docs/design/levels.md: names, sizes, totals, cells picked from its drawings and how
 ## each moves. Cells are brick cells, Vector2i(column, brick row); levels.md's "rows 8-9" is brick row 4.
 
 ## The cells each level marks for the balance bot to aim at (LevelData.aims): none at present.
-const AIMS := {1: [], 2: [], 3: []}
+const AIMS := {"columns": [], "march": [], "checkerboard": []}
 ## `advance`: its LevelMove as [waves, by, size, apart, first, every] (docs/design/levels.md, "The advance"); `repeat`: Board.repeat;
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; Board.level is its number; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
-	1: {"title": "Columns", "rows": 12, "bricks": 54, "top": 1, "at_top": 54, "hits": 54, "advance": [LevelMove.Waves.LANES, 2, 12, 0.05, 1.0, 2.0], "repeat": 12, "length": 96, "boss": 1400, "front": 2.0, "back": 25.0},
-	2: {"title": "March", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
-	3: {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
+	"columns": {"title": "Columns", "rows": 12, "bricks": 54, "top": 1, "at_top": 54, "hits": 54, "advance": [LevelMove.Waves.LANES, 2, 12, 0.05, 1.0, 2.0], "repeat": 12, "length": 96, "boss": 1400, "front": 2.0, "back": 25.0},
+	"march": {"title": "March", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
+	"checkerboard": {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 450000, "front": 120.0, "back": 360.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
 ## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
 const CELLS := {
-	1: {
+	"columns": {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
 		Vector2i(28, 3): 0, Vector2i(29, 0): 1, Vector2i(31, 5): 1, Vector2i(32, 2): 0,
 		Vector2i(40, 1): 0, Vector2i(41, 0): 1, Vector2i(43, 5): 1, Vector2i(44, 4): 0,
 		Vector2i(52, 0): 0, Vector2i(53, 0): 1, Vector2i(55, 5): 1,  # 45 and up wait off screen
 	},
-	2: {
+	"march": {
 		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(21, 0): 0, Vector2i(22, 1): 0,
 		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(64, 0): 1, Vector2i(66, 0): 1, Vector2i(67, 0): 0,
 		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(69, 2): 1, Vector2i(69, 6): 1,
 		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # 60 and up wait off screen
 	},
-	3: {
+	"checkerboard": {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
 		Vector2i(24, 0): 1, Vector2i(31, 1): 1, Vector2i(24, 2): 0, Vector2i(24, 9): 1, Vector2i(32, 0): 0, Vector2i(32, 2): 1,
 		Vector2i(39, 3): 1, Vector2i(40, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1, Vector2i(64, 2): 1, Vector2i(71, 7): 1, Vector2i(71, 9): 0, Vector2i(72, 2): 0,
@@ -37,16 +37,16 @@ const CELLS := {
 ## Brick Density (Board.densify): the painted bricks each level makes to its moat at ranks 0 to 4, as painted and
 ## with a copy of Arena Size; and squares filled (true) or empty at a rank, as levels.md draws them.
 const DENSITY := {
-	1: {"made": [108, 126, 162, 198, 234], "grown": [168, 216, 272, 312, 384], 1: {Vector2i(38, 0): true, Vector2i(37, 23): false}, 3: {Vector2i(35, 0): true, Vector2i(34, 0): false}},
-	2: {"made": [144, 172, 216, 268, 268], "grown": [219, 261, 365, 456, 456],
+	"columns": {"made": [108, 126, 162, 198, 234], "grown": [168, 216, 272, 312, 384], 1: {Vector2i(38, 0): true, Vector2i(37, 23): false}, 3: {Vector2i(35, 0): true, Vector2i(34, 0): false}},
+	"march": {"made": [144, 172, 216, 268, 268], "grown": [219, 261, 365, 456, 456],
 		3: {Vector2i(26, 0): true, Vector2i(24, 6): true, Vector2i(23, 6): false, Vector2i(22, 24): true, Vector2i(22, 28): false}},
-	3: {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
+	"checkerboard": {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
 }
 
-## Levels 4 to 10 and the pattern each plays (298, a placeholder order until 300).
-const PLACES := {4: "Teeth", 5: "Scatter", 6: "Blocks", 7: "Stairs", 8: "Locks", 9: "Invaders", 10: "Jostle"}
+## Each level and the pattern it plays (300: by 299's upgrade factor, lowest first).
+const PLACES := {1: "Invaders", 2: "March", 3: "Stairs", 4: "Locks", 5: "Teeth", 6: "Jostle", 7: "Checkerboard", 8: "Scatter", 9: "Columns", 10: "Blocks"}
 ## Each level's own speed (Board.crossing): seconds a brick takes from the back wall to the loss line.
-const SPEED := {1: 36.0, 2: 52.0, 3: 68.0}  # 5 columns less since 291 moved the paddle in for the cannons
+const SPEED := {"columns": 36.0, "march": 52.0, "checkerboard": 68.0}  # 5 columns less since 291 moved the paddle in for the cannons
 
 
 func run(t: Node) -> void:
@@ -60,15 +60,15 @@ func run(t: Node) -> void:
 		t.check(tiles.get_tile_data(Vector2i(hp - 1, 0), 0).get_custom_data(&"hp") == hp, "tile %d of bricks.tres is a %d HP brick" % [hp - 1, hp])
 	t.check(tiles.get_tile_data(Vector2i(4, 0), 0).get_custom_data(&"hp") == 0, "tile 4 of bricks.tres is the bot's aim mark, hp 0")
 	t.check(tiles.get_alternative_tiles_count(Vector2i(0, 0)) == 1, "the 1 HP tile has no alternatives: every level brick is plain")
-	for n: int in LEVELS:
+	for n: String in LEVELS:
 		var want: Dictionary = LEVELS[n]
-		var level := Levels.read(n)
+		var level := Levels.read_named(n)
 		if level == null or level.board == null:
-			t.check(false, "level %d reads as a LevelData with a board" % n)
+			t.check(false, "%s reads as a LevelData with a board" % n)
 			continue
 		var board := level.board
-		t.check(level.number == n and level.title == want.title, "level %d is number %d, %s" % [n, n, want.title])
-		t.check(board.rows == want.rows and board.cols * 4 == want.rows * 15, "level %d is %d x %d" % [n, want.rows * 15 / 4, want.rows])
+		t.check(level.number == Levels.count() + 1 and level.title == want.title, "%s reads as number %d, %s" % [n, Levels.count() + 1, want.title])
+		t.check(board.rows == want.rows and board.cols * 4 == want.rows * 15, "%s is %d x %d" % [n, want.rows * 15 / 4, want.rows])
 		var hits := 0
 		var top := 0
 		var at_top := 0
@@ -81,21 +81,21 @@ func run(t: Node) -> void:
 				at_top = 0
 			at_top += 1 if b.hp == top else 0
 			legal = legal and (board.has_cell(cell) or (board.advance != null and cell.x >= board.cols)) and b.hp >= 1 and b.hp <= 4 and not b.boss
-		t.check(legal, "level %d's bricks are level bricks of 1 to 4 HP, on cells of its grid" % n)
+		t.check(legal, "%s's bricks are level bricks of 1 to 4 HP, on cells of its grid" % n)
 		var m := board.advance
-		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.level == n,
-				"level %d moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.advance, want.repeat, want.length, want.boss])
+		t.check([m.waves, m.by, m.size, m.apart, m.first, m.every] == want.advance and board.repeat == want.repeat and board.length == want.length and board.boss_hp == want.boss and board.level == Levels.count() + 1,
+				"%s moves as %s (waves, by, size, apart, first, every) and repeats every %d columns up to column %d, where a boss of %d HP comes in" % [n, want.advance, want.repeat, want.length, want.boss])
 		var uncut := board.copy()
 		uncut.level = 0
 		var built := Round.new(uncut, Balance.new(), 1).board
 		var front: Vector2i = board.bricks.map(func(b: Brick) -> Vector2i: return Vector2i(b.at.x, b.at.y >> 2)).min()
 		t.check(board.front_hp == want.front and board.back_hp == want.back and built.brick(front).hp == want.front,
-				"level %d's brick HP runs from %d at its front column to %d at the pattern's last" % [n, want.front, want.back])
+				"%s's brick HP runs from %d at its front column to %d at the pattern's last" % [n, want.front, want.back])
 		_filled(t, n, board, built)
-		t.check(board.bricks.size() == want.bricks, "level %d has %d bricks" % [n, want.bricks])
-		t.check(top == want.top and at_top == want.at_top, "level %d's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
-		t.check(hits == want.hits, "level %d takes %d hits to clear" % [n, want.hits])
-		t.check(level.aims == Array(AIMS[n], TYPE_VECTOR2I, "", null), "level %d marks %s for the bot to aim at" % [n, AIMS[n]])
+		t.check(board.bricks.size() == want.bricks, "%s has %d bricks" % [n, want.bricks])
+		t.check(top == want.top and at_top == want.at_top, "%s's toughest bricks have %d HP, and there are %d of them" % [n, want.top, want.at_top])
+		t.check(hits == want.hits, "%s takes %d hits to clear" % [n, want.hits])
+		t.check(level.aims == Array(AIMS[n], TYPE_VECTOR2I, "", null), "%s marks %s for the bot to aim at" % [n, AIMS[n]])
 		# Every brick the level will make: each painted one, copied every `repeat` columns while short of the moat
 		# (Round._repeat). The last copy reaches the moat, and the boss stands past it across the whole height.
 		var face := board.length
@@ -106,11 +106,11 @@ func run(t: Node) -> void:
 		var round := Round.new(board, Balance.new(), 1)
 		t.check(board.bricks.all(func(b: Brick) -> bool: return b.at.x < face - Board.MOAT) and last == face - Board.MOAT - 1
 				and round.boss_rect() == Rect2(Vector2(face, 0) * Board.SQUARE, Vector2(board.boss_size()) * Board.SQUARE),
-				"level %d's pattern ends %d columns in front of the boss across the whole height, with nothing beside or behind it" % [n, Board.MOAT])
+				"%s's pattern ends %d columns in front of the boss across the whole height, with nothing beside or behind it" % [n, Board.MOAT])
 		for cell: Vector2i in CELLS[n]:
 			var b := board.brick(cell)
 			var hp := b.hp if b else 0.0
-			t.check(hp == CELLS[n][cell], "level %d's brick cell %s holds %s" % [n, cell, "%d HP" % hp if CELLS[n][cell] else "nothing"])
+			t.check(hp == CELLS[n][cell], "%s's brick cell %s holds %s" % [n, cell, "%d HP" % hp if CELLS[n][cell] else "nothing"])
 		# Arena Size (Board.grow): at each copy the pattern goes on whole down the new rows, each brick row as the one
 		# 4 above it (every level repeats by 4 brick rows or a share of 4).
 		var right: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).max()
@@ -121,8 +121,8 @@ func run(t: Node) -> void:
 			for y in range(board.rows / 2, grown.rows / 2):
 				for x in right + 1:
 					whole = whole and (grown.brick(Vector2i(x, y)) == null) == (grown.brick(Vector2i(x, y - 4)) == null)
-			t.check(whole, "level %d's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
-		_throws(t, n, board)
+			t.check(whole, "%s's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
+		_throws(t, Levels.count() + 1, board)
 		_density(t, n, board)
 		_generator(t, n, board)
 	_stairs(t)
@@ -139,7 +139,7 @@ func run(t: Node) -> void:
 ## makes its count of bricks, each on squares of its own, the pattern repeating whole every `repeat` columns; and a
 ## round of it comes on with no body ever a whole step behind (stuck), however its waves fall, and its boss throws
 ## the packed pattern.
-static func _density(t: Node, n: int, board: Board) -> void:
+static func _density(t: Node, n: String, board: Board) -> void:
 	var want: Dictionary = DENSITY[n]
 	for arena in [0, 4]:
 		for rank in board.fills.size():
@@ -160,17 +160,17 @@ static func _density(t: Node, n: int, board: Board) -> void:
 			for s: Vector2i in cells:
 				whole = whole and packed.squares.has(s) == cells[s]
 			t.check(whole and made == want["grown" if arena else "made"][rank],
-					"level %d at rank %d of Brick Density%s makes %d bricks to its moat, each on its own squares, the pattern repeating whole every %d columns"
+					"%s at rank %d of Brick Density%s makes %d bricks to its moat, each on its own squares, the pattern repeating whole every %d columns"
 					% [n, rank, " and a copy of Arena Size" if arena else "", made, packed.repeat])
 			if rank > 0 and arena == 0:
-				_throws(t, n, packed)  # the boss throws the packed pattern
+				_throws(t, Levels.count() + 1, packed)  # the boss throws the packed pattern
 			var stats: Balance = Progress.balance.duplicate()
 			stats.brick_density = rank
 			stats.arena_rows = arena
-			_comes_on(t, "level %d at rank %d%s" % [n, rank, " and Arena Size" if arena else ""], board, stats)
+			_comes_on(t, "%s at rank %d%s" % [n, rank, " and Arena Size" if arena else ""], board, stats)
 	for k in board.density.size():  # every layout, as the generator's density picks it
-		var round := _comes_on(t, "level %d at layout %d's density" % [n, k], Levels.read(n, 0, board._fill(k)).board, Progress.balance.duplicate())
-		t.check(round.board.repeat == board.density[k].x, "level %d at %.1f%% density packs to layout %d" % [n, board._fill(k), k])
+		var round := _comes_on(t, "%s at layout %d's density" % [n, k], Levels.read_named(n, 0, board._fill(k)).board, Progress.balance.duplicate())
+		t.check(round.board.repeat == board.density[k].x, "%s at %.1f%% density packs to layout %d" % [n, board._fill(k), k])
 
 
 ## A round of `board` at `stats` comes on with no body ever a whole step behind (stuck), however its waves fall.
@@ -189,22 +189,22 @@ static func _comes_on(t: Node, what: String, board: Board, stats: Balance) -> Ro
 
 ## The generator (Levels.read): the level's own speed and density as painted, rows up to Board.MAX_ROWS and no
 ## further, cut short below its own, and a speed paced to the loss line.
-static func _generator(t: Node, n: int, board: Board) -> void:
+static func _generator(t: Node, n: String, board: Board) -> void:
 	var stats := Progress.balance
 	var line := Round.loss_line(board, stats)
-	t.check(is_equal_approx(board.crossing(line), SPEED[n]), "level %d's bricks take %d s from the back wall to the loss line" % [n, SPEED[n]])
+	t.check(is_equal_approx(board.crossing(line), SPEED[n]), "%s's bricks take %d s from the back wall to the loss line" % [n, SPEED[n]])
 	var right: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).max()
 	var last := board.squares.keys().filter(func(s: Vector2i) -> bool: return s.x > right - board.repeat).size()
-	t.check(is_equal_approx(100.0 * last / (board.repeat * board.rows * 2), board.fill), "level %d's pattern as painted is %d%% bricks" % [n, board.fill])
-	var big := Levels.read(n, 64).board
+	t.check(is_equal_approx(100.0 * last / (board.repeat * board.rows * 2), board.fill), "%s's pattern as painted is %d%% bricks" % [n, board.fill])
+	var big := Levels.read_named(n, 64).board
 	var arena: Balance = stats.duplicate()
 	arena.arena_rows = 12.0
-	t.check(big.rows == 64 and Levels.read(n, 80).board.rows == 64 and Round.new(big, arena, 1).board.rows == 64, "level %d grows to 64 rows and no further" % n)
-	var small := Levels.read(n, 12).board
-	t.check(small.rows == 12 and small.squares.keys().all(func(s: Vector2i) -> bool: return s.y < 24), "level %d cut to 12 rows keeps only the bricks on them" % n)
+	t.check(big.rows == 64 and Levels.read_named(n, 80).board.rows == 64 and Round.new(big, arena, 1).board.rows == 64, "%s grows to 64 rows and no further" % n)
+	var small := Levels.read_named(n, 12).board
+	t.check(small.rows == 12 and small.squares.keys().all(func(s: Vector2i) -> bool: return s.y < 24), "%s cut to 12 rows keeps only the bricks on them" % n)
 	for rows in [12, 40]:
-		var paced := Round.new(Levels.read(n, rows, 0.0, 30.0).board, stats, 1).board
-		t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "level %d at %d rows and a speed of 30 s takes 30 s to the loss line" % [n, rows])
+		var paced := Round.new(Levels.read_named(n, rows, 0.0, 30.0).board, stats, 1).board
+		t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "%s at %d rows and a speed of 30 s takes 30 s to the loss line" % [n, rows])
 
 
 ## Stairs (levels/stairs.tscn, Levels.read_named, not in the list): at 25 and 67% and each Brick Density rank its
@@ -724,7 +724,7 @@ static func _throws(t: Node, n: int, board: Board) -> void:
 ## of 4, 3 and 2, that fill every square the bricks of `whole` (the same level built uncut) cover, each once, with
 ## their HP by share; a size-3 brick's break pays its 3 squares plus the level. With every odd kind rolling, they come
 ## into those squares too, and the squares are still filled once.
-static func _filled(t: Node, n: int, board: Board, whole: Board) -> void:
+static func _filled(t: Node, n: String, board: Board, whole: Board) -> void:
 	var level := func(b: Brick) -> bool: return not b.boss
 	var hp := func(on: Board) -> float: return on.bricks.filter(level).reduce(func(sum: float, b: Brick) -> float: return sum + b.hp, 0.0)
 	var cover := func(on: Board) -> Array:  # the squares of its level bricks, sorted, as many times as bodies cover them
@@ -740,10 +740,10 @@ static func _filled(t: Node, n: int, board: Board, whole: Board) -> void:
 		sizes[b.squares().size()] = sizes.get(b.squares().size(), 0) + 1
 	t.check(cover.call(round.board) == want and is_equal_approx(hp.call(round.board), hp.call(whole)) and sizes.keys().all(func(k: int) -> bool: return k >= 1 and k <= 4)
 			and sizes.get(3, 0) > sizes.get(4, 0) and sizes.get(3, 0) > sizes.get(2, 0),
-			"level %d's bricks are cut into bricks of 1 to 4 squares, 3 the most common of 4, 3 and 2, filling every square once with the HP by share (%s)" % [n, sizes])
+			"%s's bricks are cut into bricks of 1 to 4 squares, 3 the most common of 4, 3 and 2, filling every square once with the HP by share (%s)" % [n, sizes])
 	var three: Brick = round.board.bricks.filter(func(b: Brick) -> bool: return b.squares().size() == 3)[0]
 	round.hit_brick(three, Round.Cause.BALL, Vector2.RIGHT, 1e9)
-	t.check(round.tally.scored == 3 + n, "a size-3 brick on level %d pays 3 + %d" % [n, n])
+	t.check(round.tally.scored == 3 + board.level, "a size-3 brick on %s pays 3 + %d" % [n, board.level])
 	var stats := Balance.new()
 	for odd: StringName in [&"splitter_chance", &"shove", &"booster_chance"]:
 		stats.put(odd, 0.15)
@@ -753,7 +753,7 @@ static func _filled(t: Node, n: int, board: Board, whole: Board) -> void:
 	round = Round.new(board, stats, 1)
 	var bricks := round.board.bricks.filter(level)
 	var all := [&"explosive", &"splitter", &"shove", &"booster", &"core"].all(func(k: StringName) -> bool: return bricks.any(func(b: Brick) -> bool: return b.get(k)))
-	t.check(all and cover.call(round.board) == want, "with every odd kind rolling, level %d holds each of them in its pattern, every square still filled once" % n)
+	t.check(all and cover.call(round.board) == want, "with every odd kind rolling, %s holds each of them in its pattern, every square still filled once" % n)
 
 
 ## Levels 4 to 10 (298): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its bricks

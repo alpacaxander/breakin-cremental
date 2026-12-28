@@ -3,8 +3,8 @@ class_name Levels
 ## a level through read(); nothing else opens a level scene.
 ##
 ## A level is the scene levels/level_<n>.tscn, numbered from 1 with no gaps. Adding a level is adding the next
-## file. A level scene with a `pattern` is a place: it plays that pattern scene (levels/<name>.tscn, as read_named reads
-## it) at its own rows, HP, boss, length and pace (levels/level.gd).
+## file. Each is a place: it plays its `pattern` scene (levels/<name>.tscn, as read_named reads
+## it) at its own rows, HP, boss, length and pace (levels/level.gd), in order of 299's upgrade factor (300; docs/design/levels.md).
 ## The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and
@@ -57,7 +57,7 @@ static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelD
 	return _read(path(number), number, rows, density, speed)
 
 
-## A pattern not yet in the game's list (211 places it), levels/<name>.tscn such as stairs, read as read() reads a
+## A pattern scene at its own numbers, levels/<name>.tscn such as stairs, read as read() reads a
 ## level and played as the level after the last (Board.level, so its bricks pay as that level's would). Null if there
 ## is no such pattern.
 static func read_named(name: String, rows := 0, density := 0.0, speed := 0.0) -> LevelData:

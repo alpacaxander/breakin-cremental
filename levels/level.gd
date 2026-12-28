@@ -1,6 +1,6 @@
 @tool
 extends TileMapLayer
-## The root of every level scene (levels/level_<n>.tscn). A level is painted in the editor: one tile per brick,
+## The root of every pattern scene (levels/<name>.tscn) and level scene (levels/level_<n>.tscn, a place). A pattern is painted in the editor: one tile per brick,
 ## on bricks.tres, whose tiles are brick cells (16 x 64), so a brick can only land on a legal cell. Each tile
 ## shows its HP as a digit, and its custom data `hp` is what Levels.read() uses. Here the tiles are tinted with
 ## the game's HP colours (Palette.hp) and the grid's edge is outlined, so what you paint looks like the board.

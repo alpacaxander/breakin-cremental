@@ -27,7 +27,7 @@ extends Node
 ##                                          a short path
 ##
 ## Keys (all optional):
-##   level    a level number, all (the default), or the name of a pattern not in the list, such as stairs
+##   level    a level number, all (the default), or the name of a pattern scene, such as stairs, at its own numbers
 ##            (Levels.read_named, played as the level after the last). 0 is a test board: no bricks but one that cannot break, at the
 ##            back (_board)
 ##   rows, density, speed   the level built at these rows, density (percent) and speed (seconds from the back wall

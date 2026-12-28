@@ -241,12 +241,9 @@ func _ends() -> void:
 	var round: Round = level.round
 	var coins := Progress.coins
 	paid[0] = 0
-	for row in 6:  # the first brick in column 42, broken
-		var b := round.board.brick(Vector2i(42, row))
-		if b:
-			while round.board.holds(b):
-				round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT)
-			break
+	var front: Brick = round.board.bricks.reduce(func(a: Brick, c: Brick) -> Brick: return c if c.at.x < a.at.x else a)  # the front brick, broken
+	while round.board.holds(front):
+		round.hit_brick(front, Round.Cause.BALL, Vector2.RIGHT)
 	# Only the first ball is left: Multiball's volley balls go, those still to come too, unannounced, and nothing
 	# is held that would keep the round alive.
 	round.balls.resize(1)

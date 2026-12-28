@@ -1679,9 +1679,9 @@ func _waves() -> void:
 	_run(round, 1.1)
 	t.check(crossed.size() == 2 and round.paddle.length == stats.paddle_size - 2.0 * Round.CROSS_TAKE, "a cycle that carries bricks across in two waves takes CROSS_TAKE for each brick")
 
-	# Level 3 with odd bodies in the holes: a Vault in a rear column's empty square, a 1 x 1 in a front column's and a
+	# Checkerboard with odd bodies in the holes: a Vault in a rear column's empty square, a 1 x 1 in a front column's and a
 	# body that is not a rectangle across two columns of squares. Its field still comes on until the boss crosses.
-	board = Levels.read(3).board
+	board = Levels.read_named("checkerboard").board
 	for x in 3:
 		for y in 3:
 			board.put(Brick.new(1, Vector2i.ONE), Vector2i(58 + x, 2 + y))
@@ -1800,8 +1800,8 @@ func _boosters() -> void:
 	booster = round.board.brick(cell)
 	ball = round.balls[0]
 	ball.put(Vector2(400, 224), Vector2.LEFT)
-	var bounced: Array = []  # [hit, the clock at it]
-	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: bounced.append([hit, round.clock]))
+	var bounced: Array = []  # [hit, its time: the clock plus the step it took to reach it]
+	round.ball_bounced.connect(func(_b: Ball, hit: Hit) -> void: bounced.append([hit, round.clock + round._gone]))
 	_run(round, 0.2)
 	t.check(bounced.size() == 1 and bounced[0][0].surface == Hit.Surface.BOOSTER and bounced[0][0].brick == booster
 			and bounced[0][0].normal == Vector2.RIGHT and ball.dir.x > 0.0 and booster.hp == 3.0 and ball.boost == 0.0

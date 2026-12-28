@@ -101,7 +101,7 @@ The cause of a hit is `Round.Cause.BALL`, `BLAST`, `ARC`, `SHARD` or `BURN`. Scr
 
 | To add | You add | Why nothing else changes |
 |---|---|---|
-| A level | The next scene in `levels/`, `level_<n>.tscn` | `Levels.read(n)` (`src/content/levels.gd`) turns the scene into a `LevelData`: number, title, keys, tint, motif, a `Board`, and the cells marked for the bot to aim at. The level screen, the hub's level dialog, the tests and the bot all go through it. The scene is only how phase 1's pattern is written down, or, with a `pattern`, the place (rows, HP, boss, length, pace) where a pattern scene such as `stairs.tscn` is played (levels.md, "The boss"); it is not shown in the game (see [The level as built](#the-level-as-built)) |
+| A level | The next scene in `levels/`, `level_<n>.tscn` | `Levels.read(n)` (`src/content/levels.gd`) turns the scene into a `LevelData`: number, title, keys, tint, motif, a `Board`, and the cells marked for the bot to aim at. The level screen, the hub's level dialog, the tests and the bot all go through it. The scene is the place (rows, HP, boss, length, pace) where its `pattern`, a scene such as `stairs.tscn` that is how phase 1's pattern is written down, is played (levels.md, "The boss"); it is not shown in the game (see [The level as built](#the-level-as-built)) |
 | An upgrade | One `.tres` in `data/upgrades/`, and one node in the web scene, which holds its copies | The file name is the upgrade's id. Game code asks for a stat value, never for a rank (see [Stats](#stats)) |
 
 ### Stats

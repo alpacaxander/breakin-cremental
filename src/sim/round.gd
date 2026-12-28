@@ -1223,7 +1223,7 @@ static func booster_cooldown(copies: float) -> float:
 ## True if a ball moving along `dir` passes through the booster `brick` now: it has no One-Way, the ball moves away
 ## from the paddle, or the booster is cooling (BOOSTERS).
 func lets(brick: Brick, dir: Vector2) -> bool:
-	return stats.booster_one_way < 1.0 or dir.x > 0.0 or clock < brick.open_until
+	return stats.booster_one_way < 1.0 or dir.x > 0.0 or clock + _gone < brick.open_until  # at the contact, not the step's start (TICK RATE)
 
 
 ## The damage of a ball's hit before a crit: stats.damage times 1 + stats.damage_percent, times 1 +
@@ -2498,11 +2498,11 @@ func _move(ball: Ball, time: float) -> void:
 				ball.pos = ball.from + ball.dir * ball.gone
 				ball.through.append(hit.brick)
 				ball.boost += stats.booster_boost
-				hit.brick.passed_at = clock
+				hit.brick.passed_at = clock + _gone
 				hit_brick(hit.brick, Cause.BALL, ball.dir)
 				continue
 			hit.surface = Hit.Surface.BOOSTER  # One-Way: off its face as off a wall, then it cools
-			hit.brick.open_until = clock + booster_cooldown(stats.booster_one_way)
+			hit.brick.open_until = clock + _gone + booster_cooldown(stats.booster_one_way)
 		ball.pos = hit.point
 		_bounce(ball, hit)
 		if _owing and hit.brick and hit.brick.hp <= 0.0:  # a body its break clears the way for goes on now (MOVING LEVELS)
