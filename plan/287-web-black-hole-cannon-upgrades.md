@@ -1,7 +1,7 @@
 ---
 id: 287
 title: "10-level web: the Black hole and Cannon upgrades added, today's layout kept as a preset"
-status: running
+status: needs-input
 kind: explore
 parent: 229
 ---
@@ -41,3 +41,25 @@ parent: 229
 - Approved: "yes" (no export of the owner's edits was given: the preset is the layout as the page files have it).
 
 ## Notes
+Round 7: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-7 (gallery round 232-7 under 232's heading, `plan/mockups-ball/r/232-7-cannon-black-hole.html` and its `M` line, gallery version `1798425306-0087`; both in the working tree, not committed). It loads round 6's branch files (`232-6-*.js`) unchanged. Checked in headless Chrome: all 96 menu mixes draw in both webs, step all 30 phase starts and give no `232-6:` warning or error (wedge, shared slots, lines, Health/Arena/Damage copies); level 10 P3 shows 97 tiles (Round 7) and 95 (Round 6); 421 copies owned at level 10 P3 in both.
+
+**Where they went** (my call): into the Procs line's two placeholders, which 229 put there for these two mechanics (its "new proc" and "brick in the vein of the splitter" were the Cannon and Black hole mockups then running). Each takes its placeholder's place on the line, so the line's pattern holds: own upgrades west, a keyed proc east.
+- **Cannon** in the new brick's place, 3 slots down (level 3 P2): Pierce (3 ranks, coins, 4 P1) and Cannon Frag (1, gold, 5 P2) hang west of it, both off Cannon; Splitter (K3) east, now off Cannon. Cannon: 5 ranks (a cannon each), coins, fun. It comes first because it works from rank 1 with any build.
+- **Black Hole** in the new proc's place (level 5 P1), off Cannon: Mass (1, coins, 5 P2) and Hair Trigger (1, coins, 6 P1) off Black Hole, Accretion (3 ranks, gold, 6 P2) off Mass, Rebirth (1, coins, fun, 9 P1) off Accretion; Explosion (K5) east, now off Black Hole. It comes later because 3 crits in a row need Crit (offered 3 P1) well owned. Rebirth at level 9 gives that level a fun upgrade again (232 round 5's question 2).
+- **Keys:** neither takes one; still 9, one a clear on levels 1 to 9 (229 Decided), and the key order is unchanged.
+- **Gold:** the placeholders' two gold sinks become Cannon Frag and Accretion.
+- **Fun by level now:** 3 Booster, Cannon, Splitter; 5 Black Hole, Splitter Split, Explosion; 9 Rebirth; the rest as round 5.
+- Effects are 278's and 279's numbers; names are their placeholders.
+
+**What moved to make room:** nothing outside Procs. The six placeholders (new brick, its ladder and gold; new proc, its damage and gold) are gone; the line's code places the new nodes as it placed them (45-degree sides). The Black Hole's west side is one deeper than the new proc's was, so Procs reaches a row further down at Accretion and Rebirth; still in its wedge.
+
+**Node count and keys:** 95 − 6 + 8 = 97 nodes (Procs 30 → 32); 9 keys, unchanged.
+
+**Copies owned:** Procs owns the same total as round 6 at every phase start, so the web spends the same copies a round. The new nodes take the copies the placeholders held (Cannon 1, 2, 3, 4, 5 at 3 P3, 4 P2, 5 P3, 6 P3, 8 P2; Pierce at 4 P2, 5 P3, 7 P2; Black Hole 5 P2; Mass and Cannon Frag 5 P3; Hair Trigger 6 P2; Accretion 6 P3, 7 P2, 8 P2; Rebirth 9 P2). The placeholders held 15 copies by level 10 P3, the new nodes 16 when maxed, and the 30-copy New proc damage ladder bought 4 at once at 5 P3, so the difference goes to or from the proc damage ladders: Frag Damage II +2 from 5 P3 on; Explosion Damage, Lightning Damage and Lightning Damage II give back 1 to 2 copies later. All 8 new nodes are maxed by level 9 P2 (24 maxed at level 10 P3, was 19).
+
+**The preset** (my call): a Round 7 / Round 6 switch in the header. Round 6 (`#r6`, or `#r6-l4p2` for a phase) is the 95-node plan exactly as round 6's page has it, drawn by the same code on round 6's picks; Round 7 is the default. Both start on Braid, Fun line and Generations and keep the menus. Each keeps its own edits in this browser, apart from round 6's own saved edits (none were exported), and an export says which web it came from.
+
+Questions:
+1. Cannon at level 3 and Black Hole at level 5, or the other way round?
+2. Rebirth at level 9 (to give it a fun upgrade), or earlier, nearer Accretion (6 P2)?
+3. The Black hole has no damage ladder of its own and the Cannon none by design, so Procs lost the New proc damage ladder (30 copies). Fine, or should the Black hole get one (the hole's damage)?
