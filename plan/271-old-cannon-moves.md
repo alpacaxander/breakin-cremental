@@ -1,7 +1,7 @@
 ---
 id: 271
 title: "Old Cannon variations: Movement"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -40,3 +40,15 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1 (265's page; the Look switch's `Old: Slide`, `Old: Bob` and `Old: Roll`). File `plan/mockups-ball/r/265-1-old-moves.js`, in the gallery at version `1798418069-46a0` (only that file was sent); not committed. Checked in headless Chrome: stills of each at 9 s and 20 s, in play and in the close-up.
+
+**The looks** (each the old bar unchanged, its 3-unit kick, the old shots; the cannon itself moves, so its box, the ball's bounce and its muzzle go with it):
+- **Old: Slide**: on a rail along the loss line, drawn dim at its breech, a row up and a row down from its own (48 units each way). It slides after the ball at up to 160 units/s and holds still for 0.15 s as it fires, so its shots leave from where it is and cut across the rows it can reach. Skids shed dim squares.
+- **Old: Bob**: afloat, bobbing and rocking a little (0.05 rad) while it waits; it snaps level as it fires and eases back into the swell over about half a second. The swell sinks with its hits (5 units at five, 2 at its last), so it shows the hits left without a counter.
+- **Old: Roll**: a field gun on two square slate wheels. Each shot throws it back along its row (about 24 units), the wheels turning; after 0.25 s it creeps back to its spot. Quick hits push it further, up to 40 units, over the loss line.
+
+**My calls:** three looks, the planner's three ideas, one each. Slide stops at one row each way so cannons on neighbouring rows don't stack on the ball. Names carry 269's `Old:` prefix.
+
+**Questions:**
+1. Which movement, if any, goes on to the chosen look?
+2. Slide: is one row each way right, or should it follow the ball over the whole field (it then leaves its row's lane)?
