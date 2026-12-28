@@ -1,7 +1,7 @@
 ---
 id: 269
 title: "Old Cannon variations: Sizes and shapes"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -39,6 +39,8 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, in 265's page (`r/265-1-cannon-one.html`), whose look switch now has five more buttons, "Old: ...". File: `plan/mockups-ball/r/265-1-old-shapes.js`. Gallery version `1798418020-1622`. The page and the file are in the working tree, not committed. Checked each look with `?look=<id>&t=20` in headless Chrome, in play and in the close-up.

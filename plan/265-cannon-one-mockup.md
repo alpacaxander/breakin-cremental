@@ -1,7 +1,7 @@
 ---
 id: 265
 title: "Cannon round 3: the old design revived, every look in one mockup"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -37,6 +37,8 @@ One Cannon mockup for choosing its look. It plays the Cannon as the game last ha
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1 (gallery round 265-1, `plan/mockups-ball/r/265-1-cannon-one.html`, gallery version `1798416103-f6b7`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome: stills of every look in play, Rail with Both, and the close-up strip.

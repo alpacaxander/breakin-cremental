@@ -1,7 +1,7 @@
 ---
 id: 267
 title: "Cannon drone variation: Tether"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -33,6 +33,8 @@ One new variation of the Cannon's Drone look (252) for 265's look switch. 266, 2
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, Look "Tether" (`plan/mockups-ball/r/265-1-drone-tether.js`, gallery version `1798416354-be9e`; the file is in the working tree, not committed). Checked in headless Chrome: stills of play and the close-up through a shot (`?look=tether&t=20.5`).

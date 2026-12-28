@@ -1,7 +1,7 @@
 ---
 id: 270
 title: "Old Cannon variations: Moving parts"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -38,6 +38,8 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, the looks **Breech**, **Rails** and **Magazine** in 265's look switch (`plan/mockups-ball/r/265-1-old-parts.js`, gallery version `1798418083-349b`; only that file went up; the file is in the working tree, not committed). Checked in headless Chrome at rest and mid-shot in play and in the close-up.

@@ -1,7 +1,7 @@
 ---
 id: 268
 title: "Cannon drone variation: Gunship"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -33,6 +33,8 @@ One new variation of the Cannon's Drone look (252) for 265's look switch. 266, 2
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, look **Gunship** (or `r/265-1-cannon-one.html?look=gunship`). File `plan/mockups-ball/r/265-1-drone-gunship.js` (in the working tree, not committed; gallery version `1798416382-5a06`, that file alone). I checked it in headless Chrome: stills in play with Shots and Rail, and the close-up strip at the moment it fires.

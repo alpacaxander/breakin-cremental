@@ -1,7 +1,7 @@
 ---
 id: 271
 title: "Old Cannon variations: Movement"
-status: needs-input
+status: done
 kind: explore
 parent: 250
 ---
@@ -38,6 +38,8 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 
 ## Feedback
 - Approved: asked for directly.
+
+- "The breach design with the shot as a rail and the movement of bobbing as described." (the full design went to 279)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1 (265's page; the Look switch's `Old: Slide`, `Old: Bob` and `Old: Roll`). File `plan/mockups-ball/r/265-1-old-moves.js`, in the gallery at version `1798418069-46a0` (only that file was sent); not committed. Checked in headless Chrome: stills of each at 9 s and 20 s, in play and in the close-up.
