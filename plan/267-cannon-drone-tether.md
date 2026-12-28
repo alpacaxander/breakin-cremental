@@ -1,7 +1,7 @@
 ---
 id: 267
 title: "Cannon drone variation: Tether"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -35,3 +35,14 @@ One new variation of the Cannon's Drone look (252) for 265's look switch. 266, 2
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, Look "Tether" (`plan/mockups-ball/r/265-1-drone-tether.js`, gallery version `1798416354-be9e`; the file is in the working tree, not committed). Checked in headless Chrome: stills of play and the close-up through a shot (`?look=tether&t=20.5`).
+
+**Idea:** 252's drone on a lit tether to a winch anchored on its row, 34 units behind its spot (just left of the loss line, in the open space before the paddle). Each shot throws it out on an arc around the winch, away from the ball's way (off the face the ball struck, else along the ball's vertical motion), paying out 10 units of line that flashes pale; after 0.12 s the winch reels it in at 40 units/s, a pale square running down the line, and it swings to rest on a damped pendulum. A hit that fires nothing (Paddle trigger) only nudges it. The last shot snaps the line.
+
+**How it differs from 252's Drone:** it is held, not free: no lean toward the ball and no rear thruster (the tether leaves from its back); its motion is the swing and reel, with the lift pods burning harder while it swings. The hits left are five bars on the winch's spool, lit bottom up, not pips on the drone. Falling, the winch rides folded on its back and drops back to its spot as it sets up.
+
+**My calls:** the starting concept kept. The winch and the tether are not solid (the ball passes over them). The solid box stays at the spot while the drone is drawn swinging out (up to about 20 units off), so a ball arriving mid-swing bounces off where the drone was; in the game the box would follow the drone.
+
+**Questions:**
+1. Is the line long enough to read at play scale (about 18 units at rest)? A longer one puts the winch nearer the paddle.
+2. Should the box swing with the drone, so the swing changes where the ball can hit it?
