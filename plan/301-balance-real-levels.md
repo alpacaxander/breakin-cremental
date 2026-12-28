@@ -1,0 +1,34 @@
+---
+id: 301
+title: A last balance pass on the ordered levels
+status: draft
+kind: build
+parent: 288
+blocked_by: [300]
+---
+
+## Original ask
+> Use your suggestions.
+
+(The suggestion: "Add a balance pass at the end. Columns tuned ten times over won't hold once Stairs, Jostle and the others go in, even in factor order. A final pass on the real levels catches that.")
+
+## Intent
+Retune the web and the levels' HP so the 10 real levels, in 300's order, come close to 229's pacing table again.
+
+## Done when
+- The bot's paths run through all 10 levels for each strategy, and each level's rounds per phase are within reach of 229's table, or the Notes say which aren't and why.
+- A bot report in the gallery (`plan/mockups-ball/r/301-1-*.html`, its `M` line).
+- `docs/design/upgrades.md`, `docs/design/levels.md` and `docs/design.md` ("Where it stands") carry the numbers; `tests/run.sh test` passes.
+
+## Decided
+- 229's pacing table is the target.
+
+## Your call
+- What to move: prices, a level's HP, or a pattern's settings; how many passes.
+
+## Pointers
+- `plan/296-balance-ten-levels.md` (the first pass, its method); `tests/balance.gd`, `src/debug/phases.gd`.
+
+## Feedback
+
+## Notes

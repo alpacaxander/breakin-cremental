@@ -3,15 +3,19 @@ id: 228
 title: Dead stretches in the pacing, and how to alleviate them
 status: draft
 kind: explore
+parent: 288
+blocked_by: [296]
 ---
 
 ## Original ask
 > Write a /planner ticket to investigate these dead stretches more and how to aleviate them. Mark it as needs input from me
 
+And folded into 288 on "Use your suggestions" (the suggestion: "Dead stretches (228) becomes part of the balance stage").
+
 From the planning session before it: "The genre works hard to avoid stretches with nothing to buy. Level 2's slump (8 copies over a 9-round phase 2) is the kind of thing players notice and quit over."
 
 ## Intent
-Find where the bot's paths go a stretch of rounds buying little or nothing, say why each happens, and propose ways to alleviate them, for the user to pick from. Level 2's phase 2 on the best-value path (8 copies in 9 rounds) is the known case. The output needs the user's input before anything is changed.
+On the new web and the 10 Columns levels, after the balance pass (296), find where the bot's paths go a stretch of rounds buying little or nothing, say why each happens, and propose ways to alleviate them, for the user to pick from. Level 2's phase 2 on the best-value path (8 copies in 9 rounds) was the known case on the old web *(assumed: rechecked on the new one)*. The output needs the user's input before anything is changed.
 
 ## Done when
 - A report in the ball build gallery (`plan/mockups-ball/r/228-1-*.html`) shows, for each strategy's path, the copies bought each round, with the dead stretches marked, and for each stretch its cause in plain words (for example: nothing on offer is affordable, or what is affordable isn't worth buying).
