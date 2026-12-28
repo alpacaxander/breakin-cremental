@@ -60,6 +60,7 @@ func run(p_t: Node) -> void:
 	_bonuses()
 	_procs()
 	_black_hole()
+	_cannon()
 	_ends()
 	_boss()
 	_timing()
@@ -317,7 +318,8 @@ func _shipped() -> void:
 	for stat: StringName in NUMBERS:
 		t.check(s.get(stat) != null, "Balance has the number %s" % stat)
 	t.check(s.min_angle_horizontal <= s.paddle_max_angle and s.paddle_max_angle <= 90.0 - s.min_angle_vertical, "the paddle's steepest angle is a legal angle")
-	t.check(Board.new().lane() - s.paddle_inset - s.paddle_thickness >= s.ball_size, "on a 16-row board a ball fits between the paddle's face and the grid")
+	t.check(s.paddle_inset - Round.SHIELD_GAP - Round.SHIELD_PITCH * (Round.SHIELD_LAYERS - 1) - Round.SHIELD_STRIP
+			>= Round.CANNON_X + Round.CANNON_SIZE.x * 0.5 + Round.CANNON_DRIFT, "the cannons fit behind the Shield's three layers")
 	t.check(s.launch_gap >= 0.0 and s.paddle_inset >= 0.0 and s.paddle_size > 0.0 and s.ball_speed > 0.0 and s.combo_breaks_per_step >= 1 and s.launch_sway > 0.0, "the ball starts in front of the paddle and moves, and its aim sways")
 
 
@@ -1408,6 +1410,47 @@ func _black_hole() -> void:
 			"a pulse's breaks grow the hole by Accretion, and every %drd is a ball it holds, leaving toward the hole's side (%d broken, size %.2f, %d made)" % [Round.HOLE_REBIRTH, eaten, round.hole.size, made.size()])
 
 
+## The Cannon (THE CANNON): cannons float in their strip behind the Shield, follow the paddle within the walls, and a
+## paddle hit fires those behind the paddle's length and no other, a Rail through Pierce's bodies in its line for a
+## share of the ball's damage; Cannon Frag loads each shot with Frag's charges.
+func _cannon() -> void:
+	var stats := {&"cannon": 5.0, &"cannon_pierce": 2.0, &"cannon_damage": 0.5, &"paddle_inset": 98.0, &"shield": 3.0}
+	var round := Round.new(_board({FAR: SOLID}), _stats(stats), 1)
+	var plain := Round.new(_board({FAR: SOLID}), _stats(), 1)
+	t.check(round.cannons.size() == 5 and round.rng.randi() == plain.rng.randi(), "Cannon's ranks make its cannons, and they draw nothing from the round's rng")
+	var home := -round.board.lane() + Round.CANNON_X
+	var height := round.board.size().y
+	var ok := true
+	var spread := 0.0
+	for i in 2400:  # 20 s, the paddle sweeping top to bottom every 4 s
+		round.step(TICK, 0.0 if (i / 240) % 2 else height)
+		var ys := round.cannons.map(func(c: Round.Cannon) -> float: return c.pos.y)
+		spread += (ys.max() - ys.min()) / 2400.0
+		for c in round.cannons:
+			ok = ok and c.pos.y >= c.half() - NEAR and c.pos.y <= height - c.half() + NEAR and absf(c.angle) <= Round.CANNON_TILT \
+					and absf(c.pos.x - home) <= Round.CANNON_DRIFT + NEAR \
+					and c.pos.x + Round.CANNON_SIZE.x * 0.5 < round.shield_face(0) - Round.SHIELD_STRIP
+	t.check(ok and spread > 60.0, "the cannons stay behind the Shield, inside the walls and within their tilt, spread out (%.0f units top to bottom)" % spread)
+
+	var wall := {Vector2i(20, 4): 10, Vector2i(25, 4): 10, Vector2i(30, 4): 10}
+	for frag in [0.0, 1.0]:
+		stats.merge({&"cannon": 3.0, &"cannon_frag": frag, &"frag_charges": 1.0, &"frag_shards": 3.0}, true)
+		round = Round.new(_board(wall), _stats(stats), 1)
+		var fired: Array[Round.Cannon] = []
+		round.cannon_fired.connect(func(c: Round.Cannon, _way: PackedVector2Array) -> void: fired.append(c))
+		var y := round.paddle.y
+		for i in 3:  # one behind the paddle, level and still; two far from it
+			round.cannons[i].pos.y = [y + 10.0, y + 200.0, y - 200.0][i]
+			round.cannons[i].vel = Vector2.ZERO
+			round.cannons[i].angle = 0.0
+		round.balls[0].put(Vector2(round.paddle.x + 30.0, y), Vector2.LEFT)
+		_run(round, 0.2)  # the hit at 0.04 s, its throw 0.1 s on
+		var bricks := wall.keys().map(func(cell: Vector2i) -> float: return round.board.brick(cell).hp)
+		t.check(fired == [round.cannons[0]] and bricks == [9.5, 9.5, 10.0] and is_equal_approx(round.tally.damage.get(&"cannon", 0.0), 1.0),
+				"a paddle hit fires the cannon behind the paddle alone, its shot through Pierce's 2 bricks for half the ball's damage (%s, %s)" % [fired.size(), bricks])
+		t.check(round.shards.size() == (3 if frag else 0), "with Cannon Frag the shot's first brick throws Frag's shards, without none (%d)" % round.shards.size())
+
+
 func _ends() -> void:
 	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3
 	# (x 48) touches it, one in column 2 (x 32) is past it. The far brick moves too, never near. The paddle
@@ -2181,7 +2224,7 @@ func _return_lane() -> void:
 		var cap := 1000.0 if k == 0 else 500.0 * Round.RETURN_CAPS[k - 1]
 		ball.put(Vector2(edge + 5.0, 256.0), Vector2.LEFT)
 		round.step(TICK, round.paddle.y)
-		t.check(is_equal_approx(edge, 22.0) and absf(ball.pos.x - (edge - (TICK - 5.0 / 1000.0) * cap)) < NEAR,
+		t.check(is_equal_approx(edge, 102.0) and absf(ball.pos.x - (edge - (TICK - 5.0 / 1000.0) * cap)) < NEAR,
 				"with %d Return Lane copies an inbound ball crossing the edge goes on at %d units a second from it" % [k, cap])
 		ball.put(Vector2(edge - 30.0, 256.0), Vector2.RIGHT)
 		round.step(TICK, round.paddle.y)

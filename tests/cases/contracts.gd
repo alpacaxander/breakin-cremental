@@ -240,7 +240,8 @@ const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_dam
 
 
 ## Upgrades with no web node yet, bought only from the Admin panel. ponytail: 294 puts them on the web, and empties this.
-const OFF_WEB: Array[StringName] = [&"black_hole", &"hair_trigger", &"mass", &"accretion", &"rebirth"]
+const OFF_WEB: Array[StringName] = [&"black_hole", &"hair_trigger", &"mass", &"accretion", &"rebirth", &"cannon", &"cannon_pierce",
+		&"cannon_frag"]
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
@@ -311,6 +312,14 @@ func _web(t: Node) -> void:
 			"the admin's Multiball count of 2 owns two copies on its node and keeps the others")
 	admin._set_rank(0, multiball)
 	t.check(Progress.rank(multiball) == 0 and not web.owns(web.get_node("Multiball")) and others.call() == before, "and a count of 0 drops the node")
+	# An upgrade off the web (OFF_WEB) is ranked with no node, and keeps its rank as a node's count changes.
+	var cannon := Progress.upgrade(&"cannon")
+	admin._set_rank(3, cannon)
+	admin._set_rank(2, multiball)
+	t.check(Progress.rank(cannon) == 3 and Progress.rank(multiball) == 2 and others.call() == before,
+			"the admin's Cannon count of 3 ranks it with no node, kept as Multiball's changes")
+	admin._set_rank(0, cannon)
+	admin._set_rank(0, multiball)
 	# Each resource's buttons add to it and Zero takes it to 0, keys included (Progress.key_bonus).
 	for r: String in Admin.ADD:
 		var was := admin._amount(r)
@@ -412,9 +421,8 @@ func _levels(t: Node) -> void:
 	for n in range(1, Levels.count() + 1):
 		var level := Levels.read(n)
 		var fresh := Progress.snapshot()
-		# The lane is 58 screen pixels at every size, but the paddle and the ball keep their size in units, so a
-		# small level has no room for them: with the shipped numbers a level needs 12 rows.
-		t.check(level.board.lane() - fresh.paddle_inset - fresh.paddle_thickness >= fresh.ball_size, "level %d is big enough for a ball to pass between the paddle and the grid" % n)
+		# The paddle stands in the grid since the cannons moved it in (291), but no brick stands left of the loss line.
+		t.check(Round.loss_line(level.board, fresh) - Round.paddle_face(level.board, fresh) >= fresh.ball_size, "level %d has room for a ball between the paddle and the loss line" % n)
 		var path := Round.launch_path(level.board, fresh)
 		for b in level.board.bricks:
 			if b.rect().intersects(path):

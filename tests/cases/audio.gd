@@ -61,7 +61,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 27, "there are the twenty-seven cue files (has %d)" % files.size())
+	t.check(files.size() == 28, "there are the twenty-eight cue files (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -138,6 +138,7 @@ func _round(t: Node) -> void:
 	t.check(await _hear(t, func() -> void: r.hole_took.emit(Ball.new())) == [Sfx.HOLE_TAKE], "hole_took plays HOLE_TAKE")
 	t.check(await _hear(t, func() -> void: r.hole_fired.emit(Ball.new())) == [Sfx.HOLE_EXIT], "hole_fired plays HOLE_EXIT")
 	t.check(await _hear(t, func() -> void: r.hole_closed.emit(h)) == [Sfx.HOLE_COLLAPSE], "hole_closed plays HOLE_COLLAPSE")
+	t.check(await _hear(t, func() -> void: r.cannon_fired.emit(Round.Cannon.new(), PackedVector2Array())) == [Sfx.CANNON], "cannon_fired plays CANNON")
 	t.check(await _hear(t, func() -> void: r.shield_grew.emit()) == [Sfx.SHIELD_UP], "shield_grew plays SHIELD_UP")
 
 	var brick := Brick.new(0)

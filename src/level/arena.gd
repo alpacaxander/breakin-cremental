@@ -19,7 +19,7 @@ extends Node2D
 ## the boss's face to its place over THROW_FLY s.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
-##                   balls
+##                   cannons and the balls
 ##   Fx              the effects, last, so their children sort between these (src/level/fx/fx.gd)
 ##
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
@@ -85,6 +85,12 @@ const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
 ## A brick the boss throws (Round, THE BOSS) flies in from its face to its place over this many seconds, easing out.
 const THROW_FLY := 0.25
+## The cannons (Round, THE CANNON; 279's Breech), in units: a shot kicks the barrel back this far over its time, and slides
+## the block back along its rod this far, out over the first time and home over the second, a new round dropping in.
+const RECOIL := 3.0
+const RECOIL_TIME := 0.12
+const BLOCK_SLIDE := 8.0
+const BLOCK_TIMES := Vector2(0.05, 0.2)
 
 var round: Round
 
@@ -578,6 +584,7 @@ func _draw_paddle() -> void:
 
 
 func _draw_balls() -> void:
+	_draw_cannons()
 	var guide := round.guide()  # empty unless a ball waits on the paddle and the Guide is owned
 	for i in guide.size() - 1:
 		_balls.draw_dashed_line(guide[i], guide[i + 1], Color(Palette.PLAYER, GUIDE_ALPHA), GUIDE_WIDTH, GUIDE_DASH)
@@ -594,4 +601,29 @@ func _draw_balls() -> void:
 		var grid := roundf(way / (PI * 0.5)) * PI * 0.5
 		_balls.draw_set_transform(at - ball.dir * (size.x - side) * 0.5, lerp_angle(grid, way, minf(1.0, 3.0 * f)))
 		_balls.draw_rect(Rect2(-size * 0.5, size), Palette.lit(Palette.BALL, Palette.LIT_BALL))
+	_balls.draw_set_transform(Vector2.ZERO)
+
+
+## The cannons (Round, THE CANNON): 270's Breech, its bore open between its two sides so the backdrop shows through,
+## lit sky while behind the paddle (a paddle hit fires it) and the dim body unlit otherwise. A shot kicks the barrel
+## back and slides the block back along its slate rod and home, a new round dropping into the gap.
+func _draw_cannons() -> void:
+	var out := func(u: float) -> float: return 1.0 - pow(1.0 - clampf(u, 0.0, 1.0), 3.0)
+	for c in round.cannons:
+		var colour := Palette.lit(Palette.PLAYER) if round.in_reach(c) else Palette.PLAYER_DIM
+		var since := round.clock - c.fired
+		var kick: float = RECOIL * (1.0 - out.call(since / RECOIL_TIME))
+		var slide: float = BLOCK_SLIDE * (out.call(since / BLOCK_TIMES.x) if since < BLOCK_TIMES.x else 1.0 - out.call((since - BLOCK_TIMES.x) / BLOCK_TIMES.y))
+		var back := -13.0 - kick
+		_balls.draw_set_transform(c.pos, c.angle)
+		_balls.draw_rect(Rect2(back, -6.0, 21.0, 12.0), colour)  # the barrel's solid back
+		_balls.draw_rect(Rect2(8.0 - kick, -6.0, 24.0, 4.0), colour)  # the bore's two sides
+		_balls.draw_rect(Rect2(8.0 - kick, 2.0, 24.0, 4.0), colour)
+		if slide > 0.5:
+			_balls.draw_rect(Rect2(back - slide - 1.0, -1.0, slide + 1.0, 2.0), Palette.PADDLE)
+		if slide > 4.0:
+			var drop: float = 8.0 * (1.0 - out.call((since - 0.02) / 0.06))
+			_balls.draw_rect(Rect2(back - 3.0 - slide * 0.5, -2.0 - drop, 4.0, 4.0), Palette.lit(Palette.PLAYER))
+		_balls.draw_rect(Rect2(back - 19.0 - slide, -6.0, 18.0, 12.0), colour)  # the block
+		_balls.draw_rect(Rect2(back - 15.0 - slide, -2.0, 2.0, 4.0), Palette.BASE)
 	_balls.draw_set_transform(Vector2.ZERO)

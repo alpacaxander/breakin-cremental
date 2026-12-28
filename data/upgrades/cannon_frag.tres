@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Cannon Frag"
+category = 2
+text = "The paddle loads a cannon's shot with Frag's charges, as it loads a ball"
+first_cost = 200000
+max_rank = 1
+stat = &"cannon_frag"
+amount = 1.0

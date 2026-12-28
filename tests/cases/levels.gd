@@ -45,7 +45,7 @@ const DENSITY := {
 }
 
 ## Each level's own speed (Board.crossing): seconds a brick takes from the back wall to the loss line.
-const SPEED := {1: 41.0, 2: 57.0, 3: 73.0}
+const SPEED := {1: 36.0, 2: 52.0, 3: 68.0}  # 5 columns less since 291 moved the paddle in for the cannons
 
 
 func run(t: Node) -> void:
@@ -276,8 +276,8 @@ static func _scatter(t: Node) -> void:
 	t.check(big.rows == 64 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 120) and absf(fill.call(big) - 27.5) < 1.5,
 			"Scatter grows to 64 rows, the noise running on to the last at 27.5%")
 	var m := level.board.advance
-	t.check(m.waves == LevelMove.Waves.FIELD and m.by == 1 and m.every == 1.0 and is_equal_approx(level.board.crossing(Round.loss_line(level.board, stats)), 73.0),
-			"Scatter steps whole, a column a second, 73 s from the back wall to the loss line")
+	t.check(m.waves == LevelMove.Waves.FIELD and m.by == 1 and m.every == 1.0 and is_equal_approx(level.board.crossing(Round.loss_line(level.board, stats)), 68.0),
+			"Scatter steps whole, a column a second, 68 s from the back wall to the loss line")
 	var paced := Round.new(Levels.read_named("scatter", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Scatter at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	var odd := Balance.new()

@@ -89,6 +89,8 @@ func shots() -> Array[Dictionary]:
 		{"name": "return_lane", "save": "maxed", "crt": false, "setup": _return_lane, "settle": 0, "frames": 3, "every": 4},
 		# The Shield (076's C): a ball the paddle missed breaks the face layer, one layer up and the next half grown back.
 		{"name": "shield", "save": "maxed", "crt": false, "setup": _shield, "settle": 0, "frames": 3, "every": 3},
+		# The Cannon (279): five cannons behind the Shield, those behind the paddle lit; a paddle hit fires them, each a Rail.
+		{"name": "cannon", "crt": false, "setup": _cannon, "settle": 0, "frames": 8, "every": 3},
 		{"name": "paddle_lost", "crt": false, "setup": _paddle_lost},
 		{"name": "paddle_lost_calm", "crt": false, "calm": true, "setup": _paddle_lost},
 		{"name": "cleared", "save": "maxed", "setup": _cleared, "settle": 0, "frames": 8, "every": 6},
@@ -286,6 +288,17 @@ func _return_lane(main: Main) -> void:
 	round.add_ball(Vector2(round.return_edge() - 20.0, 300), Vector2(1, 0.15).normalized())
 	for i in 10:
 		await main.get_tree().physics_frame
+
+
+## Five cannons with three Shield layers (owned for the round alone: no web node sells them yet), the ball on its way
+## into the paddle's middle, so the cannons behind it fire.
+func _cannon(main: Main) -> void:
+	Progress.ranks.merge({&"cannon": 5, &"shield": 3} as Dictionary[StringName, int], true)
+	var round := await _start(main, 1)
+	Progress.ranks.clear()
+	round.stats.multiball = 0.0
+	round.launch()
+	round.balls[0].put(Vector2(round.paddle.x + 40.0, round.paddle.y), Vector2.LEFT)
 
 
 ## The field crosses the loss line with two balls in play.

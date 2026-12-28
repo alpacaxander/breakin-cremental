@@ -62,6 +62,7 @@ const HOLE_OPEN := &"hole_open"
 const HOLE_TAKE := &"hole_take"
 const HOLE_EXIT := &"hole_exit"
 const HOLE_COLLAPSE := &"hole_collapse"
+const CANNON := &"cannon"
 # Shield
 const SHIELD_BOUNCE := &"shield_bounce"
 const SHIELD_UP := &"shield_up"
@@ -278,6 +279,7 @@ static func combo_pitch(count: int) -> float:
 ##   hole_took      HOLE_TAKE
 ##   hole_fired     HOLE_EXIT
 ##   hole_closed    HOLE_COLLAPSE, the entry and the exit
+##   cannon_fired   CANNON
 ##   shard_hit      FRAG
 ##   shield_grew    SHIELD_UP
 ##   ball_lost      BALL_LOST
@@ -304,6 +306,7 @@ func connect_round(p_round: Round) -> void:
 	p_round.hole_took.connect(func(_ball: Ball) -> void: play(HOLE_TAKE))
 	p_round.hole_fired.connect(func(_ball: Ball) -> void: play(HOLE_EXIT))
 	p_round.hole_closed.connect(func(_hole: Round.Hole) -> void: play(HOLE_COLLAPSE))
+	p_round.cannon_fired.connect(func(_cannon: Round.Cannon, _way: PackedVector2Array) -> void: play(CANNON))
 	p_round.shard_hit.connect(func(_brick: Brick, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
 	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))

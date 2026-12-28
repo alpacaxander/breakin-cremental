@@ -52,7 +52,8 @@ const VERSION := 5
 ## bricks, those from booster to splitter_spread; ticket 082 (Catch, the Guide, the Rear Paddle, Combo Reach and
 ## Pierce) those after it, less the Guide and Guide Bounces, which ticket 152 made upgrades again; ticket 099 Proc
 ## Damage (and made explosion_damage, once Blast Damage, an upgrade again); ticket 111 Spare Ball; ticket 154
-## Fracture and Fault Lines. Ticket 290 brought the Black Hole back as a new upgrade, so its file is there again.
+## Fracture and Fault Lines. Ticket 290 brought the Black Hole back as a new upgrade, so its file is there again,
+## and 291 the Cannon and its Pierce (cannon_pierce).
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
 		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
 		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
@@ -61,8 +62,8 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"multiply": [6000], &"booster": [5, 250], &"booster_speed": [550, 1815], &"booster_shot": [12000],
 		&"knockback_brick": [225, 900, 3600], &"knockback_distance": [700, 3500], &"knockback_freeze": [700, 2520],
 		&"black_hole_speed": [3000, 9000], &"wormhole": [4000, 12000, 36000],
-		&"tough_brick": [3000, 7500, 18750], &"gold_brick": [4000, 10000, 25000], &"cannon": [6000],
-		&"cannon_pierce": [7500, 22500], &"splitter": [250, 450, 810, 1458, 2624], &"splitter_health": [550, 1815],
+		&"tough_brick": [3000, 7500, 18750], &"gold_brick": [4000, 10000, 25000],
+		&"splitter": [250, 450, 810, 1458, 2624], &"splitter_health": [550, 1815],
 		&"splitter_spread": [4000, 10000, 25000], &"catch": [4500],
 		&"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
 		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],

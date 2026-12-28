@@ -41,6 +41,7 @@ extends Node2D
 ##             doublings. Kept apart, so a run of them never pushes a shockwave out
 ##   pools     the light under an explosion and a throw of Frag
 ##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
+##   rails     each cannon shot's beam along its way, from cannon_fired (_draw_sparks)
 ##   shards    Frag's, read from round.shards every frame, with their ways (_ways), the streaks they leave
 ##             (_lingers), those stuck where they landed (_stuck) and the landings' crosses (_draw_frag)
 ##   fragments an explosive brick's in flight, read from round.fragments every frame (_draw_sparks)
@@ -62,7 +63,7 @@ extends Node2D
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with a crit (_on_crit, which also
-## swells the ball: Arena draws it at ball_size); an explosion, an arc and Frag's throw and landing only shake, and procs share a cap on it (PROC_SHAKE_TOP);
+## swells the ball: Arena draws it at ball_size); an explosion, an arc, Frag's throw and landing and a cannon's shot only shake, and procs share a cap on it (PROC_SHAKE_TOP);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -252,6 +253,33 @@ const SHARD_CHIP_SIZE := Vector2(3, 5)
 const SHARD_THROW := Vector2(14, 56)
 const SHARD_SHAKE := 0.06
 
+# A cannon's shot (279's Rail; docs/art.md, "Cannon"): the beam along its way, thinning and fading; at the muzzle a
+# ring with its unlit dim echo, a pool of light and squares along the barrel; where it ends a ring and squares every
+# way; squares off each wall it bounced off; and a shake. LevelArena draws the cannon's recoil.
+const RAIL_LIFE := 0.4
+const RAIL_WIDTH := Vector2(9, 1)  ## As it starts and as it is gone, in units
+const RAIL_CORE := 0.3  ## Its hot core's share of its width
+const MUZZLE_RING := Vector2(10, 56)
+const MUZZLE_RING_TIME := 0.25
+const MUZZLE_ECHO := 110.0
+const MUZZLE_ECHO_TIME := 0.45
+const MUZZLE_ECHO_LIT := 0.45
+const MUZZLE_POOL := 130.0
+const MUZZLE_POOL_ALPHA := 0.22
+const MUZZLE_POOL_TIME := 0.45
+const MUZZLE_SPARKS := 10
+const MUZZLE_THROW := Vector2(20, 90)
+const MUZZLE_SPREAD := 0.55
+const RAIL_END_RING := Vector2(14, 80)
+const RAIL_END_TIME := 0.3
+const RAIL_END_SPARKS := 8
+const RAIL_END_THROW := Vector2(16, 66)
+const RAIL_WALL_SPARKS := 4
+const RAIL_WALL_THROW := Vector2(8, 28)
+const RAIL_SPARK_SIZE := Vector2(3, 5)
+const RAIL_SPARK_LIFE := 0.35
+const RAIL_SHAKE := 0.25
+
 # Burn (docs/art.md: 073's C, smoulder). LevelArena draws the glowing hole edge; Fx a tick and the spread.
 const BURN_EDGE := 1.5  ## Units: the orange line round the hole
 const BURN_FLICKER := 0.55  ## Its strength flickers between this share and full
@@ -330,7 +358,7 @@ const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
 		&"exploded", &"arced", &"frag_spent", &"frag_thrown", &"shard_hit", &"spread", &"shifted", &"combo_changed",
-		&"shield_grew", &"crossed", &"ended"]
+		&"shield_grew", &"crossed", &"cannon_fired", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -466,6 +494,7 @@ var _ways: Dictionary[Round.Shard, PackedVector2Array] = {}
 var _lingers: Array[Trace] = []
 var _stuck: Array[Trace] = []
 var _crosses: Array[Shape] = []  ## A landing's cross of four lines, its size its arms' reach
+var _rails: Array[Trace] = []  ## Each cannon shot's beam, its way from the muzzle (Round.cannon_fired)
 var _windups: Dictionary[int, float] = {}  ## The round's clock as each ball spent one, until its throw
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
@@ -557,6 +586,7 @@ func clear() -> void:
 	_lingers.clear()
 	_stuck.clear()
 	_crosses.clear()
+	_rails.clear()
 	_windups.clear()
 	_paid = null
 	_paths.clear()
@@ -746,7 +776,7 @@ func _process(delta: float) -> void:
 				_vel[i] *= keep
 				if age < _life[i]:
 					_live += 1
-	for list: Array in [_marks, _shapes, _pools, _crosses, _lingers, _stuck]:
+	for list: Array in [_marks, _shapes, _pools, _crosses, _lingers, _stuck, _rails]:
 		for i in range(list.size() - 1, -1, -1):
 			list[i].age += delta
 			if list[i].age >= list[i].life:
@@ -910,6 +940,30 @@ func _on_frag_thrown(ball: Ball) -> void:
 	_shape(_shapes, pos, from, Vector2.ONE * THROW_RING.y * THROW_ECHO * grow, Palette.PLAYER_DIM, 2.0, THROW_RING_TIME * THROW_ECHO).boost = THROW_ECHO_LIT
 	_light(pos, THROW_POOL, THROW_POOL_ALPHA, THROW_POOL_TIME)
 	_shake(THROW_SHAKE, PROC_SHAKE_TOP)
+
+
+## A cannon fired (279's Rail): its beam along `way` (_draw_sparks), a ring, its echo, a pool and squares at the
+## muzzle, squares off each wall it bounced off, a ring and squares where it ended, and a shake under PROC_SHAKE_TOP.
+func _on_cannon_fired(cannon: Round.Cannon, way: PackedVector2Array) -> void:
+	var rail := Trace.new()
+	rail.way = way
+	rail.life = RAIL_LIFE
+	_add(_rails, rail)
+	var at := way[0]
+	var aim := Vector2.from_angle(cannon.angle)
+	_shape(_shapes, at, Vector2.ONE * MUZZLE_RING.x, Vector2.ONE * MUZZLE_RING.y, Palette.PLAYER, 3.0, MUZZLE_RING_TIME)
+	_shape(_shapes, at, Vector2.ONE * MUZZLE_RING.x, Vector2.ONE * MUZZLE_ECHO, Palette.PLAYER_DIM, 2.0, MUZZLE_ECHO_TIME).boost = MUZZLE_ECHO_LIT
+	_light(at, MUZZLE_POOL, MUZZLE_POOL_ALPHA, MUZZLE_POOL_TIME)
+	for i in MUZZLE_SPARKS:
+		_square(Rect2(at, Vector2.ZERO), Palette.PLAYER, aim, MUZZLE_THROW, RAIL_SPARK_SIZE, MUZZLE_SPREAD, RAIL_SPARK_LIFE)
+	for k in range(1, way.size() - 1):
+		for i in RAIL_WALL_SPARKS:
+			_square(Rect2(way[k], Vector2.ZERO), Palette.PLAYER, (way[k + 1] - way[k]).normalized(), RAIL_WALL_THROW, RAIL_SPARK_SIZE, MUZZLE_SPREAD, RAIL_SPARK_LIFE)
+	var end := way[way.size() - 1]
+	_shape(_shapes, end, Vector2.ONE * RAIL_END_RING.x, Vector2.ONE * RAIL_END_RING.y, Palette.PLAYER, 3.0, RAIL_END_TIME)
+	for i in RAIL_END_SPARKS:
+		_square(Rect2(end, Vector2.ZERO), Palette.PLAYER, Vector2.ZERO, RAIL_END_THROW, RAIL_SPARK_SIZE, SPREAD, RAIL_SPARK_LIFE)
+	_shake(RAIL_SHAKE, PROC_SHAKE_TOP)
 
 
 ## A shard struck a brick (225's D): it sticks there a moment, a ring and a cross burst from it, SHARD_CHIPS blue
@@ -1353,6 +1407,12 @@ func _draw_sparks() -> void:
 		else:
 			_sparks.draw_rect(Rect2(-size * 0.5, size), colour)
 	_sparks.draw_set_transform(Vector2.ZERO)
+	for rail in _rails:  # a cannon's beam, thinning as it fades, its hot core paler; unlit with reduce flashing
+		var u := rail.age / rail.life
+		var width := lerpf(RAIL_WIDTH.x, RAIL_WIDTH.y, u)
+		var strength := (1.0 if Settings.reduce_flashing else RING_BOOST) * (1.0 - u)
+		_sparks.draw_polyline(rail.way, _lit(Palette.PLAYER, strength), width)
+		_sparks.draw_polyline(rail.way, _lit(Palette.PLAYER.lerp(Palette.TEXT, SHIFT_PALE), strength), maxf(1.0, width * RAIL_CORE))
 	for bolt in _bolts:  # thinning as it fades, its branches thinner and dimmer; unlit with reduce flashing
 		var u := bolt.age / ARC_LIFE
 		var width := (ARC_WIDTH * (1.0 - u) + ARC_THIN) * (1.0 + MORE_SIZE * heat)

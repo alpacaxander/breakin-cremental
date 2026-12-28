@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Cannon"
+category = 2
+text = "A cannon floats behind the paddle: a paddle hit fires it if it is behind the paddle, for half the ball's damage"
+first_cost = 40000
+growth = 3.0
+max_rank = 5
+stat = &"cannon"
+amount = 1.0
+shows = 1

@@ -66,6 +66,9 @@ const TABLE := {
 	&"mass": [P, 1, 100000, &"black_hole_growth", 0.25, false],
 	&"accretion": [P, 3, 8, &"black_hole_accretion", 0.03, false],
 	&"rebirth": [P, 1, 300000, &"black_hole_rebirth", 1.0, false],
+	&"cannon": [P, 5, 40000, &"cannon", 1.0, false],
+	&"cannon_pierce": [P, 3, 60000, &"cannon_pierce", 1.0, false],
+	&"cannon_frag": [P, 1, 200000, &"cannon_frag", 1.0, false],
 }
 ## The upgrades priced in gold (Upgrade.in_gold); every other in coins (or keys).
 const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split", &"accretion"]
@@ -108,7 +111,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 626, "the upgrades hold 626 purchases, not %d" % purchases)
+	t.check(purchases == 635, "the upgrades hold 635 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

@@ -36,7 +36,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come, no chain is still to land or shard in flight and no Black hole
@@ -322,12 +322,31 @@ extends RefCounted
 ## ponytail: the pull and the touch are taken once a step, not swept: a ball faster than the hole is wide in a step
 ## (36 units, 4300 units/s at 120 steps) can pass it by. Sweep them as the shards are if that shows.
 ##
+## THE CANNON (docs/design/bricks.md, "Cannon"; 279 round 4's Favourite). int(stats.cannon) cannons (`cannons`) float
+## in the strip behind the Shield, made as the round is built near the paddle's middle. They move in step 4
+## (_move_cannons) on draws of their own (_cannon_rng), so owning them changes nothing `rng` deals. Each is ranked by
+## its distance to the paddle, nearest 0, easing toward its place (Cannon.rank), and springs toward its mark: where
+## the paddle was CANNON_DELAY s a rank ago, plus its place in a stack CANNON_SPREAD apart and three slow waves
+## (CANNON_WAVES), pulled CANNON_FOLLOW times (1 - CANNON_LAG) a rank, damped, floating and capped at CANNON_SPEED. It
+## tilts toward a lean with its climb plus a rock, up to CANNON_TILT, drifts sideways about CANNON_X, and bounces off
+## the top and bottom walls and off its neighbours with CANNON_BOUNCE of their closing speed.
+## A paddle bounce fires every cannon then within half the paddle's length of its middle (in_reach), nearest the hit
+## first, CANNON_STAGGER s apart, as chain steps (_fire). A shot is a Rail (_rail) from the muzzle along the barrel, off
+## the top and bottom walls up to RAIL_BOUNCES times, through the bodies in its line in the order it meets them, until
+## it has met int(stats.cannon_pierce) or reaches the back wall. `cannon_fired` comes first; then each body takes a
+## proc hit of ball_damage() * stats.cannon_damage with Cause.CANNON: it never crits and rolls nothing, but it pays,
+## grows the combo and sets off an explosive brick it breaks. With stats.cannon_frag the shot is loaded as a ball is,
+## int(stats.frag_charges): each of the first that many bodies it meets throws Frag's shards from where it met it
+## SHARD_WAIT s later (_frag), with no frag_thrown. The shot kicks its cannon back along its barrel (CANNON_KICK).
+## ponytail: a shot passes through loose crates (Jostle); meet them as the shards do (Collide.crates) if that shows.
+##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   shield        as a wall, and the face layer breaks (THE SHIELD)
 ##   paddle        RIGHT turned by stats.paddle_max_angle times where it landed, from -1 at the top end to
 ##                 1 at the bottom end. The angle it came in at does not matter. Its static charge goes back to 0
-##                 and it is loaded with Frag charges; its boost stays, for as long as the ball lasts.
+##                 and it is loaded with Frag charges; its boost stays, for as long as the ball lasts. The cannons
+##                 behind the paddle fire (THE CANNON).
 ##   the boss      as a brick, and the ball's boost rises by stats.boss_boost, with no cap (Boss Rush).
 ##   a booster     no bounce: the ball goes through (BOOSTERS), but off a closed One-Way booster, as a wall.
 ## Then the minimum angles apply (see _legal): a direction closer than stats.min_angle_horizontal to level or
@@ -352,10 +371,11 @@ extends RefCounted
 ##
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
-## same order at 60, 120 and 240 steps a second. Three things are still tied to the step: the paddle is where step()
+## same order at 60, 120 and 240 steps a second. Four things are still tied to the step: the paddle is where step()
 ## last put it when a ball lands on it; with several balls each one finishes its whole step before the next starts, so which of two balls
-## reaches a brick first can differ within one step; and a moving level's body that a ball holds goes on at the end of the
-## first step the ball has left its way (MOVING LEVELS), up to a step later at 60 steps a second than at 120.
+## reaches a brick first can differ within one step; a moving level's body that a ball holds goes on at the end of the
+## first step the ball has left its way (MOVING LEVELS), up to a step later at 60 steps a second than at 120; and the
+## cannons float step by step (THE CANNON), so where they are, and which fire and where they aim, moves with the rate.
 ##   # ponytail: one ball at a time. To make several balls exact, move them all to the next contact in time order.
 
 ## What hit a brick.
@@ -366,11 +386,12 @@ enum Cause {
 	SHARD,  ## A shard of Frag
 	BURN,  ## A tick of Burn
 	HOLE,  ## A pulse of the Black hole, or its blast at the end
+	CANNON,  ## A cannon's shot (THE CANNON)
 }
 
 ## The source each Cause's damage is tallied under (Tally.damage); a ball hit's extras under EXTRAS.
 const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
-		Cause.BURN: &"burn", Cause.HOLE: &"black_hole"}
+		Cause.BURN: &"burn", Cause.HOLE: &"black_hole", Cause.CANNON: &"cannon"}
 ## The extras a ball's hit tallies apart from &"ball" (A BALL'S HIT).
 const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss"]
 
@@ -404,8 +425,9 @@ const LOSS_LINE := 64.0
 const CROSS_TAKE := 12.0
 ## The Return Lane (docs/design/physics.md): its edge in units right of the arena's left edge, the cap on an inbound
 ## ball past it as a share of stats.base_speed for 1, 2 and 3 copies (speed_of), and units of position that count as
-## on the edge, so a ball stopped there by _move is past it.
-const RETURN_LANE := 80.0
+## on the edge, so a ball stopped there by _move is past it. 50 units in front of the paddle's face, as before the
+## paddle moved in to make room for the cannons (291).
+const RETURN_LANE := 160.0
 const RETURN_CAPS: Array[float] = [1.0, 0.75, 0.5]
 const EDGE_SLOP := 1e-3
 ## The launch sways at most this many degrees above or below level: a 90 degree spread (see launch_dir).
@@ -499,6 +521,33 @@ const EXIT_GAP := 0.3
 const EXIT_END := 0.3
 const EXIT_ZONE := 0.25
 const EXIT_TRIES := 20
+## The Cannon (THE CANNON; 279 round 4's Favourite, its Nudge and Speed falloff 0, so left out). A cannon's box (270's
+## Breech) and its centre's x from the open side, and the most it drifts from there; its follow (units/s² a unit off
+## its mark), damping, top speed, stack's spread, its three waves (units, and radians a second at pace 1) and its float
+## (units/s²); the share of their closing speed two cannons bounce apart with; its lean (radians a unit/s of climb),
+## rock (radians) and most tilt; Lag, the follow's loss a rank, and Delay, seconds further back a rank it follows.
+const CANNON_SIZE := Vector2(64, 12)
+const CANNON_X := 40.0
+const CANNON_DRIFT := 8.0
+const CANNON_FOLLOW := 1.3
+const CANNON_DAMPING := 1.0
+const CANNON_SPEED := 200.0
+const CANNON_SPREAD := 60.0
+const CANNON_WAVES: Array[Vector2] = [Vector2(50, 0.09), Vector2(30, 0.23), Vector2(14, 0.51)]
+const CANNON_FLOAT := 40.0
+const CANNON_BOUNCE := 1.5
+const CANNON_LEAN := 0.015
+const CANNON_ROCK := 0.1
+const CANNON_TILT := 0.3
+const CANNON_LAG := 0.6
+const CANNON_DELAY := 0.5
+## Its tilt's wobbly spring and its sideways spring (stiffness, damping); a shot's: seconds between the cannons of one
+## paddle hit, the kick back along the barrel in units/s, and the most wall bounces of its Rail.
+const CANNON_SWING := Vector2(7.0, 1.1)
+const CANNON_SIDE := Vector2(1.5, 0.8)
+const CANNON_STAGGER := 0.04
+const CANNON_KICK := 40.0
+const RAIL_BOUNCES := 4
 
 
 ## A Black hole (THE BLACK HOLE): the entry, or once it has closed its exit. Views read it.
@@ -533,6 +582,26 @@ class Hole:
 	## The point on its square's edge along `dir` from its centre.
 	func edge(dir: Vector2) -> Vector2:
 		return pos + dir * half() / maxf(absf(dir.x), absf(dir.y))
+
+
+## A cannon (THE CANNON). Views read pos, angle and fired.
+class Cannon:
+	var pos: Vector2  ## Its centre, in units
+	var vel: Vector2
+	var angle := 0.0  ## Its tilt in radians, the muzzle toward the field: above 0 it aims down (y grows downward)
+	var spin := 0.0  ## The tilt's speed, radians a second
+	var rank := 0.0  ## Its place by distance to the paddle, nearest 0, eased (Lag, Delay)
+	var fired := -INF  ## The clock it last fired at
+	var phases: Array[float] = []  ## Its own phases: its three waves, its float, its rock and its drift
+	var paces: Array[float] = []  ## and its own paces, 0.7 to 1.3: its three waves and its float
+
+	## The middle of its muzzle, where its shot leaves.
+	func muzzle() -> Vector2:
+		return pos + Vector2.from_angle(angle) * CANNON_SIZE.x * 0.5
+
+	## Half its height along y as it is tilted, for the walls.
+	func half() -> float:
+		return CANNON_SIZE.y * 0.5 * absf(cos(angle)) + CANNON_SIZE.x * 0.5 * absf(sin(angle)) * 0.8
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -648,6 +717,10 @@ signal hole_fired(ball: Ball)
 ## and `hole` null.
 signal hole_closed(hole: Hole)
 
+## A cannon fired a shot along `way` (THE CANNON): from its muzzle, off the walls, to where it ended. Its hits
+## follow, each a brick_hit or brick_broken with Cause.CANNON.
+signal cannon_fired(cannon: Cannon, way: PackedVector2Array)
+
 ## The round is over. Emitted once.
 signal ended(reason: End)
 
@@ -662,6 +735,8 @@ var shards: Array[Shard] = []
 var fragments: Array[Fragment] = []
 ## The Black hole standing (THE BLACK HOLE), entry or exit; null for none.
 var hole: Hole
+## The cannons (THE CANNON), int(stats.cannon) of them, in the order they were made.
+var cannons: Array[Cannon] = []
 ## The ball riding the paddle until launch(): the first one (hold()), or one come back (RESPAWN). Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
@@ -729,6 +804,8 @@ var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BO
 var _boss_hit := false  # a ball hit the boss this step
 var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
 var _drifts: Array[float] = []  # when Jostle's field steps next, soonest first: a fast one sorts its next cycle first (JOSTLE)
+var _cannon_rng := RandomNumberGenerator.new()  # the cannons' own draws (THE CANNON)
+var _trail: Array[Vector2] = []  # the paddle's height at each step's clock, as far back as Delay looks (THE CANNON)
 
 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
@@ -779,6 +856,17 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	paddle.x = paddle_face(board, stats)
 	paddle.y = board.size().y * 0.5
 	shield = shield_layers()
+	_cannon_rng.seed = p_seed + 1
+	var n := int(stats.cannon)
+	for i in n:  # in their stack about the paddle's middle, each with its own phases and paces
+		var c := Cannon.new()
+		c.pos = Vector2(-board.lane() + CANNON_X, paddle.y + (i - (n - 1) * 0.5 + _cannon_rng.randf() * 0.5 - 0.25) * CANNON_SPREAD)
+		for k in 6:
+			c.phases.append(_cannon_rng.randf() * 9.0)
+		for k in 4:
+			c.paces.append(0.7 + _cannon_rng.randf() * 0.6)
+		c.rank = i
+		cannons.append(c)
 	_spawn(ball_start(board, stats), Vector2.LEFT)
 
 
@@ -1027,6 +1115,8 @@ func step(delta: float, paddle_target: float) -> void:
 		_boss_hit = false
 		if hole:
 			_hole_step()
+		if cannons:
+			_move_cannons(delta)
 		if shifted:
 			boss_crossed = _cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
@@ -1250,7 +1340,7 @@ func _roll(ball: Ball, brick: Brick, base: float, point: Vector2) -> void:
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
 		frag_spent.emit(ball)
-		_go(false, _frag.bind(ball, brick, base), SHARD_WAIT)
+		_go(false, _throw.bind(ball, brick, base), SHARD_WAIT)
 	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
 		_ignite(brick, base)
 
@@ -1326,20 +1416,25 @@ func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
 		_go(false, _arc.bind(at, struck, left - 1, base))
 
 
-## Frag from `ball`, wherever it is now (PROCS AND CHAINS), for its hit of `base` on `thrower`: its shards, evenly
-## round a circle at a random turn, into `shards`. They fly through `thrower` while it stands.
-func _frag(ball: Ball, thrower: Brick, base: float) -> void:
+## Frag from `ball`, wherever it is now (PROCS AND CHAINS), for its hit of `base` on `thrower`, then frag_thrown.
+func _throw(ball: Ball, thrower: Brick, base: float) -> void:
+	_frag(ball.pos, thrower, base)
+	frag_thrown.emit(ball)
+
+
+## Frag's shards from `at`, for a hit of `base` on `thrower`: evenly round a circle at a random turn, into `shards`.
+## They fly through `thrower` while it stands.
+func _frag(at: Vector2, thrower: Brick, base: float) -> void:
 	var n := int(stats.frag_shards)
 	var turn := rng.randf() * TAU
 	for i in n:
 		var shard := Shard.new()
-		shard.pos = ball.pos
+		shard.pos = at
 		shard.dir = Vector2.from_angle(turn + TAU * i / n)
 		shard.left = SHARD_REACH
 		shard.base = base
 		shard.thrower = thrower
 		shards.append(shard)
-	frag_thrown.emit(ball)
 
 
 ## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A
@@ -1522,6 +1617,143 @@ func _place_exit() -> void:
 		hole.pos = Vector2(rng.randf_range(end - wide + room, end - room), rng.randf_range(room, board.size().y - room))
 		if board.bricks_in(hole.rect().grow(stats.ball_size)).is_empty():
 			return
+
+
+## True if `cannon` is behind the paddle's length (THE CANNON): a paddle hit now fires it.
+func in_reach(cannon: Cannon) -> bool:
+	return absf(cannon.pos.y - paddle.y) <= paddle.length * 0.5
+
+
+## A paddle hit at `at` along y (THE CANNON): each cannon in reach fires, nearest the hit first, CANNON_STAGGER s apart.
+func _fire_cannons(at: float) -> void:
+	var ready := cannons.filter(in_reach)
+	ready.sort_custom(func(a: Cannon, b: Cannon) -> bool: return absf(a.pos.y - at) < absf(b.pos.y - at))
+	for i in ready.size():
+		_go(false, _fire.bind(ready[i]), CANNON_STAGGER * i)
+
+
+## `cannon` fires (THE CANNON): it kicks back, `cannon_fired`, then each body its Rail met takes its hit, and the first
+## int(stats.frag_charges) of them, with Cannon Frag, throw Frag's shards from where it met them.
+func _fire(cannon: Cannon) -> void:
+	var dir := Vector2.from_angle(cannon.angle)
+	cannon.vel -= dir * CANNON_KICK
+	cannon.fired = clock
+	var base := ball_damage() * stats.cannon_damage
+	var rail := _rail(cannon.muzzle(), dir, int(stats.cannon_pierce))
+	cannon_fired.emit(cannon, rail[0])
+	var charges := int(stats.frag_charges) if stats.cannon_frag > 0.0 else 0
+	for i in rail[1].size():
+		var met: Array = rail[1][i]  # the body, where the Rail met it, the way it was going
+		_hit(met[0], Cause.CANNON, met[2], base, base * stats.explosion_damage)
+		if i < charges:
+			_go(false, _frag.bind(met[1], met[0], base), SHARD_WAIT)
+
+
+## A Rail from `from` along `dir` (THE CANNON), off the top and bottom walls up to RAIL_BOUNCES times, until it has met
+## `pierce` bodies or reaches the back wall: [its way, from `from` to where it ended, and the bodies it met in that
+## order, each [the body, where the Rail met it, the way it was going]]. It walks the squares column by column.
+func _rail(from: Vector2, dir: Vector2, pierce: int) -> Array:
+	var way := PackedVector2Array([from])
+	var met: Array[Array] = []
+	var seen: Dictionary[Brick, bool] = {}
+	var sq := Board.SQUARE
+	for leg in RAIL_BOUNCES + 1:
+		var out := (back_wall() - from.x) / dir.x
+		var wall := INF if dir.y == 0.0 else ((0.0 if dir.y < 0.0 else board.size().y) - from.y) / dir.y
+		var length := minf(out, wall)
+		var on: Dictionary[Brick, float] = {}  # each body the leg crosses, and how far along it it enters
+		for x in range(maxi(floori(from.x / sq), 0), mini(floori((from.x + dir.x * length) / sq), board.cols - 1) + 1):
+			var y0 := from.y + dir.y * clampf((x * sq - from.x) / dir.x, 0.0, length)
+			var y1 := from.y + dir.y * clampf(((x + 1) * sq - from.x) / dir.x, 0.0, length)
+			for y in range(maxi(floori(minf(y0, y1) / sq), 0), mini(floori(maxf(y0, y1) / sq), board.rows * 2 - 1) + 1):
+				var b: Brick = board.squares.get(Vector2i(x, y))
+				if b and not seen.has(b):
+					var t := Collide._slab(x * sq, y * sq, (x + 1) * sq, (y + 1) * sq, from, dir, 0.0)
+					if t <= length:
+						on[b] = minf(on.get(b, INF), t)
+		var order := on.keys()
+		order.sort_custom(func(a: Brick, b: Brick) -> bool: return on[a] < on[b])
+		for b: Brick in order:
+			seen[b] = true
+			met.append([b, from + dir * on[b], dir])
+			if met.size() >= pierce:
+				way.append(from + dir * on[b])
+				return [way, met]
+		from += dir * length
+		way.append(from)
+		if out <= wall:
+			break
+		dir.y = -dir.y
+	return [way, met]
+
+
+## The cannons move a step of `delta` (THE CANNON), as 279 round 4's mockup moves them.
+func _move_cannons(delta: float) -> void:
+	var r := _cannon_rng
+	var n := cannons.size()
+	var near := cannons.duplicate()
+	near.sort_custom(func(a: Cannon, b: Cannon) -> bool: return absf(a.pos.y - paddle.y) < absf(b.pos.y - paddle.y))
+	for i in n:
+		near[i].rank += (i - near[i].rank) * minf(1.0, delta * 2.0)
+	_trail.append(Vector2(clock, paddle.y))
+	while _trail.size() > 2 and _trail[1].x < clock - CANNON_DELAY * n:
+		_trail.pop_front()
+	var height := board.size().y
+	var home := -board.lane() + CANNON_X
+	for i in n:
+		var c := cannons[i]
+		var mark := _paddle_was(CANNON_DELAY * c.rank) + (i - (n - 1) * 0.5) * CANNON_SPREAD
+		for w in CANNON_WAVES.size():
+			mark += CANNON_WAVES[w].x * sin(clock * CANNON_WAVES[w].y * c.paces[w] + c.phases[w])
+		var follow := CANNON_FOLLOW * pow(1.0 - CANNON_LAG, c.rank)
+		c.vel.y += (follow * (clampf(mark, 0.0, height) - c.pos.y) - CANNON_DAMPING * c.vel.y
+				+ CANNON_FLOAT * sin(clock * 1.3 * c.paces[3] + c.phases[3])) * delta
+		c.vel.y = clampf(c.vel.y, -CANNON_SPEED, CANNON_SPEED)
+		c.pos.y += c.vel.y * delta
+		var lean := clampf(c.vel.y * CANNON_LEAN, -0.35, 0.35) + CANNON_ROCK * sin(clock * 0.8 * c.paces[1] + c.phases[4])
+		c.spin += (CANNON_SWING.x * (lean - c.angle) - CANNON_SWING.y * c.spin) * delta
+		c.angle += c.spin * delta
+		if absf(c.angle) > CANNON_TILT:
+			c.angle = signf(c.angle) * CANNON_TILT
+			c.spin *= -0.5
+		var drift := home + 5.0 * sin(clock * 0.2 * c.paces[2] + c.phases[5])
+		c.vel.x += (CANNON_SIDE.x * (drift - c.pos.x) - CANNON_SIDE.y * c.vel.x) * delta
+		c.pos.x += c.vel.x * delta
+		if absf(c.pos.x - home) > CANNON_DRIFT:
+			c.pos.x = home + signf(c.pos.x - home) * CANNON_DRIFT
+			c.vel.x *= -0.7
+		var half := c.half()
+		if c.pos.y < half or c.pos.y > height - half:  # off a wall, its tilt knocked
+			c.vel.y = absf(c.vel.y) * 0.9 * (1.0 if c.pos.y < half else -1.0)
+			c.pos.y = clampf(c.pos.y, half, height - half)
+			c.spin += (r.randf() - 0.5) * 2.0
+	var by := cannons.duplicate()
+	by.sort_custom(func(a: Cannon, b: Cannon) -> bool: return a.pos.y < b.pos.y)
+	for k in 4:  # neighbours by height bounce apart as they close; a tilted pair needs more room, 32 units a radian
+		for i in n - 1:
+			var a: Cannon = by[i]
+			var b: Cannon = by[i + 1]
+			var over := CANNON_SIZE.y + 2.0 + 32.0 * absf(sin(a.angle - b.angle)) - (b.pos.y - a.pos.y)
+			if over <= 0.0:
+				continue
+			a.pos.y -= over * 0.5
+			b.pos.y += over * 0.5
+			var close := a.vel.y - b.vel.y
+			if close > 0.0:
+				var push := (1.0 + CANNON_BOUNCE) * close * 0.5 + 4.0 + r.randf() * 6.0
+				var spin := (-1.0 if r.randf() < 0.5 else 1.0) * minf(1.2, close * 0.02)
+				a.vel.y -= push
+				b.vel.y += push
+				a.spin += spin
+				b.spin -= spin
+				a.vel.x += (r.randf() - 0.5) * close * 0.4
+				b.vel.x += (r.randf() - 0.5) * close * 0.4
+
+
+## Where the paddle was `ago` s before now (THE CANNON, Delay), as far back as _trail goes.
+func _paddle_was(ago: float) -> float:
+	var i := _trail.bsearch_custom(Vector2(clock - ago, 0.0), func(e: Vector2, at: Vector2) -> bool: return e.x <= at.x)
+	return _trail[maxi(i - 1, 0)].y
 
 
 ## Sorts a moving level's next cycle into waves (MOVING LEVELS): each body's next step, by where it stands in the
@@ -2232,12 +2464,13 @@ func _to_open_side(ball: Ball) -> float:
 
 
 ## A bounce's new direction (ONE BOUNCE), put on the ball, then its hit or signal; the paddle also resets its static
-## charge and loads its Frag charges, and the boss raises its boost.
+## charge, loads its Frag charges and fires the cannons behind it (THE CANNON), and the boss raises its boost.
 func _bounce(ball: Ball, hit: Hit) -> void:
 	var was := _turn(ball, hit)
 	if hit.surface == Hit.Surface.PADDLE:
 		ball.static_charge = 0.0
 		ball.frag_charges = int(stats.frag_charges)
+		_fire_cannons(ball.pos.y)
 	elif hit.surface == Hit.Surface.SHIELD and was.dot(hit.normal) < 0.0:
 		shield -= 1
 	if hit.surface == Hit.Surface.BRICK:

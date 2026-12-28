@@ -48,6 +48,10 @@ extends Resource
 @export var black_hole_growth: float  ## Its size, from 1, grows this much for each ball it takes (Mass)
 @export var black_hole_accretion: float  ## and this much for each body its pulses break (Accretion)
 @export var black_hole_rebirth: float  ## 1 with Rebirth: every Round.HOLE_REBIRTH-th body its pulses break becomes a ball it holds
+@export var cannon: float  ## Cannons floating behind the Shield, each fired by a paddle hit while behind the paddle (Round, THE CANNON)
+@export var cannon_pierce: float  ## The most bodies a cannon's shot hits (Pierce adds to it)
+@export var cannon_damage: float  ## A shot deals this share of a ball's hit's damage (Round.ball_damage) to each body it hits
+@export var cannon_frag: float  ## 1 with Cannon Frag: the paddle loads each shot with Frag's charges, as it loads a ball
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var guide: float  ## 0: off. Above 0: a line this many units long shows where the waiting ball would go (Round.guide)
 @export var guide_bounces: float  ## 0: the Guide's line ends at the first thing the ball would touch. 1: it bounces on, to the paddle or the open side
@@ -80,7 +84,7 @@ extends Resource
 
 @export_group("Paddle")
 @export var paddle_thickness: float
-@export var paddle_inset: float  ## From the open side to the paddle's back edge
+@export var paddle_inset: float  ## From the open side to the paddle's back edge: room for the Shield and the cannons behind it (Round, THE CANNON)
 @export var paddle_max_angle: float  ## The angle from horizontal a ball leaves at when it hits the very end of the paddle
 @export var shield_recharge: float  ## Seconds a broken Shield layer takes to grow back, one at a time (Round, THE SHIELD)
 

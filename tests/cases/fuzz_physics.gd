@@ -280,12 +280,13 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if touched and covered:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, brick.at, n])
 	round.brick_hit.connect(func(c: Brick, _hp: float, cause: Round.Cause) -> void:
-		if cause == Round.Cause.BALL and c.splitter:
+		if cause == Round.Cause.BALL and c.splitter and round.balls.size() < Round.MAX_BALLS:  # at the most, no split
 			splits[0] += 1
 		seam.call(c, cause)
 		follow.call("brick hit"))
 	round.brick_broken.connect(func(b: Brick, cause: Round.Cause, _d: Vector2, _n: int) -> void:
-		if b.splitter:
+		# a proc's break of one with halves lets no ball out, and none splits at the most balls
+		if b.splitter and (cause == Round.Cause.BALL or not b.halves) and round.balls.size() < Round.MAX_BALLS:
 			splits[0] += 1
 		seam.call(b, cause)
 		follow.call("brick broken"))
@@ -467,6 +468,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	stats.put(&"explosion_chance", 0)
 	stats.put(&"burn", 0)
 	stats.put(&"shove", 0)
+	stats.put(&"cannon", 0)  # the cannons float step by step (Round, TICK RATE), so which fire, and where, moves with the rate
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var start := Vector2.ZERO

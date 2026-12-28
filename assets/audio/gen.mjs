@@ -86,6 +86,7 @@ const CUES = {
 	hole_take: { g: "Procs", d: "a Black hole takes a ball in: a short falling gulp", gen: () => layer([tone({ f: 880, f1: 220, dur: 0.11, duty: 0.25 })], [tone({ f: 200, f1: 70, dur: 0.09, wave: "sin" }), 0.01, 0.6]), gain: 0.6 },
 	hole_exit: { g: "Procs", d: "the Black hole's exit fires a ball out: a short rising pop", gen: () => layer([tone({ f: 220, f1: 880, dur: 0.09, duty: 0.25 })], [noise({ dur: 0.04, lp: 6000, lp1: 1500 }), 0, 0.4]), gain: 0.6 },
 	hole_collapse: { g: "Procs", d: "a Black hole closes or its exit collapses: a falling-in thump", gen: () => layer([tone({ f: 160, f1: 35, dur: 0.32, wave: "sin", a: 0.001 })], [noise({ dur: 0.2, lp: 1500, lp1: 100 }), 0, 0.5], [punch(80, 0.25), 0, 0.8]), gain: 0.8 },
+	cannon: { g: "Procs", d: "a cannon fires its Rail: a sharp falling zap over a low kick", gen: () => layer([tone({ f: 2400, f1: 600, dur: 0.09, duty: 0.25 })], [noise({ dur: 0.07, lp: 9000, lp1: 1200, hp: 800 }), 0, 0.5], [tone({ f: 160, f1: 55, dur: 0.1, wave: "sin", a: 0.001 }), 0, 0.8]), gain: 0.7 },
 	// --- Shield ---
 	shield_bounce: { g: "Shield", d: "a ball bounces off a layer of the Shield and breaks it", gen: () => layer([tone({ f: 1568, f1: 784, dur: 0.14, wave: "tri" })], [noise({ dur: 0.08, lp: 9000, lp1: 2000, hp: 1200 }), 0, 0.5], [tone({ f: 200, f1: 90, dur: 0.07, wave: "sin" }), 0, 0.6]) },
 	shield_up: { g: "Shield", d: "a layer of the Shield grows back (quiet)", gen: () => tone({ f: 523, f1: 1047, dur: 0.14, wave: "sin", a: 0.02, k: 12 }), gain: 0.45 },

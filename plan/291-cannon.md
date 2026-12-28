@@ -1,7 +1,7 @@
 ---
 id: 291
 title: The Cannon behind the paddle, with the layout moved in for good
-status: running
+status: done
 kind: build
 parent: 288
 cleanup: simplify
@@ -49,3 +49,6 @@ Build 279's Cannon in the game: each rank adds a Breech cannon floating behind t
 ## Feedback
 
 ## Notes
+- Built: `paddle_inset` 18 -> 98 and Return Lane 80 -> 160 on every level, paid with 5 columns (the loss line moves 5 in; zoom and frame unchanged), so each level's boss reaches the line 5 s sooner (36/52/68 s); 296 retunes. Cannons float on round 4 Favourite in `Round` ("THE CANNON", own RNG so owning them changes no other draw; Nudge and Speed falloff are 0 and left out), fire on a paddle hit when within half the paddle's length of its middle, nearest first 0.04 s apart.
+- Your call: Breech 64 x 12 at 40 units from the edge (drift 8); 50% of ball damage (no crit, a proc hit: pays, combos, sets off explosives); Pierce 2 +1 a rank (3 ranks), 5 Cannon ranks, reach does not grow; the Rail bounces off top/bottom walls (up to 4) and stops at the back wall; Cannon Frag throws Frag's charges' shards from the first bricks hit. Prices 40,000 x3 / 60,000 x3 / 200,000.
+- Also: Admin's `_set_rank` ranks off-web upgrades (it crashed on 290's Black hole ones too); fuzz_physics' splitter model now skips splits when balls are at MAX_BALLS (a gap the new draws surfaced) and `_rates` leaves cannons out (they float step by step, TICK RATE notes it).

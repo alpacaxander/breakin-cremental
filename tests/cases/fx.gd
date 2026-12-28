@@ -68,7 +68,7 @@ func _combo(of: Round, count: int) -> void:
 ## How many effects of every kind are on screen.
 func _count(of: Fx) -> int:
 	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size() \
-			+ of._ways.size() + of._lingers.size() + of._stuck.size() + of._crosses.size() + of._windups.size()
+			+ of._ways.size() + of._lingers.size() + of._stuck.size() + of._crosses.size() + of._windups.size() + of._rails.size()
 
 
 func _seam_and_clear() -> void:
