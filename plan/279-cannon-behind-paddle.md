@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -65,3 +65,25 @@ A mockup that plays this Cannon design, with its three upgrades switchable:
 ## Feedback
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 279-1 in the Cannon group, gr 4; `plan/mockups-ball/r/279-1-cannon-behind.html` and its `M` line, gallery version `1798421212-ae26`; both in the working tree, not committed). A new page rather than a mode on 265's: it has no Cannon brick, no hits and no look switch, so little of 265 carried over. Controls: Cannon 0 to 5, Pierce 0 to 3, Frag, speed; `?rank=5&pierce=3&frag=true&t=20` for a still. Checked in headless Chrome: stills at every rank, mid-fire frames, and a scripted 65 s run at rank 5 with Frag (no errors; every cannon in reach at a paddle hit fired, none out of reach; shards thrown once a shot).
+
+**Numbers chosen:**
+- Cannon: 5 ranks, a cannon each. 270's Breech at full size (64 × 12), its 24-unit bore cut open (two 4-unit sides, nothing between), so the backdrop grid and bloom show through it.
+- Firing: on a paddle hit, every cannon whose centre is within the paddle's current length (half of it either side of the paddle's middle, shrunk or not) fires, 0.04 s apart, nearest the hit first. Who fires is set at the hit.
+- Shot: round 1's Rail along the cannon's height, instant, 50% of the ball's damage on each brick in its line. Pierce: 2 bricks, +1 a rank, 3 ranks (to 5).
+- Movement: each cannon springs toward its own mark (stiffness 5.8, damping 2.2, about 2.6 s a swing, capped at 220 units/s; the paddle moves at 1,100). The mark is its place in a stack 16 units a cannon about the paddle's middle, plus two slow sines of 34 and 18 units with its own phases, so they wander up to 52 units each their own way; 2 units of sideways drift. Neighbours keep a 4-unit gap and bounce with 60% of their closing speed (slate chips on a hard knock); the walls bounce them the same.
+- Mockup-only: bricks 3 HP, ball 2 damage (so a shot takes a third), a column every 4 s, Shield recharge 4 s (the game's 10 s), the paddle shrinks to 48 at least (the game's goes to 0), and it misses now and then so the Shield shows.
+
+**My calls:**
+- Frag: the paddle loads each shot as it loads a ball, 1 charge plus 1 per Magazine copy, spent on the first bricks the beam meets; each throws bricks.md's 3 shards 0.15 s later, fanned about the beam's way (right), for 50% of the shot's hit.
+- A shot is a proc's hit: it never crits, never rolls Chain Lightning, sets no burn; it pays, grows the combo and sets off explosive bricks as any hit that breaks one (the mockup has none). Without the Frag upgrade it sets off nothing else.
+- Showing reach: a cannon in reach is lit sky (glows), one out of reach the dim `0069aa` body, unlit. Nothing else.
+- The layout moves only while a Cannon copy is owned (rank 0 in the mockup is today's layout, and switching eases it over 0.4 s).
+
+**What the layout move costs:** everything moves 80 units (5 columns) right: Shield strips at 83 to 95, paddle 98 to 110 (face 110), Return Lane edge 160, loss line 176. The paddle lane grows from 58 to 138 units. On a 16-row level (60 columns) that is 8% of the grid; on 32 rows 4%. Two ways to pay it: (a) the grid gives up 5 columns, so the boss reaches the loss line 5 steps sooner (a shorter round, about 7 to 8% at level 1's pace), or (b) the arena zooms out to keep every column: at 16 rows the zoom goes from 1.1875 to about 1.10 (a brick 17.6 px wide, not 19), about 7% smaller.
+
+**Questions:**
+1. Is the full-size Breech right, or should the cannons be smaller (say 48 × 9, moving everything in 64 units, 4 columns)?
+2. Pay for the move with (a) 5 fewer columns or (b) a smaller zoom?
+3. Should the layout move only while Cannon is owned (as built), or always, so the arena never changes between rounds?
+4. Is 50% of the ball's damage a brick, pierce 2 to 5, and 5 cannons the right start?
