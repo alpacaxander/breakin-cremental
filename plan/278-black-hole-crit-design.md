@@ -1,7 +1,7 @@
 ---
 id: 278
 title: "Black hole round 4: the crit-streak design, entry and exit holes"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -56,3 +56,28 @@ A mockup that plays this Black Hole design, with each of its five upgrades switc
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m278-1 (gallery round 278-1, `plan/mockups-ball/r/278-1-black-hole-crit.html`, gallery version `1798420512-574a`; the page and its gallery line are in the working tree, not committed). A new page built from 264's: only the Old look, its rules replaced. Headless Chrome stills through a full cycle (`?go=1&seed=7&guide=1&t=8..11`; boss case `?go=1&seed=3&boss=1&feed=3&make=1&mass=1&need=2&crit=.75&guide=1&t=4..9`) and 15 to 20 s live runs show no console error.
+
+Numbers chosen:
+- **Streak:** crit 50% in the mockup (25/50/75 switch), so a streak of 3 comes every 15 or so hits. A ball's hit on a brick or the boss rolls its crit; a crit counts, a non-crit resets to 0; the hole's damage never rolls and never touches the streak. Each ball shows its streak as small squares over it (dark empty, sky lit). A crit does double damage and swells the ball to 22 units for 0.14 s (art.md's crit).
+- **Entry hole:** the old look (264) at size s from 1 to 2.5: a square of 24 × s, damage reach 64 × s (276's quarter hit every 0.25 s; broken bricks are swallowed), pull 160 + 64 × (s − 1) units at 264's strength. Opens at the ball's position on the hit and takes that ball at once. Each ball taken: +25% size (Mass: +50%) and its time set back to 4 s. Held balls go round a square path inside it as 5-unit white squares; the frame glows wide while it holds any; the centre blinks in its last second.
+- **End:** kept 276's blast: 0.12 s after it collapses, a full hit on every brick within twice its damage reach.
+- **Exit hole:** opens 0.35 s after, at a random spot in the zone, clear of bricks if 20 tries find one: the back 25% of the arena (x from 714 to the back wall), or with the boss the 25% in front of its face. The entry inside out: a dark-blue square with a lit sky edge and a dark centre, dim rings rising out of it (the pull rings run backwards), 32 units, fixed size. First ball at 0.4 s, then one every 0.3 s in the order taken; the next ball's way grows as a dashed line before it goes; collapses 0.3 s after the last. No damage, no pull.
+- **Direction:** each ball leaves along its velocity at the moment it was taken (turned to the minimum angles). For the opener that is its way after bouncing off the brick that made the streak; a brick ball leaves along the line from the brick to the hole's centre.
+- **Accretion:** +3%, +6% or +9% size a brick the hole breaks (ranks 1 to 3); no time added.
+- **Rebirth:** every 3rd brick the hole breaks becomes a ball, held with the rest (16 balls at most). It neither grows the hole nor sets its time back, or with Accretion the hole would never end.
+- Upgrade names (Hair Trigger, Mass, Accretion, Rebirth) are placeholders.
+- Controls: Hair Trigger, Mass, Accretion 0 to 3, Rebirth, Boss Out/In, Crit, Reach (pull reach, damage reach and the exit zone, dashed), View Field/Close (follows the hole), 1×/¼×, Crit streak (the next free ball's next hits crit until its streak is done).
+
+The open questions, as the mockup does them:
+- **All balls held:** nothing is lost; the round waits for the exit (the mockup has no loss).
+- **A second entry hole:** no. While the entry, the wait or the exit stands, a streak that completes is spent and opens nothing.
+- **A ball just fired out:** starts at streak 0 and can build a new one at once; it can open a hole only once the exit has collapsed.
+- **Brick balls:** vanish when lost (the two first balls come back on the paddle, mockup only).
+
+Questions:
+1. Does the cycle read right: streak, entry eating balls and bricks, exit giving them back one by one?
+2. The sizes and timings: 4 s, +25% (+50%) a ball to 2.5×, Accretion 3/6/9% a brick, Rebirth every 3rd brick, the exit's 0.3 s between balls?
+3. Should brick balls also grow the hole and set its time back, as balls taken do? (The mockup says no, to keep the hole from living forever.)
+4. Keep the blast at the entry's end, or drop it now that the hole deals damage all along?
+5. The exit's look: is the inside-out square different enough from the entry?
