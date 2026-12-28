@@ -1,7 +1,7 @@
 ---
 id: 292
 title: The 10-level web's stat tiers, and keys that unlock them
-status: ready
+status: running
 kind: build
 parent: 288
 cleanup: simplify
