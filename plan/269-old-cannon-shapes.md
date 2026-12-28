@@ -1,7 +1,7 @@
 ---
 id: 269
 title: "Old Cannon variations: Sizes and shapes"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -41,3 +41,17 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, in 265's page (`r/265-1-cannon-one.html`), whose look switch now has five more buttons, "Old: ...". File: `plan/mockups-ball/r/265-1-old-shapes.js`. Gallery version `1798418020-1622`. The page and the file are in the working tree, not committed. Checked each look with `?look=<id>&t=20` in headless Chrome, in play and in the close-up.
+
+Each look keeps the lit sky bar, the base-colour bore open at the firing end, the old 6 × 6 shots and the old flash; only the bar's size and outline change. Each kicks back as the old one did. None shows hits left (the Old look doesn't either).
+- **Long** (`long`, 76 × 8): long and thin, a 2-unit bore down the last 40. A sniper's barrel along the row. Kicks 4.
+- **Mortar** (`mortar`, 32 × 20): short and fat, an 8-unit bore down the last 14, wider than its shot. Half the old length, so it leaves more room in front.
+- **Twin** (`twin`, 64 × 20): two 8-tall barrels on a 24-unit breech, each with a 4-unit bore, and a 4-unit gap between them. They take turns, so shots leave 6 units above or below the row's centre, and only the barrel that fired kicks. Bloom fills the gap with a dim band.
+- **Wedge** (`wedge`, 56 × 18): widens in seven 8-unit steps from 6 tall at the breech to 18 at the muzzle. Its bore flares 4, 6, 8 down the last 24, like a blunderbuss.
+- **Step** (`step`, 60 × 16): three 20-unit sections, 16, 12 and 8 tall, like a telescope, with the old 4-unit bore down the last 24. As it fires the sections slide together (tip 5, middle 2) and draw back out over 0.15 s. That last part borrows a little from 270's moving parts.
+
+My calls: five shapes, named "Old: ..." so they sit together after the drone looks. The first idea was a thin rail, but it is called Long so it isn't confused with the Rail shot toggle. Widths stay at 76 or less so each fits a close-up cell. The page now loads `265-1-old-shapes.js`, `265-1-old-parts.js` and `265-1-old-moves.js` after the drone files; a missing one adds nothing.
+
+**Questions:**
+1. Which shapes, if any, should go forward?
+2. Twin fires from off the row's centre. Is that fine, or should both bores fire at once (one shot)?
