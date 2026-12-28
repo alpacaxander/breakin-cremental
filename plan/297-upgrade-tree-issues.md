@@ -35,7 +35,6 @@ After the balance pass (296) and the dead-stretch fixes (228), find the upgrade 
   - Crit Damage and Combo Damage can be bought before Crit and Combo, when they do nothing (294 Notes).
   - Shove Force and Long Field push a fully upgraded round past 3 minutes, 9 to 10 with both (293 Notes).
   - Midas's 10 copies take 1,134 of the 1,868 gold added (293 Notes).
-  - The physics fuzz skips the tiers because two seeds fail with them (294 Notes).
 - Keep changes to the tree's shape small: the owner laid it out (232, 294).
 
 ## Pointers
