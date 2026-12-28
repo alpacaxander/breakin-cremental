@@ -25,6 +25,7 @@ Put the seven new patterns (Stairs, Scatter, Locks, Teeth, Big blocks, Invaders,
 ## Decided
 - HP and arena size come from the level's place, as with new levels (stage 2's answer).
 - The order is a placeholder; 300 sets it from the factor.
+- No balance-bot runs (sample, sweep, paths, procs): balance by reasoning, and say in For review what would want checking. `tests/run.sh bot check`, the 5 s self-check, still runs. 299 measures and 301 balances with the bot.
 
 ## Your call
 - The placeholder order (the planning session's or 210's density order is a fine start).
@@ -37,5 +38,9 @@ Put the seven new patterns (Stairs, Scatter, Locks, Teeth, Big blocks, Invaders,
 - `docs/design/levels.md`.
 
 ## Feedback
+
+> Middle path
+
+(Answering the planner's choice: no bot runs in 220, 298 and 300; the bot kept for 299's measurement and 301's final balance.)
 
 ## Notes

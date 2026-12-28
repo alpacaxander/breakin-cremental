@@ -27,6 +27,7 @@ Each of the ten level patterns (Columns, March, Checkerboard, Stairs, Scatter, L
 - The four goals: 25, 33, 50 and 67%. Closest the pattern allows; its idea comes first.
 - Each level decides how it meets them (209).
 - Density's way of packing on each new level, as decided in 203 to 207 (their Decided sections).
+- No balance-bot runs (sample, sweep, paths, procs): balance by reasoning, and say in For review what would want checking. `tests/run.sh bot check`, the 5 s self-check, still runs. 299 measures and 301 balances with the bot.
 
 ## Your call
 - How Brick Density's ranks map onto the four values, with its ranks as 292 and 296 left them. This was once asked of the owner and never answered: record the mapping in Notes.
@@ -37,5 +38,9 @@ Each of the ten level patterns (Columns, March, Checkerboard, Stairs, Scatter, L
 - `plan/210-level-density-range.md` Notes and `plan/mockups-ball/r/210-1-density-range.html` (the proposal 210 made).
 
 ## Feedback
+
+> Middle path
+
+(Answering the planner's choice: no bot runs in 220, 298 and 300; the bot kept for 299's measurement and 301's final balance.)
 
 ## Notes

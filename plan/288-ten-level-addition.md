@@ -55,6 +55,10 @@ From stage 3 on nothing stops for the owner: a ticket that meets a question only
 
 ## Feedback
 
+> Middle path
+
+(Answering the planner's choice: no bot runs in 220, 298 and 300; the bot kept for 299's measurement and 301's final balance.)
+
 - "Instead of pausing at phase 3 I want you to have tickets make necessary adjustments and decisions themselves and record them for my later review. Continue working until all these are done." (228, 297 and 299 became build tickets that decide, apply and record; 300 takes 299's order as given; every build from 296 on keeps a For review list; 302 added to bring CLAUDE.md up to date at the end.)
 - Planner, under that instruction: added 303 (the physics fuzz failures 294 and 295 found on big levels and with the tiers) before 296, since the balance bot plays those levels. For review.
 
