@@ -1,7 +1,7 @@
 ---
 id: 265
 title: "Cannon round 3: the old design revived, every look in one mockup"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -39,3 +39,38 @@ One Cannon mockup for choosing its look. It plays the Cannon as the game last ha
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1 (gallery round 265-1, `plan/mockups-ball/r/265-1-cannon-one.html`, gallery version `1798416103-f6b7`; the round and its gallery line are in the working tree, not committed). Checked in headless Chrome: stills of every look in play, Rail with Both, and the close-up strip.
+
+**Revived** (038, 055; numbers from `data/balance.tres` and `data/kinds/` at 03243b8): a Cannon brick of 1 HP that pays as a level brick; whatever breaks it (ball, shot, proc) lets out a cannon drawn at half size that moves left at 250 units/s through everything, stops with its paddle-side end 4 units right of the loss line (`CANNON_GAP`) on its row and is set up there, unturned, firing right, solid from then on, with 5 hits. It stays put while the field advances under it. One that would set up on a ball waits until the ball has left (055); one landing on a row that has a cannon adds its 5 hits to it. Each ball touch fires a shot and spends a hit; it is gone as its last goes. A brick crossing the loss line breaks and lets nothing out. The old shot: 6 × 6 at the ball's base speed (500), pierce 4 HP (`shot_pierce`; Cannon Pierce +2 a copy), a brick with more HP than is left takes what is left and stops it, the back wall ends it; firing and ending effects as art.md had them at ec2db74. Mockup numbers: bricks 2 HP, 6% Cannon bricks (18% in the first columns so drops come early), a column every 2.2 s.
+
+**My calls:**
+- Shot: a toggle, Shots (the old 6 × 6, the default) or Rail (round 1's beam: 200% a brick, Pierce 6, 0.4 s fade). The firing flash follows the shot: the old ring and 3 squares for Shots, round 1's muzzle for Rail.
+- Trigger: a toggle, Hit (the old one, the default), Paddle (each catch fires every standing cannon, 0.04 s apart) or Both.
+- Every look sits at the old spot (box centre 4 units plus half its width right of the loss line, on its row's centre, kept inside the field), drawn at half size while falling and growing to full in 0.15 s with a ring as it sets up. The ball bounces off every look. Wind-ups and charges are gone: the revived Cannon fires as it is hit.
+- The Cannon brick: dim sky (`0069aa`, unlit) with a small lit barrel pointing right, its bore open at the end; the same for every look.
+
+**What each look had to change:**
+- Old: drawn as art.md had it (64 × 12 lit bar, 4-unit bore down the 24 units at the firing end, 3-unit kick easing home over 0.12 s). It shows no hits left, as then.
+- Turret (251): plates A Quarters only. No reload: its charge light shows the hits left, emptying a fifth a shot. It no longer rides the field or powers down at the loss line.
+- Drone (252): no drift after the ball; it flies itself to its spot and hovers with the 3-unit bob, leaning toward the ball and levelling as it fires. Solid now (in 252 the ball passed through). Its 3 cooldown pips are 5 hit pips.
+- Lens (253): always faces right (the old Cannon fires only right); the struck face still flashes. 5 hit pips; the Paddle 3-catch counter is gone. The sight dashes show where the shot would stop, Shots or Rail.
+- Coil (254): 5 segments, not 4, lit bottom up for the hits left; each shot drains the top lit one into the port. Its port is on its row's centre (off the column's middle on the top and bottom rows, where it is kept in the field). At 128 tall, coils on neighbouring rows overlap.
+
+**For 266, 267 and 268** (each writes one file, touching nothing else; the page already loads all three and a missing one adds nothing):
+- 266 Swarm: `plan/mockups-ball/r/265-1-drone-swarm.js`
+- 267 Tether: `plan/mockups-ball/r/265-1-drone-tether.js`
+- 268 Gunship: `plan/mockups-ball/r/265-1-drone-gunship.js`
+
+Format: the file pushes one look, `(window.CANNON_LOOKS ??= []).push({id, name, ticket, w, h, about, draw(s, c, p), update?(s, c, dt), fire?(s, c, x, y), muzzle?(c)})`.
+- `id` unique (`swarm`, `tether`, `gunship`); `name` is the button's text; `about` the line shown beside the play.
+- `w`, `h`: the solid box in units (the ball bounces off it), centred on the cannon's spot; it also sets the spot (4 units plus `w / 2` right of the loss line).
+- `draw(s, c, p)`: draws in the look's own units, the origin at its box's centre; the page scales it (half while falling). `c`: `{x, y` (its row's centre), `by` (its box's centre), `state` (`'fall'`, `'wait'` or `'set'`), `hits`, `fireT`, `hitT`, `hitFace` (angle of the face the ball hit), `my` (an object for the look's own state)`}`. `p`: `{t` (clock), `since` (s since it fired), `hitAgo`, `dy` (its row's centre less its box's centre, in its units), `falling}`. Shots leave from `[w / 2, dy]` unless `muzzle(c)` returns another offset from the box's centre.
+- `s` is the stage: `s.rect(x, y, w, h, colour, alpha = 1, lit = true)`, `s.box`, `s.line`, `s.turn(cx, cy, ang, f)`, `s.ring`, `s.spark`, `s.burst`, `s.pool`, `s.exhaust`, `s.drone(x, y, p)` (252's drone: `rot`, `charge`, `ready`, `pips`, `pipsN`, `lift: [a, b]`, `rear`, `t`), `s.C` (the colours: `sky`, `skyDim`, `hot`, `base`, `slate`, `inset`, `wall` and others), `s.HITS` (5), `s.rng()`, `s.clock`, `s.reach(c)` (x where its shot would stop). `s.ball` is `{x, y, vx, vy}` in play and `null` in the close-up strip.
+- `update(s, c, dt)` runs every step for every cannon (falling too); `fire(s, c, x, y)` adds effects at the muzzle as it fires (the page's flash plays anyway).
+- Check it with `?look=<id>&t=20` (a still at 20 s). The page reads the files when it loads, so each file goes to the gallery with publish_files under `r/` beside the round.
+
+**Questions:**
+1. Which look?
+2. Shots or Rail?
+3. Hit only (as before), or Paddle too?
+4. Should a look show its hits left (the Old one doesn't)?
