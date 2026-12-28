@@ -32,7 +32,7 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 - How many variations and what they are. A starting idea *(assumed, the planner's)*: the old cannon moving on its own: sliding along the loss line after the ball, bobbing while it waits, rolling back on its recoil and creeping forward again.
 
 ## Pointers
-- `plan/265-cannon-one-mockup.md` Notes: the look format and what was revived. `plan/mockups-ball/r/265-1-cannon-looks.html`: the page and the Old look's code.
+- `plan/265-cannon-one-mockup.md` Notes: the look format and what was revived. `plan/mockups-ball/r/265-1-cannon-one.html`: the page and the Old look's code.
 - `git show ec2db74:docs/art.md`: the Cannon, Cannon shot, Cannon firing and Cannon shot ending rows (lines 60, 61, 158, 159).
 - `plan/mockups-ball/r/265-1-drone-swarm.js`: a look file to follow.
 
