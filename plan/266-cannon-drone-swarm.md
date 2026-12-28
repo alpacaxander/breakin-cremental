@@ -1,7 +1,7 @@
 ---
 id: 266
 title: "Cannon drone variation: Swarm"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -35,3 +35,14 @@ One new variation of the Cannon's Drone look (252) for 265's look switch. 266, 2
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, look **Swarm** (or `r/265-1-cannon-one.html?look=swarm`). File `plan/mockups-ball/r/265-1-drone-swarm.js` (in the working tree, not committed), gallery version `1798416291-160d`. Checked in headless Chrome: stills of play at 14 to 52 s (Hit and Both) and the close-up strip, no errors.
+
+**Idea:** the one Drone split into three 14-unit drones (252's parts at two thirds the size: slate body, inset, sky core, nose, a lift pod under each) in a loose arrowhead, each bobbing and swaying on its own phase. They take turns: the one at point, on the row's centre, fires, kicks back on its rear thruster and drops to a wing while the next slides forward. Each carries its share of the 5 hits as pips (2, 2 and 1); a drone whose share is spent peels off, climbing away and dimming, so the formation thins from three to one as the cannon runs down. A second cannon landing on its row brings the spent drones flying back in from behind.
+
+**How it differs from 252's Drone:** three bodies, not one; the hits left read as how many drones are left as well as pips; the firing rotates round the formation instead of one nose; every drone leans toward the ball on its own. Box 40 × 56 (the formation; the ball bounces off it), against the Drone's 22 × 22.
+
+**My calls:**
+- Kept the page's shot (Shots or Rail): the planner's "a thinner shot each" would change 265's Cannon, which Decided fixes. Each shot leaves from the drone at point.
+- Drones at 14 units, not smaller, so each still reads at play scale (252's question 1 asked if 18 was too small).
+
+**Question:** does the thinning formation read as the hits left at play scale, or should each drone be bigger (fewer, larger bodies, or two drones instead of three)?
