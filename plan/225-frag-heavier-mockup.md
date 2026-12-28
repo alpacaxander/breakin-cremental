@@ -1,7 +1,7 @@
 ---
 id: 225
 title: A heavier Frag look (mockup)
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -33,6 +33,8 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - "Iterate on the new frag looks. The frag should shoot from the ball just after the ball bounces off of a brick. Allow some options for this timing." (round 2: `r/225-2-...` and its own M line, round 1 stays. The shards now leave from the ball after its bounce; the timing options are the agent's call, and the looks carry over from round 1, changed only as the new throw needs.)
 
 - "The shards on the frag should be evenly distributed in a circle, right now it looks like they all shoot in the same direction" (round 3, of round 2: `r/225-3-...` and its own M line, earlier rounds stay. The shards leave the ball spaced evenly round a full circle, in place of the Its way / Way it came fan; round 2's timings and looks carry over.)
+
+- "225 Option D, 0.1s, any direction. Mark as done" (closed: look D Barrage, shards thrown 0.1 s after the bounce, Any turn. Question 4, whether Frag's damage goes up for about a third fewer shard hits, was not answered; it goes to the build.)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-1 (`plan/mockups-ball/r/225-1-frag-heavier.html`, its line in `plan/mockups-ball/index.html`; neither committed).
