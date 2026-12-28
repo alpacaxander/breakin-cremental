@@ -1,7 +1,7 @@
 ---
 id: 264
 title: "Black hole round 3: the old design revived, every look in one mockup"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -35,6 +35,7 @@ One Black hole mockup for choosing its look. It plays the Black Hole as the game
 
 ## Feedback
 - Approved: asked for directly.
+- "Ok here is how I think the blackhole should work. It uses the old look with damage." (the full design went to 278)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1 (gallery round 264-1, `plan/mockups-ball/r/264-1-black-hole-looks.html`, gallery version `1798416006-ad3c`; the round and its gallery line are in the working tree, not committed). Headless Chrome stills of every look (`?t=2.6&hit=1&bh=3&worm=2&seed=7&look=<look>`) and a Close-view hold (`look=old&view=1&t=4.1`) show it with no error.
