@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -117,3 +117,17 @@ Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 
 **Questions (round 3):**
 7. Should the beam bounce off the top and bottom walls, or stop at them?
 8. Once you have movement you like, the slider values (or the URL) are what I need for the next round or the build.
+
+**Round 4** (the feedback: a preset for the owner's favourite values, and something to make the furthest cannons lag so they spread out): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-4 (gallery round 279-4, Cannon group gr 7; `plan/mockups-ball/r/279-4-cannon-lag.html` and its `M` line, gallery version `1798423169-1203`; in the working tree, not committed). A copy of round 3 with only these changes.
+- Presets: Favourite (Follow 1.3, Damping 1, Max speed 200, Spread 60, Wander 1, Float 40, Nudge 0, Bounce 1.5, Lean 0.015, Rock 0.1, Max tilt 0.3) beside Round 2; the page starts on Favourite, and the preset in use is lit until a slider moves. Four of those values sat at the top of their sliders, so those ranges are wider: Spread to 120, Float to 80, Bounce to 2, Lean to 0.03.
+- Lag sliders, all 0 for no effect (URL keys `lag`, `delay`, `fall`). Each acts once per rank further from the paddle:
+  - Lag (0 to 0.6): the follow's pull times (1 − Lag) a rank, so at 0.3 the furthest of 5 pulls at a quarter of the nearest.
+  - Delay (0 to 1.5 s): follows where the paddle was that many seconds earlier a rank, so the far ones trail it like a tail.
+  - Speed falloff (0 to 0.5): top speed times (1 − falloff) a rank.
+- "Furthest" (my call): ranked by distance to the paddle at each moment, nearest 0, not by place in the stack: the stack's centre drifts off the paddle with Wander, so its place says little about who is far. A rank eases over about half a second, so two cannons swapping places don't jerk. It also feeds itself: a cannon that falls behind follows more weakly and stays behind, which is the spread asked for.
+- The reach line now also gives the average spread (top cannon to bottom) and both counts start over when a slider or preset changes, so a setting can be read on its own.
+- Checked in node (stub canvas, 69 s at rank 5) and headless Chrome stills. At rank 5 on Favourite the spread averages 236 units with the lag sliders at 0; Lag 0.3 gives 256, Delay 0.5 gives 273, all three (0.3, 0.5, 0.25) 289; share in reach at a paddle hit goes from 25% to 21%. Speed falloff alone barely moves the average (237): with Max speed 200 the cap rarely bites, so it shows only in fast sweeps.
+
+**Questions (round 4):**
+9. Which of Lag, Delay and Speed falloff spreads them the way you mean? Delay reads most like a trailing tail; Lag most like stragglers.
+10. Spread costs shots (fewer cannons behind the paddle at a hit). Is that trade fine, or should reach grow as they spread?
