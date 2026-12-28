@@ -1,7 +1,7 @@
 ---
 id: 286
 title: "Black hole round 6: consumed balls as Orbit"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -34,3 +34,17 @@ A variation on 281's Spaghetti way of showing a ball consumed by 278's entry hol
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m286-1 (gallery round 286-1, `plan/mockups-ball/r/286-1-black-hole-orbit.html`, gallery version `1798423473-e4b8`; the page and its gallery line are in the working tree, not committed). A copy of 281's page with only the held balls, the exit's give-back and a Hole size slider changed. Headless Chrome stills (`?go=1&seed=7&view=1&t=4.5..8.6`; many balls `?go=1&seed=3&boss=1&feed=3&make=1&mass=1&need=2&crit=.75&view=1&t=5..7`, also at `vis=.25` and `vis=1`) and stills run to 60 s show no error.
+
+What I chose:
+- **Nearing:** 281's stretch, unchanged (to 3× long and a third as wide at the touch that takes it).
+- **Taken:** 281's whip, a turn and a quarter in 0.55 s, but it ends on an orbit outside the drawn hole instead of a track inside it; the bright streak and the 0.9 s fading trail stay.
+- **Held:** a 4-unit white square with a short tapering tail along a square track, evenly spaced, 6 to a track: the first 7 units out from the drawn hole, each next track 7 further and slower (angular speed × (r0 / r)^1.5), tracks staggered half a slot. 16 balls are 6 + 6 + 4 on three rings. Never drawn inside the hole.
+- **Hole size:** a slider 25 to 100%, 60% to start (`?vis=` sets it). It scales the drawing only: both holes' squares, frames (thinned when small), cores, the open, grow, take and fire rings, the exit's rising rings, and the end of the entry's falling rings. Pull reach, damage reach, the touch that takes a ball (still the full 24 × s square) and the exit's placement are unchanged, so with a small hole a ball is taken a little before it reaches the drawing.
+- **Exit:** the same rule as 278. The balls rise out of its centre into the same orbits; over the 0.3 s before each goes it swings 8 units wider, round to the bearing of its way, and is flung off from there, stretched, settling square in 0.35 s. The dashed way starts at that point.
+- **Closing:** as in 281, the held balls vanish with the entry's collapse and reappear at the exit 0.35 s later.
+
+Questions:
+1. Does the orbit read as held, and does the count read with several tracks (try Boss In, Rebirth, Mass, Hair Trigger, 75%)?
+2. Which Hole size do you want as the default? Should the touch that takes a ball shrink with it (a rule change), so balls are not taken visibly short of the drawn hole?
+3. On collapse, should the orbiting balls be drawn falling in (or flung off) rather than vanishing?
