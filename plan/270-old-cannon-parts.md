@@ -1,7 +1,7 @@
 ---
 id: 270
 title: "Old Cannon variations: Moving parts"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -40,3 +40,13 @@ Variations on the old Cannon look (265's Old look, as `docs/art.md` had it at ec
 - Approved: asked for directly.
 
 ## Notes
+Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m265-1, the looks **Breech**, **Rails** and **Magazine** in 265's look switch (`plan/mockups-ball/r/265-1-old-parts.js`, gallery version `1798418083-349b`; only that file went up; the file is in the working tree, not committed). Checked in headless Chrome at rest and mid-shot in play and in the close-up.
+
+**My calls:** three looks, each the old 64 × 12 lit bar with its 24-unit bore and the old 3-unit kick, and one moving part each, so they can be judged apart. Same box as the old one (64 × 12), Shots and Rail both work.
+- **Breech:** the bar cut at a 1-unit seam into an 18-unit breech block and a 44-unit barrel. As it fires the block slams 8 units back along a slate rod, the next round (a 4-unit sky square) drops into the open chamber, and the block runs home over 0.2 s, closing on it. Shows no hits left, as the old one.
+- **Rails:** the two lit rails beside the bore are parts of their own, a seam from the body. As it fires they spread 3 units apart in 0.04 s and close over 0.16 s, the bore lit pale between them, and that light runs out of the muzzle as they close. Shows no hits left.
+- **Magazine:** a dark track down the solid end holds up to five rounds (sky squares), one a hit left. As it fires the front round slides into the bore and out as the shot, and the rest step one place forward over 0.12 s, so the track empties from the back. A cannon with more than 5 hits (two on a row) shows 5.
+
+**Questions:**
+1. Which moving part (or parts) to keep? They combine: a Breech whose block holds the Magazine, with Rails at the muzzle, fits the same bar.
+2. Should the Cannon show its hits left, as the Magazine does?
