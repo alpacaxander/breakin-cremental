@@ -1,7 +1,7 @@
 ---
 id: 264
 title: "Black hole round 3: the old design revived, every look in one mockup"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -37,3 +37,21 @@ One Black hole mockup for choosing its look. It plays the Black Hole as the game
 - Approved: asked for directly.
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1 (gallery round 264-1, `plan/mockups-ball/r/264-1-black-hole-looks.html`, gallery version `1798416006-ad3c`; the round and its gallery line are in the working tree, not committed). Headless Chrome stills of every look (`?t=2.6&hit=1&bh=3&worm=2&seed=7&look=<look>`) and a Close-view hold (`look=old&view=1&t=4.1`) show it with no error.
+
+What was revived (037 and 58b4a05, numbers kept):
+- **The brick:** 2 × 2, one on the field (one to a level in the game), near the front so the balls find it; a hit breaks it and spawns 2 holes per Black Hole copy (2, 4, 6). Holes spawn at random with the whole square right of the loss line and inside the field, each centre at least 128 units from every hole standing, 20 tries a hole, else left out.
+- **A hole:** a 24-unit square, stays put, ignores bricks, lasts 6 s and longer while a ball it holds or will send out is held. Pull: every ball in play within 160 units turned toward its centre by up to 0.01 rad a unit × (1 − r/160), applied every 4 units, never past its bearing, no minimum angles on the pull. Capture when the ball's centre enters the square; held 0.5 s; sent out the way it came in, turned to the minimum angles, boost +20% of base speed (+10% a Black Hole Speed copy), capped at 2×, lasting the round. The hole that sent it does not pull it until it leaves the reach. A ball sent out inside a brick is let out of it.
+- **Wormhole:** out of a random other hole (its own when alone); each copy past the first sends one more ball, a copy, from a random hole, own included; a copy is never copied again.
+- Mockup only: copies vanish when lost, base balls respawn; a new brick comes 1.5 s after the holes are gone; boosts reset when the field refills.
+
+Calls made:
+- **Round 1's (227) proc behaviour is left out**, no toggle: the ask is to revive the old design, and the looks are judged on one behaviour.
+- **The old look** is drawn to `art.md` at ec2db74 (frame, centre square, three falling pull rings under the bricks, capture ring, glowing hold, dashed exit line, launch outline and 8 squares, Wormhole's lit exits, entry swallow and copy ring), in sky where it had the placeables' blue `0098dc`; the rings keep the dim `00396d`. It gave no opening or ending: here a hole opens with the launch outline and fades in 0.2 s. Its brick ("placeable colour with a small Black Hole at its centre") is sky with a base square and lit centre.
+- **What the four looks had to change:** the holes hit no bricks, so there is no debris, no swallowing and no blast. A ball caught stands in for a swallowed brick (Disc: rim flare and a beat out through the rings; Lens: the pull throbs and the ring flashes; Pit: the light runs down the slope and the ball itself sinks down the steps and climbs out; Jets: they flare and fire a big knot). Each look's collapse plays at the hole's end, hitting nothing, sized for the old 64-unit reach. Disc: six rings out to 160. Lens: the bend reaches 160 (not 2.2 × reach, near the old absolute size) at a softer pull (0.35), since six holes at once bent the whole field; grid on Near only. Pit: mouth 32, terraces to 160. Jets: up and down only, 1.25 × reach, not growing. The dashed exit line shows in every look. Bricks: Pit uses its closed pit; Disc, Lens and Jets 227's dark 2 × 2.
+- Controls: Look, Black Hole 1 to 3, Speed 0 to 2, Wormhole 0 to 3, Reach (off by default, so the old pull rings read), View (Field or Close 2.4×, following a held ball's hole), 1× or ¼×, Hit the brick.
+
+Questions:
+1. Which look?
+2. The old brick was in the placeables' colour, which today is sky, the splitter's: keep it sky, or use the dark 2 × 2?
+3. Do the old numbers still feel right (6 s holes, 0.5 s hold, 160 reach, 2 holes a copy), or should this design come back as the brick at all rather than round 1's proc?
