@@ -355,7 +355,9 @@ func _fuzz_round(sd: int) -> void:
 		var mult: int = m.mult if stats.combo_rank >= 1.0 else 1
 		if stats.combo_rank >= 1.0:
 			var window := maxf(stats.combo_window_min, (stats.combo_window + stats.combo_window_per_rank * (stats.combo_rank - 1.0)) * pow(stats.combo_window_shrink, mult - 1))
-			_fail(is_equal_approx(spy.combo.window, window) and spy.combo.time_left == spy.combo.window, "each break restarts the window at its length for the multiplier and rank")
+			# counted from the hit: the time the step had run before it is added back, as the step's tick takes it off (Combo.add)
+			var early := spy.combo.time_left - spy.combo.window
+			_fail(is_equal_approx(spy.combo.window, window) and early >= 0.0 and early <= dt + Round.TIME_SLOP, "each break restarts the window at its length for the multiplier and rank")
 		m.left -= 1
 		m.broken += 1
 		var worth: int = mini(brick.squares().size(), 4) + spy.board.level  # its size plus the level

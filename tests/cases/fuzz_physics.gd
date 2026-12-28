@@ -54,18 +54,12 @@ func _say(wrong: Dictionary, what: String, detail: String) -> void:
 		wrong[what].append(detail)
 
 
-const NEW_293: Array[StringName] = [&"overkill", &"midas", &"gilded", &"second_wind", &"vault_rate", &"vault_size",
-		&"vault_core", &"long_field", &"shield_recharge", &"shove_force"]
-
-
 ## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot. None of the Black hole's: its pull
 ## bends a ball off the angles checked here and its holes hide balls and fire them back with no ball_added, which
 ## the checks do not model (its rules are rules.gd's _black_hole). Skipped, not drawn, so the hunt's seeds are as before.
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	for u: Upgrade in Progress.upgrades():
-		# ponytail: nor the stat tiers (292) or 293's new upgrades, so the hunt's seeds are as before. 294 tried drawing
-		# them: seed 3 sends a ball into a brick and seed 11 brings one back with no Multiball, still to trace
-		if not String(u.stat).begins_with("black_hole") and String(u.id).right(2) not in ["_2", "_3", "_4"] and u.id not in NEW_293:
+		if not String(u.stat).begins_with("black_hole"):
 			Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()
 	Progress.ranks.clear()
@@ -74,12 +68,12 @@ func _random_stats(rng: RandomNumberGenerator) -> Balance:
 
 func _random_board(rng: RandomNumberGenerator) -> Board:
 	if rng.randf() < 0.3:
-		# ponytail: the first 3 levels only, so the hunt's seeds are as before. 295 tried all 10: seed 13 puts a ball
-		# into the paddle on 64 rows and seed 18 parts at another tick rate on 40 rows, still to trace
-		return Levels.read(rng.randi_range(1, 3)).board
+		return Levels.read(rng.randi_range(1, Levels.count())).board
 	var board := Board.new([14, 16, 18, 20, 24][rng.randi() % 5])
 	var density := rng.randf_range(0.02, 0.6)
-	var start := rng.randi_range(8, 12)  # a brick under the ball at rest is a broken level, not a rule
+	# A brick on the first ball's way to the paddle is a broken level, not a rule (Round.launch_path; Arena Size only moves
+	# it left)
+	var start := maxi(rng.randi_range(8, 12), ceili(Round.launch_path(board, _stats_base).end.x / Board.BRICK.x))
 	for column in range(start, board.cols):
 		for row in board.rows / 2:
 			if rng.randf() < density:
@@ -95,7 +89,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	if point.y < half - SLACK or point.y > size.y - half + SLACK or point.x > size.x - half + SLACK:
 		return "wall"
 	var square := Rect2(point, Vector2.ZERO).grow(half - SLACK)
-	if paddle and square.intersects(round.paddle.rect(size.y)):
+	if paddle and round.paddle.length > 0.0 and square.intersects(round.paddle.rect(size.y)):  # at 0 it catches nothing (Collide)
 		return "paddle"
 	for brick in board.bricks_in(square):
 		if not grown.has(brick) and not brick.booster:  # a ball goes through a booster (Round, BOOSTERS)
@@ -186,16 +180,16 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var launched := {}  # ball id -> a line it may take at any angle until it turns: its launch, the volley's, a wedge exit's
 	var skip := {}
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
-	var contacts := [0]
+	var contacts := [0]  # bounces this step, every ball's: a proc's hits are not a ball's contacts (Round.MAX_CONTACTS)
 	var inside_paddle := {}  # balls the paddle moved onto at the start of this step: they are let out, not hit
 	var grown := {}  # cells a moving level moved onto at the end of this step (Round, ONE STEP), after every contact
 	# The balls seen so far, and the opening volley: [balls still to come, from, way, clock at the launch, balls come].
 	var known := {round.balls[0].id: true}
 	var volley := [0, Vector2.ZERO, Vector2.ZERO, 0.0, 0]
 	var splits := [0]  # splitters a ball struck or a proc broke this step: each may add a ball (Round, SPLITTERS)
+	var winds := [0]  # Second Wind's comebacks seen
 	var me := self
 	var follow := func(why: String) -> void:
-		contacts[0] += 1
 		for ball: Ball in balls:
 			if ball == round.waiting:  # the held first ball riding the paddle: checked from its launch, as a new ball
 				at.erase(ball.id)
@@ -237,6 +231,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			if (ang < stats.min_angle_horizontal - LOW_SLACK or ang > 90.0 - stats.min_angle_vertical + LOW_SLACK) and ball.dir != Vector2.LEFT and ball.dir != launched.get(ball.id) and still[ball.id] < Round.WEDGED - 1:
 				me._say(wrong, "a ball leaves a contact at an illegal angle", "%s: ball %d at %.3f degrees, at %s, after %s" % [tag, ball.id, ang, ball.pos, why])
 	round.ball_bounced.connect(func(ball: Ball, hit: Hit) -> void:
+		contacts[0] += 1
 		if ball == round.waiting:
 			me._say(wrong, "a ball waiting on the paddle bounces", "%s: ball %d off surface %d" % [tag, ball.id, hit.surface])
 		var thrown := skip.has(ball.id)
@@ -305,8 +300,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			follow.call("split")
 			return
 		if b == round.waiting:  # Round, RESPAWN: a ball come back, on the paddle (checked after the step)
-			if stats.multiball < 1.0 or round.held:
-				me._say(wrong, "a ball comes back with no Multiball, or before the launch", "%s: ball %d" % [tag, b.id])
+			if round.balls.size() == 1 and winds[0] < int(stats.second_wind):  # Second Wind: the last ball lost, back
+				winds[0] += 1
+			elif stats.multiball < 1.0 or round.held:
+				me._say(wrong, "a ball comes back with no Multiball or Second Wind, or before the launch", "%s: ball %d" % [tag, b.id])
 			seen.respawn = seen.get(&"respawn", 0) + 1
 			follow.call("respawn")
 			return
@@ -327,9 +324,11 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void:
 		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
 			grown[c] = true
-		if columns < 0:  # a Shove carries a ball in its way back with the field (Round, KNOCKBACK)
-			for ball: Ball in balls:
-				skip[ball.id] = true)
+		if columns < 0:  # a Shove carries a ball in its way back with the field (Round, KNOCKBACK): no path, and the
+			for ball: Ball in balls:  # step goes on from there once a field's time splits it (Round.step)
+				skip[ball.id] = true
+				if at.has(ball.id):
+					at[ball.id] = ball.pos)
 	round.ball_lost.connect(func(ball: Ball) -> void:
 		if absf(ball.pos.x - (-board.lane() - h)) > 0.05:
 			me._say(wrong, "a ball is lost somewhere other than wholly past the open side", "%s: %s" % [tag, ball.pos])
@@ -477,6 +476,7 @@ func _rates(p_seed: int, wrong: Dictionary) -> void:
 	stats.put(&"burn", 0)
 	stats.put(&"shove", 0)
 	stats.put(&"cannon", 0)  # the cannons float step by step (Round, TICK RATE), so which fire, and where, moves with the rate
+	stats.put(&"paddle_regen", 0)  # a ball lands on the paddle as long as the step last grew it back to (Round, TICK RATE)
 	if rng.randf() < 0.6:
 		stats.paddle_size = board.size().y
 	var start := Vector2.ZERO

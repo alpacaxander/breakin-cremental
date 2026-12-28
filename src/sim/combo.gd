@@ -19,13 +19,19 @@ var window := 0.0
 
 
 ## A level brick was hit or a brick broke: the combo grows by one and its window starts again. The round calls
-## this only while combos are on.
-func add(stats: Balance) -> void:
+## this only while combos are on. `gone` is the seconds of the step already gone at the hit, which the step's tick
+## still takes off, so the window counts from the hit, whatever the step size; a combo whose window ran out in
+## them resets first. True if it did.
+func add(stats: Balance, gone := 0.0) -> bool:
+	var ran_out := count > 0 and time_left - gone <= Round.TIME_SLOP
+	if ran_out:
+		count = 0
 	count += 1
 	@warning_ignore("integer_division")
 	multiplier = 1 + count / maxi(stats.combo_breaks_per_step, 1)
 	window = maxf(stats.combo_window_min, start_window(stats, stats.combo_rank) * pow(stats.combo_window_shrink, multiplier - 1))
-	time_left = window
+	time_left = window + gone
+	return ran_out
 
 
 ## The window before it shrinks, at combo_rank `rank` (1: combos on, each rank above widens it).

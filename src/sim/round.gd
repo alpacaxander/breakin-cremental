@@ -53,7 +53,7 @@ extends RefCounted
 ## across two waves goes with the later. Then `moved` goes up by `by`.
 ## From its step's time a body owes it (Brick.owed), and on every step of play each body that owes one moves, front
 ## first, as far as it can toward the paddle (_advance): up to the first square of another body in its way, and the
-## grid's edge at the most. It owes the rest and goes on as soon as it is clear, so a blocked body waits alone and the
+## grid's edge at the most. It owes the rest and goes on as soon as it is clear (at a ball's break, or the end of the step), so a blocked body waits alone and the
 ## rest of its wave goes on. While a ball overlaps the way it would go, it waits for the ball, until a ball has held
 ## it ADVANCE_WAIT s (Brick.held); then it goes, carrying the balls in its way its step, as a move back does
 ## (KNOCKBACK). The boss's way includes the back wall riding on it (THE BOSS). The bodies that moved are emitted in
@@ -378,8 +378,10 @@ extends RefCounted
 ##
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
-## same order at 60, 120 and 240 steps a second. Four things are still tied to the step: the paddle is where step()
-## last put it when a ball lands on it; with several balls each one finishes its whole step before the next starts, so which of two balls
+## same order at 60, 120 and 240 steps a second. So that the field keeps to it too, a step is split at each of the
+## field's times inside it (step(), _due), a combo's window counts from the hit (Combo.add), and a body another one
+## blocked goes on as the ball's break clears its way (_move). Four things are still tied to the step: the paddle is where step()
+## last put it, and as long as it last grew back to, when a ball lands on it; with several balls each one finishes its whole step before the next starts, so which of two balls
 ## reaches a brick first can differ within one step; a moving level's body that a ball holds goes on at the end of the
 ## first step the ball has left its way (MOVING LEVELS), up to a step later at 60 steps a second than at 120; and the
 ## cannons float step by step (THE CANNON), so where they are, and which fire and where they aim, moves with the rate.
@@ -782,10 +784,13 @@ var _volley_from: Vector2
 var _volley_dir: Vector2
 var _respawn := 0.0  # seconds the round has been a ball short (RESPAWN)
 var _winds := 0  # Second Wind's comebacks spent this round (ONE STEP, 6)
-# A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at (-INF while
-# one owes a step: _advance).
+var _gone := 0.0  # seconds of the step a ball being moved has used, at the contact being resolved (Combo.add)
+# A moving level: the clock the next cycle begins at (INF for never), the soonest a body's step is due at, and whether
+# one still owes some of a step (_advance).
 var _cycle_at := INF
 var _advance_at := INF
+var _owing := false
+var _shifted := false  # a body moved during this step's ball moves (_move)
 var _held := false  # Boss Slow has held the cycle sorted last (_hold)
 # Locks and Teeth (LOCKS, TEETH): the clock the next lock or the odd lanes' switch is due at and the even lanes' (INF for
 # none), whether each parity of lanes is away from home, and each moving body's home square row
@@ -1045,12 +1050,41 @@ func _glue() -> void:
 
 ## Advances the round by `delta` seconds. The level screen calls this from _physics_process; to freeze the game
 ## it skips the call. `paddle_target` is where the paddle's centre should go along y, in units: the mouse's y, or
-## -INF / INF while a key is held, or paddle.y to stay.
+## -INF / INF while a key is held, or paddle.y to stay. A field's time falling inside the step (_due) splits it there,
+## so what is due then happens at its time, whatever the step size (TICK RATE).
 func step(delta: float, paddle_target: float) -> void:
 	if over:
 		return
 	move_paddle(delta, paddle_target)
 	sway += delta
+	var end := clock + delta
+	while not held and not over:
+		var due := _due()
+		if due <= clock + TIME_SLOP or due >= end - TIME_SLOP:
+			break
+		_step(due - clock)
+	_step(end - clock if not held else delta)
+
+
+## The soonest of the round's times still to come (step 4 of ONE STEP): a Shield layer back, the paddle starting to
+## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step and the boss's timed throw.
+func _due() -> float:
+	var due := minf(minf(_cycle_at - WAVE_NOTICE, _advance_at), minf(_lock_at, _relay_at))
+	if _drifts:
+		due = minf(due, _drifts[0])
+	if _throws:
+		due = minf(due, _throw_at)
+	if shield < shield_layers():
+		due = minf(due, clock + stats.shield_recharge - shield_charge)
+	if paddle.length < stats.paddle_size and paddle_rest < stats.paddle_regen_delay:
+		due = minf(due, clock + stats.paddle_regen_delay - paddle_rest)
+	return due
+
+
+# Steps 2 to 6 of ONE STEP, for `delta` s of the step.
+func _step(delta: float) -> void:
+	if over:
+		return
 	var shifted := false
 	var boss_crossed := false
 	if not held:
@@ -1059,6 +1093,7 @@ func step(delta: float, paddle_target: float) -> void:
 		for ball in balls.duplicate():  # a copy: a lost or taken ball leaves `balls`
 			if ball != waiting:
 				_move(ball, delta)
+				_gone = 0.0
 				if hole and not hole.exit and ball in balls:
 					_pull(ball, delta)
 		if _volley > 0:
@@ -1085,8 +1120,9 @@ func step(delta: float, paddle_target: float) -> void:
 				shield_grew.emit()
 		if paddle.length < stats.paddle_size:
 			paddle_rest += delta
-			if paddle_rest >= stats.paddle_regen_delay - TIME_SLOP:
-				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * delta, stats.paddle_size)
+			var growing := minf(delta, paddle_rest - stats.paddle_regen_delay)  # the step's time past the delay
+			if growing > TIME_SLOP:
+				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * growing, stats.paddle_size)
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
 		if _knock > 0:
@@ -1095,7 +1131,8 @@ func step(delta: float, paddle_target: float) -> void:
 		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
 			_sort()
 		if board.advance:
-			shifted = _advance(delta)
+			shifted = _advance(delta) or _shifted
+			_shifted = false
 			if _lock_at <= clock + TIME_SLOP:
 				_lock(1)
 			if _relay_at <= clock + TIME_SLOP:
@@ -1215,7 +1252,8 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 			tally.gold += 1 + int(stats.vault_gold)
 	else:
 		if stats.combo_rank >= 1.0:
-			combo.add(stats)
+			if combo.add(stats, _gone):
+				combo_changed.emit(0, 1)
 			combo_changed.emit(combo.count, combo.multiplier)
 		var worth := Coins.worth(brick, board, stats) if brick.hp <= 0.0 else 0
 		tally.hit(combo, worth)
@@ -1301,10 +1339,10 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 
 ## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS), 1 + stats.boss_damage times that on the boss,
 ## its extra tallied as &"boss". An explosive brick it breaks goes off for `blast_damage`: at once if `now` (a ball's
-## hit), else CHAIN_DELAY s later. A burning brick it breaks spreads.
+## hit), else CHAIN_DELAY s later. A burning brick it breaks spreads. A brick off the grid is out of reach (Board.in_view).
 func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false,
 		extras := {}) -> void:
-	if not board.holds(brick):
+	if not board.holds(brick) or not board.in_view(brick):  # gone, or pushed off the grid (KNOCKBACK) before it landed
 		return
 	if brick == boss and stats.boss_damage > 0.0:
 		var by := 1.0 + stats.boss_damage
@@ -1821,7 +1859,7 @@ func _hold() -> void:
 	_held = true
 	for b in board.bricks:
 		b.next_at += stats.boss_slow  # INF, none due, stays INF
-	_advance_at += stats.boss_slow  # the soonest due moved with the rest; -INF, one owing now, stays
+	_advance_at += stats.boss_slow  # the soonest due moved with the rest
 	_lock_at += stats.boss_slow
 	_relay_at += stats.boss_slow
 	for i in _drifts.size():
@@ -1834,7 +1872,7 @@ func _hold() -> void:
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
 ## its own way, and `shifted` is emitted. Returns whether any moved. A ball in the way holds it `delta` s more.
 func _advance(delta: float) -> bool:
-	if _advance_at > clock + TIME_SLOP:
+	if not _owing and _advance_at > clock + TIME_SLOP:
 		return false  # nothing due, nothing owing
 	var owing: Array[Brick] = []
 	_advance_at = INF
@@ -1855,8 +1893,7 @@ func _advance(delta: float) -> bool:
 		var bodies: Array[Brick] = []
 		bodies.assign(went[n])
 		shifted.emit(bodies, n)
-	if owing.any(func(b: Brick) -> bool: return b.owed > 0):
-		_advance_at = -INF
+	_owing = owing.any(func(b: Brick) -> bool: return b.owed > 0)
 	return not went.is_empty()
 
 
@@ -2426,6 +2463,7 @@ func _move(ball: Ball, time: float) -> void:
 		ball.put(ball.pos, ball.dir)
 	# ponytail: static grows for the whole move, a paddle bounce in it then zeroes it; at most one step off.
 	ball.static_charge = minf(ball.static_charge + stats.static_growth * time, stats.static_cap)
+	var whole := time  # the move's seconds, for _gone
 	var still := 0  # contacts in a row that did not move the ball
 	var last := Vector2.ZERO  # the normal of the contact before
 	for i in MAX_CONTACTS:
@@ -2453,6 +2491,7 @@ func _move(ball: Ball, time: float) -> void:
 			ball.pos = ball.from + ball.dir * ball.gone
 			return
 		time = maxf(time - hit.travel / speed, 0.0)
+		_gone = whole - time
 		if hit.brick and hit.brick.booster:
 			if lets(hit.brick, ball.dir):  # BOOSTERS: on through it, faster from the face it met
 				ball.gone += hit.travel
@@ -2466,6 +2505,8 @@ func _move(ball: Ball, time: float) -> void:
 			hit.brick.open_until = clock + booster_cooldown(stats.booster_one_way)
 		ball.pos = hit.point
 		_bounce(ball, hit)
+		if _owing and hit.brick and hit.brick.hp <= 0.0:  # a body its break clears the way for goes on now (MOVING LEVELS)
+			_shifted = _advance(0.0) or _shifted
 		if ball not in balls:  # its streak opened a Black hole, which took it
 			return
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
