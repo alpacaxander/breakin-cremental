@@ -2002,7 +2002,7 @@ func _march() -> bool:
 		if b.squad >= 0:
 			groups[b.squad].append(b)
 	var stepped := false
-	var back := -1  # the back column of the nearest squadron ahead with bodies left
+	var back := -2  # the back column of the nearest squadron ahead with bodies left; for the front one, room to the grid's edge
 	for i in _squads.size():
 		var s := _squads[i]
 		var group: Array[Brick] = groups[i]

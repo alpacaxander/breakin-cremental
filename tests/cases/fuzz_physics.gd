@@ -92,7 +92,7 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	if paddle and round.paddle.length > 0.0 and square.intersects(round.paddle.rect(size.y)):  # at 0 it catches nothing (Collide)
 		return "paddle"
 	for brick in board.bricks_in(square):
-		if not grown.has(brick) and not brick.booster:  # a ball goes through a booster (Round, BOOSTERS)
+		if not grown.has(brick) and not brick.booster and not (brick.crate and brick.crate.loose):  # a ball goes through a booster (Round, BOOSTERS); a loose crate is met in its own frame, not by this box (Round, JOSTLE)
 			return "brick %s" % brick.at
 	return ""
 
@@ -254,7 +254,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
 	# brick next to it covers wherever the ball touches it. The face is read from the axis the bounce flipped.
 	var seam := func(brick: Brick, cause: Round.Cause) -> void:
-		if cause != Round.Cause.BALL:
+		if cause != Round.Cause.BALL or (brick.crate and brick.crate.loose):  # a loose crate turns: its faces are its own (Round, JOSTLE)
 			return
 		for ball: Ball in balls:
 			if not dirs.has(ball.id) or dirs[ball.id] == ball.dir or still.get(ball.id, 0) >= Round.WEDGED - 2 or skip.has(ball.id):
@@ -324,8 +324,12 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	round.shifted.connect(func(cells: Array[Brick], columns: int) -> void:
 		for c in cells:  # a moving level steps after the balls have moved (Round, ONE STEP)
 			grown[c] = true
-		if columns < 0:  # a Shove carries a ball in its way back with the field (Round, KNOCKBACK): no path, and the
-			for ball: Ball in balls:  # step goes on from there once a field's time splits it (Round.step)
+		# A Shove carries a ball in its way back with the field (Round, KNOCKBACK), and Locks, Teeth, Invaders and Jostle
+		# put one in their way out of it or carry it on (Round, LOCKS to JOSTLE): no path, and the step goes on from
+		# there once a field's time splits it (Round.step). ponytail: on those levels every ball is let off at a shift, not
+		# only those it moved; track each ball's place across the signal if that hides a bug.
+		if columns < 0 or (board.advance and board.advance.waves in [LevelMove.Waves.LOCKS, LevelMove.Waves.TEETH, LevelMove.Waves.INVADERS, LevelMove.Waves.JOSTLE]):
+			for ball: Ball in balls:
 				skip[ball.id] = true
 				if at.has(ball.id):
 					at[ball.id] = ball.pos)

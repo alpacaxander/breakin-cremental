@@ -43,6 +43,8 @@ const DENSITY := {
 	3: {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
 }
 
+## Levels 4 to 10 and the pattern each plays (298, a placeholder order until 300).
+const PLACES := {4: "Teeth", 5: "Scatter", 6: "Blocks", 7: "Stairs", 8: "Locks", 9: "Invaders", 10: "Jostle"}
 ## Each level's own speed (Board.crossing): seconds a brick takes from the back wall to the loss line.
 const SPEED := {1: 36.0, 2: 52.0, 3: 68.0}  # 5 columns less since 291 moved the paddle in for the cannons
 
@@ -130,6 +132,7 @@ func run(t: Node) -> void:
 	_blocks(t)
 	_invaders(t)
 	_jostle(t)
+	_places(t)
 
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
@@ -751,3 +754,34 @@ static func _filled(t: Node, n: int, board: Board, whole: Board) -> void:
 	var bricks := round.board.bricks.filter(level)
 	var all := [&"explosive", &"splitter", &"shove", &"booster", &"core"].all(func(k: StringName) -> bool: return bricks.any(func(b: Brick) -> bool: return b.get(k)))
 	t.check(all and cover.call(round.board) == want, "with every odd kind rolling, level %d holds each of them in its pattern, every square still filled once" % n)
+
+
+## Levels 4 to 10 (298): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its bricks
+## and moves the pattern's, tiled down to the place's rows, at the place's HP, boss, length and columns a second
+## (`pace`, the pattern's `by` kept); a round of it comes on with no body stuck as placed and with Arena Size and
+## Brick Density maxed (64 rows at most), and its boss throws its pattern (Invaders' and Jostle's own throws are
+## checked with their patterns).
+static func _places(t: Node) -> void:
+	for n: int in PLACES:
+		var name: String = PLACES[n]
+		var place: Node = load(Levels.path(n)).instantiate()
+		var level := Levels.read(n)
+		var board := level.board
+		var own := Levels.read_named(name.to_lower()).board
+		var m := board.advance
+		t.check(level.title == name and board.rows == 4 * n + 8 and board.length == place.length and board.boss_hp == place.boss_hp
+				and board.front_hp == place.front_hp and m.waves == own.advance.waves and m.by == own.advance.by
+				and is_equal_approx(m.by / m.every, place.pace) and is_equal_approx(m.apart / m.every, own.advance.apart / own.advance.every),
+				"level %d plays %s at %d rows, %.3f columns a second and its own HP, boss and length" % [n, name, 4 * n + 8, place.pace])
+		place.free()
+		var built := Round.new(board, Progress.balance, 1).board
+		t.check(built.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= built.rows * 2 - 4), "level %d's %s reaches its last row" % [n, name])
+		_comes_on(t, "level %d's %s" % [n, name], board, Progress.balance.duplicate())
+		var stats: Balance = Progress.balance.duplicate()
+		stats.arena_rows = 16.0
+		stats.brick_density = 4.0
+		_comes_on(t, "level %d's %s with Arena Size and Brick Density maxed" % [n, name], board, stats)
+		if name != "Invaders" and name != "Jostle":
+			var painted := board.copy()
+			painted.densify(painted.fill)
+			_throws(t, n, painted)

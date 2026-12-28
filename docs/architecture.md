@@ -101,7 +101,7 @@ The cause of a hit is `Round.Cause.BALL`, `BLAST`, `ARC`, `SHARD` or `BURN`. Scr
 
 | To add | You add | Why nothing else changes |
 |---|---|---|
-| A level | The next scene in `levels/`, `level_<n>.tscn` | `Levels.read(n)` (`src/content/levels.gd`) turns the scene into a `LevelData`: number, title, keys, tint, motif, a `Board`, and the cells marked for the bot to aim at. The level screen, the hub's level dialog, the tests and the bot all go through it. The scene is only how phase 1's pattern is written down; it is not shown in the game (see [The level as built](#the-level-as-built)) |
+| A level | The next scene in `levels/`, `level_<n>.tscn` | `Levels.read(n)` (`src/content/levels.gd`) turns the scene into a `LevelData`: number, title, keys, tint, motif, a `Board`, and the cells marked for the bot to aim at. The level screen, the hub's level dialog, the tests and the bot all go through it. The scene is only how phase 1's pattern is written down, or, with a `pattern`, the place (rows, HP, boss, length, pace) where a pattern scene such as `stairs.tscn` is played (levels.md, "The boss"); it is not shown in the game (see [The level as built](#the-level-as-built)) |
 | An upgrade | One `.tres` in `data/upgrades/`, and one node in the web scene, which holds its copies | The file name is the upgrade's id. Game code asks for a stat value, never for a rank (see [Stats](#stats)) |
 
 ### Stats
@@ -277,7 +277,8 @@ src/
 data/
   balance.tres
   upgrades/   one .tres per upgrade
-levels/       level_1.tscn  level_2.tscn  level_3.tscn    phase 1's pattern of each level (Columns, March, Checkerboard)
+levels/       level_1.tscn ... level_10.tscn    each level: 1 to 3 painted (Columns, March, Checkerboard), 4 to 10 places that play a pattern scene
+              stairs.tscn  scatter.tscn  locks.tscn  teeth.tscn  blocks.tscn  invaders.tscn  jostle.tscn    the generated patterns
               level.gd  bricks.tres  bricks.png    the root script and the tile set every level shares
 assets/
   audio/      gen.mjs  demo.html  wav/    the sound cues

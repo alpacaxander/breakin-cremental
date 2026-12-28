@@ -3,7 +3,9 @@ class_name Levels
 ## a level through read(); nothing else opens a level scene.
 ##
 ## A level is the scene levels/level_<n>.tscn, numbered from 1 with no gaps. Adding a level is adding the next
-## file. The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
+## file. A level scene with a `pattern` is a place: it plays that pattern scene (levels/<name>.tscn, as read_named reads
+## it) at its own rows, HP, boss, length and pace (levels/level.gd).
+## The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and
 ## `rows` (a multiple of 4; columns are always rows x 3.75). Its tile set is levels/bricks.tres, whose tiles are one brick cell
@@ -65,39 +67,50 @@ static func read_named(name: String, rows := 0, density := 0.0, speed := 0.0) ->
 
 static func _read(file: String, number: int, rows: int, density: float, speed: float) -> LevelData:
 	var layer: TileMapLayer = load(file).instantiate()
+	var source: TileMapLayer = layer.pattern.instantiate() if layer.pattern else layer  # the bricks and moves; `layer` the place
 	var level := LevelData.new()
 	level.number = number
-	level.title = layer.title
+	level.title = source.title
 	level.keys = layer.keys
-	level.tint = layer.tint
-	level.motif = layer.motif
-	level.board = Board.new(layer.rows)
-	level.board.advance = layer.advance
-	level.board.repeat = layer.repeat
-	level.board.density = layer.density
-	level.board.slope = layer.slope
-	level.board.noise = layer.noise
+	level.tint = source.tint
+	level.motif = source.motif
+	level.board = Board.new(source.rows)
+	level.board.advance = source.advance
+	level.board.repeat = source.repeat
+	level.board.density = source.density
+	level.board.slope = source.slope
+	level.board.noise = source.noise
 	level.board.length = layer.length
 	level.board.boss_hp = layer.boss_hp
 	level.board.level = number
 	level.board.front_hp = layer.front_hp
 	level.board.back_hp = layer.back_hp
-	for cell in layer.get_used_cells():
-		var tile := layer.get_cell_tile_data(cell)
+	for cell in source.get_used_cells():
+		var tile := source.get_cell_tile_data(cell)
 		var hp: int = tile.get_custom_data(&"hp")
-		var waiting: bool = layer.advance != null and cell.x >= level.board.cols and level.board.has_cell(Vector2i(0, cell.y))
+		var waiting: bool = source.advance != null and cell.x >= level.board.cols and level.board.has_cell(Vector2i(0, cell.y))
 		if not level.board.has_cell(cell) and not waiting:
-			push_error("%s: the tile at %s is outside the %d-row grid" % [file, cell, layer.rows])
+			push_error("%s: the tile at %s is outside the %d-row grid" % [file, cell, source.rows])
 		elif hp == 0:
 			level.aims.append(cell)
 		else:
 			level.board.put(Brick.new(hp), Board.square(cell))
 	level.aims.sort()
-	level.board.fill = layer.fills[0] if layer.fills else 0.0
-	for f in layer.fills:  # a new array: the scene's is shared
-		level.board.fills.append(f * density / layer.fills[0] if density > 0.0 else f)
+	level.board.fill = source.fills[0] if source.fills else 0.0
+	for f in source.fills:  # a new array: the scene's is shared
+		level.board.fills.append(f * density / source.fills[0] if density > 0.0 else f)
 	level.board.speed = speed
+	if source != layer:  # the pattern tiled down to its place's rows, at its place's length and pace
+		level.board.grow(layer.rows - source.rows)
+		level.board.length = layer.length
+		if layer.pace > 0.0:
+			var m: LevelMove = level.board.advance.duplicate()
+			var scale: float = m.by / m.every / layer.pace
+			m.every *= scale
+			m.apart *= scale
+			level.board.advance = m
+		source.free()
 	if rows > 0:
-		level.board.grow(snappedi(rows, 4) - layer.rows)
+		level.board.grow(snappedi(rows, 4) - level.board.rows)
 	layer.free()
 	return level

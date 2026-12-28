@@ -181,6 +181,8 @@ func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
 	ci.draw_rect(Rect2(at - Vector2(0.5, 0.5), THUMB + Vector2.ONE), Palette.WALL, false, 1)
 	if not _data.has(n):
 		_data[n] = Levels.read(n)
+		if _data[n] and _data[n].board.fills:
+			_data[n].board.densify(_data[n].board.fill)  # laid out as a round lays it: a generated pattern paints one column
 	if _data[n] == null:
 		return
 	var board := _data[n].board

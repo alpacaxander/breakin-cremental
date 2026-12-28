@@ -8,6 +8,13 @@ extends TileMapLayer
 ## with a cross, is not a brick but a mark for the balance bot to aim at (see Levels), tinted cyan here.
 ## The game never shows this scene; Levels.read() turns it into a Board.
 
+## A level that plays a pattern scene (levels/<name>.tscn, such as stairs) rather than its own tiles: the pattern
+## gives its bricks, title, colours, advance, repeat and density; this scene gives the place, its `rows`, HP, boss,
+## `length`, `keys` and `pace`, so a pattern moves between places with nothing to retune (Levels.read).
+@export var pattern: PackedScene
+## With a `pattern`: the columns a second its place comes on at, the pattern's advance's `every` and `apart` scaled
+## to it (`by` stays, so the waves keep their shape). 0 keeps the pattern's own.
+@export var pace := 0.0
 ## The name in the hub and on the level screen.
 @export var title := ""
 ## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at `length` (Round, THE BOSS).
