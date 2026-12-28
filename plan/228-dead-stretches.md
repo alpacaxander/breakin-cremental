@@ -1,7 +1,7 @@
 ---
 id: 228
 title: Dead stretches in the pacing, and how to alleviate them
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [296]
