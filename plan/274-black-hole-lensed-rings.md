@@ -1,7 +1,7 @@
 ---
 id: 274
 title: "Black hole look: Lensed pull rings"
-status: ready
+status: running
 kind: explore
 parent: 255
 blocked_by: [272]

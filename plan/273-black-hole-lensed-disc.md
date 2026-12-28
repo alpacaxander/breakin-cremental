@@ -1,7 +1,7 @@
 ---
 id: 273
 title: "Black hole look: Lensed disc"
-status: ready
+status: running
 kind: explore
 parent: 255
 blocked_by: [272]
