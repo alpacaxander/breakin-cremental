@@ -1,7 +1,7 @@
 ---
 id: 291
 title: The Cannon behind the paddle, with the layout moved in for good
-status: ready
+status: running
 kind: build
 parent: 288
 cleanup: simplify
