@@ -13,7 +13,7 @@ const TABLE := {
 	&"paddle_size": [C, 10, 30, &"paddle_size", 0.2, true],
 	&"combo": [I, 1, 800, &"combo_rank", 1.0, false],
 	&"combo_window": [I, 6, 1000, &"combo_rank", 1.0, false],
-	&"multiball": [H, 6, 450, &"multiball", 1.0, false],
+	&"multiball": [H, 6, 300, &"multiball", 1.0, false],
 	&"guide": [C, 4, 400, &"guide", 250.0, false],
 	&"guide_bounces": [C, 1, 1200, &"guide_bounces", 1.0, false],
 	&"damage": [D, 50, 8, &"damage", 0.5, false],

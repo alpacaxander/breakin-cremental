@@ -20,7 +20,7 @@ const TABLE := {
 	&"paddle_size": ["Paddle Size", Upgrade.Category.CONTROL, 10, "+20% paddle length", 30, 6.0],
 	&"combo": ["Combo", Upgrade.Category.INCOME, 1, "Turns combos on", 800, 1.0],
 	&"combo_window": ["Combo Window", Upgrade.Category.INCOME, 6, "The combo's window is 0.5 s longer", 1000, 8.0],
-	&"multiball": ["Multiball", Upgrade.Category.HITS, 6, "One more ball in the opening volley, and a lost one comes back", 450, 4.0],
+	&"multiball": ["Multiball", Upgrade.Category.HITS, 6, "One more ball in the opening volley, and a lost one comes back", 300, 4.0],
 	&"guide": ["Guide", Upgrade.Category.CONTROL, 4, "+250 guide length. A line shows the launch, and the aim sways steeper", 400, 3.0],
 	&"guide_bounces": ["Guide Bounces", Upgrade.Category.CONTROL, 1, "The guide line bounces off walls and bricks", 1200, 1.0],
 	&"damage": ["Damage", Upgrade.Category.DAMAGE, 50, "+0.5 damage a hit", 8, 1.15],
