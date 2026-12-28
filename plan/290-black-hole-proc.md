@@ -1,7 +1,7 @@
 ---
 id: 290
 title: The Black hole proc, its upgrades and its Spaghetti look
-status: running
+status: done
 kind: build
 parent: 288
 cleanup: simplify
@@ -46,3 +46,7 @@ Build 278's Black hole in the game with Spaghetti (281) as the way balls are con
 ## Feedback
 
 ## Notes
+- Built in `Round` ("THE BLACK HOLE": `Ball.streak`, `Round.Hole`, `_pull`/`_take`/`_hole_step`, four `hole_*` signals), five Balance stats and upgrade files (off the web, in `contracts.gd`'s OFF_WEB until 294; Progress refunds their ranks on load like any nodeless upgrade, and `black_hole` left Progress.GONE), the look in `src/level/fx/hole.gd` (`HoleLook`, two Fx layers, `Fx.ball_stretch` for the arena), four synthesised cues, a rules case for trigger, growth, exit and Accretion/Rebirth, and the `hole_take`/`hole_exit` strips in `tests/shots/fx.gd` (looked at; not seen in motion).
+- Numbers kept from 278's mockup: 4 s from the last ball, +25% a ball (+50% Mass) up to 2.5x, Accretion +3% a rank a broken brick, Rebirth every 3rd (16 held at most), exit 0.4 s then 0.3 s apart; Rebirth's balls neither grow the hole nor reset its time (else Accretion never ends); the end blast stays (twice reach, full damage, 0.12 s after); damage tallied as `black_hole`, the boss included.
+- 281's: held balls wind out of the exit to their bearing and leave from its edge along their way (turned legal); counted as on its orbit, evenly spaced, two tracks past 6. Exit zone: a quarter of field plus lane in front of the back wall, or the boss's face while it is in view, clear of bricks (20 tries).
+- Held balls are in play: no BALL_LOST while any hole (entry or exit) stands, and they count toward Multiball's respawn. One hole at a time; a streak finished while one stands is spent. Fuzz_physics leaves the hole's stats out of its random ranks (its pull bends angles, its exit fires without `ball_added`). Pull and touch are once a step, not swept (ponytail note in Round).

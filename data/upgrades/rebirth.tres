@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Rebirth"
+category = 2
+text = "Every 3rd brick a black hole breaks becomes a ball, spat out with the rest"
+first_cost = 300000
+max_rank = 1
+stat = &"black_hole_rebirth"
+amount = 1.0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Hair Trigger"
+category = 2
+text = "2 crits in a row open a black hole"
+first_cost = 150000
+max_rank = 1
+stat = &"black_hole_streak"
+amount = -1.0

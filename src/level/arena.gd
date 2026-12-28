@@ -585,5 +585,13 @@ func _draw_balls() -> void:
 	for ball in round.balls:
 		var at: Vector2 = _was.get(ball.id, ball.pos).lerp(ball.pos, t)
 		var side := fx.ball_size(ball)  # a crit swells it
-		var square := Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side)
-		_balls.draw_rect(square, Palette.lit(Palette.BALL, Palette.LIT_BALL))
+		var f := fx.ball_stretch(ball)  # the Black hole stretches it along its way, its front kept, turning off the grid
+		if f <= 0.0:
+			_balls.draw_rect(Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), Palette.lit(Palette.BALL, Palette.LIT_BALL))
+			continue
+		var size := Vector2(1.0 + 2.0 * f, 1.0 - 0.67 * f) * side
+		var way := ball.dir.angle()
+		var grid := roundf(way / (PI * 0.5)) * PI * 0.5
+		_balls.draw_set_transform(at - ball.dir * (size.x - side) * 0.5, lerp_angle(grid, way, minf(1.0, 3.0 * f)))
+		_balls.draw_rect(Rect2(-size * 0.5, size), Palette.lit(Palette.BALL, Palette.LIT_BALL))
+	_balls.draw_set_transform(Vector2.ZERO)

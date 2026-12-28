@@ -28,17 +28,19 @@ extends RefCounted
 ##   2. Each shard of Frag in flight moves (_fly; PROCS AND CHAINS): one thrown during this step starts on the next.
 ##      Each ball, in `balls` order, moves speed_of(ball) * delta along its dir, stepping down at the Return Lane's
 ##      edge (speed_of). Movement is swept, so nothing is passed through. Every contact is resolved where it happens
-##      and its signals are emitted then. A ball made during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
+##      and its signals are emitted then; then, with a Black hole open, it is pulled or taken in (THE BLACK HOLE).
+##      A ball made during this step starts moving on the next one. The `waiting` ball rides the paddle instead.
 ##      Then, while the opening volley has balls to come (launch), its countdown runs and a ball
 ##      that is due is made at the launch point and ball_added is emitted. Then a ball short counts down (RESPAWN).
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE).
 ##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
-##      of the opening volley is still to come and no chain is still to land or shard in flight (BALL_LOST). It is cleared only if it ended CLEARED. The
+##      of the opening volley is still to come, no chain is still to land or shard in flight and no Black hole
+##      stands, entry or exit (BALL_LOST). It is cleared only if it ended CLEARED. The
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## MOVING LEVELS. A board with an `advance` (LevelMove) comes on toward the paddle in waves. Every `every` s of `clock`
@@ -163,8 +165,8 @@ extends RefCounted
 ## shield_charge goes back to 0 and shield_grew is emitted. A break does not set back the one growing.
 ## The paddle only meets balls not moving right, so a ball the Shield sent back passes through it from behind.
 ##
-## RESPAWN (Multiball). While a ball is in play, none waits on the paddle and the balls in play and still to come
-## of the opening volley number at most int(stats.multiball) (one short of the volley's), the round counts the
+## RESPAWN (Multiball). While a ball is in play, none waits on the paddle and the balls in play, held by a Black hole
+## (THE BLACK HOLE) and still to come of the opening volley number at most int(stats.multiball) (one short of the volley's), the round counts the
 ## seconds; at stats.respawn_time a new ball waits on the paddle (`waiting`), ball_added is emitted, and the count
 ## starts again. Play goes on while it waits; launch() fires it, alone. With no ball left the round ends as ever.
 ##
@@ -294,6 +296,32 @@ extends RefCounted
 ## it is the same every run. A chain still to land, a burn's ticks and a fragment in flight included, keeps the round
 ## from ending BALL_LOST.
 ##
+## THE BLACK HOLE (docs/design/bricks.md, "Black hole"). With stats.black_hole, each ball counts its crits in a row
+## (Ball.streak): a ball's hit on a brick or the boss that crits adds 1, one that does not puts it back to 0; a proc's
+## hit and a pass through a booster leave it. At int(stats.black_hole_streak) it goes back to 0 and, with no `hole`
+## standing, opens one (_open_hole) where the ball is, on the face it hit, for the damage of that hit (Hole.base), and
+## the ball is taken in at once. With one standing, the streak is spent and opens nothing.
+## The entry hole stands still. Each step, after its move, a free ball whose square touches the hole's is taken in
+## (_take): it leaves `balls` for Hole.held, keeping its dir (turned to the minimum angles) as the way it will leave,
+## the hole grows by stats.black_hole_growth (Hole.size, up to HOLE_MOST) and its end is set HOLE_LIFE s on. A ball
+## within Hole.pull() of its centre is turned toward it (_pull), HOLE_PULL rad a unit it moves at the centre, falling to
+## 0 at the reach, never past its bearing and with no minimum angles. Every HOLE_PULSE s from its opening each body
+## within Hole.reach() takes a proc hit of base * HOLE_BITE with Cause.HOLE (_pulse); each body a pulse breaks grows it
+## by stats.black_hole_accretion, and with stats.black_hole_rebirth every HOLE_REBIRTH-th becomes a ball, held at
+## once (HOLE_HELD at most), that will leave along the line from the body to the hole and neither grows it nor
+## sets its end on.
+## At its end the entry closes (hole_closed), and HOLE_BLAST_WAIT s later every body within twice its reach takes a
+## proc hit of base with Cause.HOLE (a chain step). `hole` is then its exit, which opens EXIT_WAIT s on (_place_exit,
+## hole_opened) in the EXIT_ZONE of the arena's width (the open side to the grid's edge) in front of back_wall(), or
+## of the boss's face with the boss in view: at a random point (two draws a try) whose square, grown by a ball, holds
+## no body, in EXIT_TRIES tries, else the last. It deals nothing and pulls nothing. EXIT_FIRST s after it opens, and every EXIT_GAP s after,
+## it fires the ball held longest from its edge along that ball's way (hole_fired), back into `balls` with its boost,
+## streak 0; EXIT_END s after the last it collapses (hole_closed) and `hole` is null.
+## A held ball is in no list but Hole.held: it is not lost, it counts toward Multiball's respawn, and while a hole
+## stands, entry or exit, the round does not end BALL_LOST.
+## ponytail: the pull and the touch are taken once a step, not swept: a ball faster than the hole is wide in a step
+## (36 units, 4300 units/s at 120 steps) can pass it by. Sweep them as the shards are if that shows.
+##
 ## ONE BOUNCE. The ball is put exactly on the surface and given its new direction:
 ##   wall, brick   mirrored in the surface (Hit.normal)
 ##   shield        as a wall, and the face layer breaks (THE SHIELD)
@@ -337,11 +365,12 @@ enum Cause {
 	ARC,  ## A jump of Chain Lightning
 	SHARD,  ## A shard of Frag
 	BURN,  ## A tick of Burn
+	HOLE,  ## A pulse of the Black hole, or its blast at the end
 }
 
 ## The source each Cause's damage is tallied under (Tally.damage); a ball hit's extras under EXTRAS.
 const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
-		Cause.BURN: &"burn"}
+		Cause.BURN: &"burn", Cause.HOLE: &"black_hole"}
 ## The extras a ball's hit tallies apart from &"ball" (A BALL'S HIT).
 const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss"]
 
@@ -445,6 +474,61 @@ const FRAGMENTS_APART := 90.0
 const FRAGMENT_TURN := 20.0
 const FRAGMENT_GO := Vector2(0.3, 0.7)
 const FRAGMENT_FLY := 0.5
+## The Black hole (THE BLACK HOLE; 278's numbers). The entry: seconds it stands from its last ball taken; half its
+## square's side, its damage reach and its pull's reach at size 1, and units of pull reach each 1 of size past 1 adds;
+## the most it grows to; rad a unit its pull turns a ball at the centre; seconds between pulses and the share of its
+## base a pulse deals; every how many bodies it breaks Rebirth makes a ball, and the most it holds; seconds from its
+## end to its blast.
+const HOLE_LIFE := 4.0
+const HOLE_HALF := 12.0
+const HOLE_REACH := 64.0
+const HOLE_PULL_REACH := Vector2(160.0, 64.0)
+const HOLE_MOST := 2.5
+const HOLE_PULL := 0.01
+const HOLE_PULSE := 0.25
+const HOLE_BITE := 0.25
+const HOLE_REBIRTH := 3
+const HOLE_HELD := 16
+const HOLE_BLAST_WAIT := 0.12
+## The exit: half its square's side; seconds from the entry's end to its opening, from that to its first ball,
+## between balls and from the last to its collapse; the share of the arena's width it opens in, and tries at a clear spot.
+const EXIT_HALF := 16.0
+const EXIT_WAIT := 0.35
+const EXIT_FIRST := 0.4
+const EXIT_GAP := 0.3
+const EXIT_END := 0.3
+const EXIT_ZONE := 0.25
+const EXIT_TRIES := 20
+
+
+## A Black hole (THE BLACK HOLE): the entry, or once it has closed its exit. Views read it.
+class Hole:
+	var pos: Vector2  ## Its centre; an exit's is set as it opens
+	var exit := false
+	var size := 1.0  ## An entry's: its square, reach and pull scale with it
+	var base: float  ## The damage of the ball's hit that opened it
+	var held: Array[Ball] = []  ## The balls it holds, longest first, each its dir the way it will leave
+	var open := false  ## An exit is not, from the entry's end till it opens
+	var opened: float  ## The clock it opened at, or an exit not open yet is due to
+	var ends := INF  ## An entry's: the clock it closes at. An exit's: the clock it collapses at, INF while it holds a ball
+	var next: float  ## An entry's next pulse, an exit's next ball
+	var eaten := 0  ## Bodies an entry's pulses broke (Rebirth)
+
+	## Half its square's side, in units.
+	func half() -> float:
+		return EXIT_HALF if exit else HOLE_HALF * size
+
+	## How far from its centre its pulses reach on every side, in units: a square.
+	func reach() -> float:
+		return HOLE_REACH * size
+
+	## How far from its centre it pulls a ball, in units.
+	func pull() -> float:
+		return HOLE_PULL_REACH.x + HOLE_PULL_REACH.y * (size - 1.0)
+
+	## Its square, in units.
+	func rect() -> Rect2:
+		return Rect2(pos, Vector2.ZERO).grow(half())
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -546,6 +630,20 @@ signal shield_grew()
 ## is already shorter.
 signal crossed(bricks: Array[Brick])
 
+## A Black hole opened (THE BLACK HOLE): an entry, emitted before it takes its first ball, or an exit, now placed.
+signal hole_opened(hole: Hole)
+
+## The entry hole took `ball` in (THE BLACK HOLE): it is in hole.held now, at the point it was taken from (a ball
+## Rebirth made, at its body's centre), its dir the way it will leave.
+signal hole_took(ball: Ball)
+
+## The exit fired `ball` out (THE BLACK HOLE): it is back in `balls`, on the exit's edge, going its way.
+signal hole_fired(ball: Ball)
+
+## A Black hole closed (THE BLACK HOLE): an entry at its end, `hole` now its exit still to open; or an exit, empty,
+## and `hole` null.
+signal hole_closed(hole: Hole)
+
 ## The round is over. Emitted once.
 signal ended(reason: End)
 
@@ -558,6 +656,8 @@ var balls: Array[Ball] = []
 var shards: Array[Shard] = []
 ## Every fragment of an explosive brick in flight (PROCS AND CHAINS).
 var fragments: Array[Fragment] = []
+## The Black hole standing (THE BLACK HOLE), entry or exit; null for none.
+var hole: Hole
 ## The ball riding the paddle until launch(): the first one (hold()), or one come back (RESPAWN). Null for none. It is
 ## in `balls`, but it does not move on its own, bounce or get thrown.
 var waiting: Ball
@@ -855,16 +955,18 @@ func step(delta: float, paddle_target: float) -> void:
 	if not held:
 		for shard in shards.duplicate():  # a copy: a shard that lands leaves `shards`
 			_fly(shard, delta)
-		for ball in balls.duplicate():  # a copy: a lost ball leaves `balls`
-			if ball != waiting:
+		for ball in balls.duplicate():  # a copy: a lost or taken ball leaves `balls`
+			if ball != waiting and ball in balls:
 				_move(ball, delta)
+				if hole and hole.open and not hole.exit and ball in balls:
+					_pull(ball, delta)
 		if _volley > 0:
 			_volley_wait -= delta
 			if _volley_wait < TIME_SLOP:
 				_volley -= 1
 				_volley_wait += stats.multiball_gap
 				ball_added.emit(_spawn(_volley_from, _volley_dir))
-		if balls and waiting == null and balls.size() + _volley <= int(stats.multiball):  # RESPAWN
+		if balls and waiting == null and balls.size() + _volley + (hole.held.size() if hole else 0) <= int(stats.multiball):  # RESPAWN
 			_respawn += delta
 			if _respawn >= stats.respawn_time - TIME_SLOP:
 				_respawn = 0.0
@@ -919,13 +1021,15 @@ func step(delta: float, paddle_target: float) -> void:
 			if hit:
 				_hit_throw_at = clock + THROW_COOLDOWN
 		_boss_hit = false
+		if hole:
+			_hole_step()
 		if shifted:
 			boss_crossed = _cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
 		_end(End.CLEARED)
 	elif boss_crossed:
 		_end(End.LINE)
-	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty():
+	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty() and hole == null:
 		_end(End.BALL_LOST)
 
 
@@ -1297,6 +1401,124 @@ func _land(shard: Shard, brick: Brick) -> void:
 	shards.erase(shard)
 	_hit(brick, Cause.SHARD, shard.dir, shard.base * stats.frag_damage, shard.base * stats.explosion_damage)
 	shard_hit.emit(brick, shard.pos, shard.dir)
+
+
+## A Black hole opens where `ball` is, for `base`, the damage of its hit (THE BLACK HOLE), and takes it in.
+func _open_hole(ball: Ball, base: float) -> void:
+	hole = Hole.new()
+	hole.pos = ball.pos
+	hole.base = base
+	hole.open = true
+	hole.opened = clock
+	hole.next = clock + HOLE_PULSE
+	hole_opened.emit(hole)
+	_take(ball)
+
+
+## The entry hole takes `ball` in (THE BLACK HOLE): held, it grows the hole and sets its end on, unless Rebirth `made` it.
+func _take(ball: Ball, made := false) -> void:
+	balls.erase(ball)
+	ball.dir = _legal(ball.dir)
+	ball.streak = 0
+	hole.held.append(ball)
+	if not made:
+		hole.size = minf(hole.size + stats.black_hole_growth, HOLE_MOST)
+		hole.ends = clock + HOLE_LIFE
+	hole_took.emit(ball)
+
+
+## A free `ball`, after its move of `delta` s, near the entry hole (THE BLACK HOLE): taken in if its square touches the
+## hole's, else turned toward its centre within its pull.
+func _pull(ball: Ball, delta: float) -> void:
+	if ball.rect().intersects(hole.rect()):
+		_take(ball)
+		return
+	var to := hole.pos - ball.pos
+	var d := to.length()
+	if d >= hole.pull() or ball.through:  # ponytail: put() would forget the boosters it is passing through; pulled once it is out
+		return
+	var off := ball.dir.angle_to(to)
+	var turn := minf(absf(off), HOLE_PULL * (1.0 - d / hole.pull()) * speed_of(ball) * delta)
+	ball.put(ball.pos, ball.dir.rotated(signf(off) * turn))
+
+
+## The Black hole's pulses, end, opening, firing and collapse, as each is due (THE BLACK HOLE; ONE STEP, 4).
+func _hole_step() -> void:
+	if not hole.exit:
+		while hole.next <= clock + TIME_SLOP:
+			hole.next += HOLE_PULSE
+			_pulse()
+		if hole.ends <= clock + TIME_SLOP:
+			_close()
+		return
+	if not hole.open:
+		if hole.opened > clock + TIME_SLOP:
+			return
+		_place_exit()
+		hole.open = true
+		hole_opened.emit(hole)
+	while hole.held and hole.next <= clock + TIME_SLOP:
+		var ball: Ball = hole.held.pop_front()
+		ball.put(hole.pos + ball.dir * hole.half() / maxf(absf(ball.dir.x), absf(ball.dir.y)), ball.dir)  # on its edge
+		balls.append(ball)
+		hole.next += EXIT_GAP
+		if hole.held.is_empty():
+			hole.ends = clock + EXIT_END
+		hole_fired.emit(ball)
+	if hole.ends <= clock + TIME_SLOP:
+		var exit := hole
+		hole = null
+		hole_closed.emit(exit)
+
+
+## A pulse of the entry hole (THE BLACK HOLE): a proc hit on each body within its reach. Each it breaks grows it, and
+## with Rebirth every HOLE_REBIRTH-th becomes a ball, held.
+func _pulse() -> void:
+	for b in board.bricks_in(Rect2(hole.pos, Vector2.ZERO).grow(hole.reach())):
+		if not board.holds(b):
+			continue
+		var at := b.rect().get_center()
+		_hit(b, Cause.HOLE, at.direction_to(hole.pos), hole.base * HOLE_BITE, hole.base * stats.explosion_damage)
+		if board.holds(b) or b == boss:
+			continue
+		hole.eaten += 1
+		hole.size = minf(hole.size + stats.black_hole_accretion, HOLE_MOST)
+		if stats.black_hole_rebirth > 0.0 and hole.eaten % HOLE_REBIRTH == 0 and hole.held.size() < HOLE_HELD:
+			_take(_ball(at, at.direction_to(hole.pos)), true)
+
+
+## The entry hole's end (THE BLACK HOLE): it closes, its blast is due HOLE_BLAST_WAIT s on, and `hole` is its exit,
+## due EXIT_WAIT s on.
+func _close() -> void:
+	var entry := hole
+	_go(false, _hole_blast.bind(entry.pos, entry.reach() * 2.0, entry.base), HOLE_BLAST_WAIT)
+	hole = Hole.new()
+	hole.exit = true
+	hole.base = entry.base
+	hole.held = entry.held
+	hole.opened = clock + EXIT_WAIT
+	hole.next = hole.opened + EXIT_FIRST
+	hole_closed.emit(entry)
+
+
+## The entry hole's blast (THE BLACK HOLE): a proc hit of `base` on every body within `reach` of `at`.
+func _hole_blast(at: Vector2, reach: float, base: float) -> void:
+	for b in board.bricks_in(Rect2(at, Vector2.ZERO).grow(reach)):
+		var away := Board.point(b, at) - at
+		_hit(b, Cause.HOLE, away.normalized() if away else Vector2.RIGHT, base, base * stats.explosion_damage)
+
+
+## Places the exit (THE BLACK HOLE): EXIT_ZONE of the arena's width in front of back_wall(), or of the boss's face
+## with the boss in view, at a random point whose square, grown by a ball, holds no body, in EXIT_TRIES tries, else
+## the last. A ball fired from its edge starts clear of the walls.
+func _place_exit() -> void:
+	var wide := (board.size().x + board.lane()) * EXIT_ZONE
+	var end := boss_rect().position.x if boss and board.in_view(boss) else back_wall()
+	var room := hole.half() + stats.ball_size
+	for i in EXIT_TRIES:
+		hole.pos = Vector2(rng.randf_range(end - wide + room, end - room), rng.randf_range(room, board.size().y - room))
+		if board.bricks_in(hole.rect().grow(stats.ball_size)).is_empty():
+			return
 
 
 ## Sorts a moving level's next cycle into waves (MOVING LEVELS): each body's next step, by where it stands in the
@@ -1920,13 +2142,19 @@ func add_ball(pos: Vector2, dir: Vector2, boost := 0.0) -> Ball:
 
 
 func _spawn(pos: Vector2, dir: Vector2, boost := 0.0) -> Ball:
+	var ball := _ball(pos, dir, boost)
+	balls.append(ball)
+	return ball
+
+
+# A new ball, in no list yet.
+func _ball(pos: Vector2, dir: Vector2, boost := 0.0) -> Ball:
 	var ball := Ball.new()
 	ball.id = _next_id
 	_next_id += 1
 	ball.size = stats.ball_size
 	ball.put(pos, dir)
 	ball.boost = boost
-	balls.append(ball)
 	return ball
 
 
@@ -1976,6 +2204,8 @@ func _move(ball: Ball, time: float) -> void:
 			hit.brick.open_until = clock + booster_cooldown(stats.booster_one_way)
 		ball.pos = hit.point
 		_bounce(ball, hit)
+		if ball not in balls:  # its streak opened a Black hole, which took it
+			return
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into
 		# the other (the paddle does not mirror, so its bounces can shrink toward that point for ever), or in a
 		# slot between two facing surfaces barely wider than itself. It leaves along the line between the two,
@@ -2020,9 +2250,12 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}
 		var sum: float = 1.0 + extras.execute + extras.opener + extras.deep_strike
 		var times := 1.0
+		ball.streak += 1
 		if _rolls(stats.crit_chance):
 			times = stats.crit_damage
 			crit.emit(ball, brick)
+		else:
+			ball.streak = 0
 		extras.crit = sum * (times - 1.0)
 		for source: StringName in extras:
 			extras[source] /= sum * times
@@ -2031,6 +2264,10 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		_roll(ball, brick, damage, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)
+		if stats.black_hole > 0.0 and ball.streak >= int(stats.black_hole_streak):  # THE BLACK HOLE
+			ball.streak = 0
+			if hole == null:
+				_open_hole(ball, damage)
 		return
 	ball_bounced.emit(ball, hit)
 

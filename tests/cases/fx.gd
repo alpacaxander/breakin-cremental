@@ -73,7 +73,7 @@ func _count(of: Fx) -> int:
 
 func _seam_and_clear() -> void:
 	await _play(1)
-	t.check(fx.get_child_count() == 7, "Fx has seven layers and no node per effect")
+	t.check(fx.get_child_count() == 9, "Fx has nine layers and no node per effect")
 	for layer: Node2D in fx.get_children():
 		t.check(layer.z_index >= 1 and layer.z_index <= 99, "%s is at z 1 to 99 (it is at %d)" % [layer.name, layer.z_index])
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
@@ -99,10 +99,10 @@ func _seam_and_clear() -> void:
 
 	var heard := round.brick_broken.get_connections().size()
 	fx.clear()
-	t.check(_count(fx) == 0 and fx.get_child_count() == 7, "clear() leaves no effect (%d left)" % _count(fx))
+	t.check(_count(fx) == 0 and fx.get_child_count() == 9, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
-	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
+	t.check(round.brick_broken.get_connections().size() == heard - 2, "clear() stops listening to the round, its HoleLook too")
 	round.blast(Vector2i(32, 5), 64.0)
 	await t.tree().process_frame
 	t.check(_count(fx) == 0 and not fx.frozen, "a cleared Fx shows nothing of a round it no longer watches")
@@ -703,7 +703,7 @@ func _cost() -> void:
 		var squares := watcher.squares()
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 7 and squares > 100, "all seven layers drew the burst (%d did, %d squares)" % [spent[1], squares])
+		t.check(spent[1] == 9 and squares > 100, "all nine layers drew the burst (%d did, %d squares)" % [spent[1], squares])
 		drawing = mini(drawing, spent[0])
 
 		spent[0] = 0
@@ -713,7 +713,7 @@ func _cost() -> void:
 		var updating := Time.get_ticks_usec() - from
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 7, "and the frame after it")
+		t.check(spent[1] == 9, "and the frame after it")
 		later = mini(later, updating + spent[0])
 		watcher.free()
 	var frame := maxi(handlers - bare, 0) + dealing + drawing

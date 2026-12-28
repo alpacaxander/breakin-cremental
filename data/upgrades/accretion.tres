@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Accretion"
+category = 2
+in_gold = true
+text = "A black hole grows 3% for each brick it breaks"
+first_cost = 8
+growth = 1.5
+max_rank = 3
+stat = &"black_hole_accretion"
+amount = 0.03
+shows = 2

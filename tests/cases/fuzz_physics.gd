@@ -54,10 +54,13 @@ func _say(wrong: Dictionary, what: String, detail: String) -> void:
 		wrong[what].append(detail)
 
 
-## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot.
+## Random upgrade ranks, any of them up to the top rank, through Progress.snapshot. None of the Black hole's: its pull
+## bends a ball off the angles checked here and its holes hide balls and fire them back with no ball_added, which
+## the checks do not model (its rules are rules.gd's _black_hole). Skipped, not drawn, so the hunt's seeds are as before.
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	for u: Upgrade in Progress.upgrades():
-		Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
+		if not String(u.stat).begins_with("black_hole"):
+			Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()
 	Progress.ranks.clear()
 	return s

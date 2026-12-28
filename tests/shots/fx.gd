@@ -73,6 +73,10 @@ func shots() -> Array[Dictionary]:
 		{"name": "frag_top", "save": "maxed", "crt": false, "setup": _frag.bind(1, Fx.COMBO_TOP), "settle": 2, "frames": 4, "every": 4},
 		{"name": "frag_x0_calm", "crt": false, "calm": true, "setup": _frag.bind(1, 0), "settle": 2, "frames": 4, "every": 4},
 		{"name": "l3_frag_x12_crt", "save": "maxed", "setup": _frag.bind(3, 12), "settle": 2, "frames": 4, "every": 4},
+		# The Black hole (278's look, 281's Spaghetti): two balls more wind into it and go round; then, cut short, its
+		# exit at the back fires the three out one by one.
+		{"name": "hole_take", "crt": false, "setup": _hole.bind(false), "settle": 0, "frames": 8, "every": 6},
+		{"name": "hole_exit", "crt": false, "setup": _hole.bind(true), "settle": 45, "frames": 12, "every": 6},
 		# Burn (073's C): a whole brick and a holed one smoulder, and a third breaks and spreads, through a tick.
 		{"name": "burn_x0", "crt": false, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
 		{"name": "burn_x0_calm", "crt": false, "calm": true, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
@@ -192,6 +196,25 @@ func _frag(main: Main, number: int, combo: int) -> void:
 	round.hit_brick(struck, Round.Cause.BALL, Vector2.LEFT)
 	round.balls[0].put(struck.rect().position + Vector2(-8.0, struck.rect().size.y * 0.5), Vector2(-1.0, -0.6).normalized())
 	round._roll(round.balls[0], struck, 2.0, struck.rect().get_center())  # a ball's hit of 2: shards of 1
+
+
+## A Black hole opened by hand in the open space before level 1's front columns, as the first ball's streak would,
+## with two more balls sent into it; `short` sets its end on so its exit opens within the strip's settle.
+func _hole(main: Main, short: bool) -> void:
+	var round := await _start(main, 1)
+	round.stats.black_hole = 1.0
+	round.launch()  # the hole keeps the round's clock, which stands still while the ball waits
+	var front := _plain(round, 1)[3].rect()
+	var ball := round.balls[0]
+	ball.put(Vector2(front.position.x - 90.0, front.get_center().y), Vector2(1.0, -0.5).normalized())
+	round._open_hole(ball, 2.0)
+	for k in 2:
+		var from := round.hole.pos + Vector2(-110.0, -70.0 + 140.0 * k)
+		var more := round.add_ball(from, from.direction_to(round.hole.pos).rotated(0.3))
+		if short:  # taken at once, so the end set below stands
+			round._take(more)
+	if short:
+		round.hole.ends = round.clock + 0.5
 
 
 ## Burn on three plain bricks of the front columns: a whole one, one at half its HP, and one in the middle that a

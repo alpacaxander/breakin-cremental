@@ -59,6 +59,7 @@ func run(p_t: Node) -> void:
 	_damage()
 	_bonuses()
 	_procs()
+	_black_hole()
 	_ends()
 	_boss()
 	_timing()
@@ -1315,6 +1316,97 @@ func _procs() -> void:
 			"under the threshold nothing catches; at it the brick burns once, 3 ticks that break it, and spreads to the bricks by it, which burn 3 ticks and go out, the round waiting (%s)" % [burnt])
 
 # --- how a round ends ------------------------------------------------------------------------------------------
+
+## The Black hole (Round, THE BLACK HOLE) on a wall of SOLID bricks at column 30, every hit a crit: the trigger, the
+## entry taking balls, growing and dealing damage, and the exit firing them back out the way each came in.
+func _black_hole() -> void:
+	var wall := {}
+	for r in 8:
+		wall[Vector2i(30, r)] = SOLID
+	var hole_stats := {&"black_hole": 1.0, &"black_hole_streak": 3.0, &"black_hole_growth": 0.25, &"crit_chance": 1.0}
+	# The trigger: 3 crits in a row of one ball's hits open it where the ball is, on the face of the last; Hair Trigger
+	# makes it 2. A hit that does not crit puts the streak back to 0, and a proc's hit leaves it.
+	for need: float in [3.0, 2.0]:
+		var round := Round.new(_board(wall), _sealed(_board(), hole_stats.merged({&"black_hole_streak": need}, true)), 1)
+		var ball := round.balls[0]
+		ball.put(Vector2(200, 100), Vector2.RIGHT.rotated(0.3))
+		var crits := [0]
+		var at := []
+		round.crit.connect(func(_b: Ball, _c: Brick) -> void: crits[0] += 1)
+		round.hole_opened.connect(func(h: Round.Hole) -> void: at.append([crits[0], h.pos, ball.pos]))
+		_run(round, 5.0)
+		t.check(at.size() == 1 and at[0][0] == int(need) and at[0][1] == at[0][2] and absf(at[0][1].x - (480.0 - 6.0)) < NEAR
+				and round.hole.held.has(ball) and round.balls.is_empty() and not round.over,
+				"%d crits in a row open a Black hole on the face of the last, which takes the ball; the round waits (%s)" % [need, at])
+	var plain := Round.new(_board(wall), _sealed(_board(), hole_stats.merged({&"crit_chance": 0.0}, true)), 1)
+	plain.balls[0].put(Vector2(200, 100), Vector2.RIGHT.rotated(0.3))
+	_run(plain, 5.0)
+	plain.balls[0].streak = 2
+	plain.explode(Vector2(480, 100), 64.0)
+	t.check(plain.hole == null and plain.balls[0].streak == 2, "hits that do not crit open nothing, and a proc's hit leaves a streak")
+
+	# The entry: each ball taken grows it (Mass: twice as much) and sets its end HOLE_LIFE s on; its pulses deal a
+	# quarter of the opening hit's damage. Then the exit: in the back quarter, firing the balls one at a time, longest
+	# held first, each the way it was taken, then collapsing; or in front of the boss, with the boss in view.
+	for mass: float in [0.25, 0.5]:
+		for with_boss: bool in [false, true]:
+			var board := _board(wall)
+			if with_boss:
+				board.length = 40
+				board.boss_hp = SOLID
+			var round := Round.new(board, _sealed(board, hole_stats.merged({&"black_hole_growth": mass}, true)), 1)
+			round.balls[0].put(Vector2(200, 100), Vector2.RIGHT.rotated(0.3))
+			var took := []
+			var fired := []
+			var closed := []
+			round.hole_took.connect(func(b: Ball) -> void: took.append([b, b.dir, round.clock]))
+			round.hole_fired.connect(func(b: Ball) -> void: fired.append([b, b.dir, b.pos, round.clock]))
+			round.hole_closed.connect(func(h: Round.Hole) -> void: closed.append([h.exit, round.clock]))
+			while round.hole == null and round.clock < 5.0:
+				round.step(TICK, round.paddle.y)
+			var entry := round.hole
+			round.stats.crit_chance = 0.0  # so the balls fired open no second hole
+			var first := entry.size
+			round.add_ball(entry.pos + Vector2(-120, 0), Vector2.RIGHT)
+			_run(round, 0.5)
+			var grew: bool = took.size() == 2 and is_equal_approx(first, 1.0 + mass) and is_equal_approx(entry.size, 1.0 + 2.0 * mass) \
+					and absf(entry.ends - took[1][2] - Round.HOLE_LIFE) < NEAR
+			var bitten: float = round.tally.damage.get(&"black_hole", 0.0)
+			while round.hole and not round.hole.exit:
+				round.step(TICK, round.paddle.y)
+			var exit := round.hole
+			_run(round, 2.0)
+			var wide := (board.size().x + board.lane()) * Round.EXIT_ZONE
+			var end := round.boss_rect().position.x if with_boss else board.size().x
+			var placed: bool = exit.pos.x >= end - wide and exit.pos.x <= end and closed.size() == 2 and closed[0][0] == false and closed[1][0] == true
+			var ways: bool = fired.size() == 2 and fired[0][0] == took[0][0] and fired[1][0] == took[1][0] and fired[0][1] == took[0][1] \
+					and fired[1][1] == took[1][1] and range(2).all(func(i: int) -> bool: return absf(maxf(absf(fired[i][2].x - exit.pos.x), absf(fired[i][2].y - exit.pos.y)) - Round.EXIT_HALF) < NEAR)
+			var times: bool = fired.size() == 2 and absf(fired[0][3] - closed[0][1] - Round.EXIT_WAIT - Round.EXIT_FIRST) < TICK * 1.5 \
+					and absf(fired[1][3] - fired[0][3] - Round.EXIT_GAP) < TICK * 1.5 and absf(closed[1][1] - fired[1][3] - Round.EXIT_END) < TICK * 1.5
+			t.check(grew and bitten > 0.0 and placed and ways and times and round.hole == null and round.balls.size() == 2,
+					"Mass %s%s: each ball grows the entry and sets its end on, its pulses bite; the exit opens in its quarter %s, fires the balls from its edge the way each came in, %s s apart, then collapses (%s, %s, %s)"
+					% [mass, " with the boss" if with_boss else "", "in front of the boss" if with_boss else "at the back", Round.EXIT_GAP, exit.pos, took.map(func(e: Array) -> Vector2: return e[1]), fired.map(func(e: Array) -> Vector2: return e[1])])
+
+	# Accretion and Rebirth: a body a pulse breaks grows the entry by black_hole_accretion, and every HOLE_REBIRTH-th is
+	# a ball, held, that will leave along the line from its body to the hole, and neither grows it nor sets its end on.
+	var bricks := {}
+	for c in range(31, 37):
+		for r in 8:
+			bricks[Vector2i(c, r)] = 1
+	var round := Round.new(_board(bricks), _sealed(_board(), hole_stats.merged({&"black_hole_accretion": 0.03, &"black_hole_rebirth": 1.0}, true)), 1)
+	round.balls.clear()
+	var opener := round.add_ball(Vector2(500, 224), Vector2.RIGHT)
+	round._open_hole(opener, 4.0)
+	var ends := round.hole.ends
+	var made := []
+	round.hole_took.connect(func(b: Ball) -> void: made.append([b, b.pos, b.dir]))
+	_run(round, Round.HOLE_PULSE)
+	var eaten := round.hole.eaten
+	t.check(eaten >= Round.HOLE_REBIRTH and is_equal_approx(round.hole.size, 1.25 + 0.03 * eaten) and made.size() == eaten / Round.HOLE_REBIRTH
+			and round.hole.held.size() == 1 + made.size() and is_equal_approx(round.hole.ends, ends)
+			and made.all(func(m: Array) -> bool: return m[2].dot(m[1].direction_to(round.hole.pos)) > 0.9),
+			"a pulse's breaks grow the hole by Accretion, and every %drd is a ball it holds, leaving toward the hole's side (%d broken, size %.2f, %d made)" % [Round.HOLE_REBIRTH, eaten, round.hole.size, made.size()])
+
 
 func _ends() -> void:
 	# The loss line is on the first column boundary 64 units right of the paddle's face (-22): x 48. A brick in column 3

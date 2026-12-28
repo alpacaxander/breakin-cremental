@@ -47,7 +47,7 @@ From the broadest to the narrowest:
 |---|---|---|
 | **Damage** | What one hit does | Damage (the seed), Damage %, Boss Damage, Crit, Crit Damage, Execute, Opener, Deep Strike, Combo Damage |
 | **Hits** | How many hits land: ball speed and ball count | Ball Speed, Boss Rush, Booster, Booster Speed, Booster Charges, One-Way, Multiball, Splitter, Splitter Health, Splitter Split |
-| **Procs** | Damage set off by hits | Explosion, Explosion Size, Explosion Damage, Cluster, Payload, Chain Lightning, Static, Capacitor, Lightning Damage, Arcs, Frag, Magazine, Frag Damage, Shards, Burn, Kindling, Burn Damage |
+| **Procs** | Damage set off by hits | Explosion, Explosion Size, Explosion Damage, Cluster, Payload, Chain Lightning, Static, Capacitor, Lightning Damage, Arcs, Frag, Magazine, Frag Damage, Shards, Burn, Kindling, Burn Damage, Black Hole, Hair Trigger, Mass, Accretion, Rebirth |
 | **Income** | Coins and gold a round | Combo, Combo Window, Bounty, Vault, Arena Size, Brick Density |
 | **Control** | The paddle and the field | Paddle Speed, Paddle Size, Regen, Recovery, Guide, Guide Bounces, Return Lane, Boss Slow, Shield, Shove |
 
@@ -154,6 +154,11 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Splitter Split | Hits | A broken splitter leaves 2 small ones in its place | 1 |  | 5 gold |
 | Payload | Procs | Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives | 1 |  | 12 gold |
 | Shards | Procs | A frag throws 2 shards more | 3 | ×1.5 | 6, 9, 14 gold |
+| Black Hole | Procs | 3 crits in a row open a black hole where the last landed: it eats balls and bricks, then spits the balls out at the back | 1 |  | 50,000 |
+| Hair Trigger | Procs | 2 crits in a row open a black hole | 1 |  | 150,000 |
+| Mass | Procs | A black hole grows twice as much for each ball it eats | 1 |  | 100,000 |
+| Rebirth | Procs | Every 3rd brick a black hole breaks becomes a ball, spat out with the rest | 1 |  | 300,000 |
+| Accretion | Procs | A black hole grows 3% for each brick it breaks | 3 | ×1.5 | 8, 12, 18 gold |
 | Paddle Speed | Control | +50% paddle speed | 10 | ×6 | 5, 30, 180, 1,080 … 50,388,480 |
 | Paddle Size | Control | +20% paddle length | 10 | ×6 | 30, 180, 1,080, 6,480 … 302,330,880 |
 | Regen | Control | A shrunk paddle grows back 2% of its length a second faster | 10 | ×5 | 60, 300, 1,500, 7,500 … 117,187,500 |
@@ -162,7 +167,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Shield | Control | One more layer behind the paddle that sends back a ball it missed, then grows back | 3 | ×8 | 2,500, 20,000, 160,000 |
 | Shove | Control | +2% chance a brick is a shove brick: it pushes the field back a column when it breaks | 4 | ×8 | 900, 7,200, 57,600, 460,800 |
 
-- That is 52 upgrades on 52 nodes, 619 copies, 71 gold and 4 keys in all; about 220 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, procs, splitters, Shove, boosters, Vaults, and the pay Bounty adds to), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
+- That is 57 upgrades, 52 of them on 52 nodes (the Black hole's five, placeholders priced by hand, are bought from the Admin panel until 294 puts them on the web, and refunded as a save loads, as any upgrade with no node is), 626 copies, 109 gold and 4 keys in all; about 220 coin copies cost 100,000 or less, and about 45 cost 600 or less, level 1's. What each does in play is in [bricks.md](bricks.md) (damage, the conditional damages, procs, splitters, Shove, boosters, Vaults, and the pay Bounty adds to), [levels.md](levels.md#arena-size) (Arena Size, Brick Density, Boss Slow) and [physics.md](physics.md) (Ball Speed, the Return Lane, the boosts, the Guide, Multiball and its lost balls coming back, the Shield, the paddle and its HP, which Regen and Recovery grow back faster).
 - **The brick kinds' chances** add up to 27% with everything owned: Explosion 10% (divided by the explosive brick's area with Cluster and Payload, so the field's share of red stays the same), Splitter 4%, Shove 8%, Booster 5%.
 - **Cluster's and Payload's fragments** land just past their thrower's blast, overlapping it by 15 to 35% of their own blast: a 2 × 2's 147 to 173 units out at the base reach, a 4 × 4's 294 to 346 ([bricks.md](bricks.md#explosive-bricks)).
 - **The base values** are in `data/balance.tres`: the paddle moves 600 units a second and is 96 long, and a shrunk one grows back 2% of its full length a second from 3 s after its last crossing, the ball moves 500 units a second and deals 1 damage. A unit is a screen pixel on a 16-row level at zoom 1.

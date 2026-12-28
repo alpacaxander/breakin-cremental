@@ -239,12 +239,18 @@ const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_dam
 		&"cluster": &"explosion", &"payload": &"cluster"}
 
 
+## Upgrades with no web node yet, bought only from the Admin panel. ponytail: 294 puts them on the web, and empties this.
+const OFF_WEB: Array[StringName] = [&"black_hole", &"hair_trigger", &"mass", &"accretion", &"rebirth"]
+
+
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
 ## node can be bought in the scene's order, and nothing is reached before what it needs.
 func _web(t: Node) -> void:
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var nodes := web.nodes()
 	for u in Progress.upgrades():
+		if u.id in OFF_WEB:
+			continue
 		var held := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == u).size()
 		t.check(held == 1, "the web has one node for %s, holding its copies (has %d)" % [u.id, held])
 	t.check(nodes.all(func(n: HubNode) -> bool: return n.upgrade != null), "every web node sells an upgrade")

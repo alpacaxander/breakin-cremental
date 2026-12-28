@@ -23,7 +23,8 @@ extends Node2D
 ##          level.start(7)
 ##          level.round.blast(Vector2i(55, 3), 64.0)
 ## Fx's side of it: its children use z_index 1 to 99 and nothing else: 4 for the combo fire (fire.gd), 5 for
-## light pools (under the bricks), 15 for particles and shockwaves, 18 for pop-ups, 19 for the trail and 21 for
+## light pools and the Black hole's rings (under the bricks), 15 for particles and shockwaves, 16 for the Black hole (hole.gd),
+## 18 for pop-ups, 19 for the trail and 21 for
 ## Frag's, which ride over the ball they leave from. So no effect, a flash included, covers the HUD or the Summary,
 ## and none but Frag's covers a ball. Pop-up text uses UiTheme.numbers() and UiTheme.number_size(), because no
 ## theme reaches a Node2D's children.
@@ -44,6 +45,7 @@ extends Node2D
 ##             (_lingers), those stuck where they landed (_stuck) and the landings' crosses (_draw_frag)
 ##   fragments an explosive brick's in flight, read from round.fragments every frame (_draw_sparks)
 ##   cinders   Burn's spread: squares arcing from a burning brick that broke to the ones beside it (_draw_sparks)
+##   the hole the Black hole's, from the round's hole and its signals (HoleLook, hole.gd): its own layers at 5 and 16
 ##   pops      "+12" and "+5s"
 ##   stamp     a combo milestone's count, behind the bricks with "COMBO" over it, in screen px (_stamp)
 ##   the trail is drawn from where each ball was on the last physics ticks.
@@ -498,6 +500,9 @@ var _sparks := _layer(15, _draw_sparks)
 var _tails := _layer(19, _draw_trail)
 var _text := _layer(18, _draw_pops)
 var _over := _layer(21, _draw_frag)  ## Frag's: thrown from the ball, they ride over it
+var _hole := HoleLook.new(self)  ## The Black hole's (hole.gd): its rings under the bricks, the rest over them
+var _pit := _layer(5, func() -> void: _hole.draw_under(_pit))
+var _holes := _layer(16, func() -> void: _hole.draw(_holes))
 
 
 func _init() -> void:
@@ -519,6 +524,7 @@ func watch(round: Round) -> void:
 	_field = round.board.field()
 	_text.scale = Vector2.ONE * _px  # text is not zoomed: the pop-up layer draws in screen pixels
 	_fire.start(_field)
+	_hole.watch(round)
 	for sig in HEARD:
 		round.connect(sig, Callable(self, "_on_" + sig))
 
@@ -556,6 +562,7 @@ func clear() -> void:
 	_paths.clear()
 	_static.clear()
 	_fire.stop()
+	_hole.clear()
 	frozen = false
 	shake = Vector2.ZERO
 	heat = 0.0
@@ -632,6 +639,11 @@ func ball_size(ball: Ball) -> float:
 	return lerpf(CRIT_BALL, ball.size, 1.0 - pow(1.0 - _swells[ball.id] / CRIT_BALL_TIME, 3.0))
 
 
+## How stretched to draw `ball`, 0 to 1, along its way: nearing the Black hole or just fired from its exit (HoleLook).
+func ball_stretch(ball: Ball) -> float:
+	return _hole.stretch(ball)
+
+
 func _physics_process(delta: float) -> void:
 	if _round == null:
 		return
@@ -706,6 +718,7 @@ func _process(delta: float) -> void:
 	if _round and _landing_at <= _round.clock:
 		_land()
 	_fire.process(delta, heat)
+	_hole.process()
 
 	# A big blast breaks a hundred bricks in one step, so what the frame asked for is dealt out
 	# here: every break gets the same share of DEBRIS, and a row that broke at once sparkles evenly along its length.
@@ -1282,7 +1295,7 @@ func _clip(layer: Node2D) -> void:
 
 
 func _redraw() -> void:
-	for layer: Node2D in [_ground, _flames, _under, _sparks, _tails, _text, _over]:
+	for layer: Node2D in [_ground, _flames, _under, _sparks, _tails, _text, _over, _pit, _holes]:
 		layer.queue_redraw()
 
 

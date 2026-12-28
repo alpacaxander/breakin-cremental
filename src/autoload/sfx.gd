@@ -58,6 +58,10 @@ const FRAG := &"frag"
 const FRAG_THROW := &"frag_throw"
 const BURN := &"burn"
 const CRIT := &"crit"
+const HOLE_OPEN := &"hole_open"
+const HOLE_TAKE := &"hole_take"
+const HOLE_EXIT := &"hole_exit"
+const HOLE_COLLAPSE := &"hole_collapse"
 # Shield
 const SHIELD_BOUNCE := &"shield_bounce"
 const SHIELD_UP := &"shield_up"
@@ -83,7 +87,7 @@ const STAGGER := 0.015
 ## or a cascade's procs, is one sound, not a stutter or a buzz over the combo's climb). A chain's steps are
 ## Round.CHAIN_DELAY (0.15 s) apart, so one chain's steps each sound; what lands together sounds once.
 const GAP: Dictionary[StringName, float] = {BOOSTER_SHOT_BLAST: 0.05, EXPLOSION: 0.1, CHAIN_LIGHTNING: 0.07,
-		FRAG: 0.05, FRAG_THROW: 0.05, BURN: 0.12}
+		FRAG: 0.05, FRAG_THROW: 0.05, BURN: 0.12, HOLE_TAKE: 0.05}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -270,6 +274,10 @@ static func combo_pitch(count: int) -> float:
 ##   exploded       EXPLOSION
 ##   arced          CHAIN_LIGHTNING
 ##   frag_thrown    FRAG_THROW
+##   hole_opened    HOLE_OPEN, the entry and the exit
+##   hole_took      HOLE_TAKE
+##   hole_fired     HOLE_EXIT
+##   hole_closed    HOLE_COLLAPSE, the entry and the exit
 ##   shard_hit      FRAG
 ##   shield_grew    SHIELD_UP
 ##   ball_lost      BALL_LOST
@@ -292,6 +300,10 @@ func connect_round(p_round: Round) -> void:
 	p_round.crit.connect(func(_ball: Ball, _brick: Brick) -> void: _crit = true)
 	p_round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: play(CHAIN_LIGHTNING))
 	p_round.frag_thrown.connect(func(_ball: Ball) -> void: play(FRAG_THROW))
+	p_round.hole_opened.connect(func(_hole: Round.Hole) -> void: play(HOLE_OPEN))
+	p_round.hole_took.connect(func(_ball: Ball) -> void: play(HOLE_TAKE))
+	p_round.hole_fired.connect(func(_ball: Ball) -> void: play(HOLE_EXIT))
+	p_round.hole_closed.connect(func(_hole: Round.Hole) -> void: play(HOLE_COLLAPSE))
 	p_round.shard_hit.connect(func(_brick: Brick, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
 	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))

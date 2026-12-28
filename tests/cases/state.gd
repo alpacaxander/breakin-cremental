@@ -61,9 +61,14 @@ const TABLE := {
 	&"deep_strike": [D, 40, 12000, &"deep_strike", 0.01, false],
 	&"regen": [C, 10, 60, &"paddle_regen", 0.02, false],
 	&"recovery": [C, 5, 100, &"paddle_regen_delay", -0.5, false],
+	&"black_hole": [P, 1, 50000, &"black_hole", 1.0, false],
+	&"hair_trigger": [P, 1, 150000, &"black_hole_streak", -1.0, false],
+	&"mass": [P, 1, 100000, &"black_hole_growth", 0.25, false],
+	&"accretion": [P, 3, 8, &"black_hole_accretion", 0.03, false],
+	&"rebirth": [P, 1, 300000, &"black_hole_rebirth", 1.0, false],
 }
 ## The upgrades priced in gold (Upgrade.in_gold); every other in coins (or keys).
-const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split"]
+const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split", &"accretion"]
 ## The key upgrades and their key prices: one copy each, for the keys and no coins.
 const KEYS := {&"chain_lightning": 1, &"splitter_chance": 1, &"explosion": 1, &"frag": 1}
 ## The key upgrade the key checks buy.
@@ -103,7 +108,7 @@ func _upgrades(t: Node) -> void:
 		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 619, "the web holds 619 purchases, not %d" % purchases)
+	t.check(purchases == 626, "the upgrades hold 626 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -275,7 +280,7 @@ func _bad_saves(t: Node) -> void:
 	var ps := Progress.upgrade(&"paddle_size")
 	var refund := ps.cost(0) + ps.cost(1) + ps.cost(2)
 	for version: Variant in [1, null]:
-		var v1 := {"coins": 50, "ranks": {"paddle_size": 3, "black_hole": 1}, "unlocked": 3, "layouts": {"1": []}}
+		var v1 := {"coins": 50, "ranks": {"paddle_size": 3, "zap": 1}, "unlocked": 3, "layouts": {"1": []}}
 		if version:
 			v1.version = version
 		_write(path, JSON.stringify(v1))
@@ -327,10 +332,10 @@ func _bad_saves(t: Node) -> void:
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 3750 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int])
 			and Progress.keys() == 2, "a save's cut powers are dropped and refunded: %d coins and 2 keys, not %d and %d" % [50 + 3750, Progress.coins, Progress.keys()])
-	# Ticket 081 cut the special bricks the same way: two Splitters (250 + 450), the Black Hole's key copy (nothing)
-	# and a Black Hole Speed (3,000).
+	# Ticket 081 cut the special bricks the same way: two Splitters (250 + 450)
+	# and a Black Hole Speed (3,000). Its Black Hole is an upgrade again (290).
 	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 3,
-			"ranks": {"splitter": 2, "black_hole": 1, "black_hole_speed": 1}, "owned": ["Splitter", "Splitter2", "BlackHole", "BlackHoleSpeed"]}))
+			"ranks": {"splitter": 2, "black_hole_speed": 1}, "owned": ["Splitter", "Splitter2", "BlackHoleSpeed"]}))
 	Progress.use(path)
 	t.check(Progress.coins == 50 + 3700 and Progress.ranks.is_empty() and Progress.keys() == 2,
 			"a save's cut special bricks are dropped and refunded: %d coins and 2 keys, not %d and %d" % [50 + 3700, Progress.coins, Progress.keys()])

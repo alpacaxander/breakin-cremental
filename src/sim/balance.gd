@@ -43,6 +43,11 @@ extends Resource
 @export var burn: float  ## 1 with Burn owned: a ball's hit while the combo is high sets the brick burning (Round, PROCS AND CHAINS)
 @export var burn_threshold: float  ## The combo's multiplier from which a ball's hit sets the brick burning
 @export var burn_damage: float  ## A burn deals this share of the damage of the ball's hit that started its chain, a tick Round.BURN_SHARE of it
+@export var black_hole: float  ## 1 with the Black hole owned: a ball's crits in a row open one (Round, THE BLACK HOLE)
+@export var black_hole_streak: float  ## The crits in a row that open it (Hair Trigger takes 1 off)
+@export var black_hole_growth: float  ## Its size, from 1, grows this much for each ball it takes (Mass)
+@export var black_hole_accretion: float  ## and this much for each body its pulses break (Accretion)
+@export var black_hole_rebirth: float  ## 1 with Rebirth: every Round.HOLE_REBIRTH-th body its pulses break becomes a ball it holds
 @export var multiball: float  ## Balls that follow the first one off the paddle at launch, multiball_gap s apart (Round.launch)
 @export var guide: float  ## 0: off. Above 0: a line this many units long shows where the waiting ball would go (Round.guide)
 @export var guide_bounces: float  ## 0: the Guide's line ends at the first thing the ball would touch. 1: it bounces on, to the paddle or the open side
