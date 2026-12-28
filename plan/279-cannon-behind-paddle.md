@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -133,3 +133,8 @@ Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 
 **Questions (round 4):**
 9. Which of Lag, Delay and Speed falloff spreads them the way you mean? Delay reads most like a trailing tail; Lag most like stragglers.
 10. Spread costs shots (fewer cannons behind the paddle at a hit). Is that trade fine, or should reach grow as they spread?
+
+**Round 4, updated in place** (the feedback: Lag 0.6 and Delay 0.5 into Favourite): the Favourite preset, which the page starts on, now also sets Lag 0.6 and Delay 0.5; Speed falloff stays 0, and Round 2 is unchanged. Same link, https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-4 (gallery version `1798423391-52de`; the round's file and its `M` note in the working tree, not committed). Lag 0.6 is the top of its slider, so at rank 5 the furthest cannon pulls at 0.4⁴, about 3% of the nearest, and with Delay 0.5 it follows where the paddle was 2 s earlier.
+
+**Question (round 4, update):**
+11. Lag sits at the top of its slider (0.6). Should its range go higher, or is 0.6 where you want it?
