@@ -131,7 +131,7 @@ func _round(t: Node) -> void:
 			"arced plays CHAIN_LIGHTNING")
 	t.check(await _hear(t, func() -> void: r.shard_hit.emit(Brick.new(), Vector2.ZERO, Vector2.RIGHT)) == [Sfx.FRAG],
 			"shard_hit plays FRAG")
-	t.check(await _hear(t, func() -> void: r.frag_thrown.emit(Ball.new(), Vector2.ZERO)) == [Sfx.FRAG_THROW],
+	t.check(await _hear(t, func() -> void: r.frag_thrown.emit(Ball.new())) == [Sfx.FRAG_THROW],
 			"frag_thrown plays FRAG_THROW")
 	t.check(await _hear(t, func() -> void: r.shield_grew.emit()) == [Sfx.SHIELD_UP], "shield_grew plays SHIELD_UP")
 

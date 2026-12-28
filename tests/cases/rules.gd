@@ -1213,17 +1213,19 @@ func _procs() -> void:
 			if cause == Round.Cause.SHARD:
 				shot.append([c.at.x, SOLID - left]))
 		ball = round.balls[0]
+		var spends := []
+		round.frag_spent.connect(func(b: Ball) -> void: spends.append(b))
 		ball.frag_charges = 1
 		var struck := round.board.brick(Vector2i(20, 3))
 		round.hit_brick(struck, Round.Cause.BALL, Vector2.RIGHT)
 		round._roll(ball, struck, 3.0, struck.rect().get_center())  # as a ball's hit of 3 does
 		var draws := round.rng.state
 		round._roll(ball, struck, 3.0, struck.rect().get_center())  # no charge left
-		var spent := ball.frag_charges == 0 and round._chain.size() == 1 and round.rng.state == draws and round.shards.is_empty()
+		var spent := ball.frag_charges == 0 and spends == [ball] and round._chain.size() == 1 and round.rng.state == draws and round.shards.is_empty()
 		round.balls.clear()
 		ball.pos = struck.rect().get_center()
 		var from := []
-		round.frag_thrown.connect(func(b: Ball, p: Vector2) -> void: from.append([b, p]))
+		round.frag_thrown.connect(func(b: Ball) -> void: from.append([b, b.pos]))
 		var fan := []
 		var thrown := 0.0
 		while not round.over and ticks[0] < 600:

@@ -222,6 +222,7 @@ const SHARD_POOL_ALPHA := 0.16
 const PIP := 3.0
 const PIP_GAP := 2.0  ## From the ball's edge
 const CORNERS: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]  ## The pips', in this order
+const ARMS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]  ## A landing cross's
 const WINDUP := Vector2(14, 2)  ## The corner marks' gap from the ball as they start and at the throw
 const WINDUP_ARM := 4.0
 const WINDUP_WIDTH := 2.0
@@ -326,8 +327,8 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"frag_thrown", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew",
-		&"crossed", &"ended"]
+		&"exploded", &"arced", &"frag_spent", &"frag_thrown", &"shard_hit", &"spread", &"shifted", &"combo_changed",
+		&"shield_grew", &"crossed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -463,7 +464,6 @@ var _ways: Dictionary[Round.Shard, PackedVector2Array] = {}
 var _lingers: Array[Trace] = []
 var _stuck: Array[Trace] = []
 var _crosses: Array[Shape] = []  ## A landing's cross of four lines, its size its arms' reach
-var _charges: Dictionary[int, int] = {}  ## Each ball's Frag charges on the last tick
 var _windups: Dictionary[int, float] = {}  ## The round's clock as each ball spent one, until its throw
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
@@ -551,7 +551,6 @@ func clear() -> void:
 	_lingers.clear()
 	_stuck.clear()
 	_crosses.clear()
-	_charges.clear()
 	_windups.clear()
 	_paid = null
 	_paths.clear()
@@ -644,9 +643,6 @@ func _physics_process(delta: float) -> void:
 		if path.size() > TRAIL_SAMPLES:
 			path.resize(TRAIL_SAMPLES)
 		_paths[ball.id] = path
-		if ball.frag_charges < _charges.get(ball.id, 0):  # it spent one: its corner marks close on it till the throw
-			_windups[ball.id] = _round.clock
-		_charges[ball.id] = ball.frag_charges
 		if ball.static_charge <= 0.0 or _round.stats.lightning_chance <= 0.0:
 			_static.erase(ball.id)
 			continue
@@ -655,18 +651,19 @@ func _physics_process(delta: float) -> void:
 			_square(ball.rect(), Palette.PLAYER, Vector2.ZERO, STATIC_THROW, STATIC_SIZE, SPREAD, STATIC_LIFE)
 			wait += lerpf(STATIC_EVERY.x, STATIC_EVERY.y, ball.static_charge / _round.stats.static_cap)
 		_static[ball.id] = wait
-	for shard: Round.Shard in _ways.keys():  # gone: its streak lingers
-		if shard not in _round.shards:
-			var trace := Trace.new()
-			trace.way = _ways[shard]
-			_add(_lingers, trace)
-			_ways.erase(shard)
+	var ways: Dictionary[Round.Shard, PackedVector2Array] = {}
 	for shard in _round.shards:
 		var way: PackedVector2Array = _ways.get(shard, PackedVector2Array())
+		_ways.erase(shard)
 		way.insert(0, shard.pos)
 		if way.size() > SHARD_SAMPLES:
 			way.resize(SHARD_SAMPLES)
-		_ways[shard] = way
+		ways[shard] = way
+	for way in _ways.values():  # what is left is gone: its streak lingers
+		var trace := Trace.new()
+		trace.way = way
+		_add(_lingers, trace)
+	_ways = ways
 
 
 func _process(delta: float) -> void:
@@ -858,10 +855,7 @@ func _on_exploded(pos: Vector2, reach: float, bricks: Array[Brick]) -> void:
 	var grow := reach / Board.BRICK.y * (1.0 + MORE_SIZE * heat)
 	_ring(pos, BLAST_RINGS[0] * grow, BLAST_WIDTHS[0], Palette.PLAYER, BLAST_TIMES[0])
 	_ring(pos, BLAST_RINGS[1] * grow, BLAST_WIDTHS[1], Palette.PLAYER_DIM, BLAST_TIMES[1]).boost = BLAST_OUTER
-	if not Settings.reduce_flashing:
-		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * (POOL + 2.0 * (reach - Board.BRICK.y)), Palette.PLAYER, 0.0, POOL_TIME).boost = POOL_ALPHA
-		if _pools.size() > POOLS:
-			_pools.pop_front()
+	_light(pos, POOL + 2.0 * (reach - Board.BRICK.y), POOL_ALPHA, POOL_TIME)
 	_shake(BLAST_SHAKE, PROC_SHAKE_TOP)
 	# Two thirds blue, a third in the colours of the bricks it is about to hit, dimmer the further they fly.
 	var board := _round.board
@@ -886,18 +880,21 @@ func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
 	_shake(ARC_SHAKE, PROC_SHAKE_TOP)
 
 
+## A hit spent `ball`'s Frag charge: its corner marks (_draw_frag) close on it from now till the throw.
+func _on_frag_spent(ball: Ball) -> void:
+	_windups[ball.id] = _round.clock
+
+
 ## Frag's shards left `ball` (225's D): a muzzle ring with its dim echo, a pool of light and a shake under
 ## PROC_SHAKE_TOP, on the ball. Its corner marks (_draw_frag) end here.
-func _on_frag_thrown(ball: Ball, pos: Vector2) -> void:
+func _on_frag_thrown(ball: Ball) -> void:
 	_windups.erase(ball.id)
+	var pos := ball.pos
 	var grow := 1.0 + MORE_SIZE * heat
 	var from := Vector2.ONE * THROW_RING.x
 	_shape(_shapes, pos, from, Vector2.ONE * THROW_RING.y * grow, Palette.PLAYER, 3.0, THROW_RING_TIME)
 	_shape(_shapes, pos, from, Vector2.ONE * THROW_RING.y * THROW_ECHO * grow, Palette.PLAYER_DIM, 2.0, THROW_RING_TIME * THROW_ECHO).boost = THROW_ECHO_LIT
-	if not Settings.reduce_flashing:
-		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * THROW_POOL, Palette.PLAYER, 0.0, THROW_POOL_TIME).boost = THROW_POOL_ALPHA
-		if _pools.size() > POOLS:
-			_pools.pop_front()
+	_light(pos, THROW_POOL, THROW_POOL_ALPHA, THROW_POOL_TIME)
 	_shake(THROW_SHAKE, PROC_SHAKE_TOP)
 
 
@@ -1026,7 +1023,6 @@ func _on_ball_added(ball: Ball) -> void:
 func _on_ball_lost(ball: Ball) -> void:
 	_paths.erase(ball.id)
 	_static.erase(ball.id)
-	_charges.erase(ball.id)
 	_windups.erase(ball.id)
 	# The ball is past the open side, outside the field, so its mark goes on the edge it left through.
 	var at := Vector2(_field.position.x, ball.pos.y)
@@ -1139,6 +1135,16 @@ static func _add(list: Array[Trace], trace: Trace) -> void:
 	list.append(trace)
 	if list.size() > SHAPES:
 		list.pop_front()
+
+
+## A light pool `width` wide at `at`, `alpha` at its centre, fading over `life`; none with reduce flashing, and the
+## oldest dropped past POOLS.
+func _light(at: Vector2, width: float, alpha: float, life: float) -> void:
+	if Settings.reduce_flashing:
+		return
+	_shape(_pools, at, Vector2.ZERO, Vector2.ONE * width, Palette.PLAYER, 0.0, life).boost = alpha
+	if _pools.size() > POOLS:
+		_pools.pop_front()
 
 
 ## A rectangle in `colour` (a palette colour), added to `list` (_shapes, _marks, _pools or _crosses), that grows
@@ -1400,11 +1406,10 @@ func _draw_frag() -> void:
 		var t := cross.age / cross.life
 		var reach := lerpf(cross.from.x, cross.to.x, 1.0 - (1.0 - t) * (1.0 - t))
 		var colour := _lit(cross.colour, cross.boost * pow(1.0 - t, FADE))
-		for arm: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		for arm in ARMS:
 			_over.draw_line(cross.at + arm * reach * 0.4, cross.at + arm * reach, colour, cross.width)
 	for ball in _round.balls:
-		var path: PackedVector2Array = _paths.get(ball.id, PackedVector2Array())
-		var at := path[1].lerp(path[0], Engine.get_physics_interpolation_fraction()) if path.size() > 1 else ball.pos
+		var at := _drawn_at(ball)
 		var half := ball_size(ball) * 0.5
 		# ponytail: four corners show four charges at most; a fifth (Magazine) shows only once one is spent.
 		for k in mini(ball.frag_charges, CORNERS.size()):
@@ -1451,17 +1456,22 @@ func _pixel_run(run: PackedVector2Array, width: float, colour: Color) -> void:
 			_sparks.draw_rect(Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), colour)
 
 
+## Where Arena draws `ball`: between its last two ticks (_paths), or where it is before it has two.
+func _drawn_at(ball: Ball) -> Vector2:
+	var path: PackedVector2Array = _paths.get(ball.id, PackedVector2Array())
+	return path[1].lerp(path[0], Engine.get_physics_interpolation_fraction()) if path.size() > 1 else ball.pos
+
+
 func _draw_trail() -> void:
 	if _round == null:
 		return
-	var between := Engine.get_physics_interpolation_fraction()
 	for ball in _round.balls:
 		var path: PackedVector2Array = _paths.get(ball.id, PackedVector2Array())
 		if path.size() < 2:
 			continue
 		# The trail lasts a fixed time, so a faster ball's is longer: the same squares at the same gap, more of them.
 		var count := roundi(TRAIL * _round.speed_of(ball) / _round.stats.base_speed)
-		var at := path[1].lerp(path[0], between)  # where Arena draws the ball
+		var at := _drawn_at(ball)
 		var next := 1
 		var gap := TRAIL_GAP
 		var drawn := 0

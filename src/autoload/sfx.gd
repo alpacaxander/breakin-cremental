@@ -291,7 +291,7 @@ func connect_round(p_round: Round) -> void:
 		_crit = false)
 	p_round.crit.connect(func(_ball: Ball, _brick: Brick) -> void: _crit = true)
 	p_round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: play(CHAIN_LIGHTNING))
-	p_round.frag_thrown.connect(func(_ball: Ball, _pos: Vector2) -> void: play(FRAG_THROW))
+	p_round.frag_thrown.connect(func(_ball: Ball) -> void: play(FRAG_THROW))
 	p_round.shard_hit.connect(func(_brick: Brick, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
 	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))

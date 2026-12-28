@@ -188,7 +188,6 @@ func _frag(main: Main, number: int, combo: int) -> void:
 	round.stats.frag_shards = 5.0
 	round.launch()  # the shards move only while the ball is in play
 	round.balls[0].frag_charges = 2
-	await main.get_tree().physics_frame  # Fx sees the 2 charges, so it sees one spent
 	var struck := _plain(round, 1)[3]
 	round.hit_brick(struck, Round.Cause.BALL, Vector2.LEFT)
 	round.balls[0].put(struck.rect().position + Vector2(-8.0, struck.rect().size.y * 0.5), Vector2(-1.0, -0.6).normalized())

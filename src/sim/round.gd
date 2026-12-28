@@ -273,8 +273,8 @@ extends RefCounted
 ##                    in view with its Board.point at most ARC_REACH.y from there (from the boss itself always), the
 ##                    jump goes to the boss instead, its hit times the jumps left, this one included, and the arc ends.
 ##   Frag             no draw on the hit: a ball with Frag charges left (Ball.frag_charges: the paddle's face and
-##                    launch() load int(stats.frag_charges), a load filling it up) spends one on the hit, break or not,
-##                    and SHARD_WAIT s later int(stats.frag_shards) shards (_frag) leave the ball from wherever it is
+##                    launch() load int(stats.frag_charges), a load filling it up) spends one on the hit, break or not
+##                    (`frag_spent`), and SHARD_WAIT s later int(stats.frag_shards) shards (_frag) leave the ball from wherever it is
 ##                    then, 360° / their count apart round a circle turned at random (one rng draw a volley), into
 ##                    `shards`, then `frag_thrown`. A shard is a point that flies SHARD_SPEED for up to
 ##                    SHARD_REACH units (_fly), off the top and bottom walls and through balls and the paddle, and is
@@ -514,8 +514,11 @@ signal arced(from: Vector2, to: Vector2, first: bool)
 ## so the brick may be gone.
 signal shard_hit(brick: Brick, pos: Vector2, dir: Vector2)
 
-## `ball` threw Frag's shards from `pos`, in units (PROCS AND CHAINS). Emitted after they are in `shards`.
-signal frag_thrown(ball: Ball, pos: Vector2)
+## `ball`'s hit spent a Frag charge (PROCS AND CHAINS): its shards follow SHARD_WAIT s later, with `frag_thrown`.
+signal frag_spent(ball: Ball)
+
+## `ball` threw Frag's shards from where it is, `ball.pos` (PROCS AND CHAINS). Emitted after they are in `shards`.
+signal frag_thrown(ball: Ball)
 
 ## `brick` caught fire (PROCS AND CHAINS): Brick.burn is set. A ball's hit's catch comes after its brick_hit.
 signal caught(brick: Brick)
@@ -1138,6 +1141,7 @@ func _roll(ball: Ball, brick: Brick, base: float, point: Vector2) -> void:
 		_go(false, _arc.bind(point, struck, int(stats.arc_jumps), base))
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
+		frag_spent.emit(ball)
 		_go(false, _frag.bind(ball, brick, base), SHARD_WAIT)
 	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
 		_ignite(brick, base)
@@ -1227,7 +1231,7 @@ func _frag(ball: Ball, thrower: Brick, base: float) -> void:
 		shard.base = base
 		shard.thrower = thrower
 		shards.append(shard)
-	frag_thrown.emit(ball, ball.pos)
+	frag_thrown.emit(ball)
 
 
 ## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A

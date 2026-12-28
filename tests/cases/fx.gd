@@ -183,15 +183,12 @@ func _arcs() -> void:
 func _shards() -> void:
 	await _play(1)
 	var ball: Ball = round.balls[0]
-	ball.frag_charges = 2
-	fx._physics_process(0.0)
-	ball.frag_charges = 1  # a hit spent one: its corner marks close on the ball till the throw
-	fx._physics_process(0.0)
+	round.frag_spent.emit(ball)  # a hit spent one: its corner marks close on the ball till the throw
 	var wound := fx._windups.has(ball.id)
 	var shapes := fx._shapes.size()
 	var pools := fx._pools.size()
 	fx._strength = 0.0
-	round.frag_thrown.emit(ball, ball.pos)
+	round.frag_thrown.emit(ball)
 	t.check(wound and not fx._windups.has(ball.id) and fx._shapes.size() == shapes + 2 and fx._pools.size() == pools + 1
 			and fx._strength > 0.0 and not fx.frozen,
 			"a spent charge winds up the ball, and its throw ends that and sets off a muzzle ring and echo, a pool and a shake")
