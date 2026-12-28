@@ -1,7 +1,7 @@
 ---
 id: 297
 title: The upgrade tree's major issues, resolved for a balanced first pass
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [296, 228]
