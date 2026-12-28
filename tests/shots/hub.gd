@@ -42,7 +42,7 @@ func _screen(main: Main) -> Control:
 	return main.screen.get_child(0).get_node("Hub")
 
 
-## The web zoomed to `z` about the seed, the web's centre, so at ZOOM_MIN it all shows.
+## The web zoomed to `z` about the view's centre, where the hub's fit() put the middle of the shown web, so at ZOOM_MIN it all shows.
 func _zoom(main: Main, z: float) -> void:
 	Main.show_hub()
 	var web: HubWeb = _screen(main).get_node("Web")
@@ -70,7 +70,7 @@ func _part(main: Main) -> void:
 ## Chain Lightning's key node on offer, level 1's key in hand: 1 KEY on the card.
 func _key(main: Main) -> void:
 	Progress.unlocked = 2
-	HubWeb.own_named([&"Damage", &"BossDamage", &"Combo", &"ComboWindow"])
+	HubWeb.own_named([&"Damage", &"Frag"])
 	_hover(main, &"ChainLightning")
 
 
@@ -101,12 +101,14 @@ func _preview(main: Main) -> void:
 
 
 
-## The rightmost node at zoom 1, against the view's right edge: the card flips to its left.
+## The rightmost shown node at zoom 1, against the view's right edge: the card flips to its left.
 func _edge(main: Main) -> void:
 	Main.show_hub()
 	var web: HubWeb = _screen(main).get_node("Web")
 	web.zoom_at(web.size / 2, 1.0 / web.zoom)
-	_hover(main, &"Capacitor")
+	var shown := web.nodes().filter(func(n: HubNode) -> bool: return n.visible)
+	shown.sort_custom(func(a: HubNode, b: HubNode) -> bool: return a.cell.x > b.cell.x)
+	_hover(main, shown[0].name)
 
 
 ## The seed selected, then Right: the card follows the selection.

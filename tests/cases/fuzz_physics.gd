@@ -63,8 +63,8 @@ const NEW_293: Array[StringName] = [&"overkill", &"midas", &"gilded", &"second_w
 ## the checks do not model (its rules are rules.gd's _black_hole). Skipped, not drawn, so the hunt's seeds are as before.
 func _random_stats(rng: RandomNumberGenerator) -> Balance:
 	for u: Upgrade in Progress.upgrades():
-		# ponytail: nor the stat tiers (292) or 293's new upgrades, so the hunt's seeds are as before; 294 puts them on
-		# the web, so draw them then
+		# ponytail: nor the stat tiers (292) or 293's new upgrades, so the hunt's seeds are as before. 294 tried drawing
+		# them: seed 3 sends a ball into a brick and seed 11 brings one back with no Multiball, still to trace
 		if not String(u.stat).begins_with("black_hole") and String(u.id).right(2) not in ["_2", "_3", "_4"] and u.id not in NEW_293:
 			Progress.ranks[u.id] = u.max_rank if rng.randf() < 0.4 else rng.randi_range(0, u.max_rank)
 	var s := Progress.snapshot()

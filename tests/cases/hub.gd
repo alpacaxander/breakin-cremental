@@ -38,25 +38,25 @@ func run(t: Node) -> void:
 	# owned for this, so every node is shown; the hub opens again on a fresh save below.
 	HubWeb.own_first(web.nodes().size())
 	Progress.rank_changed.emit(web.seed_node().upgrade)
-	for pair: Array in [[&"PaddleSpeed", KEY_LEFT, &"PaddleSize"], [&"Damage", KEY_RIGHT, &"BossDamage"], [&"BallSpeed", KEY_UP, &"BossRush"],
-			[&"Payload", KEY_UP, &"Cluster"], [&"ReturnLane", KEY_LEFT, &"BallSpeed"], [&"Arcs", KEY_RIGHT, &"LightningDamage"],
-			[&"Capacitor", KEY_LEFT, &"Shield"], [&"ComboWindow", KEY_RIGHT, &"Burn"]]:
+	for pair: Array in [[&"Damage", KEY_LEFT, &"Multiball"], [&"Damage", KEY_RIGHT, &"BossDamage"], [&"Cannon", KEY_DOWN, &"BlackHole"],
+			[&"Payload", KEY_UP, &"LightningDamage2"], [&"Rebirth", KEY_UP, &"SplitterSplit"], [&"Gilded", KEY_LEFT, &"BoosterSpeed2"],
+			[&"Shove", KEY_RIGHT, &"Shield"], [&"Overkill", KEY_UP, &"BossDamage4"]]:
 		(at.call(pair[0]) as Control).grab_focus()
 		_key(t, pair[1])
 		t.check(focus.call() == at.call(pair[2]), "%s from %s goes to %s (went to %s)" % [OS.get_keycode_string(pair[1]), pair[0], pair[2], focus.call().name])
 	# A node is a 72 px tile on a 52 px step (2 steps apart in a group), with no text: no name, no price, no count.
 	for n in web.nodes():
 		t.check(n.size == Vector2(72, 72) and n.get_child_count() == 0, "%s is a 72 px tile with nothing on it but its drawing" % n.name)
-	# The web runs 8 steps below the seed and the view about 6 at zoom 1: a drag reaches the far row, and the
+	# The web runs 22 steps below the seed and the view about 6 at zoom 1: a drag reaches the far row, and the
 	# arrows reach every shown node and bring each into view. Then the same walk part of the way through the web, where
 	# some nodes are hidden.
-	var far: HubNode = at.call(&"LightningDamage")
+	var far: HubNode = at.call(&"Payload")
 	(at.call(&"PaddleSpeed") as Control).grab_focus()
 	web.move(-web.pan)  # the pairs above scrolled the view
 	var rows := func() -> bool: return far.global_position.y >= web.global_position.y and far.get_global_rect().end.y <= web.get_global_rect().end.y
-	t.check(not rows.call(), "at first the far row (Lightning Damage) is below the view")
+	t.check(not rows.call(), "at first the far row (Payload) is below the view")
 	web.move(Vector2(0, -99999))
-	t.check(rows.call(), "a drag up brings the far row (Lightning Damage) into the view's rows")
+	t.check(rows.call(), "a drag up brings the far row (Payload) into the view's rows")
 	_walk(t, web, "every node owned")
 	for count in [5, 12, 20]:
 		HubWeb.own_first(count)
@@ -101,7 +101,7 @@ func run(t: Node) -> void:
 		t.check(web.get_global_rect().encloses(n.get_global_rect()), "%s sits inside the view zoomed out" % n.name)
 	# The opening fit: centred on every node shown, zoomed out as far as it takes for them all to fit, if it takes any.
 	web.fit()
-	t.check(web.zoom <= 1.0 and web.zoom >= HubWeb.FIT_MIN and (web.pan + bounds.get_center() * web.zoom).is_equal_approx(web.size / 2)
+	t.check(web.zoom <= 1.0 and web.zoom >= HubWeb.ZOOM_MIN and (web.pan + bounds.get_center() * web.zoom).is_equal_approx(web.size / 2)
 			and web.nodes().all(func(n: HubNode) -> bool: return web.get_global_rect().encloses(n.get_global_rect())),
 			"with every node shown, fit() fits the web, centred on it (zoom %.2f)" % web.zoom)
 	Progress.ranks.clear()
@@ -154,10 +154,10 @@ func run(t: Node) -> void:
 			"a part-owned node's card asks the next copy's price, %d, grey while the coins are short" % seed.upgrade.cost(1))
 	var opened := web.nodes().filter(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.AVAILABLE).map(func(n: HubNode) -> String: return n.name)
 	opened.sort()
-	t.check(opened == ["BossDamage", "PaddleSpeed"],
-			"buying the seed opens its two neighbours and nothing else (open: %s)" % [opened])
-	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"BallSpeed")) == HubNode.State.PREVIEW
-			and web.state(at.call(&"Regen")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
+	t.check(opened == ["BossDamage", "Combo", "Frag", "Multiball"],
+			"buying the seed opens its four neighbours, a branch's head each, and nothing else (open: %s)" % [opened])
+	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"DamagePercent")) == HubNode.State.PREVIEW
+			and web.state(at.call(&"BallSpeed")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")
 	# The pointer leaves: the card goes.
 	_point_at(t, web.get_global_rect().position + Vector2(4, 4))
@@ -182,13 +182,14 @@ func run(t: Node) -> void:
 	t.check(Progress.maxed(seed.upgrade) and _heard.is_empty() and not card_price.visible,
 			"a click or Enter on the maxed node does nothing, and its card shows no price (heard %s)" % [_heard])
 
-	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Paddle Speed) and
+	# By keyboard: the arrows move the selection and the card follows it; Enter buys the selected node (Multiball) and
 	# leaves the focus there, in view; Tab goes on to PLAY.
 	seed.grab_focus()
 	_key(t, KEY_LEFT)
-	var left: HubNode = at.call(&"PaddleSpeed")
-	t.check(focus.call() == left and hub.selected == left and card.visible and (card.get_node("%Name") as Label).text == "Paddle Speed",
-			"Left from the seed selects Paddle Speed, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
+	var left: HubNode = at.call(&"Multiball")
+	Progress.coins += Progress.cost(left.upgrade)
+	t.check(focus.call() == left and hub.selected == left and card.visible and (card.get_node("%Name") as Label).text == "Multiball",
+			"Left from the seed selects Multiball, and the card shows it (%s, %s, %s)" % [focus.call().name, card.visible, (card.get_node("%Name") as Label).text])
 	_key(t, KEY_ENTER)
 	t.check(Progress.rank(left.upgrade) == 1 and focus.call() == left and web.get_global_rect().encloses(left.get_global_rect()),
 			"Enter buys the selected node and leaves the focus on it, in view")
@@ -197,7 +198,7 @@ func run(t: Node) -> void:
 	left.grab_focus()
 
 	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var preview: HubNode = at.call(&"Guide")  # a preview: the Paddle Size it hangs off is on offer
+	var preview: HubNode = at.call(&"PaddleSize")  # a preview: the Paddle Speed it hangs off is on offer
 	_point(t, preview)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
@@ -209,7 +210,7 @@ func run(t: Node) -> void:
 			and Sfx.CANT_AFFORD in _heard, "a click on a preview selects it, buys nothing and plays can't afford (heard %s)" % [_heard])
 
 	# Too poor: a click buys nothing and plays can't afford; with the coins, a click buys it.
-	var spare: HubNode = at.call(&"BallSpeed")
+	var spare: HubNode = at.call(&"PaddleSpeed")
 	Progress.coins = Progress.cost(spare.upgrade) - 1
 	_point(t, spare)
 	t.check(card_price.dim and card_price.amount == Progress.cost(spare.upgrade), "a price the coins don't cover is grey")
@@ -227,7 +228,7 @@ func run(t: Node) -> void:
 	t.check(Progress.rank(spare.upgrade) == 1 and Sfx.BUY in _heard and _heard.count(Sfx.BUY) == 1,
 			"with the coins a click buys it, and the second click of a double click buys nothing more (heard %s)" % [_heard])
 	# A left drag that ends on the node it began on pans, and buys nothing.
-	var window: HubNode = at.call(&"ReturnLane")
+	var window: HubNode = at.call(&"Regen")
 	await _drag(t, window, MOUSE_BUTTON_LEFT, Vector2(30, 0), true)
 	t.check(not web.owns(window), "a left drag that comes back to where it began buys nothing")
 
@@ -258,7 +259,7 @@ func run(t: Node) -> void:
 
 	# Before the first clear nothing speaks of keys: the counter and every key node (and what lies behind one) are
 	# hidden, even with the coin node next to the key node owned.
-	var near: Array[StringName] = [&"Damage", &"PaddleSpeed", &"BallSpeed", &"PaddleSize", &"Guide", &"Multiball"]
+	var near: Array[StringName] = [&"Damage", &"Frag", &"Cannon"]
 	web.own(near)
 	Progress.rank_changed.emit(seed.upgrade)
 	var key_shown := web.nodes().filter(func(n: HubNode) -> bool: return n.keyed and n.visible)
@@ -291,13 +292,13 @@ func run(t: Node) -> void:
 	web.own(near)
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"SplitterChance", HubNode.State.AVAILABLE], [&"BossRush", HubNode.State.AVAILABLE], [&"SplitterHits", HubNode.State.PREVIEW],
-			[&"SplitterSplit", HubNode.State.PREVIEW], [&"ChainLightning", HubNode.State.LOCKED], [&"Capacitor", HubNode.State.LOCKED]]:
+	for pair: Array in [[&"SplitterChance", HubNode.State.AVAILABLE], [&"ChainLightning", HubNode.State.AVAILABLE], [&"SplitterHits", HubNode.State.PREVIEW],
+			[&"Capacitor", HubNode.State.PREVIEW], [&"ArenaSize", HubNode.State.LOCKED], [&"Shove", HubNode.State.LOCKED]]:
 		var n: HubNode = at.call(pair[0])
 		t.check(web.state(n) == pair[1] and n.visible == (pair[1] != HubNode.State.LOCKED),
 				"with the node next to the key node owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
-	# Chain Lightning, the other key node of level 2's band, takes level 1's key.
-	var lightning: Array[StringName] = [&"Damage", &"BossDamage", &"Combo", &"ComboWindow", &"ChainLightning"]
+	# Chain Lightning, the key node before it on the Procs line, takes level 1's key.
+	var lightning: Array[StringName] = [&"Damage", &"Frag", &"ChainLightning"]
 	web.own(near + lightning)
 	Progress.rank_changed.emit(seed.upgrade)
 	var hole: HubNode = at.call(&"SplitterChance")
@@ -322,7 +323,7 @@ func run(t: Node) -> void:
 
 	# Gold: with the Vault owned the top bar counts it beside the Stack, and Arcs' card asks its price in gold.
 	var gold: UiPrice = hub.get_node("Bar/Gold")
-	web.own([&"Damage", &"BossDamage", &"DamagePercent", &"Bounty", &"ArenaSize", &"Vault"] + lightning)
+	web.own([&"Combo", &"Bounty", &"Vault", &"LightningDamage"] + lightning)
 	Progress.gold = 2
 	Progress.rank_changed.emit(seed.upgrade)
 	var arena: HubNode = at.call(&"Arcs")
@@ -345,30 +346,30 @@ func run(t: Node) -> void:
 	Progress.unlocked = 1
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"ReturnLane", true], [&"Recovery", true], [&"DamagePercent", true], [&"Combo", true], [&"BallSpeed", true],
-			[&"Regen", false], [&"PaddleSize", false], [&"PaddleSpeed", false], [&"BossDamage", false], [&"Damage", false]]:
+	for pair: Array in [[&"PaddleSize", true], [&"Guide", true], [&"Recovery", true], [&"BossSlow", true], [&"BossDamage", true],
+			[&"Regen", false], [&"PaddleSpeed", false], [&"Frag", false], [&"Multiball", false], [&"Damage", false]]:
 		t.check(web.can_undo(at.call(pair[0])) == pair[1], "with the first 11 nodes owned, %s %s be undone" % [pair[0], "can" if pair[1] else "can't"])
-	web.own([&"Damage", &"PaddleSpeed", &"PaddleSize", &"PaddleSize", &"Regen"])
-	t.check(web.can_undo(at.call(&"PaddleSize")), "with a second copy, Paddle Size can be undone though Regen hangs off it")
+	web.own([&"Damage", &"Multiball", &"Multiball", &"Regen"])
+	t.check(web.can_undo(at.call(&"Multiball")), "with a second copy, Multiball can be undone though Regen hangs off it")
 	web.own([&"Damage"])
 	t.check(web.can_undo(seed), "the seed can be undone when it is the only node owned")
-	web.own([&"Damage", &"PaddleSpeed"])
+	web.own([&"Damage", &"Multiball"])
 	t.check(not web.can_undo(seed), "but not with a node hanging off it")
 	HubWeb.own_first(0)
 	t.check(not web.can_undo(seed), "and nothing can be undone with nothing owned")
 
 
-	# A right click undoes a copy: Paddle Size's third of three gives back the last price paid, the node stays owned
+	# A right click undoes a copy: Multiball's third of three gives back the last price paid, the node stays owned
 	# and selected, and asks that price again. Then its last copy, which Regen hangs off, can't be undone.
-	var held: Array[StringName] = [&"Damage", &"PaddleSpeed", &"BossDamage", &"Combo", &"ComboWindow", &"PaddleSize", &"PaddleSize",
-			&"PaddleSize", &"Regen", &"BallSpeed", &"Guide", &"Multiball", &"SplitterChance"]  # the key node among them, with the keys of levels 1 and 2
+	var held: Array[StringName] = [&"Damage", &"Multiball", &"Multiball", &"Multiball", &"Regen", &"PaddleSpeed", &"Guide", &"BossDamage",
+			&"Combo", &"ComboWindow", &"Frag", &"Cannon", &"SplitterChance"]  # the key node among them, with the keys of levels 1 and 2
 	web.own(held)
 	Progress.unlocked = 3
 	Progress.rank_changed.emit(seed.upgrade)
-	var size: HubNode = at.call(&"PaddleSize")
+	var size: HubNode = at.call(&"Multiball")
 	var size_u := size.upgrade
 	hub.select(size)
-	t.check(Progress.rank(size_u) == 3, "Paddle Size holds three copies")
+	t.check(Progress.rank(size_u) == 3, "Multiball holds three copies")
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()
 	await _drag(t, size, MOUSE_BUTTON_RIGHT)
@@ -395,7 +396,7 @@ func run(t: Node) -> void:
 	t.check(web.owns(ladder) and web.pan != pan, "nor does one let go elsewhere, which pans the web")
 	# A node not owned: a right click selects it, silently. And a double click on a maxed node does nothing.
 	var coins_now := Progress.coins
-	var damage: HubNode = at.call(&"BossRush")
+	var damage: HubNode = at.call(&"DamagePercent")
 	_heard.clear()
 	await _drag(t, damage, MOUSE_BUTTON_RIGHT)
 	await t.tree().create_timer(0.15).timeout

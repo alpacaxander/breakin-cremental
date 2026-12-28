@@ -13,7 +13,7 @@ extends RefCounted
 ##
 ## A double click here is what the OS reports: a second press marked `double_click` (_double_click_at).
 
-## The demo's upgrades, by upgrade id: name, category, ranks (the copies its node holds), "Each rank", first
+## The upgrades, by upgrade id: name, category, ranks (the copies its node holds), "Each rank", first
 ## cost, growth. Every upgrade's ranks and prices are first values, for 143 and the owner to tune.
 const TABLE := {
 	&"paddle_speed": ["Paddle Speed", Upgrade.Category.CONTROL, 10, "+50% paddle speed", 5, 6.0],
@@ -68,37 +68,104 @@ const TABLE := {
 	&"arena_size": ["Arena Size", Upgrade.Category.INCOME, 4, "+4 rows of arena: every column holds more bricks", 20000, 8.0],
 	&"brick_density": ["Brick Density", Upgrade.Category.INCOME, 4, "The level's pattern packs tighter: more bricks a round", 9000, 3.0],
 	&"vault": ["Vault", Upgrade.Category.INCOME, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.0],
+	&"vault_rate": ["Vault Rate", Upgrade.Category.INCOME, 5, "Vaults come 25% more often", 20000, 8.0],
+	&"cannon": ["Cannon", Upgrade.Category.PROCS, 5, "A cannon floats behind the paddle: a paddle hit fires it if it is behind the paddle, for half the ball's damage", 40000, 3.0],
+	&"boss_damage_2": ["Boss Damage II", Upgrade.Category.DAMAGE, 30, "+100% damage to the boss", 250000, 1.4],
+	&"paddle_speed_2": ["Paddle Speed II", Upgrade.Category.CONTROL, 10, "+200% paddle speed", 5000, 6.0],
+	&"long_field": ["Long Field", Upgrade.Category.INCOME, 5, "The field runs 10% longer before the boss: more bricks a round", 2000000, 8.0],
+	&"midas": ["Midas", Upgrade.Category.INCOME, 10, "+10% coins a round", 10, 1.5],
+	&"cannon_pierce": ["Pierce", Upgrade.Category.PROCS, 3, "A cannon's shot goes through 1 brick more", 60000, 3.0],
+	&"frag_damage_2": ["Frag Damage II", Upgrade.Category.PROCS, 30, "Shards do +100% of the hit's damage", 300000, 1.4],
+	&"damage_2": ["Damage II", Upgrade.Category.DAMAGE, 40, "+5 damage a hit", 8000, 1.15],
+	&"damage_percent_2": ["Damage % II", Upgrade.Category.DAMAGE, 40, "+100% damage", 3500000, 1.35],
+	&"shield_recharge": ["Shield Recharge", Upgrade.Category.CONTROL, 5, "A Shield layer grows back 1 s sooner", 25000, 8.0],
+	&"bounty_2": ["Bounty II", Upgrade.Category.INCOME, 5, "+5 coins a brick broken", 700000, 8.0],
+	&"black_hole": ["Black Hole", Upgrade.Category.PROCS, 1, "3 crits in a row open a black hole where the last landed: it eats balls and bricks, then spits the balls out at the back", 50000, 1.8],
+	&"crit_damage_2": ["Crit Damage II", Upgrade.Category.DAMAGE, 30, "A crit does +100% damage more", 800000, 1.4],
+	&"vault_size": ["Vault Size", Upgrade.Category.INCOME, 3, "A Vault's ring is a brick thicker", 2000000, 8.0],
+	&"cannon_frag": ["Cannon Frag", Upgrade.Category.PROCS, 1, "The paddle loads a cannon's shot with Frag's charges, as it loads a ball", 200000, 1.8],
+	&"mass": ["Mass", Upgrade.Category.PROCS, 1, "A black hole grows twice as much for each ball it eats", 100000, 1.8],
+	&"execute_2": ["Execute II", Upgrade.Category.DAMAGE, 30, "+100% damage to a brick below half its HP", 8000000, 1.4],
+	&"regen_2": ["Regen II", Upgrade.Category.CONTROL, 10, "A shrunk paddle grows back 10% of its length a second faster", 6000000, 5.0],
+	&"vault_core": ["Vault Core", Upgrade.Category.INCOME, 4, "A Vault's core pays 1 gold more", 20000000, 8.0],
+	&"hair_trigger": ["Hair Trigger", Upgrade.Category.PROCS, 1, "2 crits in a row open a black hole", 150000, 1.8],
+	&"accretion": ["Accretion", Upgrade.Category.PROCS, 3, "A black hole grows 3% for each brick it breaks", 8, 1.5],
+	&"damage_3": ["Damage III", Upgrade.Category.DAMAGE, 40, "+20 damage a hit", 800000, 1.15],
+	&"boss_damage_3": ["Boss Damage III", Upgrade.Category.DAMAGE, 30, "+400% damage to the boss", 250000000, 1.4],
+	&"burn_damage_2": ["Burn Damage II", Upgrade.Category.PROCS, 30, "Burns do +100% of the hit's damage", 12000000, 1.4],
+	&"second_wind": ["Second Wind", Upgrade.Category.CONTROL, 3, "Once more a round, the last ball lost comes back", 25, 2.0],
+	&"booster_boost_2": ["Booster Speed II", Upgrade.Category.HITS, 5, "A pass through a booster adds 100 units a second more", 150000000, 8.0],
+	&"opener_2": ["Opener II", Upgrade.Category.DAMAGE, 30, "+100% damage on the first hit on an undamaged brick", 60000000, 1.4],
+	&"lightning_damage_2": ["Lightning Damage II", Upgrade.Category.PROCS, 30, "Lightning does +200% of the hit's damage", 1200000, 1.6],
+	&"boss_rush_2": ["Boss Rush II", Upgrade.Category.HITS, 5, "Each of a ball's hits on the boss adds 40 units a second to its speed, for the round", 120000000, 8.0],
+	&"damage_percent_3": ["Damage % III", Upgrade.Category.DAMAGE, 30, "+400% damage", 3500000000, 1.35],
+	&"explosion_damage_2": ["Explosion Damage II", Upgrade.Category.PROCS, 30, "Blasts do +100% of the hit's damage", 3000000, 1.4],
+	&"shove_force": ["Shove Force", Upgrade.Category.CONTROL, 3, "A shove brick pushes the field back 1 column more", 72000, 8.0],
+	&"combo_damage_2": ["Combo Damage II", Upgrade.Category.DAMAGE, 30, "Damage grows by 40% of the combo's multiplier above x1", 250000000, 1.45],
+	&"gilded": ["Gilded Bricks", Upgrade.Category.INCOME, 5, "+1% chance a brick pays 1 gold when it breaks", 30, 1.5],
+	&"damage_4": ["Damage IV", Upgrade.Category.DAMAGE, 40, "+80 damage a hit", 800000000, 1.15],
+	&"boss_slow_2": ["Boss Slow II", Upgrade.Category.CONTROL, 5, "A ball's hit on the boss holds the field's cycle 0.5 s longer, once a cycle", 40000000000, 8.0],
+	&"bounty_3": ["Bounty III", Upgrade.Category.INCOME, 5, "+25 coins a brick broken", 7000000000, 8.0],
+	&"rebirth": ["Rebirth", Upgrade.Category.PROCS, 1, "Every 3rd brick a black hole breaks becomes a ball, spat out with the rest", 300000, 1.8],
+	&"deep_strike_2": ["Deep Strike II", Upgrade.Category.DAMAGE, 30, "+4% damage for each column a brick stands from the pattern's front", 1200000000, 1.4],
+	&"paddle_size_2": ["Paddle Size II", Upgrade.Category.CONTROL, 10, "+100% paddle length", 3000000000, 6.0],
+	&"overkill": ["Overkill", Upgrade.Category.DAMAGE, 4, "25% of the damage past a broken brick's HP goes to the ball's next brick hit", 20, 1.5],
+	&"boss_damage_4": ["Boss Damage IV", Upgrade.Category.DAMAGE, 30, "+1,600% damage to the boss", 250000000000, 1.4],
+	&"paddle_speed_3": ["Paddle Speed III", Upgrade.Category.CONTROL, 10, "+800% paddle speed", 5000000000, 6.0],
+	&"paddle_size_3": ["Paddle Size III", Upgrade.Category.CONTROL, 10, "+400% paddle length", 30000000000, 6.0],
 }
-## The demo's web (168's layout B, Quarters, built by 176: one node per upgrade, each a slot from the one it hangs off), by web node: its cell (column,
+## The web (232 round 7, built by 294: one node per upgrade, four branches off the seed), by web node: its cell (column,
 ## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
 const DRAWN := {
-	&"Damage": [Vector2i(0, 0)], &"PaddleSpeed": [Vector2i(-2, 0), &"Damage"],
-	&"BallSpeed": [Vector2i(-2, -2), &"PaddleSpeed"], &"PaddleSize": [Vector2i(-4, 0), &"PaddleSpeed"],
-	&"Regen": [Vector2i(-6, 2), &"PaddleSize"], &"Recovery": [Vector2i(-8, 4), &"Regen"],
-	&"BossDamage": [Vector2i(2, 0), &"Damage"], &"BossSlow": [Vector2i(-6, 0), &"PaddleSize"],
-	&"Combo": [Vector2i(2, 2), &"BossDamage"], &"DamagePercent": [Vector2i(4, 0), &"BossDamage"],
-	&"ReturnLane": [Vector2i(2, -2), &"BossDamage"], &"ComboWindow": [Vector2i(0, 4), &"Combo"],
-	&"ChainLightning": [Vector2i(-2, 6), &"ComboWindow"], &"Arcs": [Vector2i(-2, 8), &"ChainLightning"],
-	&"Guide": [Vector2i(-4, -2), &"PaddleSize"], &"GuideBounces": [Vector2i(-6, -4), &"Guide"],
-	&"Multiball": [Vector2i(-4, -4), &"Guide"], &"SplitterChance": [Vector2i(-4, -6), &"Multiball"],
-	&"Bounty": [Vector2i(6, -2), &"DamagePercent"], &"Shove": [Vector2i(-8, 0), &"BossSlow"],
-	&"LightningDamage": [Vector2i(0, 8), &"ChainLightning"], &"Static": [Vector2i(-4, 6), &"ChainLightning"],
-	&"SplitterHits": [Vector2i(-6, -6), &"SplitterChance"], &"SplitterSplit": [Vector2i(-8, -6), &"SplitterHits"],
-	&"ArenaSize": [Vector2i(8, -4), &"Bounty"], &"Vault": [Vector2i(10, -2), &"ArenaSize"],
-	&"Capacitor": [Vector2i(-6, 8), &"Static"], &"Crit": [Vector2i(6, 2), &"DamagePercent"],
-	&"Shield": [Vector2i(-10, 6), &"Recovery"], &"Opener": [Vector2i(6, 0), &"DamagePercent"],
-	&"CritDamage": [Vector2i(8, 2), &"Crit"], &"Execute": [Vector2i(8, 0), &"Opener"],
-	&"BossRush": [Vector2i(-2, -4), &"BallSpeed"], &"Booster": [Vector2i(2, -4), &"ReturnLane"],
-	&"DeepStrike": [Vector2i(10, 0), &"Execute"], &"BoosterSpeed": [Vector2i(4, -4), &"Booster"],
-	&"Burn": [Vector2i(2, 4), &"Combo"], &"Kindling": [Vector2i(2, 6), &"Burn"],
-	&"BurnDamage": [Vector2i(4, 6), &"Burn"],
-	&"Explosion": [Vector2i(10, 2), &"CritDamage"], &"ExplosionDamage": [Vector2i(12, 2), &"Explosion"],
-	&"ExplosionSize": [Vector2i(12, 4), &"Explosion"], &"ComboDamage": [Vector2i(4, 4), &"Combo"],
-	&"Cluster": [Vector2i(10, 4), &"Explosion"], &"Payload": [Vector2i(10, 6), &"Cluster"],
-	&"Frag": [Vector2i(6, -4), &"BoosterSpeed"], &"Magazine": [Vector2i(8, -6), &"Frag"],
-	&"Shards": [Vector2i(10, -6), &"Magazine"], &"FragDamage": [Vector2i(6, -6), &"Frag"],
-	&"BoosterCharges": [Vector2i(2, -6), &"Booster"], &"OneWay": [Vector2i(4, -6), &"BoosterCharges"],
-	&"BrickDensity": [Vector2i(10, -4), &"ArenaSize"],
+	&"Damage": [Vector2i(0, 0)], &"Multiball": [Vector2i(-6, 0), &"Damage"],
+	&"PaddleSpeed": [Vector2i(-6, 2), &"Multiball"], &"PaddleSize": [Vector2i(-6, 4), &"PaddleSpeed"],
+	&"Guide": [Vector2i(-8, -2), &"Multiball"], &"BossDamage": [Vector2i(4, 0), &"Damage"],
+	&"Frag": [Vector2i(0, 4), &"Damage"], &"Regen": [Vector2i(-8, 2), &"Multiball"],
+	&"Recovery": [Vector2i(-10, 4), &"Regen"], &"BossSlow": [Vector2i(-4, 2), &"Multiball"],
+	&"ChainLightning": [Vector2i(2, 6), &"Frag"], &"Combo": [Vector2i(0, -4), &"Damage"],
+	&"FragDamage": [Vector2i(-2, 6), &"Frag"], &"Magazine": [Vector2i(-2, 8), &"FragDamage"],
+	&"GuideBounces": [Vector2i(-10, -4), &"Guide"], &"ComboWindow": [Vector2i(-4, -6), &"Combo"],
+	&"Bounty": [Vector2i(0, -6), &"Combo"], &"DamagePercent": [Vector2i(4, -2), &"BossDamage"],
+	&"Static": [Vector2i(4, 8), &"ChainLightning"], &"LightningDamage": [Vector2i(2, 10), &"ChainLightning"],
+	&"Vault": [Vector2i(-2, -8), &"Bounty"], &"BallSpeed": [Vector2i(6, -4), &"DamagePercent"],
+	&"Opener": [Vector2i(4, 2), &"BossDamage"], &"Capacitor": [Vector2i(6, 10), &"Static"],
+	&"Arcs": [Vector2i(4, 12), &"LightningDamage"], &"ArenaSize": [Vector2i(2, -8), &"Bounty"],
+	&"Crit": [Vector2i(6, 4), &"Opener"], &"Shards": [Vector2i(-4, 8), &"FragDamage"],
+	&"Booster": [Vector2i(-6, -8), &"ComboWindow"], &"VaultRate": [Vector2i(-2, -10), &"Vault"],
+	&"CritDamage": [Vector2i(8, -4), &"BallSpeed"], &"Execute": [Vector2i(10, 4), &"Crit"],
+	&"BoosterSpeed": [Vector2i(-8, -10), &"Booster"], &"Cannon": [Vector2i(0, 10), &"Frag"],
+	&"BossRush": [Vector2i(10, -4), &"CritDamage"], &"SplitterChance": [Vector2i(-2, 12), &"Cannon"],
+	&"BoosterCharges": [Vector2i(-6, -10), &"Booster"], &"DeepStrike": [Vector2i(12, 2), &"Execute"],
+	&"BossDamage2": [Vector2i(12, -2), &"BossRush"], &"SplitterHits": [Vector2i(-4, 14), &"SplitterChance"],
+	&"Shield": [Vector2i(-14, 0), &"Multiball"], &"PaddleSpeed2": [Vector2i(-12, 2), &"Shield"],
+	&"LongField": [Vector2i(0, -10), &"ArenaSize"], &"Midas": [Vector2i(-4, -12), &"VaultRate"],
+	&"Pierce": [Vector2i(2, 12), &"Cannon"], &"Burn": [Vector2i(4, -6), &"Combo"],
+	&"FragDamage2": [Vector2i(-4, 10), &"Magazine"], &"Damage2": [Vector2i(12, 0), &"BossDamage2"],
+	&"Kindling": [Vector2i(4, -8), &"Burn"], &"BurnDamage": [Vector2i(6, -8), &"Burn"],
+	&"DamagePercent2": [Vector2i(14, 2), &"Damage2"], &"SplitterSplit": [Vector2i(-6, 16), &"SplitterHits"],
+	&"ReturnLane": [Vector2i(-16, -2), &"Shield"], &"ShieldRecharge": [Vector2i(-12, -2), &"Shield"],
+	&"Bounty2": [Vector2i(2, -10), &"ArenaSize"], &"BlackHole": [Vector2i(0, 14), &"Cannon"],
+	&"ComboDamage": [Vector2i(14, -2), &"Damage2"], &"CritDamage2": [Vector2i(16, 2), &"DamagePercent2"],
+	&"VaultSize": [Vector2i(-2, -12), &"VaultRate"], &"CannonFrag": [Vector2i(4, 14), &"Pierce"],
+	&"Mass": [Vector2i(-2, 16), &"BlackHole"], &"Explosion": [Vector2i(2, 16), &"BlackHole"],
+	&"Execute2": [Vector2i(16, -2), &"ComboDamage"], &"ExplosionSize": [Vector2i(4, 18), &"Explosion"],
+	&"ExplosionDamage": [Vector2i(2, 18), &"Explosion"], &"Regen2": [Vector2i(-16, 2), &"Shield"],
+	&"VaultCore": [Vector2i(-2, -14), &"VaultSize"], &"HairTrigger": [Vector2i(-2, 18), &"BlackHole"],
+	&"Cluster": [Vector2i(6, 20), &"ExplosionSize"], &"Accretion": [Vector2i(-4, 18), &"Mass"],
+	&"Damage3": [Vector2i(18, 0), &"Execute2"], &"BossDamage3": [Vector2i(18, -2), &"Damage3"],
+	&"BurnDamage2": [Vector2i(6, -10), &"BurnDamage"], &"SecondWind": [Vector2i(-18, -4), &"ReturnLane"],
+	&"BoosterSpeed2": [Vector2i(-8, -12), &"BoosterSpeed"], &"Opener2": [Vector2i(18, 2), &"Damage3"],
+	&"LightningDamage2": [Vector2i(6, 14), &"Arcs"], &"BossRush2": [Vector2i(20, -4), &"BossDamage3"],
+	&"Shove": [Vector2i(-20, 0), &"Shield"], &"DamagePercent3": [Vector2i(22, -4), &"BossRush2"],
+	&"ExplosionDamage2": [Vector2i(4, 20), &"ExplosionDamage"], &"ShoveForce": [Vector2i(-22, -2), &"Shove"],
+	&"OneWay": [Vector2i(-6, -12), &"BoosterCharges"], &"ComboDamage2": [Vector2i(20, 4), &"Opener2"],
+	&"Gilded": [Vector2i(-2, -16), &"VaultCore"], &"BrickDensity": [Vector2i(4, -10), &"ArenaSize"],
+	&"Damage4": [Vector2i(24, -4), &"DamagePercent3"], &"BossSlow2": [Vector2i(-24, -4), &"ShoveForce"],
+	&"Bounty3": [Vector2i(4, -12), &"BrickDensity"], &"Rebirth": [Vector2i(-6, 20), &"Accretion"],
+	&"DeepStrike2": [Vector2i(24, 4), &"ComboDamage2"], &"PaddleSize2": [Vector2i(-24, 0), &"Shove"],
+	&"Overkill": [Vector2i(26, 2), &"DeepStrike2"], &"BossDamage4": [Vector2i(26, -2), &"Damage4"],
+	&"Payload": [Vector2i(8, 22), &"Cluster"], &"PaddleSpeed3": [Vector2i(-26, -2), &"PaddleSize2"],
+	&"PaddleSize3": [Vector2i(-26, 2), &"PaddleSize2"],
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, gold, green.
 const HUE := [Palette.DAMAGE, Palette.HITS, Palette.PLAYER, Palette.GOLD, Palette.CONTROL]
@@ -209,9 +276,9 @@ func _details(save: String) -> void:
 					"%s: the next copy costs %s" % [what, card_price.text])
 		var can := open and not maxed and Progress.keys() >= u.key_cost(r) and Progress.coins >= price
 		t.check(card_price.dim == not can, "%s: the price is gold only when it can be bought now" % what)
-		t.check(is_equal_approx(card.size.x, 304) and WEB.grow(-HubCard.INSET + 0.5).encloses(card.get_global_rect())
+		t.check(card.size.x >= 304 and WEB.grow(-HubCard.INSET + 0.5).encloses(card.get_global_rect())
 				and not card.get_global_rect().intersects(n.get_global_rect()),
-				"%s: the card is 304 wide, inside the view and beside the node (%s)" % [what, card.get_global_rect()])
+				"%s: the card is 304 wide or more (a long price widens it, art.md), inside the view and beside the node (%s)" % [what, card.get_global_rect()])
 
 
 ## Every path out from the seed to a leaf (a node nothing hangs off), bought node by node with clicks, each node
@@ -228,9 +295,9 @@ func _paths() -> void:
 		while DRAWN[path[0]].size() > 1:
 			path.push_front(DRAWN[path[0]][1])
 		_seed("fresh")
-		Progress.coins = 999999
-		Progress.gold = 999
-		Progress.unlocked = Progress.level_count + 1  # every level cleared: 3 keys, enough for a path's one key node
+		Progress.coins = 1000000000000
+		Progress.gold = 9999
+		Progress.unlocked = Progress.level_count + 1  # every level cleared: 3 keys, enough for a path's key nodes (two at most)
 		await _fresh_hub()
 		for step: StringName in path:
 			var n: HubNode = _web().get_node(String(step))

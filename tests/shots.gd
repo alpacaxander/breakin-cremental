@@ -109,4 +109,4 @@ func _seed(save: String) -> void:
 	Progress.coins = 99999 if top else 250
 	Progress.unlocked = maxi(1, Levels.count() + 1 if top else mini(2, Levels.count()))
 	var nodes := Progress.upgrades().size()
-	HubWeb.own_first(nodes if top else ceili(nodes / 2.0), top)
+	HubWeb.own_first(nodes if top else ceili(nodes / 2.0), true)

@@ -221,9 +221,7 @@ func _set_unlocked(n: int) -> void:
 	Progress.level_unlocked.emit(mini(n, Progress.level_count))
 
 
-## Ranks u at r, on its node or with none yet (contracts.gd's OFF_WEB); every other upgrade stays as it is.
-## ponytail: a save keeps no rank without a node, so the next load refunds an off-web rank till 294 gives every
-## upgrade its node.
+## Ranks u at r, on its node; every other upgrade stays as it is.
 func _set_rank(r: int, u: Upgrade) -> void:
 	if r == Progress.rank(u):
 		return

@@ -231,26 +231,13 @@ func _names(t: Node) -> void:
 
 
 ## docs/design/upgrades.md: an upgrade and what it needs first. No node of the first can be reached from the
-## seed without passing through a node of the second.
-const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_damage": &"crit", &"explosion_size": &"explosion",
+## seed without passing through a node of the second. Since 294 Crit Damage and Combo Damage are not on this list:
+## 232's Braid puts Crit Damage off Ball Speed and Combo Damage off Damage II, not off Crit and Combo (for 297).
+const NEEDS := {&"combo_window": &"combo", &"explosion_size": &"explosion",
 		&"explosion_damage": &"explosion", &"arcs": &"chain_lightning", &"static": &"chain_lightning", &"capacitor": &"chain_lightning",
 		&"lightning_damage": &"chain_lightning", &"shards": &"frag", &"magazine": &"frag", &"frag_damage": &"frag",
 		&"burn": &"combo", &"kindling": &"burn", &"burn_damage": &"burn", &"splitter_hits": &"splitter_chance", &"splitter_split": &"splitter_chance",
 		&"cluster": &"explosion", &"payload": &"cluster"}
-
-
-## Upgrades with no web node yet, bought only from the Admin panel. ponytail: 294 puts them on the web, and empties this.
-const OFF_WEB: Array[StringName] = [&"black_hole", &"hair_trigger", &"mass", &"accretion", &"rebirth", &"cannon", &"cannon_pierce",
-		&"cannon_frag",
-		# the stat tiers (292)
-		&"booster_boost_2", &"boss_damage_2", &"boss_damage_3", &"boss_damage_4", &"boss_rush_2",
-		&"boss_slow_2", &"bounty_2", &"bounty_3", &"burn_damage_2", &"combo_damage_2", &"crit_damage_2",
-		&"damage_2", &"damage_3", &"damage_4", &"damage_percent_2", &"damage_percent_3", &"deep_strike_2",
-		&"execute_2", &"explosion_damage_2", &"frag_damage_2", &"lightning_damage_2", &"opener_2",
-		&"paddle_size_2", &"paddle_size_3", &"paddle_speed_2", &"paddle_speed_3", &"regen_2",
-		# 293's new upgrades
-		&"overkill", &"midas", &"gilded", &"second_wind", &"vault_rate", &"vault_size", &"vault_core", &"long_field",
-		&"shield_recharge", &"shove_force"]
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
@@ -259,8 +246,6 @@ func _web(t: Node) -> void:
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var nodes := web.nodes()
 	for u in Progress.upgrades():
-		if u.id in OFF_WEB:
-			continue
 		var held := nodes.filter(func(n: HubNode) -> bool: return n.upgrade == u).size()
 		t.check(held == 1, "the web has one node for %s, holding its copies (has %d)" % [u.id, held])
 	t.check(nodes.all(func(n: HubNode) -> bool: return n.upgrade != null), "every web node sells an upgrade")
@@ -276,16 +261,21 @@ func _web(t: Node) -> void:
 	t.check(near.is_empty(), "web nodes sit 2 steps apart or more (%s don't)" % [near])
 	var over := []
 	var links := web.links()
+	var crosses := func(r: PackedVector2Array, s: PackedVector2Array) -> bool:
+		for i in r.size() - 1:
+			for j in s.size() - 1:
+				if Geometry2D.segment_intersects_segment(r[i], r[i + 1], s[j], s[j + 1]) != null:
+					return true
+		return false
 	for l in links:
-		var p: Vector2 = l[0].home().get_center()
-		var q: Vector2 = l[1].home().get_center()
+		var r := web.route(l[0], l[1])
 		for n in nodes:
 			var c := n.home().get_center()
-			if n not in l and Geometry2D.get_closest_point_to_segment(c, p, q).distance_to(c) < HubNode.SIZE.x * 0.75:
-				over.append([l[0].name, l[1].name, n.name])
+			for i in r.size() - 1:
+				if n not in l and Geometry2D.get_closest_point_to_segment(c, r[i], r[i + 1]).distance_to(c) < HubNode.SIZE.x * 0.75:
+					over.append([l[0].name, l[1].name, n.name])
 		for m in links:
-			if l[0].name < m[0].name and not (m[0] in l or m[1] in l) \
-					and Geometry2D.segment_intersects_segment(p, q, m[0].home().get_center(), m[1].home().get_center()) != null:
+			if l[0].name < m[0].name and not (m[0] in l or m[1] in l) and crosses.call(r, web.route(m[0], m[1])):
 				over.append([l[0].name, l[1].name, m[0].name, m[1].name])
 	t.check(over.is_empty(), "no web link runs over a node or across another link (%s do)" % [over])
 	# The scene's order is a buying order: HubWeb.own_first relies on it, and it makes every node reachable.
@@ -321,14 +311,6 @@ func _web(t: Node) -> void:
 			"the admin's Multiball count of 2 owns two copies on its node and keeps the others")
 	admin._set_rank(0, multiball)
 	t.check(Progress.rank(multiball) == 0 and not web.owns(web.get_node("Multiball")) and others.call() == before, "and a count of 0 drops the node")
-	# An upgrade off the web (OFF_WEB) is ranked with no node, and keeps its rank as a node's count changes.
-	var cannon := Progress.upgrade(&"cannon")
-	admin._set_rank(3, cannon)
-	admin._set_rank(2, multiball)
-	t.check(Progress.rank(cannon) == 3 and Progress.rank(multiball) == 2 and others.call() == before,
-			"the admin's Cannon count of 3 ranks it with no node, kept as Multiball's changes")
-	admin._set_rank(0, cannon)
-	admin._set_rank(0, multiball)
 	# Each resource's buttons add to it and Zero takes it to 0, keys included (Progress.key_bonus).
 	for r: String in Admin.ADD:
 		var was := admin._amount(r)

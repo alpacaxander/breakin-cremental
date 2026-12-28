@@ -6,8 +6,9 @@ extends Control
 ## web.tscn holds only layout: one node per upgrade, holding all its copies (077's option B). TO ADD AN UPGRADE: make
 ## its .tres in data/upgrades/, then in web.tscn instance src/hub/upgrade_node.tscn as a child of Web, and set its
 ## Upgrade, its Cell (column, row; the seed is at (0, 0), the centre of the view, and one step is 52 x 52 px; every node
-## sits on a slot, even column and row, one slot across, down or diagonal from the node it hangs off) and its Links (the node or nodes it hangs off). No code
-## changes. tests/cases/contracts.gd checks the nodes, the seed and what each node needs first.
+## sits on a slot, even column and row, where its link, drawn as route() gives it, runs over no other node) and its
+## Links (the node or nodes it hangs off). No code changes. tests/cases/contracts.gd checks the nodes, the seed and
+## what each node needs first.
 ##
 ## A node is owned from its first copy (Progress.rank above 0) and sells its next copy until it is
 ## maxed. An unowned node is on offer once a node it links to is owned; the seed is on offer from the start. A
@@ -30,10 +31,9 @@ const SCENE := "res://src/hub/web.tscn"
 const DOT := 3.0
 const DOT_STEP := 24
 const LINE := 3.0
-const ZOOM_MIN := 0.35  ## the whole web (1216 x 800 at zoom 1) fits the 1232 x 608 view from 0.76
+const ZOOM_MIN := 0.28  ## the whole web (2776 x 2048 at zoom 1) fits the 1232 x 608 view REVEAL clear from 0.285
 const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
-const FIT_MIN := 0.4  ## fit() zooms out no further than this, so it opens on the whole web
 const PAN_GESTURE := 16.0  ## px per unit of a touchpad swipe
 const REVEAL := 12.0  ## px kept between the selected node and the frame when the view moves to show it
 const PEEK := 3  ## how many links past a key node the web previews what only that key opens
@@ -112,6 +112,24 @@ func seed_node() -> HubNode:
 		if n.is_seed:
 			return n
 	return null
+
+
+## The way a link is drawn, in web.tscn's layout (zoom 1, no pan): centre to centre, straight across, down or
+## diagonal, else straight from the end nearer the seed for the difference and then diagonal, so a link never slants
+## (tests/cases/contracts.gd checks none runs over a node).
+func route(a: HubNode, b: HubNode) -> PackedVector2Array:
+	links()
+	if _depth.get(b, 0) < _depth.get(a, 0):
+		var t := a
+		a = b
+		b = t
+	var d := b.cell - a.cell
+	var along := Vector2i(d.x, 0) if absi(d.x) > absi(d.y) else Vector2i(0, d.y)
+	var bend := Vector2(along - along.sign() * mini(absi(d.x), absi(d.y))) * HubNode.PITCH
+	var p := a.home().get_center()
+	if d.x and d.y and bend != Vector2.ZERO:
+		return [p, p + bend, b.home().get_center()]
+	return [p, b.home().get_center()]
 
 
 ## Every connection once, as [a, b] pairs, whichever end lists it.
@@ -268,14 +286,14 @@ func move(by: Vector2) -> void:
 
 
 ## The opening view: centred on the nodes that are not locked, zoomed to fit them REVEAL clear of the frame, from
-## FIT_MIN to 1. It reads the states itself, so it can run before the first refresh.
+## ZOOM_MIN to 1. It reads the states itself, so it can run before the first refresh.
 func fit() -> void:
 	var shown := nodes().filter(func(n: HubNode) -> bool: return state(n) != HubNode.State.LOCKED)
 	var bounds: Rect2 = shown[0].home()
 	for n: HubNode in shown:
 		bounds = bounds.merge(n.home())
 	var room := (size - Vector2.ONE * 2 * REVEAL) / bounds.size
-	zoom = clampf(minf(room.x, room.y), FIT_MIN, 1.0)
+	zoom = clampf(minf(room.x, room.y), ZOOM_MIN, 1.0)
 	pan = size / 2 - bounds.get_center() * zoom
 	_layout()
 
@@ -332,7 +350,9 @@ func _ready() -> void:
 		child_order_changed.connect(queue_redraw)
 
 
-## The arrows go to the nearest shown node that way, within 45 degrees, a step off the line costing two along it.
+## The arrows go to the nearest shown node that way, less than 45 degrees off it, a step off the line costing two
+## along it. A node on the diagonal is neither way, so one ringed by four diagonal neighbours (the Shield) is still
+## reached along the line.
 ## Godot's own search goes by the boxes and can skip past a gap between groups. With no node that way, Godot's
 ## search stays: Right from the last column still reaches PLAY.
 func _focus_neighbours() -> void:
@@ -346,7 +366,7 @@ func _focus_neighbours() -> void:
 				var d := m.cell - n.cell
 				var along := d.x * step.x + d.y * step.y
 				var off := absi(d.x * step.y - d.y * step.x)
-				if along > 0 and off <= along and along + 2 * off < cost:
+				if along > off and along + 2 * off < cost:
 					best = m
 					cost = along + 2 * off
 			n.set_focus_neighbor(side, n.get_path_to(best) if best else NodePath())
@@ -369,5 +389,4 @@ func _draw() -> void:
 		var outer := b if _depth.get(b, 0) >= _depth.get(a, 0) else a
 		var lit := not Engine.is_editor_hint() and (owns(a) or owns(b))
 		var colour := Palette.lit(Palette.of(outer.upgrade.meaning()), Palette.LIT_TEXT) if lit else Palette.BORDER
-		# ponytail: a straight line between centres; a link between groups may run at a slant (tests/cases/contracts.gd checks none runs over a node).
-		draw_line(a.position + a.size / 2, b.position + b.size / 2, colour, maxf(LINE * zoom, 1.5))  # under 1 px a line on a pixel edge vanishes
+		draw_polyline(Transform2D(0.0, Vector2.ONE * zoom, 0.0, pan) * route(a, b), colour, maxf(LINE * zoom, 1.5))  # under 1 px a line on a pixel edge vanishes

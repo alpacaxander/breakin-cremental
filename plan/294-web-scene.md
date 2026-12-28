@@ -1,7 +1,7 @@
 ---
 id: 294
 title: The 10-level web in the game, laid out as 232's round 7
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: [290, 291, 292, 293]
@@ -44,3 +44,6 @@ Replace today's 52-node web with the 97-node web of 232's round 7, as 287's roun
 ## Feedback
 
 ## Notes
+- **Built:** `web.tscn` is 232 round 7's 97 nodes at their slots (cell = slot × 2) and parents, dumped from the mockup's own state in headless Chrome (Braid, Fun line, Generations, owner edits), in offer order; OFF_WEB is gone, O9 pulses all 9 key nodes, `phases.json` rerun (`bot presets`), and the hub, hint, loop, menu and shot tests moved to the new web. `tests/run.sh test`, `boot`, `bot check` and `shots hub` pass.
+- **Your call, view:** pan and zoom as before; ZOOM_MIN 0.35 → 0.28 so the whole web (2776 × 2048 px) fits, and the opening fit goes down to it (FIT_MIN gone), so a full web opens whole with 21 px tiles. Links run straight or at 45°, with one bend where a link is longer one way (only Hair Trigger and Combo's two need it); the arrows now skip exact diagonals, since the Shield, ringed by four, was unreachable. **Look** carries over: tiles, lines and colours by category, not the mockup's branch colours.
+- **For the owner / 297:** Crit Damage hangs off Ball Speed and Combo Damage off Damage II (232's Braid), so both can be bought before Crit or Combo, when they do nothing (dropped from contracts' NEEDS). A price of 8+ digits widens the card past 304 px (357 at 11): big numbers want a short form before levels 4 to 10. The fuzz still skips the tiers and 293's upgrades: drawing them fails seeds 3 and 11. CLAUDE.md still describes the 52-node web.
