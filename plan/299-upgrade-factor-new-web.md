@@ -2,7 +2,7 @@
 id: 299
 title: How much upgrades count on each level pattern, on the new web
 status: ready
-kind: explore
+kind: build
 parent: 288
 blocked_by: [298]
 ---
@@ -14,13 +14,18 @@ From 211: "The idea is that I want to reorganize levels based on some number rep
 
 "Note that the implementation should be reusable so I can do this factor check with new or updated levels."
 
+Later:
+
+> Instead of pausing at phase 3 I want you to have tickets make necessary adjustments and decisions themselves and record them for my later review. Continue working until all these are done.
+
 ## Intent
-Rerun 219's upgrade factor on the new web for all ten patterns: each pattern played with more and more upgrades at the same brick and boss HP, its factor how fast end-of-round score grows with upgrades. The result ranks the patterns for the ordering (300).
+Rerun 219's upgrade factor on the new web for all ten patterns: each pattern played with more and more upgrades at the same brick and boss HP, its factor how fast end-of-round score grows with upgrades. The result ranks the patterns for the ordering (300), with no stop for the owner; its decisions are recorded for the owner's later review.
 
 ## Done when
 - A report in the gallery (`plan/mockups-ball/r/299-1-*.html`, its `M` line) gives each pattern's factor with its noise, and the ranking.
 - The bot's factor mode (219's, in `tests/balance.gd`) runs on the new web and stays reusable for new or updated levels.
-- The ticket ends `needs-input`, with the ranking and the proposed order for the owner.
+- The ranking and the order it gives (higher factor later) are recorded in Notes for 300, and the factor mode's changes are committed; `tests/run.sh bot check` passes.
+- **For the owner's later review:** a `### For review` list under `## Notes`, one line per decision made in the owner's place: what was chosen, the other options, and why.
 
 ## Decided
 - Same HP on every pattern; the factor is how fast end-of-round score grows as upgrades are added (211).

@@ -20,6 +20,7 @@ Put the seven new patterns (Stairs, Scatter, Locks, Teeth, Big blocks, Invaders,
 - Every pattern's movement, boss throws and density work at every place it could be put, up to 64 rows with Arena Size (209).
 - The level dialog's pictures and the Summary show each level.
 - `docs/design/levels.md` describes the seven levels; `tests/run.sh test`, `tests/run.sh boot` and `tests/run.sh bot check` pass.
+- **For the owner's later review:** a `### For review` list under `## Notes`, one line per decision made in the owner's place: what was chosen, the other options, and why.
 
 ## Decided
 - HP and arena size come from the level's place, as with new levels (stage 2's answer).

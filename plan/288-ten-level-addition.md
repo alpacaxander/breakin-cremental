@@ -31,10 +31,10 @@ The game grows from 3 levels to 10, with the mechanics mocked up this month: the
 
 1. **Everything but the maps** (289 to 294): Frag, the Black hole, the Cannon, the web's new upgrades and the web itself.
 2. **Ten levels on level 1's pattern** (295), HP and arena size growing per level as they do today.
-3. **Balance** (296, then 228): upgrades tuned to the 10-level pacing table; then **a pause** (297) that lists the tree's major problems for the owner before the levels go in.
+3. **Balance** (296, then 228): upgrades tuned to the 10-level pacing table; then the tree's major problems resolved (297) before the levels go in.
 4. **All levels** (220, 298): every pattern's density goals and settings, and levels 4 to 10 on their own patterns.
 5. **Upgrade factor** (299): how much upgrades count on each pattern, on the new web.
-6. **Order** (300): the levels ordered by that factor, higher factor later; then a last balance pass on the real levels (301).
+6. **Order** (300): the levels ordered by that factor, higher factor later; then a last balance pass on the real levels (301), and CLAUDE.md brought up to date (302).
 
 The demo is then rebuilt as this game's first 3 levels *(not ticketed yet)*.
 
@@ -43,6 +43,7 @@ The demo is then rebuilt as this game's first 3 levels *(not ticketed yet)*.
 - The Cannon's layout move applies always, whether or not Cannon is owned.
 - 287's four questions were left to the planner ("you pick"): see 292 and 294.
 - Stage 2's levels scale HP and arena size "as we normally do with new levels".
+- No stops for the owner: from stage 3 on, each ticket makes the adjustments and decisions it needs itself and records them for the owner's later review, in a `### For review` list in its Notes; the runner keeps going until every ticket is done.
 - Levels with a higher upgrade factor go later (211's goal).
 - 10 levels, 3 phases each, paced to 229's table; 9 keys, one per first clear of levels 1 to 9 (229 Decided).
 - 64 rows is the hard cap on any level, Arena Size included (209, in 211).
@@ -53,5 +54,7 @@ The demo is then rebuilt as this game's first 3 levels *(not ticketed yet)*.
 - `docs/design.md`, `docs/design/*.md`, `docs/art.md`, `docs/architecture.md`: each build keeps the docs it touches true.
 
 ## Feedback
+
+- "Instead of pausing at phase 3 I want you to have tickets make necessary adjustments and decisions themselves and record them for my later review. Continue working until all these are done." (228, 297 and 299 became build tickets that decide, apply and record; 300 takes 299's order as given; every build from 296 on keeps a For review list; 302 added to bring CLAUDE.md up to date at the end.)
 
 ## Notes

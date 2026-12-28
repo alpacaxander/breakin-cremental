@@ -18,6 +18,7 @@ Tune the new web's prices, ranks and effects, and the procs' numbers, with the b
 - Each level's rounds per phase and copies a round are within reach of 229's table, or the Notes say which aren't and why.
 - A bot report in the gallery (`plan/mockups-ball/r/296-1-*.html`, its `M` line in `plan/mockups-ball/index.html`) shows the paths and the table side by side.
 - `docs/design/upgrades.md` and `docs/design.md` ("Where it stands") carry the new numbers; `tests/run.sh test` passes.
+- **For the owner's later review:** a `### For review` list under `## Notes`, one line per decision made in the owner's place: what was chosen, the other options, and why.
 
 ## Decided
 - 229's pacing table is the target.

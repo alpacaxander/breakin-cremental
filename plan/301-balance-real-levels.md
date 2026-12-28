@@ -19,6 +19,7 @@ Retune the web and the levels' HP so the 10 real levels, in 300's order, come cl
 - The bot's paths run through all 10 levels for each strategy, and each level's rounds per phase are within reach of 229's table, or the Notes say which aren't and why.
 - A bot report in the gallery (`plan/mockups-ball/r/301-1-*.html`, its `M` line).
 - `docs/design/upgrades.md`, `docs/design/levels.md` and `docs/design.md` ("Where it stands") carry the numbers; `tests/run.sh test` passes.
+- **For the owner's later review:** a `### For review` list under `## Notes`, one line per decision made in the owner's place: what was chosen, the other options, and why.
 
 ## Decided
 - 229's pacing table is the target.

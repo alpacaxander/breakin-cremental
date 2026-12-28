@@ -21,6 +21,7 @@ Each of the ten level patterns (Columns, March, Checkerboard, Stairs, Scatter, L
 - Each pattern builds at each of the four goals, and its actual fill at each is listed (in levels.md or the scene) beside the goal.
 - Where a pattern can't reach a goal (Checkerboard holds at most 50%, Stairs at least 33% today), it lays out at its closest and the shortfall is recorded.
 - `tests/run.sh test` and `tests/run.sh bot check` pass.
+- **For the owner's later review:** a `### For review` list under `## Notes`, one line per decision made in the owner's place: what was chosen, the other options, and why.
 
 ## Decided
 - The four goals: 25, 33, 50 and 67%. Closest the pattern allows; its idea comes first.
