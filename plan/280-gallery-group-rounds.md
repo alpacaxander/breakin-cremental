@@ -1,7 +1,7 @@
 ---
 id: 280
 title: "Gallery: the Black hole and Cannon rounds under one mockup each"
-status: running
+status: done
 kind: build
 ---
 
@@ -35,3 +35,7 @@ In the gallery (`plan/mockups-ball/index.html`), every Black hole round shows as
 ## Feedback
 
 ## Notes
+- Added optional `g` (group heading) and `gr` (round label) fields to `M` lines; `render()` groups by `g || t`, sorts rounds by ticket then round, newest first, and files a group under its newest ticket's status. Keys stay `t-r`, so `#m264-1` and the rest open the same round (checked by running the gallery's script in Node with a stub DOM).
+- Black hole: 227 Round 1; 256 to 259 Round 2, Disc/Lens/Pit/Jets; 264 Round 3; 278 Round 4 (under Needs input while 278 is open). Cannon: 226 Round 1; 251 to 254 Round 2, Turret/Drone/Lens/Coil; 265 Round 3.
+- 279's line was not in the live gallery yet; it needs `g:"Cannon", gr:"4",` after `r:1,` to join the Cannon heading (which then moves under Needs input or Running with 279).
+- Any later topic can use the same two fields; nothing else is grouped. Gallery artifact updated (index.html only) to version 1798421046-9e9a; the local file matches it.
