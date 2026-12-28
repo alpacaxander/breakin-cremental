@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: running
+status: needs-input
 kind: explore
 parent: 250
 ---
@@ -88,3 +88,18 @@ Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 
 2. Pay for the move with (a) 5 fewer columns or (b) a smaller zoom?
 3. Should the layout move only while Cannon is owned (as built), or always, so the arena never changes between rounds?
 4. Is 50% of the ball's damage a brick, pierce 2 to 5, and 5 cannons the right start?
+
+**Round 2** (the feedback: looser, slower, more vertical and angle bob, more random, bouncier): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-2 (gallery round 279-2, Cannon group gr 5; `plan/mockups-ball/r/279-2-cannon-loose.html` and its `M` line, gallery version `1798421777-0d6c`; in the working tree, not committed). A copy of round 1 with only the movement changed; firing, damage, Pierce, Frag and the layout are as round 1.
+- Follow: spring stiffness 0.8, damping 0.45 (round 1: 5.8 and 2.2), about 7 s a swing and barely damped, so it lags, overshoots and swings back; capped at 90 units/s (round 1: 220).
+- Mark: stack 26 units a cannon about the paddle's middle (round 1: 16), plus three slow waves of 50, 30 and 14 units, each cannon at its own pace (0.7 to 1.3×), up to 94 units off (round 1: 52).
+- Bob: a vertical float force on each cannon (about ±12 units), and a tilt: a wobbly spring (stiffness 7, damping 1.1) toward a lean with its climb (nose up rising, up to 0.35 rad) plus a rock of 0.16 rad, hard-stopped at 0.6 rad.
+- Random: a nudge every 1 to 4 s, up to 45 units/s up or down and 1.4 rad/s of tilt. It slides 8 units either way in the strip (round 1: 2).
+- Bounce: 95% of the closing speed plus a 4 to 10 units/s pop (round 1: 60%), with a spin into each other's tilt; a tilted pair needs more room (32 units a radian of their tilt difference), so they knock more. Walls bounce at 90% with a tilt kick.
+- Firing: a cannon levels (its tilt to a quarter) and kicks back as it fires; the Rail leaves from its muzzle, along the muzzle's height.
+- Checked in node (stub canvas, 69 s at ranks 1, 3, 5) and headless Chrome stills: every cannon in reach at a paddle hit fired and no other; about 3 hard knocks a second at rank 5, 1 at rank 3.
+
+**What it costs:** looser and slower means a cannon is behind the paddle less often. At rank 1 a paddle hit fired the cannon 21% of the time (round 1: 49%), the cannon on average 103 units from the paddle's middle (round 1: 77).
+
+**Questions (round 2):**
+5. Is this loose enough, or too loose? Two knobs move it most: the follow's stiffness (0.8) and the speed cap (90).
+6. With the cannon in reach about a fifth of the time at rank 1, should reach grow (say, a cannon fires if any part of it is behind the paddle), or is a rare shot fine?
