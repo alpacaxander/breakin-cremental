@@ -1,7 +1,7 @@
 ---
 id: 225
 title: A heavier Frag look (mockup)
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -29,6 +29,8 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 
 ## Feedback
 - Approved: asked for directly.
+
+- "Iterate on the new frag looks. The frag should shoot from the ball just after the ball bounces off of a brick. Allow some options for this timing." (round 2: `r/225-2-...` and its own M line, round 1 stays. The shards now leave from the ball after its bounce; the timing options are the agent's call, and the looks carry over from round 1, changed only as the new throw needs.)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-1 (`plan/mockups-ball/r/225-1-frag-heavier.html`, its line in `plan/mockups-ball/index.html`; neither committed).
