@@ -1,7 +1,7 @@
 ---
 id: 287
 title: "10-level web: the Black hole and Cannon upgrades added, today's layout kept as a preset"
-status: draft
+status: running
 kind: explore
 parent: 229
 ---
@@ -38,5 +38,6 @@ parent: 229
 - `plan/230-ten-level-node-plan.md`: the node plan and pacing.
 
 ## Feedback
+- Approved: "yes" (no export of the owner's edits was given: the preset is the layout as the page files have it).
 
 ## Notes
