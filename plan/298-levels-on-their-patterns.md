@@ -1,7 +1,7 @@
 ---
 id: 298
 title: Levels 4 to 10 on their own patterns, in a placeholder order
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [220]
