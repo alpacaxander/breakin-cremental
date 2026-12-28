@@ -1,7 +1,7 @@
 ---
 id: 279
 title: "Cannon round 4: cannons behind the Shield, fired by the paddle"
-status: needs-input
+status: running
 kind: explore
 parent: 250
 ---
@@ -68,6 +68,8 @@ A mockup that plays this Cannon design, with its three upgrades switchable:
 - "Can you add some sliders to tune some of the movement variables. Also, it looks like the cannons shoot straight always. It should shoot the way they are aiming." (round 3, of round 2: a new gallery round, `r/279-3-...`, its M line with `g:"Cannon", gr:"6"`; rounds 1 and 2 stay. Which variables get sliders, and what an angled Rail does at the top and bottom walls, are the agent's call.)
 
 - "For the cannon there is a 'round 2' preset. Add another preset for my current favarite values: 1.3 / 1 / 200 / 60 / 1 / 40 / 0 / 1.5 / 0.015 / 0.1 / 0.3. Also add something to make the furthest cannon from the paddle lag behind. This is meant to spread out the cannons more. What kind of variables do you think would help this?" (round 4, of round 3: a new gallery round, `r/279-4-...`, its M line with `g:"Cannon", gr:"7"`; earlier rounds stay. The values are round 3's sliders in order: Follow 1.3, Damping 1, Max speed 200, Spread 60, Wander 1, Float 40, Nudge 0, Bounce 1.5, Lean 0.015, Rock 0.1, Max tilt 0.3, as a preset beside Round 2, and the page starts on it. The planner suggested, for the lag, sliders for: Lag (each cannon further from the paddle follows more weakly than the one before), Delay (each one further follows where the paddle was a moment earlier, so they trail it), and Speed falloff (each further one has a lower top speed); build these or better ones, as sliders, at 0 for no effect. Whether "furthest" ranks the cannons by their distance to the paddle at each moment or by their place in the stack is the agent's call.)
+
+- "The cannon I like lag at 0.6 and delay at 0.5. Add it to favorite" (round 4 updated in place, no new round: the Favourite preset gains Lag 0.6 and Delay 0.5, Speed falloff left as it is.)
 
 ## Notes
 Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m279-1 (gallery round 279-1 in the Cannon group, gr 4; `plan/mockups-ball/r/279-1-cannon-behind.html` and its `M` line, gallery version `1798421212-ae26`; both in the working tree, not committed). A new page rather than a mode on 265's: it has no Cannon brick, no hits and no look switch, so little of 265 carried over. Controls: Cannon 0 to 5, Pierce 0 to 3, Frag, speed; `?rank=5&pierce=3&frag=true&t=20` for a still. Checked in headless Chrome: stills at every rank, mid-fire frames, and a scripted 65 s run at rank 5 with Frag (no errors; every cannon in reach at a paddle hit fired, none out of reach; shards thrown once a shot).
