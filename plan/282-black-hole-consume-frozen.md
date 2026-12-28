@@ -1,7 +1,7 @@
 ---
 id: 282
 title: "Black hole round 5: consumed balls as Frozen at the edge"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -29,6 +29,8 @@ One other way to show a ball being consumed by 278's entry hole, on 278's round 
 - `plan/278-black-hole-crit-design.md` Notes: the design's numbers.
 
 ## Feedback
+
+- "For black hole I like spagheti. Add 2 more variations in this vein. One for the ball slowing down and stretching as it gets closser to the black hole but never actually visually enters it. Another for the balls just orbiting (visually) outside the black hole. Add an adjustable slider for both of these that makes the black hole smaller visually." (Spaghetti picked)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m282-1 (gallery round 282-1, `plan/mockups-ball/r/282-1-black-hole-frozen.html`, gallery version `1798422056-d604`; the page and its gallery line are in the working tree, not committed). 278's page with only the taking-in and the held balls redrawn. Headless Chrome stills (`?go=1&seed=7&view=1&make=1&feed=3&t=4..15`) and runs to 25 to 40 s (boss case included) show no console error.
