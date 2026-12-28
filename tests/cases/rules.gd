@@ -255,7 +255,7 @@ static func _cell(b: Brick) -> Vector2i:
 ## As a ball's hit of `base` on the brick at `cell` rolls its procs (Round._bounce), struck at its centre.
 func _roll(round: Round, ball: Ball, cell: Vector2i, base: float) -> void:
 	var b := round.board.brick(cell)
-	round._roll(ball, b, base, Vector2.RIGHT, b.rect().get_center())
+	round._roll(ball, b, base, b.rect().get_center())
 
 
 func _run(round: Round, seconds: float, dt := TICK) -> void:
@@ -1165,7 +1165,7 @@ func _procs() -> void:
 		var arcs := [0]
 		round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: arcs[0] += 1)
 		var hit: Brick = round.boss if from_boss else round.board.brick(Vector2i(12, 0))
-		round._roll(round.balls[0], hit, 2.0, Vector2.RIGHT, hit.rect().get_center())
+		round._roll(round.balls[0], hit, 2.0, hit.rect().get_center())
 		_run(round, 0.5)
 		t.check(arcs[0] == 1 and round.boss.max_hp - round.boss.hp == 3.0 and round.board.brick(Vector2i(12, 0)).hp == SOLID
 				and round.tally.boss_damage == {&"lightning": 3.0},
@@ -1198,10 +1198,10 @@ func _procs() -> void:
 	_roll(round, ball, Vector2i(59, 0), 1.0)
 	t.check(round._chain.size() == 1, "owned, Chain Lightning's chance is its own plus the ball's static: 1% + 99% arcs")
 
-	# Frag: a ball's hit with a charge left spends it, and CHAIN_DELAY s later the brick, broken or not, throws 3
-	# shards fanned about the hit's way at a wall of bricks 10 columns on (152 units from its centre), flying through
-	# the brick that threw them: each is its first brick's proc hit. With no charge left a hit throws none and draws
-	# no number. The round waits for the shards.
+	# Frag: a ball's hit with a charge left spends it, and SHARD_WAIT s later the ball, wherever it is by then (here
+	# moved into the brick it hit, broken or not), throws 3 shards 120° apart, flying through that brick: those that
+	# land are each their first brick's proc hit, on a wall 10 columns on. With no charge left a hit throws none and
+	# draws no number. The round waits for the shards.
 	for hp: int in [1, SOLID]:
 		var wall := {Vector2i(20, 3): hp}
 		for r in 8:
@@ -1216,22 +1216,26 @@ func _procs() -> void:
 		ball.frag_charges = 1
 		var struck := round.board.brick(Vector2i(20, 3))
 		round.hit_brick(struck, Round.Cause.BALL, Vector2.RIGHT)
-		round._roll(ball, struck, 3.0, Vector2.RIGHT, struck.rect().get_center())  # as a ball's hit of 3 does
+		round._roll(ball, struck, 3.0, struck.rect().get_center())  # as a ball's hit of 3 does
 		var draws := round.rng.state
-		round._roll(ball, struck, 3.0, Vector2.RIGHT, struck.rect().get_center())  # no charge left
+		round._roll(ball, struck, 3.0, struck.rect().get_center())  # no charge left
 		var spent := ball.frag_charges == 0 and round._chain.size() == 1 and round.rng.state == draws and round.shards.is_empty()
 		round.balls.clear()
+		ball.pos = struck.rect().get_center()
+		var from := []
+		round.frag_thrown.connect(func(b: Ball, p: Vector2) -> void: from.append([b, p]))
 		var fan := []
 		var thrown := 0.0
 		while not round.over and ticks[0] < 600:
 			ticks[0] += 1
 			round.step(TICK, round.paddle.y)
 			if fan.is_empty() and round.shards:
-				fan = round.shards.map(func(s: Round.Shard) -> float: return rad_to_deg(s.dir.angle()))
+				fan = round.shards.map(func(s: Round.Shard) -> float: return rad_to_deg(round.shards[0].dir.angle_to(s.dir)))
 				thrown = ticks[0] * TICK
-		var fanned := fan.size() == 3 and range(3).all(func(i: int) -> bool: return absf(fan[i] - (i - 1) * Round.SHARD_FAN) <= Round.SHARD_TURN)
-		t.check(spent and fanned and absf(thrown - Round.CHAIN_DELAY) < TICK * 0.5 and shot == [[30, 1.5], [30, 1.5], [30, 1.5]] and round.over,
-				"a %s brick's charge throws 3 shards %.3f s later, fanned 30° apart, each hitting the first brick past it for its damage, the round waiting for them; a hit with no charge throws none (%s, %s)"
+		var fanned := fan.size() == 3 and range(3).all(func(i: int) -> bool: return absf(wrapf(fan[i] - 120.0 * i, -180.0, 180.0)) < 0.01) \
+				and from == [[ball, ball.pos]]
+		t.check(spent and fanned and absf(thrown - Round.SHARD_WAIT) < TICK * 0.5 and shot and shot.all(func(s: Array) -> bool: return s == [30, 1.5]) and round.over,
+				"a %s brick's charge throws 3 shards from the ball %.3f s later, 120° apart, those that land hitting the first brick past it for their damage, the round waiting for them; a hit with no charge throws none (%s, %s)"
 				% ["broken" if hp == 1 else "held", thrown, fan, shot])
 
 	# Frag's charges: the launch and the paddle's face load int(frag_charges), filling the ball up.

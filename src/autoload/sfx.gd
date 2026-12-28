@@ -55,6 +55,7 @@ const KNOCKBACK_BRICK := &"knockback_brick"
 const EXPLOSION := &"explosion"
 const CHAIN_LIGHTNING := &"chain_lightning"
 const FRAG := &"frag"
+const FRAG_THROW := &"frag_throw"
 const BURN := &"burn"
 const CRIT := &"crit"
 # Shield
@@ -82,7 +83,7 @@ const STAGGER := 0.015
 ## or a cascade's procs, is one sound, not a stutter or a buzz over the combo's climb). A chain's steps are
 ## Round.CHAIN_DELAY (0.15 s) apart, so one chain's steps each sound; what lands together sounds once.
 const GAP: Dictionary[StringName, float] = {BOOSTER_SHOT_BLAST: 0.05, EXPLOSION: 0.1, CHAIN_LIGHTNING: 0.07,
-		FRAG: 0.05, BURN: 0.12}
+		FRAG: 0.05, FRAG_THROW: 0.05, BURN: 0.12}
 const SHIFT_PITCH := 0.7  ## A moving level's thunk: place item, this much lower
 ## A hit on the boss: the boosted shot's small blast, a low thud, pitched from this at full HP up to this at none.
 ## ponytail: reused cues, pitched (docs/audio.md); a boss cue of its own in gen.mjs if they read as something else.
@@ -268,6 +269,7 @@ static func combo_pitch(count: int) -> float:
 ##                  its launch is silent
 ##   exploded       EXPLOSION
 ##   arced          CHAIN_LIGHTNING
+##   frag_thrown    FRAG_THROW
 ##   shard_hit      FRAG
 ##   shield_grew    SHIELD_UP
 ##   ball_lost      BALL_LOST
@@ -289,6 +291,7 @@ func connect_round(p_round: Round) -> void:
 		_crit = false)
 	p_round.crit.connect(func(_ball: Ball, _brick: Brick) -> void: _crit = true)
 	p_round.arced.connect(func(_from: Vector2, _to: Vector2, _first: bool) -> void: play(CHAIN_LIGHTNING))
+	p_round.frag_thrown.connect(func(_ball: Ball, _pos: Vector2) -> void: play(FRAG_THROW))
 	p_round.shard_hit.connect(func(_brick: Brick, _pos: Vector2, _dir: Vector2) -> void: play(FRAG))
 	p_round.shield_grew.connect(play.bind(SHIELD_UP))
 	p_round.brick_broken.connect(_on_brick_broken.bind(p_round.combo))

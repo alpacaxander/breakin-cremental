@@ -272,11 +272,11 @@ extends RefCounted
 ##                    with Cause.ARC; with none in reach the arc ends. `arced` comes first. The boss grounds it:
 ##                    in view with its Board.point at most ARC_REACH.y from there (from the boss itself always), the
 ##                    jump goes to the boss instead, its hit times the jumps left, this one included, and the arc ends.
-##   Frag             no draw: a ball with Frag charges left (Ball.frag_charges: the paddle's face and launch() load
-##                    int(stats.frag_charges), a load filling it up) spends one on the hit, break or not, and
-##                    CHAIN_DELAY s later int(stats.frag_shards) shards (_frag) leave the brick's Board.point,
-##                    SHARD_FAN degrees apart about the way the hit was going, each turned up to SHARD_TURN at random
-##                    (one rng draw a shard), into `shards`. A shard is a point that flies SHARD_SPEED for up to
+##   Frag             no draw on the hit: a ball with Frag charges left (Ball.frag_charges: the paddle's face and
+##                    launch() load int(stats.frag_charges), a load filling it up) spends one on the hit, break or not,
+##                    and SHARD_WAIT s later int(stats.frag_shards) shards (_frag) leave the ball from wherever it is
+##                    then, 360° / their count apart round a circle turned at random (one rng draw a volley), into
+##                    `shards`, then `frag_thrown`. A shard is a point that flies SHARD_SPEED for up to
 ##                    SHARD_REACH units (_fly), off the top and bottom walls and through balls and the paddle, and is
 ##                    gone at the back wall or the open side; the first brick it meets other than the one that threw
 ##                    it (or its halves, SPLITTERS) takes a proc hit of base * stats.frag_damage with Cause.SHARD along its way, then
@@ -396,12 +396,11 @@ const BOOSTER_COOL := Vector2(2.0, 0.5)
 const SPLIT_APART := 2.0
 ## Units, centre to centre: the nearest and the farthest brick an arc jumps to (PROCS AND CHAINS).
 const ARC_REACH := Vector2(90.0, 200.0)
-## Frag (PROCS AND CHAINS): a shard's speed in units a second and the farthest it flies, and in degrees the fan's
-## spacing and the most a shard is turned at random.
+## Frag (PROCS AND CHAINS): a shard's speed in units a second and the farthest it flies, and the seconds from the hit
+## that spends a charge to the throw.
 const SHARD_SPEED := 450.0
 const SHARD_REACH := 260.0
-const SHARD_FAN := 30.0
-const SHARD_TURN := 8.0
+const SHARD_WAIT := 0.1
 ## Burn (PROCS AND CHAINS): ticks a burn, seconds between them, and the share of Burn's damage a tick deals.
 const BURN_TICKS := 3
 const BURN_GAP := 0.5
@@ -514,6 +513,9 @@ signal arced(from: Vector2, to: Vector2, first: bool)
 ## A shard of Frag struck `brick` (PROCS AND CHAINS) at `pos`, flying along `dir`, in units. Emitted after its hit,
 ## so the brick may be gone.
 signal shard_hit(brick: Brick, pos: Vector2, dir: Vector2)
+
+## `ball` threw Frag's shards from `pos`, in units (PROCS AND CHAINS). Emitted after they are in `shards`.
+signal frag_thrown(ball: Ball, pos: Vector2)
 
 ## `brick` caught fire (PROCS AND CHAINS): Brick.burn is set. A ball's hit's catch comes after its brick_hit.
 signal caught(brick: Brick)
@@ -1128,15 +1130,15 @@ func _rolls(p: float) -> bool:
 	return p > 0.0 and rng.randf() < p
 
 
-## `ball`'s hit of `base` damage on `brick` at `point`, going along `dir`, rolls Chain Lightning, then Frag, then Burn
-## (PROCS AND CHAINS). An arc's first jump and the shards come CHAIN_DELAY s later.
-func _roll(ball: Ball, brick: Brick, base: float, dir: Vector2, point: Vector2) -> void:
+## `ball`'s hit of `base` damage on `brick` at `point` rolls Chain Lightning, then Frag, then Burn (PROCS AND
+## CHAINS). An arc's first jump comes CHAIN_DELAY s later, the shards SHARD_WAIT s later.
+func _roll(ball: Ball, brick: Brick, base: float, point: Vector2) -> void:
 	if stats.lightning_chance > 0.0 and _rolls(stats.lightning_chance + ball.static_charge):
 		var struck: Array[Brick] = [brick]
 		_go(false, _arc.bind(point, struck, int(stats.arc_jumps), base))
 	if ball.frag_charges > 0:
 		ball.frag_charges -= 1
-		_go(false, _frag.bind(brick, point, dir, base))
+		_go(false, _frag.bind(ball, brick, base), SHARD_WAIT)
 	if stats.burn > 0.0 and combo.multiplier >= stats.burn_threshold:
 		_ignite(brick, base)
 
@@ -1212,19 +1214,20 @@ func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
 		_go(false, _arc.bind(at, struck, left - 1, base))
 
 
-## Frag from `thrower`'s Board.point near `near` (PROCS AND CHAINS) for a ball's hit of `base`: its shards, fanned
-## about `dir`, into `shards`. They fly through `thrower` while it stands.
-func _frag(thrower: Brick, near: Vector2, dir: Vector2, base: float) -> void:
+## Frag from `ball`, wherever it is now (PROCS AND CHAINS), for its hit of `base` on `thrower`: its shards, evenly
+## round a circle at a random turn, into `shards`. They fly through `thrower` while it stands.
+func _frag(ball: Ball, thrower: Brick, base: float) -> void:
 	var n := int(stats.frag_shards)
-	var from := Board.point(thrower, near)
+	var turn := rng.randf() * TAU
 	for i in n:
 		var shard := Shard.new()
-		shard.pos = from
-		shard.dir = dir.rotated(deg_to_rad((i - (n - 1) * 0.5) * SHARD_FAN + rng.randf_range(-SHARD_TURN, SHARD_TURN)))
+		shard.pos = ball.pos
+		shard.dir = Vector2.from_angle(turn + TAU * i / n)
 		shard.left = SHARD_REACH
 		shard.base = base
 		shard.thrower = thrower
 		shards.append(shard)
+	frag_thrown.emit(ball, ball.pos)
 
 
 ## Moves a shard `delta` s along its way (PROCS AND CHAINS), swept as a point, so no step size passes a brick. A
@@ -2021,7 +2024,7 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			extras[source] /= sum * times
 		var damage := ball_damage() * sum * times
 		_hit(brick, Cause.BALL, was, damage, damage * stats.explosion_damage, true, extras)
-		_roll(ball, brick, damage, was, hit.point)
+		_roll(ball, brick, damage, hit.point)
 		if brick.splitter:
 			_split(ball, brick, was)
 		return

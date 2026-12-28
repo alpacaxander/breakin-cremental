@@ -68,11 +68,11 @@ func shots() -> Array[Dictionary]:
 		{"name": "arc_top", "save": "maxed", "crt": false, "setup": _arc.bind(1, Fx.COMBO_TOP), "every": 6},
 		{"name": "arc_x0_calm", "crt": false, "calm": true, "setup": _arc.bind(1, 0), "every": 6},
 		{"name": "l3_arc_x12_crt", "save": "maxed", "setup": _arc.bind(3, 12), "every": 6},
-		# Frag (073's C), five shards from a brick a ball broke going left, out into the open.
-		{"name": "frag_x0", "crt": false, "setup": _frag.bind(1, 0), "every": 3},
-		{"name": "frag_top", "save": "maxed", "crt": false, "setup": _frag.bind(1, Fx.COMBO_TOP), "every": 3},
-		{"name": "frag_x0_calm", "crt": false, "calm": true, "setup": _frag.bind(1, 0), "every": 3},
-		{"name": "l3_frag_x12_crt", "save": "maxed", "setup": _frag.bind(3, 12), "every": 3},
+		# Frag (225's D), five shards round the ball 0.1 s after it broke a brick, its charge's pips and corner marks first.
+		{"name": "frag_x0", "crt": false, "setup": _frag.bind(1, 0), "settle": 2, "frames": 4, "every": 4},
+		{"name": "frag_top", "save": "maxed", "crt": false, "setup": _frag.bind(1, Fx.COMBO_TOP), "settle": 2, "frames": 4, "every": 4},
+		{"name": "frag_x0_calm", "crt": false, "calm": true, "setup": _frag.bind(1, 0), "settle": 2, "frames": 4, "every": 4},
+		{"name": "l3_frag_x12_crt", "save": "maxed", "setup": _frag.bind(3, 12), "settle": 2, "frames": 4, "every": 4},
 		# Burn (073's C): a whole brick and a holed one smoulder, and a third breaks and spreads, through a tick.
 		{"name": "burn_x0", "crt": false, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
 		{"name": "burn_x0_calm", "crt": false, "calm": true, "setup": _burn.bind(1, 0), "settle": 0, "frames": 12, "every": 3},
@@ -176,21 +176,23 @@ func _arc(main: Main, number: int, combo: int) -> void:
 	round.stats.arc_jumps = 5.0
 	round.launch()  # the round's clock, which the jumps keep, stands still while the ball waits
 	var struck := _plain(round, 1)[3]
-	round._roll(round.balls[0], struck, 2.0, Vector2.RIGHT, struck.rect().get_center())  # a ball's hit of 2: jumps of 1
+	round._roll(round.balls[0], struck, 2.0, struck.rect().get_center())  # a ball's hit of 2: jumps of 1
 
 
-## Frag of 5 shards from the front column's fourth brick, broken as a ball's hit going left that spends a Frag charge
-## breaks it, and no other proc.
+## Frag of 5 shards from a ball that broke the front column's fourth brick going left, spending one of its 2 Frag
+## charges, with no other proc: thrown 0.1 s on, wherever the ball is then.
 func _frag(main: Main, number: int, combo: int) -> void:
 	var round := await _start(main, number, combo)
 	round.stats.explosion_chance = 0.0
 	round.stats.lightning_chance = 0.0
 	round.stats.frag_shards = 5.0
 	round.launch()  # the shards move only while the ball is in play
-	round.balls[0].frag_charges = 1
+	round.balls[0].frag_charges = 2
+	await main.get_tree().physics_frame  # Fx sees the 2 charges, so it sees one spent
 	var struck := _plain(round, 1)[3]
 	round.hit_brick(struck, Round.Cause.BALL, Vector2.LEFT)
-	round._roll(round.balls[0], struck, 2.0, Vector2.LEFT, struck.rect().get_center())  # a ball's hit of 2: shards of 1
+	round.balls[0].put(struck.rect().position + Vector2(-8.0, struck.rect().size.y * 0.5), Vector2(-1.0, -0.6).normalized())
+	round._roll(round.balls[0], struck, 2.0, struck.rect().get_center())  # a ball's hit of 2: shards of 1
 
 
 ## Burn on three plain bricks of the front columns: a whole one, one at half its HP, and one in the middle that a

@@ -67,12 +67,13 @@ func _combo(of: Round, count: int) -> void:
 
 ## How many effects of every kind are on screen.
 func _count(of: Fx) -> int:
-	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size()
+	return of.squares() + of._shapes.size() + of._marks.size() + of._pools.size() + of._pops.size() + of._paths.size() + of._asked.size() \
+			+ of._ways.size() + of._lingers.size() + of._stuck.size() + of._crosses.size() + of._windups.size()
 
 
 func _seam_and_clear() -> void:
 	await _play(1)
-	t.check(fx.get_child_count() == 6, "Fx has six layers and no node per effect")
+	t.check(fx.get_child_count() == 7, "Fx has seven layers and no node per effect")
 	for layer: Node2D in fx.get_children():
 		t.check(layer.z_index >= 1 and layer.z_index <= 99, "%s is at z 1 to 99 (it is at %d)" % [layer.name, layer.z_index])
 	t.check(fx.z_index == 0, "Fx itself stays at z 0")
@@ -98,7 +99,7 @@ func _seam_and_clear() -> void:
 
 	var heard := round.brick_broken.get_connections().size()
 	fx.clear()
-	t.check(_count(fx) == 0 and fx.get_child_count() == 6, "clear() leaves no effect (%d left)" % _count(fx))
+	t.check(_count(fx) == 0 and fx.get_child_count() == 7, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
 	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
@@ -176,22 +177,39 @@ func _arcs() -> void:
 	t.check(fx._bolts.is_empty(), "and is gone after ARC_LIFE")
 
 
-## Frag (073's C): where a shard lands SHARD_CHIPS blue squares fly, and a brick that held swells; one that broke
-## has only the break's picture. No shake and no freeze.
+## Frag (225's D): a spent charge winds up the ball, and its throw rings, lights and shakes; where a shard lands it sticks, a ring and a cross
+## burst, SHARD_CHIPS blue squares fly and the screen shakes, and a brick that held swells and flashes its edge; one
+## that broke has only the break's picture past that. No freeze.
 func _shards() -> void:
 	await _play(1)
+	var ball: Ball = round.balls[0]
+	ball.frag_charges = 2
+	fx._physics_process(0.0)
+	ball.frag_charges = 1  # a hit spent one: its corner marks close on the ball till the throw
+	fx._physics_process(0.0)
+	var wound := fx._windups.has(ball.id)
+	var shapes := fx._shapes.size()
+	var pools := fx._pools.size()
+	fx._strength = 0.0
+	round.frag_thrown.emit(ball, ball.pos)
+	t.check(wound and not fx._windups.has(ball.id) and fx._shapes.size() == shapes + 2 and fx._pools.size() == pools + 1
+			and fx._strength > 0.0 and not fx.frozen,
+			"a spent charge winds up the ball, and its throw ends that and sets off a muzzle ring and echo, a pool and a shake")
 	var brick: Brick = _plain(round)[0]
 	brick.hp = 5.0
 	var marks := fx._marks.size()
 	var live := fx._live
+	shapes = fx._shapes.size()
 	var shake := fx._strength
 	var at := brick.rect().position + Vector2(0, 20)
 	round.shard_hit.emit(brick, at, Vector2.RIGHT)
-	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS and fx._strength == shake and not fx.frozen,
-			"a shard's hit on a brick that holds throws its blue squares and swells the brick, with no shake")
+	t.check(fx._marks.size() == marks + 2 and fx._live == live + Fx.SHARD_CHIPS and fx._shapes.size() == shapes + 1
+			and fx._crosses.size() == 1 and fx._stuck.size() == 1 and fx._strength > shake and not fx.frozen,
+			"a shard's hit on a brick that holds sticks, rings, crosses, throws its blue squares, shakes, and swells and edges the brick")
 	round.board.take(brick)
 	round.shard_hit.emit(brick, at, Vector2.RIGHT)
-	t.check(fx._marks.size() == marks + 1 and fx._live == live + Fx.SHARD_CHIPS * 2, "and on one that broke, only its squares")
+	t.check(fx._marks.size() == marks + 2 and fx._live == live + Fx.SHARD_CHIPS * 2 and fx._stuck.size() == 2,
+			"and on one that broke, no swell and no edge")
 
 
 func _bloom() -> void:
@@ -688,7 +706,7 @@ func _cost() -> void:
 		var squares := watcher.squares()
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 6 and squares > 100, "all six layers drew the burst (%d did, %d squares)" % [spent[1], squares])
+		t.check(spent[1] == 7 and squares > 100, "all seven layers drew the burst (%d did, %d squares)" % [spent[1], squares])
 		drawing = mini(drawing, spent[0])
 
 		spent[0] = 0
@@ -698,7 +716,7 @@ func _cost() -> void:
 		var updating := Time.get_ticks_usec() - from
 		await t.tree().process_frame
 		await t.tree().process_frame
-		t.check(spent[1] == 6, "and the frame after it")
+		t.check(spent[1] == 7, "and the frame after it")
 		later = mini(later, updating + spent[0])
 		watcher.free()
 	var frame := maxi(handlers - bare, 0) + dealing + drawing

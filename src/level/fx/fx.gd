@@ -23,10 +23,10 @@ extends Node2D
 ##          level.start(7)
 ##          level.round.blast(Vector2i(55, 3), 64.0)
 ## Fx's side of it: its children use z_index 1 to 99 and nothing else: 4 for the combo fire (fire.gd), 5 for
-## light pools (under the bricks), 15 for particles and shockwaves, 18 for
-## pop-ups and 19 for the trail. So no
-## effect, a flash included, covers the HUD or the Summary, and none covers a ball. Pop-up text uses
-## UiTheme.numbers() and UiTheme.number_size(), because no theme reaches a Node2D's children.
+## light pools (under the bricks), 15 for particles and shockwaves, 18 for pop-ups, 19 for the trail and 21 for
+## Frag's, which ride over the ball they leave from. So no effect, a flash included, covers the HUD or the Summary,
+## and none but Frag's covers a ball. Pop-up text uses UiTheme.numbers() and UiTheme.number_size(), because no
+## theme reaches a Node2D's children.
 ## Fx also calls Main.set_bloom as the combo climbs and reads Settings.reduce_flashing. It never changes the round,
 ## the HUD or anything else the level screen draws. The HUD's cash-out draws its own effects and asks Fx
 ## only for a bloom and a shake, through kick(), which the level screen connects to LevelHud.smashed.
@@ -38,9 +38,10 @@ extends Node2D
 ##             flares on a multiplier step
 ##   marks     the same, but small and many: the flash of a brick a ball hit, and the combo's mark with its
 ##             doublings. Kept apart, so a run of them never pushes a shockwave out
-##   pools     the light under an explosion
+##   pools     the light under an explosion and a throw of Frag
 ##   bolts     Chain Lightning's, a zigzag of squares each (_draw_sparks)
-##   shards    Frag's, read from round.shards every frame (_draw_sparks)
+##   shards    Frag's, read from round.shards every frame, with their ways (_ways), the streaks they leave
+##             (_lingers), those stuck where they landed (_stuck) and the landings' crosses (_draw_frag)
 ##   fragments an explosive brick's in flight, read from round.fragments every frame (_draw_sparks)
 ##   cinders   Burn's spread: squares arcing from a burning brick that broke to the ones beside it (_draw_sparks)
 ##   pops      "+12" and "+5s"
@@ -59,7 +60,7 @@ extends Node2D
 ## the combo's fire (Palette.fire: gold to red as the heat climbs) that grow with it too. Past the heat's top the
 ## mark keeps growing by its doublings.
 ## A freeze, a shake and a flash (a kick on top of the bloom) come with a crit (_on_crit, which also
-## swells the ball: Arena draws it at ball_size); an explosion and an arc only shake, and procs share a cap on it (PROC_SHAKE_TOP);
+## swells the ball: Arena draws it at ball_size); an explosion, an arc and Frag's throw and landing only shake, and procs share a cap on it (PROC_SHAKE_TOP);
 ## a lost ball and the last brick of a clear shake, and the clear flashes; a combo milestone does all three (F,
 ## _mark_milestone), stamping its count behind the bricks. Nothing else freezes the game.
 ## Reduce flashing drops the light pools, the flashes and the red bar, halves the shake, and draws a hit brick's
@@ -203,16 +204,50 @@ const ARC_NODE_TIME := 0.25
 const ARC_SHAKE := 0.12  ## A jump
 const ARCS := 32  ## The most bolts at once
 
-# Frag (docs/art.md: 073's C). A shard is a needle along its way, lit blue, with a tail of two dimmer needles.
-const SHARD := Vector2(9, 2)  ## Units: its length and width; it grows with the heat
-## Its tail, as 073 draws it from where the shard was two and three frames back at 60 fps: [units behind, length,
-## strength], the strength a share of the needle's.
-const SHARD_TAIL: Array[Vector3] = [Vector3(15.0, 9.0, 0.45), Vector3(22.5, 6.0, 0.25)]
-const SHARD_SWELL := 4.0  ## The brick a shard hits that holds swells by this in units over SHARD_SWELL_TIME
+# Frag (docs/art.md: 225's D, Barrage). Sizes in units; all of it grows with the heat but the throw's pool.
+# A shard is a bolt along its way with a square head, a streak behind it and a pool of light under it.
+const SHARD := Vector2(18, 4)  ## The bolt's length and width
+const SHARD_HEAD := 6.0  ## The square at its front
+const SHARD_STREAK := 110.0  ## Its way behind it, tapering to SHARD_TAPER of the bolt's width as it fades
+const SHARD_TAPER := 0.3
+const SHARD_STREAK_LIT := 0.8  ## The streak's strength at the bolt, a share of the bolt's
+const SHARD_SAMPLES := 24  ## Physics ticks of each shard's way kept, more than the streak needs at full heat
+const SHARD_LINGER := 0.35  ## Seconds the streak stays, dim and unlit, once the shard is gone
+const SHARD_LINGER_WIDTH := 0.7  ## of the bolt's
+const SHARD_LINGER_ALPHA := 0.6
+const SHARD_POOL := 96.0  ## The pool's width under a shard in flight
+const SHARD_POOL_ALPHA := 0.16
+# The throw: a sky pip on the ball's corners for each charge it holds, corner marks closing on it from the hit to the
+# throw, then on the ball a muzzle ring with a dim echo, a pool of light and a shake.
+const PIP := 3.0
+const PIP_GAP := 2.0  ## From the ball's edge
+const CORNERS: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]  ## The pips', in this order
+const WINDUP := Vector2(14, 2)  ## The corner marks' gap from the ball as they start and at the throw
+const WINDUP_ARM := 4.0
+const WINDUP_WIDTH := 2.0
+const THROW_RING := Vector2(16, 88)  ## From and to
+const THROW_RING_TIME := 0.26
+const THROW_ECHO := 1.4  ## The echo is this much bigger and longer, unlit at THROW_ECHO_LIT
+const THROW_ECHO_LIT := 0.5
+const THROW_POOL := 180.0
+const THROW_POOL_ALPHA := 0.18
+const THROW_POOL_TIME := 0.25
+const THROW_SHAKE := 0.2
+# Where a shard lands: it sticks for SHARD_STUCK s, a ring and a cross of four lines burst from it, chips fly back
+# the way it came, a brick that holds swells and flashes a sky edge, and a shake.
+const SHARD_STUCK := 0.12
+const SHARD_SINK := 4.0  ## Its bolt's centre this far back from where it landed, the head in the brick
+const SHARD_RING := Vector2(12, 56)
+const SHARD_RING_TIME := 0.22
+const SHARD_CROSS := Vector2(4, 26)  ## Its arms' reach from the landing, from and to; each starts at 0.4 of it
+const SHARD_CROSS_TIME := 0.18
+const SHARD_EDGE_TIME := 0.12
+const SHARD_SWELL := 8.0
 const SHARD_SWELL_TIME := 0.12
-const SHARD_CHIPS := 3  ## Blue squares where it lands, flying back the way it came
-const SHARD_CHIP_SIZE := Vector2(2, 3)
-const SHARD_THROW := Vector2(8, 30)
+const SHARD_CHIPS := 8
+const SHARD_CHIP_SIZE := Vector2(3, 5)
+const SHARD_THROW := Vector2(14, 56)
+const SHARD_SHAKE := 0.06
 
 # Burn (docs/art.md: 073's C, smoulder). LevelArena draws the glowing hole edge; Fx a tick and the spread.
 const BURN_EDGE := 1.5  ## Units: the orange line round the hole
@@ -291,7 +326,8 @@ const CRIT_SHAKE := 0.35
 const CRIT_FLASH := 0.15
 
 const HEARD: Array[StringName] = [&"brick_hit", &"brick_broken", &"crit", &"ball_bounced", &"ball_added", &"ball_lost",
-		&"exploded", &"arced", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew", &"crossed", &"ended"]
+		&"exploded", &"arced", &"frag_thrown", &"shard_hit", &"spread", &"shifted", &"combo_changed", &"shield_grew",
+		&"crossed", &"ended"]
 
 ## A moving level's step (Round, MOVING LEVELS), in three beats. LevelArena draws the first two, Fx the third.
 const SHIFT_WARN := 0.4  ## Seconds before a step that the paddle-side faces of the level's bricks start to glow
@@ -373,6 +409,15 @@ class Cinder:
 	var age := 0.0
 
 
+## What a shard of Frag leaves (225's D): its streak, lingering once it is gone (`way`, newest first), or the shard
+## itself stuck where it landed (`way` that one point, `dir` its way).
+class Trace:
+	var way: PackedVector2Array
+	var dir: Vector2
+	var life := SHARD_LINGER
+	var age := 0.0
+
+
 ## True while the game should stand still: during the brief freeze on a big hit, which Fx counts down itself,
 ## or because someone set it (a test holds the round still with it). Fx never writes it but in clear().
 var frozen := false:
@@ -413,6 +458,13 @@ var _pools: Array[Shape] = []
 var _pops: Array[Pop] = []
 var _bolts: Array[Bolt] = []
 var _cinders: Array[Cinder] = []
+## Where each shard in flight was on the last ticks, newest first.
+var _ways: Dictionary[Round.Shard, PackedVector2Array] = {}
+var _lingers: Array[Trace] = []
+var _stuck: Array[Trace] = []
+var _crosses: Array[Shape] = []  ## A landing's cross of four lines, its size its arms' reach
+var _charges: Dictionary[int, int] = {}  ## Each ball's Frag charges on the last tick
+var _windups: Dictionary[int, float] = {}  ## The round's clock as each ball spent one, until its throw
 var _paid: Pop  ## The pop-up this frame's coins add up in
 var _paths: Dictionary[int, PackedVector2Array] = {}  ## Where each ball was on the last ticks, newest first
 var _static: Dictionary[int, float] = {}  ## Seconds to each charged ball's next static square
@@ -445,6 +497,7 @@ var _under := _layer(5, _draw_pools)
 var _sparks := _layer(15, _draw_sparks)
 var _tails := _layer(19, _draw_trail)
 var _text := _layer(18, _draw_pops)
+var _over := _layer(21, _draw_frag)  ## Frag's: thrown from the ball, they ride over it
 
 
 func _init() -> void:
@@ -494,6 +547,12 @@ func clear() -> void:
 	_pops.clear()
 	_bolts.clear()
 	_cinders.clear()
+	_ways.clear()
+	_lingers.clear()
+	_stuck.clear()
+	_crosses.clear()
+	_charges.clear()
+	_windups.clear()
 	_paid = null
 	_paths.clear()
 	_static.clear()
@@ -585,6 +644,9 @@ func _physics_process(delta: float) -> void:
 		if path.size() > TRAIL_SAMPLES:
 			path.resize(TRAIL_SAMPLES)
 		_paths[ball.id] = path
+		if ball.frag_charges < _charges.get(ball.id, 0):  # it spent one: its corner marks close on it till the throw
+			_windups[ball.id] = _round.clock
+		_charges[ball.id] = ball.frag_charges
 		if ball.static_charge <= 0.0 or _round.stats.lightning_chance <= 0.0:
 			_static.erase(ball.id)
 			continue
@@ -593,6 +655,18 @@ func _physics_process(delta: float) -> void:
 			_square(ball.rect(), Palette.PLAYER, Vector2.ZERO, STATIC_THROW, STATIC_SIZE, SPREAD, STATIC_LIFE)
 			wait += lerpf(STATIC_EVERY.x, STATIC_EVERY.y, ball.static_charge / _round.stats.static_cap)
 		_static[ball.id] = wait
+	for shard: Round.Shard in _ways.keys():  # gone: its streak lingers
+		if shard not in _round.shards:
+			var trace := Trace.new()
+			trace.way = _ways[shard]
+			_add(_lingers, trace)
+			_ways.erase(shard)
+	for shard in _round.shards:
+		var way: PackedVector2Array = _ways.get(shard, PackedVector2Array())
+		way.insert(0, shard.pos)
+		if way.size() > SHARD_SAMPLES:
+			way.resize(SHARD_SAMPLES)
+		_ways[shard] = way
 
 
 func _process(delta: float) -> void:
@@ -662,7 +736,7 @@ func _process(delta: float) -> void:
 				_vel[i] *= keep
 				if age < _life[i]:
 					_live += 1
-	for list: Array[Shape] in [_marks, _shapes, _pools]:
+	for list: Array in [_marks, _shapes, _pools, _crosses, _lingers, _stuck]:
 		for i in range(list.size() - 1, -1, -1):
 			list[i].age += delta
 			if list[i].age >= list[i].life:
@@ -785,7 +859,7 @@ func _on_exploded(pos: Vector2, reach: float, bricks: Array[Brick]) -> void:
 	_ring(pos, BLAST_RINGS[0] * grow, BLAST_WIDTHS[0], Palette.PLAYER, BLAST_TIMES[0])
 	_ring(pos, BLAST_RINGS[1] * grow, BLAST_WIDTHS[1], Palette.PLAYER_DIM, BLAST_TIMES[1]).boost = BLAST_OUTER
 	if not Settings.reduce_flashing:
-		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * (POOL + 2.0 * (reach - Board.BRICK.y)), Palette.PLAYER, 0.0, POOL_TIME)
+		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * (POOL + 2.0 * (reach - Board.BRICK.y)), Palette.PLAYER, 0.0, POOL_TIME).boost = POOL_ALPHA
 		if _pools.size() > POOLS:
 			_pools.pop_front()
 	_shake(BLAST_SHAKE, PROC_SHAKE_TOP)
@@ -812,18 +886,46 @@ func _on_arced(from: Vector2, to: Vector2, first: bool) -> void:
 	_shake(ARC_SHAKE, PROC_SHAKE_TOP)
 
 
-## A shard struck a brick (073's Frag C): SHARD_CHIPS blue squares fly back the way it came, and a brick that held
-## throws its chips that way too and swells (the boss's swell is its shove, LevelArena's). No shake.
+## Frag's shards left `ball` (225's D): a muzzle ring with its dim echo, a pool of light and a shake under
+## PROC_SHAKE_TOP, on the ball. Its corner marks (_draw_frag) end here.
+func _on_frag_thrown(ball: Ball, pos: Vector2) -> void:
+	_windups.erase(ball.id)
+	var grow := 1.0 + MORE_SIZE * heat
+	var from := Vector2.ONE * THROW_RING.x
+	_shape(_shapes, pos, from, Vector2.ONE * THROW_RING.y * grow, Palette.PLAYER, 3.0, THROW_RING_TIME)
+	_shape(_shapes, pos, from, Vector2.ONE * THROW_RING.y * THROW_ECHO * grow, Palette.PLAYER_DIM, 2.0, THROW_RING_TIME * THROW_ECHO).boost = THROW_ECHO_LIT
+	if not Settings.reduce_flashing:
+		_shape(_pools, pos, Vector2.ZERO, Vector2.ONE * THROW_POOL, Palette.PLAYER, 0.0, THROW_POOL_TIME).boost = THROW_POOL_ALPHA
+		if _pools.size() > POOLS:
+			_pools.pop_front()
+	_shake(THROW_SHAKE, PROC_SHAKE_TOP)
+
+
+## A shard struck a brick (225's D): it sticks there a moment, a ring and a cross burst from it, SHARD_CHIPS blue
+## squares fly back the way it came, and a shake under PROC_SHAKE_TOP; a brick that held throws its chips that way
+## too, swells and flashes a sky edge (the boss's swell is its shove, LevelArena's).
 func _on_shard_hit(brick: Brick, pos: Vector2, dir: Vector2) -> void:
+	var grow := 1.0 + MORE_SIZE * heat
 	var at := Rect2(pos, Vector2.ZERO)
 	for i in SHARD_CHIPS:
-		_square(at, Palette.PLAYER, -dir, SHARD_THROW, SHARD_CHIP_SIZE)
+		_square(at, Palette.PLAYER, -dir, SHARD_THROW * grow, SHARD_CHIP_SIZE)
+	var stuck := Trace.new()
+	stuck.way = PackedVector2Array([pos])
+	stuck.dir = dir
+	stuck.life = SHARD_STUCK
+	_add(_stuck, stuck)
+	_shape(_shapes, pos, Vector2.ONE * SHARD_RING.x, Vector2.ONE * SHARD_RING.y * grow, Palette.PLAYER, 2.0, SHARD_RING_TIME)
+	var peak := SHARD_CROSS.x + (SHARD_CROSS.y - SHARD_CROSS.x) * grow
+	_shape(_crosses, pos, Vector2.ONE * SHARD_CROSS.x, Vector2.ONE * peak, Palette.PLAYER, 2.0, SHARD_CROSS_TIME)
+	_shake(SHARD_SHAKE, PROC_SHAKE_TOP)
 	if not _round.board.holds(brick):  # it broke: _on_brick_broken has its picture
 		return
 	var colour := Palette.brick(brick)
 	_ask(at, colour, -dir, HIT_SPARKS * 0.5, HIT_THROW)
 	if brick != _round.boss:
-		_pulse(brick.rect().grow(-1.0), colour, SHARD_SWELL, SHARD_SWELL_TIME)
+		var rect := brick.rect().grow(-1.0)
+		_pulse(rect, colour, SHARD_SWELL, SHARD_SWELL_TIME)
+		_shape(_marks, rect.get_center(), rect.size, rect.size, Palette.PLAYER, 2.0, SHARD_EDGE_TIME).boost = Palette.LIT if Settings.reduce_flashing else RING_BOOST
 
 
 ## A burning brick broke (073's Burn C): BURN_CINDERS orange squares arc from it to each brick in `cells`, the first
@@ -924,6 +1026,8 @@ func _on_ball_added(ball: Ball) -> void:
 func _on_ball_lost(ball: Ball) -> void:
 	_paths.erase(ball.id)
 	_static.erase(ball.id)
+	_charges.erase(ball.id)
+	_windups.erase(ball.id)
 	# The ball is past the open side, outside the field, so its mark goes on the edge it left through.
 	var at := Vector2(_field.position.x, ball.pos.y)
 	_ring(at, SPECIAL_RING, 2.0, Palette.DANGER, SPECIAL_TIME)
@@ -1030,8 +1134,16 @@ func _square(area: Rect2, colour: Color, dir: Vector2, throw: Vector2, size: Vec
 	_life[i] = life * randf_range(0.6, 1.0)
 
 
-## A rectangle in `colour` (a palette colour), added to `list` (_shapes, _marks or _pools), that grows from `from`
-## to `to` and fades over `life`. It starts at RING_BOOST; set `boost` on what comes back for another strength.
+## A shard's `trace`, added to `list` (_lingers or _stuck), the oldest dropped past SHAPES.
+static func _add(list: Array[Trace], trace: Trace) -> void:
+	list.append(trace)
+	if list.size() > SHAPES:
+		list.pop_front()
+
+
+## A rectangle in `colour` (a palette colour), added to `list` (_shapes, _marks, _pools or _crosses), that grows
+## from `from` to `to` and fades over `life`. It starts at RING_BOOST; set `boost` on what comes back for another
+## strength.
 func _shape(list: Array[Shape], at: Vector2, from: Vector2, to: Vector2, colour: Color, width: float, life: float, delay := 0.0) -> Shape:
 	var shape := Shape.new()
 	shape.at = at
@@ -1164,7 +1276,7 @@ func _clip(layer: Node2D) -> void:
 
 
 func _redraw() -> void:
-	for layer: Node2D in [_ground, _flames, _under, _sparks, _tails, _text]:
+	for layer: Node2D in [_ground, _flames, _under, _sparks, _tails, _text, _over]:
 		layer.queue_redraw()
 
 
@@ -1186,19 +1298,26 @@ func _draw_pools() -> void:
 		wide = _label_font.get_string_size("COMBO", HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_LABEL).x - STAMP_SPACING  # no space after the O
 		_under.draw_string(_label_font, Vector2(-wide * 0.5, -STAMP_ABOVE), "COMBO", HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_LABEL, colour)
 		_under.draw_set_transform(Vector2.ZERO)
-	for pool in _pools:
-		# Light falls off with the square of the way out, so it is drawn in two bands: to a quarter at half way,
-		# then to nothing. One straight ramp reads as a flat disc with an edge.
+	for pool in _pools:  # its boost is its alpha at the centre
 		var fade := 1.0 - pool.age / pool.life
-		var centre := Color(pool.colour, POOL_ALPHA * fade * fade)
-		var half := Color(pool.colour, centre.a * 0.25)
-		var rim := Color(pool.colour, 0.0)
-		var reach := pool.to.x * 0.5 * POOL_FADE
-		for i in POOL_SIDES:
-			var a := Vector2.from_angle(i * TAU / POOL_SIDES) * reach
-			var b := Vector2.from_angle((i + 1) * TAU / POOL_SIDES) * reach
-			_under.draw_primitive(PackedVector2Array([pool.at, pool.at + a * 0.5, pool.at + b * 0.5]), PackedColorArray([centre, half, half]), PackedVector2Array())
-			_under.draw_primitive(PackedVector2Array([pool.at + a * 0.5, pool.at + a, pool.at + b, pool.at + b * 0.5]), PackedColorArray([half, rim, rim, half]), PackedVector2Array())
+		_pool(pool.at, pool.to.x, pool.boost * fade * fade, pool.colour)
+	if _round and not Settings.reduce_flashing:
+		for shard: Round.Shard in _round.shards:
+			_pool(shard.pos, SHARD_POOL * (1.0 + MORE_SIZE * heat), SHARD_POOL_ALPHA, Palette.PLAYER)
+
+
+## A light pool `width` wide at `at`, `alpha` at its centre. Light falls off with the square of the way out, so it is
+## drawn in two bands: to a quarter at half way, then to nothing. One straight ramp reads as a flat disc with an edge.
+func _pool(at: Vector2, width: float, alpha: float, colour: Color) -> void:
+	var centre := Color(colour, alpha)
+	var half := Color(colour, alpha * 0.25)
+	var rim := Color(colour, 0.0)
+	var reach := width * 0.5 * POOL_FADE
+	for i in POOL_SIDES:
+		var a := Vector2.from_angle(i * TAU / POOL_SIDES) * reach
+		var b := Vector2.from_angle((i + 1) * TAU / POOL_SIDES) * reach
+		_under.draw_primitive(PackedVector2Array([at, at + a * 0.5, at + b * 0.5]), PackedColorArray([centre, half, half]), PackedVector2Array())
+		_under.draw_primitive(PackedVector2Array([at + a * 0.5, at + a, at + b, at + b * 0.5]), PackedColorArray([half, rim, rim, half]), PackedVector2Array())
 
 
 func _draw_sparks() -> void:
@@ -1227,19 +1346,7 @@ func _draw_sparks() -> void:
 			if u < 1.0:
 				var at := cinder.from.lerp(cinder.to, u) + Vector2.UP * sin(u * PI) * (BURN_LIFT + BURN_LIFT_STEP * i)
 				_sparks.draw_rect(Rect2(at - Vector2.ONE * BURN_CINDER * 0.5, Vector2.ONE * BURN_CINDER), cinder_lit)
-	if _round:  # shards, their tails first; unlit with reduce flashing
-		# ponytail: the tail lies straight behind the needle, so it swings round at once as a shard bounces off a
-		# wall; keep each shard's last positions, as the ball's trail does, if that shows.
-		var boost := 1.0 if Settings.reduce_flashing else RING_BOOST
-		var grow := 1.0 + MORE_SIZE * heat
-		var lit := _lit(Palette.PLAYER, boost)
-		for shard: Round.Shard in _round.shards:
-			_sparks.draw_set_transform(shard.pos, shard.dir.angle())  # needles along its way, centred on x
-			for tail in SHARD_TAIL:
-				var size := Vector2(tail.y, SHARD.y) * grow
-				_sparks.draw_rect(Rect2(Vector2(-tail.x, 0.0) - size * 0.5, size), _lit(Palette.PLAYER, boost * tail.z))
-			_sparks.draw_rect(Rect2(-SHARD * grow * 0.5, SHARD * grow), lit)
-		_sparks.draw_set_transform(Vector2.ZERO)
+	if _round:
 		for f: Round.Fragment in _round.fragments:  # an explosive brick's, flying to where it goes off, rimmed to show over bricks
 			var at := f.to.lerp(f.from, clampf((f.at - _round.clock) / Round.FRAGMENT_FLY, 0.0, 1.0))
 			var side := Vector2.ONE * (Board.SQUARE * f.size - 2.0)
@@ -1269,6 +1376,68 @@ func _draw_sparks() -> void:
 			# A dark rim: a brick's squares fly over bricks of their own colour.
 			_sparks.draw_rect(square.grow(RIM), Color(Palette.BASE, colour.a))
 			_sparks.draw_rect(square, colour)
+
+
+## Frag's, over the balls (225's D): the streaks that linger, each shard's streak and bolt, the shards stuck where
+## they landed, the landings' crosses, and on each ball a pip a charge and its corner marks till the throw. Unlit
+## with reduce flashing.
+func _draw_frag() -> void:
+	if _round == null:
+		return
+	var boost := 1.0 if Settings.reduce_flashing else RING_BOOST
+	var grow := 1.0 + MORE_SIZE * heat
+	var length := SHARD_STREAK * grow
+	for trace in _lingers:
+		_streak(trace.way, length, SHARD.y * SHARD_LINGER_WIDTH * grow, Palette.PLAYER_DIM, SHARD_LINGER_ALPHA * (1.0 - trace.age / trace.life))
+	var lit := _lit(Palette.PLAYER, boost)
+	for shard: Round.Shard in _round.shards:
+		_streak(_ways.get(shard, PackedVector2Array()), length, SHARD.y * grow, Palette.PLAYER, boost * SHARD_STREAK_LIT)
+		_bolt(shard.pos, shard.dir, grow, lit)
+	for trace in _stuck:
+		var u := trace.age / trace.life
+		_bolt(trace.way[0] - trace.dir * SHARD_SINK, trace.dir, grow, _lit(Palette.PLAYER, boost * (1.0 - u * u)))
+	for cross in _crosses:
+		var t := cross.age / cross.life
+		var reach := lerpf(cross.from.x, cross.to.x, 1.0 - (1.0 - t) * (1.0 - t))
+		var colour := _lit(cross.colour, cross.boost * pow(1.0 - t, FADE))
+		for arm: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			_over.draw_line(cross.at + arm * reach * 0.4, cross.at + arm * reach, colour, cross.width)
+	for ball in _round.balls:
+		var path: PackedVector2Array = _paths.get(ball.id, PackedVector2Array())
+		var at := path[1].lerp(path[0], Engine.get_physics_interpolation_fraction()) if path.size() > 1 else ball.pos
+		var half := ball_size(ball) * 0.5
+		# ponytail: four corners show four charges at most; a fifth (Magazine) shows only once one is spent.
+		for k in mini(ball.frag_charges, CORNERS.size()):
+			_over.draw_rect(Rect2(at + CORNERS[k] * (half + PIP_GAP) - Vector2.ONE * PIP * 0.5, Vector2.ONE * PIP), lit)
+		if _windups.has(ball.id):
+			var u := clampf((_round.clock - _windups[ball.id]) / Round.SHARD_WAIT, 0.0, 1.0)
+			var gap := lerpf(WINDUP.x, WINDUP.y, 1.0 - (1.0 - u) * (1.0 - u))
+			var colour := _lit(Palette.PLAYER, boost * (0.5 + 0.5 * u))
+			for c in CORNERS:
+				var p := at + c * (half + gap)
+				_over.draw_polyline(PackedVector2Array([p - Vector2(0.0, c.y * WINDUP_ARM), p, p - Vector2(c.x * WINDUP_ARM, 0.0)]), colour, WINDUP_WIDTH)
+
+
+## A shard's streak along `way`, newest first, for up to `length` units: `width` at its head, tapering to SHARD_TAPER
+## of it, and fading from `strength` (see _lit) to nothing.
+func _streak(way: PackedVector2Array, length: float, width: float, colour: Color, strength: float) -> void:
+	var gone := 0.0
+	for i in range(1, way.size()):
+		if gone >= length:
+			return
+		var u := gone / length
+		_over.draw_line(way[i - 1], way[i], _lit(colour, strength * (1.0 - u)), width * (1.0 - u * (1.0 - SHARD_TAPER)))
+		gone += way[i - 1].distance_to(way[i])
+
+
+## A shard's bolt at `at` along `dir`: SHARD centred there, with its square head at the front.
+func _bolt(at: Vector2, dir: Vector2, grow: float, colour: Color) -> void:
+	var size := SHARD * grow
+	var head := Vector2.ONE * SHARD_HEAD * grow
+	_over.draw_set_transform(at, dir.angle())
+	_over.draw_rect(Rect2(-size * 0.5, size), colour)
+	_over.draw_rect(Rect2(Vector2(size.x * 0.5, 0.0) - head * 0.5, head), colour)
+	_over.draw_set_transform(Vector2.ZERO)
 
 
 ## A bolt's run of `width` drawn as squares (073's pixel): a side of the width plus a unit, a side apart, each

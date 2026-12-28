@@ -68,7 +68,7 @@ A price that changes refunds nothing: what was bought stays bought. After a refu
 
 - **Win:** the boss dies. That clears the level, unlocks the next one, and a level's first clear pays its key: 1 a level; see [upgrades.md](upgrades.md#rules). A board with no boss (the bot's and the tests' own) clears when every level brick is broken.
 - **Lose:** the boss crosses the loss line ([levels.md](levels.md#the-advance)), or the last ball is lost. A level brick that crosses it does not end the round by itself: it breaks, paying nothing, and takes its share of the paddle, whose length is its HP, growing back after a pause ([physics.md](physics.md#paddle)). The paddle can shrink to nothing, which is how a round ends early in a level's phase 1 ([physics.md](physics.md#paddle)).
-- **Ball loss:** with several balls, only losing the last one ends the round. These keep it going: a ball waiting on the paddle, a chain still to land (an arc with jumps left, a shard in flight, a burning brick, a proc waiting its 0.15 s; [bricks.md](bricks.md#chains)), and a Multiball volley with balls still to come (see [physics.md](physics.md#ball)).
+- **Ball loss:** with several balls, only losing the last one ends the round. These keep it going: a ball waiting on the paddle, a chain still to land (an arc with jumps left, a shard in flight or waiting its 0.1 s, a burning brick, a proc waiting its 0.15 s; [bricks.md](bricks.md#chains)), and a Multiball volley with balls still to come (see [physics.md](physics.md#ball)).
 - **The Shield:** while a layer stands behind the paddle, a ball the paddle misses bounces off it instead of being lost ([physics.md](physics.md#the-shield)).
 
 ## Coins

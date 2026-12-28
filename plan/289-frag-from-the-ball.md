@@ -1,7 +1,7 @@
 ---
 id: 289
 title: Frag thrown from the ball in a circle, with look D
-status: running
+status: done
 kind: build
 parent: 288
 ---
@@ -37,3 +37,7 @@ Frag's shards leave the ball 0.1 s after it bounces off a brick, spaced evenly r
 ## Feedback
 
 ## Notes
+- Built: `Round._frag` throws from the ball `SHARD_WAIT` (0.1 s) after the spending hit, `frag_shards` evenly round a circle at a random turn (one rng draw a volley), and emits the new `frag_thrown(ball, pos)`; `SHARD_FAN`/`SHARD_TURN` and `_roll`'s unused `dir` are gone. Fx draws 225's D on a new layer at z 21 (over the balls): bolt + head, streak from each shard's kept way, its pool, the dim linger, the stuck bolt, ring, cross, edge flash, chips, the throw's muzzle ring + echo + pool, both shakes under the procs' cap, the charge pips and the corner marks (seen as a drop in `Ball.frag_charges`). Docs: bricks.md, overview.md, art.md, audio.md, architecture.md.
+- Frag's damage: left alone for 296 (no test needed it). The brick the ball hit still never stops its shards (the mockup's rule). Pips: four corners, so a fifth Magazine charge shows only once one is spent (`ponytail:` in fx.gd).
+- Sound: a new cue `frag_throw` (a falling 170 to 60 Hz sine over a short low-passed noise, 70 ms, 50 ms gap) on the throw, and `frag` remade as a heavier click with a low tail (a click, a thin falling square and a falling 240 to 90 Hz sine); neither has been heard.
+- Checked: `tests/run.sh test` passes, `boot` passes, `shots fx` shows the windup, the throw round the ball and a landing (frag_x0_00 to 03). The shot strips are now 4 frames from 2 frames in, 4 apart.

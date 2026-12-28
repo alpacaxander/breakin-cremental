@@ -78,7 +78,8 @@ const CUES = {
 	// --- Procs ---
 	explosion: { g: "Procs", d: "a blast goes off (big)", gen: () => layer([noise({ dur: 0.5, lp: 3000, lp1: 120 })], [tone({ f: 220, f1: 55, dur: 0.25 }), 0, 0.45], [punch(110, 0.4), 0, 1.3]) },
 	chain_lightning: { g: "Procs", d: "Chain Lightning jumps to a brick: a crackle", gen: () => layer([noise({ dur: 0.07, lp: 12000, lp1: 3000, hp: 1500 })], [tone({ f: 1760, f1: 660, dur: 0.06, duty: 0.125, vib: 0.4, vibf: 90 }), 0, 0.45]), gain: 0.75 },
-	frag: { g: "Procs", d: "a shard of Frag lands: a light tick", gen: () => layer([click(2600, 0.008)], [tone({ f: 1400, f1: 1100, dur: 0.025, duty: 0.125 }), 0.004, 0.6]), gain: 0.6 },
+	frag_throw: { g: "Procs", d: "Frag throws its shards from the ball: a short low thump", gen: () => layer([tone({ f: 170, f1: 60, dur: 0.07, wave: "sin", a: 0.001 })], [noise({ dur: 0.03, lp: 3000, lp1: 400 }), 0, 0.4]), gain: 0.7 },
+	frag: { g: "Procs", d: "a shard of Frag lands: a heavier click with a low tail", gen: () => layer([click(2200, 0.01)], [tone({ f: 1200, f1: 850, dur: 0.03, duty: 0.125 }), 0.004, 0.6], [tone({ f: 240, f1: 90, dur: 0.07, wave: "sin" }), 0.004, 0.55]), gain: 0.65 },
 	burn: { g: "Procs", d: "a burning brick ticks: a soft hiss", gen: () => noise({ dur: 0.12, lp: 5000, lp1: 2000, hp: 700, a: 0.015 }), gain: 0.5 },
 	crit: { g: "Procs", d: "a ball's hit crits: a heavier brick hit, in place of brick hit or brick break", gen: () => layer([tone({ f: 659, f1: 440, dur: 0.08, duty: 0.4 })], [tone({ f: 180, f1: 60, dur: 0.09, wave: "sin", a: 0.001 }), 0, 0.9], [noise({ dur: 0.05, lp: 7000, lp1: 900 }), 0, 0.5]) },
 	// --- Shield ---

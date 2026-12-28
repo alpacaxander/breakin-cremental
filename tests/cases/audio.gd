@@ -4,8 +4,8 @@ extends RefCounted
 
 ## Cues fired many times a second in play or in menus: short, so a run of them does not smear.
 const RAPID := [&"paddle_hit", &"wall_bounce", &"brick_hit", &"brick_break", &"splitter",
-		&"tally_tick", &"click", &"place_item", &"booster_shot_blast", &"chain_lightning", &"frag", &"burn", &"crit",
-		&"shield_bounce", &"shield_up"]
+		&"tally_tick", &"click", &"place_item", &"booster_shot_blast", &"chain_lightning", &"frag", &"frag_throw", &"burn",
+		&"crit", &"shield_bounce", &"shield_up"]
 ## The big cues, with the sine thump and the noise burst under them.
 const BIG := [&"explosion", &"level_cleared", &"ball_lost"]
 
@@ -61,7 +61,7 @@ func _files(t: Node) -> void:
 	for file in DirAccess.get_files_at(Sfx.DIR):
 		if file.get_extension() == "wav":
 			files.append(StringName(file.get_basename()))
-	t.check(files.size() == 22, "there are the twenty-two cue files (has %d)" % files.size())
+	t.check(files.size() == 23, "there are the twenty-three cue files (has %d)" % files.size())
 	var cues := _cues()
 	for cue in cues:
 		t.check(cue in files, "cue %s has a file" % cue)
@@ -131,6 +131,8 @@ func _round(t: Node) -> void:
 			"arced plays CHAIN_LIGHTNING")
 	t.check(await _hear(t, func() -> void: r.shard_hit.emit(Brick.new(), Vector2.ZERO, Vector2.RIGHT)) == [Sfx.FRAG],
 			"shard_hit plays FRAG")
+	t.check(await _hear(t, func() -> void: r.frag_thrown.emit(Ball.new(), Vector2.ZERO)) == [Sfx.FRAG_THROW],
+			"frag_thrown plays FRAG_THROW")
 	t.check(await _hear(t, func() -> void: r.shield_grew.emit()) == [Sfx.SHIELD_UP], "shield_grew plays SHIELD_UP")
 
 	var brick := Brick.new(0)
