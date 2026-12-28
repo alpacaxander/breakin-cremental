@@ -51,7 +51,9 @@ var id: StringName:
 ## key_cost) and its next first_cost * growth ^ (owned - 1).
 func cost(owned: int) -> int:
 	if keys:
-		return 0 if owned == 0 else roundi(first_cost * pow(growth, owned - 1))
+		if owned == 0:
+			return 0
+		owned -= 1
 	return roundi(first_cost * pow(growth, owned))
 
 
@@ -62,7 +64,7 @@ func key_cost(owned: int) -> int:
 
 ## What `ranks` copies add to its stat, whose base value is `base`: rank 1 adds first_amount if set, every other amount.
 func total(ranks: int, base: float) -> float:
-	var sum := amount * ranks + (first_amount - amount if first_amount and ranks > 0 else 0.0)
+	var sum := first_amount + amount * (ranks - 1) if first_amount and ranks else amount * ranks
 	return sum * base if percent else sum
 
 

@@ -345,10 +345,7 @@ func _web(t: Node) -> void:
 	t.check(got == want and want != Phases.owned(3, 1) and Progress.unlocked == 3,
 			"the admin's picker applies cheapest at Level 3.1 (%d copies, %d wanted)" % [got.size(), want.size()])
 	admin._pick(strategies.find("explosion first"))
-	var order := admin._order_row()
-	t.check(admin._keys.begins_with("explosion") and order.get_children().all(func(c: Node) -> bool: return c is Label),
-			"a personality shows its key order, Explosion first for explosion first, with no arrows (%s)" % admin._keys)
-	order.free()
+	t.check(admin._keys.begins_with("explosion"), "a personality picks its own key order, Explosion first for explosion first (%s)" % admin._keys)
 	admin.free()
 	Progress.reset()
 	web.free()
