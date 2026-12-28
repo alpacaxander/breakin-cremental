@@ -26,6 +26,6 @@ advance = SubResource("Resource_advance")
 repeat = 12
 length = 138
 density = Array[Vector4i]([Vector4i(12, 4, 0, 12), Vector4i(11, 4, 0, 11), Vector4i(10, 4, 0, 10), Vector4i(9, 4, 0, 9), Vector4i(8, 4, 0, 8), Vector4i(7, 4, 0, 7), Vector4i(6, 4, 0, 6), Vector4i(5, 4, 0, 5), Vector4i(4, 4, 0, 4)])
-fills = Array[float]([25.0, 33.3, 50.0])
+fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 motif = "columns"
 rows = 28

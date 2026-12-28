@@ -23,6 +23,6 @@ front_hp = 25.0
 back_hp = 50.0
 advance = SubResource("Resource_advance")
 length = 119
-fills = Array[float]([27.0, 36.0, 50.0])
+fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 tint = "rust"
 rows = 24

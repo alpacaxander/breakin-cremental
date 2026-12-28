@@ -457,16 +457,16 @@ func densify(percent: float) -> void:
 
 # Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
 # row's `slope` columns right of the row above's, so the channel between two bands runs on into the row below
-# through an opening of the channel less the slope. The channel stays as painted (`repeat` less the band, from
-# `fill`) and the band is widened or narrowed to `percent`, so the opening is the same at every density; `repeat`
-# becomes the band and channel. A band is never narrower than the slope, or the bands would part and the opening
-# grow: 8 columns of channel and a slope of 4 hold 33% at the least. ponytail: one HP all over, the first painted
-# brick's; a stairs scene paints 1 HP. Over 95% asked lays 95%.
+# through an opening of the channel less the slope. The channel stays as painted (`repeat` less the top row's band
+# from the front column) and the band is widened or narrowed to `percent`, so the opening is the same at every
+# density; `repeat` becomes the band and channel. A band is never narrower than the slope, or the bands would part
+# and the opening grow: 8 columns of channel and a slope of 4 hold 33% at the least. ponytail: one HP all over, the
+# first painted brick's; a stairs scene paints 1 HP. Over 95% asked lays 95%.
 func _stairs(percent: float) -> void:
-	var channel := repeat - roundi(repeat * fill / 100.0)
+	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var channel := repeat - bricks.filter(func(b: Brick) -> bool: return b.at.y == 0 and b.at.x < first + repeat).size()
 	var p := clampf(percent, 1.0, 95.0)
 	var band := maxi(slope, roundi(channel * p / (100.0 - p)))
-	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var right: int = bricks.map(func(b: Brick) -> int: return b.at.x).max()
 	var hp := bricks[0].hp
 	bricks.clear()

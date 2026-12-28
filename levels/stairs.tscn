@@ -24,6 +24,6 @@ back_hp = 50.0
 advance = SubResource("Resource_advance")
 repeat = 16
 length = 104
-fills = Array[float]([50.0, 60.0, 66.7])
+fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 slope = 4
 rows = 20

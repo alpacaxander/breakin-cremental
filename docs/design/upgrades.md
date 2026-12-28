@@ -112,7 +112,7 @@ A price is the first price times the growth for every copy owned, rounded to a w
 | Bounty | Income | +1 coin a brick broken | 5 | ×8 | 700, 5,600, 44,800, 358,400, 2,867,200 |
 | Vault | Income | Now and then a ring of bricks round a core that pays gold | 1 |  | 2,000 |
 | Arena Size | Income | +4 rows of arena: every column holds more bricks | 4 | ×8 | 1 key, 20,000, 160,000, 1,280,000 |
-| Brick Density | Income | The level's pattern packs tighter: more bricks a round (a copy past the level's last density adds nothing) | 4 | ×3 | 1 key, 4,000,000, 12,000,000, 36,000,000 |
+| Brick Density | Income | The level's pattern packs tighter: more bricks a round (25, 33, 42, 50 and 67% at ranks 0 to 4, each pattern as near as it can lay: [levels.md](levels.md#arena-size)) | 4 | ×3 | 1 key, 4,000,000, 12,000,000, 36,000,000 |
 | Ball Speed | Hits | +10% ball speed | 20 | ×6 | 4,500, 27,000, 162,000, 972,000 … 2,742,118,830,047,232,000 |
 | Guide | Control | +250 guide length. A line shows the launch, and the aim sways steeper | 4 | ×3 | 400, 1,200, 3,600, 10,800 |
 | Guide Bounces | Control | The guide line bounces off walls and bricks | 1 |  | 1,200 |
