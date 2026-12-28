@@ -92,15 +92,16 @@ func _shown() -> void:
 func _report() -> void:
 	if not is_visible_in_tree():
 		return
-	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.keyed and _web.buyable(n))
+	var keys := _web.nodes().any(func(n: HubNode) -> bool: return n.upgrade.key_cost(Progress.rank(n.upgrade)) > 0 and _web.buyable(n))
 	Hints.moment(Hints.HUB, {seed = _web.buyable(_web.seed_node()), keys = keys})
 	_still()
 
 
-## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or the keys cover.
+## A hint's pulse stays only on what can be bought now: a web node on offer that the coins or the keys cover, and
+## no key node once owned (O9 pulses it for its key, and its later copies are coins).
 func _still() -> void:
 	for n in _web.nodes():
-		if n.has_meta(&"swell") and not _web.buyable(n):
+		if n.has_meta(&"swell") and (not _web.buyable(n) or n.keyed and _web.owns(n)):
 			UiTheme.unswell(n)
 
 

@@ -19,23 +19,23 @@ const TABLE := {
 	&"damage": [D, 50, 8, &"damage", 0.5, false],
 	&"damage_percent": [D, 50, 3500, &"damage_percent", 0.25, false],
 	&"bounty": [I, 5, 700, &"brick_coins", 1.0, false],
-	&"arena_size": [I, 3, 2500, &"arena_rows", 4.0, false],
-	&"brick_density": [I, 2, 3000, &"brick_density", 1.0, false],
+	&"arena_size": [I, 4, 20000, &"arena_rows", 4.0, false],
+	&"brick_density": [I, 4, 9000, &"brick_density", 1.0, false],
 	&"vault": [I, 1, 2000, &"vault", 0.04, false],
 	&"crit": [D, 10, 2500, &"crit_chance", 0.05, false],
 	&"crit_damage": [D, 40, 8000, &"crit_damage", 0.25, false],
 	&"combo_damage": [D, 30, 25000, &"combo_damage", 0.1, false],
-	&"explosion": [P, 1, 0, &"explosion_chance", 0.1, false],
+	&"explosion": [P, 4, 30000, &"explosion_chance", 0.03, false],
 	&"explosion_size": [P, 2, 8000, &"explosion_reach", 32.0, false],
 	&"explosion_damage": [P, 30, 30000, &"explosion_damage", 0.25, false],
 	&"cluster": [P, 1, 12000, &"explosive_grow", 1.0, false],
 	&"payload": [P, 1, 12, &"explosive_grow", 1.0, false],
-	&"chain_lightning": [P, 1, 0, &"lightning_chance", 0.06, false],
+	&"chain_lightning": [P, 5, 2000, &"lightning_chance", 0.015, false],
 	&"static": [P, 5, 1500, &"static_growth", 0.02, false],
 	&"capacitor": [P, 4, 2500, &"static_cap", 0.1, false],
 	&"lightning_damage": [P, 30, 1200, &"lightning_damage", 0.5, false],
 	&"arcs": [P, 4, 3, &"arc_jumps", 2.0, false],
-	&"frag": [P, 1, 0, &"frag_charges", 1.0, false],
+	&"frag": [P, 1, 25000, &"frag_charges", 1.0, false],
 	&"magazine": [P, 4, 30000, &"frag_charges", 1.0, false],
 	&"shards": [P, 3, 6, &"frag_shards", 2.0, false],
 	&"frag_damage": [P, 30, 30000, &"frag_damage", 0.25, false],
@@ -49,9 +49,9 @@ const TABLE := {
 	&"booster_boost": [H, 5, 15000, &"booster_boost", 25.0, false],
 	&"booster_charges": [H, 3, 12000, &"booster_charges", 1.0, false],
 	&"one_way": [H, 3, 10000, &"booster_one_way", 1.0, false],
-	&"shove": [C, 4, 900, &"shove", 0.02, false],
+	&"shove": [C, 4, 7200, &"shove", 0.02, false],
 	&"shield": [C, 3, 2500, &"shield", 1.0, false],
-	&"splitter_chance": [H, 1, 0, &"splitter_chance", 0.04, false],
+	&"splitter_chance": [H, 4, 25000, &"splitter_chance", 0.01, false],
 	&"splitter_hits": [H, 4, 1500, &"splitter_hits", 1.0, false],
 	&"splitter_split": [H, 1, 5, &"splitter_split", 1.0, false],
 	&"boss_damage": [D, 40, 250, &"boss_damage", 0.25, false],
@@ -69,11 +69,40 @@ const TABLE := {
 	&"cannon": [P, 5, 40000, &"cannon", 1.0, false],
 	&"cannon_pierce": [P, 3, 60000, &"cannon_pierce", 1.0, false],
 	&"cannon_frag": [P, 1, 200000, &"cannon_frag", 1.0, false],
+	# the stat tiers (292)
+	&"booster_boost_2": [H, 5, 150000000, &"booster_boost", 100.0, false],
+	&"boss_damage_2": [D, 30, 250000, &"boss_damage", 1.0, false],
+	&"boss_damage_3": [D, 30, 250000000, &"boss_damage", 4.0, false],
+	&"boss_damage_4": [D, 30, 250000000000, &"boss_damage", 16.0, false],
+	&"boss_rush_2": [H, 5, 120000000, &"boss_boost", 40.0, false],
+	&"boss_slow_2": [C, 5, 40000000000, &"boss_slow", 0.5, false],
+	&"bounty_2": [I, 5, 700000, &"brick_coins", 5.0, false],
+	&"bounty_3": [I, 5, 7000000000, &"brick_coins", 25.0, false],
+	&"burn_damage_2": [P, 30, 12000000, &"burn_damage", 1.0, false],
+	&"combo_damage_2": [D, 30, 250000000, &"combo_damage", 0.4, false],
+	&"crit_damage_2": [D, 30, 800000, &"crit_damage", 1.0, false],
+	&"damage_2": [D, 40, 8000, &"damage", 5.0, false],
+	&"damage_3": [D, 40, 800000, &"damage", 20.0, false],
+	&"damage_4": [D, 40, 800000000, &"damage", 80.0, false],
+	&"damage_percent_2": [D, 40, 3500000, &"damage_percent", 1.0, false],
+	&"damage_percent_3": [D, 30, 3500000000, &"damage_percent", 4.0, false],
+	&"deep_strike_2": [D, 30, 1200000000, &"deep_strike", 0.04, false],
+	&"execute_2": [D, 30, 8000000, &"execute", 1.0, false],
+	&"explosion_damage_2": [P, 30, 3000000, &"explosion_damage", 1.0, false],
+	&"frag_damage_2": [P, 30, 300000, &"frag_damage", 1.0, false],
+	&"lightning_damage_2": [P, 30, 1200000, &"lightning_damage", 2.0, false],
+	&"opener_2": [D, 30, 60000000, &"opener", 1.0, false],
+	&"paddle_size_2": [C, 10, 3000000000, &"paddle_size", 1.0, true],
+	&"paddle_size_3": [C, 10, 30000000000, &"paddle_size", 4.0, true],
+	&"paddle_speed_2": [C, 10, 5000, &"paddle_speed", 2.0, true],
+	&"paddle_speed_3": [C, 10, 5000000000, &"paddle_speed", 8.0, true],
+	&"regen_2": [C, 10, 6000000, &"paddle_regen", 0.1, false],
 }
 ## The upgrades priced in gold (Upgrade.in_gold); every other in coins (or keys).
 const GOLD := [&"arcs", &"payload", &"shards", &"splitter_split", &"accretion"]
-## The key upgrades and their key prices: one copy each, for the keys and no coins.
-const KEYS := {&"chain_lightning": 1, &"splitter_chance": 1, &"explosion": 1, &"frag": 1}
+## The key upgrades and their key prices, in 230's key order: the first copy for the keys and no coins, the rest for coins.
+const KEYS := {&"chain_lightning": 1, &"arena_size": 1, &"splitter_chance": 1, &"damage_2": 1, &"explosion": 1, &"damage_3": 1,
+		&"shove": 1, &"brick_density": 1, &"paddle_size_2": 1}
 ## The key upgrade the key checks buy.
 const KEY := &"chain_lightning"
 
@@ -108,10 +137,11 @@ func _upgrades(t: Node) -> void:
 		t.check([u.category, u.max_rank, u.first_cost, u.stat] == row.slice(0, 4), "%s has the category, ranks, first cost and stat of the table" % u.id)
 		t.check(u.in_gold == (u.id in GOLD), "%s is priced in %s" % [u.id, "gold" if u.id in GOLD else "coins"])
 		t.check(is_equal_approx(u.amount, row[4]) and u.percent == row[5], "%s adds %s%s per rank" % [u.id, row[4], " of the base" if row[5] else ""])
-		t.check(u.cost(0) == u.first_cost and u.cost(1) == (0 if u.keys else roundi(u.first_cost * u.growth)), "%s's first rank costs its first cost (a key node's, 0: it costs keys), and the ladder goes on from it" % u.id)
+		t.check(u.cost(0) == (0 if u.keys else u.first_cost) and u.cost(1) == (u.first_cost if u.keys else roundi(u.first_cost * u.growth)),
+				"%s's first rank costs its first cost (a key node's, its keys: its second the first cost), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 635, "the upgrades hold 635 purchases, not %d" % purchases)
+	t.check(purchases == 1273, "the upgrades hold 1273 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -123,6 +153,8 @@ func _stats(t: Node) -> void:
 	Progress.ranks[&"combo_window"] = 1
 	t.check(is_equal_approx(Progress.stat(&"paddle_size"), base.paddle_size * 1.2), "Paddle Size rank 1 is 120% of the base")
 	t.check(Progress.stat(&"combo_rank") == base.combo_rank + 2.0, "Combo and Combo Window both raise combo_rank")
+	Progress.ranks[&"chain_lightning"] = 2
+	t.check(is_equal_approx(Progress.stat(&"lightning_chance"), base.lightning_chance + 0.075), "Chain Lightning's first copy adds 6%, its second 1.5% (first_amount)")
 	var s := Progress.snapshot()
 	t.check(is_equal_approx(s.paddle_size, base.paddle_size * 1.2) and s.combo_rank == base.combo_rank + 2.0, "the snapshot carries the upgraded stats")
 	t.check(is_equal_approx(s.paddle_speed, base.paddle_speed) and s.ball_size == base.ball_size, "what no rank changes stays at its base")
@@ -167,13 +199,15 @@ func _keys(t: Node) -> void:
 	t.check(Progress.keys() == 1 and Progress.can_buy(key), "level 1's first clear pays one key, enough for a key node")
 	Progress.finish_round(1, 0, true)
 	t.check(Progress.keys() == 1, "clearing it again pays no second key")
-	t.check(Progress.buy(key) and Progress.maxed(key) and Progress.coins == 99999, "the key node is one copy, for 1 key and no coins")
-	t.check(Progress.keys() == 0 and not Progress.can_buy(Progress.upgrade(&"frag")), "no key is left for a second key node")
+	t.check(Progress.buy(key) and Progress.rank(key) == 1 and Progress.coins == 99999, "the key node's first copy costs 1 key and no coins")
+	t.check(Progress.keys() == 0 and not Progress.can_buy(Progress.upgrade(&"explosion")), "no key is left for a second key node")
 	t.check(Progress.copies() == ([&"ChainLightning"] as Array[StringName]), "the copy is on the upgrade's node")
+	t.check(Progress.buy(key) and Progress.keys() == 0 and Progress.coins == 99999 - key.cost(1) and key.cost(1) == key.first_cost,
+			"its second copy costs coins, its first cost, and no key")
 	Progress.finish_round(2, 0, true)
 	t.check(Progress.keys() == 1, "level 2's first clear pays one more")
 	Progress.unlocked = 9
-	t.check(Progress.keys() == 2, "keys count only the levels there are: 3 from 3 cleared, less the key node's 1")
+	t.check(Progress.keys() == 2, "keys count only the levels there are: 3 from 3 cleared, less the key node's 1, whatever its copies")
 	Progress.reset()
 
 

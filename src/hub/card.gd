@@ -65,7 +65,7 @@ func show_node(node: HubNode) -> void:
 static func value(u: Upgrade, r: int) -> String:
 	var b := Progress.balance
 	var base := b.base(u.stat)
-	var v := Progress.stat(u.stat) + (r - Progress.rank(u)) * u.per_copy(base)
+	var v := Progress.stat(u.stat) + u.total(r, base) - u.total(Progress.rank(u), base)
 	# ponytail: the stats a rule reads through something else, read the same way here. A new one adds a line.
 	match u.stat:
 		&"combo_rank":  # Combo Window: the window at the combo's start, combos on

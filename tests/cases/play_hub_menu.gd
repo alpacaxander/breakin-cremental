@@ -29,17 +29,17 @@ const TABLE := {
 	&"crit": ["Crit", Upgrade.Category.DAMAGE, 10, "+5% chance a ball's hit crits, for double damage", 2500, 8.0],
 	&"crit_damage": ["Crit Damage", Upgrade.Category.DAMAGE, 40, "A crit does +25% damage more", 8000, 1.4],
 	&"combo_damage": ["Combo Damage", Upgrade.Category.DAMAGE, 30, "Damage grows by 10% of the combo's multiplier above ×1", 25000, 1.45],
-	&"explosion": ["Explosion", Upgrade.Category.PROCS, 1, "10% chance a brick is explosive: it blasts the bricks around it when it breaks", 0, 1.0],
+	&"explosion": ["Explosion", Upgrade.Category.PROCS, 4, "10% chance a brick is explosive: it blasts the bricks around it when it breaks", 30000, 4.0],
 	&"explosion_size": ["Explosion Size", Upgrade.Category.PROCS, 2, "Blasts reach 2 grid squares further", 8000, 8.0],
 	&"explosion_damage": ["Explosion Damage", Upgrade.Category.PROCS, 30, "Blasts do +25% of the hit's damage", 30000, 1.4],
 	&"cluster": ["Cluster", Upgrade.Category.PROCS, 1, "Explosive bricks are 2 × 2, blast wider and throw 1 × 1 explosives", 12000, 1.0],
 	&"payload": ["Payload", Upgrade.Category.PROCS, 1, "Explosive bricks are 4 × 4, blast wider still and throw 2 × 2 explosives", 12, 1.0],
-	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 1, "6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance", 0, 1.0],
+	&"chain_lightning": ["Chain Lightning", Upgrade.Category.PROCS, 5, "6% chance a ball's hit arcs to 3 more bricks or grounds in the boss; away from the paddle, its static charge raises the chance", 2000, 5.0],
 	&"static": ["Static", Upgrade.Category.PROCS, 5, "Static charge grows 2% a second faster", 1500, 8.0],
 	&"capacitor": ["Capacitor", Upgrade.Category.PROCS, 4, "Static charge holds 10% more", 2500, 8.0],
 	&"lightning_damage": ["Lightning Damage", Upgrade.Category.PROCS, 30, "Lightning does +50% of the hit's damage", 1200, 1.6],
 	&"arcs": ["Arcs", Upgrade.Category.PROCS, 4, "Lightning jumps 2 bricks further", 3, 1.5],
-	&"frag": ["Frag", Upgrade.Category.PROCS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 0, 1.0],
+	&"frag": ["Frag", Upgrade.Category.PROCS, 1, "The paddle loads the ball with a charge: its next brick hit throws 3 shards", 25000, 1.0],
 	&"magazine": ["Magazine", Upgrade.Category.PROCS, 4, "The paddle loads one charge more", 30000, 8.0],
 	&"shards": ["Shards", Upgrade.Category.PROCS, 3, "A frag throws 2 shards more", 6, 1.5],
 	&"frag_damage": ["Frag Damage", Upgrade.Category.PROCS, 30, "Shards do +25% of the hit's damage", 30000, 1.4],
@@ -53,9 +53,9 @@ const TABLE := {
 	&"booster_boost": ["Booster Speed", Upgrade.Category.HITS, 5, "A pass through a booster adds 25 units a second more", 15000, 8.0],
 	&"booster_charges": ["Booster Charges", Upgrade.Category.HITS, 3, "A booster takes 1 more pass to break", 12000, 8.0],
 	&"one_way": ["One-Way", Upgrade.Category.HITS, 3, "Boosters are one-way: a ball coming back bounces off, then the booster opens both ways for a while (0.5 s less a rank after the first)", 10000, 8.0],
-	&"shove": ["Shove", Upgrade.Category.CONTROL, 4, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 900, 8.0],
+	&"shove": ["Shove", Upgrade.Category.CONTROL, 4, "+2% chance a brick is a shove brick: it pushes the field back a column when it breaks", 7200, 8.0],
 	&"shield": ["Shield", Upgrade.Category.CONTROL, 3, "One more layer behind the paddle that sends back a ball it missed, then grows back", 2500, 8.0],
-	&"splitter_chance": ["Splitter", Upgrade.Category.HITS, 1, "4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)", 0, 1.0],
+	&"splitter_chance": ["Splitter", Upgrade.Category.HITS, 4, "4% chance a brick is a splitter: a ball that hits it splits in two (8 balls at most)", 25000, 4.0],
 	&"splitter_hits": ["Splitter Health", Upgrade.Category.HITS, 4, "A splitter takes 1 more hit to break", 1500, 8.0],
 	&"splitter_split": ["Splitter Split", Upgrade.Category.HITS, 1, "A broken splitter leaves 2 small ones in its place", 5, 1.0],
 	&"boss_damage": ["Boss Damage", Upgrade.Category.DAMAGE, 40, "+25% damage to the boss", 250, 1.4],
@@ -65,8 +65,8 @@ const TABLE := {
 	&"deep_strike": ["Deep Strike", Upgrade.Category.DAMAGE, 40, "+1% damage for each column a brick stands from the pattern's front", 12000, 1.4],
 	&"regen": ["Regen", Upgrade.Category.CONTROL, 10, "A shrunk paddle grows back 2% of its length a second faster", 60, 5.0],
 	&"recovery": ["Recovery", Upgrade.Category.CONTROL, 5, "A shrunk paddle starts growing back 0.5 s sooner", 100, 6.0],
-	&"arena_size": ["Arena Size", Upgrade.Category.INCOME, 3, "+4 rows of arena: every column holds more bricks", 2500, 8.0],
-	&"brick_density": ["Brick Density", Upgrade.Category.INCOME, 2, "The level's pattern packs tighter: more bricks a round", 3000, 3.0],
+	&"arena_size": ["Arena Size", Upgrade.Category.INCOME, 4, "+4 rows of arena: every column holds more bricks", 20000, 8.0],
+	&"brick_density": ["Brick Density", Upgrade.Category.INCOME, 4, "The level's pattern packs tighter: more bricks a round", 9000, 3.0],
 	&"vault": ["Vault", Upgrade.Category.INCOME, 1, "Now and then a ring of bricks round a core that pays gold", 2000, 1.0],
 }
 ## The demo's web (168's layout B, Quarters, built by 176: one node per upgrade, each a slot from the one it hangs off), by web node: its cell (column,
@@ -202,7 +202,7 @@ func _details(save: String) -> void:
 		t.check((card.get_node("%Text") as Label).text.begins_with(row[3]), "%s: the effect is the table's \"%s\" (reads \"%s\")" % [what, row[3], (card.get_node("%Text") as Label).text])
 		var maxed := r == u.max_rank
 		var open := web.state(n) in [HubNode.State.AVAILABLE, HubNode.State.OWNED]
-		var price: int = 0 if n.keyed else roundi(row[4] * pow(row[5], r))  # a key node costs its keys
+		var price: int = 0 if n.keyed and r == 0 else roundi(row[4] * pow(row[5], r - 1 if n.keyed else r))  # a key node's first copy costs its keys
 		t.check(card_price.visible == not maxed, "%s: the card shows a price until it is maxed" % what)
 		if not maxed:
 			t.check(card_price.amount == price and (not n.keyed or r > 0 or card_price.text == UiPrice.keys(u.keys)),

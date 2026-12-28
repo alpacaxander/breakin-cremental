@@ -44,7 +44,7 @@ signal rank_changed(upgrade: Upgrade)
 ## A level was unlocked. `level` is the new highest level, and it exists: clearing the last level emits nothing.
 signal level_unlocked(level: int)
 
-const VERSION := 5
+const VERSION := 6
 ## Upgrades whose file was removed: id -> the coin price of each copy then, for the refund. Removing an upgrade's
 ## .tres means adding it here, or a save that owns it loses those coins. A key upgrade's first copy is 0: it
 ## refunds no coins, its keys come back by themselves. Version 3 removed these four and Overgrowth (a key upgrade).
@@ -72,11 +72,13 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 ## id -> the price of each copy then, in that resource (a key copy 0: its keys come back by themselves). Version 4
 ## (ticket 119) priced Arena Size in gold. Version 5 (142, the pacing's list) priced it in coins again and Arcs,
 ## Splitter Split, Payload and Shards in gold, and made Explosion, Splitter and Chain Lightning key nodes of one copy.
+## Version 6 (292, the 10-level keys) made Arena Size, Brick Density and Shove key nodes and Frag a coin node.
 const MOVED := {
 	4: [{&"arena_size": [1000, 5000, 25000]}, {}],
 	5: [{&"arcs": [40000, 200000], &"splitter_split": [60000], &"payload": [60000], &"shards": [40000, 160000],
 			&"explosion": [80, 272, 925], &"splitter_chance": [25000, 100000, 400000], &"chain_lightning": [0, 1000, 3200]},
 		{&"arena_size": [3, 8, 19]}],
+	6: [{&"arena_size": [2500, 20000, 160000], &"brick_density": [3000, 9000], &"shove": [900, 7200, 57600, 460800], &"frag": [0]}, {}],
 }
 const BALANCE := "res://data/balance.tres"
 const UPGRADES := "res://data/upgrades"
@@ -182,14 +184,14 @@ func cost(u: Upgrade) -> int:
 
 
 ## Keys in hand: what the levels cleared paid (level_keys) and key_bonus, less the key price (Upgrade.keys) of each key upgrade
-## owned (one copy each).
+## owned (its first copy's).
 ## Below 0 only on a save that owns more key nodes than its clears pay for (Admin, or prices raised since).
 func keys() -> int:
 	var paid := key_bonus
 	for i in mini(unlocked - 1, level_count):
 		paid += level_keys[i]
 	for u: Upgrade in _all().values():
-		paid -= u.keys * rank(u)
+		paid -= u.keys if rank(u) else 0
 	return paid
 
 
@@ -245,7 +247,7 @@ func stat(stat_name: StringName) -> float:
 	var value := base
 	for u: Upgrade in _all().values():
 		if u.stat == stat_name:
-			value += rank(u) * u.per_copy(base)
+			value += u.total(rank(u), base)
 	return value
 
 

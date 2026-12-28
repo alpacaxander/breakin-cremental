@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Lightning Damage II"
+category = 2
+text = "Lightning does +200% of the hit's damage"
+first_cost = 1200000
+growth = 1.6
+max_rank = 30
+stat = &"lightning_damage"
+amount = 2.0
+shows = 2

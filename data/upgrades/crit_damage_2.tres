@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Crit Damage II"
+text = "A crit does +100% damage more"
+first_cost = 800000
+growth = 1.4
+max_rank = 30
+stat = &"crit_damage"
+amount = 1.0
+shows = 3

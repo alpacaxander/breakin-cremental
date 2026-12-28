@@ -14,8 +14,8 @@ extends Node
 ## from the seed; the hub's undo ("still joined to the seed") may then refuse. Nor are keys checked: owning a key
 ## node with no level cleared shows a negative key count.
 ##
-## The presets come from the phase table (Phases) of the personality (a bot strategy) and key order picked, best
-## value in today's order by default; a phase the picked path never reaches has its button disabled.
+## The presets come from the phase table (Phases) of the personality picked (a bot strategy, with its key order), best
+## value by default; a phase the picked path never reaches has its button disabled.
 
 const KEY := KEY_QUOTELEFT
 ## Preset name -> {unlocked, owned}: "Level N.P", each level's phases as the default phase table has them (Phases), and
@@ -126,7 +126,7 @@ func _build() -> void:
 	screens.add_child(screens_label)
 	screens.add_child(_button("End of demo", _jump.bind(Main.show_end)))
 
-	# Presets: pick a personality and a key order, then a level's phase
+	# Presets: pick a personality (its key order shown), then a level's phase
 	box.add_child(HSeparator.new())
 	var strategies := OptionButton.new()
 	for s: String in Phases.table:
@@ -190,43 +190,21 @@ func _add(r: String, n: int) -> void:
 	Progress.coins_changed.emit(Progress.coins)  # the hub redraws on it, and so does the panel's count
 
 
-## Picks the i-th strategy, keeping the key order where it has one, and redraws the panel.
+## Picks the i-th strategy and its key order, and redraws the panel.
 func _pick(i: int) -> void:
 	_strategy = Phases.table.keys()[i]
-	if _keys not in Phases.table[_strategy]:
-		_keys = Phases.table[_strategy].keys().front()
+	_keys = Phases.table[_strategy].keys().front()
 	_build.call_deferred()
 
 
-## The key nodes in the picked order, each between arrows that move it one place up (<) or down (>) and pick that
-## order. An arrow whose order the table lacks is disabled; a personality with one order has none.
-func _order_row() -> GridContainer:
-	var ids := _keys.split(",")
-	var grid := GridContainer.new()
-	grid.columns = 3 if Phases.table[_strategy].size() > 1 else 1
-	for i in ids.size():
-		if grid.columns > 1:
-			grid.add_child(_move_button("<", ids, i, i - 1))
+## The key nodes in the picked path's order, one a row.
+func _order_row() -> VBoxContainer:
+	var rows := VBoxContainer.new()
+	for id in _keys.split(","):
 		var title := Label.new()
-		title.text = Progress.upgrade(ids[i]).title
-		grid.add_child(title)
-		if grid.columns > 1:
-			grid.add_child(_move_button(">", ids, i, i + 1))
-	return grid
-
-
-## A button that swaps the key nodes at i and j and picks that order; disabled where the table has no such order.
-func _move_button(text: String, ids: PackedStringArray, i: int, j: int) -> Button:
-	var order := ids.duplicate()
-	if j >= 0 and j < ids.size():
-		order[i] = ids[j]
-		order[j] = ids[i]
-	var keys := ",".join(order)
-	var b := _button(text, func() -> void:
-		_keys = keys
-		_build.call_deferred())
-	b.disabled = keys == _keys or keys not in Phases.table[_strategy]
-	return b
+		title.text = Progress.upgrade(id).title
+		rows.add_child(title)
+	return rows
 
 
 ## A button that applies a level's phase (preset) on the path picked; disabled where the path never gets there.

@@ -241,7 +241,13 @@ const NEEDS := {&"combo_window": &"combo", &"combo_damage": &"combo", &"crit_dam
 
 ## Upgrades with no web node yet, bought only from the Admin panel. ponytail: 294 puts them on the web, and empties this.
 const OFF_WEB: Array[StringName] = [&"black_hole", &"hair_trigger", &"mass", &"accretion", &"rebirth", &"cannon", &"cannon_pierce",
-		&"cannon_frag"]
+		&"cannon_frag",
+		# the stat tiers (292)
+		&"booster_boost_2", &"boss_damage_2", &"boss_damage_3", &"boss_damage_4", &"boss_rush_2",
+		&"boss_slow_2", &"bounty_2", &"bounty_3", &"burn_damage_2", &"combo_damage_2", &"crit_damage_2",
+		&"damage_2", &"damage_3", &"damage_4", &"damage_percent_2", &"damage_percent_3", &"deep_strike_2",
+		&"execute_2", &"explosion_damage_2", &"frag_damage_2", &"lightning_damage_2", &"opener_2",
+		&"paddle_size_2", &"paddle_size_3", &"paddle_speed_2", &"paddle_speed_3", &"regen_2"]
 
 
 ## The web scene (the hub lane) against the upgrades (the state lane): each upgrade has one node, one seed, every
@@ -327,29 +333,22 @@ func _web(t: Node) -> void:
 		var added: bool = admin._amount(r) == was + Admin.ADD[r][0]
 		admin._add(r, -admin._amount(r))
 		t.check(added and admin._amount(r) == 0, "the admin's %s buttons add %d and Zero zeroes it" % [r, Admin.ADD[r][0]])
-	# The picker's presets are the phase table's for the strategy and key order picked, best value in today's order
-	# by default.
+	# The picker's presets are the phase table's for the strategy picked, in its key order; best value by default.
 	var strategies := Phases.table.keys()
-	var cheapest := strategies.find("cheapest")
-	t.check(admin._strategy == strategies[0] and admin._keys == Phases.table[strategies[0]].keys()[0], "the admin's picker starts on best value in today's key order")
-	admin._pick(cheapest)
-	# Frag, third in today's order, moved up twice with its < arrow (each row is <, the node, >).
-	for row in [2, 1]:
-		var order := admin._order_row()
-		(order.get_child(row * 3) as Button).pressed.emit()
-		order.free()
-	t.check(admin._keys.begins_with("frag") and admin._keys in Phases.table["cheapest"], "the admin's < arrows move Frag to the front (%s)" % admin._keys)
+	t.check(admin._strategy == strategies[0] and admin._keys == Phases.table[strategies[0]].keys()[0], "the admin's picker starts on best value")
+	admin._pick(strategies.find("cheapest"))
 	admin._apply(Admin.preset(3, 1, admin._strategy, admin._keys))
-	var want := Phases.owned(3, 1, "cheapest", admin._keys)
+	var want := Phases.owned(3, 1, "cheapest")
 	want.sort()
 	var got := Progress.copies()
 	got.sort()
 	t.check(got == want and want != Phases.owned(3, 1) and Progress.unlocked == 3,
-			"the admin's picker applies cheapest, Frag first, at Level 3.1 (%d copies, %d wanted)" % [got.size(), want.size()])
-	admin._pick(strategies.find("frag first"))
-	var single := admin._order_row()
-	t.check(single.columns == 1 and single.get_children().all(func(c: Node) -> bool: return c is Label), "a personality with one key order shows it with no arrows")
-	single.free()
+			"the admin's picker applies cheapest at Level 3.1 (%d copies, %d wanted)" % [got.size(), want.size()])
+	admin._pick(strategies.find("explosion first"))
+	var order := admin._order_row()
+	t.check(admin._keys.begins_with("explosion") and order.get_children().all(func(c: Node) -> bool: return c is Label),
+			"a personality shows its key order, Explosion first for explosion first, with no arrows (%s)" % admin._keys)
+	order.free()
 	admin.free()
 	Progress.reset()
 	web.free()
@@ -386,15 +385,16 @@ func _reach(web: HubWeb, open: Callable) -> Array[HubNode]:
 	return seen
 
 
-## The key rule (upgrades.md, "Keys"): a key node is one copy for keys and no coins, hanging off one gate, a coin
-## node, so no level locks one. Which nodes are keyed, and the 1 key each level pays, are state.gd's (KEYS, _keys).
+## The key rule (upgrades.md, "Keys"): a key node's first copy is for keys and no coins, the rest for coins, and it
+## hangs off one gate, a coin node (or a key node, whose later copies are coins: Brick Density off Arena Size), so no
+## level locks one. Which nodes are keyed, and the 1 key each level pays, are state.gd's (KEYS, _keys).
 func _key_rule(t: Node) -> void:
 	for u in Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0):
-		t.check(u.max_rank == 1 and u.cost(0) == 0 and not u.in_gold, "the key node %s is one copy, for keys and no coins" % u.id)
+		t.check(u.cost(0) == 0 and (u.max_rank == 1 or u.cost(1) > 0) and not u.in_gold, "the key node %s's first copy is for keys and no coins, the rest for coins" % u.id)
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	for n in web.nodes().filter(func(n: HubNode) -> bool: return n.keyed):
 		var gate := n.get_node_or_null(n.links[0]) as HubNode if n.links.size() == 1 else null
-		t.check(gate != null and gate.upgrade.keys == 0 and not gate.upgrade.in_gold, "the key node %s hangs off one gate, a coin node" % n.name)
+		t.check(gate != null and not gate.upgrade.in_gold, "the key node %s hangs off one gate, a coin node (a key node's later copies are coins)" % n.name)
 	web.free()
 
 

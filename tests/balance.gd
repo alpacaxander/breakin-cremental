@@ -37,7 +37,7 @@ extends Node
 ##   ranks    fresh, max, or a list such as max,combo:0 or paddle_speed:2,crit:1 (applied left to right)
 ##   phase    1 to 3: the phase table's copies at that phase of the level (Phases), on the path of the strategy
 ##            whose name holds `strategy` (default best value) in the first key order that begins with `keys` (key
-##            ids, as frag,explosion; default today's order); ranks then applies on top
+##            ids, as chain_lightning,arena_size; default KEY_ORDER); ranks then applies on top
 ##   seeds    rounds a sample plays (default 20; a path's, 11), on seeds base + 1 to base + seeds
 ##   base     added to every seed (default 0), to measure on other seeds
 ##   workers  Godot processes a sample's seeds are split over, each writing its own JSON (default: the CPU count);
@@ -69,8 +69,8 @@ extends Node
 ## level's median round, the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
 ## round clears it, and banks that round's coins and gold; a clear unlocks the next level, whose keys count as
 ## Progress.keys does. Then it spends by its strategy, through the real web (HubWeb.on_offer, buyable):
-##   - key nodes first, in the path's order: the next one as soon as the keys cover it, never one out of turn
-##     (by key price, cheapest first, for all but the "cheapest, keys" paths, one for each order);
+##   - key nodes first, in the path's order (KEY_ORDER): the next one as soon as the keys cover it, never one out of
+##     turn; its later copies are coin copies like any other;
 ##   - then in each wallet (coins, gold) apart, again and again, the copy the strategy wants, if it can pay;
 ##     if it can't, it saves for it. Its BAND is what it holds plus SAVE rounds of its highest pay so far.
 ##     Every strategy first wants its keys' gates: while it holds a key, the first copy of the node on the web's
@@ -87,7 +87,7 @@ extends Node
 ##     that proc's upgrades (those whose icon draws its glyph, UpgradeIcon.ICON) or the first of a node on the
 ##     web's way from the seed to them (its gates, once its unlock is in reach: a key in hand, or Burn's price
 ##     in the band). A proc's keys: its own key node first, then those of no proc (Splitter), then the other
-##     procs' in today's order.
+##     procs' in KEY_ORDER.
 ## A level's phases come from its median rounds, played or not: phase 1 from its first round after the unlock,
 ## phase 2 from the first that takes REACHED of the boss's HP (a kill takes all of it), phase 3 from the first
 ## that kills it, to the round level N + 1 overtakes it: its median round pays more than the median of N's
@@ -95,7 +95,7 @@ extends Node
 ## overtaken, or after `rounds`.
 ## THE SWEEP (`bot sweep`, for 219) plays a pattern at `steps` sets of upgrades, from fresh to the last, each a sample
 ## of `seeds` rounds, and gives each set's end-of-round coins: median, quartiles, min and max. Its ORDER is the copies
-## the phase table's path (Phases.path, best value in today's key order unless `strategy` and `keys` say) bought,
+## the phase table's path (Phases.path, best value unless `strategy` and `keys` say) bought,
 ## from a fresh save to after the last clear, without Arena Size and Brick Density (UNSWEPT: they would change the
 ## rows and density being swept). Set k owns the first k / (steps - 1) of it. Every pattern takes level HELD's HP and
 ## number (`hp`), so with the same order its results compare with any other's. A new or changed pattern sweeps as it
@@ -161,6 +161,11 @@ const UNSWEPT: Array[StringName] = [&"arena_size", &"brick_density"]
 ## THE FACTOR: each axis's values (the middle one held while another moves) and the report page.
 const FACTOR_AXES := {"rows": [20, 40, 64], "density": [25, 46, 67], "speed": [30, 60, 120]}
 const FACTOR_PAGE := "res://plan/mockups-ball/r/219-1-upgrade-factor.html"
+## The key nodes in 230's key order, one a level's first clear (upgrades.md, "Keys"): every path takes its keys in
+## it, but a proc personality, which takes its own first (_procs). ponytail: one order, as 230's web gates the keys
+## roughly in it; a key order of their own per path (once every order, 24 of 4 keys) is 9! paths at 9 keys.
+const KEY_ORDER: Array[StringName] = [&"chain_lightning", &"arena_size", &"splitter_chance", &"damage_2", &"explosion",
+		&"damage_3", &"shove", &"brick_density", &"paddle_size_2"]
 ## The procs' personalities (bot procs): a name -> its glyph (UpgradeIcon.ICON, so its upgrades) and its damage
 ## source (Tally.damage).
 const PROCS := {"explosion": [&"blast", "explosion"], "chain lightning": [&"zap", "lightning"],
@@ -345,7 +350,7 @@ func _ready() -> void:
 		"sample":
 			result = {"samples": _levels().map(func(level: int) -> Dictionary: return _sample(level, int(_args.get("seeds", "20")), _args.ranks))}
 		"paths":
-			result = _paths(_strategies(false))
+			result = _paths(_strategies())
 		"sweep":
 			result = {"sweeps": _levels().map(func(level: int) -> Dictionary: return _sweep(level, int(_args.get("steps", "11")), int(_args.get("seeds", "20"))))}
 		"factor":
@@ -354,7 +359,7 @@ func _ready() -> void:
 			result = _paths(_procs())
 			_compare(result.paths)
 		"presets":
-			result = _paths(_strategies(true) + _procs())
+			result = _paths(_strategies() + _procs())
 			_presets(result.paths)
 		"worker":  # one share of a batch (_batch): the rounds of the units in `jobs`, to `file`
 			var f := FileAccess.open(_args.file, FileAccess.WRITE)
@@ -783,7 +788,7 @@ func _check() -> Dictionary:
 			return "%s wants %s, gates %s, keys %s" % [p.name, p.ids, p.gates, p.keys])))
 	var web: HubWeb = (load(HubWeb.SCENE) as PackedScene).instantiate()
 	var stuck := []  # each path, fresh with a key in hand and just the price of its way to its first key node
-	for p: Path in _strategies(false) + procs:
+	for p: Path in _strategies() + procs:
 		_use(p)
 		Progress.unlocked = 2
 		for id: StringName in _way(p.keys.front()) + [p.keys.front()]:
@@ -860,9 +865,8 @@ func _page() -> void:
 
 
 ## The strategies (THE PATHS): best value, save up, damage and procs first (193), each other category first, and
-## cheapest first in each order of the key nodes; all but the last take the keys in order of their key price,
-## unless `every_order`. A path in more than one order is named "<strategy>, keys <order>"; today's order first.
-func _strategies(every_order: bool) -> Array:
+## cheapest first, each taking the keys in KEY_ORDER.
+func _strategies() -> Array:
 	var ids := _key_ids()
 	var both := [Upgrade.Category.DAMAGE, Upgrade.Category.PROCS]
 	var kinds := [["best value", "value", []], ["save up", "save", []], ["damage and procs first", "category", both]]
@@ -870,22 +874,12 @@ func _strategies(every_order: bool) -> Array:
 		if c not in both:
 			kinds.append(["%s first" % Upgrade.Category.keys()[c].to_lower(), "category", [c]])
 	kinds.append(["cheapest", "cheapest", []])
-	var out := []
-	for k: Array in kinds:
-		var all: bool = every_order or k[1] == "cheapest"
-		for order: Array in (_orders(ids) if all else [ids]):
-			var p := Path.new(k[0], k[1], order, k[2])
-			if all:
-				p.name += ", keys %s" % " > ".join(order.map(func(id: StringName) -> String: return id))
-			out.append(p)
-	return out
+	return kinds.map(func(k: Array) -> Path: return Path.new(k[0], k[1], ids, k[2]))
 
 
-## The key upgrades' ids in today's order: by key price, then id.
+## The key upgrades' ids on the web, in KEY_ORDER.
 func _key_ids() -> Array:
-	var keyed := Progress.upgrades().filter(func(u: Upgrade) -> bool: return u.keys > 0)
-	keyed.sort_custom(func(a: Upgrade, b: Upgrade) -> bool: return a.keys < b.keys or a.keys == b.keys and String(a.id) < String(b.id))
-	return keyed.map(func(u: Upgrade) -> StringName: return u.id)
+	return KEY_ORDER.filter(func(id: StringName) -> bool: return _tree().has(id))
 
 
 ## The web as a tree from the seed (_up): upgrade id -> the id of the node it hangs off, &"" for the seed.
@@ -1009,19 +1003,6 @@ func _fingerprint() -> String:
 	files.sort()
 	var built := str([_args.get("rows"), _args.get("density"), _args.get("speed"), _args.get("hp")])  # the levels as the generator builds them
 	return (built + "".join(files.map(func(f: String) -> String: return f + FileAccess.get_md5(f)))).md5_text()
-
-
-## Every order of `items`.
-func _orders(items: Array) -> Array:
-	if items.size() <= 1:
-		return [items]
-	var out := []
-	for i in items.size():
-		var rest := items.duplicate()
-		rest.remove_at(i)
-		for order: Array in _orders(rest):
-			out.append([items[i]] + order)
-	return out
 
 
 ## Plays `paths` side by side, a round at a time, until each is done or `cap` rounds: each round's samples, every

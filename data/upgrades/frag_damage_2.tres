@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Frag Damage II"
+category = 2
+text = "Shards do +100% of the hit's damage"
+first_cost = 300000
+growth = 1.4
+max_rank = 30
+stat = &"frag_damage"
+amount = 1.0
+shows = 2

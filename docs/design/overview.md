@@ -47,7 +47,7 @@ Nothing else about a level in progress is saved. The keys are not saved: they ar
 - a web node removed: its upgrade has every copy refunded at today's prices. A node renamed keeps its copies, since they are its upgrade's ranks. A key node refunds no coins: its keys come back by themselves, since keys are counted from the nodes owned;
 - an upgrade removed: its copies are refunded at the prices it had, which the developer adds to a table in the code (`Progress.GONE`) when removing it. One that turned into another (the old Booster into Ball Speed, say) counts as removed: its copies are refunded, not carried over;
 - an upgrade's top rank lowered: the copies above it are refunded at today's prices.
-- an upgrade moved from one resource to another (Arena Size from coins to gold in version 4, and back to coins with the pacing's list; Arcs, Splitter Split, Payload and Shards to gold; a key node's coin copies past its first): an older save's copies of it are dropped and refunded at the prices they had (`Progress.MOVED`; version 5 holds the pacing's moves).
+- an upgrade moved from one resource to another (Arena Size from coins to gold in version 4, and back to coins with the pacing's list; Arcs, Splitter Split, Payload and Shards to gold; a key node's coin copies past its first; Arena Size, Brick Density and Shove to key nodes and Frag to coins in version 6): an older save's copies of it are dropped and refunded at the prices they had (`Progress.MOVED`; version 5 holds the pacing's moves, version 6 the 10-level keys').
 
 A price that changes refunds nothing: what was bought stays bought. After a refund the player buys again where the web now has it.
 

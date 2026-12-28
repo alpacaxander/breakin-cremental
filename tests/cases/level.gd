@@ -22,6 +22,8 @@ func run(p_t: Node) -> void:
 		Progress.ranks[u.id] = 1  # one rank of each
 	# A longer paddle has no room for the moves _paddle makes.
 	Progress.ranks[&"paddle_size"] = 0
+	for tier: StringName in [&"paddle_size_2", &"paddle_size_3", &"paddle_speed_2", &"paddle_speed_3"]:
+		Progress.ranks[tier] = 0  # nor for the paddle tiers' hundreds of percent
 	Progress.ranks[&"shield"] = 0  # so no Shield sends the last ball back, and losing it ends the round (_ends)
 	Progress.ranks[&"arena_size"] = 0  # level 3 at its own 20 rows
 	Progress.ranks[&"vault"] = 0  # level 3 with its 200 bricks and no Vaults

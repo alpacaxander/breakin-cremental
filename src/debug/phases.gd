@@ -1,11 +1,11 @@
 class_name Phases
 ## Each level's three phases (docs/design.md, "Progression": the bricks are too tough, the boss is reached, the
 ## boss is beaten) as the copies owned when the phase starts, each a web node's name (a name twice is two copies,
-## as HubWeb.own takes them), with `unlocked` at the level, for every bot strategy and every order of the key
-## nodes. The Admin panel's presets and the balance bot's `phase=` key both read this.
+## as HubWeb.own takes them), with `unlocked` at the level, for every bot strategy, each with its key order
+## (tests/balance.gd, KEY_ORDER; a proc personality takes its own first). The Admin panel's presets and the balance
+## bot's `phase=` key both read this.
 ##
-## FILE is made by `tests/run.sh bot presets` (tests/balance.gd, THE PRESETS): the path of each strategy in each key
-## order, cut at its phase changes, so each preset is a save a player could reach. Run it again after a balance pass.
+## FILE is made by `tests/run.sh bot presets` (tests/balance.gd, THE PRESETS): the path of each strategy, cut at its phase changes, so each preset is a save a player could reach. Run it again after a balance pass.
 ## A path's copies are in a buying order: each is on offer once the ones before it are owned, and a key node only
 ## while the levels cleared pay for it (contracts.gd checks every path).
 
@@ -13,8 +13,8 @@ const FILE := "res://src/debug/phases.json"
 ## Strategy name ("best value", "save up", "<category> first", "cheapest") -> key order (the key upgrades' ids, as
 ## "a,b,c,d") -> {bought: the node names bought in order, cuts: for each level its three phases, then [after the
 ## last clear], each the count of `bought` owned as it starts, or null where the path never got there}. A phase
-## that starts on the same round as the one before adds nothing. The first strategy (best value) and the first
-## order (today's: by key price, then id) are the defaults.
+## that starts on the same round as the one before adds nothing. The first strategy (best value) and its order are
+## the defaults.
 static var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
 

@@ -24,11 +24,11 @@ var id: StringName:
 @export var in_gold := false
 ## What one rank does, for the node's card: "+10% ball speed".
 @export_multiline var text: String
-## The price of rank 1, in coins (or gold, in_gold); 0 for a key upgrade.
+## The price of rank 1, in coins (or gold, in_gold); a key upgrade's rank 1 costs keys, so its first_cost is rank 2's.
 @export var first_cost: int
-## A key upgrade: its one copy costs this many keys and no coins (one resource per upgrade); 0 for any other. A
-## level's first clear pays its scene's `keys` (Progress.keys). Its node is the key node (HubNode.keyed), behind a
-## coin node, its gate (upgrades.md, "Keys").
+## A key upgrade: its first copy costs this many keys and no coins, its later copies coins (each purchase one
+## resource); 0 for any other. A level's first clear pays its scene's `keys` (Progress.keys). Its node is the key
+## node (HubNode.keyed), behind a coin node, its gate (upgrades.md, "Keys").
 @export var keys := 0
 ## Each rank costs this many times the one before.
 @export var growth := 1.8
@@ -38,6 +38,8 @@ var id: StringName:
 @export var stat: StringName
 ## What each rank adds to the stat.
 @export var amount: float
+## What rank 1 adds instead of `amount`, if not 0: a key node's unlock (Chain Lightning's 6%, then +1.5% a rank).
+@export var first_amount: float
 ## If true, `amount` is a share of the stat's base value: 0.2 adds 20% of the base per rank.
 @export var percent: bool
 ## How the card shows the total. A percent upgrade's total shows as a share of the stat's base.
@@ -45,10 +47,11 @@ var id: StringName:
 
 
 ## The coins (or gold, in_gold) the next rank costs for someone who owns `owned` ranks: first_cost * growth ^ owned, rounded to a
-## whole coin. Paddle Size (30, 6) costs 30, 180, 1080 ... A key upgrade costs 0: it costs keys (key_cost).
+## whole coin. Paddle Size (30, 6) costs 30, 180, 1080 ... A key upgrade's first copy costs 0 (it costs keys,
+## key_cost) and its next first_cost * growth ^ (owned - 1).
 func cost(owned: int) -> int:
 	if keys:
-		return 0
+		return 0 if owned == 0 else roundi(first_cost * pow(growth, owned - 1))
 	return roundi(first_cost * pow(growth, owned))
 
 
@@ -57,9 +60,10 @@ func key_cost(owned: int) -> int:
 	return keys if owned == 0 else 0
 
 
-## What one copy adds to its stat, whose base value is `base`.
-func per_copy(base: float) -> float:
-	return amount * base if percent else amount
+## What `ranks` copies add to its stat, whose base value is `base`: rank 1 adds first_amount if set, every other amount.
+func total(ranks: int, base: float) -> float:
+	var sum := amount * ranks + (first_amount - amount if first_amount and ranks > 0 else 0.0)
+	return sum * base if percent else sum
 
 
 ## The Palette meaning of its category: Palette.of(upgrade.meaning()) is the node's lit colour.

@@ -1,7 +1,7 @@
 ---
 id: 292
 title: The 10-level web's stat tiers, and keys that unlock them
-status: running
+status: done
 kind: build
 parent: 288
 cleanup: simplify
@@ -43,3 +43,7 @@ Add the stat tiers of 230's node plan as upgrades of their own (each a resource 
 ## Feedback
 
 ## Notes
+- **Built:** 27 tier files (230's "Tiers": Damage II to IV, Damage % II and III, Boss Damage II to IV, Paddle Speed and Paddle Size II and III, and the II/III of Crit Damage, Execute, Opener, Deep Strike, Combo Damage, Boss Rush, Booster Speed, Regen, Boss Slow, Bounty and the four proc damages), each adding to its base's stat, in its category and icon. The 9 key nodes are 230's in its order; `Upgrade.cost` charges a key node's rank 1 in keys and ranks 2+ in coins from `first_cost`; `first_amount` gives a key node's rank 1 its own step (Chain Lightning 6% then +1.5%, Splitter 4% then +1%, Explosion 10% then +3%). Frag is a coin node (25,000). Save version 6 refunds Arena Size, Brick Density, Shove and Frag copies (`Progress.MOVED`).
+- **Your call, prices:** a tier takes its base's growth, 230's copies and effect, and a first price of its base's times 10 per level between their offers in 230 (Damage II 8,000, IV 800,000,000). Key nodes' coin ladders are placeholders (Chain Lightning 2,000 ×5, Arena Size and Shove today's rank 2 on). Brick Density's ranks 3 and 4 add nothing until a level has more densities (220/298). All for 296.
+- **Your call, bot:** the tiers and Damage II/III and Paddle Size II are off the web until 294 (contracts' OFF_WEB), so the bot buys none yet. The bot takes keys in one order, 230's (`KEY_ORDER`, only those on the web), not every order (9! at 9 keys), so the Admin panel's key-order arrows are gone; `bot presets` was rerun (11 paths, 6 min) for `phases.json`. The fuzz skips the tiers, as it does the Black hole, so its seeds hold; the O9 key pulse names today's key nodes (294 adds the new ones).
+- **For later:** `CLAUDE.md` still says four key nodes (Chain Lightning, Splitter, Explosion, Frag); a key node's card text gives only its first copy's step. `tests/run.sh test`, `boot` and `bot check` pass.
