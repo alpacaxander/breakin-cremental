@@ -1071,9 +1071,7 @@ func step(delta: float, paddle_target: float) -> void:
 			_respawn += delta
 			if _respawn >= stats.respawn_time - TIME_SLOP:
 				_respawn = 0.0
-				waiting = _spawn(Vector2.ZERO, Vector2.RIGHT)
-				_glue()
-				ball_added.emit(waiting)
+				_respawn_ball()
 		else:
 			_respawn = 0.0
 		if combo.tick(delta):
@@ -1135,11 +1133,16 @@ func step(delta: float, paddle_target: float) -> void:
 	elif balls.is_empty() and _volley == 0 and _chain.is_empty() and shards.is_empty() and hole == null:
 		if _winds < int(stats.second_wind):  # Second Wind: the last ball comes back, as a respawn does
 			_winds += 1
-			waiting = _spawn(Vector2.ZERO, Vector2.RIGHT)
-			_glue()
-			ball_added.emit(waiting)
+			_respawn_ball()
 		else:
 			_end(End.BALL_LOST)
+
+
+# A ball come back (RESPAWN, Second Wind): it waits on the paddle, announced by ball_added.
+func _respawn_ball() -> void:
+	waiting = _spawn(Vector2.ZERO, Vector2.RIGHT)
+	_glue()
+	ball_added.emit(waiting)
 
 
 ## Step 1 of step() alone: the paddle moves toward `paddle_target` at stats.paddle_speed, and nothing else moves.
@@ -1214,7 +1217,10 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 		if stats.combo_rank >= 1.0:
 			combo.add(stats)
 			combo_changed.emit(combo.count, combo.multiplier)
-		tally.hit(combo, Coins.worth(brick, board, stats) if brick.hp <= 0.0 else 0)
+		var worth := Coins.worth(brick, board, stats) if brick.hp <= 0.0 else 0
+		tally.hit(combo, worth)
+		if worth and _rolls(stats.gilded):  # Gilded Bricks: a break that pays coins (VAULTS)
+			tally.gold += 1
 	if brick.hp > 0:
 		coins = Coins.total(tally, stats)
 		brick_hit.emit(brick, brick.hp, cause)
@@ -1222,8 +1228,6 @@ func hit_brick(brick: Brick, cause: Cause, dir: Vector2, damage := 1.0, extras :
 	board.take(brick)
 	if brick != boss:
 		tally.broken += 1
-		if not brick.thrown and not brick.core and _rolls(stats.gilded):
-			tally.gold += 1
 		if brick.shove:
 			_knock += 1 + int(stats.shove_force)
 		if brick.halves:
