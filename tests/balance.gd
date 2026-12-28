@@ -63,8 +63,8 @@ extends Node
 ## seconds}. The save is tests/out/bot/save.json (Progress.use), never the player's, and nothing writes it.
 ##
 ## THE PATHS chain samples into what a player's run of the game would be (docs/design.md, "Progression"). Each
-## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken (and the last one overtaken, to fall back on), with
-## its upgrades, on `seeds` seeds (the same for every path and round, so each level and set of upgrades is played
+## path starts from a fresh save. Each round it samples every level it has unlocked and not seen overtaken, and
+## the last one overtaken to fall back on (Path.sampled), with its upgrades, on `seeds` seeds (the same for every path and round, so each level and set of upgrades is played
 ## once and every path that reaches it shares its rounds, kept on disk for the next run, _paths), and takes each
 ## level's median round, the middle one by coins. It plays the level whose median round pays more coins, or the top level if that
 ## round clears it, and banks that round's coins and gold; a clear unlocks the next level, whose keys count as
@@ -329,7 +329,7 @@ class Path:
 			parts.append("%s:%d" % [plus, ranks.get(plus, 0) + 1])
 		return ",".join(parts)
 
-	## The levels it samples: unlocked, not past the last, not overtaken.
+	## The levels unlocked, not past the last, not overtaken.
 	func live() -> Array:
 		return phases.keys().filter(func(l: int) -> bool: return phases[l][3] == null)
 
