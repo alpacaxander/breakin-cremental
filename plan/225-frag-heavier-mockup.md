@@ -15,7 +15,7 @@ Mockups of Frag that read as heavier and more intense than today's look, which g
 - A gallery round (`plan/mockups-ball/r/225-1-*.html`, linked from `plan/mockups-ball/index.html`) shows Frag's new looks next to today's, in play.
 
 ## Decided
-- Only the look changes; Frag's rules stay as `docs/design/bricks.md` "Procs" has them.
+- Only the look changes; Frag's rules stay as `docs/design/bricks.md` "Procs" has them, except that from round 2 the shards shoot from the ball just after it bounces off a brick, with options for the timing (Feedback).
 
 ## Your call
 - How many looks, and what makes them heavier (the shards, their trails, the throw, the hits, light, shake, sound cues described).
