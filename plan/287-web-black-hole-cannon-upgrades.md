@@ -1,7 +1,7 @@
 ---
 id: 287
 title: "10-level web: the Black hole and Cannon upgrades added, today's layout kept as a preset"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 ---
@@ -41,6 +41,8 @@ parent: 229
 - Approved: "yes" (no export of the owner's edits was given: the preset is the layout as the page files have it).
 
 - "It looks like you didn't keep my changes from round 6. Here is the export:" (the export, pasted, saved as `plan/mockups-ball/r/232-6-owner-edits.json`: Braid, Fun line, Generations, 41 nodes changed, all positions or parents, none added or removed. Round 2: the Round 6 preset is round 6 with these edits applied, and Round 7 is built on them, the new nodes placed around the moved ones. `new_brick_rank` and `new_brick_gold` were the placeholders the Cannon's nodes replaced: the owner put them at [1,6] and [2,7], on the east side, swapped with Splitter's side. Gallery: update round 7 in place, or add round 8 under 232's heading, agent's call. Round 1's questions are still open.)
+
+- "you pick" (on the four questions, in planning 288; closed: the mockup's answers are built by 294: Cannon at level 3, Black Hole at level 5, Rebirth at level 9, no Black hole damage ladder, Cannon Frag off Pierce.)
 
 ## Notes
 Round 7: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-7 (gallery round 232-7 under 232's heading, `plan/mockups-ball/r/232-7-cannon-black-hole.html` and its `M` line, gallery version `1798425306-0087`; both in the working tree, not committed). It loads round 6's branch files (`232-6-*.js`) unchanged. Checked in headless Chrome: all 96 menu mixes draw in both webs, step all 30 phase starts and give no `232-6:` warning or error (wedge, shared slots, lines, Health/Arena/Damage copies); level 10 P3 shows 97 tiles (Round 7) and 95 (Round 6); 421 copies owned at level 10 P3 in both.

@@ -1,7 +1,7 @@
 ---
 id: 290
 title: The Black hole proc, its upgrades and its Spaghetti look
-status: draft
+status: ready
 kind: build
 parent: 288
 cleanup: simplify

@@ -1,7 +1,7 @@
 ---
 id: 211
 title: Level generators on three parameters, and how much upgrades count on each
-status: ready
+status: done
 kind: group
 ---
 
@@ -47,6 +47,8 @@ Every level pattern (Columns, March, Checkerboard, and the picks of 203 to 207) 
 
 ## Feedback
 - Approved: "Mark all as ready and make sure the runner is looping."
+
+- "Use your suggestions." (in planning 288; closed: 212 to 218, 222 and 224 are done, 219 is superseded by 299, 221 is done, 220 moves to 288. The reordering by factor is 288's stages 5 and 6.)
 
 ## Notes
 - 2026-12-26, open for the user (planner session ended):

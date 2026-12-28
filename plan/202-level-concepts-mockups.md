@@ -1,7 +1,7 @@
 ---
 id: 202
 title: Level concepts for levels 4 to 10, mocked up with their movement
-status: ready
+status: done
 kind: group
 ---
 
@@ -38,6 +38,8 @@ The game will have 10 levels, so 7 more after Columns, March and Checkerboard. E
 - `plan/mockups-ball/index.html`: the gallery. Add the round to `M`, inside the list, before `];`.
 
 ## Feedback
+
+- "Use your suggestions." (in planning 288; closed: 203 to 210 are done, and the picked concepts are built on the generator; their place in the game is 288's stage 4.)
 
 ## Notes
 - 2026-12-26: every child is closed (203 to 208 and 223, Jostle). The 10 levels are designed and built (211). Open for the user: close 202?

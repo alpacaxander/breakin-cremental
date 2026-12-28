@@ -1,7 +1,7 @@
 ---
 id: 299
 title: How much upgrades count on each level pattern, on the new web
-status: draft
+status: ready
 kind: explore
 parent: 288
 blocked_by: [298]

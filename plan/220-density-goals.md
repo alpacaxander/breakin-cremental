@@ -1,7 +1,7 @@
 ---
 id: 220
 title: Every level pattern at 25, 33, 50 and 67% density
-status: draft
+status: ready
 kind: build
 parent: 288
 blocked_by: [297]

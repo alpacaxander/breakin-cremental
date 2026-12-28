@@ -1,7 +1,7 @@
 ---
 id: 297
 title: "Pause: the upgrade tree's major issues before a balanced first pass"
-status: draft
+status: ready
 kind: explore
 parent: 288
 blocked_by: [296, 228]

@@ -1,7 +1,7 @@
 ---
 id: 301
 title: A last balance pass on the ordered levels
-status: draft
+status: ready
 kind: build
 parent: 288
 blocked_by: [300]

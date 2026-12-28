@@ -1,7 +1,7 @@
 ---
 id: 288
 title: The 10-level addition, built in stages
-status: draft
+status: ready
 kind: group
 ---
 

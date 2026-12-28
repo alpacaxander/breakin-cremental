@@ -1,7 +1,7 @@
 ---
 id: 300
 title: Levels ordered by their upgrade factor
-status: draft
+status: ready
 kind: build
 parent: 288
 blocked_by: [299]

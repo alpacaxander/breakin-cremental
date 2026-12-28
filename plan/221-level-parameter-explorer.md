@@ -1,7 +1,7 @@
 ---
 id: 221
 title: Every level with adjustable Arena Size, Density and Speed
-status: needs-input
+status: done
 kind: explore
 parent: 211
 ---
@@ -37,6 +37,8 @@ One page that shows all the levels, where the user can adjust Arena size, Densit
 - Gallery rules: `plan/mockups-ball/index.html` (round line in `M`, STATUS map).
 
 ## Feedback
+
+- "Use your suggestions." (in planning 288; closed: the exporter is committed, and questions 1 and 2 move to 298 and 220.)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m221-1 (gallery round 221-1, `plan/mockups-ball/r/221-1-level-explorer.html` with its data `r/221-1-levels.txt`, gallery version `1798316987-1521`; the round's files, its gallery line and the exporter `tests/dump_levels.gd`/`.tscn` are in the working tree, not committed). Headless Chrome screenshots at own values and at 64 rows, 67%, 55 s show all eight with no error.

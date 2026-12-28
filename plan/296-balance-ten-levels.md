@@ -1,7 +1,7 @@
 ---
 id: 296
 title: Balance the new web to the 10-level pacing table
-status: draft
+status: ready
 kind: build
 parent: 288
 blocked_by: [295]
