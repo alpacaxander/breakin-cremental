@@ -1,7 +1,7 @@
 ---
 id: 283
 title: "Black hole round 5: consumed balls as Pixel dissolve"
-status: running
+status: needs-input
 kind: explore
 parent: 255
 ---
@@ -31,3 +31,17 @@ One other way to show a ball being consumed by 278's entry hole, on 278's round 
 ## Feedback
 
 ## Notes
+Round 5, Pixel dissolve: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m283-1 (gallery round 283-1, `plan/mockups-ball/r/283-1-black-hole-dissolve.html`, gallery version `1798422016-2388`; the page and its gallery line are in the working tree, not committed). 278's page with only the taking in, the holding and the giving back redrawn; its rules, numbers and toggles are unchanged. Headless Chrome stills through a full cycle (`?go=1&seed=7&view=1&t=4.85..5.4` for a take, `t=9.3..10.3` for the exit; `?go=1&seed=3&boss=1&make=1&feed=3&view=1&t=5..8` for a big pile) and two 20 s live runs show no console error.
+
+What I chose:
+- **Taken in:** the 12-unit ball is 3 × 3 pixels of 4 units. On touching the hole it stops being a ball and its pixels peel off front first (nearest the core), one every 0.05 s, each falling in over 0.35 s (accelerating) round the core a quarter turn further than straight, shrinking to 2 units, so they stream in as a curling line of small white squares. What is left of the ball slides on in toward the core as it is eaten (0.75 s in all).
+- **Held:** each ball held is a 3 × 3 block of its 2-unit pixels in the core; the blocks sit in a centred grid (columns = ceil(√n)), one a ball, 10 units apart, so the count reads as blocks. When the grid would not fit inside the frame (Rebirth fills it without growing the hole) the whole pile packs tighter. Blocks ease to their new places as the pile reflows. All white: the pixels are the ball.
+- **The centre dot** is hidden while anything is held (it would sit inside the pile); in the hole's last second the pile blinks instead (pixels to 35%).
+- **Rebirth balls** dissolve in from the hole's edge on the side the brick fell in from.
+- **Exit, reversed:** during the 0.3 s before each ball goes (with 278's dashed line), the first block's pixels stream back out of the pile, back pixels first, to the mouth along its way, and the ball forms there from them; it then leaves from the mouth (22 units out along its way) instead of the centre.
+- The entry's collapse, the blast and the 0.35 s wait are 278's: the pile vanishes with the entry and reappears in the exit's core.
+
+Questions:
+1. Does the dissolve read as the ball being consumed, and is the streaming line too quick or too slow (0.75 s a ball)?
+2. Does the grid of 3 × 3 blocks make the count clear enough, or should the pile be a looser heap of pixels (less countable, more "pile")?
+3. Keep the exit reversed (ball reassembling at the mouth), or just fire the ball whole as 278 does?
