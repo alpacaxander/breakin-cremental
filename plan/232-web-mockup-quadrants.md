@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: done
+status: needs-input
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -29,6 +29,7 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Rounds 231, 232 and 233 go into the gallery at about the same time: add your `M` line inside the `M` list of `plan/mockups-ball/index.html`, before its `];`, and publish just after re-reading both it and the live version, so no other round's line is lost.
 
 ## Feedback
+- "Ok I like the cannon with my favourite settings and round 5 spaghetti. Mark them as complete. Make a ticket to add the relevant upgrades to 232 and keep the existing layout as a preset just for posterity. Also mark 232 as needs input, not complete." (the upgrades go in through 287)
 - Round 5: "Give me 3 variations of each of the other 3 directions. Allow me to swap between these options in the mockup" Continued in 234 to 237. (Round 5's questions 1 and 2 not answered: keep its choices.)
 - Round 4: "Lets rework the procs order. Lets make a single line going down which unlocks the non key procs. Each unlock will have two branches branching off of the main line. One is upgrades for the non key proc and another is a keyed proc unlock with its upgrades." Then, to the planner's proposal (line steps Burn | Chain Lightning, Frag | Splitter, New proc | Explosion; questions: 1 where the new splitter-like brick goes, 2 keeping the key procs' levels, 3 Burn needing Combo): "Swap burn and frag in the order. 1. See 3 2. The levels will need reshuffling so do not stick to the previously decided level order. 3. Move burn to arena instead."
   - Read as *(assumed)*: the Procs line runs down from the root as Frag (its upgrades one side, Chain Lightning and its upgrades the other), then the new splitter-like brick (placeholder) in the place Burn left (Splitter and its upgrades), then the new proc (placeholder) (Explosion and its upgrades). Burn, Kindling and Burn Damage move to Arena, off Combo. Each proc's gold upgrade stays in its own side branch.

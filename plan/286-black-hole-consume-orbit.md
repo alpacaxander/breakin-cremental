@@ -1,7 +1,7 @@
 ---
 id: 286
 title: "Black hole round 6: consumed balls as Orbit"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -32,6 +32,8 @@ A variation on 281's Spaghetti way of showing a ball consumed by 278's entry hol
 - `plan/278-black-hole-crit-design.md` Notes: the design's numbers.
 
 ## Feedback
+
+- "Ok I like the cannon with my favourite settings and round 5 spaghetti. Mark them as complete. Make a ticket to add the relevant upgrades to 232 and keep the existing layout as a preset just for posterity. Also mark 232 as needs input, not complete." (281's Spaghetti picked)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m286-1 (gallery round 286-1, `plan/mockups-ball/r/286-1-black-hole-orbit.html`, gallery version `1798423473-e4b8`; the page and its gallery line are in the working tree, not committed). A copy of 281's page with only the held balls, the exit's give-back and a Hole size slider changed. Headless Chrome stills (`?go=1&seed=7&view=1&t=4.5..8.6`; many balls `?go=1&seed=3&boss=1&feed=3&make=1&mass=1&need=2&crit=.75&view=1&t=5..7`, also at `vis=.25` and `vis=1`) and stills run to 60 s show no error.

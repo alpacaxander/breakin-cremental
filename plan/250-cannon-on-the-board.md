@@ -1,7 +1,7 @@
 ---
 id: 250
 title: Cannon on the board (round 2)
-status: ready
+status: done
 kind: group
 ---
 

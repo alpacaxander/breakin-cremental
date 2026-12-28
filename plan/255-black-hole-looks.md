@@ -1,7 +1,7 @@
 ---
 id: 255
 title: Black hole looks (round 2)
-status: ready
+status: done
 kind: group
 ---
 

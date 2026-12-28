@@ -1,7 +1,7 @@
 ---
 id: 278
 title: "Black hole round 4: the crit-streak design, entry and exit holes"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -54,6 +54,8 @@ A mockup that plays this Black Hole design, with each of its five upgrades switc
 - `docs/design/bricks.md`: crit; `docs/design/levels.md`: the boss and the moat, for "in front of the boss".
 
 ## Feedback
+
+- "Ok I like the cannon with my favourite settings and round 5 spaghetti. Mark them as complete. Make a ticket to add the relevant upgrades to 232 and keep the existing layout as a preset just for posterity. Also mark 232 as needs input, not complete." (281's Spaghetti picked)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m278-1 (gallery round 278-1, `plan/mockups-ball/r/278-1-black-hole-crit.html`, gallery version `1798420512-574a`; the page and its gallery line are in the working tree, not committed). A new page built from 264's: only the Old look, its rules replaced. Headless Chrome stills through a full cycle (`?go=1&seed=7&guide=1&t=8..11`; boss case `?go=1&seed=3&boss=1&feed=3&make=1&mass=1&need=2&crit=.75&guide=1&t=4..9`) and 15 to 20 s live runs show no console error.

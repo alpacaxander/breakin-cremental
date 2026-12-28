@@ -1,7 +1,7 @@
 ---
 id: 285
 title: "Black hole round 6: consumed balls as Stretched at the edge"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 ---
@@ -32,6 +32,8 @@ A variation on 281's Spaghetti way of showing a ball consumed by 278's entry hol
 - `plan/278-black-hole-crit-design.md` Notes: the design's numbers.
 
 ## Feedback
+
+- "Ok I like the cannon with my favourite settings and round 5 spaghetti. Mark them as complete. Make a ticket to add the relevant upgrades to 232 and keep the existing layout as a preset just for posterity. Also mark 232 as needs input, not complete." (281's Spaghetti picked)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m285-1 (gallery round 285-1, `plan/mockups-ball/r/285-1-black-hole-stretch.html`, gallery version `1798423577-ba89`; the page and its gallery line are in the working tree, not committed). A copy of 281's page with the wind-in, the held strands and the wind-out replaced. Headless Chrome stills (`?go=1&seed=7&view=1&t=4.5..10.5`, `&vis=.35`; many balls `?go=1&seed=3&boss=1&feed=3&make=1&mass=1&need=2&crit=.75&view=1&vis=.5&t=6..9.5`) and a still run to 60 s show no error.
