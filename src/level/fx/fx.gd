@@ -810,6 +810,7 @@ func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 
 
 func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
+	_hole.broken(brick, cause)
 	_crit = false  # a crit that breaks the brick has its own picture and the break's too
 	var rect := brick.rect().grow(-1.0)
 	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes

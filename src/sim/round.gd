@@ -506,7 +506,7 @@ class Hole:
 	var pos: Vector2  ## Its centre; an exit's is set as it opens
 	var exit := false
 	var size := 1.0  ## An entry's: its square, reach and pull scale with it
-	var base: float  ## The damage of the ball's hit that opened it
+	var base: float  ## An entry's: the damage of the ball's hit that opened it
 	var held: Array[Ball] = []  ## The balls it holds, longest first, each its dir the way it will leave
 	var open := false  ## An exit is not, from the entry's end till it opens
 	var opened: float  ## The clock it opened at, or an exit not open yet is due to
@@ -529,6 +529,10 @@ class Hole:
 	## Its square, in units.
 	func rect() -> Rect2:
 		return Rect2(pos, Vector2.ZERO).grow(half())
+
+	## The point on its square's edge along `dir` from its centre.
+	func edge(dir: Vector2) -> Vector2:
+		return pos + dir * half() / maxf(absf(dir.x), absf(dir.y))
 
 
 ## A shard of Frag in flight (PROCS AND CHAINS). Views read pos and dir.
@@ -956,9 +960,9 @@ func step(delta: float, paddle_target: float) -> void:
 		for shard in shards.duplicate():  # a copy: a shard that lands leaves `shards`
 			_fly(shard, delta)
 		for ball in balls.duplicate():  # a copy: a lost or taken ball leaves `balls`
-			if ball != waiting and ball in balls:
+			if ball != waiting:
 				_move(ball, delta)
-				if hole and hole.open and not hole.exit and ball in balls:
+				if hole and not hole.exit and ball in balls:
 					_pull(ball, delta)
 		if _volley > 0:
 			_volley_wait -= delta
@@ -1459,7 +1463,7 @@ func _hole_step() -> void:
 		hole_opened.emit(hole)
 	while hole.held and hole.next <= clock + TIME_SLOP:
 		var ball: Ball = hole.held.pop_front()
-		ball.put(hole.pos + ball.dir * hole.half() / maxf(absf(ball.dir.x), absf(ball.dir.y)), ball.dir)  # on its edge
+		ball.put(hole.edge(ball.dir), ball.dir)
 		balls.append(ball)
 		hole.next += EXIT_GAP
 		if hole.held.is_empty():
@@ -1494,7 +1498,6 @@ func _close() -> void:
 	_go(false, _hole_blast.bind(entry.pos, entry.reach() * 2.0, entry.base), HOLE_BLAST_WAIT)
 	hole = Hole.new()
 	hole.exit = true
-	hole.base = entry.base
 	hole.held = entry.held
 	hole.opened = clock + EXIT_WAIT
 	hole.next = hole.opened + EXIT_FIRST
@@ -2250,9 +2253,9 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}
 		var sum: float = 1.0 + extras.execute + extras.opener + extras.deep_strike
 		var times := 1.0
-		ball.streak += 1
 		if _rolls(stats.crit_chance):
 			times = stats.crit_damage
+			ball.streak += 1
 			crit.emit(ball, brick)
 		else:
 			ball.streak = 0

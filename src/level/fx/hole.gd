@@ -4,9 +4,9 @@ extends RefCounted
 ## exit, and 281's Spaghetti for the balls they take and fire. Built only from the round's hole signals and the state
 ## it reads, as Fx is, on the round's clock, so a ball wound out lands on the exit's edge as the rules fire it.
 ##
-## Fx owns one: watch() and clear() with its own, process() every frame, draw_under() on a layer under the bricks
-## (the pull's rings and the exit's) and draw() on one over them (the swallowed bricks, the hole, the held balls'
-## strands, the trails they leave and each ball's streak). Its rings, squares and shakes are Fx's own. A free ball's
+## Fx owns one: watch() and clear() with its own, broken() from its brick_broken, process() every frame,
+## draw_under() on a layer under the bricks (the pull's rings and the exit's) and draw() on one over them (the
+## swallowed bricks, the hole, the held balls' strands, the trails they leave and each ball's streak). Its rings, squares and shakes are Fx's own. A free ball's
 ## stretch is drawn by LevelArena from stretch(). Sizes are in units, times in seconds.
 ##
 ## Spaghetti: a free ball inside the pull stretches along its way; a ball taken winds in along a square spiral to its
@@ -40,8 +40,7 @@ const OPEN := 0.2  ## The exit opens over this
 const EXIT_RINGS := 96.0  ## Its dim rings rise out of it to this, each EXIT_RISE long
 const EXIT_RISE := 0.9
 const EXIT_EDGE := 2.0
-const WAY := 64.0  ## The next ball's way, a sky dash growing to this before it goes
-const WAY_DASH := 6.0
+const WAY := 64.0  ## The next ball's way, a dash in the Guide's look growing to this before it goes
 const SWALLOW := 0.35  ## A brick the entry breaks turns, shrinks and falls in under the core over this
 const STREAK_PIP := 4.0  ## A ball's streak: a square for each crit it needs but the last, PIP_GAP apart, PIP_ABOVE over it
 const PIP_GAP := 7.0
@@ -59,6 +58,8 @@ const FIRE_SHAKE := 0.08
 const FIRE_SPARKS := 8
 const FIRE_THROW := Vector2(16, 60)
 const FIRE_SIZE := Vector2(2, 4)
+## The round's signals it hears, each by _on_<signal>; Fx hands it brick_broken (broken()).
+const HEARD: Array[StringName] = [&"hole_opened", &"hole_took", &"hole_fired", &"hole_closed"]
 
 
 ## A held ball's place: its bearing from the hole's centre and its distance, on a square (_on).
@@ -99,20 +100,14 @@ func _init(fx: Fx) -> void:
 func watch(round: Round) -> void:
 	_round = round
 	_clock = round.clock
-	round.hole_opened.connect(_opened)
-	round.hole_took.connect(_took)
-	round.hole_fired.connect(_fired_out)
-	round.hole_closed.connect(_closed)
-	round.brick_broken.connect(_broken)
+	for sig in HEARD:
+		round.connect(sig, Callable(self, "_on_" + sig))
 
 
 func clear() -> void:
 	if _round:
-		_round.hole_opened.disconnect(_opened)
-		_round.hole_took.disconnect(_took)
-		_round.hole_fired.disconnect(_fired_out)
-		_round.hole_closed.disconnect(_closed)
-		_round.brick_broken.disconnect(_broken)
+		for sig in HEARD:
+			_round.disconnect(sig, Callable(self, "_on_" + sig))
 	_round = null
 	_strands.clear()
 	_ghosts.clear()
@@ -161,7 +156,7 @@ func process() -> void:
 		s.turn = fposmod((h.held[0].dir.angle() - s.a) * _spin, TAU)
 		if s.turn < PI:
 			s.turn += TAU
-	var rush := 3.0 * TURNS * TAU / SPIRAL
+	const RUSH := 3.0 * TURNS * TAU / SPIRAL
 	for i in n:
 		var ball := h.held[i]
 		var s := _strands[ball]
@@ -174,7 +169,7 @@ func process() -> void:
 		elif _clock - s.taken < SPIRAL:
 			var u := (_clock - s.taken) / SPIRAL
 			s.r = s.r0 + (track - s.r0) * (1.0 - pow(1.0 - u, 3.0))
-			s.a += _spin * dt * (ORBIT + rush * (1.0 - u) * (1.0 - u))
+			s.a += _spin * dt * (ORBIT + RUSH * (1.0 - u) * (1.0 - u))
 		else:
 			winding = false
 			s.r += (track - s.r) * minf(1.0, 5.0 * dt)
@@ -187,7 +182,7 @@ func process() -> void:
 			_ghosts[ball] = path
 
 
-func _opened(h: Round.Hole) -> void:
+func _on_hole_opened(h: Round.Hole) -> void:
 	if h.exit:
 		for ball in h.held:  # the strands bloom out of its centre
 			_strands[ball].r = 0.0
@@ -200,7 +195,7 @@ func _opened(h: Round.Hole) -> void:
 
 ## A ball taken starts its wind-in just outside the edge: where it touched, ahead of the opener along its way, or at
 ## the bearing of the brick a Rebirth ball came from. Its approach lingers as the start of its trail.
-func _took(ball: Ball) -> void:
+func _on_hole_took(ball: Ball) -> void:
 	var h := _round.hole
 	var s := Strand.new()
 	var off := ball.pos - h.pos
@@ -220,7 +215,7 @@ func _took(ball: Ball) -> void:
 	_fx._shape(_fx._shapes, h.pos, Vector2.ONE * TAKE.x * h.size, Vector2.ONE * 2.0 * h.half(), Palette.PLAYER, TAKE.z, TAKE.w)
 
 
-func _fired_out(ball: Ball) -> void:
+func _on_hole_fired(ball: Ball) -> void:
 	var h := _round.hole
 	_strands.erase(ball)
 	_fired[ball] = _clock
@@ -231,7 +226,7 @@ func _fired_out(ball: Ball) -> void:
 	_fx._shake(FIRE_SHAKE)
 
 
-func _closed(h: Round.Hole) -> void:
+func _on_hole_closed(h: Round.Hole) -> void:
 	var side := Vector2.ONE * 2.0 * h.half()
 	if h.exit:
 		_fx._shape(_fx._shapes, h.pos, side, Vector2.ZERO, Palette.PLAYER, EXIT_EDGE, OPEN)
@@ -239,11 +234,12 @@ func _closed(h: Round.Hole) -> void:
 		return
 	_spin = -_spin
 	_fx._shape(_fx._shapes, h.pos, side, Vector2.ZERO, Palette.PLAYER, COLLAPSE.z, COLLAPSE.w)
-	_fx._shape(_fx._shapes, h.pos, side, Vector2.ONE * 4.0 * h.reach(), Palette.PLAYER, BLAST.z, BLAST.w, Round.HOLE_BLAST_WAIT)
+	_fx._shape(_fx._shapes, h.pos, side, Vector2.ONE * 2.0 * BLAST.y * h.reach(), Palette.PLAYER, BLAST.z, BLAST.w, Round.HOLE_BLAST_WAIT)
 	_fx._shake(BLAST_SHAKE)
 
 
-func _broken(brick: Brick, cause: Round.Cause, _dir: Vector2, _coins: int) -> void:
+## A brick broke (Fx's brick_broken): one the entry's pulse broke falls in.
+func broken(brick: Brick, cause: Round.Cause) -> void:
 	if cause != Round.Cause.HOLE or _round.hole == null or _round.hole.exit or brick == _round.boss:
 		return
 	var s := Swallowed.new()
@@ -260,7 +256,7 @@ func draw_under(on: Node2D) -> void:
 		return
 	var age := _clock - h.opened
 	if h.exit:
-		var opening := 1.0 - pow(1.0 - minf(age / OPEN, 1.0), 3.0)
+		var opening := _opening(h)
 		for j in RINGS:
 			var u := fposmod(age + 0.3 * j, EXIT_RISE) / EXIT_RISE  # fposmod: it opens up to TIME_SLOP early
 			var half := h.half() + (EXIT_RINGS - h.half()) * sqrt(u)
@@ -313,7 +309,7 @@ func draw(on: Node2D) -> void:
 
 func _draw_entry(on: Node2D, h: Round.Hole) -> void:
 	var half := h.half()
-	on.draw_rect(Rect2(h.pos, Vector2.ZERO).grow(half), Palette.BASE)
+	on.draw_rect(h.rect(), Palette.BASE)
 	var glow := Palette.LIT * ((HOLD_GLOW + _flash) if h.held else 1.0)
 	_box(on, h.pos, half - FRAME * 0.5, FRAME, Palette.lit(Palette.PLAYER, glow))
 	if h.ends - _clock > LAST or sin(_clock * BLINK * TAU) > 0.0:
@@ -321,7 +317,7 @@ func _draw_entry(on: Node2D, h: Round.Hole) -> void:
 
 
 func _draw_exit(on: Node2D, h: Round.Hole) -> void:
-	var half := h.half() * (1.0 - pow(1.0 - minf((_clock - h.opened) / OPEN, 1.0), 3.0))
+	var half := h.half() * _opening(h)
 	on.draw_rect(Rect2(h.pos, Vector2.ZERO).grow(half), Palette.PLAYER_DIM)
 	_box(on, h.pos, half - EXIT_EDGE * 0.5, EXIT_EDGE, Palette.lit(Palette.PLAYER))
 	if _flash > 0.0:
@@ -330,8 +326,9 @@ func _draw_exit(on: Node2D, h: Round.Hole) -> void:
 	if h.held and _clock > h.next - Round.EXIT_GAP:
 		var way := h.held[0].dir
 		var u := clampf((_clock - h.next + Round.EXIT_GAP) / Round.EXIT_GAP, 0.0, 1.0)
-		var edge := way * h.half() / maxf(absf(way.x), absf(way.y))
-		on.draw_dashed_line(h.pos + edge, h.pos + edge + way * WAY * u, Color(Palette.PLAYER, 0.5), 2.0, WAY_DASH)
+		var edge := h.edge(way)
+		on.draw_dashed_line(edge, edge + way * WAY * u, Color(Palette.PLAYER, LevelArena.GUIDE_ALPHA), LevelArena.GUIDE_WIDTH,
+				LevelArena.GUIDE_DASH)  # the Guide's dash
 
 
 ## The held balls as white strands, a head and a tail back along the track, shorter the more share it.
@@ -353,6 +350,11 @@ func _draw_strands(on: Node2D, h: Round.Hole) -> void:
 		on.draw_rect(Rect2(at, Vector2.ZERO).grow(side * 0.5), Palette.lit(Palette.BALL, Palette.LIT_BALL))
 
 
+## How far the exit has opened, 0 to 1, easing out over OPEN.
+func _opening(h: Round.Hole) -> float:
+	return 1.0 - pow(1.0 - minf((_clock - h.opened) / OPEN, 1.0), 3.0)
+
+
 ## The track of the i-th of `n` held balls, from the centre.
 static func _track(h: Round.Hole, i: int, n: int) -> float:
 	var r := maxf(2.0, h.half() - TRACK_IN)
@@ -362,7 +364,7 @@ static func _track(h: Round.Hole, i: int, n: int) -> float:
 ## The point at bearing `a` on the square of half-side `r` round `centre`.
 static func _on(centre: Vector2, a: float, r: float) -> Vector2:
 	var way := Vector2.from_angle(a)
-	return centre + way * r / maxf(absf(way.x), absf(way.y))
+	return centre + way * r / _square(way)
 
 
 ## The larger of a vector's two parts: its distance on a square.

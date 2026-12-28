@@ -102,7 +102,7 @@ func _seam_and_clear() -> void:
 	t.check(_count(fx) == 0 and fx.get_child_count() == 9, "clear() leaves no effect (%d left)" % _count(fx))
 	t.check(fx.shake == Vector2.ZERO and not fx.frozen and fx.heat == 0.0, "clear() leaves no shake, no freeze and no heat")
 	t.check(main._bloom == 0.0 and is_equal_approx(main.env.glow_intensity, Main.GLOW), "clear() puts the bloom back to rest")
-	t.check(round.brick_broken.get_connections().size() == heard - 2, "clear() stops listening to the round, its HoleLook too")
+	t.check(round.brick_broken.get_connections().size() == heard - 1, "clear() stops listening to the round")
 	round.blast(Vector2i(32, 5), 64.0)
 	await t.tree().process_frame
 	t.check(_count(fx) == 0 and not fx.frozen, "a cleared Fx shows nothing of a round it no longer watches")
