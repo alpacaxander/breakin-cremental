@@ -1,7 +1,7 @@
 ---
 id: 311
 title: Locks fix C: Airlock, doors closing in turn
-status: running
+status: needs-input
 kind: explore
 parent: 308
 blocked_by: []
@@ -70,3 +70,18 @@ Questions:
 2. At 25% it traps little (1.6%), because a ball seldom gets past the first door with 12-column rooms. Should the doors sit closer together at rank 0 (say 6-column rooms, 33% fill), or should the rooms nearer the front be shorter?
 3. The doors are 77 to 154 ms apart at 24 rows, fast enough that the close reads as one sweep more than door after door. Should they be further apart (say 0.3 s), even if the close beat then runs longer than the other three?
 4. Should a sealed room holding a ball be tinted in play, or should the shut doors be enough?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m311-2 (`plan/mockups-ball/r/311-2-airlock-sizes.html`, gallery version `1798510922-8d77`; the page and its `M` line are in the working tree, not committed). Twenty live screens of round 1's Airlock, unchanged: the five Brick Density ranks across, 24, 36, 48 and 64 rows down (Arena Size 0, 3, 6 and 10; 28 and 32 left out to keep the page to twenty screens that run together). Each screen has its ball playing itself, ringed when locked in, and under it the layout (doors, block, lane, room, fill, stagger) and the share of play locked in, the times locked and rounds won and lost. Switches: Sealed room tinted or not, ¼× to 3×, Again. Today is left out (round 1 has it). The canvases draw at half size, and only those in view draw, so all twenty play at once.
+
+Share of play locked in, 300 s a screen in Node against the page's own engine (times locked; rounds won/lost; the longest lock is 1.75 to 1.92 s everywhere):
+
+| Rows (doors at 25 to 67%) | 25% | 33% | 42% | 50% | 67% |
+|---|---|---|---|---|---|
+| 24 (4 to 7) | 1.8% (3; 0/2) | 23% (42; 0/2) | 10% (15; 0/2) | 26% (48; 2/0) | 24% (55; 2/0) |
+| 36 (6 to 11) | 2.2% (4; 0/1) | 28% (66; 2/0) | 25% (55; 2/0) | 28% (60; 2/0) | 42% (81; 2/0) |
+| 48 (8 to 15) | 1.2% (2; 0/1) | 14% (24; 0/1) | 27% (52; 1/0) | 25% (54; 1/0) | 29% (58; 1/0) |
+| 64 (10 to 20) | 17% (30; 1/0) | 3.8% (6; 0/1) | 33% (66; 1/0) | 43% (82; 1/0) | 27% (50; 1/0) |
+
+What it shows: at 25% the Airlock barely traps at any size (the 12-column rooms; 64 rows is the exception), and from 33% up it locks a quarter to two fifths of play. With one ball and no randomness each screen's share swings with how its few rounds play out (64 rows at 33% traps 4%, its neighbours 17% and 33%), so read the table as rough. At 20 doors (64 rows, 67%) the doors are 24 ms apart, so the close is one sweep. The mockup's brick and boss HP lose rounds at the low densities, as in round 1.
+
+Questions: round 1's four stay open; seeing every size at once bears most on 2 (the rank-0 rooms) and 3 (the stagger at many doors). Should the stagger be a fixed time a door instead of spread over half a beat, so a big arena's close runs longer?
