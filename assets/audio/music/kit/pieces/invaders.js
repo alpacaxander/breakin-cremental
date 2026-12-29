@@ -114,7 +114,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Invaders", level: 8, key: "F minor",
+return { ...P, name: "Invaders", key: "F minor",
 	say: "Saucer: F minor at 118 bpm. A wobbling pulse lead with deep vibrato, a slow arpeggio in the bed that sweeps up a bar and down the next like a squadron, and a radar blip on every beat.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass, a swelling pad, an arpeggio sweeping up and down", events: bed },

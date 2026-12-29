@@ -122,7 +122,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Checkerboard", level: 3, say: "Machine: E phrygian at 164 bpm. An octave bass on a 3+3+2 accent, pad and hats gated in blocks that swap every bar, terse riffs with gaps, one section of long notes.",
+return { ...P, name: "Checkerboard", say: "Machine: E phrygian at 164 bpm. An octave bass on a 3+3+2 accent, pad and hats gated in blocks that swap every bar, terse riffs with gaps, one section of long notes.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass in octaves on 3+3+2, gated pad", events: bed },
 		{ name: "Hat", what: "Noise hi-hat in on and off blocks", events: hat },

@@ -7,16 +7,18 @@
 // tests/cases/audio.gd checks the files against the manifest.
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process"), E = require("./kit/engine.js");
 global.Engine = E;
-// The pieces in level order, as Sfx reads manifest.levels by position; each piece names its level.
+// The pieces in level order: this list alone sets a piece's level, as Sfx reads manifest.levels by position.
 for (const f of ["pieces/columns.js", "pieces/pairs.js", "pieces/checkerboard.js", "pieces/scatter.js", "pieces/stairs.js", "pieces/jostle.js",
 	"pieces/teeth.js", "pieces/invaders.js", "pieces/locks.js", "pieces/blocks.js", "heats/kindling.js", "heats/firestorm.js", "payoffs/jackpot.js"]) require(path.join(__dirname, "kit", f));
-E.pieces.forEach((p, i) => { if (p.level !== i + 1) throw new Error(`${p.name} says level ${p.level} but loads as level ${i + 1}`); });
+E.pieces.forEach((p, i) => p.level = i + 1);
 const out = __dirname, SR = E.SR;
 const QUALITY = "3"; // oggenc -q: from about 16 kbit/s (a hat) to 90 (a lead); 54 MB in all
 // A payoff's hits are all transient, and at q3 Vorbis lifts their peaks by up to 0.15 (Meltdown's 0.80 decodes at 0.95);
 // at q10 by under 0.03, for 0.3 MB more. A stem's peaks move too (Near blaze's noise 0.40 to 0.55) but its mix stays under PEAK.
 const PAYOFF_QUALITY = "10";
-const PEAK = 0.9;    // the most the Play mix with the heat at full may peak at (the kit's checker's rule)
+// The first payoff's Ogg serial: the one it had with three levels (24 level files before it), so the payoffs' bytes stayed.
+const PAYOFF_SERIAL = 25;
+const PEAK = 0.9;   // the most the Play mix with the heat at full may peak at (the kit's checker's rule)
 
 // assets/audio/gen.mjs's wav(): 44.1 kHz, mono, 16-bit. It goes to oggenc on stdin; Vorbis keeps the exact sample count.
 function wav(buf) {
@@ -35,8 +37,7 @@ const heat = E.heats.find(h => h.name === "Firestorm"), pay = E.payoffs.find(y =
 let bytes = 0, serial = 0;
 const save = (name, buf, q = QUALITY, sn = serial + 1) => {
 	const f = name + ".ogg", file = path.join(out, f), s = stats(buf);
-	// A fixed serial number, so that a regen of the same samples writes the same bytes: one a file in turn, or `sn`
-	// (a payoff keeps the one it had when there were three levels, so its bytes stayed).
+	// A fixed serial number, so that a regen of the same samples writes the same bytes: one a file in turn, or `sn`.
 	execFileSync("oggenc", ["-Q", "-q", q, "-s", String(sn), "-o", file, "-"], { input: wav(buf) });
 	serial++;
 	const n = fs.statSync(file).size; bytes += n;
@@ -66,7 +67,7 @@ for (const p of E.pieces) {
 	const level = { level: p.level, name: p.name, say: p.say, bpm: p.bpm, bars: p.bars, seconds: +p.len.toFixed(4), samples: base[0].length,
 		stems: base.map((b, i) => ({ role: ROLES[i], what: p.stems[i].what, ...save(id + ROLES[i], b) })),
 		heat: layers.map((b, i) => ({ layer: gains[i].slug, ...save(id + gains[i].slug, b) })) };
-	// The Play mix with the heat on it, at each combo: the kit's checker's numbers (0.757, 0.813, 0.808 at 160).
+	// The Play mix with the heat on it, at each combo: the kit's checker's numbers.
 	level.mix_peak_by_count = {};
 	for (const c of COUNTS) { const m = new Float32Array(base[0].length); for (const b of base) for (let s = 0; s < m.length; s++) m[s] += b[s]; layers.forEach((b, i) => { const g = L[i].gain(c); if (g) for (let s = 0; s < m.length; s++) m[s] += b[s] * g; }); level.mix_peak_by_count[c] = r3(stats(m).peak); }
 	console.log("  Play mix peak by combo: " + COUNTS.map(c => c + ": " + level.mix_peak_by_count[c].toFixed(3)).join("  "));
@@ -76,6 +77,6 @@ for (const p of E.pieces) {
 console.log(`payoff "${pay.name}"`);
 manifest.payoff = { name: pay.name, say: pay.say, note: "Played once, from the moment a combo that reached x2 ends; picked by the count it ended at.",
 	cash_out_seconds: { smash: 0.45, fly: 0.85, land: 1.45 },
-	tiers: pay.shots.map((s, i) => ({ tier: E.TIERS[i][1], from_count: E.TIERS[i][0], seconds: s.len, what: s.what, ...save("payoff_" + E.TIERS[i][1].toLowerCase(), E.shot(s, i), PAYOFF_QUALITY, 25 + i) })) };
+	tiers: pay.shots.map((s, i) => ({ tier: E.TIERS[i][1], from_count: E.TIERS[i][0], seconds: s.len, what: s.what, ...save("payoff_" + E.TIERS[i][1].toLowerCase(), E.shot(s, i), PAYOFF_QUALITY, PAYOFF_SERIAL + i) })) };
 fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, "\t").replace(/\[\n\t+([\d.,\s-]+?)\n\t+\]/g, (m, a) => "[" + a.replace(/\s+/g, " ") + "]") + "\n");
 console.log(`wrote ${serial} files, ${mb(bytes)}, and manifest.json to ${out}`);

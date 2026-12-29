@@ -81,7 +81,7 @@ for (const sec of SECTIONS) {
 	bar0 += 8;
 }
 
-return { ...P, name: "Teeth", level: 7, key: "A flat major",
+return { ...P, name: "Teeth", key: "A flat major",
 	say: "Jaw: A flat major at 126 bpm. A held pad and lead open for a bar and a half, then a staccato chord stab with kick and snare on the bite, then silence; the floor answers a sixteenth later, and the two trade order.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass and pad held open, snapping shut on the bite", events: bed },

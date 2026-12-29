@@ -154,7 +154,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "March", level: 2, say: "A duet in D dorian at 148 bpm: one voice calls, a quieter one answers an octave below, over a bass that leaps in octaves and lands off the beat.",
+return { ...P, name: "March", say: "A duet in D dorian at 148 bpm: one voice calls, a quieter one answers an octave below, over a bass that leaps in octaves and lands off the beat.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass in octave leaps, soft pad, offbeat chord stabs", events: bed },
 		{ name: "Hat", what: "Offbeat noise hi-hat with a quiet second tick", events: hat },

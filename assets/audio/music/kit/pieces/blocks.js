@@ -112,7 +112,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Blocks", level: 10, key: "C minor", say: "A freight train in C minor at 100 bpm: a low square bass in long notes, heavy half notes, and on each shove three or four hits a sixteenth apart landing back to front, then a big low thud.",
+return { ...P, name: "Blocks", key: "C minor", say: "A freight train in C minor at 100 bpm: a low square bass in long notes, heavy half notes, and on each shove three or four hits a sixteenth apart landing back to front, then a big low thud.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Low square bass in long notes doubled at the octave, soft chord pad", events: bed },
 		{ name: "Hat", what: "Noise hi-hat, and a faint swell warning of each shove", events: hat },

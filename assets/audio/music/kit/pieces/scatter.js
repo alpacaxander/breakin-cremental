@@ -170,7 +170,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Scatter", level: 4, key: "A minor",
+return { ...P, name: "Scatter", key: "A minor",
 	say: "A drift in A minor at 116 bpm: a bass that glides into every note, a soft and sparse kick, hats that thin and thicken like clouds, and a lead in patches of quick notes, long notes and rests.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass gliding into every note, slow-swelling chord pad", events: bed },

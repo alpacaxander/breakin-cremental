@@ -121,7 +121,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Columns", level: 1, say: "A march in C major at 132 bpm: a bass that walks on every beat, a plain backbeat and one climbing hook, do mi sol, with whole bars of rest.",
+return { ...P, name: "Columns", say: "A march in C major at 132 bpm: a bass that walks on every beat, a plain backbeat and one climbing hook, do mi sol, with whole bars of rest.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass walking on every beat, soft chord pad", events: bed },
 		{ name: "Hat", what: "Noise hi-hat, loudest on the beat", events: hat },

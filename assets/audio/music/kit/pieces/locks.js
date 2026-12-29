@@ -128,7 +128,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Locks", level: 9, key: "E flat minor", say: "Vault: E flat minor at 112 bpm. A clank for each door as they shut front to back and open back to front, a pedal bass that holds while the rooms are sealed, a sparse lead of tense held notes.",
+return { ...P, name: "Locks", key: "E flat minor", say: "Vault: E flat minor at 112 bpm. A clank for each door as they shut front to back and open back to front, a pedal bass that holds while the rooms are sealed, a sparse lead of tense held notes.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle pedal held while sealed, a walk between, pad muffled shut", events: bed },
 		{ name: "Hat", what: "Noise ticks like a mechanism, muffled while the rooms are sealed", events: hat },

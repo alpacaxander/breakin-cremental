@@ -118,7 +118,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Stairs", level: 5, key: "B flat major",
+return { ...P, name: "Stairs", key: "B flat major",
 	say: "An escalator in B flat major at 140 bpm: a bass that rides up the scale every bar, and a three-note hook climbing a step a bar to the top of the stairs, then coming back down.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass riding up the scale a note a beat, soft chord pad", events: bed },

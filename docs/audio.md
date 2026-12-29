@@ -39,7 +39,7 @@ The cues are below. The boss has no cue of its own: its hit and kill reuse boost
 
 ## Music
 
-Each level has its own piece in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends; every level shares the one heat and the one payoff. A piece follows its pattern, not its level's number: it is written for the pattern's motion, so a pattern that moves to another place takes its piece with it (its `level` in `kit/pieces/` and its place in gen.js's list). Levels 1 to 3's pieces, the heat and the payoff were picked by ear on 2026-12-01 from the audio handoff's audition page, and levels 4 to 10's from 362's mockup (318's versions, 380):
+Each level has its own piece in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends; every level shares the one heat and the one payoff. A piece follows its pattern, not its level's number: it is written for the pattern's motion, so a pattern that moves to another place takes its piece with it (its place in gen.js's list, which sets its level). Levels 1 to 3's pieces, the heat and the payoff were picked by ear on 2026-12-01 from the audio handoff's audition page, and levels 4 to 10's from 362's mockup (318's versions, 380):
 
 | Level | Pattern | Piece | Version | Key, tempo, bars |
 |---|---|---|---|---|

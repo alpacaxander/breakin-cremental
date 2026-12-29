@@ -125,7 +125,7 @@ SECTIONS.forEach((sec, si) => {
 	}
 });
 
-return { ...P, name: "Jostle", level: 6, key: "G# minor",
+return { ...P, name: "Jostle", key: "G# minor",
 	say: "Pileup: G# minor at 176 bpm. Toms tumbling down in pitch, a bass that lurches on offbeat accents, two voices of short stabs colliding on the same eighth, and a crash every eight bars.",
 	sections: SECTIONS.map(s => ({ name: s.name, bars: 8 })), chart, stems: [
 		{ name: "Bed", what: "Triangle bass lurching on offbeat accents, pad knocked with it", events: bed },
