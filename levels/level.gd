@@ -52,9 +52,9 @@ extends TileMapLayer
 ## rather than taking a layout (Board.densify). Paint its front column. None for a pattern of layouts.
 @export var noise: FastNoiseLite
 ## Its colours (Palette.TINTS): the screen's background, the backdrop's light, the specks and the walls.
-@export_enum("violet", "sea", "rust") var tint := "violet"
+@export_enum("violet", "sea", "rust", "moss", "olive", "umber", "teal", "indigo", "sea_green", "drab") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).
-@export_enum("none", "columns", "pairs", "checker") var motif := "none"
+@export_enum("none", "columns", "pairs", "checker", "halftone", "stripes", "frames", "battlements", "tracks", "hazard", "braces") var motif := "none"
 ## Grid rows: a multiple of 4. Columns are always rows x 3.75; the outline shows where the grid ends.
 @export_range(4, 64, 4) var rows := 16:
 	set(value):

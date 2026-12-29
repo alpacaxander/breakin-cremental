@@ -30,13 +30,20 @@ Source: [Endesga 64](https://lospec.com/palette-list/endesga-64) by ENDESGA. The
 
 ## Level tints
 
-Each level picks a tint in its scene (`tint`): its whole screen's background, its backdrop and its walls take it, so screenshots of the levels differ. Violet is the neutrals above. Sea and rust are darks picked in the backdrop mixer, outside Endesga 64; like the neutrals they never glow.
+Each level picks a tint in its scene (`tint`): its whole screen's background, its backdrop and its walls take it, so screenshots of the levels differ. Violet is the neutrals above. Sea and rust are darks picked in the backdrop mixer, and levels 4 to 10's the owner's picks from 362's backdrop versions (378); all are outside Endesga 64 and, like the neutrals, never glow.
 
 | Tint | Background | Light (vignette, motif) | Speck (dust, clusters, walls) | Level |
 |---|---|---|---|---|
 | Violet | `0e071b` | `2a2f4e` | `2a2f4e` | 1 Columns |
 | Sea | `050f1c` | `0c2e44` | `123448` | 2 March |
 | Rust | `120909` | `391f21` | `44261f` | 3 Checkerboard |
+| Moss | `08110b` | `1d3a23` | `24402a` | 4 Scatter (341, Halftone) |
+| Olive | `0c0d06` | `30331a` | `36381c` | 5 Stairs (344, Stripes) |
+| Umber | `120c07` | `3a2817` | `44301d` | 6 Blocks (347, Frames) |
+| Teal | `0a1213` | `213b3a` | `29403f` | 7 Teeth (352, Battlements) |
+| Indigo | `080a22` | `30205a` | `2c2352` | 8 Invaders (355, Tracks) |
+| Sea green | `04120e` | `0f3a2e` | `14402f` | 9 Locks (358, Hazard) |
+| Drab | `0b0c05` | `2a2c12` | `33351a` | 10 Jostle (360, Braces) |
 
 ## Meanings
 

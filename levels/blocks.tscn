@@ -26,5 +26,6 @@ back_hp = 50.0
 advance = SubResource("Resource_advance")
 length = 104
 fills = Array[float]([47.1, 53.1, 60.0, 64.3, 66.7])
-tint = "sea"
+tint = "umber"
+motif = "frames"
 rows = 20

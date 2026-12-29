@@ -26,4 +26,6 @@ repeat = 16
 length = 104
 fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 slope = 4
+tint = "olive"
+motif = "stripes"
 rows = 20

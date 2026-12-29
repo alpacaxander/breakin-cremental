@@ -48,7 +48,21 @@ const STRIPE := 4.0  ## The paddle's blue stripe, in units
 const RINGS := 4  ## The vignette's rings, each a square (64 units) in from the last at the sides, half one at top and bottom
 const RING := 0.09  ## and each this share further toward the tint's light
 const MOTIF_RATE := 0.5
-const MOTIF_SHARE := {&"columns": 0.2, &"pairs": 0.49, &"checker": 0.14}
+const MOTIF_SHARE := {&"columns": 0.2, &"pairs": 0.49, &"checker": 0.14, &"halftone": 0.42, &"stripes": 0.14, &"frames": 0.5,
+		&"battlements": 0.34, &"tracks": 0.4, &"hazard": 0.34, &"braces": 0.42}
+## Halftone's (341) 8 x 8 Bayer thresholds, over a value noise of HALFTONE_CELL dots a cell.
+const BAYER: PackedInt32Array = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38,
+		60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37,
+		63, 31, 55, 23, 61, 29, 53, 21]
+const HALFTONE_CELL := 14.0
+const FRAME_LINE := 3.0  ## Frames' (347) line, in units
+const TRACK_STOP := 0.55  ## The share of the stop squares at each end of Tracks' (355) dashes
+## Braces' (360) strips, small, medium, small, large, small, medium: a crate's side and the strip's width in columns,
+## and crate to crate down it in units; BRACES_PERIOD columns in all. A brace steps BRACE units a square.
+const BRACES: Array[Vector3] = [Vector3(2, 4, 64), Vector3(4, 6, 96), Vector3(2, 4, 64), Vector3(6, 9, 144), Vector3(2, 4, 64),
+		Vector3(4, 6, 96)]
+const BRACES_PERIOD := 33.0
+const BRACE := 8.0
 const DUST := 260
 const DUST_GRAIN := 3.0  ## Dust sits on a grid this many units apart
 const DUST_NEAR := Vector3(3.0, 0.6, 8.0)  ## A near speck's size in units, its share, and its speed in units a second
@@ -117,6 +131,7 @@ var _step_by := 0
 var _moved_at := -INF
 var _next := 0.0
 var _idle := false
+var _dots: Dictionary[int, PackedInt32Array] = {}  # Halftone's dots down each lattice column, by column
 
 @onready var fx: Fx = $Fx
 @onready var _backdrop: Node2D = $Backdrop
@@ -142,6 +157,7 @@ func show_round(p_round: Round) -> void:
 	round.shifted.connect(_on_shifted)
 	round.thrown.connect(_on_thrown)
 	_flying.clear()
+	_dots.clear()
 	_moved_was = round.moved
 	_idle = false
 	if _dust.is_empty():
@@ -303,8 +319,9 @@ func _back() -> float:
 	return round.back_wall() + fx.boss_knock()
 
 
-# The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.
-# ponytail: one per demo level, each tied to its level's pattern; a new level picks one or adds a match arm.
+# The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size: the demo's three,
+# then levels 4 to 10's picks, each as its version's backdrop.js draws it (plan/mockups-ball/r/<ticket>/).
+# ponytail: one per level, each tied to its level's pattern; a new level picks one or adds a match arm.
 func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 	var col := Board.BRICK.x
 	var cols := float(round.board.cols)
@@ -330,6 +347,116 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 					if posmod(k + j, 2) == 0:
 						_fill(Rect2((k * 4 - off) * col, j * sq, 4 * col, sq), grid, colour)
 				k += 1
+		&"halftone":  # dots half a column wide on a one-column lattice, where a noise beats a Bayer threshold (341)
+			var d := col * 0.5
+			for i in range(floori(off) - 2, ceili(cols + off + 2.0)):
+				for j in _halftone(i, ceili(grid.size.y / col)):
+					_fill(Rect2((i - off) * col + (col - d) * 0.5, j * col + (col - d) * 0.5, d, d), grid, colour)
+		&"stripes":  # the stairs halved: bands 4 columns wide every 8, each row 2 columns right of the one above (344)
+			for r in round.board.rows:
+				var k := 8.0 * floorf(off / 8.0) - 8.0 + (2 * r) % 8
+				while k < cols + off + 8.0:
+					_fill(Rect2((k - off) * col, r * sq * 0.5, 4.0 * col, sq * 0.5), grid, colour)
+					k += 8.0
+		&"frames":  # Blocks halved: hollow frames 12 columns wide, tall and short by turns 17 apart, in two bands (347)
+			var band := grid.size.y * 0.5
+			var k := floorf((off - 12.0) / 34.0) - 1.0
+			while 12.0 + k * 34.0 - off < cols + 34.0:
+				var x := (12.0 + k * 34.0 - off) * col
+				for b in 2:
+					_hollow(Rect2(x, b * band + sq * 0.5, 12.0 * col, band - sq), grid, colour)
+					_hollow(Rect2(x + 17.0 * col, b * band + sq * 1.5, 12.0 * col, band - sq * 3.0), grid, colour)
+				k += 1.0
+		&"battlements":  # a band a quarter square off each wall, merlons 1.5 columns wide every 3.5, the floor's between (352)
+			var gap := sq * 0.25
+			var band := sq * 0.375
+			var tooth := sq * 0.5
+			var h := grid.size.y
+			_fill(Rect2(0, gap, grid.size.x, band), grid, colour)
+			_fill(Rect2(0, h - gap - band, grid.size.x, band), grid, colour)
+			var k := floorf(off / 3.5) - 1.0
+			while (k - 1.0) * 3.5 < cols + off:
+				_fill(Rect2((k * 3.5 - off) * col, gap + band, 1.5 * col, tooth), grid, colour)
+				_fill(Rect2(((k + 0.5) * 3.5 - off) * col, h - gap - band - tooth, 1.5 * col, tooth), grid, colour)
+				k += 1.0
+		&"tracks":  # rails every 3/4 square, in dashes 5.5 columns long every 7.5 with a stop square at each end (355)
+			var stop := Color(colour, pow(TRACK_STOP, Fx.SCREEN_GAMMA))
+			var y := sq * 0.375
+			while y < grid.size.y:
+				var k := 7.5 * (floorf(off / 7.5) - 1.0)
+				while k < cols + off + 7.5:
+					var x := (k - off) * col
+					_fill(Rect2(x, y - 2.0, 5.5 * col, 4.0), grid, colour)
+					_fill(Rect2(x, y - 4.0, 8.0, 8.0), grid, stop)
+					_fill(Rect2(x + 5.5 * col - 8.0, y - 4.0, 8.0, 8.0), grid, stop)
+					k += 7.5
+				y += sq * 0.75
+		&"hazard":  # stripes 3 columns wide every 6, a column further on each row, in a band a quarter of the height at each wall (358)
+			var h := grid.size.y
+			var band := roundi(h * 0.25 / col)
+			var shift := off * col
+			var p := 6.0 * col
+			for j in band:
+				for k in range(floori((shift - band * col) / p) - 1, ceili((shift + grid.size.x + band * col) / p) + 2):
+					var x := k * p + j * col - shift
+					_fill(Rect2(x, j * col, 3.0 * col, col), grid, colour)
+					_fill(Rect2(x, h - (j + 1) * col, 3.0 * col, col), grid, colour)
+		&"braces":  # an X of stepped squares on each crate's face, in Jostle's strips at half size (360)
+			# ponytail: some 9,000 squares a frame on level 10, unmeasured; draw it once to a layer that slides if it costs frames.
+			var h := grid.size.y
+			var k := floorf(off / BRACES_PERIOD) - 1.0
+			while k * BRACES_PERIOD < cols + off + BRACES_PERIOD:
+				var c := k * BRACES_PERIOD
+				for strip in BRACES:
+					var side := strip.x * col
+					var n := floori((h - side) / strip.z) + 1
+					var y0 := (h - (n - 1) * strip.z - side) * 0.5
+					var x := (c + (strip.y - strip.x) * 0.5 - off) * col
+					for j in n:
+						for i in int(side / BRACE):
+							var y := y0 + j * strip.z + i * BRACE
+							_fill(Rect2(x + i * BRACE, y, BRACE, BRACE), grid, colour)
+							_fill(Rect2(x + side - (i + 1) * BRACE, y, BRACE, BRACE), grid, colour)
+					c += strip.y
+				k += 1.0
+
+
+# Frames' hollow frame round `r`, FRAME_LINE units thick.
+func _hollow(r: Rect2, clip: Rect2, colour: Color) -> void:
+	_fill(Rect2(r.position, Vector2(r.size.x, FRAME_LINE)), clip, colour)
+	_fill(Rect2(r.position.x, r.end.y - FRAME_LINE, r.size.x, FRAME_LINE), clip, colour)
+	_fill(Rect2(r.position.x, r.position.y + FRAME_LINE, FRAME_LINE, r.size.y - FRAME_LINE * 2.0), clip, colour)
+	_fill(Rect2(r.end.x - FRAME_LINE, r.position.y + FRAME_LINE, FRAME_LINE, r.size.y - FRAME_LINE * 2.0), clip, colour)
+
+
+# Halftone's dots down lattice column `i` of `rows`: where 341's two-octave value noise, its contrast raised for clear
+# gaps, beats the Bayer threshold. They never change, so each column is worked out once a round.
+func _halftone(i: int, rows: int) -> PackedInt32Array:
+	if not _dots.has(i):
+		var dots := PackedInt32Array()
+		var fine := HALFTONE_CELL / 2.5
+		for j in rows:
+			var n := 0.7 * _noise(i / HALFTONE_CELL, j / HALFTONE_CELL) + 0.3 * _noise(i / fine + 31.0, j / fine + 17.0)
+			if clampf((n - 0.36) * 2.4, 0.0, 1.0) * 64.0 > BAYER[((j & 7) << 3) | (i & 7)]:
+				dots.append(j)
+		_dots[i] = dots
+	return _dots[i]
+
+
+# A smoothly eased value noise on a unit lattice, 341's, with its hash, so the same clouds.
+static func _noise(x: float, y: float) -> float:
+	var i := floori(x)
+	var j := floori(y)
+	var u := smoothstep(0.0, 1.0, x - i)
+	var a := lerpf(_hash(i, j), _hash(i + 1, j), u)
+	var b := lerpf(_hash(i, j + 1), _hash(i + 1, j + 1), u)
+	return lerpf(a, b, smoothstep(0.0, 1.0, y - j))
+
+
+static func _hash(i: int, j: int) -> float:
+	var h := (i * 374761393 + j * 668265263) & 0xFFFFFFFF
+	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+	return (h ^ (h >> 16)) / 4294967296.0
 
 
 # How many columns toward the paddle the motif is drawn: MOTIF_RATE of the columns it has stepped, its last step
