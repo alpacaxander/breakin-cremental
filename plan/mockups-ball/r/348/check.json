@@ -1,0 +1,25 @@
+{
+	"ticket": 348,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 2,
+	"name": "Masonry",
+	"say": "A running-bond wall of big pine blocks far behind the field, half its blocks' size and spacing.",
+	"tint": {
+		"name": "pine",
+		"background": "#07130e",
+		"light": "#173a2c",
+		"speck": "#1d4232"
+	},
+	"share": 0.16,
+	"motif_cover_by_offset": [
+		0.531,
+		0.531,
+		0.53,
+		0.528,
+		0.528,
+		0.531
+	],
+	"ok": true,
+	"problems": []
+}
