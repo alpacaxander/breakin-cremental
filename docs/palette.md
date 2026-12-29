@@ -39,11 +39,11 @@ Each level picks a tint in its scene (`tint`): its whole screen's background, it
 | Rust | `120909` | `391f21` | `44261f` | 3 Checkerboard |
 | Moss | `08110b` | `1d3a23` | `24402a` | 4 Scatter (341, Halftone) |
 | Olive | `0c0d06` | `30331a` | `36381c` | 5 Stairs (344, Stripes) |
-| Umber | `120c07` | `3a2817` | `44301d` | 6 Blocks (347, Frames) |
+| Drab | `0b0c05` | `2a2c12` | `33351a` | 6 Jostle (360, Braces) |
 | Teal | `0a1213` | `213b3a` | `29403f` | 7 Teeth (352, Battlements) |
 | Indigo | `080a22` | `30205a` | `2c2352` | 8 Invaders (355, Tracks) |
 | Sea green | `04120e` | `0f3a2e` | `14402f` | 9 Locks (358, Hazard) |
-| Drab | `0b0c05` | `2a2c12` | `33351a` | 10 Jostle (360, Braces) |
+| Umber | `120c07` | `3a2817` | `44301d` | 10 Blocks (347, Frames) |
 
 ## Meanings
 

@@ -399,7 +399,7 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 					_fill(Rect2(x, j * col, 3.0 * col, col), grid, colour)
 					_fill(Rect2(x, h - (j + 1) * col, 3.0 * col, col), grid, colour)
 		&"braces":  # an X of stepped squares on each crate's face, in Jostle's strips at half size (360)
-			# ponytail: some 9,000 squares a frame on level 10, unmeasured; draw it once to a layer that slides if it costs frames.
+			# ponytail: some 9,000 squares a frame at 48 rows, unmeasured; draw it once to a layer that slides if it costs frames.
 			var h := grid.size.y
 			var k := floorf(off / BRACES_PERIOD)
 			while k * BRACES_PERIOD < cols + off:

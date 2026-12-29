@@ -43,8 +43,8 @@ const DENSITY := {
 	"checkerboard": {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
 }
 
-## Each level and the pattern it plays (316: by interest, the owner's order, least interesting first).
-const PLACES := {1: "Columns", 2: "March", 3: "Checkerboard", 4: "Scatter", 5: "Stairs", 6: "Blocks", 7: "Teeth", 8: "Invaders", 9: "Locks", 10: "Jostle"}
+## Each level and the pattern it plays (316 and 379: by interest, the owner's order, least interesting first).
+const PLACES := {1: "Columns", 2: "March", 3: "Checkerboard", 4: "Scatter", 5: "Stairs", 6: "Jostle", 7: "Teeth", 8: "Invaders", 9: "Locks", 10: "Blocks"}
 ## Each level's own speed (Board.crossing): seconds a brick takes from the back wall to the loss line.
 const SPEED := {"columns": 36.0, "march": 52.0, "checkerboard": 68.0}  # 5 columns less since 291 moved the paddle in for the cannons
 
