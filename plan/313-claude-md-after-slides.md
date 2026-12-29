@@ -1,7 +1,7 @@
 ---
 id: 313
 title: CLAUDE.md caught up with 305 and 306
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [306]

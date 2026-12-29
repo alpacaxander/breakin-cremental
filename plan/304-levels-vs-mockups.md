@@ -1,7 +1,7 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: ready
+status: running
 kind: explore
 parent: 288
 blocked_by: [305, 306]
