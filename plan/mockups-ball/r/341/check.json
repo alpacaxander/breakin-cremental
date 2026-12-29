@@ -1,0 +1,25 @@
+{
+	"ticket": 341,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 1,
+	"name": "Halftone",
+	"say": "Moss halftone clouds, an 8 x 8 Bayer dither of half-column squares over a slow noise, drifting behind Scatter's own.",
+	"tint": {
+		"name": "moss",
+		"background": "#08110b",
+		"light": "#1d3a23",
+		"speck": "#24402a"
+	},
+	"share": 0.42,
+	"motif_cover_by_offset": [
+		0.102,
+		0.102,
+		0.102,
+		0.102,
+		0.1,
+		0.077
+	],
+	"ok": true,
+	"problems": []
+}
