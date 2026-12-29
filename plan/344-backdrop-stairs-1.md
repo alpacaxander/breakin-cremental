@@ -1,7 +1,7 @@
 ---
 id: 344
 title: Backdrop for Stairs (level 5), version 1
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 1 of the three of Stairs's backdrop (level 5), on the concept `plan/brie
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/344/ (backdrop.js, still.png, backdrop.png, strip.png, check.json). Check: ok.
+- Stripes: tint olive (background #0c0d06, light #30331a, speck #36381c), share 0.14, cover 0.5 to 0.5.
+- Motif: stepped diagonal bands 4 columns wide with 4-column channels, each grid row 2 columns right of the one above. Tie to the pattern: the painted stairs (bands 8, channels 8, 4 a brick row) halved in every dimension.
+- In the still: a faint olive diagonal weave behind the bricks, clearest in the open field by the paddle; the bricks stay well in front.
+- Choices beyond the concept: kept the painted 8/8 proportions rather than the rank-0 4/8 ones, which at half size touched only at corners and read as a checker, too close to level 3; share at the checker's 0.14 for the same 50% cover.
+- Look for: whether the diagonal reads at a glance in a screenshot or needs a slightly higher share.

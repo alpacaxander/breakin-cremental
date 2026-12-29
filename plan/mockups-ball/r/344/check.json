@@ -1,0 +1,25 @@
+{
+	"ticket": 344,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 1,
+	"name": "Stripes",
+	"say": "The stairs at half size in olive: stepped diagonal bands, each row's two columns right of the one above.",
+	"tint": {
+		"name": "olive",
+		"background": "#0c0d06",
+		"light": "#30331a",
+		"speck": "#36381c"
+	},
+	"share": 0.14,
+	"motif_cover_by_offset": [
+		0.5,
+		0.5,
+		0.5,
+		0.5,
+		0.5,
+		0.5
+	],
+	"ok": true,
+	"problems": []
+}
