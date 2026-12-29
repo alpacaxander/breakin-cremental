@@ -1,0 +1,55 @@
+{
+	"ticket": 321,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 2,
+	"name": "Scatter",
+	"say": "Halftone: G mixolydian at 136 bpm. Every part is dithered on a sixteenth grid through a Bayer matrix, its dots filling in section by section until they join into lines, then thinning out, over a soft four on the floor that never stops.",
+	"key": "G mixolydian",
+	"bpm": 136,
+	"bars": 56,
+	"seconds": 98.82,
+	"sections": [
+		"Screen",
+		"Dither",
+		"Tone",
+		"Solid",
+		"Hole",
+		"Grain",
+		"Fade"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.238,
+			"rms": 0.048
+		},
+		{
+			"role": "hat",
+			"peak": 0.089,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.238,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.238,
+			"rms": 0.029
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.508,
+		"25": 0.575,
+		"60": 0.725,
+		"120": 0.757,
+		"160": 0.794
+	},
+	"seam": 0.001,
+	"render_ms": 1051,
+	"ok": true,
+	"problems": []
+}
