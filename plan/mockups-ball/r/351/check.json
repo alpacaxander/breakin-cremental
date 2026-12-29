@@ -1,0 +1,25 @@
+{
+	"ticket": 351,
+	"level": 7,
+	"pattern": "Teeth",
+	"version": 2,
+	"name": "Saw",
+	"say": "The bite line: a stepped sawtooth a square thick at mid-height, where the combs' tips overlap.",
+	"tint": {
+		"name": "lime moss",
+		"background": "#0a0f05",
+		"light": "#2c3a12",
+		"speck": "#34421a"
+	},
+	"share": 0.4,
+	"motif_cover_by_offset": [
+		0.056,
+		0.056,
+		0.056,
+		0.056,
+		0.056,
+		0.056
+	],
+	"ok": true,
+	"problems": []
+}
