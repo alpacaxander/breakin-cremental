@@ -1,7 +1,7 @@
 ---
 id: 334
 title: Music for Invaders (level 8), version 3
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 3 of the three of Invaders's music (level 8), on the concept `plan/brief
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/334/ (piece.js, check.json). Check: ok (peak 0.81 at combo 160; bed 0.82, lead 0.50 of the rms).
+- Saucer: F minor, 118 bpm, 48 bars, 97.6 s. Sections: Scan, Squadron, Sweep, Contact, Invasion, Home.
+- Hook: C F Ab climbed and a step back, then a line falling from Db6 over Fm Db Bbm C, held notes wobbling on deep vibrato. Tie to the pattern: the bed's arpeggio ticks a chord tone at a time up over one bar and back down the next (a squadron's sweep), every fourth bar drops to C major (the wall's step), and a radar blip ticks every beat.
+- Bed alone (Upgrades screen): a slow triangle arpeggio rising and falling over a held root and a pad that swells in each bar; eerie and calm.
+- Choices beyond the concept: the radar blip is the Hat stem (C7, two echoes on beat 1), so Setup and the Summary keep it; Sweep turns the arpeggio against the lead's run (neighbours sweep opposite ways); Invasion ticks it in eighths (a thinned squadron); Contact drops the drums and droops three long notes a whole step (the saucer's swoop); Gb (Neapolitan) and C major's E natural for colour.
+- Listen for: whether the deep vibrato reads as eerie or just out of tune.
