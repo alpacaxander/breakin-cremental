@@ -1,7 +1,7 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: needs-input
+status: running
 kind: explore
 parent: 288
 blocked_by: []
@@ -33,6 +33,10 @@ A short report on how each of the ten levels, as the game now builds them, diffe
 - The gallery: `plan/mockups-ball/index.html` (its `M` list) and artifact c17cd350-d2bc-4689-8b25-a43735ea50ad. Each pattern's ticket Notes (`plan/203-*` to `plan/224-*`) say what was built where it differs.
 
 ## Feedback
+
+> Show the movement
+
+(Round 2, answering the planner's offer: each level's field recorded from Godot over a few beats and played back on the page, beside a link to its mockup. Same rules as round 1: the committed levels, exported from a separate worktree. Questions 1 and 2 stay open.)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m304-1 (gallery round 304-1, `plan/mockups-ball/r/304-1-levels-vs-mockups.html` with its data `r/304-1-levels.js`, gallery version `1798504781-e30c`; the page, its data and the gallery's `M` line are in the working tree, not committed).
