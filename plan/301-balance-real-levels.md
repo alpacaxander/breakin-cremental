@@ -36,4 +36,4 @@ Retune the web and the levels' HP so the 10 real levels, in 300's order, come cl
 
 ## Notes
 
-Runner: stopped at the owner's request at 16:58, about 2 h 20 min in, before any commit; its last step was a baseline best-value path on the ordered levels. Its edits are left uncommitted in `levels/level_1.tscn` and `levels/level_4.tscn` to `levels/level_10.tscn`, so 302 waits.
+Runner: stopped at the owner's request at 16:58, about 2 h 20 min in, before any commit; its last step was a baseline best-value path on the ordered levels. Its edits are left uncommitted in `levels/level_1.tscn`, `level_2.tscn` and `level_4.tscn` to `level_10.tscn` (9 files, 24 lines), so 302 waits.
