@@ -1,7 +1,7 @@
 ---
 id: 379
 title: Blocks and Jostle swap places (level 6 and level 10)
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [378]
