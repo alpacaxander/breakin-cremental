@@ -1,10 +1,10 @@
 ---
 id: 302
 title: CLAUDE.md brought up to date with the 10-level game
-status: ready
+status: running
 kind: build
 parent: 288
-blocked_by: [301, 305, 306]
+blocked_by: [301]
 ---
 
 ## Original ask
@@ -22,6 +22,7 @@ Bring CLAUDE.md in line with the game as 289 to 301 left it, so the next agent r
 
 ## Decided
 - CLAUDE.md stays a summary that points to the docs; the docs hold the detail.
+- Runs alongside 305 (steady slides, Scatter creeping) and 306 (Big blocks back to its mockup), in its own worktree: describe those two from their tickets as in progress, not as built. Change only CLAUDE.md and this ticket.
 
 ## Your call
 - What to cut as no longer worth a line, and what "Next" says.
@@ -31,5 +32,7 @@ Bring CLAUDE.md in line with the game as 289 to 301 left it, so the next agent r
 - `plan/288-ten-level-addition.md` and the Notes of 289 to 301.
 
 ## Feedback
+
+> You can do 304 & 302 in paralell now. Handle merges as needed.
 
 ## Notes
