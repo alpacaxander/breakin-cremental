@@ -31,6 +31,18 @@ One mockup gathering 320 to 361's versions, so the owner can compare each level'
 
 ## Feedback
 
+> Scatter Halftone
+> Stairs Stripes
+> Blocks Frames
+> Teeth Battlements
+> Invaders Tracks
+> Locks Hazard
+> Jostle Braces
+>
+> Lock these decisions in for these levels and set up the implementation tickets.
+
+(Backdrop picks: Scatter 341 Halftone, Stairs 344 Stripes, Blocks 347 Frames, Teeth 352 Battlements, Invaders 355 Tracks, Locks 358 Hazard, Jostle 360 Braces; "Halftone" read as the backdrop, since the other six are backdrop names. Built as 378. The music is still to pick.)
+
 ## Notes
 Page in the gallery (no separate artifact): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m362-1 (gallery version 1798579317-a01c; page `r/362-1-level-art.html`, its files under `r/362-1/`).
 
