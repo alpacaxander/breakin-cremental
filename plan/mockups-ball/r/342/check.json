@@ -1,0 +1,25 @@
+{
+	"ticket": 342,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 2,
+	"name": "Contours",
+	"say": "Scatter's smooth cloud field drawn as a map: stepped ochre contour lines where it crosses three levels, sliding on at half the field's pace.",
+	"tint": {
+		"name": "ochre",
+		"background": "#120d05",
+		"light": "#3a2d12",
+		"speck": "#43351a"
+	},
+	"share": 0.48,
+	"motif_cover_by_offset": [
+		0.028,
+		0.028,
+		0.028,
+		0.029,
+		0.031,
+		0.031
+	],
+	"ok": true,
+	"problems": []
+}
