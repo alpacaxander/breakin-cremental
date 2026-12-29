@@ -1,0 +1,56 @@
+{
+	"ticket": 338,
+	"level": 10,
+	"pattern": "Jostle",
+	"version": 1,
+	"name": "Jostle",
+	"say": "Rack: a driving finale in G major at 168 bpm. Figures one, two and three beats long, the sizes of the crates, set out in the strips' order across the bar, with an octave bass and the kick on every crate.",
+	"key": "G major",
+	"bpm": 168,
+	"bars": 64,
+	"seconds": 91.43,
+	"sections": [
+		"Rack",
+		"Rack 2",
+		"Knock",
+		"Slide",
+		"Rack 3",
+		"Spin",
+		"Knock 2",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.253,
+			"rms": 0.056
+		},
+		{
+			"role": "hat",
+			"peak": 0.074,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.211,
+			"rms": 0.021
+		},
+		{
+			"role": "lead",
+			"peak": 0.164,
+			"rms": 0.034
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.507,
+		"25": 0.548,
+		"60": 0.667,
+		"120": 0.806,
+		"160": 0.854
+	},
+	"seam": 0,
+	"render_ms": 1008,
+	"ok": true,
+	"problems": []
+}
