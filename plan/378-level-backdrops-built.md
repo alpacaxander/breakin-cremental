@@ -1,7 +1,7 @@
 ---
 id: 378
 title: Levels 4 to 10's picked backdrops in the game
-status: ready
+status: running
 kind: build
 parent: 318
 blocked_by: []
