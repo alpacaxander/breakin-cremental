@@ -64,6 +64,14 @@ func shots() -> Array[Dictionary]:
 		{"name": "summary_counting", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 38 + KILL_WAIT, "frames": 4, "every": 8},
 		# The round's end on a running combo: its cash-out flies to the coins before the Summary opens.
 		{"name": "summary_cash_out", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.LINE), "settle": 0, "frames": 4, "every": 15},
+		# Levels 4 to 10 early on, for their backdrops beside their versions' still.png (plan/mockups-ball/r/<ticket>/).
+		{"name": "play_backdrop_4", "crt": false, "setup": _play.bind(4, 45, 0)},
+		{"name": "play_backdrop_5", "crt": false, "setup": _play.bind(5, 45, 0)},
+		{"name": "play_backdrop_6", "crt": false, "setup": _play.bind(6, 45, 0)},
+		{"name": "play_backdrop_7", "crt": false, "setup": _play.bind(7, 45, 0)},
+		{"name": "play_backdrop_8", "crt": false, "setup": _play.bind(8, 45, 0)},
+		{"name": "play_backdrop_9", "crt": false, "setup": _play.bind(9, 45, 0)},
+		{"name": "play_backdrop_10", "crt": false, "setup": _play.bind(10, 45, 0)},
 	]
 
 

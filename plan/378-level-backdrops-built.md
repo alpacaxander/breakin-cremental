@@ -1,7 +1,7 @@
 ---
 id: 378
 title: Levels 4 to 10's picked backdrops in the game
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: []
@@ -56,3 +56,11 @@ Each of the seven patterns plays with its picked backdrop, tint and motif, as it
 ## Feedback
 
 ## Notes
+- The seven pattern scenes name their tint and motif (`level.gd`'s enums grew to match); `Palette.TINTS` and palette.md's Level tints have the seven; `LevelArena._draw_motif` draws each as its version's `backdrop.js`, with the same shares (MOTIF_SHARE) and the same `off`, so it steps only with the field at half its columns. Halftone ports 341's hash and value noise exactly and works each lattice column out once a round (`_dots`).
+- `tests/shots/level.gd` adds `play_backdrop_4` to `_10` (Play, early, CRT off); each looked at beside its version's `still.png`: same shapes and cover, Stripes as faint as its still (pixels within a level or two of it). `test` and `boot` pass.
+- Your call: the seven as match arms beside the demo's three in `_draw_motif` (the existing ponytail's upgrade path), not a file each; no share or size changed, as at real zoom every one shows as its still does (the versions were drawn on the real levels' recordings, at their zoom).
+- Not measured: the frame cost of Braces on level 10 (some 9,000 squares a frame; marked `# ponytail:`).
+
+### For review
+- Tint names, as two versions were both "olive": Stairs keeps olive; Jostle's darker one is drab (olive drab); Teeth's steel teal is teal; Locks' is sea_green. Others: renaming both olives, or one shared olive (they are a few points apart), rejected as the pick is each version's own tint.
+- Stripes kept at its share of 0.14, though 344 asked whether it needed more: it reads as faintly in the game as in the still the owner picked. Other: raise it (to Frames' 0.5 cover-adjusted, say) if it should read at a glance.

@@ -81,6 +81,13 @@ const TINTS: Dictionary = {
 	&"violet": [BASE, WALL, WALL],
 	&"sea": [Color("050f1c"), Color("0c2e44"), Color("123448")],
 	&"rust": [Color("120909"), Color("391f21"), Color("44261f")],
+	&"moss": [Color("08110b"), Color("1d3a23"), Color("24402a")],
+	&"olive": [Color("0c0d06"), Color("30331a"), Color("36381c")],
+	&"umber": [Color("120c07"), Color("3a2817"), Color("44301d")],
+	&"teal": [Color("0a1213"), Color("213b3a"), Color("29403f")],
+	&"indigo": [Color("080a22"), Color("30205a"), Color("2c2352")],
+	&"sea_green": [Color("04120e"), Color("0f3a2e"), Color("14402f")],
+	&"drab": [Color("0b0c05"), Color("2a2c12"), Color("33351a")],
 }
 
 # Boosts for lit(). They were measured in the render spike at glow_intensity 0.06.
