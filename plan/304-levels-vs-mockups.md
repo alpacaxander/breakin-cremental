@@ -1,7 +1,7 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: running
+status: needs-input
 kind: explore
 parent: 288
 blocked_by: [305, 306]
@@ -73,3 +73,14 @@ My calls:
 - **Clips, not a redrawn replay:** the game's own picture, so the glow and slide are in it. The mockups are linked, not recorded.
 
 Questions 1 and 2 above still stand. Question 2 now has the clips to judge by.
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m304-3 (gallery round 304-3, `plan/mockups-ball/r/304-3-movement.html` with its ten clips in `r/304-3/l1.mp4` to `l10.mp4`, 24 MB; gallery version `1798514607-96e4`; the page, the clips and the gallery's `M` line are in the working tree, not committed).
+
+- **Recorded:** in a throwaway worktree at bea147d (305 and 306 in), with round 2's clip `tests/clips/m304.gd` written again (not committed): a fresh save, each level's first 16 s at 1280 × 720, bloom and CRT on, re-encoded to 960 × 540. As in round 2, the Godot and ffmpeg commands ran without `tests/run.sh clip`'s error check, which trips on a Godot allocator error at exit and deletes the AVI. Worktree removed.
+- **What the clips show:** no move jumps any more. Locks' doors, Teeth's wall trade and the Invaders sweeps slide like the steps toward the paddle. Scatter and Jostle creep at a constant rate. Blocks opens on tall and short blocks 10 apart, with the heavy shove. On Jostle, crates the ball hits come loose, turn and drift while the field creeps around them.
+
+My calls:
+- **Jostle with a ball, the rest without:** Jostle runs 20 s with the ball launched at once and the bot at the paddle. Seed 1 was picked because the ball stays in play the whole 20 s; seeds 7 and 2 lost it at 9 s and 6 s. The other nine keep round 2's ball on the paddle, so their beats are the level's own.
+- **Lines rewritten from round 2's** for the new motion. The remaining differences from the mockups are pace (the place sets it), Locks' linear half-beat slide against the mockup's 0.4 s ease, Blocks' strip capped at 0.38 s by level 10's beat, and its steady slides in place of eased ones (306's For review).
+
+Questions 1 and 2 above: question 2 (the mockups' undrawn motion) is answered by 305 and 306, apart from those three. Question 1 (Stairs' and Locks' rank 0, Invaders' front column) still stands.
