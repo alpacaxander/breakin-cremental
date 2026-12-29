@@ -1,0 +1,25 @@
+{
+	"ticket": 359,
+	"level": 10,
+	"pattern": "Jostle",
+	"version": 1,
+	"name": "Rack",
+	"say": "Hollow crates at half size, racked in strips of one size each, small, medium, small, large, small, medium, in wood brown.",
+	"tint": {
+		"name": "wood",
+		"background": "#100b06",
+		"light": "#3a2b1b",
+		"speck": "#433220"
+	},
+	"share": 0.45,
+	"motif_cover_by_offset": [
+		0.048,
+		0.047,
+		0.047,
+		0.047,
+		0.048,
+		0.048
+	],
+	"ok": true,
+	"problems": []
+}
