@@ -1,0 +1,54 @@
+{
+	"ticket": 327,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 2,
+	"name": "Blocks",
+	"say": "Piston: half-time rock in E♭ major at 120 bpm. Power-chord stabs alternate a long one and a short one, like the tall and short blocks, a crash lands on every two-bar shove, eighth-note hats, a hook that is long, short, long.",
+	"key": "E♭ major",
+	"bpm": 120,
+	"bars": 48,
+	"seconds": 96,
+	"sections": [
+		"Load",
+		"Piston",
+		"Climb",
+		"Idle",
+		"Piston 2",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.202,
+			"rms": 0.056
+		},
+		{
+			"role": "hat",
+			"peak": 0.083,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.209,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.174,
+			"rms": 0.034
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.499,
+		"25": 0.529,
+		"60": 0.641,
+		"120": 0.77,
+		"160": 0.826
+	},
+	"seam": 0.002,
+	"render_ms": 1157,
+	"ok": true,
+	"problems": []
+}
