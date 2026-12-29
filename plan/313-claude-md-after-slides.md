@@ -1,7 +1,7 @@
 ---
 id: 313
 title: CLAUDE.md caught up with 305 and 306
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: [306]
@@ -28,3 +28,8 @@ CLAUDE.md describes 305 (steady slides; Scatter and Jostle creep) and 306 (Big b
 ## Feedback
 
 ## Notes
+- **What changed:** CLAUDE.md's Current state gains one sentence on 305 (every move slides; Scatter's and Jostle's fields creep) and 306 (Blocks' heavy shove, rank 0 at 47%); In progress drops 305 and 306 and says 304 is in round 3; the Arena line's "a body's step waits for a ball, at most 2 s" now says slides push the ball and only Locks' and Teeth's moves to their places wait. Checked against `docs/design/levels.md` (the advance, Scatter, Locks, Teeth, Jostle, Blocks) and the code (`Round.ADVANCE_WAIT` used only by `_snap`; `glide` 1 on Scatter and Jostle, 0.25 on Teeth; `heavy` on Blocks).
+
+### For review
+- Named 306's stale Blocks upgrade factor (299) in In progress, from 306's For review (other: leave it to 306's Notes only). Chosen so the next pass on 301's numbers sees it.
+- Kept the slide detail to one clause each in two places, pointing nowhere new (other: a line of its own under Design constraints). Chosen as 302's Decided keeps CLAUDE.md a summary.
