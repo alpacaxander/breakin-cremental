@@ -1,0 +1,25 @@
+{
+	"ticket": 353,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 1,
+	"name": "Formation",
+	"say": "Squadrons of tiny phosphor-green aliens in their files, half the size and half the pace of the real ones.",
+	"tint": {
+		"name": "phosphor",
+		"background": "#04110a",
+		"light": "#123d22",
+		"speck": "#174529"
+	},
+	"share": 0.3,
+	"motif_cover_by_offset": [
+		0.163,
+		0.161,
+		0.158,
+		0.161,
+		0.158,
+		0.161
+	],
+	"ok": true,
+	"problems": []
+}
