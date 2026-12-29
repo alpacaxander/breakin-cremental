@@ -1,0 +1,25 @@
+{
+	"ticket": 357,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 2,
+	"name": "Plates",
+	"say": "Riveted copper plates, a seam at each slab of the airlocks, half their size and further back.",
+	"tint": {
+		"name": "copper",
+		"background": "#110a06",
+		"light": "#3b2613",
+		"speck": "#46301b"
+	},
+	"share": 0.34,
+	"motif_cover_by_offset": [
+		0.338,
+		0.336,
+		0.329,
+		0.333,
+		0.339,
+		0.334
+	],
+	"ok": true,
+	"problems": []
+}
