@@ -1,15 +1,18 @@
-// The level music, the combo heat and the combo payoff (docs/audio.md, "Music files"). Renders the three level pieces
+// The level music, the combo heat and the combo payoff (docs/audio.md, "Music files"). Renders the ten level pieces
 // (kit/pieces/), the Firestorm heat (kit/heats/) and the Jackpot payoff (kit/payoffs/) with kit/engine.js, encodes
 // each to Ogg Vorbis beside this file, and writes manifest.json, which holds every number the game needs to play them.
-// Run from the repo root: nix develop -c node assets/audio/music/gen.js   (Node and oggenc; about 15 s)
+// Run from the repo root: nix develop -c node assets/audio/music/gen.js   (Node and oggenc; about 35 s)
 // A piece's four stems are scaled together so that all four at once peak at 0.5; a heat layer and a payoff are written
 // as their files make them. The .import files (loop on for a stem, off for a payoff) are left alone by a regen.
 // tests/cases/audio.gd checks the files against the manifest.
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process"), E = require("./kit/engine.js");
 global.Engine = E;
-for (const f of ["pieces/columns.js", "pieces/pairs.js", "pieces/checkerboard.js", "heats/kindling.js", "heats/firestorm.js", "payoffs/jackpot.js"]) require(path.join(__dirname, "kit", f));
+// The pieces in level order, as Sfx reads manifest.levels by position; each piece names its level.
+for (const f of ["pieces/columns.js", "pieces/pairs.js", "pieces/checkerboard.js", "pieces/scatter.js", "pieces/stairs.js", "pieces/jostle.js",
+	"pieces/teeth.js", "pieces/invaders.js", "pieces/locks.js", "pieces/blocks.js", "heats/kindling.js", "heats/firestorm.js", "payoffs/jackpot.js"]) require(path.join(__dirname, "kit", f));
+E.pieces.forEach((p, i) => { if (p.level !== i + 1) throw new Error(`${p.name} says level ${p.level} but loads as level ${i + 1}`); });
 const out = __dirname, SR = E.SR;
-const QUALITY = "3"; // oggenc -q: from about 16 kbit/s (a hat) to 90 (a lead); 16 MB in all
+const QUALITY = "3"; // oggenc -q: from about 16 kbit/s (a hat) to 90 (a lead); 54 MB in all
 // A payoff's hits are all transient, and at q3 Vorbis lifts their peaks by up to 0.15 (Meltdown's 0.80 decodes at 0.95);
 // at q10 by under 0.03, for 0.3 MB more. A stem's peaks move too (Near blaze's noise 0.40 to 0.55) but its mix stays under PEAK.
 const PAYOFF_QUALITY = "10";
@@ -30,10 +33,12 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "_"), r3 = x => +x.toFi
 const ROLES = ["bed", "hat", "drums", "lead"], COUNTS = [0, 5, 25, 60, 120, 160];
 const heat = E.heats.find(h => h.name === "Firestorm"), pay = E.payoffs.find(y => y.name === "Jackpot");
 let bytes = 0, serial = 0;
-const save = (name, buf, q = QUALITY) => {
+const save = (name, buf, q = QUALITY, sn = serial + 1) => {
 	const f = name + ".ogg", file = path.join(out, f), s = stats(buf);
-	// A fixed serial number, so that a regen of the same samples writes the same bytes.
-	execFileSync("oggenc", ["-Q", "-q", q, "-s", String(++serial), "-o", file, "-"], { input: wav(buf) });
+	// A fixed serial number, so that a regen of the same samples writes the same bytes: one a file in turn, or `sn`
+	// (a payoff keeps the one it had when there were three levels, so its bytes stayed).
+	execFileSync("oggenc", ["-Q", "-q", q, "-s", String(sn), "-o", file, "-"], { input: wav(buf) });
+	serial++;
 	const n = fs.statSync(file).size; bytes += n;
 	console.log(`  ${f.padEnd(30)} ${(buf.length / SR).toFixed(2).padStart(7)} s  peak ${s.peak.toFixed(3)}  rms ${s.rms.toFixed(3)}  seam ${Math.abs(buf[0] - buf[buf.length - 1]).toFixed(3)}  ${mb(n)}`);
 	return { file: f, peak: r3(s.peak), rms: r3(s.rms) };
@@ -71,6 +76,6 @@ for (const p of E.pieces) {
 console.log(`payoff "${pay.name}"`);
 manifest.payoff = { name: pay.name, say: pay.say, note: "Played once, from the moment a combo that reached x2 ends; picked by the count it ended at.",
 	cash_out_seconds: { smash: 0.45, fly: 0.85, land: 1.45 },
-	tiers: pay.shots.map((s, i) => ({ tier: E.TIERS[i][1], from_count: E.TIERS[i][0], seconds: s.len, what: s.what, ...save("payoff_" + E.TIERS[i][1].toLowerCase(), E.shot(s, i), PAYOFF_QUALITY) })) };
+	tiers: pay.shots.map((s, i) => ({ tier: E.TIERS[i][1], from_count: E.TIERS[i][0], seconds: s.len, what: s.what, ...save("payoff_" + E.TIERS[i][1].toLowerCase(), E.shot(s, i), PAYOFF_QUALITY, 25 + i) })) };
 fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, "\t").replace(/\[\n\t+([\d.,\s-]+?)\n\t+\]/g, (m, a) => "[" + a.replace(/\s+/g, " ") + "]") + "\n");
 console.log(`wrote ${serial} files, ${mb(bytes)}, and manifest.json to ${out}`);

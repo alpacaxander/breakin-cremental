@@ -227,6 +227,517 @@
 				"120": 0.76,
 				"160": 0.808
 			}
+		},
+		{
+			"level": 4,
+			"name": "Scatter",
+			"say": "A drift in A minor at 116 bpm: a bass that glides into every note, a soft and sparse kick, hats that thin and thicken like clouds, and a lead in patches of quick notes, long notes and rests.",
+			"bpm": 116,
+			"bars": 48,
+			"seconds": 99.3103,
+			"samples": 4379586,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass gliding into every note, slow-swelling chord pad",
+					"file": "music_4_bed.ogg",
+					"peak": 0.355,
+					"rms": 0.093
+				},
+				{
+					"role": "hat",
+					"what": "Noise hat wash that thins and thickens on a smooth noise",
+					"file": "music_4_hat.ogg",
+					"peak": 0.089,
+					"rms": 0.007
+				},
+				{
+					"role": "drums",
+					"what": "Soft sparse kick, brushes, a swirl into each section",
+					"file": "music_4_drums.ogg",
+					"peak": 0.157,
+					"rms": 0.015
+				},
+				{
+					"role": "lead",
+					"what": "Pulse-wave patches: quick clusters, long notes, rests, with an echo",
+					"file": "music_4_lead.ogg",
+					"peak": 0.238,
+					"rms": 0.051
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_4_arp.ogg",
+					"peak": 0.127,
+					"rms": 0.043
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_4_arp_high.ogg",
+					"peak": 0.178,
+					"rms": 0.052
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_4_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_4_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.503,
+				"25": 0.538,
+				"60": 0.648,
+				"120": 0.71,
+				"160": 0.786
+			}
+		},
+		{
+			"level": 5,
+			"name": "Stairs",
+			"say": "An escalator in B flat major at 140 bpm: a bass that rides up the scale every bar, and a three-note hook climbing a step a bar to the top of the stairs, then coming back down.",
+			"bpm": 140,
+			"bars": 56,
+			"seconds": 96,
+			"samples": 4233600,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass riding up the scale a note a beat, soft chord pad",
+					"file": "music_5_bed.ogg",
+					"peak": 0.27,
+					"rms": 0.077
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hat, eighths swelling across each bar",
+					"file": "music_5_hat.ogg",
+					"peak": 0.096,
+					"rms": 0.004
+				},
+				{
+					"role": "drums",
+					"what": "Kick, backbeat snare, a tom run up or down the steps into each section",
+					"file": "music_5_drums.ogg",
+					"peak": 0.231,
+					"rms": 0.023
+				},
+				{
+					"role": "lead",
+					"what": "Pulse-wave hook climbing a step a bar, with an echo",
+					"file": "music_5_lead.ogg",
+					"peak": 0.216,
+					"rms": 0.042
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_5_arp.ogg",
+					"peak": 0.116,
+					"rms": 0.039
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_5_arp_high.ogg",
+					"peak": 0.176,
+					"rms": 0.051
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_5_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_5_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.503,
+				"25": 0.541,
+				"60": 0.675,
+				"120": 0.752,
+				"160": 0.811
+			}
+		},
+		{
+			"level": 6,
+			"name": "Jostle",
+			"say": "Pileup: G# minor at 176 bpm. Toms tumbling down in pitch, a bass that lurches on offbeat accents, two voices of short stabs colliding on the same eighth, and a crash every eight bars.",
+			"bpm": 176,
+			"bars": 64,
+			"seconds": 87.2727,
+			"samples": 3848727,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass lurching on offbeat accents, pad knocked with it",
+					"file": "music_6_bed.ogg",
+					"peak": 0.22,
+					"rms": 0.049
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hat on the offbeats, sixteenths in the pileups",
+					"file": "music_6_hat.ogg",
+					"peak": 0.074,
+					"rms": 0.003
+				},
+				{
+					"role": "drums",
+					"what": "Heavy kick and snare, toms tumbling down in pitch, a crash every eight bars",
+					"file": "music_6_drums.ogg",
+					"peak": 0.217,
+					"rms": 0.026
+				},
+				{
+					"role": "lead",
+					"what": "Pulse stabs in two voices, falling and rising, colliding, with an echo",
+					"file": "music_6_lead.ogg",
+					"peak": 0.364,
+					"rms": 0.028
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_6_arp.ogg",
+					"peak": 0.117,
+					"rms": 0.04
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_6_arp_high.ogg",
+					"peak": 0.157,
+					"rms": 0.051
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_6_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_6_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.068
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.506,
+				"25": 0.54,
+				"60": 0.678,
+				"120": 0.732,
+				"160": 0.767
+			}
+		},
+		{
+			"level": 7,
+			"name": "Teeth",
+			"say": "Jaw: A flat major at 126 bpm. A held pad and lead open for a bar and a half, then a staccato chord stab with kick and snare on the bite, then silence; the floor answers a sixteenth later, and the two trade order.",
+			"bpm": 126,
+			"bars": 48,
+			"seconds": 91.4286,
+			"samples": 4032000,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass and pad held open, snapping shut on the bite",
+					"file": "music_7_bed.ogg",
+					"peak": 0.248,
+					"rms": 0.038
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hats filling the open, cut dead on the bite",
+					"file": "music_7_hat.ogg",
+					"peak": 0.059,
+					"rms": 0.002
+				},
+				{
+					"role": "drums",
+					"what": "Kick and snare together on the bite, a tom for the floor's answer",
+					"file": "music_7_drums.ogg",
+					"peak": 0.25,
+					"rms": 0.013
+				},
+				{
+					"role": "lead",
+					"what": "Held pulse notes, struck short on the bite, with an echo",
+					"file": "music_7_lead.ogg",
+					"peak": 0.094,
+					"rms": 0.021
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_7_arp.ogg",
+					"peak": 0.131,
+					"rms": 0.043
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_7_arp_high.ogg",
+					"peak": 0.174,
+					"rms": 0.053
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_7_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_7_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.508,
+				"25": 0.551,
+				"60": 0.68,
+				"120": 0.673,
+				"160": 0.687
+			}
+		},
+		{
+			"level": 8,
+			"name": "Invaders",
+			"say": "Saucer: F minor at 118 bpm. A wobbling pulse lead with deep vibrato, a slow arpeggio in the bed that sweeps up a bar and down the next like a squadron, and a radar blip on every beat.",
+			"bpm": 118,
+			"bars": 48,
+			"seconds": 97.6271,
+			"samples": 4305356,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle bass, a swelling pad, an arpeggio sweeping up and down",
+					"file": "music_8_bed.ogg",
+					"peak": 0.285,
+					"rms": 0.066
+				},
+				{
+					"role": "hat",
+					"what": "A high square radar blip on every beat, noise hats under it",
+					"file": "music_8_hat.ogg",
+					"peak": 0.114,
+					"rms": 0.008
+				},
+				{
+					"role": "drums",
+					"what": "Soft round kick, sparse snare, a fill into each section",
+					"file": "music_8_drums.ogg",
+					"peak": 0.195,
+					"rms": 0.021
+				},
+				{
+					"role": "lead",
+					"what": "Pulse with deep vibrato, long notes that droop, an echo",
+					"file": "music_8_lead.ogg",
+					"peak": 0.168,
+					"rms": 0.04
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_8_arp.ogg",
+					"peak": 0.133,
+					"rms": 0.044
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_8_arp_high.ogg",
+					"peak": 0.172,
+					"rms": 0.053
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_8_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_8_near_blaze.ogg",
+					"peak": 0.399,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.507,
+				"25": 0.564,
+				"60": 0.671,
+				"120": 0.767,
+				"160": 0.814
+			}
+		},
+		{
+			"level": 9,
+			"name": "Locks",
+			"say": "Vault: E flat minor at 112 bpm. A clank for each door as they shut front to back and open back to front, a pedal bass that holds while the rooms are sealed, a sparse lead of tense held notes.",
+			"bpm": 112,
+			"bars": 48,
+			"seconds": 102.8571,
+			"samples": 4536000,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Triangle pedal held while sealed, a walk between, pad muffled shut",
+					"file": "music_9_bed.ogg",
+					"peak": 0.244,
+					"rms": 0.057
+				},
+				{
+					"role": "hat",
+					"what": "Noise ticks like a mechanism, muffled while the rooms are sealed",
+					"file": "music_9_hat.ogg",
+					"peak": 0.086,
+					"rms": 0.003
+				},
+				{
+					"role": "drums",
+					"what": "A clank for each door, the field's heavy step, a half-time snare",
+					"file": "music_9_drums.ogg",
+					"peak": 0.442,
+					"rms": 0.023
+				},
+				{
+					"role": "lead",
+					"what": "Pulse notes held long against the pedal, with an echo",
+					"file": "music_9_lead.ogg",
+					"peak": 0.158,
+					"rms": 0.035
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_9_arp.ogg",
+					"peak": 0.137,
+					"rms": 0.046
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_9_arp_high.ogg",
+					"peak": 0.165,
+					"rms": 0.053
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_9_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_9_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.507,
+				"25": 0.552,
+				"60": 0.674,
+				"120": 0.769,
+				"160": 0.833
+			}
+		},
+		{
+			"level": 10,
+			"name": "Blocks",
+			"say": "A freight train in C minor at 100 bpm: a low square bass in long notes, heavy half notes, and on each shove three or four hits a sixteenth apart landing back to front, then a big low thud.",
+			"bpm": 100,
+			"bars": 40,
+			"seconds": 96,
+			"samples": 4233600,
+			"stems": [
+				{
+					"role": "bed",
+					"what": "Low square bass in long notes doubled at the octave, soft chord pad",
+					"file": "music_10_bed.ogg",
+					"peak": 0.238,
+					"rms": 0.085
+				},
+				{
+					"role": "hat",
+					"what": "Noise hi-hat, and a faint swell warning of each shove",
+					"file": "music_10_hat.ogg",
+					"peak": 0.058,
+					"rms": 0.002
+				},
+				{
+					"role": "drums",
+					"what": "Heavy kick and snare; each shove a cascade of hits, then a thud",
+					"file": "music_10_drums.ogg",
+					"peak": 0.217,
+					"rms": 0.022
+				},
+				{
+					"role": "lead",
+					"what": "Pulse-wave half notes, low and heavy, with an echo",
+					"file": "music_10_lead.ogg",
+					"peak": 0.148,
+					"rms": 0.05
+				}
+			],
+			"heat": [
+				{
+					"layer": "arp",
+					"file": "music_10_arp.ogg",
+					"peak": 0.125,
+					"rms": 0.041
+				},
+				{
+					"layer": "arp_high",
+					"file": "music_10_arp_high.ogg",
+					"peak": 0.193,
+					"rms": 0.051
+				},
+				{
+					"layer": "fire_front",
+					"file": "music_10_fire_front.ogg",
+					"peak": 0.39,
+					"rms": 0.069
+				},
+				{
+					"layer": "near_blaze",
+					"file": "music_10_near_blaze.ogg",
+					"peak": 0.4,
+					"rms": 0.069
+				}
+			],
+			"mix_peak_by_count": {
+				"0": 0.5,
+				"5": 0.506,
+				"25": 0.521,
+				"60": 0.62,
+				"120": 0.747,
+				"160": 0.799
+			}
 		}
 	],
 	"heat": {

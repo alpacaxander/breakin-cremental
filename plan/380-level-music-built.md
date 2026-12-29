@@ -1,7 +1,7 @@
 ---
 id: 380
 title: Levels 4 to 10's picked music in the game
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [379]
@@ -56,3 +56,11 @@ Each of the seven patterns plays its picked piece, made and played the way the d
 ## Feedback
 
 ## Notes
+- The seven versions' `piece.js` are copied unchanged into `assets/audio/music/kit/pieces/<pattern>.js` but for Blocks' and Jostle's `level` (10 and 6, 379's order); gen.js loads all ten in level order (and stops if a piece's `level` is not its place) and renders them with the shared Firestorm and Jackpot. 56 new files, `.import` loop on; levels 1 to 3's files and the payoffs are byte for byte as before (the payoffs keep their old Ogg serials).
+- `tests/cases/audio.gd`: ten levels in the manifest, each level's piece named after its pattern's title, the menu's "last level" at 10; the decoded mix may peak 0.06 over the manifest (was 0.03), as Vorbis lifts Teeth's from 0.687 to 0.741 (under 0.9). `test` (all cases) and `boot` pass.
+- `docs/audio.md`: a table of each level's piece; the "levels 4 to 10 play the third piece" lines are gone from it and CLAUDE.md (design.md had none).
+
+### For review
+- A piece follows its pattern, not its number: Jostle's Pileup plays on level 6 and Blocks' Freight on level 10. Other option: by number (level 6 keeps Freight, written as level 6). Why: each piece is written for its pattern's motion (Freight's shoves, Pileup's tumbles), as the backdrops follow theirs (378).
+- The versions are taken as they are, none of their "Listen for" points changed (Drift's glides, Escalator's reset, Jaw's silences, Saucer's vibrato, Vault's clanks, Pileup's clutter, Freight's shoves). Other option: retouch them now. Why: they were picked by ear from 362; nobody has heard them in Godot, so a change would be blind.
+- The music is now 54 MB (was 16.4), all at the same oggenc -q 3. Other options: a lower quality for levels 4 to 10, or a smaller heat (the four heat layers are about half of each level's bytes and are the same Firestorm on every level, rendered on each piece's chart). Why: kept as the demo's were; the demo ships levels 1 to 3 only, so its size is unchanged. Worth a look before the full release's web build.

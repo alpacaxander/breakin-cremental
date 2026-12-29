@@ -39,14 +39,27 @@ The cues are below. The boss has no cue of its own: its hit and kill reuse boost
 
 ## Music
 
-Each level has its own piece (Columns, March, Checkerboard) in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends. They were picked by ear on 2026-12-01 from the audio handoff's audition page. Levels past the last piece (4 to 10, 295) play the last, Checkerboard's, until theirs are made (`Sfx.music`).
+Each level has its own piece in four stems, a heat (Firestorm) that layers onto the Play mix as the combo grows, and a payoff (Jackpot) played when a combo ends; every level shares the one heat and the one payoff. A piece follows its pattern, not its level's number: it is written for the pattern's motion, so a pattern that moves to another place takes its piece with it (its `level` in `kit/pieces/` and its place in gen.js's list). Levels 1 to 3's pieces, the heat and the payoff were picked by ear on 2026-12-01 from the audio handoff's audition page, and levels 4 to 10's from 362's mockup (318's versions, 380):
+
+| Level | Pattern | Piece | Version | Key, tempo, bars |
+|---|---|---|---|---|
+| 1 | Columns | a march | the demo's | C major, 132 bpm, 48 |
+| 2 | March | a duet | the demo's | D dorian, 148 bpm, 64 |
+| 3 | Checkerboard | Machine | the demo's | E phrygian, 164 bpm, 64 |
+| 4 | Scatter | Drift | 320 | A minor, 116 bpm, 48 |
+| 5 | Stairs | Escalator | 323 | B flat major, 140 bpm, 56 |
+| 6 | Jostle | Pileup | 340 | G# minor, 176 bpm, 64 |
+| 7 | Teeth | Jaw | 330 | A flat major, 126 bpm, 48 |
+| 8 | Invaders | Saucer | 334 | F minor, 118 bpm, 48 |
+| 9 | Locks | Vault | 336 | E flat minor, 112 bpm, 48 |
+| 10 | Blocks | Freight | 326 | C minor, 100 bpm, 40 |
 
 ### Music files
 
-- **Generator:** `assets/audio/music/gen.js`, a Node script that renders everything with the synth in `assets/audio/music/kit/`: `engine.js` (voices, a seeded noise, the renderer, the tiers), `pieces/` (one file per level), `heats/firestorm.js` with `heats/kindling.js` (its two arp layers, which must load first) and `payoffs/jackpot.js`. Run it from the repo root with `nix develop -c node assets/audio/music/gen.js` (about 15 s). The same samples always make the same bytes, so a regen only changes what a recipe changed.
-- **Files:** Ogg Vorbis, mono, 44.1 kHz, in `assets/audio/music/`. Per level eight files of one length, `music_<level>_<role>.ogg`: the stems `bed`, `hat`, `drums`, `lead` and the heat layers `arp`, `arp_high`, `fire_front`, `near_blaze`. Then four payoffs, `payoff_<tier>.ogg` (`warm`, `hot`, `blazing`, `meltdown`). Stems are encoded at `oggenc -q 3` and payoffs at `-q 10`, because at q3 Vorbis lifted a payoff's peaks by up to 0.15; 16.4 MB in all. `flake.nix` provides `oggenc` (vorbis-tools).
+- **Generator:** `assets/audio/music/gen.js`, a Node script that renders everything with the synth in `assets/audio/music/kit/`: `engine.js` (voices, a seeded noise, the renderer, the tiers), `pieces/` (one file per level), `heats/firestorm.js` with `heats/kindling.js` (its two arp layers, which must load first) and `payoffs/jackpot.js`. Run it from the repo root with `nix develop -c node assets/audio/music/gen.js` (about 35 s). The same samples always make the same bytes, so a regen only changes what a recipe changed.
+- **Files:** Ogg Vorbis, mono, 44.1 kHz, in `assets/audio/music/`. Per level eight files of one length, `music_<level>_<role>.ogg`: the stems `bed`, `hat`, `drums`, `lead` and the heat layers `arp`, `arp_high`, `fire_front`, `near_blaze`. Then four payoffs, `payoff_<tier>.ogg` (`warm`, `hot`, `blazing`, `meltdown`). Stems are encoded at `oggenc -q 3` and payoffs at `-q 10`, because at q3 Vorbis lifted a payoff's peaks by up to 0.15; 54 MB in all. `flake.nix` provides `oggenc` (vorbis-tools).
 - **Loops:** a music file loops through its `.import` (`loop=true`, `loop_offset=0`); a payoff's has `loop=false`. The script leaves the `.import` files alone, so keep them when the files are made again. Vorbis keeps the exact sample count, so the eight files of a level loop together. Played as one `AudioStreamSynchronized`, Godot's mix of them matched the sum of the decoded files to within 1e-4 across the loop seam, through the real `AudioServer` too; that was checked at 44.1 kHz and over one seam, not by ear.
-- **Manifest:** `assets/audio/music/manifest.json` holds every number the game needs to play them: which stems sound on each screen, each heat layer's volume at each combo count (0 to 160), its rise and fall, the payoff tiers and the cash-out timing, and each file's peak and RMS. `mix_peak_by_count` is the peak of a level's Play mix with the heat at each count, before encoding: 0.757, 0.813 and 0.808 at 160. The script stops if that is over 0.9.
+- **Manifest:** `assets/audio/music/manifest.json` holds every number the game needs to play them: which stems sound on each screen, each heat layer's volume at each combo count (0 to 160), its rise and fall, the payoff tiers and the cash-out timing, and each file's peak and RMS. `mix_peak_by_count` is the peak of a level's Play mix with the heat at each count, before encoding: from 0.687 (Teeth) to 0.833 (Locks) at 160. The script stops if that is over 0.9.
 - **Check:** `tests/cases/audio.gd` (`_music_files`) loads every file, checks the lengths and loop flags against the manifest, and mixes each level at full heat in Godot to check the peak.
 
 ### Music playback
