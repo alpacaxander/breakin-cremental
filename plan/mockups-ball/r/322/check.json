@@ -1,0 +1,54 @@
+{
+	"ticket": 322,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 3,
+	"name": "Scatter",
+	"say": "Fog: F lydian at 104 bpm, in half time. Pad chords swell in and fade over a bar each over steady, unaccented bass eighths, the creep that never stops; slow, far-apart lead notes with vibrato; brushes more than hits.",
+	"key": "F lydian",
+	"bpm": 104,
+	"bars": 48,
+	"seconds": 110.77,
+	"sections": [
+		"Fog",
+		"Lamp",
+		"Haze",
+		"Clearing",
+		"Bloom",
+		"Settle"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.281,
+			"rms": 0.082
+		},
+		{
+			"role": "hat",
+			"peak": 0.059,
+			"rms": 0.005
+		},
+		{
+			"role": "drums",
+			"peak": 0.219,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.165,
+			"rms": 0.044
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.493,
+		"25": 0.528,
+		"60": 0.642,
+		"120": 0.752,
+		"160": 0.806
+	},
+	"seam": 0.003,
+	"render_ms": 1248,
+	"ok": true,
+	"problems": []
+}
