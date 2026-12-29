@@ -1,7 +1,7 @@
 ---
 id: 340
 title: Music for Jostle (level 10), version 3
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 3 of the three of Jostle's music (level 10), on the concept `plan/briefs
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/340/ (piece.js, check.json). Check: ok (peak 0.77 at combo 160); rms shares bed 0.79, lead 0.45, drums 0.42.
+- Pileup: G# minor, 176 bpm, 64 bars, 87.3 s. Sections: Rack, Knock, Tumble, Pileup, Settle, Shove, Pileup 2, Rerack.
+- Hook: two stab voices, one falling down the chord and one rising, that strike the same eighth (a unison or octave, played harder). Tie to the pattern: crates knocking crates; toms tumble down in pitch with the gaps closing, a short tumble on beats 3-4 and a whole-bar one into every section's crash.
+- Bed alone (Upgrades screen): a triangle bass on the root each beat 1, lurching on offbeat accents scooped up a whole step, the pad knocked softly on each lurch over a quiet bar-long wash.
+- Choices beyond the concept: D# major (harmonic minor) as the dominant, its F## leading the last bar back into bar 1; Pileups double the bass in octaves and the falling voice an octave down (ghost); Settle is held bass, one stab a bar or two, no snare.
+- Listen for: whether the colliding stabs read as knocks or as clutter over the tumbling toms at 176 bpm.
