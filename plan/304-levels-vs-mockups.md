@@ -1,7 +1,7 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: running
+status: needs-input
 kind: explore
 parent: 288
 blocked_by: []
@@ -35,3 +35,16 @@ A short report on how each of the ten levels, as the game now builds them, diffe
 ## Feedback
 
 ## Notes
+Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m304-1 (gallery round 304-1, `plan/mockups-ball/r/304-1-levels-vs-mockups.html` with its data `r/304-1-levels.js`, gallery version `1798504781-e30c`; the page, its data and the gallery's `M` line are in the working tree, not committed).
+
+- **Built from:** `tests/dump_levels.gd` run in a throwaway worktree at cef004e (NAMES set to levels 1 to 10, own rows, rank 0; not committed), so 301's uncommitted `levels/` edits are not in it. Worktree removed.
+- **The key differences, biggest first:** the place now sets size and pace (12 to 48 rows, 1 to 2.6 columns a second), where the mockups had 12 to 24 rows and 1 a second. Every pattern starts at 25%, so Stairs, Locks and Blocks (mocked at 47 to 50%) open far thinner: Locks' shut slabs no longer seal rooms, and Blocks' short blocks are slivers. The mockups' extra motion is not drawn: Locks' snap, Teeth's slide, Blocks' weight, and the Invaders and Jostle step glow. Every boss throws. Invaders' front at column 44 is off its 12-row screen. March is the only level that matches outright; Scatter and Jostle match apart from size and pace.
+
+My calls:
+- **Last mockup:** each pattern's last round (203-3, 204-4, 205-4, 206-4, 207-4, 208-2, 223-1). Columns, March and Checkerboard have no pattern round of their own, so they are compared with 210-1, the last mockup that drew them (at their old places, 12, 16 and 20 rows).
+- **Pictures:** each level is drawn whole as the game builds it, from the dump. The mockups are linked, not redrawn: they are live pages already in the gallery. Numbers go in one table (rows, fill, columns a second); the lines under each picture say what is seen in play.
+- **Left out:** HP and boss numbers (balance, not design), and the 1-to-4-square pieces (every level, mockups included, since 204).
+
+Questions:
+1. Should any of these go back toward the mockup? The likeliest are a higher rank 0 for Stairs, Locks and Blocks, and Invaders' front column on a 12-row level.
+2. Should the mockups' undrawn motion (Locks' 0.4 s snap, Teeth's slide, Blocks' weight, the Invaders and Jostle step glow) become a ticket?
