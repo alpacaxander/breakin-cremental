@@ -14,6 +14,7 @@ extends Node
 ##   pulse  optional Array of node name patterns (Node.find_children: "PlayLevel"). Every visible Control in the tree
 ##          that matches swells (UiTheme.swell) while the row shows.
 ##   until  optional moment that retires the row for good, if it comes while the row shows
+##   ends   optional moment that takes the row down, if it comes while the row shows, without retiring it
 ##   times  how many times it may show, 1 if left out. Each showing counts, so it shows on its first `times`
 ##          moments that meet `when`, fewer if `until` comes.
 ##
@@ -22,6 +23,10 @@ extends Node
 ##             Balance). The stats and not the round: a place keeps its ctx while its hint shows, and that outlasts
 ##             the level screen when the player leaves.
 ##   CLICKED   level.gd, a ball left the paddle by a click
+##   FIRED     level.gd, a ball left the paddle, by a click or Space
+##   RESPAWNED level.gd, a ball came back to wait on the paddle mid-round (Multiball's respawn, Second Wind).
+##             ctx as WAITING's
+##   UNFIRED   level.gd, that ball has waited UNFIRED s of play (level.gd) without being fired. ctx as WAITING's
 ##   SUMMARY   level.gd, the round ended, just before the Summary opens (open() can read text). ctx: level, stats, cleared,
 ##             first_clear (it raised Progress.unlocked, so it paid its keys), reason (Round.End), which a row reads in place of the round: Retry starts a new round
 ##             while the Summary's hint still shows, and its text must not change under it
@@ -51,6 +56,9 @@ signal changed(place: StringName)
 
 const WAITING := &"waiting"
 const CLICKED := &"clicked"
+const FIRED := &"fired"
+const RESPAWNED := &"respawned"
+const UNFIRED := &"unfired"
 const SUMMARY := &"summary"
 const HUB := &"hub"
 const BOUGHT := &"bought"
@@ -62,6 +70,10 @@ var rows: Array[Dictionary] = [
 	{"id": &"target", "on": WAITING, "at": &"hud", "text": "Defeat the boss to clear the level",
 			"when": func(c: Dictionary) -> bool: return c.level == 1 and not Progress.is_cleared(1)},
 	{"id": &"launch", "on": WAITING, "at": &"hud", "text": "{line}", "until": CLICKED, "times": 3},  # O5
+	# O16: a ball come back waits on the paddle while the others play on. The first time at once, then every time it
+	# has waited UNFIRED s (the owner, 365), so this one repeats after it has been acted on. It goes as the ball is fired.
+	{"id": &"fire", "on": RESPAWNED, "at": &"hud", "text": "Click to launch the ball", "ends": FIRED},
+	{"id": &"fire_again", "on": UNFIRED, "at": &"hud", "text": "Click to launch the ball", "ends": FIRED, "times": 1 << 30},
 
 	# Level
 	# O10, and O2 in the same line, so the first short Summary that lost the ball says both; keep_coins then has
@@ -107,6 +119,8 @@ func moment(m: StringName, ctx := {}) -> void:
 		if _showing[place].get("until") == m:
 			Progress.hints[_showing[place].id] = _times(_showing[place])
 			Progress.save()
+			_end(place)
+		elif _showing[place].get("ends") == m:
 			_end(place)
 	for row in rows:
 		if row.on == m:

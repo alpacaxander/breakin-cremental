@@ -25,6 +25,8 @@ enum Phase { PLAY, SUMMARY }
 
 ## How far the mouse has to move up or down, in screen pixels, to take the paddle back from the keys.
 const MOUSE_WAKES := 4.0
+## Seconds of play a ball come back waits unfired before the hint to fire it (Hints.UNFIRED).
+const UNFIRED := 5.0
 
 ## Play sets this before the scene enters the tree (see play.gd for these four members).
 var level := 1
@@ -43,6 +45,9 @@ var _mouse_y := 0.0
 var _mouse_rest := 0.0
 var _pause_panel: Control
 var _pause_button := Button.new()
+## The ball come back waiting on the paddle (Round, RESPAWN), and the seconds of play it has waited.
+var _back: Ball
+var _back_for := 0.0
 
 @onready var _arena: LevelArena = $Arena
 @onready var _hud: LevelHud = $Hud
@@ -92,6 +97,21 @@ func _physics_process(delta: float) -> void:
 	_arena.remember()
 	if phase == Phase.PLAY and not fx.frozen and not paused:
 		round.step(delta, _paddle_target())
+		_come_back(delta)
+
+
+## Tells the hints when a ball has come back to the paddle mid-round, and once it has waited UNFIRED s unfired.
+func _come_back(delta: float) -> void:
+	if round.waiting == null or round.held:
+		_back = null
+	elif round.waiting != _back:
+		_back = round.waiting
+		_back_for = 0.0
+		Hints.moment(Hints.RESPAWNED, _hint_ctx())
+	elif _back_for < UNFIRED:
+		_back_for += delta
+		if _back_for >= UNFIRED:
+			Hints.moment(Hints.UNFIRED, _hint_ctx())
 
 
 func _input(event: InputEvent) -> void:
@@ -109,6 +129,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		round.launch()
 		Hints.moment(Hints.CLICKED)
+		Hints.moment(Hints.FIRED)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,6 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"ui_accept") and phase == Phase.PLAY and round.waiting and not paused:
 		get_viewport().set_input_as_handled()
 		round.launch()
+		Hints.moment(Hints.FIRED)
 
 
 func _notification(what: int) -> void:

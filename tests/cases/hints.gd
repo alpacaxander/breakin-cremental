@@ -1,6 +1,6 @@
 extends RefCounted
 ## Hints (src/autoload/hints.gd): the table's rules on a table of test rows, the seen counts through the save, a
-## pulse that starts and stops; then O1 and O5 on the real level screen, with input events. The picture is in
+## pulse that starts and stops; then O1, O5 and O16 on the real level screen, with input events. The picture is in
 ## tests/shots/hints.gd.
 
 var t: Node
@@ -18,6 +18,7 @@ func run(p_t: Node) -> void:
 	t.add_child(main)
 	await t.tree().process_frame
 	await _o1_o5()
+	await _o16()
 	await _leave()
 	main.free()
 
@@ -109,6 +110,53 @@ func _o1_o5() -> void:
 	t.check(Hints.seen(&"launch") == 3 and Hints.showing(&"hud") == &"", "goes for good after one click launch")
 	level._retry()
 	t.check(not hud._lead.visible, "and the next round has none")
+
+
+## O16: a ball come back to the paddle mid-round. The first one says to launch it at once, every later one once it
+## has waited UNFIRED s unfired, and the hint goes as the ball is fired. The test steps the screen's wait by hand.
+func _o16() -> void:
+	Progress.reset()
+	await _open(1)
+	var hud: LevelHud = level.get_node("Hud")
+	_fire()
+	_back()
+	t.check(hud._lead.visible and hud._lead.text == "Click to launch the ball" and not hud._hint.visible,
+			"O16: the first ball come back says to launch it, at once and alone (%s)" % hud._lead.text)
+	hud._combos = true
+	hud._waiting()
+	t.check(not hud._times.visible, "a running combo gives way to it")
+	_fire()
+	t.check(not hud._lead.visible and hud._times.visible and Hints.showing(&"hud") == &"", "it goes as the ball is fired, and the combo is back")
+	_back()
+	level._come_back(level.UNFIRED - 0.1)
+	t.check(not hud._lead.visible, "a later one shows nothing at first")
+	level._come_back(0.2)
+	t.check(hud._lead.visible and Hints.showing(&"hud") == &"fire_again", "but once it has waited %s s unfired" % level.UNFIRED)
+	_fire()
+	t.check(not hud._lead.visible, "and goes as it is fired")
+	_back()
+	level._come_back(level.UNFIRED - 1.0)
+	_fire()
+	level._come_back(2.0)
+	t.check(not hud._lead.visible and Hints.seen(&"fire_again") == 1, "one fired sooner shows nothing")
+	_back()
+	level._come_back(level.UNFIRED)
+	t.check(hud._lead.visible and Hints.seen(&"fire") == 1 and Hints.seen(&"fire_again") == 2, "and it comes back every time after")
+	_fire()
+
+
+## A ball comes back to the paddle, and the screen sees it, with the round held still.
+func _back() -> void:
+	level.paused = true
+	level.round._respawn_ball()
+	level._come_back(0.0)
+
+
+## Space fires the waiting ball.
+func _fire() -> void:
+	level.paused = false
+	_key(KEY_SPACE)
+	level.paused = true
 
 
 ## A place keeps its ctx while its hint shows, past the level screen: it must not keep the round.

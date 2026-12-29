@@ -217,13 +217,15 @@ func _on_hints(place: StringName) -> void:
 		_show_hint()
 
 
-## The launch hint in the combo's place while the ball waits on the paddle.
+## The launch hint in the combo's place while the ball waits on the paddle. A ball come back (Round, RESPAWN) waits
+## while the combo runs: the combo gives way only to a hint (O16), alone in the bar's middle, until the ball goes.
 func _waiting() -> void:
 	var waiting := _round.held and not _round.over
 	_hint.visible = waiting
-	_lead.visible = _hint.visible and _lead.text != ""
+	_lead.visible = _lead.text != "" and _round.waiting != null and not _round.over
+	_lead.position.y = 20.0 if waiting else (BAR - _lead.size.y) * 0.5
 	for c: Control in [_times, _combo_bar, _count]:
-		c.visible = _combos and not waiting
+		c.visible = _combos and not waiting and not _lead.visible
 
 
 ## How far, in px, the count trembles at `heat`: 0 up to TREMBLE_FROM. Halved under reduce flashing, as the shake is.
@@ -234,7 +236,7 @@ static func tremble(heat: float) -> float:
 func _process(delta: float) -> void:
 	if _round == null:
 		return
-	if _hint.visible:
+	if _hint.visible or _lead.visible:
 		_waiting()
 	_cash_out(delta)
 	_drop(delta)

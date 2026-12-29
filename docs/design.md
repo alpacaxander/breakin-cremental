@@ -106,6 +106,7 @@ So the controls are covered. What is missing is the goal, the loop, and a few me
 - **O8. The combo.** The first round after Combo is bought: "Keep hitting bricks to hold the combo. It multiplies every point." The counter and the multiplier are on the HUD, but nothing says the window closes.
 - **O9. The key.** A first clear pays keys. Its Summary says "Spend keys on a framed node in Upgrades", and the next visit to the upgrade screen that can buy one pulses the key nodes.
 - **O10. A lost ball still pays.** The first "BALL LOST" Summary: "Everything you hit still pays". It can share O2's line when both fall on the same round.
+- **O16. A ball come back waits.** A ball that comes back to the paddle mid-round (Multiball's respawn, Second Wind) waits for a launch while the other balls play on, and nothing else says so. The first one says "Click to launch the ball" at once; every later one says it once it has waited 5 s unfired. It goes as the ball is fired, and takes the combo's place in the bar while it shows. The one hint that repeats after it has been acted on (see the cut line), at the owner's ask: an unfired ball is lost play.
 
 ### Priority 3: quiet, and only on request
 
@@ -125,7 +126,7 @@ Below this, a hint costs more attention than it returns. A round moves fast and 
 - **Physics notes**: bounce angles off the paddle, what ends a boost. They are felt in a few rounds.
 - **Animated previews** of each upgrade in its card. Good, and a lot of work for 52 upgrades; a later build.
 - **A codex or help screen** listing every brick and proc.
-- **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on.
+- **Tips on the Summary or between rounds**, and any hint that repeats after it has been acted on, but O16's, which costs nothing while the player fires.
 
 ## Target audience & platform
 

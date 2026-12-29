@@ -1,7 +1,7 @@
 ---
 id: 365
 title: A hint to fire a respawned ball
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -36,3 +36,10 @@ When Multiball respawns a ball on the paddle, a hint says to click to fire it: a
 ## Feedback
 
 ## Notes
+O16 in `Hints.rows`: `fire` (on the new RESPAWNED moment, once a save) and `fire_again` (on UNFIRED, every time), both "Click to launch the ball", taken down by the new FIRED moment (click or Space) through a new row key `ends` (takes a row down without retiring it). `level.gd` (`_come_back`) reports a ball come back to the paddle mid-round and times its wait in play, `UNFIRED := 5.0`. The HUD shows the Lead line alone, centred in the bar's height, in the combo's place while that ball waits. Checks in `tests/cases/hints.gd` (`_o16`), shot `o16_fire` in `tests/shots/hints.gd`; design.md (O16, the cut line), architecture.md ("Hints") and art.md ("A hint in the bar") updated.
+
+### For review
+- Words: "Click to launch the ball". Others: "Click to fire the ball" (the ask's verb), "Click, or press Space, to launch the ball" (the launch line). "Launch" is the game's word for it everywhere; Space was taught by the launch line, so it is left out to keep it short.
+- Sharing the bar: the hint takes the combo's place (×N, count and bar hide) until the ball is fired, as the launch lines do; the combo keeps running and its cash-out still plays. Other options: the hint under the bar over the arena (not the hint line), or beside the combo (no room in the bar's middle). Hidden combo only while a ball sits unfired, which firing ends.
+- Second Wind's comeback counts as a respawn too (the same ball waiting mid-round). The option was Multiball only; the player's need is the same.
+- A first respawn left 5 s unfired switches to `fire_again`, same text, no visible change; "every time" is `times: 1 << 30`.
