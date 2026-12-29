@@ -1,7 +1,7 @@
 ---
 id: 307
 title: The upgrade factor of Columns with gaps at the top and bottom
-status: running
+status: needs-input
 kind: explore
 parent: 288
 blocked_by: []
@@ -34,3 +34,14 @@ Measure the upgrade factor, as 299 measures it, of a Columns variant with an emp
 ## Feedback
 
 ## Notes
+- **Result:** Columns with the gaps scores 1.04±0.02 against today's Columns at 1.08±0.02 (r2 0.83 and 0.84), in one `bot factor seeds=60 workers=16` run of all ten patterns plus the variant on ea7bde8 (29 min). A second run on seeds 1001 to 1060 gave 1.10 for Columns and 0.98 for the variant. So the gaps lower the factor a little, by 0.04 to 0.12, putting Columns in the 0.98 to 1.04 cluster (Checkerboard 1.02, Jostle and Teeth 0.99) rather than second. The same run's other factors: Blocks 1.16, Scatter 1.07, Checkerboard 1.02, Jostle 0.99, Teeth 0.99, Locks 0.92, Stairs 0.89, March 0.80, Invaders 0.74. All are 0.01 to 0.08 below 299's, in about the same order: today's main has changed since 299.
+- **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui, `r/307-1-columns-gaps.html` (gallery version `1798511175-0e01`). It shows both boards as drawn at 40 rows, the factors with 299's beside them, and Columns' and the variant's scores against spend.
+- **How it was run (not committed):** `levels/columns_gaps.tscn`, a copy of Columns, plus a few lines in `tests/balance.gd` `_board` that take out every brick with a square inside the gap after the board is built at the asked rows. That way `bot factor` picks the variant up as an eleventh pattern. The code is left uncommitted in the worktree, as the ticket asks.
+
+### For review
+- **The gap rounds up to whole squares:** max(2, ceil(5% of the height in squares)). At 40 rows the height is 80 squares, so 5% is exactly 4 squares, one painted brick, and the two readings of "2 grid squares" (squares or grid rows) give the same 4. No brick is cut.
+- **The gap takes bricks out, not squeezes them in.** Columns are the same all the way down, so for this pattern the two are the same thing, apart from the brick count. Density falls from 33.3% to 30%, and the columns stay 3 wide every 9 columns. Repacking to 33% instead isn't possible: the nearest layouts are 33.3% and 37.5%.
+- **No second size measured.** 299's table is at 40 rows only, so a second size would compare with nothing. At 24 or 64 rows the gap (2 or 7 squares) cuts through painted bricks, which would need bricks trimmed rather than taken out. Worth a run only if the gaps go into the game at a level's own rows.
+
+### Questions
+- Do the gaps go in? On these numbers they make Columns slightly less upgrade-sensitive. If yes, should it be a Columns option at every level's rows (the trimmed-brick case above) or a new pattern?
