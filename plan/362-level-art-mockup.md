@@ -1,7 +1,7 @@
 ---
 id: 362
 title: Levels 4 to 10's music and backdrops in one mockup
-status: needs-input
+status: running
 kind: explore
 parent: 318
 blocked_by: [320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361]
@@ -42,6 +42,10 @@ One mockup gathering 320 to 361's versions, so the owner can compare each level'
 > Lock these decisions in for these levels and set up the implementation tickets.
 
 (Backdrop picks: Scatter 341 Halftone, Stairs 344 Stripes, Blocks 347 Frames, Teeth 352 Battlements, Invaders 355 Tracks, Locks 358 Hazard, Jostle 360 Braces; "Halftone" read as the backdrop, since the other six are backdrop names. Built as 378. The music is still to pick.)
+
+> Allow me to jump to different sections in the music player for 362.
+
+(Round 2: section jumps in the music player. The backdrops are picked and being built as 378, so the round is about the music; the picks still to make are the seven pieces.)
 
 ## Notes
 Page in the gallery (no separate artifact): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m362-1 (gallery version 1798579317-a01c; page `r/362-1-level-art.html`, its files under `r/362-1/`).
