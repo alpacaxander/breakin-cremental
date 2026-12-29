@@ -1,0 +1,55 @@
+{
+	"ticket": 329,
+	"level": 7,
+	"pattern": "Teeth",
+	"version": 1,
+	"name": "Teeth",
+	"say": "A hocket in B minor at 144 bpm: a high riff bites and the bass answers each note a sixteenth later, and every four bars the two trade walls.",
+	"key": "B minor",
+	"bpm": 144,
+	"bars": 56,
+	"seconds": 93.33,
+	"sections": [
+		"Bite",
+		"Grind",
+		"Gap",
+		"Bite 2",
+		"Chatter",
+		"Grind 2",
+		"Clench"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.39,
+			"rms": 0.072
+		},
+		{
+			"role": "hat",
+			"peak": 0.093,
+			"rms": 0.004
+		},
+		{
+			"role": "drums",
+			"peak": 0.259,
+			"rms": 0.025
+		},
+		{
+			"role": "lead",
+			"peak": 0.275,
+			"rms": 0.036
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.511,
+		"25": 0.543,
+		"60": 0.663,
+		"120": 0.764,
+		"160": 0.849
+	},
+	"seam": 0,
+	"render_ms": 1016,
+	"ok": true,
+	"problems": []
+}
