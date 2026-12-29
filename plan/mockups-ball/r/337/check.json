@@ -1,0 +1,55 @@
+{
+	"ticket": 337,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 3,
+	"name": "Locks",
+	"say": "Pressure: E major at 146 bpm on a four-bar cycle, two open bars with a bright hook, then a noise swell rising into the shut, eighth-note bursts sealing it, and the bed muffled behind the doors.",
+	"key": "E major",
+	"bpm": 146,
+	"bars": 56,
+	"seconds": 92.05,
+	"sections": [
+		"Open",
+		"Seal",
+		"Pressure",
+		"Sealed",
+		"Vent",
+		"Pressure 2",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.242,
+			"rms": 0.054
+		},
+		{
+			"role": "hat",
+			"peak": 0.08,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.253,
+			"rms": 0.021
+		},
+		{
+			"role": "lead",
+			"peak": 0.228,
+			"rms": 0.033
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.5,
+		"25": 0.553,
+		"60": 0.625,
+		"120": 0.735,
+		"160": 0.802
+	},
+	"seam": 0,
+	"render_ms": 1010,
+	"ok": true,
+	"problems": []
+}
