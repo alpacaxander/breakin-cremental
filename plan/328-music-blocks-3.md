@@ -1,7 +1,7 @@
 ---
 id: 328
 title: Music for Blocks (level 6), version 3
-status: ready
+status: running
 kind: build
 parent: 318
 blocked_by: [319]

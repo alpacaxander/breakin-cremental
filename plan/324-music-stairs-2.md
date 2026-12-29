@@ -1,7 +1,7 @@
 ---
 id: 324
 title: Music for Stairs (level 5), version 2
-status: ready
+status: running
 kind: build
 parent: 318
 blocked_by: [319]

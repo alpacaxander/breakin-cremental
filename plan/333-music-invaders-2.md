@@ -1,7 +1,7 @@
 ---
 id: 333
 title: Music for Invaders (level 8), version 2
-status: ready
+status: running
 kind: build
 parent: 318
 blocked_by: [319]
