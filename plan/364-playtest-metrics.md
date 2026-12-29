@@ -1,7 +1,7 @@
 ---
 id: 364
 title: Playtest metrics to a local file
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
