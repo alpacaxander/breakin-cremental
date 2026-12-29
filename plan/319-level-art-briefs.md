@@ -1,7 +1,7 @@
 ---
 id: 319
 title: The briefs for levels 4 to 10's music and backdrops
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: []
@@ -44,3 +44,14 @@ Decide the input requirements for 320 to 362, so each version is designed like t
 ## Feedback
 
 ## Notes
+- Wrote `plan/briefs/318-music.md` and `318-backdrops.md`: the shared context (how the demo's three were made and judged, the owner's words quoted from the sessions of 2026-12-01 and 12-02), three concepts a level named by ticket, the contract (one folder a version, `plan/mockups-ball/r/<ticket>/`), the check, the return format and what 362 presents.
+- Helpers: `318-music-check.js` (renders a `piece.js` with the game's kit and Firestorm, gen.js's numbers and limits); `318-backdrop.js` (arena.gd's backdrop in JS, for Node and the page) with `318-backdrop-check.js` (rules, `still.png`, `backdrop.png`, `strip.png`); `318-field.gd` records each level's first 12 s from the rules into `318-field/<level>.json` (15 MB). Each check was run on the demo's pieces and a test backdrop; the harness draws the same in Chrome.
+- The field was recorded on the working tree with 316's level order (4 Scatter to 10 Jostle, uncommitted at the time). If 316 or 315 change the levels again, run `318-field.gd` again.
+
+### For review
+- **Music: base stems and a chart only, not a heat of its own.** The heat (Kindling's arps, Firestorm) is made from each piece's chart and tempo, as the game does, and Jackpot is shared. Other: each version writes its own heat. Why: the owner picked one heat and payoff for every level, and the desk heard every piece through it.
+- **Music: any key, not white keys only.** The demo used C major, D dorian and E phrygian. 21 more pieces on white keys alone would leave four modes. Each concept has its own key, and the check rejects the demo's three. Other: white keys only, reusing modes.
+- **Backdrops: a new tint and a motif, both.** Other: a motif only, keeping today's tints. Why: the owner wanted "the background different per level" for screenshots, and five of the seven share sea or rust today. Each concept names a hue family, spread so the picks can differ from each other and from the demo's three. The check keeps each tint dark (under the slate `424c6e`) and at least 20° of hue from the demo's.
+- **The motif moves only with the field** (`off`, at half its columns), with no motion of its own. Why: the owner said "Have the motif move half the distance as the main content". Other: a motif with its own slow drift, which the owner dropped from the mixer.
+- **362 plays the field recorded from the game's rules,** not a JS imitation of each pattern as the mixer had. Bricks are drawn flat, with the back wall at the grid's edge. Other: still frames, or the 304-3 clips beside the backdrops (the Locks clip is out of date).
+- **The concepts are mine:** each tied to its pattern's motion, as the demo's three were (march, duet, gated). The keys and tempos run 100 to 176 bpm. Other: let each version pick its own concept, which would risk three near-copies a level.
