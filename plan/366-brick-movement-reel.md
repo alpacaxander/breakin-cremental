@@ -1,7 +1,7 @@
 ---
 id: 366
 title: Every brick movement in the game, with close-ups and sound
-status: ready
+status: running
 kind: explore
 blocked_by: [316]
 ---

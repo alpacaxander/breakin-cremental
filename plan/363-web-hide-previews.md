@@ -1,7 +1,7 @@
 ---
 id: 363
 title: The upgrade web shows no previews
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
