@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The new levels against their last mockups: the movement</title>
+<meta name="claude:search" content="Ticket 304, round 2: each of the ten levels of a horizontal breakout incremental game recorded from the game over its first seconds, the field coming on toward the paddle, looping beside a link to the last design mockup of its pattern, with a line or two on how the movement differs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px;overflow-x:clip}
+h1{font:400 44px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:32px 0 10px;color:var(--gold)}
+h3{font:600 18px/1.3 "Chakra Petch",sans-serif;margin:0;color:var(--cyan)}
+p,li{max-width:900px}
+a{color:var(--sky)}
+b{color:var(--gold);font-weight:600}
+.lab{font:13px/1.4 Silkscreen,monospace;color:var(--dim)}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:3px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:14px}
+.lv{background:var(--panel);border:2px solid var(--wall);padding:12px 14px}
+.hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+video{display:block;width:100%;aspect-ratio:16/9;margin:10px 0 4px;background:#000}
+</style>
+</head>
+<body>
+<h1>The new levels against their last mockups: the movement</h1>
+<div class="lab">Ticket 304, round 2 · the ten levels as committed (7fee5b8, the same levels as round 1) recorded from the game, bloom and CRT on</div>
+
+<h2>How the clips were made</h2>
+<ul>
+<li>Each clip is the first 16 s of a round on a fresh save (Brick Density rank 0), recorded by the game's own clip harness and looping here.</li>
+<li><b>The ball stays on the paddle</b> and the field comes on as if it had been launched. Nothing waits for a ball, so each beat is the level's real pace, and nothing breaks but what crosses the loss line.</li>
+<li>Every step glows on its paddle-side face for 0.4 s, then slides into place in 0.12 s. Moves up and down (locks, combs, squadron ticks) jump at once, with no glow.</li>
+</ul>
+<p>Round 1's layout differences are on <a href="304-1-levels-vs-mockups.html">304-1</a>. Below is only the motion.</p>
+
+<h2>Level by level</h2>
+<div class="grid" id="lv"></div>
+
+<script>
+{
+const L = [
+  {n:1, t:"Invaders", rows:12, m:"208-2", f:"208-2-squadrons-sizes.html", d:[
+    "Each squadron ticks a square up or down on its own, and at a wall it steps 4 columns toward the paddle. Only the boss keeps the 4 s beat. This matches the mockup's march.",
+    "The front starts on the grid's last column, so the first squadron needs about 4 s to come into view. In the mockup it started half a screen in.",
+    "The ticks jump a square, with no glow before a step. The mockup glowed and slid."]},
+  {n:2, t:"March", rows:16, m:"210-1", f:"210-1-density-range.html", d:[
+    "Lanes step 2 columns every 2 s, front to back, 0.15 s apart.",
+    "Matches the mockup."]},
+  {n:3, t:"Stairs", rows:20, m:"203-3", f:"203-3-wide-bands-opening.html", d:[
+    "The rows step a column one at a time, top to bottom and then bottom to top, so the shear never stops, at 1 column a second.",
+    "Matches the mockup's motion. Only the bands are thinner (round 1)."]},
+  {n:4, t:"Locks", rows:24, m:"205-4", f:"205-4-slabs-sizes.html", d:[
+    "Every 1.85 s the B slabs flip by turns. Open, their halves sit against the walls as one unbroken bar along each wall, and the lane is clear. Shut, they meet as plugs in the middle. Between flips the field steps 2 columns.",
+    "The flip happens in one frame. The mockup closed and opened over 0.4 s."]},
+  {n:5, t:"Teeth", rows:28, m:"206-4", f:"206-4-relay-grow.html", d:[
+    "Every 3.3 s the ceiling comb steps 4 columns and the floor comb follows 0.15 s later. Half a cycle on, the combs trade walls one after the other, so for a quarter cycle both stand on one wall.",
+    "The combs jump from wall to wall. The mockup slid them, on a 4 s cycle."]},
+  {n:6, t:"Jostle", rows:32, m:"223-1", f:"223-1-jostle.html", d:[
+    "The whole field steps a column every 0.73 s. The crates stay racked, because no ball knocks one loose here.",
+    "The mockup moved the field at a steady rate, not in steps. There is no glow before a step."]},
+  {n:7, t:"Checkerboard", rows:36, m:"210-1", f:"210-1-density-range.html", d:[
+    "Every 5 s the rear of each pair steps into the front's holes, closing into solid columns, and the front follows half a cycle later. The pairs ripple back to front.",
+    "The same 8-column jump as the mockup, but every 5 s instead of every 8 s."]},
+  {n:8, t:"Scatter", rows:40, m:"204-4", f:"204-4-halftone-sizes.html", d:[
+    "The whole field steps a column at once, every 0.54 s.",
+    "Matches the mockup's step, which came every 1 s."]},
+  {n:9, t:"Columns", rows:44, m:"210-1", f:"210-1-density-range.html", d:[
+    "The walls step 2 columns every 0.91 s, front to back, 0.05 s apart.",
+    "The mockup stepped every 2 s."]},
+  {n:10, t:"Blocks", rows:48, m:"207-4", f:"207-4-shove-sizes.html", d:[
+    "Every 0.77 s the boss steps 2 columns, then each block from back to front, all within 0.4 s. About 8 s in, the front block reaches the loss line and its bricks break against it.",
+    "Its steps look like every other level's: the standard glow, slide and shake. The mockup made the shove heavy, with a longer, brighter warning strip, an eased slide and a bigger landing shake, 0.2 s a block."]},
+];
+document.getElementById('lv').innerHTML = L.map(l => `<div class="lv"><div class="hd"><h3>Level ${l.n} · ${l.t}</h3><span class="lab">${l.rows} rows · against <a href="${l.f}">${l.m}</a></span></div>
+  <video src="304-2/l${l.n}.mp4" muted loop playsinline controls preload="metadata"></video>
+  <ul>${l.d.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('');
+// play only what is on screen: ten videos at once is heavy on a phone
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), {threshold: 0.3});
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('video').forEach(v => io.observe(v));
+}
+</script>
+</body>
+</html>
