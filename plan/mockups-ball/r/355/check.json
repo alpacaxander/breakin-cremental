@@ -1,0 +1,25 @@
+{
+	"ticket": 355,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 3,
+	"name": "Tracks",
+	"say": "Dashed rails at half the aliens' row pitch, a dash to each squadron, so the sweeps read as tracks far behind.",
+	"tint": {
+		"name": "indigo",
+		"background": "#080a22",
+		"light": "#30205a",
+		"speck": "#2c2352"
+	},
+	"share": 0.4,
+	"motif_cover_by_offset": [
+		0.073,
+		0.073,
+		0.073,
+		0.073,
+		0.073,
+		0.073
+	],
+	"ok": true,
+	"problems": []
+}
