@@ -1,7 +1,7 @@
 ---
 id: 306
 title: Big blocks fixed, back to its mockup
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [305]
