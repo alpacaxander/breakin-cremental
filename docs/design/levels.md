@@ -55,10 +55,10 @@ Levels 1 to 3 come on at 1 column a second (`pace` 1). The pattern ends, the moa
 | Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
 | Boss in view, at the line (untouched field) | ~51 s, ~93 s | ~39 s, ~95 s | ~29 s, ~101 s |
 | Back wall on its back (untouched field) | ~75 s | ~69 s | ~69 s |
-| Boss HP (`boss_hp`) | 1,400 | 25,000 | 450,000 |
-| Brick HP, front to back | 2 to 25 | 60 to 120 | 120 to 360 |
+| Boss HP (`boss_hp`) | 900 | 25,000 | 450,000 |
+| Brick HP, front to back | 2 to 25 | 45 to 100 | 120 to 360 |
 
-Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern is built at its own rows and tiled down to the place's (`Board.grow`, as Arena Size), its front column as painted; the place gives its rows, its HP (296) each front ×6, ×8, ×6, ×3, ×6, ×6 and ×6 the last level's on levels 4 to 10, its back 3 × its front and its boss 8,000 × its back, its `length`, and its pace, the columns a second (`pace`) to which the pattern's `every` and `apart` are scaled with its `by` kept, so the bricks arriving a second grow ×1.3 a level and the boss reaches the line at about 85 + 5 × level seconds (see "Designing a level"). A pattern's rhythm quickens with its place: Checkerboard's 8-column step comes every 8 s at its own 1 column a second and every 5.04 s at level 7, Columns' lanes every 0.91 s at level 9.
+Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern is built at its own rows and tiled down to the place's (`Board.grow`, as Arena Size), its front column as painted; the place gives its rows, its HP (296, then 301: the table below), its back 3 × its front, its `length`, and its pace, the columns a second (`pace`) to which the pattern's `every` and `apart` are scaled with its `by` kept, so the bricks arriving a second grow ×1.3 a level and the boss reaches the line at about 85 + 5 × level seconds (see "Designing a level"). A pattern's rhythm quickens with its place: Checkerboard's 8-column step comes every 8 s at its own 1 column a second and every 5.04 s at level 7, Columns' lanes every 0.91 s at level 9.
 
 | What | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|
@@ -67,8 +67,8 @@ Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern i
 | Cycle (`every`) | 1.85 s | 3.31 s | 0.73 s | 5.04 s | 0.54 s | 0.91 s | 0.77 s |
 | Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
 | Boss in view, at the line (untouched field) | ~28 s, ~105 s | ~27 s, ~110 s | ~31 s, ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
-| Boss HP (`boss_hp`) | 17.3M | 138M | 829M | 2.49B | 14.9B | 89.6B | 537B |
-| Brick HP, front to back | 720 to 2,160 | 5,760 to 17,280 | 34,560 to 103,680 | 103,680 to 311,040 | 622,080 to 1.87M | 3.73M to 11.2M | 22.4M to 67.2M |
+| Boss HP (`boss_hp`) | 12M | 5B | 4.98B | 120B | 960B | 8.6T | 52T |
+| Brick HP, front to back | 1,440 to 4,320 | 34,560 to 103,680 | 138,240 to 414,720 | 1.66M to 4.98M | 19.9M to 59.7M | 119M to 358M | 717M to 2.15B |
 
 ## Arena size
 
@@ -135,7 +135,7 @@ Guidelines for a level's size, density, advance and HP, so the pay grows steadil
 | 3 Stairs | 20 | 33% | 3.3 | 1 | 3.3 | ~101 s |
 | 4 to 10 (300's order) | 24 to 48 | 25% | 3 to 6 | 1.08 to 2.61 | 3.25 to 15.7 (×1.3 a level) | ~105 to ~135 s |
 
-The brick HP is 2 to 25, 60 to 120 and 120 to 360 on levels 1 to 3 (164, 165, then 296), each front at the last back, and from level 4 each front ×3 to ×8 the last level's (296, the table above), as the web's multipliers stack faster than ×3 a level: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (165, the best-value path, on Columns, March and Checkerboard before 300 moved them): a round pays a median of about 450, 5,500 and 27,000 coins on levels 1 to 3, ×12 then ×5 a level rather than a steady ×6: Combo, bought late in level 1's phase 2, multiplies level 2's pay from its first rounds, and level 3 is played for only 9 rounds.
+The brick HP is 2 to 25, 45 to 100 and 120 to 360 on levels 1 to 3 (164, 165, 296, then 301), and from level 4 each front ×2 to ×33 the last level's, its back 3 × its front, set by 301 on the ordered levels (the table above): a pattern's own reach sets the step, as Teeth (5) and Checkerboard (7) open to a cascade that Jostle (6) and Scatter (8) hold off, as the web's multipliers stack faster than ×3 a level: since 148 a brick pays its size, not its HP, so a level's HP sets only how many hits a ball needs, and the ball's damage grows slowly across a level. Measured (165, the best-value path, on Columns, March and Checkerboard before 300 moved them): a round pays a median of about 450, 5,500 and 27,000 coins on levels 1 to 3, ×12 then ×5 a level rather than a steady ×6: Combo, bought late in level 1's phase 2, multiplies level 2's pay from its first rounds, and level 3 is played for only 9 rounds.
 
 ## Layouts
 

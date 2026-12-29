@@ -7,8 +7,8 @@
 script = ExtResource("1_level")
 pattern = ExtResource("2_pattern")
 pace = 2.614
-boss_hp = 537477120000
-front_hp = 22394880.0
-back_hp = 67184640.0
+boss_hp = 52000000000000
+front_hp = 716636160.0
+back_hp = 2149908480.0
 length = 354
 rows = 48

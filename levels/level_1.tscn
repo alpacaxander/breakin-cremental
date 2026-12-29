@@ -7,7 +7,7 @@
 script = ExtResource("1_level")
 pattern = ExtResource("2_pattern")
 pace = 1.0
-boss_hp = 1400
+boss_hp = 900
 front_hp = 2.0
 back_hp = 25.0
 length = 96
