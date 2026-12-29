@@ -94,10 +94,15 @@ func rect() -> Rect2:
 ## slide moves on at whole TICKs of the clock only, so at any step size a ball meets it in the same places (Round,
 ## TICK RATE).
 func slide(now: float) -> Vector2:
-	var t := floorf(now / TICK + 1e-6) * TICK
+	var t := tick(now)
 	if slid_for <= 0.0 or t >= slid_at + slid_for:
 		return Vector2.ZERO
 	return slid * (1.0 - maxf(t - slid_at, 0.0) / slid_for)
+
+
+## The round's clock `now` down to its whole TICK (slide()).
+static func tick(now: float) -> float:
+	return floorf(now / TICK + 1e-6) * TICK
 
 
 ## Its rectangle where it stands at the round's clock `now`: rect() moved by its slide. A ball meets it there, it

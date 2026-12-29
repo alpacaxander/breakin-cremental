@@ -1025,11 +1025,12 @@ func _jag(bolt: Bolt) -> void:
 ## A moving level's wave stepped. It slides onto its squares (Round, SLIDES; by the round's clock, so a freeze holds
 ## it) and lands as its slide ends, in _land; a field that creeps (LevelMove.creeps) never lands.
 func _on_shifted(bricks: Array[Brick], columns: int) -> void:
-	if _round.board.advance and _round.board.advance.creeps():
+	if _round.board.creeps():
 		return
 	for b in bricks:
-		_landing[b] = Vector2(b.slid_at + b.slid_for, 1.0 if b.at.x + columns >= _round.board.cols else 0.0)
-		_landing_at = minf(_landing_at, b.slid_at + b.slid_for)
+		var lands := b.slid_at + b.slid_for
+		_landing[b] = Vector2(lands, 1.0 if b.at.x + columns >= _round.board.cols else 0.0)
+		_landing_at = minf(_landing_at, lands)
 
 
 ## The thump of a moving level's waves landing, each as its slide ends: a small shake, squares off the paddle-side

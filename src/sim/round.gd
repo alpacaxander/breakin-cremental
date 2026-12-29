@@ -1086,7 +1086,7 @@ func _due() -> float:
 	if paddle.length < stats.paddle_size and paddle_rest < stats.paddle_regen_delay:
 		due = minf(due, clock + stats.paddle_regen_delay - paddle_rest)
 	if board.reach(clock) != Vector2.ZERO:  # a slide's next TICK (Brick.slide)
-		due = minf(due, (floorf(clock / Brick.TICK + 1e-6) + 1.0) * Brick.TICK)
+		due = minf(due, Brick.tick(clock) + Brick.TICK)
 	return due
 
 
@@ -1901,7 +1901,7 @@ func _advance() -> bool:
 	for b in owing:
 		var n := _room(b)
 		if n > 0:
-			board.move([b], Vector2i(-n, 0), clock, board.advance.slide_time())
+			board.move([b], Vector2i(-n, 0), clock, board.slide_time())
 			b.owed -= n
 			went.get_or_add(n, []).append(b)
 	for n in went:
@@ -1978,7 +1978,7 @@ func _snap(delta: float) -> void:
 					var x := way[0].position.x - ball.size * 0.5 - EDGE_SLOP
 					ball.from.x += x - ball.pos.x
 					ball.pos.x = x
-		board.move([b], step * n, clock, board.advance.slide_time())
+		board.move([b], step * n, clock, board.slide_time())
 		b.held = 0.0
 		went.append(b)
 	if went:
@@ -2014,21 +2014,14 @@ func _march() -> bool:
 			var front := int(box.position.x / Board.SQUARE)
 			var n := mini(board.advance.by, front)
 			if (box.end.y < board.size().y) if s.dir > 0 else (box.position.y > 0.0):  # short of the wall
-				_sway(group, s.dir, s.next - clock)
+				_shift(group, Vector2i(0, s.dir), s.next - clock)
 			elif n > 0 and front - n >= back + 2:  # a column apart at the least, or it waits at the wall
-				_shift(group, n, s.next - clock)
+				_shift(group, Vector2i(-n, 0), s.next - clock)
 				box.position.x -= n * Board.SQUARE
 				s.dir = -s.dir
 				stepped = true
 		back = int(box.end.x / Board.SQUARE) - 1
 	return stepped
-
-
-# Invaders (INVADERS): moves `group` a square up (`dir` -1) or down (1), sliding over `time` s, and emits `shifted`
-# with 0 columns. Each ball it slides onto is pushed out ahead of it (_nudge).
-func _sway(group: Array[Brick], dir: int, time: float) -> void:
-	board.move(group, Vector2i(0, dir), clock, time)
-	shifted.emit(group, 0)
 
 
 # Invaders (INVADERS): a new squadron of `bodies`, the next in _squads, with `room` squares to sweep, sweeping `dir`.
@@ -2086,14 +2079,14 @@ func _drift() -> void:
 	for b in board.bricks:
 		if b != boss and not b.loose():
 			group.append(b)
-	_shift(group, board.advance.by, board.advance.slide_time())
+	_shift(group, Vector2i(-board.advance.by, 0), board.slide_time())
 
 
-# The bodies `group` step `n` columns toward the paddle, sliding over `time` s and pushing the balls in their way
-# (_nudge; INVADERS, JOSTLE).
-func _shift(group: Array[Brick], n: int, time: float) -> void:
-	board.move(group, Vector2i(-n, 0), clock, time)
-	shifted.emit(group, n)
+# The bodies `group` move `step` squares, an Invaders sweep up or down or a step toward the paddle, sliding over
+# `time` s and pushing the balls in their way (_nudge; INVADERS, JOSTLE), and `shifted` names the columns they went.
+func _shift(group: Array[Brick], step: Vector2i, time: float) -> void:
+	board.move(group, step, clock, time)
+	shifted.emit(group, -step.x)
 
 
 # Jostle (JOSTLE): each loose crate creeps on `delta` s toward the paddle at the field's pace, from its first step on,
@@ -2104,29 +2097,24 @@ func _jostle(delta: float) -> bool:
 	var line := loss_line(board, stats)
 	var creep := board.advance.by * Board.SQUARE / board.advance.every * delta if clock >= board.advance.first else 0.0
 	var crossing := false
-	var moved_crates := {}
 	for c in board.loose.duplicate():  # a copy: what it meets joins the list
 		if c.bricks.is_empty():
 			continue
 		c.pos.x -= creep
-		moved_crates[c] = true
+		if not c.still():
+			c.integrate(delta)
+			var near := {}
+			for b in board.bricks_in(c.rect().grow(Board.SQUARE)):  # grown: what moved this step was filed where it was
+				if b.crate and b.crate != c:
+					near[b.crate] = true
+			for o: Crate in near:
+				var touch := Crate.touch(c, o)
+				if touch:
+					board.loosen(o, clock)
+					Crate.resolve(c, o, touch[0], touch[1], touch[2])
+			c.walls(board.size().y, back)
 		crossing = crossing or c.rect().position.x < line
-		if c.still():
-			continue
-		c.integrate(delta)
-		var near := {}
-		for b in board.bricks_in(c.rect().grow(Board.SQUARE)):  # grown: what moved this step was filed where it was
-			if b.crate and b.crate != c:
-				near[b.crate] = true
-		for o: Crate in near:
-			var touch := Crate.touch(c, o)
-			if touch:
-				board.loosen(o, clock)
-				Crate.resolve(c, o, touch[0], touch[1], touch[2])
-				moved_crates[o] = true
-		c.walls(board.size().y, back)
-		crossing = crossing or c.rect().position.x < line
-	for c: Crate in moved_crates:
+	for c in board.loose:  # each crept, and what each met went loose
 		board.file(c)
 	return crossing
 
@@ -2163,7 +2151,7 @@ func _throw_crate() -> void:
 				brick.thrown = true
 				landed.append(_make(board.put(brick, at + Vector2i(dx, r * 4)), board.length))  # past the pattern's last column: its back HP
 		var bodies := _fill(landed)
-		board.loosen(crate)
+		board.loosen(crate, clock)
 		crate.vel = Vector2(-FLING.x, rng.randf_range(-FLING.y, FLING.y))
 		crate.spin = rng.randf_range(-FLING.z, FLING.z)
 		thrown.emit(bodies)
@@ -2220,10 +2208,11 @@ func _push(columns: int) -> bool:
 		var rect := b.rect()
 		if rect.position.x + by < 0.0:
 			return false
-		way.append(_sweep(rect, Vector2(by, 0.0)))
+		if by > 0.0:  # only to see whether a ball would be pinned at the back wall
+			way.append(_sweep(rect, Vector2(by, 0.0)))
 	if by > 0.0 and balls.any(func(ball: Ball) -> bool: return _in(ball, way) and ball.pos.x + by > board.size().x - ball.size * 0.5):
 		return columns < -1 and _push(columns + 1)
-	board.move(board.bricks, Vector2i(-columns, 0), clock, board.advance.slide_time() if board.advance else 0.0)
+	board.move(board.bricks, Vector2i(-columns, 0), clock, board.slide_time())
 	moved += columns
 	_repeat()
 	shifted.emit(board.bricks.duplicate(), columns)

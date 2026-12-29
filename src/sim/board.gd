@@ -193,7 +193,7 @@ func put(brick: Brick, at: Vector2i) -> Brick:
 ## move onto must be free or one of theirs. Each takes its new squares at once and slides onto them from where it
 ## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once). A loose crate goes as far
 ## at once, its bodies keeping their squares in its frame.
-func move(group: Array[Brick], step: Vector2i, now := 0.0, time := 0.0) -> void:
+func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 	var crates := {}
 	if reach(now) == Vector2.ZERO:
 		_reach = Vector2.ZERO
@@ -207,7 +207,7 @@ func move(group: Array[Brick], step: Vector2i, now := 0.0, time := 0.0) -> void:
 		if not brick.loose():
 			brick.at += step
 			brick.slid = brick.slide(now) - Vector2(step) * SQUARE
-			brick.slid_at = floorf(now / Brick.TICK + 1e-6) * Brick.TICK  # from the TICK it stands at, so no motion is lost
+			brick.slid_at = Brick.tick(now)  # from the TICK it stands at, so no motion is lost
 			brick.slid_for = time
 			_reach = _reach.max(brick.slid.abs())
 			for s in brick.squares():
@@ -219,6 +219,16 @@ func move(group: Array[Brick], step: Vector2i, now := 0.0, time := 0.0) -> void:
 			c.home = c.pos  # its frame is the board's
 		else:
 			file(c)
+
+
+## Seconds a step slides over (LevelMove.slide_time); 0 on a level that stands still.
+func slide_time() -> float:
+	return advance.slide_time() if advance else 0.0
+
+
+## True on a moving level whose field creeps on and never stops (LevelMove.creeps).
+func creeps() -> bool:
+	return advance != null and advance.creeps()
 
 
 ## On a moving level: in units, the furthest along x and along y any body may stand from its squares at the round's
@@ -252,7 +262,7 @@ func holds(brick: Brick) -> bool:
 
 ## Jostle (Round, JOSTLE): `crate`, if racked, goes loose: its bodies leave the squares and stand in its frame, where
 ## they stood at the round's clock `now` as they slid with the field.
-func loosen(crate: Crate, now := 0.0) -> void:
+func loosen(crate: Crate, now: float) -> void:
 	if crate.loose:
 		return
 	if crate.bricks:

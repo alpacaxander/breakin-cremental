@@ -223,7 +223,7 @@ func _fly() -> float:
 
 ## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN), held while it waits.
 func _step_glow(brick: Brick) -> float:
-	if round.board.advance and round.board.advance.creeps():
+	if round.board.creeps():
 		return 0.0
 	return clampf(1.0 - round.step_in(brick) / Fx.SHIFT_WARN, 0.0, 1.0)
 
@@ -332,9 +332,8 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 # How many columns toward the paddle the motif is drawn: MOTIF_RATE of the columns it has stepped, its last step
 # sliding in steadily as bricks slide (LevelMove.slide_time).
 func _motif_off() -> float:
-	var time := round.board.advance.slide_time() if round.board.advance else 0.0
-	var u := (_time - _moved_at) / time if time > 0.0 else 1.0
-	var back := 0.0 if u >= 1.0 else (1.0 - u) * _step_by
+	var time := round.board.slide_time()
+	var back := maxf(1.0 - (_time - _moved_at) / time, 0.0) * _step_by if time > 0.0 else 0.0
 	return MOTIF_RATE * (_stepped - back)
 
 

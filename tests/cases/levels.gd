@@ -605,7 +605,7 @@ static func _jostle(t: Node) -> void:
 	# A turned crate: the ball bounces off its face, turned with it, and never enters it.
 	round = Round.new(level.board, stats, 1)
 	c = front.call(round)
-	round.board.loosen(c)
+	round.board.loosen(c, round.clock)
 	c.angle = PI / 4.0
 	round.board.file(c)
 	var hits: Array[Brick] = []
@@ -622,7 +622,7 @@ static func _jostle(t: Node) -> void:
 	# A blast and a shard reach a turned crate's bodies.
 	round = Round.new(level.board, stats, 1)
 	c = front.call(round)
-	round.board.loosen(c)
+	round.board.loosen(c, round.clock)
 	c.angle = 0.3
 	round.board.file(c)
 	var b: Brick = c.bricks[0]
@@ -642,7 +642,7 @@ static func _jostle(t: Node) -> void:
 	stats.ball_speed = 0.0  # no ball in the way
 	round = Round.new(level.board, stats, 1)
 	c = front.call(round)
-	round.board.loosen(c)
+	round.board.loosen(c, round.clock)
 	var still: Brick = round.board.bricks.filter(func(x: Brick) -> bool: return x.crate and x.crate != c)[0]
 	var at := [still.at.x, c.pos.x]
 	var move := round.board.advance

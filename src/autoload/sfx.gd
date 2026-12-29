@@ -317,7 +317,7 @@ func connect_round(p_round: Round) -> void:
 	# A moving level lands with a lower thunk when its slide ends (Round, SLIDES), one that creeps never; a Shove sounds
 	# as it starts.
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	var creeps := p_round.board.advance != null and p_round.board.advance.creeps()
+	var creeps := p_round.board.creeps()
 	p_round.shifted.connect(func(bricks: Array[Brick], columns: int) -> void:
 		if columns < 0:
 			play(KNOCKBACK_BRICK)
