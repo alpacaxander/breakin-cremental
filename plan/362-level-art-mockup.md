@@ -1,7 +1,7 @@
 ---
 id: 362
 title: Levels 4 to 10's music and backdrops in one mockup
-status: running
+status: needs-input
 kind: explore
 parent: 318
 blocked_by: [320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361]
@@ -102,3 +102,14 @@ Questions for the owner:
 - 359 Jostle (10) backdrop Rack: whether the outlines are visible enough at level 10's zoom, or too faint to count as a motif?
 - 360 Jostle (10) backdrop Braces: whether the small strips' dense crosses read as crate braces or as a generic X texture?
 - 361 Jostle (10) backdrop Shelving: whether it reads as a warehouse rack or still too near a grid?
+
+### Round 2
+Page in the gallery: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m362-2 (gallery version 1798581028-120e; page `r/362-2-level-art.html`, round 1's page with one change, reusing round 1's files under `r/362-1/`).
+
+- **Section jumps (my call):** the timeline under Start music, which showed the piece's sections, is now a row of buttons. Clicking one plays the level's piece from that section's first bar, starting the music if it is stopped; all stems and the heat layers jump together, so the mix and the combo heat carry on as before. The playhead, Bar and Section readouts follow. No bar-level scrubbing: sections are the unit asked for.
+- **Not seen:** the inline script passes a syntax check; the page was not opened in a browser here, and nothing has been heard.
+- **Uncommitted, as the brief says:** `plan/mockups-ball/r/362-2-level-art.html` and the gallery `index.html` (the new 362 r:2 line, otherwise the live version) are in the working tree.
+
+Questions for the owner:
+- Which music for each of levels 4 to 10? (Copy the picks line from the page; the backdrops are already picked.)
+- Do the section jumps do what you wanted, or do you want to jump to any bar (click anywhere on the timeline)?
