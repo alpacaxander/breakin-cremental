@@ -1,0 +1,25 @@
+{
+	"ticket": 352,
+	"level": 7,
+	"pattern": "Teeth",
+	"version": 3,
+	"name": "Battlements",
+	"say": "Crenellated bands along the ceiling and the floor, notched at half the teeth's pitch, the floor's merlons between the ceiling's as the combs trade walls.",
+	"tint": {
+		"name": "steel teal",
+		"background": "#0a1213",
+		"light": "#213b3a",
+		"speck": "#29403f"
+	},
+	"share": 0.34,
+	"motif_cover_by_offset": [
+		0.065,
+		0.065,
+		0.065,
+		0.065,
+		0.065,
+		0.065
+	],
+	"ok": true,
+	"problems": []
+}

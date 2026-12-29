@@ -1,7 +1,7 @@
 ---
 id: 352
 title: Backdrop for Teeth (level 7), version 3
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 3 of the three of Teeth's backdrop (level 7), on the concept `plan/brief
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/352/ (backdrop.js, still.png, backdrop.png, strip.png, check.json). Check: ok.
+- Battlements: tint steel teal (background #0a1213, light #213b3a, speck #29403f), share 0.34, cover 0.065 to 0.065.
+- Motif: a band a quarter square off the ceiling and the floor, with merlons half a square long pointing in, 1.5 columns wide every 3.5. Tie to the pattern: the teeth's lane (a 3-column tooth, a 4-column gap) at half size, and the floor's merlons sit half a pitch from the ceiling's, as the combs alternate walls.
+- In the still: a faint crenellation hugging both walls behind the teeth's roots; the middle of the field stays open to the vignette, so the bricks stand clearly in front.
+- Choices beyond the concept: "half the teeth's pitch" read as half the 7-column lane; the band stands off the wall by a dark quarter square so it reads as further back than the wall, not as part of it.
+- Look for: whether a motif only at the edges gives level 7 enough of its own look in a screenshot, or reads as a decorated wall.
