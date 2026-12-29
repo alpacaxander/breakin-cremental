@@ -1,0 +1,56 @@
+{
+	"ticket": 324,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 2,
+	"name": "Stairs",
+	"say": "A canon in F# minor at 150 bpm: a second voice plays the lead's line a bar behind and a third lower, row under row, over steady eighths, with toms falling down the steps every fourth bar.",
+	"key": "F# minor",
+	"bpm": 150,
+	"bars": 64,
+	"seconds": 102.4,
+	"sections": [
+		"First row",
+		"Second row",
+		"Channel",
+		"Down the steps",
+		"Landing",
+		"Row on row",
+		"Back up",
+		"Top step"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.247,
+			"rms": 0.068
+		},
+		{
+			"role": "hat",
+			"peak": 0.086,
+			"rms": 0.004
+		},
+		{
+			"role": "drums",
+			"peak": 0.195,
+			"rms": 0.024
+		},
+		{
+			"role": "lead",
+			"peak": 0.247,
+			"rms": 0.039
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.509,
+		"25": 0.568,
+		"60": 0.697,
+		"120": 0.736,
+		"160": 0.787
+	},
+	"seam": 0,
+	"render_ms": 1114,
+	"ok": true,
+	"problems": []
+}
