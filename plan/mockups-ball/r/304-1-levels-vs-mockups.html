@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The new levels against their last mockups</title>
+<meta name="claude:search" content="Ticket 304: how each of the ten levels of a horizontal breakout incremental game, as the game now builds them, differs from the last design mockup of its pattern. A short table of size, fill and pace, then each level drawn whole as built with its key differences in a line or two.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9;--gold:#ffc825;--red:#ff0040;--brick:#ca52c9;--boss:#7a09fa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1280px;overflow-x:clip}
+h1{font:400 44px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:32px 0 10px;color:var(--gold)}
+h3{font:600 18px/1.3 "Chakra Petch",sans-serif;margin:0;color:var(--cyan)}
+p,li{max-width:900px}
+a{color:var(--sky)}
+.lab{font:12px/1.4 Silkscreen,monospace;color:var(--dim)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font:12px/1.3 Silkscreen,monospace;color:var(--dim);text-align:left;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--wall);font-size:15px;white-space:nowrap}
+td b{color:var(--gold);font-weight:600}
+.same{color:var(--dim)}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:3px 0}
+.lv{background:var(--panel);border:2px solid var(--wall);padding:12px 14px;margin:12px 0}
+.hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+canvas{display:block;width:100%;margin:10px 0 2px;image-rendering:pixelated;background:#0b0616}
+</style>
+</head>
+<body>
+<h1>The new levels against their last mockups</h1>
+<div class="lab">Ticket 304 · the ten levels as committed (cef004e, 300's order) on a fresh save, Brick Density rank 0, against the last mockup round of each pattern</div>
+
+<h2>What changed everywhere</h2>
+<ul>
+<li><b>Size and pace now come from the level's place, not the pattern.</b> The mockups ran at 12 to 24 rows and 1 column a second. In the game, levels run from 12 rows up to 48, and from 1 column a second up to 2.6. Late levels are twice the mockups' height and step two to three times as often.</li>
+<li><b>Every pattern starts at 25% density</b> (Stairs 33%), with 5 density ranks (220). The solid patterns were mocked at 47 to 50% (Stairs, Locks and Blocks), so they open much thinner. Their mocked layout is now rank 3, at 50%.</li>
+<li><b>The game doesn't draw the motion the mockups showed yet.</b> Missing: Locks' 0.4 s snap, Teeth's comb slide, Blocks' weight, and the step glow and slide on Invaders and Jostle. The rules snap at once, and so does the picture.</li>
+<li><b>Every boss throws.</b> It throws 2 columns of its own pattern; Invaders throws a small squadron and Jostle a crate. Only the Invaders and Jostle mockups threw anything.</li>
+<li>The front column stays as painted (24, Columns 29, Invaders 44). A bigger arena therefore opens with more of the field in view: 87% of the screen on level 10, against about 70% in the mockups.</li>
+</ul>
+
+<div class="scroll"><table>
+<thead><tr><th>Level</th><th>Pattern</th><th>Last mockup</th><th>Rows</th><th>Fill</th><th>Columns a second</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<div class="lab" style="margin-top:6px">Each cell: as built / as mocked. Highlighted where they differ. Drawings: the whole level at the start of a round, front to boss. The sky box is the screen, the red line the loss line and the violet block the boss.</div>
+
+<h2>Level by level</h2>
+<div id="lv"></div>
+
+<script src="304-1-levels.js"></script>
+<script>
+{
+const M = [
+  {m:"208-2", f:"208-2-squadrons-sizes.html", name:"Squadrons", rows:24, fill:27, pace:"1", d:[
+    "Half the height: 3 squadrons of 4 files × 3 aliens with 10 squares to sweep. The mockup had 5 squadrons of 6 aliens and 14 squares.",
+    "The front is still column 44, now the grid's last, so the field opens almost wholly off screen. The mockup opened half a screen in.",
+    "No glow before a squadron steps, and no slide: aliens jump a square a tick. The boss throws a new 2-file squadron (round 2's answer), not a file into the rearmost one."]},
+  {m:"210-1", f:"210-1-density-range.html", name:"density range (no pattern round)", rows:16, fill:25, pace:"1", d:[
+    "Matches: the same pattern, size, front and pace.",
+    "Density has 5 ranks, 25/30/37/47/47%, where the mockup had 3 (25/38/47). It tops out at 47%."]},
+  {m:"203-3", f:"203-3-wide-bands-opening.html", name:"Wide bands", rows:24, fill:50, pace:"1", d:[
+    "Thinner stairs: the bands are 4 columns wide and meet only corner to corner. The mockup had 8-wide bands, one unbroken 45° band. The 4-column opening and the flip are kept.",
+    "20 rows (round 3's base of 20), and the front is at 24, not 28.",
+    "The boss throws 2 columns of stairs. The mockup threw nothing."]},
+  {m:"205-4", f:"205-4-slabs-sizes.html", name:"Slabs 6", rows:16, fill:50, pace:"1", d:[
+    "Thin locks: each wall's block is 1/8 of the height and the lane 3/4, where the mockup had 25/50/25. Shut, a B slab is a short plug in the middle of the lane, open at both walls, so the A lanes are no longer sealed rooms below 50%.",
+    "The locks snap at once. The mockup's 0.4 s snap isn't drawn.",
+    "Beats are 0.93 s (the mockup's 1 s). B looks the same as A at rest, which was left to the build. The boss throws 2-column slices of slab."]},
+  {m:"206-4", f:"206-4-relay-grow.html", name:"Relay", rows:24, fill:29, pace:"1", d:[
+    "Teeth are 3 columns wide, not 4. The 4-column gap, the 7/12 length and the Relay cycle are kept.",
+    "The combs switch walls at once. The mockup slid them.",
+    "A step comes every 3.3 s, not every 4 s. The boss throws 2-column slices of a tooth; the mockup threw nothing."]},
+  {m:"223-1", f:"223-1-jostle.html", name:"Rack", rows:24, fill:35, pace:"~1, steady", d:[
+    "The field steps a column every 0.73 s. The mockup moved it at a steady rate.",
+    "No glow before a step and no slide for a loose crate.",
+    "Matches otherwise: crates exactly on the grid, still until knocked, mixed sizes, and a small crate thrown spinning."]},
+  {m:"210-1", f:"210-1-density-range.html", name:"density range (no pattern round)", rows:20, fill:25, pace:"1", d:[
+    "Nearly twice the size. Each pair is 18 brick rows tall, not 10, and 3 or 4 pairs are in view at the start, not 2.",
+    "The same 8-column jump, but every 5.04 s instead of 8 s: the biggest jumps in the game.",
+    "Density has 5 ranks, 25/33/50/50/50%. It tops out at one checkerboard, as before."]},
+  {m:"204-4", f:"204-4-halftone-sizes.html", name:"Halftone", rows:24, fill:27, pace:"1", d:[
+    "Matches the halftone: dithered, painted by square, one noise run the whole length, and density rises (Rise).",
+    "At 40 rows the noise runs on at the same scale. The screen holds more blobs, each about 3/5 the size on screen.",
+    "The field steps a column every 0.54 s. The boss throws 2 columns of noise; the mockup threw nothing."]},
+  {m:"210-1", f:"210-1-density-range.html", name:"density range (no pattern round)", rows:12, fill:25, pace:"1", d:[
+    "Nearly 4× the height. The walls are 44 rows tall, and with the front still at column 29 of 165, about 11 walls are in view at the start (the mockup showed 2).",
+    "The lanes step 2 columns every 0.91 s, against the mockup's 2 s.",
+    "Density has 5 ranks, 25/33/43/50/60%; the mockup had 25/33/50."]},
+  {m:"207-4", f:"207-4-shove-sizes.html", name:"Shove", rows:24, fill:47, pace:"1", d:[
+    "Mostly air: the blocks are 23 columns apart, not 10, and the short blocks have shrunk to slivers 6 squares tall in a 96-square field. In the mockup they were half the height. Rank 3 (50%) is the mockup's layout.",
+    "48 rows, stepping 2 columns every 0.77 s. The back-to-front shove is squeezed into about 0.4 s for the whole field, where the mockup took 0.2 s a block.",
+    "The weight isn't drawn: the longer warning strip, the eased slide and the bigger shake. The boss throws 2-column slices of a block."]},
+];
+const fill = l => { let s = 0, x0 = 1e9; for (let i = 0; i < l.r.length; i += 4) { s += l.r[i+2] * l.r[i+3]; x0 = Math.min(x0, l.r[i]); } return Math.round(100 * s / ((l.end - x0) * l.rows * 2)); };
+const pace = l => [1,1,1,1.08,1.21,1.37,1.59,1.86,2.19,2.61][l.n - 1];
+const cell = (a, b) => a == b ? `<span class="same">${a}</span>` : `<b>${a}</b> / ${b}`;
+document.getElementById('tb').innerHTML = LV.map((l, i) => { const m = M[i];
+  return `<tr><td>${l.n}</td><td>${l.t}</td><td><a href="${m.f}">${m.m}</a> ${m.name}</td><td>${cell(l.rows, m.rows)}</td><td>${cell(fill(l) + '%', m.fill + '%')}</td><td>${cell(pace(l), m.pace)}</td></tr>`; }).join('');
+document.getElementById('lv').innerHTML = LV.map((l, i) => { const m = M[i];
+  return `<div class="lv"><div class="hd"><h3>Level ${l.n} · ${l.t}</h3><span class="lab">${l.rows} rows · ${l.cols} × ${l.rows} grid · against <a href="${m.f}">${m.m} ${m.name}</a></span></div>
+  <canvas id="c${l.n}"></canvas><ul>${m.d.map(t => `<li>${t}</li>`).join('')}</ul></div>`; }).join('');
+const draw = () => { for (const l of LV) {
+  const c = document.getElementById('c' + l.n), W = l.boss + l.bw, H = l.rows * 2;
+  const k = Math.max(1, Math.floor(c.clientWidth * devicePixelRatio / W));
+  c.width = W * k; c.height = H * k; c.style.aspectRatio = W + '/' + H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ca52c9';
+  for (let i = 0; i < l.r.length; i += 4) g.fillRect(l.r[i] * k, l.r[i+1] * k, Math.max(1, l.r[i+2] * k - (k > 2 ? 1 : 0)), Math.max(1, l.r[i+3] * k - (k > 2 ? 1 : 0)));
+  g.fillStyle = '#7a09fa'; g.fillRect(l.boss * k, 0, l.bw * k, H * k);
+  g.fillStyle = '#ff0040'; g.fillRect(l.line * k, 0, Math.max(2, k / 2), H * k);
+  g.strokeStyle = '#00cdf9'; g.lineWidth = Math.max(2, k / 2); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, l.cols * k - g.lineWidth, H * k - g.lineWidth);
+} };
+const ro = new ResizeObserver(draw); ro.observe(document.getElementById('lv'));
+}
+</script>
+</body>
+</html>
