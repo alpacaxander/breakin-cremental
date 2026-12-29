@@ -1,0 +1,25 @@
+{
+	"ticket": 358,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 3,
+	"name": "Hazard",
+	"say": "Sea-green hazard stripes along the top and bottom walls, as deep as the airlock frames, leaning toward the lane like the markings on a door.",
+	"tint": {
+		"name": "sea green",
+		"background": "#04120e",
+		"light": "#0f3a2e",
+		"speck": "#14402f"
+	},
+	"share": 0.34,
+	"motif_cover_by_offset": [
+		0.25,
+		0.25,
+		0.25,
+		0.25,
+		0.25,
+		0.25
+	],
+	"ok": true,
+	"problems": []
+}
