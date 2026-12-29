@@ -1,7 +1,7 @@
 ---
 id: 370
 title: "Boss builds the level: level 3, Checkerboard"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

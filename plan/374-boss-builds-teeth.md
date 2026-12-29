@@ -1,7 +1,7 @@
 ---
 id: 374
 title: "Boss builds the level: level 7, Teeth"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

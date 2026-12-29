@@ -1,7 +1,7 @@
 ---
 id: 377
 title: "Boss builds the level: level 10, Jostle"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

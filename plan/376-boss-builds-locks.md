@@ -1,7 +1,7 @@
 ---
 id: 376
 title: "Boss builds the level: level 9, Locks"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

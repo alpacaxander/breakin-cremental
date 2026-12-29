@@ -1,7 +1,7 @@
 ---
 id: 371
 title: "Boss builds the level: level 4, Scatter"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

@@ -1,7 +1,7 @@
 ---
 id: 375
 title: "Boss builds the level: level 8, Invaders"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

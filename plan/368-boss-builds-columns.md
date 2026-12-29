@@ -1,7 +1,7 @@
 ---
 id: 368
 title: "Boss builds the level: level 1, Columns"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []

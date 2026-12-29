@@ -1,7 +1,7 @@
 ---
 id: 369
 title: "Boss builds the level: level 2, March"
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: []
