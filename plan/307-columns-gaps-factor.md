@@ -1,7 +1,7 @@
 ---
 id: 307
 title: The upgrade factor of Columns with gaps at the top and bottom
-status: needs-input
+status: running
 kind: explore
 parent: 288
 blocked_by: []
@@ -32,6 +32,10 @@ Measure the upgrade factor, as 299 measures it, of a Columns variant with an emp
 - The gallery: `plan/mockups-ball/index.html` (its `M` list) and artifact c17cd350-d2bc-4689-8b25-a43735ea50ad.
 
 ## Feedback
+
+> Do this again with Gap + Thin (1 width columns) version of columns.
+
+(Round 2: the same measurement for Columns with round 1's top and bottom gaps and its columns 1 wide, beside today's Columns and round 1's gaps-only variant in the same run. How the thin columns meet the run's density, more of them or the same count thinner, is the implementer's call, recorded.)
 
 ## Notes
 - **Result:** Columns with the gaps scores 1.04±0.02 against today's Columns at 1.08±0.02 (r2 0.83 and 0.84), in one `bot factor seeds=60 workers=16` run of all ten patterns plus the variant on ea7bde8 (29 min). A second run on seeds 1001 to 1060 gave 1.10 for Columns and 0.98 for the variant. So the gaps lower the factor a little, by 0.04 to 0.12, putting Columns in the 0.98 to 1.04 cluster (Checkerboard 1.02, Jostle and Teeth 0.99) rather than second. The same run's other factors: Blocks 1.16, Scatter 1.07, Checkerboard 1.02, Jostle 0.99, Teeth 0.99, Locks 0.92, Stairs 0.89, March 0.80, Invaders 0.74. All are 0.01 to 0.08 below 299's, in about the same order: today's main has changed since 299.
