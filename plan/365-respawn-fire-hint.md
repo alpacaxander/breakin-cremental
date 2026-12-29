@@ -1,7 +1,7 @@
 ---
 id: 365
 title: A hint to fire a respawned ball
-status: ready
+status: running
 kind: build
 blocked_by: []
 ---
