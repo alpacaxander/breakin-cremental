@@ -9,6 +9,7 @@ script = ExtResource("3_scatter")
 by = 1
 first = 1.0
 every = 1.0
+glide = 1.0
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_scatter"]
 noise_type = 3

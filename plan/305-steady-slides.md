@@ -1,7 +1,7 @@
 ---
 id: 305
 title: Bricks slide steadily when they move, with no jumps
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: [301]
@@ -45,3 +45,12 @@ Wherever bricks move in a level (the field's advance, Locks' slabs, Teeth's comb
 ## Feedback
 
 ## Notes
+- **What changed:** the slide is in the rules (`Brick.slid`, `slide()`, `place()`; `Board.move(group, step, now, time)`; Round's new SLIDES section). A body still takes its new squares at once, so blocking and waves are as before, and slides onto them linearly over the level's slide time; the ball meets it there (`Collide.sweep`), it crosses the loss line there (`_cross`), the back wall rides it there, and the arena draws `place()` (its own 0.12 s eased slide and wall slide are gone). A ball a slide moves onto is pushed out ahead of it, or behind it at a wall (`Round._nudge`, replacing `_carry` and `_sway`'s shove). Fx lands each slide and Sfx thunks as it ends. New `LevelMove.glide` (share of `every`): 0.5 by default, Teeth 0.25, Scatter and Jostle 1 (they creep, with no glow, landing or thunk); Jostle's loose crates creep at the field's pace in `_jostle`. Checked: `tests/run.sh test` (physics fuzz included, plus a new rules `_slides`), `boot`, `bot check`; a throwaway probe (not committed) stepped every level 30 s at 120 Hz: no drawn brick moves more than 7.4 units in a frame (Teeth's wall switch, the fastest), Scatter's boss creeps 3.0 units every 0.1 s, at most 0.36 less once every 1.6 s. Not recorded as a clip: that is 304 round 3's movement page.
+- **My calls:** the slide lives in the rules, as the ball must hit what is drawn. It moves on at whole 60ths of a second (`Brick.TICK`) and a step is split at each while one runs, so a round still plays the same at 60, 120 and 240 steps a second (the rates fuzz holds). Slide time: half the cycle by default (Locks' snap and step and Checkerboard's two halves each fit), a quarter on Teeth (its switch comes a quarter cycle after the step), an Invaders squadron's tick (a steady sweep), the whole cycle on Scatter and Jostle. The wait: a step no longer waits for a ball at all; its slide pushes the ball ahead (a waiting body stalled the bodies behind it once slides held its squares). Locks' and Teeth's moves to their places still wait 2 s at most, so a ball is not squeezed between closing halves. A body may now step past the grid's paddle-side edge, so one sliding across the loss line never holds up those behind it.
+
+### For review
+- Slide in the rules, not only the picture (other: draw-only slides, which with Checkerboard's 8-column step would put the face the ball meets up to 8 columns from the face drawn).
+- Linear slides over half the cycle, a quarter on Teeth, the tick on Invaders, the whole cycle on Scatter and Jostle (other: the mockups' 0.12 to 0.4 s eased slides, which read as the jumps the owner asked to remove; or the whole cycle everywhere, which would make every level creep like Scatter).
+- Steps never wait for a ball; the slide pushes it (other: keep the 2 s wait, which stalled whole rows behind a body waiting on a ball and broke Scatter's constant rate). CLAUDE.md's "a step waits for a ball in its way, at most 2 s" is now only Locks' and Teeth's moves: 302's to update.
+- A creeping level (Scatter, Jostle) shows no warning glow, landing shake or thunk, since it never stops (other: keep them each second, which marks a creep as steps).
+- Procs (a blast, an arc, a shard, the Black hole, a cannon's shot) still find bodies by their squares, up to a slide off where they are drawn (ponytail in Round's SLIDES); a Shove's push moves a loose Jostle crate at once (ponytail in `_push`).

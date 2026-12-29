@@ -536,8 +536,9 @@ static func _invaders(t: Node) -> void:
 	round = Round.new(level.board, stats, 1)
 	var ball: Ball = round.balls[0]
 	ball.put(Vector2(44.5, 11.5) * Board.SQUARE, Vector2.LEFT)  # just below squadron 0's first alien, which sweeps down
-	run_to.call(round, 0.3)
-	t.check(is_equal_approx(ball.pos.y, 12 * Board.SQUARE + ball.size * 0.5 + Round.EDGE_SLOP) and round.board.bricks_in(ball.rect()).is_empty(),
+	var alien: Brick = round.board.squares[Vector2i(44, 10)]
+	run_to.call(round, 0.5)  # its first tick, sliding a square down over the tick, has reached the ball
+	t.check(is_equal_approx(ball.pos.y, alien.place(round.clock).end.y + ball.size * 0.5 + Round.EDGE_SLOP) and alien.place(round.clock).end.y > 184.0,
 			"Invaders' sweep shoves a ball in its way on ahead of it: at %s" % ball.pos)
 	for b: Brick in squadron.call(round, 4):
 		round.board.take(b)  # the rearmost squadron cleared: room for a throw
@@ -637,15 +638,18 @@ static func _jostle(t: Node) -> void:
 	round.shard_hit.connect(func(s: Brick, _p: Vector2, _d: Vector2) -> void: struck.append(s))
 	run_to.call(round, 0.3)
 	t.check(blasted and c.vel != Vector2.ZERO and struck.size() == 1 and struck[0].crate == c, "a blast and a shard reach the bodies of Jostle's turned crate, and the blast knocks it")
-	# The field steps whole, racked and loose; a loose crate crosses the loss line.
+	# The field creeps on whole, racked and loose alike (Round, SLIDES); a loose crate crosses the loss line.
 	stats.ball_speed = 0.0  # no ball in the way
 	round = Round.new(level.board, stats, 1)
 	c = front.call(round)
 	round.board.loosen(c)
 	var still: Brick = round.board.bricks.filter(func(x: Brick) -> bool: return x.crate and x.crate != c)[0]
 	var at := [still.at.x, c.pos.x]
-	run_to.call(round, round.board.advance.first + 0.05)
-	t.check(still.at.x == at[0] - 1 and c.pos.x == at[1] - Board.SQUARE and round.board.loose.size() == 1, "Jostle's field steps a column at once, racked and loose crates alike")
+	var move := round.board.advance
+	run_to.call(round, move.first + move.every * 0.5)
+	var half := move.by * Board.SQUARE * 0.5
+	t.check(still.at.x == at[0] - 1 and absf(still.place(round.clock).position.x - (at[0] * Board.SQUARE - half)) < 1.0 and absf(c.pos.x - (at[1] - half)) < 1.0
+			and round.board.loose.size() == 1, "Jostle's field creeps on steadily, racked and loose crates alike: half a step in half a cycle")
 	var gone: Array[Brick] = []
 	round.crossed.connect(gone.append_array)
 	c.vel = Vector2(-600.0, 0.0)

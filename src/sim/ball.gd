@@ -30,6 +30,8 @@ var gone := 0.0
 ## Rules only: true when the minimum angles have turned this ball straight back along the line it came on, so
 ## the next time they would, it goes to the other side (Round, ONE BOUNCE).
 var back := false
+## Rules only: how many times a slide has pushed it out of a body (Round._nudge).
+var pushes := 0
 ## Rules only: the boosters it went into since it last turned (Round, BOOSTERS), so the sweep does not meet one again
 ## on its way out. put() clears it.
 var through: Array[Brick] = []

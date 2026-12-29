@@ -29,6 +29,19 @@ enum Waves {
 @export var first := 1.0
 ## Seconds from one cycle to the next.
 @export var every := 1.0
+## The share of `every` a step slides over, steadily, onto its squares (Round, SLIDES); at 0 it moves at once. At 1
+## the field creeps on and never stops, and no glow or landing marks a step.
+@export_range(0.0, 1.0) var glide := 0.5
+
+
+## Seconds a step slides over (`glide`).
+func slide_time() -> float:
+	return glide * every
+
+
+## True if the field creeps on and never stops (`glide`).
+func creeps() -> bool:
+	return glide >= 1.0
 
 
 ## The lane or column of squares (`size` columns from the pattern's front column `first`) the column `x` as painted

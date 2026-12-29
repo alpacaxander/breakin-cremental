@@ -243,7 +243,7 @@ func broken(brick: Brick, cause: Round.Cause) -> void:
 	if cause != Round.Cause.HOLE or _round.hole == null or _round.hole.exit or brick == _round.boss:
 		return
 	var s := Swallowed.new()
-	s.rect = brick.rect().grow(-1.0)
+	s.rect = brick.place(_round.clock).grow(-1.0)
 	s.colour = Palette.brick(brick)
 	s.to = _round.hole.pos
 	s.at = _clock

@@ -46,6 +46,7 @@ func run(p_t: Node) -> void:
 	_moving()
 	_waves()
 	_knockback()
+	_slides()
 	_boosters()
 	_splitters()
 	_explosives()
@@ -1590,6 +1591,56 @@ func _moving() -> void:
 	t.check(heard.size() == 3 and b.brick(Vector2i(57, 1)) != null and b.brick(Vector2i(7, 1)) != null, "it moves again every `every` s")
 
 
+
+## Slides (Round, SLIDES): a body takes its new squares at once and slides onto them steadily over the level's slide
+## time, at whole TICKs; a ball meets it where it stands. At a glide of 1 the field creeps on, never stopping, and a
+## ball in its way is pushed ahead of it.
+func _slides() -> void:
+	var board := _board({FAR: SOLID, Vector2i(20, 1): 1})
+	board.advance = _move(1, 1.0, 2.0)
+	board.advance.glide = 0.5  # a column over 1 s
+	var stats := _sealed(board)
+	stats.ball_speed = 0.0
+	var round := Round.new(board, stats, 1)
+	_run(round, 1.01)
+	var b := round.board.brick(Vector2i(19, 1))
+	var xs: Array[float] = []
+	for i in 5:
+		xs.append(b.place(round.clock).position.x)
+		_run(round, 0.25)
+	t.check(b.at.x == 19 and xs[0] > 319.0 and is_equal_approx(xs[4], 304.0), "a step takes its squares at once and slides onto them (%s)" % [xs])
+	var steps := range(3).map(func(i: int) -> float: return xs[i] - xs[i + 1])
+	t.check(steps.all(func(d: float) -> bool: return absf(d - 4.0) < 0.3), "steadily: as far every quarter second (%s)" % [steps])
+	var tick := floorf(round.clock / Brick.TICK + 1.0) * Brick.TICK  # a fresh slide, read inside one TICK and the next
+	b.slid = Vector2(16.0, 0.0)
+	b.slid_at = tick
+	b.slid_for = 1.0
+	t.check(b.slide(tick + Brick.TICK * 0.2) == b.slide(tick + Brick.TICK * 0.8) and b.slide(tick + Brick.TICK * 1.2) != b.slide(tick),
+			"a slide moves on at whole TICKs of the clock only, so at any step size it stands in the same places")
+	round.clock = tick + 0.5
+	var ball := round.balls[0]
+	ball.put(Vector2(280.0, 96.0), Vector2.RIGHT)
+	var hit := Collide.sweep(round, ball, 100.0)
+	t.check(hit != null and hit.brick == b and is_equal_approx(hit.point.x, b.place(round.clock).position.x - ball.size * 0.5),
+			"a ball meets a sliding body where it stands, not on its squares (%s)" % (hit.point if hit else null))
+
+	var creep := _board({FAR: SOLID, Vector2i(20, 1): 1})
+	creep.advance = _move(1, 1.0, 1.0)
+	creep.advance.glide = 1.0
+	round = Round.new(creep, stats, 1)
+	round.balls[0].put(Vector2(300.0, 96.0), Vector2.RIGHT)  # still, in its way
+	b = round.board.brick(Vector2i(20, 1))
+	_run(round, 1.0)
+	xs.clear()
+	for i in 13:
+		xs.append(b.place(round.clock).position.x)
+		_run(round, 0.25)
+	steps = range(12).map(func(i: int) -> float: return xs[i] - xs[i + 1])
+	t.check(steps.all(func(d: float) -> bool: return absf(d - 4.0) < 0.3), "at a glide of 1 the field creeps on at one rate, never stopping, a ball in its way or not (%s)" % [steps])
+	var ball_x := round.balls[0].pos.x
+	t.check(is_equal_approx(ball_x, b.place(round.clock).position.x - round.balls[0].size * 0.5 - Round.EDGE_SLOP),
+			"and pushes the ball ahead of it (%.2f)" % ball_x)
+
 ## A LevelMove: `by` columns at `first` s and every `every` s after, in `waves` of `size`, `apart` s apart.
 func _move(by: int, first: float, every: float, waves := LevelMove.Waves.FIELD, size := 8, apart := 0.0) -> LevelMove:
 	var move := LevelMove.new()
@@ -1599,13 +1650,13 @@ func _move(by: int, first: float, every: float, waves := LevelMove.Waves.FIELD, 
 	move.waves = waves
 	move.size = size
 	move.apart = apart
+	move.glide = 0.0  # at once: these check the steps, _slides the slide
 	return move
 
 
 ## A moving level's waves (Round, MOVING LEVELS), picked by where each body stands: level 1's lanes front to back,
 ## level 2's bands B after A, level 3's pairs back to front with the rear into the front's holes first. A body across
-## two waves goes with the later; a blocked body waits alone and goes once it is clear; a ball holds a body
-## ADVANCE_WAIT s at most; a cycle's crossings take the paddle once; and odd bodies never stop level 3's field.
+## two waves goes with the later; a blocked body waits alone and goes once it is clear; a ball holds none; a cycle's crossings take the paddle once; and odd bodies never stop level 3's field.
 func _waves() -> void:
 	# Lanes 8 columns wide from the front column (20): one a lane, and a body 2 wide across lanes 0 and 1.
 	var board := _board({Vector2i(20, 1): 1, Vector2i(28, 1): 1, Vector2i(36, 1): SOLID})
@@ -1659,16 +1710,14 @@ func _waves() -> void:
 	_run(round, 1.0)
 	t.check(b.brick(Vector2i(16, 0)) != null and b.brick(Vector2i(24, 0)) != null, "then the front column steps a square's width")
 
-	# A ball that never leaves the way (still) holds a body only ADVANCE_WAIT s; then it goes, carrying the ball.
+	# A ball that never leaves the way (still) holds no body: it steps on, pushing the ball ahead (SLIDES).
 	var stuck := _board({FAR: SOLID, Vector2i(20, 1): 1})
 	stuck.advance = _move(1, 1.0, 10.0)
 	var waited := Round.new(stuck, stats, 1)
 	waited.balls[0].put(Vector2(310, 64), Vector2.RIGHT)  # in front of (20, 1), in its way
-	_run(waited, 1.0 + Round.ADVANCE_WAIT - 0.1)
-	t.check(waited.board.brick(Vector2i(20, 1)) != null and waited.board.brick(Vector2i(58, 0)) != null, "a body waits for a ball in its way, alone")
-	_run(waited, 0.2)
-	t.check(waited.board.brick(Vector2i(19, 1)) != null and waited.balls[0].pos == Vector2(294, 64),
-			"but only ADVANCE_WAIT s: then it goes, carrying the ball its step")
+	_run(waited, 1.01)
+	t.check(waited.board.brick(Vector2i(19, 1)) != null and is_equal_approx(waited.balls[0].pos.x, 304.0 - waited.balls[0].size * 0.5 - Round.EDGE_SLOP),
+			"a step never waits for a ball in its way: it pushes the ball out ahead of it (%s)" % waited.balls[0].pos)
 
 	# Two waves of one cycle carry bricks across the loss line (column 3): each brick takes CROSS_TAKE.
 	board = _board({Vector2i(4, 0): 1, Vector2i(5, 2): 1, Vector2i(10, 6): SOLID})
@@ -1704,7 +1753,7 @@ func _waves() -> void:
 
 ## Shove (KNOCKBACK): at stats.shove a level brick that is neither explosive nor a splitter is made a shove brick, and
 ## at 0 none is and no number is drawn. A shove brick's break pushes the whole field back a column at the step's
-## end, carrying a ball in the way; breaks in a step add up, never past where the field began, the beat keeps its
+## end, pushing a ball in the way ahead of it; breaks in a step add up, never past where the field began, the beat keeps its
 ## time, and other breaks push nothing.
 func _knockback() -> void:
 	var cell := Vector2i(20, 3)
@@ -1718,6 +1767,7 @@ func _knockback() -> void:
 	t.check(not none.board.brick(cell).shove and none.rng.state == fresh.state, "with no Shove no brick is a shove brick and no number is drawn")
 	var board := _board({FAR: SOLID, Vector2i(20, 1): 1, Vector2i(30, 3): 1})
 	board.advance = _move(1, 1.0, 1.0)
+	board.advance.glide = 0.5  # the push slides, so a ball in its way is pushed ahead of it
 	var breaks: Array[Vector2i] = [Vector2i(40, 1), Vector2i(40, 3), Vector2i(40, 5), Vector2i(40, 7)]
 	for c in breaks:
 		board.put(Brick.new(1), Board.square(c))
@@ -1738,7 +1788,8 @@ func _knockback() -> void:
 			"three shove bricks broken in a step push the whole field back three columns, off-screen bricks too")
 	t.check(heard.size() == 1 and heard[0][1] == -3 and heard[0][0].map(_cell).has(Vector2i(23, 1)) and round.moved == 0,
 			"shifted says where they are, with -3 columns; moved goes back with them")
-	t.check(round.balls[0].pos == Vector2(392, 96), "a ball in the way is carried back with the field")
+	_run(round, 0.52)  # its slide, to its last TICK
+	t.check(is_equal_approx(round.balls[0].pos.x, 384.0 + round.balls[0].size * 0.5 + Round.EDGE_SLOP), "a ball in the way is pushed back ahead of the field (%s)" % round.balls[0].pos)
 	t.check(is_equal_approx(round._cycle_at, 1.0), "the beat keeps its time")
 	b.brick(breaks[3] + Vector2i(3, 0)).shove = false
 	round.hit_brick(b.brick(breaks[3] + Vector2i(3, 0)), Round.Cause.BLAST, Vector2.RIGHT)
@@ -1747,7 +1798,8 @@ func _knockback() -> void:
 	var pin := Round.new(_board({FAR: SOLID, Vector2i(55, 3): 1}), _sealed(_board()), 1)
 	pin.balls[0].put(Vector2(920, 224), Vector2.LEFT)  # between (55, 3) and the back wall: 3 columns would pin it there
 	pin._push(-3)
-	t.check(pin.moved == -2 and pin.board.brick(Vector2i(57, 3)) != null and pin.balls[0].pos.x == 952.0,
+	pin._nudge()
+	t.check(pin.moved == -2 and pin.board.brick(Vector2i(57, 3)) != null and is_equal_approx(pin.balls[0].pos.x, 928.0 + pin.balls[0].size * 0.5 + Round.EDGE_SLOP),
 			"a push that would pin a ball against the back wall under a brick goes a column less (%d)" % pin.moved)
 
 
@@ -2237,7 +2289,7 @@ func _boss() -> void:
 			"a ball's hit on the boss throws, one within %d s of that throw does not, nor does a blast (%s)" % [Round.THROW_COOLDOWN, throws])
 
 	# The back wall rides on the boss's back once that is nearer than the grid's edge (back_wall). The boss spans every
-	# row, so a ball meets its face at any height and nothing gets past it; a step that would move it over a hitter waits.
+	# row, so a ball meets its face at any height and nothing gets past it; its step waits for no ball (SLIDES).
 	board = _board()
 	board.advance = _move(1, 0.5, 0.5)
 	board.length = 28
@@ -2253,10 +2305,8 @@ func _boss() -> void:
 				"two steps on, it stands on the boss's back, and a ball at y %d meets the boss's face (%s)" % [y, round.back_wall()])
 	ball.put(Vector2(410, 256), Vector2.LEFT)
 	_run(round, 0.6)
-	t.check(round.back_wall() == 928.0, "a step that would move the boss over a ball waits")
-	ball.put(Vector2(200, 256), Vector2.LEFT)
-	_run(round, TICK * 2.0)
-	t.check(round.back_wall() == 912.0, "and goes once the ball is out of its way (%s)" % round.back_wall())
+	t.check(round.back_wall() == 912.0 and not Collide.overlap(round.boss.place(round.clock), ball.rect()),
+			"a step moves the boss on with a ball in its way, never over it (%s)" % round.back_wall())
 
 
 ## The Return Lane (docs/design/physics.md): with k copies a ball heading for the paddle past its edge goes at most

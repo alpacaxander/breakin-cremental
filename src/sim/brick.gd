@@ -4,6 +4,9 @@ extends RefCounted
 ## the board. A body covers its own squares of 16 x 16 units (Board, SQUARES AND BODIES) and has one HP pool and one
 ## kind.
 
+## Seconds of the round's clock a slide moves on by (slide()).
+const TICK := 1.0 / 60.0
+
 ## Its place: the square its shape is measured from, in squares (Board.put sets it). It keeps it once it is off the
 ## board, so a broken brick's rect() is where it stood.
 var at := Vector2i.ZERO
@@ -53,8 +56,13 @@ var owed := 0
 var next_at := INF
 ## On Invaders (Round, INVADERS): the squadron it sweeps with, an index of Round._squads; -1 for none. Its halves keep it.
 var squad := -1
-## Seconds a ball has held its owed step (Round.ADVANCE_WAIT).
+## Seconds a ball has held its move to its place on Locks or Teeth (Round._snap, ADVANCE_WAIT).
 var held := 0.0
+## On a moving level (Round, MOVING LEVELS): as it last moved, at the round's clock `slid_at`, it stood `slid` units
+## from its new squares, and it slides onto them steadily over `slid_for` s (slide()).
+var slid := Vector2.ZERO
+var slid_at := 0.0
+var slid_for := 0.0
 ## On Jostle (Board._jostle, Round, JOSTLE): the crate it is part of; null for none. Its pieces and halves keep it.
 var crate: Crate
 
@@ -80,6 +88,25 @@ func squares(from := at) -> Array[Vector2i]:
 ## bounding rectangle of its box turned onto the board.
 func rect() -> Rect2:
 	return crate.xform() * box() if loose() else box()
+
+
+## How far from its squares it stands at the round's clock `now` as it slides onto them (Round, MOVING LEVELS). The
+## slide moves on at whole TICKs of the clock only, so at any step size a ball meets it in the same places (Round,
+## TICK RATE).
+func slide(now: float) -> Vector2:
+	var t := floorf(now / TICK + 1e-6) * TICK
+	if slid_for <= 0.0 or t >= slid_at + slid_for:
+		return Vector2.ZERO
+	return slid * (1.0 - maxf(t - slid_at, 0.0) / slid_for)
+
+
+## Its rectangle where it stands at the round's clock `now`: rect() moved by its slide. A ball meets it there, it
+## crosses the loss line from there and the arena draws it there.
+func place(now: float) -> Rect2:
+	var r := rect()
+	if not loose():
+		r.position += slide(now)
+	return r
 
 
 ## True if it is a body of a loose crate (Jostle): off the squares, in its crate's frame.
@@ -115,6 +142,9 @@ func copy() -> Brick:
 	b.owed = owed
 	b.next_at = next_at
 	b.held = held
+	b.slid = slid
+	b.slid_at = slid_at
+	b.slid_for = slid_for
 	b.squad = squad
 	b.crate = crate
 	return b

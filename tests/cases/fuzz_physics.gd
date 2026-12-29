@@ -82,8 +82,10 @@ func _random_board(rng: RandomNumberGenerator) -> Board:
 
 
 ## What a ball centred on `point` is inside of, by more than SLACK, or "" for nothing. A brick in `grown` is not
-## counted: a moving level moved it there after the ball had passed, at the end of the step being checked.
-func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {}) -> String:
+## counted: a moving level moved it there after the ball had passed, at the end of the step being checked. A body
+## sliding (Round, SLIDES) counts only where it stood both now and `ago` s and a TICK before, so wherever it stood
+## as the ball moved in a step of `ago` s.
+func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {}, ago := 0.0) -> String:
 	var board := round.board
 	var size := board.size()
 	if point.y < half - SLACK or point.y > size.y - half + SLACK or point.x > size.x - half + SLACK:
@@ -91,9 +93,16 @@ func _inside(point: Vector2, half: float, round: Round, paddle: bool, grown := {
 	var square := Rect2(point, Vector2.ZERO).grow(half - SLACK)
 	if paddle and round.paddle.length > 0.0 and square.intersects(round.paddle.rect(size.y)):  # at 0 it catches nothing (Collide)
 		return "paddle"
-	for brick in board.bricks_in(square):
-		if not grown.has(brick) and not brick.booster and not (brick.crate and brick.crate.loose):  # a ball goes through a booster (Round, BOOSTERS); a loose crate is met in its own frame, not by this box (Round, JOSTLE)
-			return "brick %s" % brick.at
+	var reach := board.reach(round.clock)
+	for brick in board.bricks_in(square.grow_individual(reach.x, reach.y, reach.x, reach.y)):
+		if grown.has(brick) or brick.booster or brick.loose():  # a ball goes through a booster (Round, BOOSTERS); a loose crate is met in its own frame, not by this box (Round, JOSTLE)
+			continue
+		var now := brick.slide(round.clock)
+		var was := brick.slide(round.clock - ago - Brick.TICK)
+		for s in brick.shape:
+			var r := Rect2(Vector2(brick.at + s.position) * Board.SQUARE, Vector2(s.size) * Board.SQUARE)
+			if Rect2(r.position + now, r.size).intersection(Rect2(r.position + was, r.size)).intersects(square):
+				return "brick %s" % brick.at
 	return ""
 
 
@@ -177,6 +186,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	var used := {}
 	var boost := {}
 	var dirs := {}
+	var pushes := {}  # ball id -> its Ball.pushes at the last check: one pushed by a slide since has no path (Round, SLIDES)
 	var launched := {}  # ball id -> a line it may take at any angle until it turns: its launch, the volley's, a wedge exit's
 	var skip := {}
 	var still := {}  # contacts in a row that barely moved the ball (Round.WEDGE_TRAVEL), per ball: a wedge exit may leave at any angle
@@ -201,6 +211,10 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				dirs[ball.id] = ball.dir
 				skip[ball.id] = true
 				still[ball.id] = 0
+			if ball.pushes != pushes.get(ball.id, ball.pushes):  # pushed: no path
+				at[ball.id] = ball.pos
+				skip[ball.id] = true
+			pushes[ball.id] = ball.pushes
 			var a: Vector2 = at[ball.id]
 			# Collide: the paddle meets only a ball not moving right, so one moving right (the Shield sent it back) goes
 			# through it from behind. dirs still holds the dir this piece was run along.
@@ -208,7 +222,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 			var cuts := ceili(a.distance_to(ball.pos) / 1.0)
 			for i in cuts + 1:
 				var p := a.lerp(ball.pos, float(i) / maxi(cuts, 1))
-				var what: String = me._inside(p, h, round, solid, grown)
+				var what: String = me._inside(p, h, round, solid, grown, dt)
 				if what:
 					me._say(wrong, "a ball's path goes into a " + what.get_slice(" ", 0), "%s: ball %d at %s (%s)" % [tag, ball.id, p, what])
 					break
@@ -254,7 +268,7 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 	# Collide: "a seam inside a wall of bricks is never an edge". The face a ball bounces off is never one that a
 	# brick next to it covers wherever the ball touches it. The face is read from the axis the bounce flipped.
 	var seam := func(brick: Brick, cause: Round.Cause) -> void:
-		if cause != Round.Cause.BALL or (brick.crate and brick.crate.loose):  # a loose crate turns: its faces are its own (Round, JOSTLE)
+		if cause != Round.Cause.BALL or (brick.crate and brick.crate.loose) or brick.slide(round.clock) != Vector2.ZERO:  # a loose crate turns: its faces are its own (Round, JOSTLE); a sliding body stands off its squares (Round, SLIDES)
 			return
 		for ball: Ball in balls:
 			if not dirs.has(ball.id) or dirs[ball.id] == ball.dir or still.get(ball.id, 0) >= Round.WEDGED - 2 or skip.has(ball.id):

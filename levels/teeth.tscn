@@ -12,6 +12,7 @@ size = 8
 apart = 0.15
 first = 1.0
 every = 4.0
+glide = 0.25
 
 [node name="Teeth" type="TileMapLayer"]
 texture_filter = 1

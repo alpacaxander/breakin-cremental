@@ -11,12 +11,11 @@ extends Node2D
 ##                                                             moving level glows or slides, the boss is shoved
 ##                                                             or trembles (_boss)
 ##
-## A MOVING LEVEL (Round, MOVING LEVELS) moves in the rules at once, wave by wave; the picture catches up. For
-## Fx.SHIFT_WARN s before a body's step (Round.step_in) its paddle-side face glows brighter, holding while it waits.
-## On each `shifted` what moved is drawn from the columns it moved back, easing onto its place over Fx.SHIFT_SLIDE s
-## from its own step by the round's clock: the picture lags the rules, so a ball can meet a face drawn a little behind, never pass
-## through a drawn brick. Fx lands it. On `thrown` the boss's throw is drawn the same way, each brick flying in from
-## the boss's face to its place over THROW_FLY s.
+## A MOVING LEVEL (Round, MOVING LEVELS) moves wave by wave, each body sliding steadily onto its new squares; it is
+## drawn where the rules say it stands (Brick.place, Round, SLIDES), so a ball meets what is drawn. For Fx.SHIFT_WARN s
+## before a body's step (Round.step_in) its paddle-side face glows brighter, holding while it waits; a field that
+## creeps (LevelMove.creeps) never glows. Fx lands each slide as it ends. On `thrown` each brick of the boss's throw
+## is drawn flying in from the boss's face to its place over THROW_FLY s, the picture behind the rules.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
 ##                   cannons and the balls
@@ -25,7 +24,7 @@ extends Node2D
 ## BACKDROP (docs/art.md, "Backdrop"). Faint, in the level's tint (Palette.tint), and further away the further back
 ## it is drawn, so the bricks sit over it. From the back: the tint over the whole screen (level.gd), a vignette of
 ## RINGS steps lighter toward the middle, the level's motif (level.gd `motif`: drawn at half the bricks' size,
-## stepping MOTIF_RATE of the columns the field steps, by Round.moved, once a cycle as its first wave steps, and easing
+## stepping MOTIF_RATE of the columns the field steps, by Round.moved, once a cycle as its first wave steps, and sliding
 ## in as the bricks slide; while no round runs, in the Summary, it goes on stepping on the level's own rhythm, its
 ## LevelMove's `first`, `by` and `every`, and Play carries on from where it is), then the dust (half of it nearer:
 ## bigger, brighter and twice as fast) drifting toward the paddle a unit at a time, and the clusters crawling that
@@ -97,14 +96,8 @@ var round: Round
 ## Where each ball (by id) and the paddle were one step ago.
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
-## A moving level's last step: what moved, and the clock it moved at.
-var _slid: Dictionary[Brick, Vector2] = {}  # what moved: how many columns, and the round's clock it moved at
-var _slid_until := -INF  # the round's clock the last of them is at rest
 var _flying: Dictionary[Brick, float] = {}  # the bricks of the last throw: units right of its place each starts
 var _thrown_at := -INF
-var _wall := 0.0  # the back wall's x after the last step (Round.back_wall), how far it moved then, in units, and when
-var _wall_slid := 0.0
-var _wall_at := -INF
 var _glowing := false  # a brick glowed in the last draw (_step_glow)
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
@@ -148,11 +141,7 @@ func show_round(p_round: Round) -> void:
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
 	round.thrown.connect(_on_thrown)
-	_slid.clear()
 	_flying.clear()
-	_wall = round.back_wall()
-	_wall_slid = 0.0
-	_wall_at = -INF
 	_moved_was = round.moved
 	_idle = false
 	if _dust.is_empty():
@@ -202,22 +191,13 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	if round.clock >= _slid_until:
-		_slid.clear()
-	var moving := not _slid.is_empty() or _slide(_wall_at) > 0.0 or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
+	var moving := round.board.reach(round.clock) != Vector2.ZERO or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
 
 
 func _on_shifted(bricks: Array[Brick], columns: int) -> void:
-	if round.back_wall() != _wall:  # as a brick, the wall slides in from its last move only
-		_wall_slid = _wall - round.back_wall()
-		_wall_at = round.clock
-	_wall = round.back_wall()
-	for b in bricks:  # each wave slides from its own step
-		_slid[b] = Vector2(columns, round.clock)
-	_slid_until = round.clock + Fx.SHIFT_SLIDE
 	if round.moved != _moved_was:
 		_step_by = round.moved - _moved_was
 		_stepped += _step_by
@@ -241,15 +221,10 @@ func _fly() -> float:
 	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
 
 
-## How much of its step what moved at the round's clock `at` is still drawn back: 1 easing out to 0. Times the
-## columns it moved, that is how far right of its place it is drawn.
-func _slide(at: float) -> float:
-	var u := (round.clock - at) / Fx.SHIFT_SLIDE  # in 8 ms steps: smooth enough for 0.12 s
-	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
-
-
 ## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN), held while it waits.
 func _step_glow(brick: Brick) -> float:
+	if round.board.advance and round.board.advance.creeps():
+		return 0.0
 	return clampf(1.0 - round.step_in(brick) / Fx.SHIFT_WARN, 0.0, 1.0)
 
 
@@ -319,10 +294,10 @@ func _draw_shield(height: float) -> void:
 				Palette.lit(Color(Palette.PLAYER, flash), boost))
 
 
-## The back wall's x as drawn: Round.back_wall, still sliding in with what moved at the last step (_slide), and
-## shoved with the boss on its back (Fx.boss_knock).
+## The back wall's x as drawn: Round.back_wall, sliding with the boss (Round, SLIDES), and shoved with the boss on
+## its back (Fx.boss_knock).
 func _back() -> float:
-	return round.back_wall() + _slide(_wall_at) * _wall_slid + fx.boss_knock()
+	return round.back_wall() + fx.boss_knock()
 
 
 # The motif (BACKDROP) in `colour`, cut to `grid`. Each is its level's bricks' pattern at half size.
@@ -355,10 +330,11 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 
 
 # How many columns toward the paddle the motif is drawn: MOTIF_RATE of the columns it has stepped, its last step
-# easing in as bricks slide (_slide).
+# sliding in steadily as bricks slide (LevelMove.slide_time).
 func _motif_off() -> float:
-	var u := (_time - _moved_at) / Fx.SHIFT_SLIDE
-	var back := 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u) * _step_by
+	var time := round.board.advance.slide_time() if round.board.advance else 0.0
+	var u := (_time - _moved_at) / time if time > 0.0 else 1.0
+	var back := 0.0 if u >= 1.0 else (1.0 - u) * _step_by
 	return MOTIF_RATE * (_stepped - back)
 
 
@@ -427,7 +403,7 @@ func _draw_bricks() -> void:
 	_glowing = false
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
-		var rect := brick.rect()
+		var rect := brick.place(round.clock)  # where it stands as it slides (Round, SLIDES)
 		var turned := brick.loose()  # Jostle's: drawn in its crate's frame, uncut
 		if turned:
 			if not board.in_view(brick):
@@ -435,8 +411,6 @@ func _draw_bricks() -> void:
 			rect = brick.box()
 			_bricks.draw_set_transform_matrix(brick.crate.xform())
 		else:
-			if _slid.has(brick):
-				rect.position.x += _slide(_slid[brick].y) * Board.SQUARE * _slid[brick].x
 			if fly > 0.0 and _flying.has(brick):
 				rect.position.x += fly * _flying[brick]
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall

@@ -92,24 +92,27 @@ static func sweep(round: Round, ball: Ball, distance: float) -> Hit:
 		plane = _plane
 		surface = Hit.Surface.PADDLE
 
-	# Bricks: the bodies on the squares the ball's square can reach in this move, each by the rects of its shape.
+	# Bricks: the bodies on the squares the ball's square can reach in this move, each by the rects of its shape where
+	# it stands as it slides (Brick.slide): its squares are at most the board's reach from there.
 	var squares := round.board.squares
 	var sq := Board.SQUARE
 	var share := -INF  # how much of the ball is on the best rect, along the face it hit
 	var brick: Brick = null
 	var last: Brick = null  # the body just swept: a column's squares of one body come together
-	var x0 := maxi(floori((minf(p.x, q.x) - h - 1.0) / sq), 0)
-	var x1 := mini(floori((maxf(p.x, q.x) + h + 1.0) / sq), round.board.cols - 1)
-	var y0 := maxi(floori((minf(p.y, q.y) - h - 1.0) / sq), 0)
-	var y1 := mini(floori((maxf(p.y, q.y) + h + 1.0) / sq), round.board.rows * 2 - 1)
+	var reach := round.board.reach(round.clock) + Vector2.ONE * (h + 1.0)
+	var x0 := floori((minf(p.x, q.x) - reach.x) / sq)  # past the paddle-side edge too (Board.bricks_in)
+	var x1 := mini(floori((maxf(p.x, q.x) + reach.x) / sq), round.board.cols - 1)
+	var y0 := maxi(floori((minf(p.y, q.y) - reach.y) / sq), 0)
+	var y1 := mini(floori((maxf(p.y, q.y) + reach.y) / sq), round.board.rows * 2 - 1)
 	for cx in range(x0, x1 + 1):
 		for cy in range(y0, y1 + 1):
 			var b: Brick = squares.get(Vector2i(cx, cy))
 			if b == null or b == last or b in ball.through:  # a booster it is going through (Round, BOOSTERS)
 				continue
 			last = b
+			var off := b.slide(round.clock)
 			for s in b.shape:  # a body met again in the next column gives the same contacts, so changes nothing
-				var r := Rect2(Vector2(b.at + s.position) * sq, Vector2(s.size) * sq)
+				var r := Rect2(Vector2(b.at + s.position) * sq + off, Vector2(s.size) * sq)
 				e = _slab(r.position.x - h, r.position.y - h, r.end.x + h, r.end.y + h, a, d, gone)
 				if e == INF or e > t:
 					continue

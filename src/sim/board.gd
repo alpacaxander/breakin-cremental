@@ -63,6 +63,8 @@ var squares: Dictionary[Vector2i, Brick] = {}
 ## Jostle (Crate, Round, JOSTLE): the crates gone loose with bodies left, in the order they went.
 var loose: Array[Crate] = []
 var _bins: Dictionary[Vector2i, Array] = {}  # each BIN-unit square of the board -> the loose crates filed over it (file)
+var _reach := Vector2.ZERO  # the furthest along x and along y a body moved since _reach_until stands from its squares (reach)
+var _reach_until := -INF  # the round's clock the last slide ends at
 ## A moving level: how it comes on toward the paddle (Round, MOVING LEVELS). Null for a level that stands still.
 ## Shared and read-only.
 var advance: LevelMove
@@ -188,9 +190,13 @@ func put(brick: Brick, at: Vector2i) -> Brick:
 
 
 ## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
-## move onto must be free or one of theirs. A loose crate goes as far, its bodies keeping their squares in its frame.
-func move(group: Array[Brick], step: Vector2i) -> void:
+## move onto must be free or one of theirs. Each takes its new squares at once and slides onto them from where it
+## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once). A loose crate goes as far
+## at once, its bodies keeping their squares in its frame.
+func move(group: Array[Brick], step: Vector2i, now := 0.0, time := 0.0) -> void:
 	var crates := {}
+	if reach(now) == Vector2.ZERO:
+		_reach = Vector2.ZERO
 	for brick in group:  # all off first, so what moves is never written over by itself
 		if brick.crate:
 			crates[brick.crate] = true
@@ -200,14 +206,26 @@ func move(group: Array[Brick], step: Vector2i) -> void:
 	for brick in group:
 		if not brick.loose():
 			brick.at += step
+			brick.slid = brick.slide(now) - Vector2(step) * SQUARE
+			brick.slid_at = floorf(now / Brick.TICK + 1e-6) * Brick.TICK  # from the TICK it stands at, so no motion is lost
+			brick.slid_for = time
+			_reach = _reach.max(brick.slid.abs())
 			for s in brick.squares():
 				squares[s] = brick
+	_reach_until = maxf(_reach_until, now + time)
 	for c: Crate in crates:
 		c.pos += Vector2(step) * SQUARE
 		if not c.loose:
 			c.home = c.pos  # its frame is the board's
 		else:
 			file(c)
+
+
+## On a moving level: in units, the furthest along x and along y any body may stand from its squares at the round's
+## clock `now` as it slides onto them (move), or zero once every slide has ended and a TICK more: how far round a
+## square to look for what stands on it.
+func reach(now: float) -> Vector2:
+	return _reach if now < _reach_until + Brick.TICK else Vector2.ZERO
 
 
 ## Takes `brick` off the board. It keeps its `at`, and leaves its crate, which shrinks to the bodies it has left.
@@ -232,11 +250,15 @@ func holds(brick: Brick) -> bool:
 	return brick != null and squares.get(brick.at + brick.shape[0].position) == brick
 
 
-## Jostle (Round, JOSTLE): `crate`, if racked, goes loose: its bodies leave the squares and stand in its frame.
-func loosen(crate: Crate) -> void:
+## Jostle (Round, JOSTLE): `crate`, if racked, goes loose: its bodies leave the squares and stand in its frame, where
+## they stood at the round's clock `now` as they slid with the field.
+func loosen(crate: Crate, now := 0.0) -> void:
 	if crate.loose:
 		return
+	if crate.bricks:
+		crate.pos += crate.bricks[0].slide(now)  # its bodies slid together
 	for b in crate.bricks:
+		b.slid_for = 0.0
 		for s in b.squares():
 			squares.erase(s)
 	crate.loose = true
@@ -325,7 +347,8 @@ static func point(brick: Brick, near: Vector2) -> Vector2:
 ## paddle side and then down, by its first such square, then each of a loose crate whose rect() does. A blast
 ## reaches this way.
 func bricks_in(area: Rect2) -> Array[Brick]:
-	var first := square_at(area.position).max(Vector2i.ZERO)
+	var first := square_at(area.position)
+	first.y = maxi(first.y, 0)  # past the paddle-side edge too: a body sliding across the loss line may stand there (Round, SLIDES)
 	var last := square_at(area.end).min(Vector2i(cols - 1, rows * 2 - 1))  # never a square off the grid
 	var out: Array[Brick] = []
 	var seen := {}

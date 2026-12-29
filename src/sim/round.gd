@@ -37,8 +37,9 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place snaps toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
-##   5. If a body moved in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
+##   5. While a body slides, each ball it has moved onto is pushed out of it (_nudge; SLIDES). If a body moved or slid
+##      in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
 ##      of the opening volley is still to come, no chain is still to land or shard in flight and no Black hole
 ##      stands, entry or exit (BALL_LOST), unless Second Wind has a comeback left this round (int(stats.second_wind)
@@ -52,12 +53,10 @@ extends RefCounted
 ## `by` columns at the cycle's start plus its wave's time (LevelMove.wave_at says how a level sorts). A body
 ## across two waves goes with the later. Then `moved` goes up by `by`.
 ## From its step's time a body owes it (Brick.owed), and on every step of play each body that owes one moves, front
-## first, as far as it can toward the paddle (_advance): up to the first square of another body in its way, and the
-## grid's edge at the most. It owes the rest and goes on as soon as it is clear (at a ball's break, or the end of the step), so a blocked body waits alone and the
-## rest of its wave goes on. While a ball overlaps the way it would go, it waits for the ball, until a ball has held
-## it ADVANCE_WAIT s (Brick.held); then it goes, carrying the balls in its way its step, as a move back does
-## (KNOCKBACK). The boss's way includes the back wall riding on it (THE BOSS). The bodies that moved are emitted in
-## `shifted`, once for each distance moved in the step.
+## first, as far as it can toward the paddle (_advance): up to the first square of another body in its way, past the
+## grid's edge if it must, as a body sliding across the loss line has not crossed it till it stands past it. It owes the rest and goes on as soon as it is clear (at a ball's break, or the end of the step), so a blocked body waits alone and the
+## rest of its wave goes on. It never waits for a ball: its slide pushes a ball in its way ahead of it (SLIDES). The
+## bodies that moved are emitted in `shifted`, once for each distance moved in the step.
 ## Boss Slow (_hold): a ball's hit on the boss, once a cycle, puts every step still due, and the next cycle, back
 ## stats.boss_slow s.
 ## With Board.repeat, the pattern goes on: the level bricks in the last `repeat` columns of the board as given are
@@ -65,7 +64,16 @@ extends RefCounted
 ## cycle is sorted, before it, so each steps into view with its wave; they are counted. With Board.length, no copy
 ## is made at or past that column as painted, so the pattern ends and the board can be wiped; with 0 it goes on for
 ## ever. A copy is a level brick like any.
-## The rules move it at once; only the picture slides (LevelArena). step_in() says when a body's next step is due.
+##
+## SLIDES. Nothing jumps. A body takes its new squares at once, so what blocks what is by squares (Board.move), and
+## slides onto them from where it stood, steadily, over LevelMove.slide_time() (a share of the cycle, LevelMove.glide;
+## an Invaders squadron's over its tick); a move made while it slides starts from where it stands. Its slide
+## (Brick.slide) moves on at whole Brick.TICKs of the clock and a step is split at each while one runs (_due), so at
+## any step size it stands in the same places (TICK RATE). A ball meets it where it stands (Collide), it crosses the
+## loss line from there (_cross) and the arena draws it there. Each ball a slide moves onto is pushed out ahead of it,
+## or behind it at a wall (_nudge). At a glide of 1 the field creeps on and never stops. ponytail: a proc's reach (a
+## blast, an arc, a shard, the Black hole, a cannon's shot) finds bodies by their squares, up to a slide from where
+## they stand; by where they stand if one is seen to miss. step_in() says when a body's next step is due.
 ##
 ## LOCKS (LevelMove LOCKS, Board._locks). As each cycle is sorted its lock is set for the cycle's start, shut and open by
 ## turns from shut. Then (_lock) every body but the boss whose column as painted, its steps still to come taken off
@@ -73,16 +81,15 @@ extends RefCounted
 ## its first lock, open, and Board.lock squares nearer the middle shut, down for one whose centre is above the middle,
 ## up for one below, so the halves meet there. From then on each step (_snap), each body short of its place moves
 ## toward it as far as it can, nearest the middle first, up to the first square of another body; a ball in its way
-## holds it as it holds a step, until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the A slab
-## beside it. `shifted` names what snapped, with 0 columns. ponytail: the rules snap at once and the picture with them;
-## 205's 0.4 s slide is the arena's to draw when 211 puts Locks in the game.
+## holds it until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the A slab
+## beside it. `shifted` names what moved, with 0 columns. Each slides to its place (SLIDES).
 ##
 ## TEETH (LevelMove TEETH, Board._teeth). The steps are waves: the comb on the ceiling first, the floor's LevelMove.apart
 ## s on, the boss with the floor's. As each cycle is sorted the odd lanes' switch is set for half a cycle on, and it
 ## sets the even lanes' for a quarter cycle after it (_relay_at). A switch (_lock) gives every body of its comb its
 ## place, away and home by turns from away, as a lock does: Board.lock squares down for the comb painted on the
 ## ceiling, up for the other, so each tooth goes to the other wall and the combs trade walls every cycle; then they snap
-## to it as a lock's do (_snap). ponytail: the rules snap at once, as Locks' do.
+## to it as a lock's do (_snap), sliding (SLIDES).
 ##
 ## INVADERS (LevelMove INVADERS, Board._invaders). As the round is built each lane of LevelMove.lane, from the front,
 ## is a squadron (Squad, Brick.squad; a splitter's halves keep it), the first sweeping down, the next up, by turns, each from
@@ -90,20 +97,20 @@ extends RefCounted
 ## it thins, up to 1 + THIN_FAST times at its last square (_beat), so a whole squadron comes on `by` columns a cycle. A
 ## tick moves it a square its way, or, with the edge of its bodies still standing at that wall, `by` columns toward
 ## the paddle (the grid's edge at the most), and it turns. A step that would bring it within a column of the squadron
-## ahead is not taken: it waits at the wall, ticking, until there is room. A squadron never waits for a ball: a sweep
-## shoves a ball it moves onto out ahead of the body, or behind it at a wall (_sway), and a step carries the balls in
-## its way (_carry). Only the boss is sorted into the cycles, stepping `by` at each start as far as it can, and what it
-## could not take is dropped, so it follows the field and never leaps a gap. Boss Slow holds the ticks too. The boss
-## throws Board.squad (_throw_squad), a new squadron of the painted bricks it lists, its back column just in front of
-## the moat and in the middle of the height, sweeping against the rearmost squadron, filled and paying nothing as any
+## ahead is not taken: it waits at the wall, ticking, until there is room. Each tick slides over the tick, so a squadron
+## sweeps on steadily (SLIDES). A squadron never waits for a ball: its slide pushes a ball it moves onto out ahead of
+## the body, or behind it at a wall (_nudge). Only the boss is sorted into the cycles, stepping `by` at each start as
+## far as it can, and what it could not take is dropped, so it follows the field and never leaps a gap. Boss Slow
+## holds the ticks too. The boss throws Board.squad (_throw_squad), a new squadron of the painted bricks it lists,
+## its back column just in front of the moat and in the middle of the height, sweeping against the rearmost squadron, filled and paying nothing as any
 ## throw; none lands less than a column clear of the rearmost squadron, nearer the loss line than THROW_CLEAR columns
 ## or on a ball. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
 ##
 ## JOSTLE (LevelMove JOSTLE, Board._jostle, Crate). The field is crates of bricks, racked: still and exactly on the
 ## grid, their bodies on its squares, filled as any (FILLING) but never across two crates. Only the boss is sorted
-## into the cycles; at each cycle's start the rest of the field steps `by` columns with it at once (_drift), racked
-## and loose alike, carrying the balls in its way. A ball's hit on a crate's body knocks the crate (_shove): a
-## racked one goes loose (Board.loosen) and takes KNOCK at the hit's point, against the face hit, so it slides and
+## into the cycles; at each cycle's start the racked field steps `by` columns with it (_drift), sliding over the whole
+## cycle (LevelMove.glide 1), so it creeps on, and each loose crate creeps on at the same pace from the first cycle on
+## (_jostle). A ball's hit on a crate's body knocks the crate (_shove): a racked one goes loose (Board.loosen) and takes KNOCK at the hit's point, against the face hit, so it slides and
 ## spins; an explosion knocks each crate it reaches BLAST_KNOCK away from its centre. Each step every loose crate
 ## that moves slides and spins on, slowed by friction till it stops (_jostle, Crate.integrate), and meets each crate it
 ## overlaps, as 223's Rack: a racked one goes loose as it is met, and both take the impulse; and the walls: the top,
@@ -111,7 +118,7 @@ extends RefCounted
 ## its frame (Collide.crates, Board.bricks_in by their bounding boxes, Board.loose_at) and cross the loss line by their
 ## bounding boxes; a crate shrinks to the bodies it has left. The boss throws a racked crate of THROW_CRATE columns
 ## (_throw_crate) on whole brick rows in front of the moat, from a random one on, where it is clear, and flings it
-## loose toward the paddle, spinning. ponytail: no step glow and no slide drawn for a loose crate.
+## loose toward the paddle, spinning.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -131,8 +138,8 @@ extends RefCounted
 ## KNOCKBACK (Shove). A painted brick that is neither explosive nor a splitter rolls stats.shove as it is filled (_odd;
 ## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
 ## it (ONE BRICK HIT), pushes the field back 1 + int(stats.shove_force) columns (Shove Force) at the end of the step, before the moves (ONE STEP, 4), but never past where it began (`moved` 0, 297): every
-## body, the boss included, moves -columns at once (_push), so `moved` drops by as many and the pattern's copies and
-## what each body owes keep their places. It carries a ball in its way the same distance, stopping short of the back
+## body, the boss included, moves -columns (_push), sliding as a step does, so `moved` drops by as many and the pattern's copies and
+## what each body owes keep their places. It pushes a ball in its way ahead of it (_nudge), stopping short of the back
 ## wall; a push that would pin a ball there goes a column less, as many times as it must. The beat keeps its time.
 ## Shoves in the same step add up. `shifted` is emitted with -columns.
 ##
@@ -177,8 +184,7 @@ extends RefCounted
 ## in the wave its columns put it in (MOVING LEVELS) and can be hit wherever a ball reaches it. Each kind of damage hurts it as it hurts a brick, once per
 ## hit. The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
 ## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
-## rides on it, the knockback included; an advance that would move the wall over a ball waits for it, as for a
-## brick.
+## rides on it as it slides, the knockback included (SLIDES); a ball past it is brought back to it (Collide).
 ## When it breaks it pays nothing (a first clear pays its key, Progress), and the round ends CLEARED at the end of
 ## the step.
 ## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
@@ -379,11 +385,11 @@ extends RefCounted
 ## TICK RATE. A ball's line is measured from where it last turned (Ball.from), so its bounces fall in the same
 ## places whatever the step size: a round with one ball and a paddle that stays put breaks the same bricks in the
 ## same order at 60, 120 and 240 steps a second. So that the field keeps to it too, a step is split at each of the
-## field's times inside it (step(), _due), a combo's window counts from the hit (Combo.add), and a body another one
+## field's times inside it and at each TICK of a slide (step(), _due; SLIDES), a combo's window counts from the hit (Combo.add), and a body another one
 ## blocked goes on as the ball's break clears its way (_move). Four things are still tied to the step: the paddle is where step()
 ## last put it, and as long as it last grew back to, when a ball lands on it; with several balls each one finishes its whole step before the next starts, so which of two balls
-## reaches a brick first can differ within one step; a moving level's body that a ball holds goes on at the end of the
-## first step the ball has left its way (MOVING LEVELS), up to a step later at 60 steps a second than at 120; and the
+## reaches a brick first can differ within one step; a body of Locks or Teeth that a ball holds goes on at the end of the
+## first step the ball has left its way (LOCKS), up to a step later at 60 steps a second than at 120; and the
 ## cannons float step by step (THE CANNON), so where they are, and which fire and where they aim, moves with the rate.
 ##   # ponytail: one ball at a time. To make several balls exact, move them all to the next contact in time order.
 
@@ -441,7 +447,7 @@ const RETURN_CAPS: Array[float] = [1.0, 0.75, 0.5]
 const EDGE_SLOP := 1e-3
 ## The launch sways at most this many degrees above or below level: a 90 degree spread (see launch_dir).
 const LAUNCH_ANGLE := 45.0
-## Seconds a ball holds a moving level's body before the body carries it instead (MOVING LEVELS).
+## Seconds a ball holds a body of Locks or Teeth short of its place before the ball is put out of its way (LOCKS).
 const ADVANCE_WAIT := 2.0
 ## Seconds before a moving level's cycle begins that its waves are sorted, so the picture can glow each body before
 ## its step (MOVING LEVELS; at least Fx.SHIFT_WARN).
@@ -695,8 +701,8 @@ signal spread(brick: Brick, bricks: Array[Brick])
 
 ## Bodies of a moving level moved `columns` columns toward the paddle (see MOVING LEVELS), or away (KNOCKBACK), or
 ## up or down with 0 (LOCKS).
-## `bricks`: every body that moved as far, off-grid ones too, already in its new place. The arena slides them in from `columns` back (LevelArena,
-## Fx.SHIFT_SLIDE). Bricks a repeating pattern makes are not in it: they are made off screen.
+## `bricks`: every body that moved as far, off-grid ones too, already on its new squares, sliding onto them (SLIDES).
+## Bricks a repeating pattern makes are not in it: they are made off screen.
 signal shifted(bricks: Array[Brick], columns: int)
 
 ## The boss threw `bricks` (THE BOSS), already in place. The arena flies them in from its face (LevelArena).
@@ -906,8 +912,9 @@ func _cross() -> bool:
 	var line := loss_line(board, stats)
 	var gone: Array[Brick] = []
 	var boss_crossed := false
-	for brick in board.bricks:
-		if brick.rect().position.x < line:
+	var reach := board.reach(clock).x
+	for brick in board.bricks_in(Rect2(-reach, 0.0, line + reach, board.size().y)):  # those whose squares are past it
+		if brick.place(clock).position.x < line:  # and that have slid past it
 			if brick == boss:
 				boss_crossed = true
 			else:
@@ -934,16 +941,16 @@ static func loss_line(p_board: Board, p_stats: Balance) -> float:
 func line_gap() -> float:
 	var x := INF
 	for brick in board.bricks:
-		x = minf(x, brick.rect().position.x)
+		x = minf(x, brick.place(clock).position.x)
 	return x - loss_line(board, stats)
 
 
-## The back wall's x (THE BOSS): the grid's edge, or the boss's back face moved `by` units along x, if that is nearer.
-## A broken boss keeps its place, so the wall stays.
-func back_wall(by := 0.0) -> float:
+## The back wall's x (THE BOSS): the grid's edge, or the boss's back face where it stands as it slides (SLIDES), if
+## that is nearer. A broken boss keeps its place, so the wall stays.
+func back_wall() -> float:
 	if not boss:
 		return board.size().x
-	return minf(board.size().x, boss_rect().end.x + by)
+	return minf(board.size().x, boss.place(clock).end.x)
 
 
 ## The boss's rectangle in units, off the grid too: where it stands, or stood when it broke (Fx draws its kill there).
@@ -1078,6 +1085,8 @@ func _due() -> float:
 		due = minf(due, clock + stats.shield_recharge - shield_charge)
 	if paddle.length < stats.paddle_size and paddle_rest < stats.paddle_regen_delay:
 		due = minf(due, clock + stats.paddle_regen_delay - paddle_rest)
+	if board.reach(clock) != Vector2.ZERO:  # a slide's next TICK (Brick.slide)
+		due = minf(due, (floorf(clock / Brick.TICK + 1e-6) + 1.0) * Brick.TICK)
 	return due
 
 
@@ -1131,7 +1140,7 @@ func _step(delta: float) -> void:
 		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
 			_sort()
 		if board.advance:
-			shifted = _advance(delta) or _shifted
+			shifted = _advance() or _shifted
 			_shifted = false
 			if _lock_at <= clock + TIME_SLOP:
 				_lock(1)
@@ -1161,6 +1170,9 @@ func _step(delta: float) -> void:
 			_hole_step()
 		if cannons:
 			_move_cannons(delta)
+		if board.reach(clock) != Vector2.ZERO:
+			_nudge()
+			shifted = true  # what slides may slide past the loss line
 		if shifted:
 			boss_crossed = _cross()
 	if board.bricks.is_empty() or (boss and boss.hp <= 0):
@@ -1870,8 +1882,9 @@ func _hold() -> void:
 
 
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
-## its own way, and `shifted` is emitted. Returns whether any moved. A ball in the way holds it `delta` s more.
-func _advance(delta: float) -> bool:
+## its own way, sliding there and pushing the balls in its way (_nudge; SLIDES), and `shifted` is emitted. Returns
+## whether any moved.
+func _advance() -> bool:
 	if not _owing and _advance_at > clock + TIME_SLOP:
 		return false  # nothing due, nothing owing
 	var owing: Array[Brick] = []
@@ -1887,7 +1900,9 @@ func _advance(delta: float) -> bool:
 	var went: Dictionary[int, Array] = {}  # columns -> the bodies that moved as far
 	for b in owing:
 		var n := _room(b)
-		if n > 0 and _budge(b, n, delta):
+		if n > 0:
+			board.move([b], Vector2i(-n, 0), clock, board.advance.slide_time())
+			b.owed -= n
 			went.get_or_add(n, []).append(b)
 	for n in went:
 		var bodies: Array[Brick] = []
@@ -1897,10 +1912,9 @@ func _advance(delta: float) -> bool:
 	return not went.is_empty()
 
 
-# How many of the columns it owes `b` has room to move: up to the first square of another body in its way, and the
-# grid's edge at the most.
+# How many of the columns it owes `b` has room to move: up to the first square of another body in its way.
 func _room(b: Brick) -> int:
-	var n := mini(b.owed, int(b.rect().position.x / Board.SQUARE))
+	var n := b.owed
 	for k in range(1, n + 1):
 		for r in b.shape:  # each rectangle's paddle-side column, k columns on
 			for y in range(r.position.y, r.end.y):
@@ -1908,24 +1922,6 @@ func _room(b: Brick) -> int:
 				if on and on != b:
 					return k - 1
 	return n
-
-
-# Moves `b` `n` columns toward the paddle (MOVING LEVELS), unless a ball in its way has held it less than ADVANCE_WAIT
-# s, `delta` s more now; past that it carries the balls in its way. Returns whether it moved.
-func _budge(b: Brick, n: int, delta: float) -> bool:
-	var by := -n * Board.SQUARE
-	var way: Array[Rect2] = [_sweep(b.rect(), Vector2(by, 0.0))]
-	if b == boss and back_wall(by) < back_wall():  # the back wall riding on the boss sweeps the whole height
-		way.append(Rect2(back_wall(by), 0.0, back_wall() - back_wall(by), board.size().y))
-	if balls.any(_in.bind(way)):
-		b.held += delta
-		if b.held < ADVANCE_WAIT:
-			return false
-		_carry(way, by)
-	board.move([b], Vector2i(-n, 0))
-	b.owed -= n
-	b.held = 0.0
-	return true
 
 
 ## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for the odd lanes (Locks' B slabs, Teeth's comb
@@ -1982,7 +1978,7 @@ func _snap(delta: float) -> void:
 					var x := way[0].position.x - ball.size * 0.5 - EDGE_SLOP
 					ball.from.x += x - ball.pos.x
 					ball.pos.x = x
-		board.move([b], step * n)
+		board.move([b], step * n, clock, board.advance.slide_time())
 		b.held = 0.0
 		went.append(b)
 	if went:
@@ -2018,9 +2014,9 @@ func _march() -> bool:
 			var front := int(box.position.x / Board.SQUARE)
 			var n := mini(board.advance.by, front)
 			if (box.end.y < board.size().y) if s.dir > 0 else (box.position.y > 0.0):  # short of the wall
-				_sway(group, s.dir)
+				_sway(group, s.dir, s.next - clock)
 			elif n > 0 and front - n >= back + 2:  # a column apart at the least, or it waits at the wall
-				_shift(group, n)
+				_shift(group, n, s.next - clock)
 				box.position.x -= n * Board.SQUARE
 				s.dir = -s.dir
 				stepped = true
@@ -2028,21 +2024,10 @@ func _march() -> bool:
 	return stepped
 
 
-# Invaders (INVADERS): moves `group` a square up (`dir` -1) or down (1), shoving each ball it moves onto out ahead of
-# the body, or behind it if a wall is in the way, and emits `shifted` with 0 columns.
-func _sway(group: Array[Brick], dir: int) -> void:
-	board.move(group, Vector2i(0, dir))
-	for ball in balls:
-		for b in group:
-			var r := b.rect()
-			if Collide.overlap(r, ball.rect()):
-				var half := ball.size * 0.5 + EDGE_SLOP
-				var y := r.end.y + half if dir > 0 else r.position.y - half
-				if y < half or y > board.size().y - half:
-					y = r.position.y - half if dir > 0 else r.end.y + half
-				ball.from.y += y - ball.pos.y
-				ball.pos.y = y
-				break
+# Invaders (INVADERS): moves `group` a square up (`dir` -1) or down (1), sliding over `time` s, and emits `shifted`
+# with 0 columns. Each ball it slides onto is pushed out ahead of it (_nudge).
+func _sway(group: Array[Brick], dir: int, time: float) -> void:
+	board.move(group, Vector2i(0, dir), clock, time)
 	shifted.emit(group, 0)
 
 
@@ -2094,38 +2079,41 @@ func _throw_squad() -> void:
 	thrown.emit(bodies)
 
 
-# Jostle (JOSTLE): the whole field but the boss steps `by` columns toward the paddle at once, racked and loose,
-# carrying the balls in its way.
+# Jostle (JOSTLE): the whole field but the boss and the loose crates, which creep on their own (_jostle), steps `by`
+# columns toward the paddle, sliding over the level's slide time.
 func _drift() -> void:
 	var group: Array[Brick] = []
 	for b in board.bricks:
-		if b != boss:
+		if b != boss and not b.loose():
 			group.append(b)
-	_shift(group, board.advance.by)
+	_shift(group, board.advance.by, board.advance.slide_time())
 
 
-# The bodies `group` step `n` columns toward the paddle, carrying the balls in their way (INVADERS, JOSTLE).
-func _shift(group: Array[Brick], n: int) -> void:
-	var way: Array[Rect2] = []
-	for b in group:
-		way.append(_sweep(b.rect(), Vector2(-n * Board.SQUARE, 0.0)))
-	board.move(group, Vector2i(-n, 0))
-	_carry(way, -n * Board.SQUARE)
+# The bodies `group` step `n` columns toward the paddle, sliding over `time` s and pushing the balls in their way
+# (_nudge; INVADERS, JOSTLE).
+func _shift(group: Array[Brick], n: int, time: float) -> void:
+	board.move(group, Vector2i(-n, 0), clock, time)
 	shifted.emit(group, n)
 
 
-# Jostle (JOSTLE): each loose crate that moves slides and spins on `delta` s and meets the crates it overlaps, a racked
-# one going loose, and the walls. True if one that moved stands on the loss line, so it may have crossed.
+# Jostle (JOSTLE): each loose crate creeps on `delta` s toward the paddle at the field's pace, from its first step on,
+# and each that moves slides and spins on and meets the crates it overlaps, a racked one going loose, and the walls.
+# True if one stands on the loss line, so it may have crossed. ponytail: the creep keeps no Boss Slow.
 func _jostle(delta: float) -> bool:
 	var back := boss_rect().position.x - Board.MOAT * Board.SQUARE if boss else board.size().x
 	var line := loss_line(board, stats)
+	var creep := board.advance.by * Board.SQUARE / board.advance.every * delta if clock >= board.advance.first else 0.0
 	var crossing := false
 	var moved_crates := {}
 	for c in board.loose.duplicate():  # a copy: what it meets joins the list
-		if c.still() or c.bricks.is_empty():
+		if c.bricks.is_empty():
+			continue
+		c.pos.x -= creep
+		moved_crates[c] = true
+		crossing = crossing or c.rect().position.x < line
+		if c.still():
 			continue
 		c.integrate(delta)
-		moved_crates[c] = true
 		var near := {}
 		for b in board.bricks_in(c.rect().grow(Board.SQUARE)):  # grown: what moved this step was filed where it was
 			if b.crate and b.crate != c:
@@ -2133,7 +2121,7 @@ func _jostle(delta: float) -> bool:
 		for o: Crate in near:
 			var touch := Crate.touch(c, o)
 			if touch:
-				board.loosen(o)
+				board.loosen(o, clock)
 				Crate.resolve(c, o, touch[0], touch[1], touch[2])
 				moved_crates[o] = true
 		c.walls(board.size().y, back)
@@ -2145,7 +2133,7 @@ func _jostle(delta: float) -> bool:
 
 # Jostle (JOSTLE): `crate` takes a blow of `impulse` at `point`, going loose if racked.
 func _shove(crate: Crate, point: Vector2, impulse: Vector2) -> void:
-	board.loosen(crate)
+	board.loosen(crate, clock)
 	crate.knock(point, impulse)
 
 
@@ -2192,19 +2180,39 @@ func _in(ball: Ball, way: Array[Rect2]) -> bool:
 	return way.any(func(r: Rect2) -> bool: return Collide.overlap(r, ball.rect()))
 
 
-# Carries every ball in `way` `by` units along x, never through the back wall.
-func _carry(way: Array[Rect2], by: float) -> void:
+# Each ball that a body sliding onto its squares, or moved onto them at once this step, now stands on is pushed out
+# ahead of it, the way it slides, or behind it if a wall is in the way (MOVING LEVELS). Not out of a booster: a ball
+# goes through one.
+func _nudge() -> void:
+	var reach := board.reach(clock)
 	for ball in balls:
-		if _in(ball, way):
-			var move := minf(by, board.size().x - ball.size * 0.5 - ball.pos.x)
-			ball.pos.x += move
-			ball.from.x += move
+		if ball == waiting:
+			continue
+		var half := ball.size * 0.5 + EDGE_SLOP
+		for b in board.bricks_in(ball.rect().grow_individual(reach.x, reach.y, reach.x, reach.y)):
+			if b.loose() or b.booster or clock >= b.slid_at + b.slid_for + Brick.TICK:
+				continue
+			var r := b.place(clock)
+			if not Collide.overlap(r, ball.rect()):
+				continue
+			var to := ball.pos
+			if absf(b.slid.x) >= absf(b.slid.y):  # it stood `slid` from its squares: it moves the other way
+				to.x = r.position.x - half if b.slid.x > 0.0 else minf(r.end.x + half, board.size().x - half)
+			else:
+				to.y = r.position.y - half if b.slid.y > 0.0 else r.end.y + half
+				if to.y < half or to.y > board.size().y - half:
+					to.y = r.end.y + half if b.slid.y > 0.0 else r.position.y - half
+			ball.from += to - ball.pos
+			ball.pos = to
+			ball.pushes += 1
 
 
-## Moves the whole field `columns` toward the paddle at once, or with fewer than 0 away from it (KNOCKBACK), carrying
-## the balls in its way, and emits `shifted`; `moved` goes with it, so the pattern's copies keep their places. Returns
-## false, moving nothing, if a body would leave the grid on the paddle side. Away from it, it moves a column less while
-## a ball in its way would be pinned against the back wall, where the bricks behind it would close over it.
+
+## Moves the whole field `columns` toward the paddle, or with fewer than 0 away from it (KNOCKBACK), sliding as a
+## step does and pushing the balls in its way (_nudge), and emits `shifted`; `moved` goes with it, so the pattern's
+## copies keep their places. Returns false, moving nothing, if a body would leave the grid on the paddle side. Away
+## from it, it moves a column less while a ball in its way would be pinned against the back wall, where the bricks
+## behind it would close over it. ponytail: a loose crate (Jostle) goes at once.
 func _push(columns: int) -> bool:
 	var by := -columns * Board.SQUARE
 	var way: Array[Rect2] = []
@@ -2215,8 +2223,7 @@ func _push(columns: int) -> bool:
 		way.append(_sweep(rect, Vector2(by, 0.0)))
 	if by > 0.0 and balls.any(func(ball: Ball) -> bool: return _in(ball, way) and ball.pos.x + by > board.size().x - ball.size * 0.5):
 		return columns < -1 and _push(columns + 1)
-	board.move(board.bricks, Vector2i(-columns, 0))
-	_carry(way, by)
+	board.move(board.bricks, Vector2i(-columns, 0), clock, board.advance.slide_time() if board.advance else 0.0)
 	moved += columns
 	_repeat()
 	shifted.emit(board.bricks.duplicate(), columns)
@@ -2506,7 +2513,7 @@ func _move(ball: Ball, time: float) -> void:
 		ball.pos = hit.point
 		_bounce(ball, hit)
 		if _owing and hit.brick and hit.brick.hp <= 0.0:  # a body its break clears the way for goes on now (MOVING LEVELS)
-			_shifted = _advance(0.0) or _shifted
+			_shifted = _advance() or _shifted
 		if ball not in balls:  # its streak opened a Black hole, which took it
 			return
 		# Wedged: the ball is where two surfaces close to a gap narrower than itself, and each sends it back into

@@ -314,13 +314,15 @@ func connect_round(p_round: Round) -> void:
 	p_round.exploded.connect(func(_pos: Vector2, _reach: float, _bricks: Array[Brick]) -> void: play(EXPLOSION))
 	p_round.ball_lost.connect(func(_ball: Ball) -> void: play(BALL_LOST))
 	p_round.crossed.connect(func(_bricks: Array[Brick]) -> void: play(BALL_LOST))
-	# A moving level lands with a lower thunk when its slide ends (Fx.SHIFT_SLIDE); a Shove sounds as it starts.
+	# A moving level lands with a lower thunk when its slide ends (Round, SLIDES), one that creeps never; a Shove sounds
+	# as it starts.
 	# ponytail: place item, pitched down; its own cue in gen.mjs if it reads as a placement.
-	p_round.shifted.connect(func(_bricks: Array[Brick], columns: int) -> void:
+	var creeps := p_round.board.advance != null and p_round.board.advance.creeps()
+	p_round.shifted.connect(func(bricks: Array[Brick], columns: int) -> void:
 		if columns < 0:
 			play(KNOCKBACK_BRICK)
-		if _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
-			_queue.append([_now() + Fx.SHIFT_SLIDE, PLACE_ITEM, SHIFT_PITCH]))
+		if not creeps and _stream(PLACE_ITEM):  # loaded here: _process starts it without play()
+			_queue.append([_now() + bricks[0].slid_for, PLACE_ITEM, SHIFT_PITCH]))
 	p_round.ended.connect(_on_ended)
 	p_round.combo_changed.connect(func(count: int, _multiplier: int) -> void: combo = count)
 	combo = p_round.combo.count
