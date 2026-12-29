@@ -1083,13 +1083,15 @@ func step(delta: float, paddle_target: float) -> void:
 
 
 ## The soonest of the round's times still to come (step 4 of ONE STEP): a Shield layer back, the paddle starting to
-## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step and the boss's timed throw.
+## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step, a squadron's tick and the boss's timed throw.
 func _due() -> float:
 	var due := minf(minf(_cycle_at - WAVE_NOTICE, _advance_at), minf(_lock_at, _relay_at))
 	if _drifts:
 		due = minf(due, _drifts[0])
 	if _throws:
 		due = minf(due, _throw_at)
+	for s in _squads:  # an Invaders squadron's tick (INVADERS)
+		due = minf(due, s.next)
 	if shield < shield_layers():
 		due = minf(due, clock + stats.shield_recharge - shield_charge)
 	if paddle.length < stats.paddle_size and paddle_rest < stats.paddle_regen_delay:
@@ -2022,6 +2024,7 @@ func _march() -> bool:
 		var s := _squads[i]
 		var group: Array[Brick] = groups[i]
 		if group.is_empty():
+			s.next = INF  # none left to tick, so it is never due (_due)
 			continue
 		var box := group[0].rect()
 		var left := 0

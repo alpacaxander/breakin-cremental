@@ -593,8 +593,8 @@ func _boss() -> void:
 
 ## A heavy level (LevelMove.heavy, Blocks) lands harder: a bigger shake, and its squares only off a block's front.
 func _heavy() -> void:
-	await _play(10)
-	t.check(round.board.heavy(), "Blocks, level 10, is a heavy level")
+	await _play(6)
+	t.check(round.board.heavy(), "Blocks, level 6, is a heavy level")
 	while fx._landing_at > round.clock and round.clock < 10.0:
 		round.step(1.0 / 60.0, round.paddle.y)
 	fx._asked.clear()

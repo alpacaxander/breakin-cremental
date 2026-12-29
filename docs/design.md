@@ -44,11 +44,11 @@ Each in one line; the rules and numbers are in the doc it links.
 - **Number go up.** The game is an incremental roguelite: the player gets ever stronger, earns ever more and buys ever more upgrades because they can afford them.
 - Each level has a boss. The first round that kills it wins the level, unlocks the next one and pays 1 key.
 - **Every level goes through three phases**, counted in rounds:
-  1. **The bricks are too tough.** From the level's first round. Rounds end early, because the bricks are scaled to be hard to break: they reach the line and shrink the paddle to nothing ([overview.md](design/overview.md#level-phases)). Each round gets further because of the upgrades bought between. On level 1 the first round, with nothing owned, clears a little of the front: a check of the starting state, not a strict number (set for Columns, which levels 1 to 3 played until 300; 301 checks it on Invaders). The field's starting distance and level 1's front HP are tuned to it.
+  1. **The bricks are too tough.** From the level's first round. Rounds end early, because the bricks are scaled to be hard to break: they reach the line and shrink the paddle to nothing ([overview.md](design/overview.md#level-phases)). Each round gets further because of the upgrades bought between. On level 1 the first round, with nothing owned, clears a little of the front: a check of the starting state, not a strict number (set for Columns, which level 1 plays again since 316; 301 checked it on Invaders, level 1 under 300's order). The field's starting distance and level 1's front HP are tuned to it.
   2. **The boss is reached.** From the first round that takes at least 25% of the boss's HP, to the first kill. The player keeps buying until a round does enough to it: late in level 1's, the boss's own upgrades ([upgrades.md](design/upgrades.md#mechanics-by-level)). It lasts about half as many rounds as phase 1. A level with open lanes (a ball down an empty row of March) may start it early; that is accepted, and the bot's report shows the distance reached beside it.
   3. **The boss is beaten and farmed.** From the first kill to the round on which one round of level N+1 pays more than one clear of level N. Until then a player for whom level N+1's phase 1 is too hard comes back to clear level N for coins, so it overlaps level N+1's phase 1 moderately: level N+1 overtakes N about halfway through its phase 1.
 - **The pace.** Phase 1 of level 1 lasts 10 to 20 rounds; the rounds a phase shrink by about the same factor each level (×0.77) to 1 or 2 at level 10, and level out from there. Guidance, not a hard requirement.
-- **The order of the levels** (300): the ten patterns by their upgrade factor (299, how fast a round's pay grows with the coins spent on upgrades), lowest first: Invaders, March, Stairs, Locks, Teeth, Jostle, Checkerboard, Scatter, Columns, Blocks. A pattern that pays well with few upgrades comes early, and one that pays off a built-up web late, so the web's growth shows more on each level than the last. Each level keeps its place's HP, arena size and pace whatever it plays ([levels.md](design/levels.md#the-boss)).
+- **The order of the levels** (316): the ten patterns in the owner's order by how interesting they are, least interesting first: Columns, March, Checkerboard, Scatter, Stairs, Blocks, Teeth, Invaders, Locks, Jostle, so the most interesting come late and the demo, the first 3 levels, is Columns, March and Checkerboard. It replaced 300's order by upgrade factor (299, lowest first: Invaders, March, Stairs, Locks, Teeth, Jostle, Checkerboard, Scatter, Columns, Blocks). Each level keeps its place's HP, arena size and pace whatever it plays ([levels.md](design/levels.md#the-boss)).
 
   | Level | Phase 1 | Phase 2 | Phase 3 (to the overtake) |
   |---|---|---|---|
@@ -149,7 +149,7 @@ A modern take on arcade and Atari: everything on screen is as simple as a 2600 g
 
 The demo is the first build. It is the whole loop with its look and sound, on three levels:
 
-- Levels 1–3 from `docs/design/levels.md`, each with its boss.
+- Levels 1–3 from `docs/design/levels.md` (Columns, March and Checkerboard), each with its boss.
 - Play → Summary, with Retry, Next and Upgrades on the Summary.
 - The ball and paddle from `docs/design/physics.md`.
 - The upgrade web, with its five categories by what an upgrade grows: Damage, Hits, Procs, Income and Control. The 52 upgrades are in `docs/design/upgrades.md` (all built).

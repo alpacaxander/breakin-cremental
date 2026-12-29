@@ -4,7 +4,7 @@ class_name Levels
 ##
 ## A level is the scene levels/level_<n>.tscn, numbered from 1 with no gaps. Adding a level is adding the next
 ## file. Each is a place: it plays its `pattern` scene (levels/<name>.tscn, as read_named reads
-## it) at its own rows, HP, boss, length and pace (levels/level.gd), in order of 299's upgrade factor (300; docs/design/levels.md).
+## it) at its own rows, HP, boss, length and pace (levels/level.gd), in the owner's order by interest (316; docs/design/levels.md).
 ## The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and

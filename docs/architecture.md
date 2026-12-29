@@ -277,7 +277,8 @@ src/
 data/
   balance.tres
   upgrades/   one .tres per upgrade
-levels/       level_1.tscn ... level_10.tscn    each level: 1 to 3 painted (Columns, March, Checkerboard), 4 to 10 places that play a pattern scene
+levels/       level_1.tscn ... level_10.tscn    each level a place that plays a pattern scene (316's order, levels.md "The boss")
+              columns.tscn  march.tscn  checkerboard.tscn    the painted patterns
               stairs.tscn  scatter.tscn  locks.tscn  teeth.tscn  blocks.tscn  invaders.tscn  jostle.tscn    the generated patterns
               level.gd  bricks.tres  bricks.png    the root script and the tile set every level shares
 assets/
