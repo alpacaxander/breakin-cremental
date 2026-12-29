@@ -1,7 +1,7 @@
 ---
 id: 305
 title: Bricks slide steadily when they move, with no jumps
-status: ready
+status: running
 kind: build
 parent: 288
 blocked_by: [301]
