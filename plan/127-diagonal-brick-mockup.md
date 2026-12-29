@@ -1,7 +1,7 @@
 ---
 id: 127
 title: Mockup of a diagonal square brick with jagged sides on the grid
-status: backlog
+status: cancelled
 kind: explore
 ---
 
@@ -30,6 +30,10 @@ A brick shaped as a diagonal square, built from grid squares so its sides are ja
 
 ## Feedback
 - "127 is great. Mark as backlog to come back to. The design is good but doesn't fit into the game currently so I may come back to this later."
+
+> Mark 127, 126, 096 as cancelled or done
+
+(Cancelled: the diagonal brick was never built.)
 
 ## Notes
 - Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m127-1 (`plan/mockups-ball/r/127-1-diagonal-brick.html`). Six live play screens, each with the bot aiming at the diamonds about two thirds of the time: Columns (level 1, 12 rows, a diamond in a gap, one cut into a column, one between columns), Pairs (level 2), Checkerboard (level 3, one at the pattern's front, one in an empty square, a big one deep in), Walls (cut in half by the top wall, touching the bottom wall at its tip, cut by the back wall), Open field (one large diamond alone) and Sizes (four sizes among Pairs bricks). A Kinds sheet below: a plain brick beside the four sizes, then one diamond's damage in six stages. A diamond takes the cells it covers; any plain brick it overlaps is left out.
