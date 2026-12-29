@@ -1,7 +1,7 @@
 ---
 id: 317
 title: A better gallery, to search and compare mockups
-status: ready
+status: running
 kind: explore
 blocked_by: []
 ---
