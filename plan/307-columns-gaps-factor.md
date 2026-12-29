@@ -1,7 +1,7 @@
 ---
 id: 307
 title: The upgrade factor of Columns with gaps at the top and bottom
-status: running
+status: needs-input
 kind: explore
 parent: 288
 blocked_by: []
@@ -49,3 +49,14 @@ Measure the upgrade factor, as 299 measures it, of a Columns variant with an emp
 
 ### Questions
 - Do the gaps go in? On these numbers they make Columns slightly less upgrade-sensitive. If yes, should it be a Columns option at every level's rows (the trimmed-brick case above) or a new pattern?
+
+### Round 2: gaps + thin columns
+- **Result:** Columns with the gaps and 1-wide columns scores 0.98±0.02, against 1.11±0.03 for today's Columns and 1.07±0.02 for gaps only (r2 0.84, 0.85, 0.82). That was one `bot factor seeds=60 workers=16` run of all ten patterns plus both variants on edaa048 (32 min). Seeds 1001 to 1060 gave 1.04, 1.11 and 1.06. So thin columns take 0.07 to 0.13 off Columns' factor, about twice what the gaps take alone. That puts it with Jostle (0.98) and Stairs (0.96), below Scatter and Checkerboard. The same run's other factors are Blocks 1.20, Teeth 1.13±0.16 (noisy this run), Checkerboard 1.09, Scatter 1.07, Jostle 0.98, Stairs 0.96, Locks 0.91, March 0.74 and Invaders 0.69. Most are within 0.07 of round 1's run; Teeth is the exception. 305 (bricks slide steadily) landed between the two runs.
+- **Page:** https://claude.ai/artifact/Qw37gU3pFLuba8y9svqtMB, `r/307-2-columns-gaps-thin.html` (gallery version `1798513854-3af1`). It shows the three boards as laid at 40 rows and 33%, the factors with round 1's run beside them, and the three scores against spend.
+- **How it was run (not committed):** `levels/columns_gaps.tscn` is Columns copied. `levels/columns_thin.tscn` keeps only the middle column of each of Columns' 3-wide columns, with fills[0] 8.33 and a layout of 1 wide every 3 added. In `tests/balance.gd` `_board`, a few lines take out the gap's bricks for any `columns_*` pattern, as in round 1, and dump the laid boards for the page.
+
+### For review (round 2)
+- **The thin columns keep the density.** They come three times as often (1 wide every 3 columns, with 2-column channels between) rather than being the same 3 columns thinner. The board fills 30%, as gaps-only does, so the drop comes from the shape and not from fewer bricks. The same count thinner would fill about 10%, far off the run's 33%, and its factor would not compare with the table.
+
+### Questions
+- Does Gaps + thin replace Columns, or should it be a new pattern? At 0.98 it would move from the top of the order to the middle.
