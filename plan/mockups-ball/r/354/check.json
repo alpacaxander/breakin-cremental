@@ -1,0 +1,25 @@
+{
+	"ticket": 354,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 2,
+	"name": "Sprites",
+	"say": "Amber arcade crabs, one to each gap between half-size squadrons, flapping their arms at every step.",
+	"tint": {
+		"name": "amber",
+		"background": "#140c03",
+		"light": "#442c08",
+		"speck": "#4a3212"
+	},
+	"share": 0.34,
+	"motif_cover_by_offset": [
+		0.024,
+		0.024,
+		0.025,
+		0.025,
+		0.025,
+		0.024
+	],
+	"ok": true,
+	"problems": []
+}
