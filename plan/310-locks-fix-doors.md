@@ -1,7 +1,7 @@
 ---
 id: 310
 title: Locks fix B: Doors wall to wall
-status: needs-input
+status: done
 kind: explore
 parent: 308
 blocked_by: []
@@ -26,6 +26,12 @@ blocked_by: []
 - 308's Pointers.
 
 ## Feedback
+
+> Lock fixes, Use C, Airlock pattern.
+
+(Not picked; C, Airlock, is built as 315.)
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m310-1 (`plan/mockups-ball/r/310-1-locks-doors.html`, gallery version `1798510380-ef5c`; the page and its `M` line in `index.html` are in the working tree, not committed). One live screen of Locks at level 4's place: 24 rows (90 × 24, zoom 0.79), 1.083 columns a second (2 columns a step, a beat 0.92 s, four equal beats CLOSE MOVE OPEN MOVE), the pattern from column 24 to 115 in 6-wide slabs, A and B by turns (15 slabs, 7 B), the boss past the moat (36 hits), a ball playing itself. Switches: Brick Density 25, 33, 42, 50 and 67%; rows 24, 28, 32, 36 (Arena Size 0 to 3), 48 and 64; door slide 0.4 s or a beat; Today, which draws the built Locks beside it at the same settings. A ball locked in is ringed in gold and its room tinted, and the HUD counts the time locked in, its share of the round and how many times.

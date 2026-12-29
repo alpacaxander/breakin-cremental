@@ -1,7 +1,7 @@
 ---
 id: 273
 title: "Black hole look: Lensed disc"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 blocked_by: [272]
@@ -32,6 +32,8 @@ One iteration on the Black hole's Old look for 264's Look switch: the Old look (
 
 ## Feedback
 - Approved: asked for directly.
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Look added: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1, Look "Lensed disc" (`?look=lensed-disc`). File `plan/mockups-ball/r/264-1-look-273.js`, the only file sent to the gallery (version `1798418549-1b8f`; the file is in the working tree, not committed). Headless Chrome stills (`t=2.6&hit=1&bh=3&worm=2&seed=7`, Close at `t=3.3`, `4.1` held, `6.1` closing) drew with no error.

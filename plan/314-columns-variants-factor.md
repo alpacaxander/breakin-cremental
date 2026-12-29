@@ -1,7 +1,7 @@
 ---
 id: 314
 title: Columns variants that break contact, their upgrade factor
-status: needs-input
+status: done
 kind: explore
 parent: 288
 blocked_by: []
@@ -39,6 +39,8 @@ Measure, as 299 and 307 do, the upgrade factor of a few Columns versions that cu
 - The gallery: `plan/mockups-ball/index.html` (its `M` list) and artifact c17cd350-d2bc-4689-8b25-a43735ea50ad.
 
 ## Feedback
+
+> Mark 314 as done.
 
 ## Notes
 - **Result:** cutting how many bricks touch barely moves Columns' factor. Columns scores 1.11±0.03 in run 1 and 1.11 again on seeds 1001 to 1060 (run 2). A Segments 1.09±0.02 and 1.04, B Offset segments 1.07±0.04 and 1.09, D Short segments 1.07±0.03 and 1.07. That is 0.02 to 0.07 off, about what 307's gaps take off (1.07 and 1.06) and inside the two runs' spread. 307's Gaps + thin is still the lowest version (0.98 and 1.04). Unbreakable bricks raise the factor: C Blocked scores 1.40 and 1.42, and C2 (the same with no combo) 1.12 and 1.21. Run 1 was one `bot factor seeds=60 workers=14` run of all ten patterns and every version on ae4a47d (43 min); C2 was added after C came back high and ran alone with the same code. Run 2 was all seventeen sweeps on `base=1000` (44 min). The other patterns, run 1 then run 2: Blocks 1.29 and 1.27, Teeth 1.13±0.16 and 1.09, Checkerboard 1.09 and 1.10, Scatter 1.07 and 1.07, Jostle 0.98 and 1.02, Stairs 0.96 and 0.95, Locks 0.91 and 0.91, March 0.74 and 0.74, Invaders 0.69 and 0.73. Run 1 repeats 307 round 2's Columns, Gaps and Gaps + thin to the hundredth, so the runs reproduce exactly. Only Blocks has moved since (1.20 then).

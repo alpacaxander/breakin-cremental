@@ -1,7 +1,7 @@
 ---
 id: 232
 title: "10-level web, layout B: Quadrants (mockup)"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 blocked_by: [230]
@@ -38,6 +38,8 @@ A mockup of the 10-level upgrade web drawn from 230's node plan in one layout, s
 - Round 2: "Can you reorient the zones & upgrades to be like ordinal directions where damage is east, procs are south, etc." (Read as the four compass directions, keeping round 1's clockwise order: Damage east, Procs south, Health west, Arena north *(assumed)*. Keep round 2's editing and export.)
 - Round 1: "232 is the closest. Update this artifact to allow me to move, rename, and customize some things. Then let me export it somehow so I can share it with you to describe changes I want." (Questions 1 to 3 not answered: keep round 1's choices.)
 - Approved: "Ready and set up a /runner loop"
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-1 (gallery round 232-1, `plan/mockups-ball/r/232-1-quadrants.html`, gallery version `1798336647-0364`; the round and its gallery line are in the working tree, not committed). `#l4p2` and the like open the round on a phase start. Checked in headless Chrome at 1400 × 820 and 1000 × 700; a layout check found no overlapping tiles, no line over a tile and no shared line.

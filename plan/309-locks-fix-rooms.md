@@ -1,7 +1,7 @@
 ---
 id: 309
 title: Locks fix A: Rooms, 205's proportions kept at every density
-status: needs-input
+status: done
 kind: explore
 parent: 308
 blocked_by: []
@@ -26,6 +26,12 @@ blocked_by: []
 - 308's Pointers.
 
 ## Feedback
+
+> Lock fixes, Use C, Airlock pattern.
+
+(Not picked; C, Airlock, is built as 315.)
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m309-1 (`plan/mockups-ball/r/309-1-locks-rooms.html`, gallery version `1798510454-5829`; the page and the gallery's `M` line are in the working tree, not committed). One live screen at level 4's place (24 rows, 90 × 24, a lock and a 2-column step every 1.85 s, so four beats of 0.92 s; boss at column 120, 30 hits), with switches for density (25 to 67%), rows (24, 28, 32, 36, 48, 64), Today (the built Locks beside it, as committed: blocks of half the density, 6 wide, the lock jumping, the step sliding in 0.12 s), B slabs marked and time (¼× to 10×). A ball locked in (no way back to the paddle's side over the squares the bricks stand on) is outlined in sky and the room it is in tinted; the HUD counts the round's time locked in, and the line under each screen the share over every round since the last change.

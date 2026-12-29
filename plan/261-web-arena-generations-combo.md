@@ -1,7 +1,7 @@
 ---
 id: 261
 title: "Arena Generations: Combo closer to the root"
-status: needs-input
+status: done
 kind: explore
 parent: 229
 ---
@@ -40,6 +40,8 @@ Keep Arena's Generations layout, with Combo moved closer to the root.
 ## Feedback
 - Approved: asked for directly.
 - 2026-12-27: "I did reorganizations to use." (No export given yet; asked for one.)
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Generations with Combo closer to the root: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m232-6 (Arena: Generations; gallery version `1798412233-287b`, only `r/232-6-arena.js` sent). The file's Lanes and Fork are untouched. Checked in headless Chrome: all 48 mixes of Damage (Round 5, Braid, Rings) × Health (Round 5, Fun line, Lanes, Timeline) × Arena (Round 5, Lanes, Fork, Generations) draw with no `232-6:` warning or error, and level 10 P3 shows all 23 Arena nodes. The page code is unchanged, so edits, drag connections and export work as before.

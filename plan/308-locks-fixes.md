@@ -1,7 +1,7 @@
 ---
 id: 308
 title: Locks' intent back, mockups of fixes
-status: ready
+status: done
 kind: group
 parent: 288
 blocked_by: []
@@ -31,5 +31,9 @@ What went wrong, from 304's report: at the built level's 25% start each wall's b
 - The built level: `levels/locks.tscn`, `src/sim/level_move.gd`, `src/sim/board.gd`; `plan/220-density-goals.md` Notes (its density ranks); `plan/304-levels-vs-mockups.md` Notes, `plan/mockups-ball/r/304-1-levels-vs-mockups.html`, `plan/mockups-ball/r/304-2-movement.html` (`r/304-2/l4.mp4`).
 
 ## Feedback
+
+> Lock fixes, Use C, Airlock pattern.
+
+(C, Airlock, is built as 315.)
 
 ## Notes

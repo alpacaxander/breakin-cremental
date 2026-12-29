@@ -1,7 +1,7 @@
 ---
 id: 312
 title: Locks fix D: Trap doors that shut behind the ball
-status: needs-input
+status: done
 kind: explore
 parent: 308
 blocked_by: []
@@ -26,6 +26,12 @@ blocked_by: []
 - 308's Pointers.
 
 ## Feedback
+
+> Lock fixes, Use C, Airlock pattern.
+
+(Not picked; C, Airlock, is built as 315.)
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m312-1 (`plan/mockups-ball/r/312-1-locks-trap.html`, gallery version `1798510079-442d`; the page and its `M` line in `plan/mockups-ball/index.html` are in the working tree, not committed). One live screen of Locks at level 4's place (24 rows, a cycle of 1.85 s, 2 columns a step: 1.08 columns a second), with a ball playing itself and a boss of 40 hits. Switches: rows 24, 28, 32, 36 (Arena Size 0 to 3), 48 and 64; density 25, 33, 42, 50 and 67%; Today (the built Locks below it, as 305 makes it: halves meeting in the middle, sliding over a beat); ¼× to 3×. The HUD counts time locked in (and its share of play) and traps; a locked ball is ringed in sky and its room lit.

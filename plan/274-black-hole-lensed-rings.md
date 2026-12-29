@@ -1,7 +1,7 @@
 ---
 id: 274
 title: "Black hole look: Lensed pull rings"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 blocked_by: [272]
@@ -32,6 +32,8 @@ One iteration on the Black hole's Old look for 264's Look switch: the Old look (
 
 ## Feedback
 - Approved: asked for directly.
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1, Look "Lensed pull rings" (`plan/mockups-ball/r/264-1-look-274.js`, gallery version `1798418457-4e60`; only that file was sent, and it stays in the working tree, not committed). I checked headless Chrome stills of the field with 6 holes and Wormhole 2 (`?look=rings&t=2.6&hit=1&bh=3&worm=2&seed=7`), Close views of a ring falling, a held ball, and the ripple after the end. None showed an error.

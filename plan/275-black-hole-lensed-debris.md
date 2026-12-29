@@ -1,7 +1,7 @@
 ---
 id: 275
 title: "Black hole look: Lensed debris"
-status: needs-input
+status: done
 kind: explore
 parent: 255
 blocked_by: [272]
@@ -32,6 +32,8 @@ One iteration on the Black hole's Old look for 264's Look switch: the Old look (
 
 ## Feedback
 - Approved: asked for directly.
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 Look "Lensed debris" in `plan/mockups-ball/r/264-1-look-275.js` (id `debris`), added to the gallery beside 264's page (version `1798418449-a623`; only that file, nothing on the page or `index.html`): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m264-1, Look: Lensed debris. Check: `264-1-black-hole-looks.html?look=debris&t=3.3&hit=1&view=1&seed=11`. Headless Chrome stills (field with 6 holes, Close) drew with no error. The file is in the working tree, not committed.

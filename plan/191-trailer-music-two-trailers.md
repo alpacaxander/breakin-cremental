@@ -1,7 +1,7 @@
 ---
 id: 191
 title: Trailer music remixed for the two trailers
-status: needs-input
+status: done
 kind: explore
 parent: 169
 blocked_by: [190]
@@ -28,6 +28,8 @@ A quick pass on the music of both trailers from 190. Their music threads were mi
 - `plan/190-trailer-round-3.md` (Notes: the two trailer files).
 
 ## Feedback
+
+> Mark all outstanding needs input tickets / mockups as done.
 
 ## Notes
 - **Built (aaeb38c on branch worktree-agent-adeed2a63e7643bfa, cherry-picked to main):** both threads remixed; both put a change on the first beat of Checkerboard's Push section (beat 64, 23.4 s). New optional `gain <dB>` line in the trailer format (header of main.txt; applied before the limiter in trailers.sh); features.txt uses `gain 1.9`.
