@@ -1,7 +1,7 @@
 ---
 id: 360
 title: Backdrop for Jostle (level 10), version 2
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 2 of the three of Jostle's backdrop (level 10), on the concept `plan/bri
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/360/ (backdrop.js, still.png, backdrop.png, strip.png, check.json). Check: ok.
+- Braces: tint olive (background #0b0c05, light #2a2c12, speck #33351a), share 0.42, cover 0.106 to 0.108.
+- Motif: an X of 8-unit stepped squares on each crate's face, no frame, crates 2, 4 and 6 columns a side stacked down strips 4, 6 and 9 columns wide (small, medium, small, large, small, medium, a 33-column period). Tie to the pattern: the field's 4, 8 and 12-column crates and its strip order, at half size.
+- In the still: a faint olive lattice of crosses, felt more than seen behind the crates; the magenta stays clearly in front.
+- Choices beyond the concept: one step size (8 units) for every crate, so the small crates' braces read heavier than the large ones'; share raised from 0.3 to 0.42 as 0.3 all but vanished at level 10's zoom.
+- Look for: whether the small strips' dense crosses read as crate braces or as a generic X texture.

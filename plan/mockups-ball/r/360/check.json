@@ -1,0 +1,25 @@
+{
+	"ticket": 360,
+	"level": 10,
+	"pattern": "Jostle",
+	"version": 2,
+	"name": "Braces",
+	"say": "Each crate's face as the X of a wooden crate, in stepped squares, racked in the strips' order at half size.",
+	"tint": {
+		"name": "olive",
+		"background": "#0b0c05",
+		"light": "#2a2c12",
+		"speck": "#33351a"
+	},
+	"share": 0.42,
+	"motif_cover_by_offset": [
+		0.107,
+		0.107,
+		0.106,
+		0.106,
+		0.107,
+		0.108
+	],
+	"ok": true,
+	"problems": []
+}
