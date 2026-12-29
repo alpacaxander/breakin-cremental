@@ -1,0 +1,56 @@
+{
+	"ticket": 325,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 3,
+	"name": "Stairs",
+	"say": "Shear: D major at 156 bpm. A sixteenth ostinato turns one step later against a fixed bass each bar, its accent rolling from beat 1 to beat 3 and back as the shear rolls over the rows.",
+	"key": "D major",
+	"bpm": 156,
+	"bars": 64,
+	"seconds": 98.46,
+	"sections": [
+		"Roll",
+		"Back",
+		"Climb",
+		"Rows",
+		"Landing",
+		"Shear",
+		"Steps",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.227,
+			"rms": 0.057
+		},
+		{
+			"role": "hat",
+			"peak": 0.083,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.184,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.21,
+			"rms": 0.031
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.501,
+		"25": 0.522,
+		"60": 0.594,
+		"120": 0.658,
+		"160": 0.728
+	},
+	"seam": 0.002,
+	"render_ms": 1031,
+	"ok": true,
+	"problems": []
+}
