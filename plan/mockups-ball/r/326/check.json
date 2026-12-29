@@ -1,0 +1,53 @@
+{
+	"ticket": 326,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 1,
+	"name": "Blocks",
+	"say": "A freight train in C minor at 100 bpm: a low square bass in long notes, heavy half notes, and on each shove three or four hits a sixteenth apart landing back to front, then a big low thud.",
+	"key": "C minor",
+	"bpm": 100,
+	"bars": 40,
+	"seconds": 96,
+	"sections": [
+		"Yard",
+		"Haul",
+		"Siding",
+		"Coupling",
+		"Mainline"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.238,
+			"rms": 0.085
+		},
+		{
+			"role": "hat",
+			"peak": 0.058,
+			"rms": 0.002
+		},
+		{
+			"role": "drums",
+			"peak": 0.217,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.148,
+			"rms": 0.05
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.506,
+		"25": 0.521,
+		"60": 0.62,
+		"120": 0.747,
+		"160": 0.799
+	},
+	"seam": 0,
+	"render_ms": 1111,
+	"ok": true,
+	"problems": []
+}
