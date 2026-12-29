@@ -1,0 +1,54 @@
+{
+	"ticket": 336,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 2,
+	"name": "Locks",
+	"say": "Vault: E flat minor at 112 bpm. A clank for each door as they shut front to back and open back to front, a pedal bass that holds while the rooms are sealed, a sparse lead of tense held notes.",
+	"key": "E flat minor",
+	"bpm": 112,
+	"bars": 48,
+	"seconds": 102.86,
+	"sections": [
+		"Lockdown",
+		"Tumblers",
+		"Strongroom",
+		"Sealed",
+		"Breach",
+		"Release"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.244,
+			"rms": 0.057
+		},
+		{
+			"role": "hat",
+			"peak": 0.086,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.442,
+			"rms": 0.023
+		},
+		{
+			"role": "lead",
+			"peak": 0.158,
+			"rms": 0.035
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.507,
+		"25": 0.552,
+		"60": 0.674,
+		"120": 0.769,
+		"160": 0.833
+	},
+	"seam": 0.001,
+	"render_ms": 1210,
+	"ok": true,
+	"problems": []
+}
