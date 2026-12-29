@@ -1,7 +1,7 @@
 ---
 id: 337
 title: Music for Locks (level 9), version 3
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 3 of the three of Locks's music (level 9), on the concept `plan/briefs/3
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/337/ (piece.js, check.json). Check: ok (peak 0.80 at combo 160; bed 0.81 and lead 0.49 of the mix's rms).
+- Pressure: E major, 146 bpm, 56 bars, 92.1 s. Sections: Open, Seal, Pressure, Sealed, Vent, Pressure 2, Home.
+- Hook: a bright pulse figure rising up the E chord (B4 E5 G#5 B5) and falling back through A before the swell. Tie to the pattern: a four-bar cycle (open, open, shut, shut) for close, move, open, move; a noise swell rises over the second open bar's last half, four eighth-note bursts seal the shut front to back (each darker), a falling hiss as the doors open.
+- Bed alone (Upgrades screen): a triangle bass and pad that play bright for two bars, pulse eighths into the shut, strike four stabs on the seal, then hold muffled (lowpassed) for two bars.
+- Choices beyond the concept: while shut the pad, hats and lead are lowpassed, heard from behind the doors, and the lead rests there but for a muffled pickup into the next open; Sealed is the thin section (long notes, kick only on the seal); Vent doubles the hook an octave down (ghost).
+- Listen for: whether the swell-and-seal every four bars reads as pressure building and releasing, or wears as a repeated whoosh over 92 s.
