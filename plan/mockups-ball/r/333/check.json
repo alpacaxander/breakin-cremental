@@ -1,0 +1,56 @@
+{
+	"ticket": 333,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 2,
+	"name": "Invaders",
+	"say": "A military march in D minor at 152 bpm: two voices sweep apart and back in contrary motion, as neighbouring squadrons do, and meet on a unison stab that a snare roll lands on.",
+	"key": "D minor",
+	"bpm": 152,
+	"bars": 64,
+	"seconds": 101.05,
+	"sections": [
+		"Muster",
+		"Advance",
+		"Drill",
+		"Trio",
+		"Halt",
+		"Muster 2",
+		"Drill 2",
+		"Review"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.207,
+			"rms": 0.044
+		},
+		{
+			"role": "hat",
+			"peak": 0.05,
+			"rms": 0.002
+		},
+		{
+			"role": "drums",
+			"peak": 0.18,
+			"rms": 0.012
+		},
+		{
+			"role": "lead",
+			"peak": 0.201,
+			"rms": 0.027
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.502,
+		"25": 0.531,
+		"60": 0.654,
+		"120": 0.734,
+		"160": 0.769
+	},
+	"seam": 0.001,
+	"render_ms": 1095,
+	"ok": true,
+	"problems": []
+}
