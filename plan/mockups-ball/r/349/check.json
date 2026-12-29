@@ -1,0 +1,25 @@
+{
+	"ticket": 349,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 3,
+	"name": "Slats",
+	"say": "Graphite pallets, horizontal slats in pairs, tall and short by turns behind the blocks.",
+	"tint": {
+		"name": "graphite",
+		"background": "#0d0c0c",
+		"light": "#2d2b29",
+		"speck": "#34322f"
+	},
+	"share": 0.3,
+	"motif_cover_by_offset": [
+		0.271,
+		0.274,
+		0.273,
+		0.275,
+		0.268,
+		0.261
+	],
+	"ok": true,
+	"problems": []
+}
