@@ -1,0 +1,54 @@
+{
+	"ticket": 320,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 1,
+	"name": "Scatter",
+	"say": "A drift in A minor at 116 bpm: a bass that glides into every note, a soft and sparse kick, hats that thin and thicken like clouds, and a lead in patches of quick notes, long notes and rests.",
+	"key": "A minor",
+	"bpm": 116,
+	"bars": 48,
+	"seconds": 99.31,
+	"sections": [
+		"Haze",
+		"Drift",
+		"Holes",
+		"Cloudbank",
+		"Clearing",
+		"Creep"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.355,
+			"rms": 0.093
+		},
+		{
+			"role": "hat",
+			"peak": 0.089,
+			"rms": 0.007
+		},
+		{
+			"role": "drums",
+			"peak": 0.157,
+			"rms": 0.015
+		},
+		{
+			"role": "lead",
+			"peak": 0.238,
+			"rms": 0.051
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.503,
+		"25": 0.538,
+		"60": 0.648,
+		"120": 0.71,
+		"160": 0.786
+	},
+	"seam": 0.002,
+	"render_ms": 1110,
+	"ok": true,
+	"problems": []
+}
