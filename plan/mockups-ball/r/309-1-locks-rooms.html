@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locks fix A: Rooms</title>
+<meta name="claude:search" content="A live play screen of a horizontal breakout level whose brick field alternates fixed slabs and slabs whose top and bottom blocks slide together to seal the middle lane into rooms, trapping the ball, then slide open again as the field steps toward the paddle. Switches for brick density and arena size, a timer of how long the ball is locked in, and the level as built beside it for comparison. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+p{margin:0 0 8px;color:var(--dim);max-width:1100px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin:12px 0 20px}
+h3{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin:0 0 6px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.cap{color:var(--ink);margin-top:6px;font-size:15px}
+table{border-collapse:collapse;font-size:15px;margin:6px 0 16px}
+th,td{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid var(--line)}
+th{font:12px/1 "Silkscreen",monospace;letter-spacing:1px;color:var(--dim);font-weight:400}
+tr.on td{color:var(--sky)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>Locks fix A: Rooms</h1>
+<div class="ctl top">
+<div class="grp" data-k="rank"><span>DENSITY</span><button data-v="0">25%</button><button data-v="1">33%</button><button data-v="2">42%</button><button data-v="3">50%</button><button data-v="4">67%</button></div>
+<div class="grp" data-k="rows"><span>ROWS</span><button data-v="24">24</button><button data-v="28">28</button><button data-v="32">32</button><button data-v="36">36</button><button data-v="48">48</button><button data-v="64">64</button></div>
+<div class="grp" data-k="today"><span>TODAY</span><button data-v="off">Off</button><button data-v="on">On</button></div>
+<div class="grp" data-k="movers"><span>B SLABS</span><button data-v="off">Unmarked</button><button data-v="on">Marked</button></div>
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="10">10×</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<p>205's Slabs with the pick's 25 / 50 / 25 kept at every density: each wall's block is a quarter of the height, so a shut B slab covers exactly A's lane and seals it into a room. Below 50%, density opens gaps instead of thinning the blocks: B A B, a gap, B A B, the gap sealed too when shut. At 67% every block thickens to a third, narrowing the lane that locks, and a shut B still overlaps A's blocks. Arena Size scales the slabs with the rows (a quarter of the rows wide), so a room keeps its shape. Level 4's place: 24 rows, 1.08 columns a second, the doors sliding steadily in 0.4 s, the field over half a cycle. A ball locked in is outlined and its room tinted; the count is time locked in.</p>
+<div class="row" id="screens"></div>
+<h3 id="tt"></h3>
+<div class="scroll"><table id="tab"><thead><tr><th>Density</th><th>Layout</th><th>Lane at B</th><th>Fill laid</th><th>Rooms shut</th><th>Today: fill, rooms</th></tr></thead><tbody></tbody></table></div>
+
+<script>
+{
+const st = {rank: '0', rows: '24', today: 'off', movers: 'off', speed: '1'};
+const RANKS = [25, 33.3, 41.7, 50, 66.7];
+const COL = {plain: '#ff6afe', boss: '#7d09ff'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, WARN = .4, WAIT = 2, C0 = 24, GX = 110, GY = 94;
+const EVERY = 2 / 1.083, BEAT = EVERY / 2, DOOR = .4, BOSS_HP = 30; // level 4's pace: a lock and a 2-column step a cycle
+
+// a layout: slabs from the pattern's front to its end (115 at 24 rows, 15 columns more each 4 rows)
+function layout(kind, R, rank) {
+  const QR = 2 * R, END = 115 + R * 3.75 - 90, f = RANKS[rank] / 100, slabs = [];
+  if (kind === 'today') { // as built: 6 wide, A first, blocks of half the density each, B halves each cross half the lane
+    const blk = Math.max(1, Math.min(R - 1, Math.round(QR * f / 2)));
+    for (let c = C0, i = 0; c + 5 <= END; c += 6, i++) slabs.push({c, w: 6, t: i % 2 ? 'B' : 'A', blk});
+  } else { // Rooms: B every other slot, A and gaps by turns between them below 50%; a quarter of the rows wide
+    const SW = R / 4, blk = rank < 4 ? R / 2 : Math.round(QR / 3); // 67%: every block a third, the lane a third
+    const g = rank < 3 ? Math.round(3 * SW * (.5 / f - 1)) : 0;
+    for (let c = C0, i = 0; ; i++) {
+      const t = i % 2 === 0 ? 'B' : rank >= 3 || i % 4 === 1 ? 'A' : 'G', w = t === 'G' ? g : SW;
+      if (t !== 'G' && c + w - 1 > END) break;
+      slabs.push({c, w, t, blk}); c += w;
+    }
+  }
+  let sq = 0, rooms = 0;
+  for (const s of slabs) if (s.t !== 'G') sq += s.w * 2 * s.blk;
+  const aL = slabs.find(s => s.t === 'A'), bL = slabs.find(s => s.t === 'B');
+  const sealed = aL && bL && R - bL.blk <= bL.blk && R - bL.blk <= aL.blk; // a shut B plug spans [m, QR - m], m = R - blk
+  slabs.forEach((s, i) => { if (s.t !== 'B' && sealed && slabs[i - 1]?.t === 'B' && slabs[i + 1]?.t === 'B') rooms++; });
+  const SW = slabs[0].w, gap = slabs.find(s => s.t === 'G');
+  return {slabs, END, fill: 100 * sq / ((END - C0 + 1) * QR), rooms, laneB: QR - 2 * bL.blk, bBlk: bL.blk, gap: gap ? gap.w : 0, SW};
+}
+
+function makeLevel(cv, kind) {
+  const cx = cv.getContext('2d');
+  const stats = {rounds: 0, won: 0, lost: 0, t: 0, locked: 0};
+  let R, QR, H, GW, Z, LOSS, PADX, doorT, stepT, L, OFF;
+  let bodies, locks, ball, pad, parts, boss, now, nextCycle, cycles, end, endT, bucket, lockedT, region, nextCheck, fieldWarn;
+
+  const body = (kind, c, q, w, h, hp, lock, half) => ({kind, c, q, q0: q, w, h, hp, max: hp, lock, half, x: c * CW, y: q * Q, sx: 0, sy: 0, alive: true});
+  function moveTo(b, c, q, T) { // only the axis that changes takes the new slide time
+    const tx = c * CW, ty = q * Q;
+    if (c !== b.c) { if (T <= 0) b.x = tx; else b.sx = Math.abs(tx - b.x) / T; }
+    if (q !== b.q) { if (T <= 0) b.y = ty; else b.sy = Math.abs(ty - b.y) / T; }
+    b.c = c; b.q = q;
+  }
+  function brick(c, q, h, l, half) { const b = body('plain', c, q, 1, h, h >= 3 ? 2 : 1, l, half); bodies.push(b); if (l) l.bodies.push(b); }
+
+  function build() {
+    R = +st.rows; QR = 2 * R; H = QR * Q; GW = R * 3.75 * CW; Z = 1.1875 * 16 / R;
+    const lane = 69 / Z; PADX = -lane; LOSS = Math.max(1, Math.ceil((64 - lane) / 16));
+    doorT = kind === 'rooms' ? DOOR : 0; stepT = kind === 'rooms' ? BEAT : .12; // today: the lock jumps, the step slides in 0.12 s
+    L = layout(kind, R, +st.rank);
+    bodies = []; locks = []; parts = []; now = 0; nextCycle = 1; cycles = 0; end = null; endT = 0; lockedT = 0; region = null; nextCheck = 0;
+    for (const s of L.slabs) {
+      if (s.t === 'G') continue;
+      const l = s.t === 'B' ? {bodies: [], m: R - s.blk, shut: false, want: false, wait: 0} : null;
+      if (l) locks.push(l);
+      for (let x = s.c; x < s.c + s.w; x++) {
+        for (let q = 0; q < s.blk; q += 4) brick(x, q, Math.min(4, s.blk - q), l, 1);
+        for (let e = QR; e > QR - s.blk; e -= 4) { const h = Math.min(4, e - (QR - s.blk)); brick(x, e - h, h, l, -1); }
+      }
+    }
+    boss = body('boss', L.END + 5, 0, 2 * R, QR, BOSS_HP, null, 0); bodies.push(boss);
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.4), vy: S * Math.sin(-.4)};
+    pad = {y: H / 2};
+    OFF = 8; bucket = [];
+  }
+
+  const ballIn = (x0, x1, y0, y1) => ball.x + BS > x0 && ball.x < x1 && ball.y + BS > y0 && ball.y < y1;
+  const over = b => ballIn(b.x, b.x + b.w * CW, b.y, b.y + b.h * Q);
+
+  // ---------- the cycle: close, move, open, move (a lock at each cycle's start, a step half a cycle on) ----------
+  function lockStep(l, dt) {
+    const bs = l.bodies.filter(b => b.alive);
+    if (!bs.length) { l.shut = l.want; return; }
+    const tq = b => b.q0 + (l.want ? b.half * l.m : 0);
+    const inWay = bs.find(b => ballIn(b.x, b.x + CW, Math.min(b.y, tq(b) * Q), Math.max(b.y, tq(b) * Q) + b.h * Q));
+    if (inWay) { // a ball in its way holds the lock, 2 s at most, then the lock puts it out toward the paddle
+      l.wait += dt; if (l.wait < WAIT) return;
+      ball.x = Math.min(...bs.map(b => b.x)) - BS - .01; ball.vx = -Math.abs(ball.vx);
+    }
+    for (const b of bs) moveTo(b, b.c, tq(b), doorT);
+    l.shut = l.want; l.wait = 0;
+  }
+  function advance(dt) {
+    if (end) return;
+    while (now >= nextCycle) {
+      const shut = cycles % 2 === 0;
+      for (const l of locks) { l.want = shut; l.wait = 0; }
+      fieldWarn = nextCycle + BEAT; cycles++; nextCycle += EVERY;
+    }
+    for (const l of locks) if (l.want !== l.shut) lockStep(l, dt);
+    if (fieldWarn != null && now >= fieldWarn) {
+      fieldWarn = null;
+      for (const b of bodies) if (b.alive) moveTo(b, b.c - 2, b.q, stepT);
+    }
+  }
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function kill(b) { b.alive = false; }
+  function hit(b) {
+    if (!b.alive || --b.hp > 0) return;
+    kill(b); burst(b.x + b.w * CW / 2, b.y + b.h * Q / 2, COL[b.kind], b === boss ? 40 : 8);
+    if (b === boss) finish('won');
+  }
+  function finish(how) { end = how; endT = 2.5; stats.rounds++; stats[how]++; }
+
+  // ---------- locked in: no way from the ball's square to the paddle's side, over the squares bodies stand on ----------
+  function check() {
+    const ox = boss.x - boss.c * CW, nc = Math.max(1, Math.ceil((backX() - ox) / CW)), K0 = 2, W = nc + K0;
+    const occ = new Uint8Array(W * QR);
+    for (const b of bodies) {
+      if (!b.alive || b === boss || b.c >= nc) continue;
+      const q0 = Math.max(0, Math.floor(b.y / Q + .05)), q1 = Math.min(QR, Math.ceil((b.y + b.h * Q) / Q - .05));
+      for (let c = Math.max(-K0, b.c); c < Math.min(nc, b.c + b.w); c++) for (let q = q0; q < q1; q++) occ[(c + K0) * QR + q] = 1;
+    }
+    let k = Math.floor((ball.x + BS / 2 - ox) / CW), q = Math.floor((ball.y + BS / 2) / Q);
+    k = Math.max(-K0, Math.min(nc - 1, k)); q = Math.max(0, Math.min(QR - 1, q));
+    let start = (k + K0) * QR + q;
+    if (occ[start]) { const n = [start - QR, start + QR, start - 1, start + 1].find(i => i >= 0 && i < W * QR && !occ[i]); if (n == null) return null; start = n; }
+    const seen = new Uint8Array(W * QR), st2 = [start]; seen[start] = 1;
+    while (st2.length) {
+      const i = st2.pop(), c = Math.floor(i / QR) - K0, r = i % QR;
+      if (c <= 0) return null;
+      const nb = [];
+      nb.push(i - QR); if (c < nc - 1) nb.push(i + QR); if (r > 0) nb.push(i - 1); if (r < QR - 1) nb.push(i + 1);
+      for (const j of nb) if (!seen[j] && !occ[j]) { seen[j] = 1; st2.push(j); }
+    }
+    const out = []; for (let i = 0; i < seen.length; i++) if (seen[i]) out.push([Math.floor(i / QR) - K0, i % QR]);
+    return {ox, sq: out};
+  }
+
+  // ---------- the ball, playing itself ----------
+  const backX = () => boss.alive ? Math.min(GW, boss.x + boss.w * CW) : GW;
+  function rebucket() {
+    bucket = [];
+    for (const b of bodies) {
+      if (!b.alive || b.x > GW + CW) continue;
+      const c0 = Math.max(-OFF, Math.floor(b.x / CW)), c1 = Math.min(R * 3.75 + 2, Math.floor((b.x + b.w * CW - .01) / CW));
+      for (let c = c0; c <= c1; c++) (bucket[c + OFF] ||= []).push(b);
+    }
+  }
+  function find() {
+    const c0 = Math.floor(ball.x / CW);
+    for (let c = c0 - 1; c <= c0 + 1; c++) { const l = bucket[c + OFF]; if (l) for (const b of l) if (b.alive && over(b)) return b; }
+    return null;
+  }
+  function physics(dt) {
+    rebucket();
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const o = find();
+      if (o) {
+        const x0 = o.x, x1 = o.x + o.w * CW, y0 = o.y, y1 = o.y + o.h * Q;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(o);
+        const p = find(); // squeezed between two bodies: out toward the paddle
+        if (p) { ball.x = p.x - BS - .01; ball.vx = -Math.abs(ball.vx); }
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+      if (Math.abs(ball.vy) < S * .2) { ball.vy = (ball.vy < 0 ? -1 : 1) * S * .2; ball.vx = Math.sign(ball.vx || 1) * Math.sqrt(S * S - ball.vy * ball.vy); } // minimum angles both ways
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  function slide(dt) { // every move slides steadily, at one speed, from where the body stands
+    for (const b of bodies) {
+      if (!b.alive) continue;
+      const tx = b.c * CW, ty = b.q * Q;
+      if (b.x !== tx) { const d = tx - b.x, s = b.sx * dt; b.x = Math.abs(d) <= s ? tx : b.x + Math.sign(d) * s; }
+      if (b.y !== ty) { const d = ty - b.y, s = b.sy * dt; b.y = Math.abs(d) <= s ? ty : b.y + Math.sign(d) * s; }
+      if (b.x < LOSS * CW) {
+        if (b === boss) { if (!end) finish('lost'); }
+        else { kill(b); burst(LOSS * CW, b.y + b.h * Q / 2, '#ff0040', 6); }
+      }
+    }
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); }
+    else now += dt;
+    advance(dt);
+    slide(dt);
+    if (!end) {
+      physics(dt);
+      if (now >= nextCheck) { region = check(); nextCheck = now + .1; }
+      stats.t += dt; if (region) { lockedT += dt; stats.locked += dt; }
+    }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+    if (parts.length > 400) parts.splice(0, parts.length - 400);
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  const soon = t => { if (t == null) return 0; const k = t - now; return k < 0 ? 0 : k < WARN ? 1 - k / WARN : 0; };
+  function draw() {
+    cx.fillStyle = '#050f1c'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = '#c7cfdd';
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.font = '32px "Jersey 10"';
+    const lk = `LOCKED ${lockedT.toFixed(1)} s · ${now > 0 ? Math.round(100 * lockedT / now) : 0}%`;
+    cx.fillStyle = region ? '#00cdf9' : '#657392'; if (region) lit('#00cdf9', 6); cx.fillText(lk, 128, 46); unlit();
+    cx.fillStyle = '#2a1b52'; cx.fillRect(460, 40, 360, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(460, 40, 360 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : '#ff0040'; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    else {
+      const ph = now < 1 ? -1 : Math.floor((now - 1) / BEAT) % 4;
+      cx.font = '28px "Jersey 10"';
+      ['CLOSE', 'MOVE', 'OPEN', 'MOVE'].forEach((t, i) => { const x = 900 + i * 90; cx.fillStyle = i === ph ? '#00cdf9' : '#424c6e'; if (i === ph) lit('#00cdf9', 6); cx.fillText(t, x, 46); unlit(); });
+    }
+    const bx = backX();
+    cx.fillStyle = '#123448';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    if (region) { // the room the ball is locked in
+      cx.globalAlpha = .13; cx.fillStyle = '#00cdf9'; cx.beginPath();
+      for (const [c, q] of region.sq) cx.rect(c * CW + region.ox, q * Q, CW, Q);
+      cx.fill(); cx.globalAlpha = 1;
+    }
+    let near = Infinity; for (const b of bodies) if (b.alive && b !== boss) near = Math.min(near, b.x - LOSS * CW);
+    cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    const vis = bodies.filter(b => b.alive && b.x < bx);
+    const rect = b => [b.x + 1, b.y + 1, b.w * CW - 2, b.h * Q - 2];
+    for (const kind of ['plain', 'boss']) {
+      cx.beginPath(); let any = false;
+      for (const b of vis) if (b.kind === kind) { cx.rect(...rect(b)); any = true; }
+      if (any) { cx.fillStyle = COL[kind]; lit(COL[kind], 9); cx.fill(); unlit(); }
+    }
+    const fw = soon(fieldWarn);
+    const nextLock = nextCycle, lw = soon(nextLock), shutting = cycles % 2 === 0;
+    for (const b of vis) {
+      const [x, y, w, h] = rect(b);
+      if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#050f1c'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+      cx.fillStyle = '#c7cfdd';
+      if (fw) { cx.globalAlpha = .6 * fw; cx.fillRect(x, y, 3, h); }
+      if (b.lock && lw) { const down = shutting ? b.half > 0 : b.half < 0; cx.globalAlpha = .6 * lw; cx.fillRect(x, down ? y + h - 3 : y, w, 3); }
+      if (b.lock && st.movers === 'on') { cx.globalAlpha = .8; cx.fillRect(x + w / 2 - 2, y + h / 2 - 2, 4, 4); }
+      cx.globalAlpha = 1;
+    }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1;
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = '#00cdf9'; lit('#00cdf9', 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+    if (region) { // the ball locked in: a sky square round it
+      const sx = GX + (ball.x + BS / 2) * Z, sy = GY + (ball.y + BS / 2) * Z, r = Math.max(14, BS * Z + 10);
+      cx.globalAlpha = .6 + .4 * Math.sin(now * 8); cx.strokeStyle = '#00cdf9'; cx.lineWidth = 2; lit('#00cdf9', 8);
+      cx.strokeRect(sx - r, sy - r, 2 * r, 2 * r); unlit(); cx.globalAlpha = 1;
+    }
+  }
+  build();
+  return {build, update, draw, stats, reset() { Object.assign(stats, {rounds: 0, won: 0, lost: 0, t: 0, locked: 0}); build(); }};
+}
+
+// ---------- the page ----------
+const screens = document.getElementById('screens'), levels = [];
+for (const [kind, name] of [['rooms', 'ROOMS'], ['today', 'TODAY, AS BUILT']]) {
+  const cell = document.createElement('div'), fr = document.createElement('div'), cv = document.createElement('canvas'), cap = document.createElement('div');
+  fr.className = 'fr'; cv.className = 's'; cv.width = 1280; cv.height = 720; fr.appendChild(cv); cap.className = 'cap';
+  cell.innerHTML = `<h3>${name}</h3>`; cell.append(fr, cap); screens.appendChild(cell);
+  const lv = makeLevel(cv, kind); Object.assign(lv, {kind, cell, cap, fr}); levels.push(lv);
+}
+const shown = () => levels.filter(l => l.kind === 'rooms' || st.today === 'on');
+
+function table() {
+  const R = +st.rows, rows = RANKS.map((p, r) => {
+    const a = layout('rooms', R, r), t = layout('today', R, r);
+    const lay = r < 3 ? `B A B, a ${a.gap}-column gap` : r === 3 ? 'B A B A …' : `B A B A …, blocks ${a.bBlk} squares (a third)`;
+    return `<tr class="${r === +st.rank ? 'on' : ''}"><td>${Math.round(p)}%</td><td>${lay}</td><td>${a.laneB} sq</td><td>${a.fill.toFixed(1)}%</td><td>${a.rooms}</td><td>${t.fill.toFixed(1)}%, ${t.rooms}</td></tr>`;
+  });
+  document.querySelector('#tab tbody').innerHTML = rows.join('');
+  const a = layout('rooms', R, 0);
+  document.getElementById('tt').textContent = `AT ${R} ROWS: ${R * 3.75} × ${R}, SLABS ${a.SW} WIDE, EACH WALL'S BLOCK ${R / 2} SQUARES, A'S LANE ${R} SQUARES`;
+}
+function caps() {
+  for (const l of levels) {
+    const s = l.stats;
+    l.cap.textContent = `Locked in ${s.t ? Math.round(100 * s.locked / s.t) : 0}% of ${Math.round(s.t)} s played · rounds ${s.won} won, ${s.lost} lost`;
+  }
+}
+
+let last = 0, capT = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of shown()) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) l.update(dt / k); l.draw(); }
+  if ((capT -= dt) <= 0) { caps(); capT = .5; }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() {
+  groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k])));
+  levels[1].cell.hidden = st.today !== 'on';
+}
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (g.dataset.k === 'rank' || g.dataset.k === 'rows') { levels.forEach(l => l.reset()); table(); }
+  if (g.dataset.k === 'today' && st.today === 'on') levels[1].reset();
+}));
+document.getElementById('again').addEventListener('click', () => levels.forEach(l => l.reset()));
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+document.querySelectorAll('.fr').forEach(f => fit.observe(f));
+render(); table(); caps(); requestAnimationFrame(frame);
+window.__levels = levels; window.__layout = layout;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locks fix D, Trap</title>
+<meta name="claude:search" content="A live play screen of a horizontal breakout game whose brick field alternates fixed 6-column slabs and 6-column doors; the doors fan shut from both walls to seal the lane, and an open door the ball passes through slides shut behind it, trapping the ball in the rooms ahead. Switches for arena size and brick density, and a comparison screen of the level as built today. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+#screens{display:grid;gap:16px;max-width:1280px}
+h3{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin:0 0 6px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>Locks fix D, Trap</h1>
+<div class="ctl top">
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button></div>
+<div class="grp" data-k="rows"><span>ROWS</span><button data-v="24">24</button><button data-v="28">28</button><button data-v="32">32</button><button data-v="36">36</button><button data-v="48">48</button><button data-v="64">64</button></div>
+<div class="grp" data-k="dens"><span>DENSITY</span><button data-v="25">25%</button><button data-v="33.3">33%</button><button data-v="41.7">42%</button><button data-v="50">50%</button><button data-v="66.7">67%</button></div>
+<div class="grp" data-k="today"><span>TODAY</span><button data-v="off">Off</button><button data-v="on">On</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div id="screens"></div>
+
+<script>
+{
+// ENGINE
+const COL = {plain: '#ff6afe', boss: '#7d09ff'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, WAIT = 2, GX = 110, GY = 94, SW = 6;
+const BEAT = 1.85 / 2, BY = 2, FIRST = 1;   // level 4: a cycle (`every`) of 1.85 s, two beats, a 2-column step a cycle: 1.08 columns a second
+const TRAP_SLIDE = .4, BOSS_HP = 40;        // a Trap door slides shut or open in 0.4 s (205's snap); Today's over its beat, as built
+
+// o: {rows, dens (percent), trap (true: fix D, false: Locks as built)}
+function makeLevel(cv, o) {
+  const cx = cv && cv.getContext('2d');
+  const R = o.rows, QR = 2 * R, H = QR * Q, GW = R * 3.75 * CW, Z = 1.1875 * 16 / R;
+  const b = Math.max(1, Math.min(R - 1, Math.round(QR * o.dens / 200)));   // each wall's block, in squares (Board._locks)
+  const C0 = 24, C1 = Math.round(115 + (R - 24) * 3.75);                  // the pattern's front and end; Arena Size adds 15 columns a copy
+  const LANE = 69 / Z, PADX = -LANE, LOSS = Math.max(1, Math.ceil((64 - LANE) / 16));
+  // squares a door half moves to shut: Today, every column half the lane, so shut it is a plug in the middle;
+  // Trap, column j of 6 a fifth more each from none at the paddle side, so shut the halves fan into a seal wall to wall
+  const reach = j => o.trap ? Math.round(j * (R - b) / 5) : R - b;
+  const slideT = o.trap ? TRAP_SLIDE : BEAT;
+  const stats = {locked: 0, time: 0, traps: 0, won: 0, lost: 0};
+  let byCol, doors, shift, shiftTo, boss, ball, pad, parts, now, beat, end, endT, front, room, locked, scan, prevX;
+
+  const yOf = br => br.q + (br.half ? br.half.off : 0);
+  const ballIn = (x0, x1, y0, y1) => ball.x + BS > x0 && ball.x < x1 && ball.y + BS > y0 && ball.y < y1;
+  const bossX = () => (boss.c - shift) * CW;
+  const wallX = () => Math.min(GW, bossX() + 2 * R * CW);
+
+  function build() {
+    byCol = new Map(); doors = []; parts = []; shift = 0; shiftTo = 0; now = 0; beat = -1;
+    end = null; endT = 0; room = null; locked = false; scan = 0;
+    for (let c = C0, i = 0; c + SW - 1 <= C1; c += SW, i++) {
+      const d = i % 2 ? {c0: c, shut: false, trapped: false, halves: []} : null;   // A first, then B (a door) by turns
+      if (d) doors.push(d);
+      for (let j = 0; j < SW; j++) {
+        const col = []; byCol.set(c + j, col);
+        for (const top of [true, false]) {
+          const hf = d ? {top, m: reach(j), off: 0, held: 0, bricks: []} : null;
+          if (hf) d.halves.push(hf);
+          for (let k = 0; k < b; k += 4) {   // 4-square bricks from the wall in, the 1 to 3 left over at the inner face
+            const h = Math.min(4, b - k), br = {c: c + j, q: top ? k : QR - k - h, h, hp: h >= 3 ? 2 : 1, half: hf};
+            br.max = br.hp; col.push(br); if (hf) hf.bricks.push(br);
+          }
+        }
+      }
+    }
+    front = C0;
+    boss = {c: C1 + 5, hp: BOSS_HP, max: BOSS_HP};
+    const a0 = -.6 + Math.random() * .4;
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(a0), vy: S * Math.sin(a0)}; prevX = ball.x;
+    pad = {y: H / 2};
+  }
+
+  // ---------- the cycle: close, move, open, move, four equal beats ----------
+  function cycle() {
+    const k = now < FIRST ? -1 : Math.floor((now - FIRST) / BEAT);
+    while (beat < k) {
+      const e = ++beat % 4;
+      if (e === 0 || e === 2) for (const d of doors) { d.shut = e === 0; d.trapped = false; }
+      else shiftTo += BY;
+    }
+  }
+  // each door half slides steadily toward its place; a ball in its way holds it, 2 s at most, then is put out toward the paddle
+  function slide(dt) {
+    for (const d of doors) for (const hf of d.halves) {
+      const to = d.shut ? (hf.top ? hf.m : -hf.m) : 0;
+      if (hf.off === to || !hf.bricks.length) continue;
+      const n = hf.off + Math.sign(to - hf.off) * Math.min(Math.abs(to - hf.off), hf.m / slideT * dt);
+      const lo = Math.min(hf.off, n), hi = Math.max(hf.off, n);
+      if (hf.bricks.some(br => ballIn((br.c - shift) * CW, (br.c - shift + 1) * CW, (br.q + lo) * Q, (br.q + hi + br.h) * Q))) {
+        hf.held += dt; if (hf.held < WAIT) continue;
+        ball.x = (d.c0 - shift) * CW - BS - .01;
+      }
+      hf.off = n; hf.held = 0;
+    }
+  }
+  // the field's step slides steadily over its beat and pushes a ball in its way ahead of it
+  function field(dt) {
+    if (shift >= shiftTo) return;
+    shift = Math.min(shiftTo, shift + BY / BEAT * dt);
+    for (const br of near()) { const y = yOf(br); if (ballIn((br.c - shift) * CW, (br.c - shift + 1) * CW, y * Q, (y + br.h) * Q)) ball.x = (br.c - shift) * CW - BS - .01; }
+    if (ball.x + BS > bossX()) ball.x = bossX() - BS - .01;
+    for (; front < boss.c && front - shift < LOSS; front++) {
+      for (const br of byCol.get(front) || []) { if (br.half) br.half.bricks.splice(br.half.bricks.indexOf(br), 1); burst(LOSS * CW, (yOf(br) + br.h / 2) * Q, '#ff0040', 6); }
+      byCol.delete(front);
+    }
+    if (boss.c - shift < LOSS) finish('lost');
+  }
+  function near() {
+    const out = [];
+    for (let c = Math.floor(ball.x / CW + shift), c1 = Math.floor((ball.x + BS) / CW + shift); c <= c1; c++) for (const br of byCol.get(c) || []) out.push(br);
+    return out;
+  }
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    if (!cx) return;
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(br) {
+    if (--br.hp > 0) return;
+    const col = byCol.get(br.c); col.splice(col.indexOf(br), 1);
+    if (br.half) br.half.bricks.splice(br.half.bricks.indexOf(br), 1);
+    burst((br.c - shift + .5) * CW, (yOf(br) + br.h / 2) * Q, COL.plain);
+  }
+  function finish(how) { end = how; endT = 2.5; stats[how]++; }
+
+  // ---------- the ball, playing itself ----------
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps;
+    for (let i = 0; i < steps && !end; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      const bx = bossX(), wx = wallX();
+      if (ball.x + BS > Math.min(bx, wx)) {
+        ball.x = Math.min(bx, wx) - BS; ball.vx = -Math.abs(ball.vx);
+        if (bx < wx && --boss.hp <= 0) { burst(bx, H / 2, COL.boss, 40); finish('won'); }
+      }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; prevX = ball.x; }
+      let hb = null;
+      for (const br of near()) { const y = yOf(br); if (ballIn((br.c - shift) * CW, (br.c - shift + 1) * CW, y * Q, (y + br.h) * Q)) { hb = br; break; } }
+      if (hb) {
+        const y = yOf(hb), x0 = (hb.c - shift) * CW, x1 = x0 + CW, y0 = y * Q, y1 = (y + hb.h) * Q;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(hb);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+      if (Math.abs(ball.vy) < S * .2) { ball.vy = Math.sign(ball.vy || 1) * S * .2; ball.vx = Math.sign(ball.vx) * Math.sqrt(S * S - ball.vy * ball.vy); }
+      // the trap: an open door the ball has wholly passed through, on its way to the boss, shuts behind it until the next OPEN
+      if (o.trap && ball.vx > 0) for (const d of doors) if (!d.shut) {
+        const e = (d.c0 + SW - shift) * CW;
+        if (prevX < e && ball.x >= e) { d.shut = d.trapped = true; stats.traps++; }
+      }
+      prevX = ball.x;
+    }
+    const want = ball.y + BS / 2 + Math.sin(now * 1.4) * 30;
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  // locked in: no way through the field's empty squares (a square is a brick's if its centre is) from the ball to the paddle's side
+  function scanRoom() {
+    const nc = Math.ceil(Math.min(bossX(), wallX()) / CW), g = new Uint8Array(nc * QR);
+    for (const [c, col] of byCol) {
+      const sc = Math.ceil(c - shift - .5); if (sc < 0 || sc >= nc) continue;
+      for (const br of col) { const y = yOf(br); for (let q = Math.max(0, Math.ceil(y - .5)), q1 = Math.min(QR, Math.ceil(y + br.h - .5)); q < q1; q++) g[sc * QR + q] = 1; }
+    }
+    const bc = Math.min(nc - 1, Math.floor((ball.x + BS / 2) / CW)), bq = Math.max(0, Math.min(QR - 1, Math.floor((ball.y + BS / 2) / Q)));
+    if (bc < 1) return {locked: false, cells: null};
+    if (g[bc * QR + bq]) return null;
+    const stack = [bc * QR + bq], seen = new Uint8Array(nc * QR); seen[stack[0]] = 1;
+    const cells = [];
+    while (stack.length) {
+      const k = stack.pop(), c = Math.floor(k / QR), q = k % QR;
+      if (c === 0) return {locked: false, cells: null};
+      cells.push(k);
+      for (const n of [q > 0 ? k - 1 : -1, q < QR - 1 ? k + 1 : -1, k - QR, c < nc - 1 ? k + QR : -1]) if (n >= 0 && !seen[n] && !g[n]) { seen[n] = 1; stack.push(n); }
+    }
+    return {locked: true, cells};
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); }
+    else {
+      now += dt; stats.time += dt;
+      cycle(); slide(dt); field(dt);
+      if (!end) physics(dt);
+      if (locked) stats.locked += dt;
+      if ((scan -= dt) <= 0) { scan = .1; const r = scanRoom(); if (r) { locked = r.locked; room = r.cells; } }
+    }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function draw() {
+    cx.fillStyle = '#050f1c'; cx.fillRect(0, 0, 1280, 720);
+    cx.textBaseline = 'middle';
+    cx.font = '40px "Jersey 10"'; cx.fillStyle = '#c7cfdd'; cx.fillText(clock(now), 28, 46);
+    cx.font = '28px "Jersey 10"';
+    const lt = `LOCKED IN ${clock(stats.locked)} · ${Math.round(100 * stats.locked / Math.max(1, stats.time))}%` + (o.trap ? ` · TRAPS ${stats.traps}` : '');
+    cx.fillStyle = locked ? '#00cdf9' : '#92a1b9'; if (locked) lit('#00cdf9', 6); cx.fillText(lt, 110, 46); unlit();
+    cx.fillStyle = '#2a1b52'; cx.fillRect(520, 40, 300, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(520, 40, 300 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : '#ff0040'; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    else {
+      const ph = beat < 0 ? -1 : beat % 4;
+      ['CLOSE', 'MOVE', 'OPEN', 'MOVE'].forEach((t, i) => { cx.fillStyle = i === ph ? '#00cdf9' : '#424c6e'; if (i === ph) lit('#00cdf9', 6); cx.fillText(t, 900 + i * 90, 46); unlit(); });
+    }
+    const bx = Math.min(bossX(), wallX()), wx = wallX();
+    cx.fillStyle = '#123448';
+    cx.fillRect(GX - 4, GY - 6, wx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, wx * Z + 10, 6); cx.fillRect(GX + wx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + wx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    if (locked && room) { cx.fillStyle = 'rgba(0,205,249,.13)'; for (const k of room) cx.fillRect(Math.floor(k / QR) * CW, (k % QR) * Q, CW, Q); }
+    const near = (front - shift - LOSS) * CW;
+    cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = '#ff0040'; lit('#ff0040', 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    cx.beginPath();
+    const holes = [];
+    for (const [c, col] of byCol) {
+      const x = (c - shift) * CW; if (x >= bx) continue;
+      for (const br of col) { const y = yOf(br) * Q; cx.rect(x + 1, y + 1, CW - 2, br.h * Q - 2); if (br.hp < br.max) holes.push([x + 1, y + 1, CW - 2, br.h * Q - 2, 1 - br.hp / br.max]); }
+    }
+    cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
+    if (bx < wx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bx + 1, 1, wx - bx - 2, H - 2); unlit(); }
+    cx.fillStyle = '#050f1c';
+    for (const [x, y, w, h, k] of holes) cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k);
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = '#00cdf9'; lit('#00cdf9', 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    if (locked) { cx.strokeStyle = '#00cdf9'; cx.lineWidth = 3; lit('#00cdf9', 8); cx.strokeRect(ball.x - 7, ball.y - 7, BS + 14, BS + 14); unlit(); }
+    cx.restore();
+  }
+  build();
+  return {build, update, draw, stats, info: {R, b, lane: QR - 2 * b, fill: Math.round(100 * b / R), doors: doors.length}};
+}
+// END ENGINE
+
+const st = {speed: '1', rows: '24', dens: '25', today: 'off'};
+const screens = document.getElementById('screens');
+let levels = [];
+function make() {
+  screens.innerHTML = ''; levels = [];
+  for (const trap of st.today === 'on' ? [true, false] : [true]) {
+    const cell = document.createElement('div'), h = document.createElement('h3'), fr = document.createElement('div'), cv = document.createElement('canvas');
+    fr.className = 'fr'; cv.className = 's'; cv.width = 1280; cv.height = 720; fr.appendChild(cv);
+    cell.append(h, fr); screens.appendChild(cell);
+    const lv = makeLevel(cv, {rows: +st.rows, dens: +st.dens, trap}); lv.h = h; lv.name = trap ? 'TRAP' : 'TODAY';
+    levels.push(lv); fit.observe(fr);
+  }
+}
+function label() {
+  for (const l of levels) { const i = l.info, s = l.stats; l.h.textContent = `${l.name} · ${i.R} ROWS · FILL ${i.fill}% · LANE ${i.lane} SQ · WON ${s.won} LOST ${s.lost}`; }
+}
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 1280})`; });
+
+let last = 0, tl = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of levels) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) l.update(dt / k); l.draw(); }
+  if (t - tl > 500) { tl = t; label(); }
+  requestAnimationFrame(frame);
+}
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (g.dataset.k !== 'speed') { make(); label(); }
+}));
+document.getElementById('again').addEventListener('click', () => { make(); label(); });
+render(); make(); label(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
