@@ -1,7 +1,7 @@
 ---
 id: 301
 title: A last balance pass on the ordered levels
-status: running
+status: needs-input
 kind: build
 parent: 288
 blocked_by: [300]
@@ -32,4 +32,8 @@ Retune the web and the levels' HP so the 10 real levels, in 300's order, come cl
 
 ## Feedback
 
+> Stop the balance bots
+
 ## Notes
+
+Runner: stopped at the owner's request at 16:58, about 2 h 20 min in, before any commit; its last step was a baseline best-value path on the ordered levels. Its edits are left uncommitted in `levels/level_1.tscn` and `levels/level_4.tscn` to `levels/level_10.tscn`, so 302 waits.
