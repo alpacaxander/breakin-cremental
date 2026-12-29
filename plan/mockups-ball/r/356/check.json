@@ -1,0 +1,25 @@
+{
+	"ticket": 356,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 1,
+	"name": "Bulkheads",
+	"say": "The airlocks at half size, far behind: a frame and its door in graphite, every 12 columns, open at mid-height for the lane.",
+	"tint": {
+		"name": "graphite",
+		"background": "#0e0e0d",
+		"light": "#34332e",
+		"speck": "#3a3934"
+	},
+	"share": 0.32,
+	"motif_cover_by_offset": [
+		0.35,
+		0.348,
+		0.336,
+		0.343,
+		0.35,
+		0.345
+	],
+	"ok": true,
+	"problems": []
+}
