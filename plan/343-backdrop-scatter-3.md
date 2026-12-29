@@ -1,7 +1,7 @@
 ---
 id: 343
 title: Backdrop for Scatter (level 4), version 3
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 3 of the three of Scatter's backdrop (level 4), on the concept `plan/bri
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/343/ (backdrop.js, still.png, backdrop.png, strip.png, check.json). Check: ok.
+- Grain: tint ink (background #0b0a1d, light #372658, speck #2a2448), share 0.36, cover 0.176 to 0.176.
+- Motif: 6-unit squares on an 8-unit lattice (2 a column), shown where Scatter's 8 x 8 Bayer value is under 20 of 64, at one flat threshold. Tie to the pattern: the bricks' own dither on a half-column lattice, the clouds' noise taken away, so only the halftone's texture is left.
+- In the still: a fine, even purple grain under the vignette, well behind the magenta clouds; it reads as texture, not a grid.
+- Choices beyond the concept: a 4-unit grain on a sparser threshold read as a drawn dot grid (the look the owner left out), so the squares were made nearly touching at a 31% threshold; one layer only, as a nearer layer of brighter points made a grid too.
+- Look for: whether the grain shows enough in a screenshot to set level 4 apart, or wants a higher share.

@@ -1,0 +1,25 @@
+{
+	"ticket": 343,
+	"level": 4,
+	"pattern": "Scatter",
+	"version": 3,
+	"name": "Grain",
+	"say": "An even grain of small ink squares, Scatter's dither with its clouds taken away.",
+	"tint": {
+		"name": "ink",
+		"background": "#0b0a1d",
+		"light": "#372658",
+		"speck": "#2a2448"
+	},
+	"share": 0.36,
+	"motif_cover_by_offset": [
+		0.176,
+		0.176,
+		0.176,
+		0.176,
+		0.176,
+		0.176
+	],
+	"ok": true,
+	"problems": []
+}
