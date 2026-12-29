@@ -1,0 +1,56 @@
+{
+	"ticket": 339,
+	"level": 10,
+	"pattern": "Jostle",
+	"version": 2,
+	"name": "Jostle",
+	"say": "A bouncy piece in F major at 150 bpm: notes are struck and bounce to rest, each repeat sooner and quieter like a crate slowing by friction, over a bass that bounces too and knocks of short triangle thuds.",
+	"key": "F major",
+	"bpm": 150,
+	"bars": 64,
+	"seconds": 102.4,
+	"sections": [
+		"Break",
+		"Rack",
+		"English",
+		"Carom",
+		"Felt",
+		"Break 2",
+		"Kiss",
+		"Pocket"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.263,
+			"rms": 0.059
+		},
+		{
+			"role": "hat",
+			"peak": 0.094,
+			"rms": 0.004
+		},
+		{
+			"role": "drums",
+			"peak": 0.287,
+			"rms": 0.026
+		},
+		{
+			"role": "lead",
+			"peak": 0.194,
+			"rms": 0.036
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.505,
+		"25": 0.548,
+		"60": 0.658,
+		"120": 0.756,
+		"160": 0.814
+	},
+	"seam": 0.005,
+	"render_ms": 1094,
+	"ok": true,
+	"problems": []
+}
