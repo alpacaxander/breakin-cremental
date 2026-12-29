@@ -1,0 +1,54 @@
+{
+	"ticket": 334,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 3,
+	"name": "Invaders",
+	"say": "Saucer: F minor at 118 bpm. A wobbling pulse lead with deep vibrato, a slow arpeggio in the bed that sweeps up a bar and down the next like a squadron, and a radar blip on every beat.",
+	"key": "F minor",
+	"bpm": 118,
+	"bars": 48,
+	"seconds": 97.63,
+	"sections": [
+		"Scan",
+		"Squadron",
+		"Sweep",
+		"Contact",
+		"Invasion",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.285,
+			"rms": 0.066
+		},
+		{
+			"role": "hat",
+			"peak": 0.114,
+			"rms": 0.008
+		},
+		{
+			"role": "drums",
+			"peak": 0.195,
+			"rms": 0.021
+		},
+		{
+			"role": "lead",
+			"peak": 0.168,
+			"rms": 0.04
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.507,
+		"25": 0.564,
+		"60": 0.671,
+		"120": 0.767,
+		"160": 0.814
+	},
+	"seam": 0,
+	"render_ms": 1178,
+	"ok": true,
+	"problems": []
+}
