@@ -1,0 +1,25 @@
+{
+	"ticket": 350,
+	"level": 7,
+	"pattern": "Teeth",
+	"version": 1,
+	"name": "Comb",
+	"say": "Thin wine teeth at half size, from floor and ceiling by turns in two stacked combs on a shared gum, biting far behind the field.",
+	"tint": {
+		"name": "wine",
+		"background": "#15070f",
+		"light": "#3d1a31",
+		"speck": "#441c2f"
+	},
+	"share": 0.3,
+	"motif_cover_by_offset": [
+		0.17,
+		0.168,
+		0.17,
+		0.168,
+		0.168,
+		0.166
+	],
+	"ok": true,
+	"problems": []
+}
