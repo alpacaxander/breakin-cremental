@@ -1,7 +1,7 @@
 ---
 id: 311
 title: Locks fix C: Airlock, doors closing in turn
-status: needs-input
+status: running
 kind: explore
 parent: 308
 blocked_by: []
@@ -26,6 +26,10 @@ blocked_by: []
 - 308's Pointers.
 
 ## Feedback
+
+> Show me what airlock C looks like with varying density and arena size.
+
+(Round 2: the Airlock at every Brick Density rank (25, 33, 42, 50, 67%) and several Arena Size copies (24 up to 64 rows) side by side, all live at once, as 205-4 showed its twelve screens; round 1's single view with switches made this one setting at a time. Round 1's questions stay open.)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m311-1 (`plan/mockups-ball/r/311-1-airlock.html`, gallery version `1798509937-75fb`; the page and the gallery's `M` line, `g:"Locks fixes"`, `gr:"C, Airlock"`, are in the working tree, not committed). One live screen of Locks at level 4's place (24 rows, 90 columns, 1.08 columns a second, the pattern from column 24 to 115, the boss at 120), a ball playing itself and the boss (36 hits; bricks of 3 or 4 squares take 2 hits). Switches: Brick Density (25, 33, 42, 50, 67%), Arena Size (24, 28, 32, 36, 48 and 64 rows, the pattern 15 columns longer for each 4 rows), Today (the built Locks beside it, same engine), Sealed room (tinted or not), ¼× to 3×, Again.
