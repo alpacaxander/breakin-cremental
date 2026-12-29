@@ -1,0 +1,55 @@
+{
+	"ticket": 323,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 1,
+	"name": "Stairs",
+	"say": "An escalator in B flat major at 140 bpm: a bass that rides up the scale every bar, and a three-note hook climbing a step a bar to the top of the stairs, then coming back down.",
+	"key": "B flat major",
+	"bpm": 140,
+	"bars": 56,
+	"seconds": 96,
+	"sections": [
+		"Ground floor",
+		"Mezzanine",
+		"Top floor",
+		"Roof",
+		"Coming down",
+		"Lower flight",
+		"Home"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.27,
+			"rms": 0.077
+		},
+		{
+			"role": "hat",
+			"peak": 0.096,
+			"rms": 0.004
+		},
+		{
+			"role": "drums",
+			"peak": 0.231,
+			"rms": 0.023
+		},
+		{
+			"role": "lead",
+			"peak": 0.216,
+			"rms": 0.042
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.503,
+		"25": 0.541,
+		"60": 0.675,
+		"120": 0.752,
+		"160": 0.811
+	},
+	"seam": 0,
+	"render_ms": 1084,
+	"ok": true,
+	"problems": []
+}
