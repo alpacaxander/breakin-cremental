@@ -36,6 +36,7 @@ func run(p_t: Node) -> void:
 	await _pop_ups()
 	await _calm()
 	await _boss()
+	await _heavy()
 	await _bursts()
 	await _same_round()
 	await _cost()
@@ -588,6 +589,20 @@ func _boss() -> void:
 	t.check(is_equal_approx(fx.boss_hit - before, 0.1 * Fx.KILL_PACE), "its slow motion runs the effects at %.1f" % Fx.KILL_PACE)
 	fx._process(Fx.KILL_SLOW)
 	t.check(fx._shapes.filter(violet).size() == Fx.KILL_RINGS.size(), "then it explodes")
+
+
+## A heavy level (LevelMove.heavy, Blocks) lands harder: a bigger shake, and its squares only off a block's front.
+func _heavy() -> void:
+	await _play(10)
+	t.check(round.board.heavy(), "Blocks, level 10, is a heavy level")
+	while fx._landing_at > round.clock and round.clock < 10.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+	fx._asked.clear()
+	fx._strength = 0.0
+	fx._land()
+	var counts: Array = fx._asked.map(func(a: Array) -> float: return a[3])
+	t.check(fx._strength >= Fx.HEAVY_SHAKE and counts.has(Fx.HEAVY_SPARKS) and counts.has(0.0) and not counts.has(Fx.SHIFT_SPARKS),
+			"its blocks land with a shake of %.1f and %d squares off each front face only" % [Fx.HEAVY_SHAKE, Fx.HEAVY_SPARKS])
 
 
 ## The furthest the shake goes at full strength, over 60 frames.

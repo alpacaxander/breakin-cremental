@@ -367,6 +367,17 @@ const SHIFT_GLOW := 8.0  ## Palette.lit's boost on it at the step, up from the b
 const SHIFT_PALE := 0.6  ## and how far its colour has gone toward Palette.TEXT: a lit colour is at its full hue already
 const SHIFT_SHAKE := 0.5  ## As it lands: the shake raised to at least this (heat does not grow it)
 const SHIFT_SPARKS := 3.0  ## and squares off each moved brick's paddle-side face
+## A heavy advance's (LevelMove.heavy, 207-4's Shove), in their place: the glow starts HEAVY_WARN s before a step (no sooner
+## than the last slide's end), HEAVY_EDGE units wide, HEAVY_PALE toward the primary text; the landing shake at least
+## HEAVY_SHAKE (about 4 px), HEAVY_SPARKS squares off each brick's open paddle-side face (a block's front), HEAVY_BOSS off
+## the boss's, and a brick coming into view swells HEAVY_POP.
+const HEAVY_WARN := 0.6
+const HEAVY_EDGE := 5.0
+const HEAVY_PALE := 0.85
+const HEAVY_SHAKE := 0.7
+const HEAVY_SPARKS := 5.0
+const HEAVY_BOSS := 16.0
+const HEAVY_POP := 10.0
 
 ## The boss (plan/062: variant A of mockup 058's hits, variant C's kill). LevelArena draws the hit from boss_hit.
 const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
@@ -1037,8 +1048,9 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 ## face of every moved brick still standing, in its colour, and a flash on each brick that has just come into view.
 func _land() -> void:
 	_landing_at = INF
-	_strength = maxf(_strength, SHIFT_SHAKE)
 	var board := _round.board
+	var heavy := board.heavy()
+	_strength = maxf(_strength, HEAVY_SHAKE if heavy else SHIFT_SHAKE)
 	for brick: Brick in _landing.keys():
 		var due: Vector2 = _landing[brick]
 		if due.x > _round.clock:
@@ -1048,9 +1060,12 @@ func _land() -> void:
 		if not board.holds(brick) or not board.in_view(brick):
 			continue
 		var rect := brick.rect().intersection(board.grid()).grow(-1.0)
-		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, SHIFT_SPARKS, HIT_THROW)
+		var sparks := SHIFT_SPARKS
+		if heavy:  # only a face open to the paddle: a block's front. ponytail: by its top square, exact on Blocks' columns
+			sparks = HEAVY_BOSS if brick == _round.boss else 0.0 if board.squares.has(brick.at + Vector2i.LEFT) else HEAVY_SPARKS
+		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, sparks, HIT_THROW)
 		if due.y > 0.0:
-			_pulse(rect, Palette.brick(brick), HIT_POP, GROW_TIME)
+			_pulse(rect, Palette.brick(brick), HEAVY_POP if heavy else HIT_POP, GROW_TIME)
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:

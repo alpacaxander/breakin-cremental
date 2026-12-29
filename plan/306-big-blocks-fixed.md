@@ -1,7 +1,7 @@
 ---
 id: 306
 title: Big blocks fixed, back to its mockup
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: [305]
@@ -37,3 +37,10 @@ blocked_by: [305]
 ## Feedback
 
 ## Notes
+- **What changed:** `Board._blocks` lays 207-4's ranks (a space and a step: 10 and 8 squares at rank 0, then 9/7, 8/6, 7/5, 6/4, 5/4, 4/4, 3/4), picking the point whose fill on the mockup's 24 rows is nearest the density asked, so rows and Arena Size keep the spacing and only stretch the blocks; a short block is half a tall one at least (4 squares in at 12 rows, 6 at 16). Blocks' `fills` are 47.1, 53.1, 60, 64.3, 66.7. New `LevelMove.heavy` (on in `levels/blocks.tscn`, so level 10 has it) with Fx's HEAVY_ constants: the strip 0.6 s (capped at the time a body stands still), 5 units, 85% pale; a landing shake of at least 0.7 (about 4 px); 5 squares off each open front face only and 16 off the boss's; a brick come into view swells 10 px. Docs: levels.md (Blocks, the density table and line), art.md "Moving level".
+- **Checked:** `tests/run.sh test` (levels' Blocks shape check now also at 12 and 48 rows; a new fx `_heavy` check on level 10's landing), `boot`, `bot check`. Not watched in motion: 304 round 3 records it.
+
+### For review
+- **Rank 0 at 47%, not 220's 25%**, along 207-4's ranks to 66.7% at rank 4 (its ranks 0, 1, 2 are this game's 0, 2, 4, with 8/6 and 4/4 between). Other options: start at 25% with wider gaps (304's "mostly air"); extend past the mockup to every block tall (3 and 0, 74%), dropping the tall-and-short idea. Chosen as the mockup's look, which 304 asked back. For 301: Blocks now lays about twice the bricks at rank 0 (58% at level 10's 48 rows, against 25), so level 10 pays more a round and 299's factor for Blocks is stale.
+- **Spacing picked at 24 rows, then stretched** (Stretch, the owner's 207 pick): the step stays 8 squares however tall, so at 48 to 64 rows short blocks are 80 to 87% of a tall one and the fill reaches 63 to 82%. Other options: a step growing with the rows (short blocks about 60% of tall everywhere), or picking the point at the board's own rows (dead copies at big rows, since rank 0 there is already above 50%). Chosen so every copy adds something at every place.
+- **Weight drawn:** the strip, shake, squares (front faces only, as the mockup) and swell. Left out: the mockup's eased-in slide (305's steady slides win, Decided) and the thunk (no sound in the mockup; it plays as on every level). The 0.6 s strip is capped at the time a body stands still, so at level 10's pace (a 0.77 s cycle) it is 0.38 s, wider and paler but not longer.

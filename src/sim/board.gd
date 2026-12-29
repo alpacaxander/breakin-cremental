@@ -231,6 +231,11 @@ func creeps() -> bool:
 	return advance != null and advance.creeps()
 
 
+## True on a moving level whose steps are drawn heavy (LevelMove.heavy).
+func heavy() -> bool:
+	return advance != null and advance.heavy
+
+
 ## On a moving level: in units, the furthest along x and along y any body may stand from its squares at the round's
 ## clock `now` as it slides onto them (move), or zero once every slide has ended and a TICK more: how far round a
 ## square to look for what stands on it.
@@ -609,30 +614,29 @@ func _teeth(percent: float) -> void:
 # columns wide, tall and short by turns from tall, a lane (a block and the space behind it) apart, the last cut at the
 # end. A tall block leaves a 4-square gap (2 rows) at each wall whatever the rows (Stretch: Arena Size grows the blocks
 # taller), and a short one steps in further at each wall. Density brings the blocks closer and fills out the short
-# ones together, from 24 columns apart with short blocks a brick tall to 3 apart with every block tall: the point on
-# that way whose fill is nearest `percent`. 4-square bricks from the top of a block down and what is left as one
-# smaller brick at its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so
-# nothing is copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+# ones together along 207-4's ranks, [the space in columns, the step in squares]: from 10 apart stepped in 8 (rank 0)
+# by 6 and 4 (rank 1) to 3 and 4 (rank 2), the point whose fill on the mockup's 24 rows is nearest `percent`, so a
+# place's rows and Arena Size keep its spacing as they stretch it. A short block is half a tall one at the least, so a
+# small grid steps it in less. 4-square bricks from the top of a block down and what is left as one smaller brick at
+# its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so nothing is
+# copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _blocks(percent: float) -> void:
 	const WIDTH := 24
 	const GAP := 4
+	const POINTS := [Vector2i(10, 8), Vector2i(9, 7), Vector2i(8, 6), Vector2i(7, 5), Vector2i(6, 4), Vector2i(5, 4), Vector2i(4, 4), Vector2i(3, 4)]
+	const AT := 48  # the squares tall a point's fill is read at: 207-4's 24 rows
+	var fill_of := func(p: Vector2i) -> float: return 100.0 * WIDTH * (AT - GAP * 2 - p.y) / ((WIDTH + p.x) * AT)
+	var point: Vector2i = POINTS[0]
+	for p: Vector2i in POINTS:
+		if absf(fill_of.call(p) - percent) < absf(fill_of.call(point) - percent):
+			point = p
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
-	var tall := height - GAP * 2
 	@warning_ignore("integer_division")
-	var most := (tall - 4) / 2  # a short block's step in at each wall, leaving it a brick tall
-	var fill_of := func(space: int, step: int) -> float: return 100.0 * WIDTH * (tall - step) / ((WIDTH + space) * height)
-	var space := WIDTH
-	var step := most
-	for i in 101:
-		var sp := roundi(lerpf(WIDTH, 3, i / 100.0))
-		var st := roundi(lerpf(most, 0, i / 100.0))
-		if absf(fill_of.call(sp, st) - percent) < absf(fill_of.call(space, step) - percent):
-			space = sp
-			step = st
+	var step := mini(point.y, (height - GAP * 2) / 4)
 	advance = advance.duplicate()
-	advance.size = WIDTH + space
+	advance.size = WIDTH + point.x
 	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()

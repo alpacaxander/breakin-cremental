@@ -443,10 +443,10 @@ static func _blocks(t: Node) -> void:
 		return [space, step]
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
-	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0]]:
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0], [12, 0.0, 0], [48, 0.0, 4]]:
 		stats.brick_density = built[2]
 		got.append(shape.call(Round.new(Levels.read_named("blocks", built[0], built[1]).board, stats, 1).board))
-	t.check(got == [[22, 13], [17, 9], [13, 6], [10, 4], [4, 1], [22, 13], [22, 17], [24, 57], [7, 10]],
+	t.check(got == [[10, 8], [8, 6], [6, 4], [4, 4], [3, 4], [10, 8], [10, 8], [10, 8], [3, 4], [10, 4], [3, 4]],
 			"Blocks' space and step in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("blocks", 40, 0.0, 30.0).board, stats, 1).board

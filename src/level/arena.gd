@@ -221,11 +221,14 @@ func _fly() -> float:
 	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
 
 
-## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN), held while it waits.
+## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN; on a heavy level Fx.HEAVY_WARN, no
+## longer than a body stands still), held while it waits.
 func _step_glow(brick: Brick) -> float:
 	if round.board.creeps():
 		return 0.0
-	return clampf(1.0 - round.step_in(brick) / Fx.SHIFT_WARN, 0.0, 1.0)
+	var a := round.board.advance
+	var warn := minf(Fx.HEAVY_WARN, a.every - a.slide_time()) if round.board.heavy() else Fx.SHIFT_WARN
+	return clampf(1.0 - round.step_in(brick) / warn, 0.0, 1.0)
 
 
 # How far the picture is from the step before (0) to the last step (1).
@@ -430,8 +433,9 @@ func _draw_bricks() -> void:
 		var glow := _step_glow(brick)
 		if glow > 0.0:
 			_glowing = true
-			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.SHIFT_EDGE, rect.size.y - 2.0)),
-					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, Fx.SHIFT_PALE * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+			var heavy := round.board.heavy()
+			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.HEAVY_EDGE if heavy else Fx.SHIFT_EDGE, rect.size.y - 2.0)),
+					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, (Fx.HEAVY_PALE if heavy else Fx.SHIFT_PALE) * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
 
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with halves to leave

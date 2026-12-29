@@ -32,6 +32,9 @@ enum Waves {
 ## The share of `every` a step slides over, steadily, onto its squares (Round, SLIDES); at 0 it moves at once. At 1
 ## the field creeps on and never stops, and no glow or landing marks a step.
 @export_range(0.0, 1.0) var glide := 0.5
+## The advance's effects pushed harder, for a level whose blocks should feel heavy (207's Shove): a longer, wider, paler
+## warning strip, a bigger landing shake, more squares off the front faces and a bigger swell (Fx's HEAVY_ constants).
+@export var heavy := false
 
 
 ## Seconds a step slides over (`glide`).
