@@ -1,0 +1,25 @@
+{
+	"ticket": 347,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 1,
+	"name": "Frames",
+	"say": "Blocks' tall and short blocks at half size, drawn as thin hollow frames in umber, far behind the field.",
+	"tint": {
+		"name": "umber",
+		"background": "#120c07",
+		"light": "#3a2817",
+		"speck": "#44301d"
+	},
+	"share": 0.5,
+	"motif_cover_by_offset": [
+		0.024,
+		0.024,
+		0.024,
+		0.025,
+		0.025,
+		0.024
+	],
+	"ok": true,
+	"problems": []
+}
