@@ -1,0 +1,55 @@
+{
+	"ticket": 335,
+	"level": 9,
+	"pattern": "Locks",
+	"version": 1,
+	"name": "Locks",
+	"say": "Airlock: B♭ minor at 132 bpm, on a four-bar cycle: an arpeggio falls as the doors shut and lands on a unison stab, a heavy step, the arpeggio rises as they open, another step, the pad's filter closing while the rooms are sealed.",
+	"key": "B♭ minor",
+	"bpm": 132,
+	"bars": 56,
+	"seconds": 101.82,
+	"sections": [
+		"Close",
+		"Airlock",
+		"Corridor",
+		"Sealed",
+		"Pressure",
+		"Corridor 2",
+		"Airlock"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.245,
+			"rms": 0.048
+		},
+		{
+			"role": "hat",
+			"peak": 0.086,
+			"rms": 0.004
+		},
+		{
+			"role": "drums",
+			"peak": 0.334,
+			"rms": 0.024
+		},
+		{
+			"role": "lead",
+			"peak": 0.129,
+			"rms": 0.028
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.502,
+		"25": 0.549,
+		"60": 0.689,
+		"120": 0.746,
+		"160": 0.796
+	},
+	"seam": 0.002,
+	"render_ms": 1105,
+	"ok": true,
+	"problems": []
+}
