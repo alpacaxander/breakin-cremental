@@ -1,7 +1,7 @@
 ---
 id: 364
 title: Playtest metrics to a local file
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -39,3 +39,13 @@ While the game runs from the project, it records how it is played to a git-ignor
 ## Feedback
 
 ## Notes
+- Added `src/debug/metrics.gd`, which `Main` adds next to the Admin panel in debug builds. It writes one JSON line per event to the git-ignored `playtest.jsonl` at the repo root, and only when the editor binary runs Main as the scene with a window. Events: `start` (tester, save as found), `buy`/`undo`, `round` (level, outcome, phase, seconds, coins, gold, boss share taken, best combo, first clear), `hint` and `end`. Every line carries `time`, `t` and `session`. The new `_metrics` check in `tests/cases/state.gd` writes a session's lines to a test file and reads them back. Docs: devtools.md ("What exists today") and architecture.md (file layout).
+- `tests/run.sh test` and `boot` pass. Running the main scene under xvfb wrote `start`/`end` to `playtest.jsonl` and `git status` stayed clean. A one-off case (since deleted) drove a real level screen: Retry logged `left` and a lost ball logged `ball lost`. The exported build was not run. It records nothing by construction: the export excludes `src/debug/*`, and `Main` loads the file only in debug builds and only from the editor feature.
+
+### For review
+- Gate: the `editor` feature, Main as `current_scene`, and a display that is not headless. Other options were an env var set by `tests/run.sh` (but testers may launch through it) or a project setting. This gate is the one that keeps every harness (all of them instantiate Main under their own scene), the bot and boot out, with no setup.
+- File: `playtest.jsonl` at the repo root, one JSON object per line, appended. Every session and tester shares the one file and is told apart by `session` (start time plus a random suffix) and `tester` (`$PLAYTESTER`, else `$USER`). Other options were one file per session, or a folder. One appended file is the simplest to grep or feed to jq.
+- Phase per round: 1 when the boss took under 25% of its HP, 2 at 25% or more, 3 when killed (the bot's REACHED). The bot's phases are per level across rounds; per round, this is the nearest reading.
+- Rounds are found by polling the level screen for a new `round` (the screen announces none). This avoids a hook in level.gd. Adding a `round_started` signal would be the alternative.
+- Left out: a reader (the jq lines in devtools.md cover it), an Admin toggle, pauses, settings, and an explicit hub-time event (hub time is the gap between lines). Admin rank edits are recorded as buys and undos.
+- The existing release play log (`user://playlog.jsonl`, `PlayLog`) is unchanged. It is the release feature for testers who send files (demo-release item 20). These metrics are the separate dev-only file.

@@ -129,6 +129,7 @@ func run(t: Node) -> void:
 	_round_trip(t)
 	_bad_saves(t)
 	_play_log(t)
+	_metrics(t)
 	_settings(t)
 
 
@@ -501,6 +502,48 @@ func _play_log(t: Node) -> void:
 	PlayLog.path = was
 	PlayLog._read_from = ""
 	Progress.reset()
+
+
+## Playtest metrics (src/debug/metrics.gd): a Metrics outside the scene run records nothing by itself; a session's
+## lines read back in order, each with its session, a buy told from an undo and a round ended from one left; the
+## next session is told apart.
+func _metrics(t: Node) -> void:
+	var file := Progress.path.get_base_dir().path_join("test_metrics.jsonl")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	var under := Node.new()  # as Main is under a harness's scene
+	t.add_child(under)
+	var ids := []
+	for i in 2:
+		var m: Node = load("res://src/debug/metrics.gd").new()
+		m.path = file
+		under.add_child(m)
+		t.check(m.session == "", "metrics record nothing when Main is not the scene run")
+		m.begin()
+		ids.append(m.session)
+		if i == 0:
+			var u := Progress.upgrade(&"paddle_speed")
+			Progress.coins = 200
+			Progress.buy(u)
+			Progress.undo(u)
+			var r := Round.new(Levels.read(1).board, Progress.snapshot(), 7)
+			m.watch(1, r)
+			r.coins = 30
+			r.over = true
+			r.reason = Round.End.LINE
+			r.ended.emit(r.reason)
+			m.watch(1, Round.new(Levels.read(1).board, Progress.snapshot(), 8))
+		m.free()  # closes the session: the round still going is left
+	under.free()
+	var lines: Array = Array(FileAccess.get_file_as_string(file).split("\n", false)).map(JSON.parse_string)
+	lines = lines.filter(func(l: Dictionary) -> bool: return l.event != "hint")
+	var got := lines.map(func(l: Dictionary) -> Array:
+		return [l.session == ids[0], l.event, l.get("upgrade", ""), l.get("outcome", ""), l.get("coins", 0.0), l.get("phase", 0.0)])
+	t.check(ids[0] != ids[1] and got == [[true, "start", "", "", 0.0, 0.0], [true, "buy", "paddle_speed", "", 195.0, 0.0],
+			[true, "undo", "paddle_speed", "", 200.0, 0.0], [true, "round", "", "line crossed", 30.0, 1.0],
+			[true, "round", "", "left", 0.0, 1.0], [true, "end", "", "", 0.0, 0.0],
+			[false, "start", "", "", 200.0, 0.0], [false, "end", "", "", 0.0, 0.0]], "the metrics' lines: %s" % [got])
+	Progress.reset()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))  # the buy saved; _settings wants no save
 
 
 func _saved() -> Dictionary:
