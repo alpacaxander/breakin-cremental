@@ -1,7 +1,7 @@
 ---
 id: 311
 title: Locks fix C: Airlock, doors closing in turn
-status: ready
+status: running
 kind: explore
 parent: 308
 blocked_by: []

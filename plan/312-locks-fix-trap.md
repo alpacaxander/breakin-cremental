@@ -1,7 +1,7 @@
 ---
 id: 312
 title: Locks fix D: Trap doors that shut behind the ball
-status: ready
+status: running
 kind: explore
 parent: 308
 blocked_by: []

@@ -1,7 +1,7 @@
 ---
 id: 310
 title: Locks fix B: Doors wall to wall
-status: ready
+status: running
 kind: explore
 parent: 308
 blocked_by: []

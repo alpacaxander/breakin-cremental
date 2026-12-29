@@ -1,7 +1,7 @@
 ---
 id: 309
 title: Locks fix A: Rooms, 205's proportions kept at every density
-status: ready
+status: running
 kind: explore
 parent: 308
 blocked_by: []
