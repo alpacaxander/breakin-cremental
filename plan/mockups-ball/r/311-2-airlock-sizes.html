@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locks fix C: Airlock, every density and size</title>
+<meta name="claude:search" content="Twenty live play screens side by side of a horizontal breakout level whose sliding doors close one after another, front to back, sealing the ball into rooms between them, then open back to front: five brick densities across, four arena sizes down. A ball plays itself in each; a counter shows how long it spends locked in. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+p{margin:0 0 10px;color:var(--dim);max-width:1280px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:22px}
+h2{font:400 30px/1 "Jersey 10",monospace;color:var(--ink);margin:14px 0 4px}
+h3{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--gold);margin:0 0 6px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:640px;height:360px;transform-origin:0 0}
+.st{font-size:13px;line-height:1.35;color:var(--dim);margin:6px 0 0}
+.st b{color:var(--sky);font-weight:600}
+</style>
+</head>
+<body>
+<h1>Locks fix C: Airlock, every density and size</h1>
+<div class="ctl top">
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button></div>
+<div class="grp" data-k="mark"><span>SEALED ROOM</span><button data-v="off">Unmarked</button><button data-v="on">Tinted</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<p>Round 1's Airlock, all at once. Each row is an Arena Size (24 rows is level 4's place; each copy adds 4 rows and 15 columns, the view zoomed to fit), each column a Brick Density rank. Density shrinks the rooms between doors first (12 columns at 25% down to none at 67%), then thickens the blocks; a bigger arena keeps the shares, so it has more doors. A ball that cannot get back to the paddle is ringed, and its share of play locked in counts up under its screen.</p>
+<div id="grid"></div>
+
+<script>
+{
+const st = {speed: '1', mark: 'on'};
+
+// ENGINE
+const COL = {plain: '#ff6afe', boss: '#7d09ff', sky: '#00cdf9', skyDim: '#0069aa', danger: '#ff0040', ink: '#c7cfdd'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, WARN = .4, WAIT = 2, SW = 6, GX = 110, GY = 94, FIRST = 1;
+const B = 1 / 1.083;                        // a beat: level 4's 1.08 columns a second, 2 columns a move, a move every 2 beats
+const FILL = [25, 33.3, 41.7, 50, 66.7];     // Brick Density ranks
+const AIR = [[.25, 12], [.25, 6], [7 / 24, 5], [7 / 24, 2], [1 / 3, 0]]; // Airlock by rank: each wall's block (share of the height), room (columns)
+
+// kind 'air' (this concept) or 'today' (the built Locks: A and B side by side, every door at once over a beat)
+function makeLevel(cv, kind, rows, dens) {
+  const cx = cv && cv.getContext('2d');
+  const QR = 2 * rows, H = QR * Q, GW = rows * 3.75 * CW, Z = 1.1875 * 16 / rows;
+  const C0 = 24, END = 116 + (rows - 24) * 3.75, BOSSC = END + 4, BOSSW = 2 * rows; // level 4's place, grown by Arena Size
+  const LANE = 69 / Z, PADX = -LANE, LOSS = Math.max(1, Math.ceil((64 - LANE) / CW));
+  const air = kind === 'air';
+  const BLOCK = air ? Math.round(QR * AIR[dens][0]) : Math.max(1, Math.min(rows - 1, Math.round(QR * FILL[dens] / 200)));
+  const ROOM = air ? AIR[dens][1] : 0, TRAVEL = rows - BLOCK; // each half crosses half the lane
+  const SLIDE = air ? B / 2 : B;
+  let live, cols, doors, ball, pad, parts, boss, now, off, end, endT, front, nBricks, ST, locked, seen, grid;
+  const stats = {round: 0, all: 0, play: 0, traps: 0, won: 0, lost: 0};
+
+  function build() {
+    live = new Set(); cols = []; doors = []; parts = []; now = 0; off = 0; end = null; endT = 0; front = 0; nBricks = 0;
+    locked = false; seen = null; stats.round = 0;
+    const half = (d, dir) => ({d, dir, off: 0, wait: 0, bricks: []});
+    const door = c => { const d = {k: doors.length, c, shut: false, next: 0}; d.top = half(d, 1); d.bot = half(d, -1); doors.push(d); return d; };
+    const brick = (c, q, h, hf) => {
+      const b = {c, q, h, hp: h >= 3 ? 2 : 1, max: h >= 3 ? 2 : 1, half: hf};
+      (cols[c - C0] ??= []).push(b); live.add(b); nBricks++; if (hf) hf.bricks.push(b);
+    };
+    const slab = (c, d) => {
+      for (let x = c; x < c + SW; x++) {
+        for (let q = 0; q < BLOCK; q += 4) brick(x, q, Math.min(4, BLOCK - q), d && d.top);
+        for (let e = QR; e > QR - BLOCK; e -= 4) { const h = Math.min(4, e - (QR - BLOCK)); brick(x, e - h, h, d && d.bot); }
+      }
+    };
+    if (air) for (let c = C0; c + 2 * SW <= END; c += 2 * SW + ROOM) { slab(c, null); slab(c + SW, door(c + SW)); }
+    else for (let c = C0, a = true; c + SW <= END; c += SW, a = !a) slab(c, a ? null : door(c));
+    ST = air && doors.length > 1 ? (B / 2) / (doors.length - 1) : 0;
+    boss = {hp: 36, max: 36};
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.4), vy: S * Math.sin(-.4)};
+    pad = {y: H / 2};
+    grid = new Uint8Array((BOSSC - C0 + 1) * QR);
+  }
+
+  // ---------- the cycle: close, move, open, move, four equal beats ----------
+  function fieldCols(t) { // the field slides steadily over each move beat, 2 columns
+    const u = t - FIRST; if (u <= 0) return 0;
+    const cyc = Math.floor(u / (4 * B)), w = u - cyc * 4 * B, k = x => Math.max(0, Math.min(1, x));
+    return 4 * cyc + 2 * k((w - B) / B) + 2 * k((w - 3 * B) / B);
+  }
+  function sched(k, t) { // door k: meant to be shut at clock t, and the clock of its next turn
+    const n = doors.length, ct = k * ST, ot = 2 * B + (n - 1 - k) * ST, u = t - FIRST;
+    if (u < 0) return {shut: false, next: FIRST + ct};
+    const cyc = Math.floor(u / (4 * B)), t0 = FIRST + cyc * 4 * B, w = u - cyc * 4 * B;
+    return w < ct ? {shut: false, next: t0 + ct} : w < ot ? {shut: true, next: t0 + ot} : {shut: false, next: t0 + 4 * B + ct};
+  }
+  const nextMove = t => { const u = t - FIRST, cyc = Math.max(0, Math.floor(u / (4 * B))), t0 = FIRST + cyc * 4 * B; return [t0 + B, t0 + 3 * B, t0 + 5 * B].find(x => x > t) ?? Infinity; };
+
+  const yOf = (b, o = b.half ? b.half.off : 0) => (b.q + (b.half ? b.half.dir * o : 0)) * Q;
+  const ov = (x, y, w, h) => ball.x + BS > x && ball.x < x + w && ball.y + BS > y && ball.y < y + h;
+  const bossX = () => BOSSC * CW - off;
+
+  function doorsMove(dt) {
+    for (const d of doors) {
+      const s = sched(d.k, now); d.shut = s.shut; d.next = s.next;
+      for (const h of [d.top, d.bot]) {
+        const want = s.shut ? TRAVEL : 0;
+        if (h.off === want) { h.wait = 0; continue; }
+        const step = TRAVEL / SLIDE * dt, to = h.off < want ? Math.min(want, h.off + step) : Math.max(want, h.off - step);
+        const inWay = h.bricks.some(b => live.has(b) && ov(b.c * CW - off, yOf(b, to), CW, b.h * Q));
+        if (inWay) { // a ball in its way holds the door, 2 s at most, then is put out of the way toward the paddle
+          h.wait += dt; if (h.wait < WAIT) continue;
+          ball.x = d.c * CW - off - BS - .01; h.wait = 0;
+        }
+        h.off = to;
+      }
+    }
+  }
+  function fieldMove() {
+    off = fieldCols(now) * CW;
+    for (let pass = 0; pass < 2; pass++) { // a body never waits for the ball: it pushes it ahead
+      const o = at(); if (o) ball.x = o[1] - BS - .01;
+    }
+    while (front < cols.length && (C0 + front) * CW - off < LOSS * CW) {
+      for (const b of cols[front] || []) if (live.has(b)) { live.delete(b); burst(LOSS * CW, yOf(b) + b.h * Q / 2, COL.danger, 6); }
+      front++;
+    }
+    if (bossX() < LOSS * CW) finish('lost');
+  }
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    if (!cx) return;
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(b) {
+    if (b === boss) { if (--boss.hp <= 0) { burst(bossX(), ball.y, COL.boss, 40); finish('won'); } return; }
+    if (!live.has(b) || --b.hp > 0) return;
+    live.delete(b); burst(b.c * CW - off + CW / 2, yOf(b) + b.h * Q / 2, COL.plain);
+  }
+  function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
+
+  // ---------- the ball, playing itself ----------
+  function at() { // the body the ball overlaps: [body, x, y, w, h]
+    const cc = Math.floor((ball.x + off) / CW);
+    for (let c = cc; c <= cc + 1; c++) for (const b of cols[c - C0] || []) {
+      if (!live.has(b)) continue;
+      const x = b.c * CW - off, y = yOf(b);
+      if (ov(x, y, CW, b.h * Q)) return [b, x, y, CW, b.h * Q];
+    }
+    if (ball.x + BS > bossX()) return [boss, bossX(), 0, BOSSW * CW, H];
+    return null;
+  }
+  const backX = () => Math.min(GW, bossX() + BOSSW * CW);
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const o = at();
+      if (o) {
+        const [b, x0, y0, w, hh] = o, x1 = x0 + w, y1 = y0 + hh;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(b);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  // ---------- locked in: no way back to the paddle through empty squares ----------
+  function lockCheck() {
+    const NC = BOSSC - C0 + 1; // index 0 is the column in front of the pattern, always empty
+    grid.fill(0);
+    for (const b of live) {
+      const ci = b.c - C0 + 1, y0 = yOf(b) / Q;
+      for (let q = Math.max(0, Math.ceil(y0 - .5)); q < QR && q + .5 < y0 + b.h; q++) grid[ci * QR + q] = 1;
+    }
+    const vis = new Uint8Array(NC * QR), stack = [];
+    for (const [x, y] of [[ball.x, ball.y], [ball.x + BS, ball.y], [ball.x, ball.y + BS], [ball.x + BS, ball.y + BS]]) {
+      const ci = Math.floor((x + off) / CW) - C0 + 1, q = Math.max(0, Math.min(QR - 1, Math.floor(y / Q)));
+      if (ci <= 0 || ci >= NC) return null;
+      const i = ci * QR + q; if (!grid[i] && !vis[i]) { vis[i] = 1; stack.push(i); }
+    }
+    if (!stack.length) return null;
+    while (stack.length) {
+      const i = stack.pop(), ci = Math.floor(i / QR), q = i % QR;
+      if (ci === 0) return null;
+      for (const j of [q > 0 ? i - 1 : -1, q < QR - 1 ? i + 1 : -1, i - QR, ci < NC - 1 ? i + QR : -1])
+        if (j >= 0 && !grid[j] && !vis[j]) { vis[j] = 1; stack.push(j); }
+    }
+    return vis;
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); return; }
+    now += dt;
+    doorsMove(dt); fieldMove();
+    if (!end) physics(dt);
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+  function tick(dt) { // a frame: the rules in small steps, then the lock check once
+    for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) update(dt / k);
+    if (end) return;
+    seen = lockCheck();
+    const was = locked; locked = !!seen;
+    if (locked && !was) stats.traps++;
+    stats.play += dt; if (locked) { stats.round += dt; stats.all += dt; }
+  }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  const soon = t => { const k = t - now; return k < 0 ? 0 : k < WARN ? 1 - k / WARN : 0; };
+  function draw() {
+    cx.setTransform(.5, 0, 0, .5, 0, 0); // ponytail: half-size canvases, so twenty screens run at once
+    cx.fillStyle = '#120909'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = COL.ink;
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.font = '32px "Jersey 10"'; cx.fillStyle = locked ? COL.sky : '#424c6e'; if (locked) lit(COL.sky, 6);
+    cx.fillText(`LOCKED ${stats.round.toFixed(1)} s`, 120, 46); unlit();
+    cx.fillStyle = '#2a1b52'; cx.fillRect(470, 40, 340, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(470, 40, 340 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : COL.danger; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    else {
+      const u = now - FIRST, ph = u < 0 ? -1 : Math.floor(u / B) % 4;
+      cx.font = '28px "Jersey 10"';
+      ['CLOSE', 'MOVE', 'OPEN', 'MOVE'].forEach((t, i) => { cx.fillStyle = i === ph ? COL.sky : '#424c6e'; if (i === ph) lit(COL.sky, 6); cx.fillText(t, 900 + i * 90, 46); unlit(); });
+    }
+    const bx = backX();
+    cx.fillStyle = '#44261f';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    if (seen && st.mark === 'on') { // the sealed room the ball is in
+      cx.globalAlpha = .22; cx.fillStyle = COL.skyDim;
+      for (let i = 0; i < seen.length; i++) if (seen[i]) { const ci = Math.floor(i / QR), q = i % QR; cx.fillRect((C0 + ci - 1) * CW - off, q * Q, CW + .5, Q + .5); }
+      cx.globalAlpha = 1;
+    }
+    const near = (C0 + front - LOSS) * CW - off;
+    cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
+    const vis = [];
+    for (let i = front; i < cols.length; i++) {
+      if ((C0 + i) * CW - off > bx) break;
+      for (const b of cols[i] || []) if (live.has(b)) vis.push(b);
+    }
+    const rect = b => [b.c * CW - off + 1, yOf(b) + 1, CW - 2, b.h * Q - 2];
+    cx.beginPath(); for (const b of vis) cx.rect(...rect(b));
+    cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
+    const bxx = bossX(); if (bxx < bx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit(); }
+    const fw = soon(nextMove(now));
+    for (const b of vis) {
+      const [x, y, w, h] = rect(b);
+      if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#120909'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+      cx.fillStyle = COL.ink;
+      if (fw) { cx.globalAlpha = .6 * fw; lit(COL.ink, 8 * fw); cx.fillRect(x, y, 3, h); unlit(); }
+      const hf = b.half;
+      if (hf) { // the face a door leads with glows as its turn nears
+        const wk = soon(hf.d.next), down = hf.d.shut ? hf.dir < 0 : hf.dir > 0;
+        if (wk) { cx.globalAlpha = .6 * wk; lit(COL.ink, 8 * wk); cx.fillRect(x, down ? y + h - 3 : y, w, 3); unlit(); }
+      }
+      cx.globalAlpha = 1;
+    }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = COL.sky; lit(COL.sky, 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    if (locked) { const r = 10 / Z + 10; cx.strokeStyle = COL.sky; cx.lineWidth = 3 / Z; lit(COL.sky, 8); cx.strokeRect(ball.x + BS / 2 - r, ball.y + BS / 2 - r, 2 * r, 2 * r); unlit(); }
+    cx.restore();
+  }
+  build();
+  let sq = 0; for (const l of cols) for (const b of l || []) sq += b.h;
+  const info = {kind, rows, cols: rows * 3.75, Z, BLOCK, LANE: QR - 2 * BLOCK, TRAVEL, ROOM, doors: doors.length, bricks: nBricks, fill: 100 * sq / ((END - C0) * QR), ST, SLIDE};
+  return {build, tick, draw, info, stats, get end() { return end; }, get locked() { return locked; }, get live() { return live; }, get doors() { return doors; }, yOf};
+}
+// END ENGINE
+
+const ROWS = [24, 36, 48, 64], DENS = ['25%', '33%', '42%', '50%', '67%'];
+const grid = document.getElementById('grid'), shown = new Set();
+let levels = [];
+const seenObs = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? shown.add(e.target.lv) : shown.delete(e.target.lv); });
+const fit = new ResizeObserver(es => { for (const e of es) e.target.firstElementChild.style.transform = `scale(${e.contentRect.width / 640})`; });
+function make() {
+  grid.innerHTML = ''; levels = []; shown.clear(); seenObs.disconnect();
+  for (const rows of ROWS) {
+    const sec = document.createElement('section'), row = document.createElement('div');
+    row.className = 'row';
+    sec.innerHTML = `<h2>${rows} rows</h2><p>${rows === 24 ? "Level 4's place" : `Arena Size ${(rows - 24) / 4}`}: ${rows * 3.75} × ${rows}, zoom ${(1.1875 * 16 / rows).toFixed(2)}.</p>`;
+    sec.appendChild(row); grid.appendChild(sec);
+    DENS.forEach((dn, d) => {
+      const cell = document.createElement('div'), fr = document.createElement('div'), cv = document.createElement('canvas'), p = document.createElement('p');
+      fr.className = 'fr'; cv.className = 's'; cv.width = 640; cv.height = 360; fr.appendChild(cv); p.className = 'st';
+      const lv = makeLevel(cv, 'air', rows, d), i = lv.info; lv.p = p; fr.lv = lv;
+      lv.head = `${i.doors} doors · block ${i.BLOCK} sq · lane ${i.LANE} · room ${i.ROOM} col · fill ${i.fill.toFixed(0)}% · ${(i.ST * 1000).toFixed(0)} ms apart`;
+      cell.innerHTML = `<h3>DENSITY ${dn}</h3>`;
+      cell.append(fr, p); row.appendChild(cell); levels.push(lv);
+      lv.draw(); statLine(lv); fit.observe(fr); seenObs.observe(fr);
+    });
+  }
+}
+function statLine(lv) {
+  const s = lv.stats, share = s.play ? 100 * s.all / s.play : 0;
+  lv.p.innerHTML = `${lv.head}<br>Locked in <b>${share.toFixed(0)}%</b> of play, ${s.traps} times · won ${s.won}, lost ${s.lost}`;
+}
+
+let last = 0, told = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of levels) { l.tick(dt); if (shown.has(l)) l.draw(); } // every screen plays; only those in view draw
+  if (t - told > 250) { told = t; levels.forEach(statLine); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+}));
+document.getElementById('again').addEventListener('click', make);
+render(); make(); requestAnimationFrame(frame);
+window.__levels = () => levels;
+}
+</script>
+</body>
+</html>
