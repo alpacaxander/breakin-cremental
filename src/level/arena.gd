@@ -50,10 +50,7 @@ const RING := 0.09  ## and each this share further toward the tint's light
 const MOTIF_RATE := 0.5
 const MOTIF_SHARE := {&"columns": 0.2, &"pairs": 0.49, &"checker": 0.14, &"halftone": 0.42, &"stripes": 0.14, &"frames": 0.5,
 		&"battlements": 0.34, &"tracks": 0.4, &"hazard": 0.34, &"braces": 0.42}
-## Halftone's (341) 8 x 8 Bayer thresholds, over a value noise of HALFTONE_CELL dots a cell.
-const BAYER: PackedInt32Array = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38,
-		60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37,
-		63, 31, 55, 23, 61, 29, 53, 21]
+## Halftone's (341) value noise, HALFTONE_CELL dots a cell, against Board._bayer's 8 x 8 thresholds.
 const HALFTONE_CELL := 14.0
 const FRAME_LINE := 3.0  ## Frames' (347) line, in units
 const TRACK_STOP := 0.55  ## The share of the stop squares at each end of Tracks' (355) dashes
@@ -351,7 +348,7 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 			var d := col * 0.5
 			for i in range(floori(off) - 2, ceili(cols + off + 2.0)):
 				for j in _halftone(i, ceili(grid.size.y / col)):
-					_fill(Rect2((i - off) * col + (col - d) * 0.5, j * col + (col - d) * 0.5, d, d), grid, colour)
+					_fill(Rect2((i - off + 0.25) * col, (j + 0.25) * col, d, d), grid, colour)
 		&"stripes":  # the stairs halved: bands 4 columns wide every 8, each row 2 columns right of the one above (344)
 			for r in round.board.rows:
 				var k := 8.0 * floorf(off / 8.0) - 8.0 + (2 * r) % 8
@@ -404,8 +401,8 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 		&"braces":  # an X of stepped squares on each crate's face, in Jostle's strips at half size (360)
 			# ponytail: some 9,000 squares a frame on level 10, unmeasured; draw it once to a layer that slides if it costs frames.
 			var h := grid.size.y
-			var k := floorf(off / BRACES_PERIOD) - 1.0
-			while k * BRACES_PERIOD < cols + off + BRACES_PERIOD:
+			var k := floorf(off / BRACES_PERIOD)
+			while k * BRACES_PERIOD < cols + off:
 				var c := k * BRACES_PERIOD
 				for strip in BRACES:
 					var side := strip.x * col
@@ -437,7 +434,7 @@ func _halftone(i: int, rows: int) -> PackedInt32Array:
 		var fine := HALFTONE_CELL / 2.5
 		for j in rows:
 			var n := 0.7 * _noise(i / HALFTONE_CELL, j / HALFTONE_CELL) + 0.3 * _noise(i / fine + 31.0, j / fine + 17.0)
-			if clampf((n - 0.36) * 2.4, 0.0, 1.0) * 64.0 > BAYER[((j & 7) << 3) | (i & 7)]:
+			if clampf((n - 0.36) * 2.4, 0.0, 1.0) * 64.0 > Board._bayer(i & 7, j & 7):
 				dots.append(j)
 		_dots[i] = dots
 	return _dots[i]
