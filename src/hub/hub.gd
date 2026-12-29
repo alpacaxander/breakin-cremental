@@ -59,7 +59,7 @@ func select(node: HubNode) -> void:
 
 
 ## Selects `node` and buys its next copy if it is on offer or owned: BUY, or CANT_AFFORD when the coins or keys are
-## short, as on a preview. A maxed node does nothing, so a click or Enter never undoes what one bought.
+## short, as on a preview (Show all). A maxed node does nothing, so a click or Enter never undoes what one bought.
 func buy(node: HubNode) -> void:
 	select(node)
 	if _web.on_offer(node):

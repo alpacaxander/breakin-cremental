@@ -1,6 +1,6 @@
 extends RefCounted
 ## The hub's hints (src/hub, the Hub rows in src/autoload/hints.gd), through the real Main: O3 (the seed's pulse,
-## then PLAY's after the first purchase) and O9's hub part (the key nodes on offer pulse, the previewed ones don't).
+## then PLAY's after the first purchase) and O9's hub part (the key nodes on offer pulse, the others are hidden).
 ## The hub shows no text hints. The pictures are in tests/shots/hints_hub.gd.
 
 var t: Node

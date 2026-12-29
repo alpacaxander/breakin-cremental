@@ -32,7 +32,7 @@ extends Node
 ##                A button in the group QUIET is skipped. The group is read at the press, so a screen may add
 ##                it in _ready.
 ##   BUY          the hub, when Progress.buy returns true.
-##   CANT_AFFORD  the hub, when a node on offer is bought and the coins or keys do not cover it, or a preview is.
+##   CANT_AFFORD  the hub, when a node on offer is bought and the coins or keys do not cover it, or a preview (Show all) is.
 ##                Also for an undo on an owned node that is in use, which can't be undone.
 ##   PLACE_ITEM   the hub, when Progress.undo returns true.
 ##   TALLY_TICK   the level screen, as the Summary counts up.

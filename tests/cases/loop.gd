@@ -95,8 +95,8 @@ func _walk() -> void:
 				"a click selects %s and buys it for its price" % node_name)
 		t.check(int(_saved().ranks.get(String(node.upgrade.id), 0)) == Progress.rank(node.upgrade)
 				and _saved().coins == earned, "and the purchase is in the save")
-	t.check(web.state(web.get_node("Combo")) == HubNode.State.AVAILABLE and web.state(web.get_node("ComboWindow")) == HubNode.State.PREVIEW,
-			"buying opens the next ring and previews the one after")
+	t.check(web.state(web.get_node("Combo")) == HubNode.State.AVAILABLE and web.state(web.get_node("ComboWindow")) == HubNode.State.LOCKED,
+			"buying opens the next ring and hides the one after")
 
 	# The level again, played out.
 	await _click(hub.get_node("Bar/PlayLevel"))

@@ -13,11 +13,10 @@ extends Control
 ## A node is owned from its first copy (Progress.rank above 0) and sells its next copy until it is
 ## maxed. An unowned node is on offer once a node it links to is owned; the seed is on offer from the start. A
 ## node's last copy can be undone while the rest stay joined to the seed without it (can_undo); its others any
-## time. That is decided here, from the links, never by Progress (which only checks price, key and max rank). A node
-## one link past an offered one, or up to PEEK links behind a key node that is on offer or owned, is a PREVIEW:
-## shown dimmed, selectable, not for sale. Every other node is
-## LOCKED and hidden, and so are its links. Until the first key is paid (Progress.keys_unlocked) a key node is
-## LOCKED and never on offer, so it and what lies behind it stay hidden.
+## time. That is decided here, from the links, never by Progress (which only checks price, key and max rank). Every
+## other node is LOCKED and hidden, and so are its links: nothing is previewed (363). Until the first key is paid
+## (Progress.keys_unlocked) a key node is LOCKED and never on offer. Only the Admin panel's Show all shows the
+## locked nodes, as PREVIEWs: dimmed, selectable, not for sale.
 ##
 ## The view pans and zooms (art.md, "Web view"): a drag with any mouse button or a two-finger swipe pans, the wheel
 ## or a pinch zooms about the pointer. The nodes are laid out in web.tscn at zoom 1 with no pan; _layout moves and
@@ -36,7 +35,6 @@ const ZOOM_MAX := 1.5
 const ZOOM_STEP := 1.1  ## per wheel notch
 const PAN_GESTURE := 16.0  ## px per unit of a touchpad swipe
 const REVEAL := 12.0  ## px kept between the selected node and the frame when the view moves to show it
-const PEEK := 3  ## how many links past a key node the web previews what only that key opens
 ## Set by the Admin panel's Show all: every node a player could not see yet shows as a preview. Never set in a release.
 static var reveal := false
 
@@ -48,7 +46,6 @@ var zoom := 1.0
 var _links: Array[Array] = []
 var _neighbours := {}  # HubNode -> Array of the HubNodes linked to it
 var _depth := {}  # HubNode -> links from the seed
-var _behind := {}  # key HubNode -> Array of the HubNodes it previews (see _read_behind)
 
 
 ## Every node of the web, in scene order.
@@ -151,8 +148,6 @@ func links() -> Array[Array]:
 			_neighbours.get_or_add(l[i], []).append(l[1 - i])
 	var start := seed_node()
 	_depth = _reach(start, {}) if start else {}
-	if start and not Engine.is_editor_hint():
-		_read_behind(start)
 	return out
 
 
@@ -170,23 +165,6 @@ func _reach(from: HubNode, skip: Dictionary) -> Dictionary:
 	return seen
 
 
-## What each key node previews: the nodes coins alone can't reach (not reachable from the seed with every key
-## node shut), up to PEEK links from the key node without passing another key node or a node coins reach, and
-## further from the seed than it.
-func _read_behind(start: HubNode) -> void:
-	var shut := {}
-	for n in nodes():
-		if n.keyed:
-			shut[n] = true
-	var open := _reach(start, shut)
-	_behind = {}
-	for g: HubNode in shut:
-		var skip := open.merged(shut)
-		skip.erase(g)
-		var near := _reach(g, skip)
-		_behind[g] = near.keys().filter(func(n: HubNode) -> bool: return n != g and near[n] <= PEEK and _depth[n] > _depth[g])
-
-
 ## The nodes linked to n.
 func neighbours(n: HubNode) -> Array[HubNode]:
 	links()
@@ -195,9 +173,8 @@ func neighbours(n: HubNode) -> Array[HubNode]:
 	return out
 
 
-## OWNED if a copy of it is owned, AVAILABLE if it is the seed or linked to an owned node, PREVIEW if it is linked
-## to an AVAILABLE node other than the seed (a fresh save shows the seed alone) or behind a key node that is
-## AVAILABLE or OWNED (see _read_behind), LOCKED otherwise.
+## OWNED if a copy of it is owned, AVAILABLE if it is the seed or linked to an owned node, LOCKED otherwise (a
+## PREVIEW under Show all).
 func state(n: HubNode) -> HubNode.State:
 	if Engine.is_editor_hint():
 		return HubNode.State.AVAILABLE
@@ -207,8 +184,6 @@ func state(n: HubNode) -> HubNode.State:
 		return _hidden()
 	if _offered(n):
 		return HubNode.State.AVAILABLE
-	if neighbours(n).any(func(m: HubNode) -> bool: return _offered(m) and not m.is_seed) or _behind.keys().any(func(g: HubNode) -> bool: return n in _behind[g] and (owns(g) or _offered(g))):
-		return HubNode.State.PREVIEW
 	return _hidden()
 
 

@@ -23,7 +23,7 @@ From the broadest to the narrowest:
 
 ## Rules
 
-- Upgrades form a **web** that grows out from one seed node, **Damage** (149), with the four branches' heads off it (294: "The web's layout" below). A node unlocks once a connected node owns a copy. Until then the upgrade screen shows it at most as a dimmed preview, and until the first key is paid the key nodes are hidden, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
+- Upgrades form a **web** that grows out from one seed node, **Damage** (149), with the four branches' heads off it (294: "The web's layout" below). A node unlocks once a connected node owns a copy. Until then the upgrade screen hides it, with its links: nothing is previewed (363), and until the first key is paid the key nodes are hidden too, with what lies behind them ([art.md](../art.md#upgrade-screen), "What shows").
 - **One node per upgrade.** A node holds every copy of its upgrade; a click buys the next one, at the next price on its ladder. It opens its neighbours at its first copy.
 - **One resource per upgrade** (a hard rule). Every copy of an upgrade is priced in the same one of coins, gold or keys, never a mix.
 - **Keys.** Each level's first boss kill pays 1 key. Keys unlock the scaling upgrades (292, 230's node plan): nine **key nodes**, one for each key levels 1 to 9 pay, meant to be spent in this order, at phase 3 of the level that paid it: Chain Lightning, Arena Size, Splitter, Damage II, Explosion, Damage III, Shove, Brick Density and Paddle Size II. A key node's first copy costs 1 key and no coins, and its later copies coins (each purchase one resource): its price ladder starts at its second copy. Level 10's key comes after the last boss and buys nothing.

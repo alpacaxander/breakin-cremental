@@ -1,7 +1,7 @@
 extends RefCounted
 ## The upgrade screen (plan/mockups/r/049-6-upgrade-web-back.html): fresh, mid (the first half of the web bought) and
 ## maxed saves, with and without the CRT, and small. The card at a node the pointer is on: maxed (no price, the total
-## alone), part-owned (now and next), on offer and affordable, one the coins don't cover, a preview, a key node's, and
+## alone), part-owned (now and next), on offer and affordable, one the coins don't cover, a key node's, and
 ## at the right edge, where it flips left. The card after an arrow key,
 ## on the selection. The web zoomed fully out and in. The level dialog on a fresh save (level 1 alone open), a mid
 ## one (1 cleared, 2 picked, 3 locked) and a maxed one (all cleared), with and without the CRT.
@@ -21,7 +21,6 @@ func shots() -> Array[Dictionary]:
 		{"name": "card_open", "crt": false, "setup": _open},
 		{"name": "card_key", "crt": false, "setup": _key},
 		{"name": "card_poor", "save": "mid", "crt": false, "setup": _poor},
-		{"name": "card_preview", "save": "mid", "crt": false, "setup": _preview},
 
 		{"name": "card_edge", "save": "maxed", "crt": false, "setup": _edge},
 		{"name": "card_keyboard", "save": "mid", "crt": false, "setup": _keyboard},
@@ -89,16 +88,6 @@ func _poor(main: Main) -> void:
 		if web.state(n) == HubNode.State.AVAILABLE:
 			_hover(main, n.name)
 			return
-
-
-func _preview(main: Main) -> void:
-	Main.show_hub()
-	var web: HubWeb = _screen(main).get_node("Web")
-	for n in web.nodes():
-		if web.state(n) == HubNode.State.PREVIEW:
-			_hover(main, n.name)
-			return
-
 
 
 ## The rightmost shown node at zoom 1, against the view's right edge: the card flips to its left.

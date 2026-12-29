@@ -1,7 +1,7 @@
 ---
 id: 363
 title: The upgrade web shows no previews
-status: running
+status: done
 kind: build
 blocked_by: []
 ---
@@ -34,3 +34,10 @@ The upgrade screen shows only nodes you can buy (afford them or not) and nodes y
 ## Feedback
 
 ## Notes
+- `HubWeb.state` now gives OWNED, AVAILABLE or LOCKED; the preview rule, `PEEK` and `_behind`/`_read_behind` are gone, so nothing shows past an on-offer node or behind a key node. Tests (hub, loop) now expect those nodes LOCKED; the `card_preview` shot is dropped. Docs: art.md "What shows" and the state table, upgrades.md "Rules", architecture.md's hub line.
+- `tests/run.sh test` and `boot` pass; `shots hub` re-run, `mid_flat` and `card_key` looked at: only owned and dashed on-offer nodes, nothing behind Chain Lightning's key node.
+
+### For review
+- The PREVIEW state and its look are kept only for the Admin panel's Show all (locked nodes show dimmed, selectable, can't-afford on click), and hub.gd's preview click test now runs under Show all. Other options: drop PREVIEW entirely and have Show all show locked nodes as AVAILABLE (would read as buyable), or as LOCKED-but-visible with a new look. Kept because it was the smallest change and Show all still needs a "not for sale" look.
+- Key nodes stay hidden until the first key is paid, as before; once keys are paid a key node shows only when on offer, like any other node. Nothing in the ask asked to reveal them earlier.
+- No hint or sound was built on previews: O9's pulse goes to key nodes on offer, unchanged; the can't-afford cue on a preview now only plays under Show all.

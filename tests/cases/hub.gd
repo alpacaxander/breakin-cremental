@@ -1,5 +1,5 @@
 extends RefCounted
-## The upgrade screen, through the real Main and real clicks: which nodes are open, previewed and hidden, the card,
+## The upgrade screen, through the real Main and real clicks: which nodes are open and hidden, the card,
 ## buying by click and by Enter (coins, keys, copies, sounds), undo (the rule, the refund, a key back, right click
 ## against right drag, Backspace), the key counter (Frag's node, whose 3 keys level 1's one is short of), the arrows,
 ## pan and zoom, the level dialog and Esc. The card's value row against the docs' examples. The web scene's own shape
@@ -156,8 +156,8 @@ func run(t: Node) -> void:
 	opened.sort()
 	t.check(opened == ["BossDamage", "Combo", "Frag", "Multiball"],
 			"buying the seed opens its four neighbours, a branch's head each, and nothing else (open: %s)" % [opened])
-	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"DamagePercent")) == HubNode.State.PREVIEW
-			and web.state(at.call(&"BallSpeed")) == HubNode.State.LOCKED, "the seed is owned, the next ring is previewed and the one after stays locked")
+	t.check(web.state(seed) == HubNode.State.OWNED and web.state(at.call(&"DamagePercent")) == HubNode.State.LOCKED
+			and not web.nodes().any(func(n: HubNode) -> bool: return web.state(n) == HubNode.State.PREVIEW), "the seed is owned, and the next ring stays locked: nothing is previewed")
 	t.check(web.nodes().all(func(n: HubNode) -> bool: return n.visible == (web.state(n) != HubNode.State.LOCKED)), "every open node is shown and every locked one hidden")
 	# The pointer leaves: the card goes.
 	_point_at(t, web.get_global_rect().position + Vector2(4, 4))
@@ -197,8 +197,12 @@ func run(t: Node) -> void:
 	t.check(focus.call() == hub.get_node("Bar/PlayLevel"), "Tab from a node goes to PLAY")
 	left.grab_focus()
 
-	# A preview can be pointed at and read, not bought: its price is grey, and a click buys nothing and plays can't afford.
-	var preview: HubNode = at.call(&"PaddleSize")  # a preview: the Paddle Speed it hangs off is on offer
+	# Under the Admin panel's Show all a locked node shows as a preview, which can be pointed at and read, not bought:
+	# its price is grey, and a click buys nothing and plays can't afford.
+	var preview: HubNode = at.call(&"PaddleSize")  # locked: only the Paddle Speed it hangs off is on offer
+	t.check(not preview.visible, "a node next to one on offer stays hidden")
+	HubWeb.reveal = true
+	Progress.coins_changed.emit(Progress.coins)
 	_point(t, preview)
 	t.check(card.visible and (card.get_node("%Name") as Label).text == preview.upgrade.title and card_price.dim, "a preview's card shows its price in grey")
 	var before_coins := Progress.coins
@@ -208,6 +212,8 @@ func run(t: Node) -> void:
 	await t.tree().create_timer(0.15).timeout
 	t.check(hub.selected == preview and Progress.rank(preview.upgrade) == 0 and Progress.coins == before_coins and not web.owns(preview)
 			and Sfx.CANT_AFFORD in _heard, "a click on a preview selects it, buys nothing and plays can't afford (heard %s)" % [_heard])
+	HubWeb.reveal = false
+	Progress.coins_changed.emit(Progress.coins)
 
 	# Too poor: a click buys nothing and plays can't afford; with the coins, a click buys it.
 	var spare: HubNode = at.call(&"PaddleSpeed")
@@ -292,8 +298,8 @@ func run(t: Node) -> void:
 	web.own(near)
 	Progress.coins = 0
 	Progress.rank_changed.emit(seed.upgrade)
-	for pair: Array in [[&"SplitterChance", HubNode.State.AVAILABLE], [&"ChainLightning", HubNode.State.AVAILABLE], [&"SplitterHits", HubNode.State.PREVIEW],
-			[&"Capacitor", HubNode.State.PREVIEW], [&"ArenaSize", HubNode.State.LOCKED], [&"Shove", HubNode.State.LOCKED]]:
+	for pair: Array in [[&"SplitterChance", HubNode.State.AVAILABLE], [&"ChainLightning", HubNode.State.AVAILABLE], [&"SplitterHits", HubNode.State.LOCKED],
+			[&"Capacitor", HubNode.State.LOCKED], [&"ArenaSize", HubNode.State.LOCKED], [&"Shove", HubNode.State.LOCKED]]:
 		var n: HubNode = at.call(pair[0])
 		t.check(web.state(n) == pair[1] and n.visible == (pair[1] != HubNode.State.LOCKED),
 				"with the node next to the key node owned, %s is %s (is %s)" % [pair[0], HubNode.State.keys()[pair[1]], HubNode.State.keys()[web.state(n)]])
