@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss builds the level: Teeth</title>
+<meta name="claude:search" content="A live play screen of a horizontal breakout level of interlocking teeth on the floor and ceiling, where the boss at the back advances at half the field's speed and grows new teeth out of the walls into the room that opens in front of it. A ball plays itself. Switches for brick density, play speed, what the boss does past the middle, and a side-by-side view of the level as built today, with the time the boss reaches the middle for each. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825;--boss:#7d09ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+p{margin:0 0 10px;color:var(--dim);max-width:1280px}
+.bal{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0 0 12px;font:400 30px/1.1 "Jersey 10",monospace;color:var(--dim)}
+.bal b{color:var(--sky);font-weight:400}.bal i{font-style:normal;color:var(--gold)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+h3{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--gold);margin:0 0 6px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.st{font-size:14px;color:var(--dim);margin:6px 0 0}
+.st b{color:var(--sky);font-weight:600}
+</style>
+</head>
+<body>
+<h1>Boss builds the level: level 7, Teeth</h1>
+<div class="ctl top">
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
+<div class="grp" data-k="dens"><span>DENSITY</span><button data-v="0">25%</button><button data-v="1">33%</button><button data-v="2">42%</button><button data-v="3">50%</button><button data-v="4">67%</button></div>
+<div class="grp" data-k="past"><span>PAST THE MIDDLE</span><button data-v="join">Joins the field</button><button data-v="keep">Keeps building</button></div>
+<div class="grp" data-k="today"><span>TODAY</span><button data-v="off">Hidden</button><button data-v="on">Beside</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<div class="bal" id="bal"></div>
+<p>Level 7's place: 36 rows, 135 columns, 1.59 columns a second, a bite of 4 columns every 2.52 s. The field bites and trades walls as today. The boss starts at column 130, at the arena's back, and steps 2 columns with the floor's comb each bite, half the field's 4, so 2 columns of room open in front of its moat every bite. When a lane's comb switches walls, the boss grows that lane's next tooth columns out of the wall it is switching to, into the room, over the same quarter-beat slide, so the new tooth arrives with its comb. Up front only what fits in front of the boss is laid. Past the middle the boss has laid the whole of today's level: it joins the field at 4 columns a bite, or keeps building at half speed.</p>
+<div id="grid" class="row"></div>
+
+<script>
+{
+const st = {speed: '1', dens: '0', today: 'on', past: 'join'};
+
+// ENGINE
+const COL = {plain: '#ff6afe', boss: '#7d09ff', sky: '#00cdf9', skyDim: '#0069aa', danger: '#ff0040', ink: '#c7cfdd'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, ROWS = 36, QR = 2 * ROWS, H = QR * Q, NC = ROWS * 3.75, GW = NC * CW, Z = 1.1875 * 16 / ROWS;
+const PACE = 1.587, BY = 4, EVERY = BY / PACE, APART = .15 / PACE, SLIDE = .25 * EVERY, FIRST = 1; // levels/level_7.tscn on teeth.tscn's TEETH advance
+const C0 = 24, BOSS_TODAY = 193, MOAT = 4, PEND = BOSS_TODAY - MOAT, BOSSW = 2 * ROWS, MID = NC / 2, LOSS = 64, PADX = -8.5;
+const START = 130; // half speed from here crosses the middle in the same bite as today's boss from 193 (see times)
+const GX = 124, GY = 96, BOSS_HITS = 400, FILL = [25, 33.3, 41.7, 50, 66.7];
+const k01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+
+function shape(d) { // Board._teeth
+  const f = Math.min(.7, Math.max(.05, FILL[d] / 100));
+  const len = Math.round(QR * Math.min(.75, Math.max(7 / 12, f * 1.5)));
+  const width = Math.max(1, Math.round(BY * f / (len / QR - f))), size = width + BY;
+  return {len, width, size, lock: QR - len, repeat: Math.floor((PEND - C0) / size) * size};
+}
+const cyc = t => { const u = t - FIRST; if (u < 0) return {c: 0, w: -1e9}; const c = Math.floor(u / EVERY); return {c, w: u - c * EVERY}; };
+const onCeil = (j, c) => ((j + c) & 1) === 1; // as painted: odd lanes on the ceiling
+const laneOff = (j, t) => { const {c, w} = cyc(t); return BY * c + BY * k01((w - (onCeil(j, c) ? 0 : APART)) / SLIDE); };
+const switchAt = (j, c) => FIRST + c * EVERY + (onCeil(j, c) ? .5 : .75) * EVERY;
+// the boss's column at clock t, for 'today', or 'build' with past 'join' or 'keep'
+function bossCol(kind, past, t) {
+  const step = p => kind === 'today' ? 4 : past === 'join' && p <= MID ? 4 : 2;
+  const {c, w} = cyc(t); let p = kind === 'today' ? BOSS_TODAY : START;
+  for (let i = 0; i < c; i++) p -= step(p);
+  return p - step(p) * k01((w - APART) / SLIDE);
+}
+function times(kind, past) { // clock seconds the boss's face reaches the middle and the loss line
+  let mid = null;
+  for (let t = 0; t < 400; t += .005) { const b = bossCol(kind, past, t); if (mid === null && b <= MID) mid = t; if (b * CW < LOSS) return {mid, line: t}; }
+  return {mid, line: null};
+}
+
+function makeLevel(cv, kind, dens, past) {
+  const cx = cv && cv.getContext('2d');
+  const sh = shape(dens), {len: LEN, width: W, size: SZ, lock: LOCK} = sh;
+  const build_ = kind === 'build', endX = build_ && past === 'keep' ? Infinity : C0 + sh.repeat;
+  const T = times(kind, past);
+  let lanes, cols, ball, pad, parts, boss, now, end, endT, front, nextX, cache, midSeen, lastLay;
+  const stats = {up: 0, upCols: 0, laid: 0, laidCols: 0, won: 0, lost: 0};
+
+  const laneOf = x => Math.floor((x - C0) / SZ);
+  function addCol(x, layC) {
+    const j = laneOf(x), ceil = layC < 0 ? onCeil(j, 0) : !onCeil(j, layC); // a laid column erupts on the wall its lane switches to
+    const col = {x, j, layC, bricks: []};
+    for (let k = 0; k < LEN; k += 4) { const h = Math.min(4, LEN - k), hp = h >= 3 ? 2 : 1; col.bricks.push({q: ceil ? k : LEN - k - h, h, hp, max: hp}); }
+    (lanes[j] ??= []).push(col); cols.push(col);
+    if (layC < 0) { stats.up += col.bricks.length; stats.upCols++; } else { stats.laid += col.bricks.length; stats.laidCols++; lastLay = now; }
+  }
+  // lay the next tooth columns, front to back, that fit in front of the boss's moat; after the start, only as their lane's switch begins
+  function lay(prev) {
+    while (nextX < endX) {
+      const j = laneOf(nextX);
+      if (nextX - C0 - j * SZ >= W) { nextX = C0 + (j + 1) * SZ; continue; } // the gap behind a tooth
+      let c = -1;
+      if (prev !== null) { c = cyc(now).c; const s = switchAt(j, c); if (!(s > prev && s <= now)) break; }
+      if (nextX - laneOff(j, now) + 1 > bossCol(kind, past, now) - MOAT) break;
+      addCol(nextX, c); nextX++;
+    }
+  }
+
+  function build() {
+    lanes = []; cols = []; parts = []; cache = []; now = 0; end = null; endT = 0; front = 0; nextX = C0; midSeen = null; lastLay = -9;
+    stats.up = stats.upCols = stats.laid = stats.laidCols = 0;
+    boss = {hp: BOSS_HITS, max: BOSS_HITS};
+    if (build_) lay(null); else for (let x = C0; x < endX; x++) if (x - C0 - laneOf(x) * SZ < W) addCol(x, -1);
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.4), vy: S * Math.sin(-.4)};
+    pad = {y: H / 2};
+  }
+
+  // ---------- where things stand ----------
+  function lane(j) { // the lane's offset in columns and its tooth's top in squares, now
+    let v = cache[j]; if (v) return v;
+    const {c, w} = cyc(now), ceil = onCeil(j, c), from = ceil ? 0 : LOCK, to = ceil ? LOCK : 0, u = k01((w - (ceil ? .5 : .75) * EVERY) / SLIDE);
+    return cache[j] = {off: laneOff(j, now), top: from + (to - from) * u, to, u, c};
+  }
+  const colX = col => (col.x - lane(col.j).off) * CW;
+  function colTop(col) {
+    const L = lane(col.j);
+    if (col.layC === L.c && L.u < 1) return L.to === 0 ? -LEN * (1 - L.u) : LOCK + LEN * (1 - L.u); // growing out of the wall
+    return L.top;
+  }
+  const bossX = () => bossCol(kind, past, now) * CW;
+  const ov = (x, y, w, h) => ball.x + BS > x && ball.x < x + w && ball.y + BS > y && ball.y < y + h;
+
+  function fieldMove() {
+    while (front < cols.length && colX(cols[front]) < LOSS) { // a tooth column crossing the loss line breaks
+      const col = cols[front++], t = colTop(col);
+      for (const b of col.bricks) if (b.hp > 0) { b.hp = 0; burst(LOSS, (t + b.q + b.h / 2) * Q, COL.danger, 4); }
+    }
+    for (let pass = 0; pass < 2; pass++) { // a slide never waits for the ball: it pushes it out
+      const o = at(); if (!o) break;
+      const [, x0, y0, w, hh] = o, x1 = x0 + w, y1 = y0 + hh;
+      const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+      if (ox <= oy || o[0] === boss) ball.x = ball.x + BS / 2 < (x0 + x1) / 2 ? x0 - BS - .01 : x1 + .01;
+      else ball.y = Math.max(0, Math.min(H - BS, ball.y + BS / 2 < (y0 + y1) / 2 ? y0 - BS - .01 : y1 + .01));
+    }
+    const bc = bossCol(kind, past, now);
+    if (midSeen === null && bc <= MID) midSeen = now;
+    if (bc * CW < LOSS) finish('lost');
+  }
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    if (!cx) return;
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function hit(b, x, y, w, h) {
+    if (b === boss) { if (--boss.hp <= 0) { burst(x, ball.y, COL.boss, 40); finish('won'); } return; }
+    if (--b.hp > 0) return;
+    burst(x + w / 2, y + h / 2, COL.plain);
+  }
+  function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
+
+  // ---------- the ball, playing itself ----------
+  function at() { // the body the ball overlaps: [body, x, y, w, h]
+    const jg = Math.floor((ball.x / CW + BY * cyc(now).c - C0) / SZ);
+    for (let j = jg - 1; j <= jg + 1; j++) for (const col of lanes[j] || []) {
+      const x = colX(col); if (ball.x + BS <= x || ball.x >= x + CW) continue;
+      const t = colTop(col);
+      for (const b of col.bricks) if (b.hp > 0) { const y = (t + b.q) * Q; if (ov(x, y, CW, b.h * Q)) return [b, x, y, CW, b.h * Q]; }
+    }
+    if (ball.x + BS > bossX()) return [boss, bossX(), 0, BOSSW * CW, H];
+    return null;
+  }
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > GW) { ball.x = GW - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const o = at();
+      if (o) {
+        const [b, x0, y0, w, hh] = o, x1 = x0 + w, y1 = y0 + hh;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(b, x0, y0, w, hh);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  function update(dt) {
+    if (end) { endT -= dt; if (endT <= 0) build(); return; }
+    const prev = now; now += dt; cache = [];
+    if (build_) { lay(prev); cache = []; }
+    fieldMove();
+    if (!end) physics(dt);
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+  }
+  function tick(dt) { for (let k = Math.ceil(dt / .02), i = 0; i < k; i++) update(dt / k); }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  const clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+  function draw() {
+    cache = [];
+    cx.fillStyle = '#0f0a1c'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '40px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = COL.ink;
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 46);
+    cx.font = '30px "Jersey 10"';
+    cx.fillStyle = midSeen !== null ? COL.sky : '#424c6e'; if (midSeen !== null) lit(COL.sky, 6);
+    cx.fillText(midSeen !== null ? `MIDDLE AT ${clock(midSeen)}` : `MIDDLE AT ${clock(T.mid)}`, 120, 46); unlit();
+    cx.fillStyle = '#2a1b52'; cx.fillRect(470, 40, 340, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(470, 40, 340 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : COL.danger; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
+    else {
+      const {w} = cyc(now), ph = now < FIRST ? -1 : w < EVERY / 2 ? 0 : 1;
+      cx.font = '28px "Jersey 10"';
+      ['BITE', 'RELAY'].forEach((t, i) => { cx.fillStyle = i === ph ? COL.sky : '#424c6e'; if (i === ph) lit(COL.sky, 6); cx.fillText(t, 1030 + i * 100, 46); unlit(); });
+    }
+    cx.fillStyle = '#2c2148';
+    cx.fillRect(GX - 4, GY - 6, GW * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, GW * Z + 10, 6); cx.fillRect(GX + GW * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + GW * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    const bx = bossX();
+    // the middle, and the loss line
+    cx.fillStyle = '#424c6e'; for (let y = 0; y < H; y += 48) cx.fillRect(MID * CW - 2, y, 4, 24);
+    cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS - 1, 0, 2, H); unlit();
+    // the bricks
+    const vis = [], fresh = [];
+    let back = -1e9;
+    for (let i = front; i < cols.length; i++) {
+      const col = cols[i], x = colX(col); if (x > GW) continue;
+      const t = colTop(col), L = lane(col.j), grow = col.layC === L.c && L.u < 1;
+      for (const b of col.bricks) if (b.hp > 0) { const r = [x + 1, (t + b.q) * Q + 1, CW - 2, b.h * Q - 2]; (grow ? fresh : vis).push([b, r]); back = Math.max(back, x + CW); }
+    }
+    if (build_ && back > -1e9 && bx > back) { cx.fillStyle = 'rgba(125,9,255,.13)'; cx.fillRect(back, 0, bx - back, H); } // the room in front of the boss
+    cx.beginPath(); for (const [, r] of vis) cx.rect(...r);
+    cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
+    cx.beginPath(); for (const [, r] of fresh) cx.rect(...r);
+    cx.fillStyle = '#ffb0ff'; lit(COL.plain, 16); cx.fill(); unlit();
+    for (const [b, [x, y, w, h]] of vis.concat(fresh)) if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#0f0a1c'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+    if (bx < GW) {
+      cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bx + 1, 1, BOSSW * CW - 2, H - 2); unlit();
+      const fl = k01(1 - (now - lastLay) / .4); // its face flares as it lays
+      if (fl > 0) { cx.globalAlpha = fl; cx.fillStyle = '#e0c8ff'; lit(COL.boss, 20); cx.fillRect(bx + 1, 1, 6, H - 2); unlit(); cx.globalAlpha = 1; }
+    }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = COL.sky; lit(COL.sky, 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+    cx.font = '20px "Silkscreen"'; cx.fillStyle = '#657392'; cx.fillText("MIDDLE", GX + MID * CW * Z - 40, GY - 20);
+  }
+  build();
+  const info = {kind, past, ...sh, T};
+  return {build, tick, draw, info, stats, get now() { return now; }, get cols() { return cols; }, get end() { return end; }};
+}
+// END ENGINE
+
+const grid = document.getElementById('grid'), bal = document.getElementById('bal');
+const f1 = t => t === null ? 'never' : `${t.toFixed(1)} s`;
+let levels = [];
+function make() {
+  grid.innerHTML = ''; levels = [];
+  const a = times('build', st.past), b = times('today');
+  bal.innerHTML = `<span>Boss at the middle: <b>${f1(a.mid)}</b> building, <i>${f1(b.mid)}</i> today</span><span>At the loss line: <b>${f1(a.line)}</b> building, <i>${f1(b.line)}</i> today</span>`;
+  for (const kind of st.today === 'on' ? ['build', 'today'] : ['build']) {
+    const cell = document.createElement('div'), fr = document.createElement('div'), cv = document.createElement('canvas'), p = document.createElement('p');
+    fr.className = 'fr'; cv.className = 's'; cv.width = 1280; cv.height = 720; fr.appendChild(cv); p.className = 'st';
+    const lv = makeLevel(cv, kind, +st.dens, st.past); lv.p = p;
+    cell.innerHTML = `<h3>${kind === 'build' ? 'THE BOSS BUILDS IT' : 'TODAY, AS BUILT'}</h3>`;
+    cell.append(fr, p); grid.appendChild(cell); levels.push(lv);
+    new ResizeObserver(es => { for (const e of es) cv.style.transform = `scale(${e.contentRect.width / 1280})`; }).observe(fr);
+  }
+}
+function statLine(lv) {
+  const i = lv.info, s = lv.stats, teeth = `teeth ${i.width} wide and ${i.len} squares long, a lane ${i.size}`;
+  lv.p.innerHTML = i.kind === 'build'
+    ? `${teeth}. Up front <b>${s.up}</b> bricks (${s.upCols} tooth columns); grown by the boss so far <b>${s.laid}</b> (${s.laidCols} columns). The boss from column ${START}, 2 columns a bite${i.past === 'join' ? ', 4 past the middle' : ''}.`
+    : `${teeth}. Up front <b>${s.up}</b> bricks (${s.upCols} tooth columns), all of the level. The boss from column ${BOSS_TODAY}, 4 columns a bite.`;
+}
+
+let last = 0, shown = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of levels) { l.tick(dt); l.draw(); }
+  if (t - shown > 250) { shown = t; levels.forEach(statLine); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (['dens', 'past', 'today'].includes(g.dataset.k)) make();
+}));
+document.getElementById('again').addEventListener('click', make);
+render(); make(); requestAnimationFrame(frame);
+window.__levels = () => levels;
+}
+</script>
+</body>
+</html>
