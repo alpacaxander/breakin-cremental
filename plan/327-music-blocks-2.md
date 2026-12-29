@@ -1,7 +1,7 @@
 ---
 id: 327
 title: Music for Blocks (level 6), version 2
-status: running
+status: done
 kind: build
 parent: 318
 blocked_by: [319]
@@ -31,3 +31,9 @@ Version 2 of the three of Blocks's music (level 6), on the concept `plan/briefs/
 ## Feedback
 
 ## Notes
+- Folder: plan/mockups-ball/r/327/ (piece.js, check.json). Check: ok (peak 0.83 at combo 160).
+- Piston: E♭ major, 120 bpm, 48 bars, 96 s. Sections: Load, Piston, Climb, Idle (thin), Piston 2, Home.
+- Hook: long, short, long (3 + 1 + 3 eighths) falling onto the chord, then a held low note and a two-note pickup. Tie to the pattern: the power-chord stabs alternate long and short (tall and short blocks), and every shove (two bars, 4 s) brings a crash and a new chord.
+- Bed alone (Upgrades screen): a triangle bass (root long, octave short) under lowpassed square power chords pumping long-short, with a soft triad wash carrying the third; in Idle only held roots and the wash.
+- Choices beyond the concept: a borrowed D♭ (rock's flat seventh) in Climb; the lead doubled an octave down as `ghost` in Piston 2; a rising snare fill in each section's last bar; Bed 0.81 and Lead 0.49 of the mix's rms, the demo's range.
+- Listen for: whether the long-short stabs read as heavy blocks shoving, or just as a rock riff.
