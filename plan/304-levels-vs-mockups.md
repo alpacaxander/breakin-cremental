@@ -1,10 +1,10 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: needs-input
+status: ready
 kind: explore
 parent: 288
-blocked_by: []
+blocked_by: [305, 306]
 ---
 
 ## Original ask
@@ -37,6 +37,16 @@ A short report on how each of the ten levels, as the game now builds them, diffe
 > Show the movement
 
 (Round 2, answering the planner's offer: each level's field recorded from Godot over a few beats and played back on the page, beside a link to its mockup. Same rules as round 1: the committed levels, exported from a separate worktree. Questions 1 and 2 stay open.)
+
+> Fix all of the jumping. Bricks should slide steadily when moving.
+>
+> Jostle is a little special because it moves when hit as well. Show this in the mockup so I can see it.
+>
+> Fix big blocks
+>
+> Scatter should move constantly slowly without jumps or slides.
+
+(Round 3, after 305 and 306: the movement page recorded again from the fixed levels, and Jostle recorded with a ball in play so its crates are seen moving when hit. The fixes are build tickets 305, steady slides and Scatter, and 306, Big blocks.)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m304-1 (gallery round 304-1, `plan/mockups-ball/r/304-1-levels-vs-mockups.html` with its data `r/304-1-levels.js`, gallery version `1798504781-e30c`; the page, its data and the gallery's `M` line are in the working tree, not committed).

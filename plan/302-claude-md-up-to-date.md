@@ -4,7 +4,7 @@ title: CLAUDE.md brought up to date with the 10-level game
 status: ready
 kind: build
 parent: 288
-blocked_by: [301]
+blocked_by: [301, 305, 306]
 ---
 
 ## Original ask
