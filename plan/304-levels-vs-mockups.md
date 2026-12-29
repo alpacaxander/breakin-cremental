@@ -1,7 +1,7 @@
 ---
 id: 304
 title: The new levels against their last design mockups
-status: running
+status: needs-input
 kind: explore
 parent: 288
 blocked_by: []
@@ -52,3 +52,14 @@ My calls:
 Questions:
 1. Should any of these go back toward the mockup? The likeliest are a higher rank 0 for Stairs, Locks and Blocks, and Invaders' front column on a 12-row level.
 2. Should the mockups' undrawn motion (Locks' 0.4 s snap, Teeth's slide, Blocks' weight, the Invaders and Jostle step glow) become a ticket?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m304-2 (gallery round 304-2, `plan/mockups-ball/r/304-2-movement.html` with its ten clips in `r/304-2/l1.mp4` to `l10.mp4`, 6 MB; gallery version `1798506359-0b4a`; the page, the clips and the gallery's `M` line are in the working tree, not committed).
+
+- **Recorded:** in a throwaway worktree at 7fee5b8 (the same `levels/` as cef004e), with a clip `tests/clips/m304.gd` (not committed) on `tests/clips/tb2_ch6_kit.gd`: a fresh save, each level's first 16 s at 1280 × 720, bloom and CRT on, re-encoded to 960 × 540. `tests/run.sh clip` deleted every AVI over a Godot leak error at exit, so the same Godot and ffmpeg commands ran without its error check. Worktree removed.
+- **What the clips show:** what jumps and what slides. Every horizontal step glows for 0.4 s, then slides in 0.12 s. The moves up and down (Locks' flip, Teeth's wall trade, Invaders' ticks) jump in one frame with no glow, and Jostle's steps get no glow either. Against the mockups' motion: March, Stairs and Scatter match apart from pace. Locks, Teeth and Invaders jump where the mockups eased or slid. Jostle steps where its mockup moved at a steady rate. Blocks has the standard step, not the mockup's heavy shove.
+
+My calls:
+- **The ball stays on the paddle** (`round.held = false` with no launch), so the field moves at the level's true pace with no step waiting for a ball and no breaks to distract. As a result, Jostle's loose crates (knocked by a ball) are not shown.
+- **Clips, not a redrawn replay:** the game's own picture, so the glow and slide are in it. The mockups are linked, not recorded.
+
+Questions 1 and 2 above still stand. Question 2 now has the clips to judge by.
