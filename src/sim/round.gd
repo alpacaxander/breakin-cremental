@@ -75,14 +75,17 @@ extends RefCounted
 ## blast, an arc, a shard, the Black hole, a cannon's shot) finds bodies by their squares, up to a slide from where
 ## they stand; by where they stand if one is seen to miss. step_in() says when a body's next step is due.
 ##
-## LOCKS (LevelMove LOCKS, Board._locks). As each cycle is sorted its lock is set for the cycle's start, shut and open by
-## turns from shut. Then (_lock) every body but the boss whose column as painted, its steps still to come taken off
-## (_owes), is in a B slab (an odd lane of LevelMove.lane) is given its place: its home, the square row it stood on at
-## its first lock, open, and Board.lock squares nearer the middle shut, down for one whose centre is above the middle,
-## up for one below, so the halves meet there. From then on each step (_snap), each body short of its place moves
-## toward it as far as it can, nearest the middle first, up to the first square of another body; a ball in its way
-## holds it until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the A slab
-## beside it. `shifted` names what moved, with 0 columns. Each slides to its place (SLIDES).
+## LOCKS (LevelMove LOCKS, Board._locks; 311's Airlock). As each cycle is sorted its first lock is set for the cycle's
+## start, the doors shutting and opening by turns from shut. A lock (_lock) moves one door, and the doors go one after
+## another, DOOR_BEAT of a cycle spread evenly over them: front to back as they shut, back to front as they open. Every
+## body but the boss whose column as painted, its steps still to come taken off (_owes), is in that door (Board.slab)
+## is given its place: its home, the square row it stood on at its first lock, open, and Board.lock squares nearer the
+## middle shut, down for one whose centre is above the middle, up for one below, so the halves meet there and, with
+## the A frame in front, wall the lane off: a ball between two shut doors is locked in. From then on each step (_snap),
+## each body short of its place moves toward it as far as it can, nearest the middle first, up to the first square of
+## another body; a ball in its way holds it until ADVANCE_WAIT s, then is put out of the way toward the paddle, into the
+## A frame in front. `shifted` names what moved, with 0 columns. Each slides to its place over DOOR_BEAT of a cycle
+## (SLIDES), so the last door is home as the field's step begins.
 ##
 ## TEETH (LevelMove TEETH, Board._teeth). The steps are waves: the comb on the ceiling first, the floor's LevelMove.apart
 ## s on, the boss with the floor's. As each cycle is sorted the odd lanes' switch is set for half a cycle on, and it
@@ -449,6 +452,8 @@ const EDGE_SLOP := 1e-3
 const LAUNCH_ANGLE := 45.0
 ## Seconds a ball holds a body of Locks or Teeth short of its place before the ball is put out of its way (LOCKS).
 const ADVANCE_WAIT := 2.0
+## Locks (LOCKS): the share of a cycle (half a beat) each door slides over, and the doors' starts are spread over.
+const DOOR_BEAT := 0.25
 ## Seconds before a moving level's cycle begins that its waves are sorted, so the picture can glow each body before
 ## its step (MOVING LEVELS; at least Fx.SHIFT_WARN).
 const WAVE_NOTICE := 0.4
@@ -806,6 +811,8 @@ var _relay_at := INF
 var _shut: Array[bool] = [false, false]
 var _homes: Dictionary[Brick, int] = {}
 var _lock_to: Dictionary[Brick, int] = {}
+var _doors := 0  # Locks: the doors as built, and the next a lock moves, counted in the order they go (LOCKS)
+var _door := 0
 # Columns of Shove due at the end of the step (KNOCKBACK).
 var _knock := 0
 # A repeating pattern (Board.repeat): for each brick it copies, [the square its next copy goes to as painted, the brick].
@@ -842,6 +849,8 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
 	_last = board.pattern_end() - 1 if board.length > 0 else _rightmost
+	if board.advance and board.advance.waves == LevelMove.Waves.LOCKS and columns:
+		_doors = floori(board.slab(_rightmost, _first) / 2.0) + 1  # the rearmost brick is the last door's
 	var painted := board.bricks.duplicate()
 	for brick in painted:
 		if board.repeat > 0 and brick.at.x > _rightmost - board.repeat:  # a seed keeps the painted HP
@@ -1924,22 +1933,31 @@ func _room(b: Brick) -> int:
 	return n
 
 
-## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for the odd lanes (Locks' B slabs, Teeth's comb
-## painted on the ceiling) and 0 for the even (Teeth's other comb), gives every body there its place, away from home
-## and back by turns. On Teeth the odd lanes' switch sets the even lanes' for a quarter cycle on.
+## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for Locks' doors and Teeth's comb painted on the
+## ceiling (the odd lanes) and 0 for the even (Teeth's other comb), gives every body there its place, away from home
+## and back by turns. On Teeth the odd lanes' switch sets the even lanes' for a quarter cycle on; on Locks a lock moves
+## one door, front to back as they shut and back to front as they open, and sets the next door's for DOOR_BEAT of a
+## cycle over the doors on.
 func _lock(odd: int) -> void:
 	var teeth := board.advance.waves == LevelMove.Waves.TEETH
-	if odd == 1:
-		if teeth:
-			_relay_at = _lock_at + board.advance.every * 0.25
-		_lock_at = INF
+	var door := -1
+	if not teeth:
+		if _door == 0:
+			_shut[1] = not _shut[1]
+		door = _door if _shut[1] else _doors - 1 - _door
+		_door = (_door + 1) % maxi(_doors, 1)
+		_lock_at = INF if _door == 0 else _lock_at + board.advance.every * DOOR_BEAT / (_doors - 1)
 	else:
-		_relay_at = INF
-	_shut[odd] = not _shut[odd]
+		if odd == 1:
+			_relay_at = _lock_at + board.advance.every * 0.25
+			_lock_at = INF
+		else:
+			_relay_at = INF
+		_shut[odd] = not _shut[odd]
 	var middle := board.rows * Board.SQUARE  # half the grid's height, in units
 	for b in board.bricks:
 		var x := Board.square_at(b.rect().position).x + moved - _owes(b)
-		if b != boss and posmod(board.advance.lane(x, _first), 2) == odd:
+		if b != boss and (board.slab(x, _first) == door * 2 + 1 if door >= 0 else posmod(board.advance.lane(x, _first), 2) == odd):
 			var home: int = _homes.get_or_add(b, b.at.y)
 			var down: bool = odd == 1 if teeth else b.rect().get_center().y < middle
 			_lock_to[b] = home + (board.lock if down else -board.lock) * int(_shut[odd])
@@ -1947,8 +1965,9 @@ func _lock(odd: int) -> void:
 
 ## Locks and Teeth (LOCKS, TEETH): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
 ## in its way has held it less than ADVANCE_WAIT s, `delta` s more now; past that the ball is put out of the way toward
-## the paddle. `shifted` names what moved, with 0 columns.
+## the paddle. `shifted` names what moved, with 0 columns. A Locks door slides over DOOR_BEAT of a cycle.
 func _snap(delta: float) -> void:
+	var time := board.advance.every * DOOR_BEAT if board.advance.waves == LevelMove.Waves.LOCKS else board.slide_time()
 	var due: Array[Brick] = []
 	for b: Brick in _lock_to.keys():
 		if not board.holds(b):
@@ -1978,7 +1997,7 @@ func _snap(delta: float) -> void:
 					var x := way[0].position.x - ball.size * 0.5 - EDGE_SLOP
 					ball.from.x += x - ball.pos.x
 					ball.pos.x = x
-		board.move([b], step * n, clock, board.slide_time())
+		board.move([b], step * n, clock, time)
 		b.held = 0.0
 		went.append(b)
 	if went:
@@ -2344,7 +2363,7 @@ func _normal(at: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick])
 # in one slab (FILLING).
 func _fits(free: Dictionary[Vector2i, Brick], at: Vector2i, size: Vector2i) -> bool:
 	var move := board.advance
-	if move and move.waves == LevelMove.Waves.LOCKS and move.lane(at.x + moved, _first) != move.lane(at.x + size.x - 1 + moved, _first):
+	if move and move.waves == LevelMove.Waves.LOCKS and board.slab(at.x + moved, _first) != board.slab(at.x + size.x - 1 + moved, _first):
 		return false
 	for x in size.x:
 		for y in size.y:

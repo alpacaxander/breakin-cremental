@@ -304,31 +304,65 @@ static func _scatter(t: Node) -> void:
 	_throws(t, n, painted)
 
 
-## Locks (levels/locks.tscn, Levels.read_named, not in the list): whole slabs 6 columns wide from column 24 to the
-## moat, every column a block against each wall of half the density (Board._locks), so Brick Density narrows the lane
-## and Arena Size keeps the shares; no body is cut across two slabs (Round, FILLING); it paces to a speed; the B slabs'
-## halves snap shut in the middle at the cycle's start, the field steps half a cycle on, they open the next, and the
-## field steps again (Round, LOCKS); it comes on with no body stuck, and its boss throws it.
+## Locks (levels/locks.tscn, Levels.read_named, not in the list): 311's Airlock, units of an A frame and a B door 6
+## columns wide each and a room behind from column 24 to the moat, every frame and door column a block against each
+## wall (Board._locks), Brick Density shrinking the rooms, then thickening the blocks, and Arena Size keeping the
+## shares; shut, every door and its frame wall the lane off at every rank and size; no body is cut across two slabs
+## (Round, FILLING); it paces to a speed; the doors' halves slide shut in the middle from the cycle's start, the field
+## steps half a cycle on, they open the next, and the field steps again (Round, LOCKS); it comes on with no body
+## stuck, and its boss throws it.
 static func _locks(t: Node) -> void:
 	var level := Levels.read_named("locks")
 	var n := Levels.count() + 1
 	t.check(level.title == "Locks" and level.board.level == n and level.board.rows == 20, "Locks reads by name as level %d, 20 rows" % n)
-	var blocks := func(board: Board) -> int:  # the block every slab column has at each wall, -1 if any differs
+	var blocks := func(board: Board) -> Array:  # [the block every frame and door column has at each wall, the room], empty if any differs
 		var h := board.rows * 2
 		var block := 0
 		while board.squares.has(Vector2i(24, block)):
 			block += 1
-		for x in range(24, 24 + board.repeat):
+		for x in range(24, board.pattern_end()):
+			var whole := board.slab(x, 24) >= 0 and x - (x - 24) % (12 + board.room) + 12 <= board.pattern_end()  # in a unit laid whole
 			for y in h:
-				if board.squares.has(Vector2i(x, y)) != (y < block or y >= h - block):
-					return -1
-		return block if board.repeat % 12 == 0 and board.pattern_end() - 24 - board.repeat < 6 and board.lock * 2 == h - 2 * block else -1
+				if board.squares.has(Vector2i(x, y)) != (whole and (y < block or y >= h - block)):
+					return []
+		return [block, board.room] if board.repeat == board.pattern_end() - 24 and board.lock * 2 == h - 2 * block else []
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [64, 0.0, 0]]:
 		stats.brick_density = built[2]
 		got.append(blocks.call(Round.new(Levels.read_named("locks", built[0], built[1]).board, stats, 1).board))
-	t.check(got == [5, 7, 8, 10, 13, 5, 13, 16], "Locks' blocks at each wall, by Brick Density, density and rows, are half its density of the height: %s squares" % [got])
+	t.check(got == [[10, 12], [10, 6], [12, 5], [12, 2], [13, 0], [10, 12], [13, 0], [32, 12]],
+			"Locks' blocks at each wall and rooms, by Brick Density, density and rows, are 311's Airlock: %s squares and columns" % [got])
+	stats.ball_speed = 0.0  # no ball in the way
+	var leaks := []  # [rows, rank] where a shut door and its frame leave a square open, or no door shut
+	for rows in range(12, Board.MAX_ROWS + 1, 4):
+		for rank in 5:
+			stats.brick_density = rank
+			var shut := Round.new(Levels.read_named("locks", rows).board, stats, 1)
+			while shut.clock < shut.board.advance.first + shut.board.advance.every * 0.4:  # every door home, the field not yet stepped
+				shut.step(1.0 / 60.0, shut.paddle.y)
+			var doors := 0
+			for x in range(24, shut.board.pattern_end()):
+				if shut.board.slab(x, 24) % 2 == 1 and shut.board.squares.has(Vector2i(x - 6, 0)):  # a door laid, its frame against the wall
+					doors += 1
+					for y in rows * 2:
+						if not shut.board.squares.has(Vector2i(x, y)) and not shut.board.squares.has(Vector2i(x - 6, y)):
+							leaks.append([rows, rank, x, y])
+							break
+			if doors == 0:
+				leaks.append([rows, rank])
+	t.check(leaks.is_empty(), "Locks' shut doors and their frames wall the lane off at every rank and 12 to 64 rows: %s" % [leaks.slice(0, 4)])
+	var locked := Round.new(level.board, Progress.balance, 1)  # a ball that moves
+	var lm := locked.board.advance
+	while locked.clock < lm.first + lm.every * 0.3:  # the doors shut
+		locked.step(1.0 / 60.0, locked.paddle.y)
+	var caught := locked.add_ball(Vector2(42.5, locked.board.rows) * Board.SQUARE, Vector2(1, 0.3))  # in the room behind door 0
+	var span := Vector2(INF, -INF)
+	while locked.clock < lm.first + lm.every * 0.95:  # until just before they open, the field stepping 2 columns
+		locked.step(1.0 / 60.0, locked.paddle.y)
+		span = Vector2(minf(span.x, caught.pos.x), maxf(span.y, caught.pos.x))
+	t.check(caught in locked.balls and span.x > 34 * Board.SQUARE and span.y < 54 * Board.SQUARE,
+			"a ball between two shut doors of Locks stays locked in until they open: from x %.0f to %.0f" % [span.x, span.y])
 	var odd := Balance.new()
 	for kind: StringName in [&"splitter_chance", &"shove", &"booster_chance"]:
 		odd.put(kind, 0.15)
@@ -336,7 +370,7 @@ static func _locks(t: Node) -> void:
 	odd.explosive_grow = 2.0
 	odd.vault = 1.0
 	var rolled := Round.new(level.board, odd, 1)
-	t.check(rolled.board.bricks.all(func(b: Brick) -> bool: return b.boss or rolled.board.advance.lane(b.rect().position.x / Board.SQUARE, 24) == rolled.board.advance.lane(b.rect().end.x / Board.SQUARE - 1, 24)),
+	t.check(rolled.board.bricks.all(func(b: Brick) -> bool: return b.boss or rolled.board.slab(b.rect().position.x / Board.SQUARE, 24) == rolled.board.slab(b.rect().end.x / Board.SQUARE - 1, 24)),
 			"Locks cuts no body across two slabs, with every odd kind rolling")
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("locks", 40, 0.0, 30.0).board, stats, 1).board
@@ -347,7 +381,7 @@ static func _locks(t: Node) -> void:
 	var middle := round.board.rows
 	var seen := []  # at each beat: the front column, an A column's middle, a B column's middle and its top wall
 	for beat in 5:
-		while round.clock < m.first + m.every * 0.5 * beat + 0.05:
+		while round.clock < m.first + m.every * (0.5 * beat + 0.3):  # every door home
 			round.step(1.0 / 60.0, round.paddle.y)
 		var a: int = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss).map(func(b: Brick) -> int: return b.at.x).min()
 		seen.append([a, round.board.squares.has(Vector2i(a, middle)), round.board.squares.has(Vector2i(a + 6, middle)), round.board.squares.has(Vector2i(a + 6, 0))])

@@ -47,6 +47,10 @@ const MOAT := 4  ## Columns left empty in front of the boss, across the whole he
 const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
 const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
 const BIN := 64.0  ## Jostle (file): the side in units of the squares the loose crates are filed by
+## Locks (_locks), 311's Airlock by density: Vector3(the density in percent, each wall's block as a share of the height,
+## the room's columns). A shut door seals only with blocks of 25% at least, so the least density comes from rooms.
+const AIRLOCK: Array[Vector3] = [Vector3(25.0, 0.25, 12), Vector3(33.3, 0.25, 6), Vector3(41.7, 7.0 / 24, 5),
+		Vector3(50.0, 7.0 / 24, 2), Vector3(66.7, 1.0 / 3, 0)]
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -79,10 +83,12 @@ var density: Array[Vector4i] = []
 var slope := 0
 ## Scatter (densify): the noise its density follows, by square; null for a pattern of layouts. Shared and read-only.
 var noise: Noise
-## Locks (densify, Round, LOCKS): the squares each half of a B slab moves to shut, half the lane; Teeth (TEETH): the
+## Locks (densify, Round, LOCKS): the squares each half of a door moves to shut, half the lane; Teeth (TEETH): the
 ## squares a tooth moves to switch walls, the height less its length; Invaders (INVADERS): the squares a squadron has
 ## to sweep, the height less its own; 0 for none.
 var lock := 0
+## Locks (densify, slab): the empty columns behind each door, before the next A frame; 0 for none.
+var room := 0
 ## Invaders (densify, Round, INVADERS): the small squadron the boss throws, its painted bricks' top squares from its
 ## front column and top square. Empty for any other pattern.
 var squad: Array[Vector2i] = []
@@ -554,29 +560,45 @@ func _scatter(percent: float) -> void:
 				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
 
 
-# Locks (densify), 205's Slabs: from the pattern's front column (the leftmost painted) to pattern_end(), as many
-# whole slabs as fit, the advance's `size` columns wide, A and B by turns (A first; Round, LOCKS moves B). Every column
-# of a slab is a block against each wall, `percent` / 2 of the grid's height (so Arena Size keeps the shares) and a
-# square at the least, with the lane between them 2 squares at the least: 4-square bricks from the wall in and what is
-# left as one smaller brick at the block's inner face, with its share of the HP. Brick Density thickens the blocks,
-# narrowing the lane. `lock` becomes half the lane, and `repeat` the slabs' span, so nothing is copied and the boss
-# throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+# Locks (densify), 311's Airlock: from the pattern's front column (the leftmost painted) to pattern_end(), as many
+# whole units as fit, each an A frame and a B door the advance's `size` columns wide each, and `room` empty columns
+# behind them (slab; Round, LOCKS moves the doors). Every column of a frame or a door is a block against each wall,
+# the share of the grid's height AIRLOCK gives at the density nearest `percent` (so Arena Size keeps the shares):
+# 4-square bricks from the wall in and what is left as one smaller brick at the block's inner face, with its share of
+# the HP. Brick Density shrinks the rooms first, then thickens the blocks. `lock` becomes half the lane, so a shut
+# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied and
+# the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _locks(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
-	var block := clampi(roundi(height * percent / 200.0), 1, rows - 1)
+	var air := AIRLOCK[0]
+	for a in AIRLOCK:
+		if absf(a.x - percent) < absf(air.x - percent):
+			air = a
+	var block := roundi(height * air.y)
 	lock = rows - block
+	room = int(air.z)
 	var w := advance.size
-	@warning_ignore("integer_division")
-	repeat = (pattern_end() - first) / w * w
+	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()
-	for x in range(first, first + repeat):
-		for k in range(0, block, 4):
-			var run := mini(4, block - k)
-			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k))
-			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, height - k - run))
+	for c in range(first, pattern_end() - 2 * w + 1, 2 * w + room):
+		for x in range(c, c + 2 * w):
+			for k in range(0, block, 4):
+				var run := mini(4, block - k)
+				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k))
+				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, height - k - run))
+
+
+## Locks (_locks): the slab the column `x` as painted is in, counted from the pattern's front column `first`: A frames
+## even and B doors odd (door k is slab 2k + 1), -1 in a room.
+func slab(x: int, first: int) -> int:
+	var w := advance.size
+	var period := 2 * w + room
+	var u := posmod(x - first, period)
+	@warning_ignore("integer_division")
+	return -1 if u >= 2 * w else floori(float(x - first) / period) * 2 + u / w
 
 
 # Teeth (densify), 206's Molars: from the pattern's front column (the leftmost painted) to pattern_end(), as many
@@ -798,6 +820,7 @@ func copy() -> Board:
 	b.slope = slope
 	b.noise = noise
 	b.lock = lock
+	b.room = room
 	b.squad = squad
 	b.fill = fill
 	b.fills = fills

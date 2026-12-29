@@ -1,7 +1,7 @@
 ---
 id: 315
 title: Locks rebuilt as C, Airlock
-status: running
+status: done
 kind: build
 parent: 288
 blocked_by: []
@@ -39,3 +39,11 @@ The built Locks plays as 311's Airlock: doors that slide shut one after another,
 ## Feedback
 
 ## Notes
+Locks is now 311 round 1's Airlock. `Board._locks` lays units of an A frame, a B door (6 columns each) and a room, picking block share and room from `Board.AIRLOCK` (311's table: 25/25/29/29/33% blocks, rooms of 12/6/5/2/0 columns) by the nearest density. `Board.slab` names a column's frame, door or room. `Round._lock` moves one door per lock, front to back as they shut and back to front as they open, spread over `Round.DOOR_BEAT` (a quarter cycle), and each door slides over that same quarter cycle. Wait-for-ball (2 s, then the ball goes into the frame in front) and the field that never waits (305) are as before. New checks in `tests/cases/levels.gd`: at every rank and every size from 12 to 64 rows, each shut door and its frame cover the whole height, and a moving ball placed between two shut doors stays between them until they open. levels.md (the Locks section, its density row, slide times), art.md (Moving level) and architecture.md (densify) are updated. `test`, `boot` and `bot check` pass. Nobody has seen it in motion: no shots or clips were made.
+
+### For review
+- Rank 0's rooms are 12 columns (26% laid, traps little), as in round 1. The other choices were 6-column rooms (33%) or shorter rooms near the front. Round 1's choice stands because nothing in the build argued against it, and the owner can change one number in `Board.AIRLOCK`.
+- The stagger is spread over half a beat (77 to 154 ms at 24 rows, about 24 ms at 64 rows and 67%), as in round 1. The other choice was a fixed time a door (say 0.3 s), with the close beat running longer at big arenas. This keeps the four equal beats (205's Decided), and `Round.DOOR_BEAT` is the one knob.
+- A sealed room is not tinted and a locked ball is not ringed. The other choice was round 1's faint sky tint. The shut doors already show the lock, the owner wants minimal UI, and a tint would mean a flood fill every frame plus a new draw layer. Add it if play shows locks go unnoticed.
+- Nothing else marks time spent locked in during play (round 1's LOCKED counter and share line were there to judge the mockup).
+- Density between the ranks (the generator's `density=`) lays the nearest Airlock rank, not a blend.
