@@ -1,0 +1,54 @@
+{
+	"ticket": 330,
+	"level": 7,
+	"pattern": "Teeth",
+	"version": 2,
+	"name": "Teeth",
+	"say": "Jaw: A flat major at 126 bpm. A held pad and lead open for a bar and a half, then a staccato chord stab with kick and snare on the bite, then silence; the floor answers a sixteenth later, and the two trade order.",
+	"key": "A flat major",
+	"bpm": 126,
+	"bars": 48,
+	"seconds": 91.43,
+	"sections": [
+		"Open",
+		"Bite",
+		"Grind",
+		"Gape",
+		"Trade",
+		"Clench"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.248,
+			"rms": 0.038
+		},
+		{
+			"role": "hat",
+			"peak": 0.059,
+			"rms": 0.002
+		},
+		{
+			"role": "drums",
+			"peak": 0.25,
+			"rms": 0.013
+		},
+		{
+			"role": "lead",
+			"peak": 0.094,
+			"rms": 0.021
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.508,
+		"25": 0.551,
+		"60": 0.68,
+		"120": 0.673,
+		"160": 0.687
+	},
+	"seam": 0,
+	"render_ms": 1004,
+	"ok": true,
+	"problems": []
+}
