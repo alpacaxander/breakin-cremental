@@ -1,0 +1,54 @@
+{
+	"ticket": 328,
+	"level": 6,
+	"pattern": "Blocks",
+	"version": 3,
+	"name": "Blocks",
+	"say": "Stacks: C# minor at 108 bpm. A bass that steps down in fourths to land every fourth bar, a domino fill falling into each landing with a heavy thud, a stark two-note motif.",
+	"key": "C# minor",
+	"bpm": 108,
+	"bars": 48,
+	"seconds": 106.67,
+	"sections": [
+		"Stacks",
+		"Shove",
+		"Lean",
+		"Rubble",
+		"Topple",
+		"Settle"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.304,
+			"rms": 0.058
+		},
+		{
+			"role": "hat",
+			"peak": 0.073,
+			"rms": 0.002
+		},
+		{
+			"role": "drums",
+			"peak": 0.292,
+			"rms": 0.023
+		},
+		{
+			"role": "lead",
+			"peak": 0.115,
+			"rms": 0.035
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.504,
+		"25": 0.558,
+		"60": 0.656,
+		"120": 0.725,
+		"160": 0.765
+	},
+	"seam": 0,
+	"render_ms": 1206,
+	"ok": true,
+	"problems": []
+}
