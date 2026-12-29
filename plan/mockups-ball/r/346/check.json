@@ -1,0 +1,25 @@
+{
+	"ticket": 346,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 3,
+	"name": "Terraces",
+	"say": "Wine terraces: broad steps two brick rows tall, zigzagging far behind the stairs.",
+	"tint": {
+		"name": "wine",
+		"background": "#12070c",
+		"light": "#3b1a2c",
+		"speck": "#46202f"
+	},
+	"share": 0.2,
+	"motif_cover_by_offset": [
+		0.371,
+		0.373,
+		0.384,
+		0.391,
+		0.356,
+		0.359
+	],
+	"ok": true,
+	"problems": []
+}
