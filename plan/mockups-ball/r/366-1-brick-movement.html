@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every brick movement in the game, with close-ups and sound</title>
+<meta name="claude:search" content="Ticket 366, round 1: a reel recorded from a horizontal breakout incremental game, with its music and sounds, of every way its bricks move: each of the ten levels' advance with a zoomed close-up beside it, then shove bricks pushing the field back, splitter halves, explosive fragments, the boss throwing bricks, Jostle's boss flinging a crate, the Black hole eating bricks, bricks breaking at the loss line, a slide pushing a ball, and Jostle's crates knocked loose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--wall:#2a2f4e;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--cyan:#0cf1ff;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px 20px 40px;max-width:1500px;overflow-x:clip}
+h1{font:400 44px/1.05 "Jersey 10",monospace;color:var(--cyan);margin:0 0 10px}
+h2{font:400 32px/1 "Jersey 10",monospace;margin:32px 0 10px;color:var(--gold)}
+h3{font:600 18px/1.3 "Chakra Petch",sans-serif;margin:0;color:var(--cyan)}
+p,li{max-width:900px}
+a{color:var(--sky)}
+b{color:var(--gold);font-weight:600}
+.lab{font:13px/1.4 Silkscreen,monospace;color:var(--dim)}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:3px 0}
+.card{background:var(--panel);border:2px solid var(--wall);padding:12px 14px;margin:0 0 14px}
+.card.on{border-color:var(--sky)}
+.hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.hd button{margin-left:auto;font:13px Silkscreen,monospace;background:var(--wall);color:var(--ink);border:1px solid var(--line);padding:3px 10px;cursor:pointer}
+.card.on .hd button{background:var(--sky);color:var(--bg)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px;margin:10px 0 4px}
+figure{margin:0}
+figcaption{font:12px Silkscreen,monospace;color:var(--dim);margin-top:2px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+</style>
+</head>
+<body>
+<h1>Every brick movement in the game, with close-ups and sound</h1>
+<div class="lab">Ticket 366, round 1 · recorded from the game at 8d87e71, bloom and CRT on, with its music and sounds</div>
+
+<p>Every clip is the real game, recorded by the clip harness. Where a clip has a close-up, the close-up is the same round recorded again (same seed, same save) with the camera zoomed in about one spot, so the two run side by side. The bot plays the paddle. Clips play muted. <b>Sound</b> on a card starts that pair from the top with its audio.</p>
+
+<h2>The ten advances, level by level</h2>
+<p>Each level's first 14 s on its own phase-1 save (the save a player has while the level's bricks are still too tough), with procs and odd bricks stripped so the advance shows on its own. The close-ups show what is lost at full size: the glow before a step, the squares thrown off the front faces as a slide lands, the swell as a brick comes into view, the chips and debris of hits and breaks.</p>
+<div id="lv"></div>
+
+<h2>Everything else that moves bricks</h2>
+<div id="ot"></div>
+
+<script>
+{
+const LV = [
+  [1, "Columns", "12 rows", ["Lanes of walls slide 2 columns toward the paddle, front to back, a hair apart, then rest.", "Close-up: the glow on the front faces before each step, and the squares off the faces as it lands."]],
+  [2, "March", "16 rows", ["Row bands slide 2 columns, the B bands just after the A bands, so the field shears."]],
+  [3, "Checkerboard", "20 rows", ["The rear column of each pair slides 8 columns into the front's holes, closing into solid columns; half a cycle later the front slides on. The slowest, biggest slides in the game."]],
+  [4, "Scatter", "24 rows", ["The whole halftone creeps on at a constant rate: no steps, no glow, no landing."]],
+  [5, "Stairs", "28 rows", ["Row bands 4 squares tall slide a column one after another, top to bottom, then bottom to top, so the shear never stops."]],
+  [6, "Blocks", "32 rows", ["The heavy shove: the boss first, then each block back to front, with the longer, paler warning strip, the bigger landing shake and more squares off a block's front face.", "Close-up: the first block's front face."]],
+  [7, "Teeth", "36 rows", ["The combs slide 4 columns, the floor's just after the ceiling's; half a cycle on, the teeth slide up or down to trade walls, one comb and then the other.", "Close-up: the ceiling, where the teeth arrive and leave."]],
+  [8, "Invaders", "40 rows", ["Each squadron sweeps up or down a square a tick, sliding each tick; at a wall it slides 4 columns toward the paddle and turns. Only the boss steps with the cycle."]],
+  [9, "Locks", "44 rows", ["The Airlock: each door's halves slide shut from the walls to meet in the middle, front to back, then open back to front the next cycle; in between, the whole field slides 2 columns.", "Close-up: the middle, where the halves meet."]],
+  [10, "Jostle", "48 rows", ["The racked crates creep on at a constant rate. A crate the ball hits is knocked loose: it slides and spins on its own, knocks others loose, bounces off the walls, and keeps creeping with the field.", "Close-up: the bottom of the front, where the ball knocks crates loose."]],
+];
+const OT = [
+  ["shove", "Shove bricks", "level 3 · phase-2 save, Shove and Shove Force maxed, Multiball", ["Breaking a green brick pushes the whole field, the boss with it, 4 columns back (about 8 s in), sliding like a step and landing like one."]],
+  ["split", "Splitter halves", "level 2 · the splitter line maxed", ["A sky-blue splitter shows its seam, then breaks into two smaller bricks in its place, each break a new ball; from about 4.5 s the one ball becomes eight."]],
+  ["frag", "Explosive fragments", "level 3 · phase-2 save, the Explosion line with Cluster, Multiball", ["A 2 x 2 explosive brick blasts and throws four lit fragments, each half its size, that fly out past the blast and go off where they land, setting off the next."]],
+  ["boss", "The boss throwing bricks", "level 1 · phase-3 save, every node it owns, from 71 s in", ["Hit by a ball, the boss throws its pattern's next 2 columns: each brick flies from its face to its place in front of the moat (2.4 s). Each hit knocks the boss back and springs it home. Then the kill: slow motion, the swell and the blast (5 s)."]],
+  ["jthrow", "Jostle's boss flinging a crate", "level 10 · no ball in play, from 76 s in", ["Jostle's boss throws no bricks into place: it flings a loose crate toward the paddle, spinning, which drifts on with real physics (about 4 s). The racked field creeps on around it."]],
+  ["hole", "The Black hole eating bricks", "level 3 · phase-2 save, Crit maxed with Black hole, Hair Trigger, Mass, Accretion, Multiball", ["Two crits in a row open a hole (3.2 s and 13.4 s). Its pulses break the bricks in reach, and each broken brick turns, shrinks and falls into the hole; whole bricks are never pulled."]],
+  ["loss", "Bricks breaking at the loss line", "level 1 · no ball in play, from 14 s in", ["The front wall reaches the loss line (about 8 s): each brick there bursts into red squares thrown toward the paddle, a red ring flashes, and the paddle loses length for each until it is gone."]],
+  ["push", "A slide pushing a ball", "level 3 · staged: the ball slowed to 12 units a second so a slide catches it, from 8 s in", ["A ball cannot outrun a slide: from about 7 s the wall's slides carry the slowed ball ahead of them toward the paddle. At the ball's real speed the push is a few units inside a frame and does not read on film, so this one is staged."]],
+  ["jblast", "Jostle with a build", "level 10 · phase-2 save, the Explosion line maxed, Multiball", ["Seven balls and the save's procs knock crates loose all over the front: a pile of spinning, colliding crates, with Black holes (4.6, 9.5 and 13.6 s) eating the loose ones."], true],
+];
+const card = (id, title, lab, lines, full, zoom) => `<div class="card" data-id="${id}"><div class="hd"><h3>${title}</h3><span class="lab">${lab}</span><button type="button">Sound</button></div>
+  <div class="pair"><figure><video src="${full}" muted loop playsinline preload="metadata"></video><figcaption>full view</figcaption></figure>${zoom ? `<figure><video src="${zoom}" muted loop playsinline preload="metadata"></video><figcaption>close-up</figcaption></figure>` : ''}</div>
+  <ul>${lines.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+document.getElementById('lv').innerHTML = LV.map(([n, t, rows, d]) => card('l' + n, `Level ${n} · ${t}`, rows, d, `366-1/l${n}.mp4`, `366-1/l${n}z.mp4`)).join('');
+document.getElementById('ot').innerHTML = OT.map(([id, t, lab, d, nozoom]) => card(id, t, lab, d, `366-1/${id}.mp4`, nozoom ? '' : `366-1/${id}z.mp4`)).join('');
+
+// Sound: the card's pair from the top, the full view's audio on; any other card muted again.
+document.querySelectorAll('.card').forEach(c => c.querySelector('button').addEventListener('click', () => {
+  const on = !c.classList.contains('on');
+  document.querySelectorAll('.card.on').forEach(o => { o.classList.remove('on'); o.querySelectorAll('video').forEach(v => v.muted = true); });
+  if (!on) return;
+  c.classList.add('on');
+  const vs = [...c.querySelectorAll('video')];
+  vs.forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+  vs[0].muted = false;
+}));
+// play only what is on screen, the pair together from the top
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const vs = e.target.querySelectorAll('video');
+  if (e.isIntersecting) vs.forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+  else { vs.forEach(v => v.pause()); if (e.target.classList.contains('on')) e.target.querySelector('button').click(); }
+}), {threshold: 0.3});
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('.card').forEach(c => io.observe(c));
+}
+</script>
+</body>
+</html>
