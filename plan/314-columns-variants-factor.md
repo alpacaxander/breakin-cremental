@@ -1,7 +1,7 @@
 ---
 id: 314
 title: Columns variants that break contact, their upgrade factor
-status: ready
+status: running
 kind: explore
 parent: 288
 blocked_by: []
