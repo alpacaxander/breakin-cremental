@@ -1,7 +1,7 @@
 ---
 id: 339
 title: Music for Jostle (level 10), version 2
-status: ready
+status: running
 kind: build
 parent: 318
 blocked_by: [319]
