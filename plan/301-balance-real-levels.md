@@ -1,7 +1,7 @@
 ---
 id: 301
 title: A last balance pass on the ordered levels
-status: needs-input
+status: running
 kind: build
 parent: 288
 blocked_by: [300]
@@ -23,6 +23,7 @@ Retune the web and the levels' HP so the 10 real levels, in 300's order, come cl
 
 ## Decided
 - 229's pacing table is the target.
+- No more bot runs (the owner, after the stop): commit the edits already made and any quick ones reasoned without the bot. The Done when items that need the bot's paths or its report are dropped; say in Notes and For review what is unchecked.
 
 ## Your call
 - What to move: prices, a level's HP, or a pattern's settings; how many passes.
@@ -33,6 +34,8 @@ Retune the web and the levels' HP so the 10 real levels, in 300's order, come cl
 ## Feedback
 
 > Stop the balance bots
+
+> Spin it up again and commit whatever changes it has or can make quickly without more bot runs.
 
 ## Notes
 
