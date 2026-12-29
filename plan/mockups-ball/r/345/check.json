@@ -1,0 +1,25 @@
+{
+	"ticket": 345,
+	"level": 5,
+	"pattern": "Stairs",
+	"version": 2,
+	"name": "Treads",
+	"say": "The stairs at half size in outline: a thin line along each tread and riser, the bands' front edges nearer than their backs, on teal green.",
+	"tint": {
+		"name": "teal",
+		"background": "#03110f",
+		"light": "#0f3832",
+		"speck": "#123e36"
+	},
+	"share": 0.45,
+	"motif_cover_by_offset": [
+		0.063,
+		0.062,
+		0.062,
+		0.063,
+		0.062,
+		0.062
+	],
+	"ok": true,
+	"problems": []
+}
