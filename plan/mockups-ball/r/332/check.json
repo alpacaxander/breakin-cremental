@@ -1,0 +1,54 @@
+{
+	"ticket": 332,
+	"level": 8,
+	"pattern": "Invaders",
+	"version": 1,
+	"name": "Invaders",
+	"say": "A descent in E minor at 128 bpm: the arcade's four-note bass falling a tick a beat, a lead that sweeps down and up and drops a fourth at each wall, and ticks that double to eighths as the squadrons thin.",
+	"key": "E minor",
+	"bpm": 128,
+	"bars": 48,
+	"seconds": 90,
+	"sections": [
+		"Wave",
+		"Sweep",
+		"Flank",
+		"Bunker",
+		"Thinning",
+		"Last ones"
+	],
+	"stems": [
+		{
+			"role": "bed",
+			"peak": 0.279,
+			"rms": 0.057
+		},
+		{
+			"role": "hat",
+			"peak": 0.086,
+			"rms": 0.003
+		},
+		{
+			"role": "drums",
+			"peak": 0.287,
+			"rms": 0.022
+		},
+		{
+			"role": "lead",
+			"peak": 0.194,
+			"rms": 0.034
+		}
+	],
+	"mix_peak_by_count": {
+		"0": 0.5,
+		"5": 0.5,
+		"25": 0.542,
+		"60": 0.675,
+		"120": 0.742,
+		"160": 0.793
+	},
+	"seam": 0.001,
+	"render_ms": 1009,
+	"ok": true,
+	"problems": []
+}
