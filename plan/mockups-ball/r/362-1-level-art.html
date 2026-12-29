@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Levels 4 to 10: music and backdrops</title>
+<meta name="claude:search" content="A picking page for a breakout game's levels 4 to 10: each level's three music versions on a mixing desk and its three backdrops behind the level's moving field, with the demo's three levels to compare. Switch level tabs, swap music and backdrop versions in place, run stand-in rounds that drive the combo heat, and copy the picks. Dark arcade look with imitated bloom and CRT.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Jersey+10&family=Silkscreen&display=swap">
+<style>
+/* 362: 320 to 361's versions in one page. The Backdrop Mixer's screen on top (level tabs, the field over the backdrop,
+   layer toggles), the Layered Music desk under it (transport, the game, the stem lanes). One dark look, the game's. */
+:root {
+  color-scheme: dark;
+  --bg: #0e071b; --panel: #1a1932; --wall: #2a2f4e; --line: #424c6e; --dim: #92a1b9; --text: #c7cfdd;
+  --player: #0cf1ff; --player-dim: #134c4c; --place: #0098dc;
+  --gold: #ffc825; --gold-dim: #8a4836; --heat-1: #ffa214; --heat-2: #ed7614; --heat-3: #ea323c;
+  --time: #99e65f; --bad: #ea323c;
+  --f-title: "Jersey 10", "Courier New", monospace;
+  --f-body: "Chakra Petch", system-ui, sans-serif;
+  --f-tag: "Silkscreen", "Courier New", monospace;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 400 16px/1.45 var(--f-body); margin: 0; overflow-x: clip; }
+.page { max-width: 1400px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
+.tag { font: 400 12px/1.3 var(--f-tag); letter-spacing: 2px; text-transform: uppercase; color: var(--dim); margin: 0; }
+h1 { font: 400 52px/0.95 var(--f-title); letter-spacing: 1px; margin: 6px 0 0; }
+h2 { font: 400 32px/1 var(--f-title); margin: 0; }
+p { margin: 0; }
+.panel { background: var(--panel); border: 2px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+button { font: 600 15px/1 var(--f-body); border-radius: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.btn { background: transparent; color: var(--player); border: 2px solid var(--player); padding: 11px 18px; min-height: 44px; }
+.btn:hover { background: var(--player-dim); }
+.btn.primary { background: var(--player); color: var(--bg); min-width: 150px; }
+.btn.primary:hover { background: var(--text); border-color: var(--text); }
+.seg { display: flex; flex-wrap: wrap; row-gap: 4px; }
+.seg button { background: transparent; color: var(--dim); border: 2px solid var(--line); padding: 10px 14px; margin-right: -2px; min-height: 40px; }
+.seg.small button { padding: 8px 9px; font-size: 13px; min-height: 34px; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--player-dim); color: var(--player); border-color: var(--player); position: relative; z-index: 1; }
+.seg button.failed { text-decoration: underline wavy var(--bad); }
+.tabs button small { font: 400 10px var(--f-tag); letter-spacing: 1px; margin-right: 6px; }
+
+/* The screen */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+.left { display: flex; flex-direction: column; gap: 10px; }
+.screen { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border: 2px solid var(--line); }
+#stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+#stage canvas { position: absolute; left: 0; top: 0; }
+#bloom { filter: blur(6px) brightness(1.4); mix-blend-mode: screen; opacity: 0.85; }
+#crt { position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 140px 30px rgba(0,0,0,0.75); }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; font: 400 28px var(--f-title); color: var(--dim); background: var(--bg); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; cursor: pointer; }
+.check input { accent-color: var(--player); width: 16px; height: 16px; margin: 0; }
+.clock { font: 400 22px/1 var(--f-title); color: var(--dim); font-variant-numeric: tabular-nums; }
+.side { gap: 16px; }
+.part { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--wall); padding-top: 14px; }
+.part:first-child { border-top: 0; padding-top: 0; }
+.vname { font: 400 30px/1 var(--f-title); }
+.vname small { font: 400 11px var(--f-tag); letter-spacing: 1px; color: var(--dim); margin-left: 8px; }
+.say { color: var(--dim); font-size: 14px; }
+.judge { font-size: 14px; border-left: 2px solid var(--gold-dim); padding-left: 10px; }
+.judge b { color: var(--gold); font-weight: 600; }
+.problems { color: var(--bad); font-size: 14px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 12px var(--f-tag); color: var(--dim); }
+.swatches span { display: flex; align-items: center; gap: 6px; }
+.swatches i { width: 22px; height: 22px; border: 1px solid var(--line); display: inline-block; }
+.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.thumbs button { padding: 0; border: 2px solid var(--line); background: #000; display: flex; flex-direction: column; }
+.thumbs button[aria-pressed="true"] { border-color: var(--player); }
+.thumbs img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
+.thumbs span { font: 400 11px/1.6 var(--f-tag); color: var(--dim); text-align: center; padding: 2px; }
+
+/* The desk */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.readout { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.readout dt { font: 400 11px/1.3 var(--f-tag); letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
+.readout dd { font: 400 30px/1 var(--f-title); margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timeline { position: relative; display: flex; gap: 2px; }
+.timeline span { flex: 1 1 0; border: 1px solid var(--line); padding: 6px 2px; font: 400 11px/1.2 var(--f-tag); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); text-align: center; white-space: nowrap; overflow: hidden; }
+.timeline span.on { background: var(--wall); color: var(--text); border-color: var(--dim); }
+.timeline i { position: absolute; top: -3px; bottom: -3px; left: 0; width: 2px; background: var(--player); }
+.desk { display: grid; grid-template-columns: minmax(0, 350px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.hud { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; background: var(--bg); border: 1px solid var(--wall); padding: 12px; }
+.hud > div { display: flex; flex-direction: column; gap: 4px; }
+.num { font: 400 60px/0.85 var(--f-title); font-variant-numeric: tabular-nums; }
+.num.time { color: var(--time); }
+#h-mult { color: var(--gold-dim); transform-origin: left bottom; }
+.bar { height: 6px; background: var(--gold-dim); }
+.bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.hud .coins { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; border-top: 1px solid var(--wall); padding-top: 10px; }
+.num.gold { color: var(--gold); font-size: 44px; transform-origin: left center; }
+.cash { font: 400 44px/0.85 var(--f-title); font-variant-numeric: tabular-nums; margin-left: auto; transform-origin: right center; white-space: nowrap; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field output { font: 400 22px/1 var(--f-title); color: var(--text); }
+input[type="range"] { width: 100%; accent-color: var(--player); margin: 0; min-height: 28px; }
+.lane { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--wall); }
+.lane:first-child { border-top: 0; padding-top: 0; }
+.lane canvas { display: block; width: 100%; height: 46px; background: var(--bg); }
+.lane-name { display: block; font: 600 18px/1.1 var(--f-body); }
+.chip { display: inline-block; width: 10px; height: 10px; margin-right: 7px; }
+.lane-on { font: 400 11px/1.3 var(--f-tag); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.lane-what { display: block; font-size: 12px; color: var(--dim); line-height: 1.3; }
+.lane-side { display: flex; align-items: center; gap: 8px; }
+.level { width: 40px; height: 8px; background: var(--wall); }
+.level i { display: block; height: 100%; width: 0; background: var(--text); }
+.lane output { font: 400 22px/1 var(--f-title); width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+.mute { background: transparent; border: 1px solid var(--line); color: var(--dim); font: 400 11px/1 var(--f-tag); letter-spacing: 1px; text-transform: uppercase; padding: 6px; min-height: 32px; }
+.mute[aria-pressed="true"] { background: var(--wall); border-color: var(--dim); color: var(--text); }
+.curves { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--wall); padding-top: 12px; }
+.curves canvas { display: block; width: 100%; height: 110px; background: var(--bg); }
+.ticks { position: relative; height: 14px; font: 400 10px/1.3 var(--f-tag); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.ticks em { font-style: normal; }
+.ticks span:last-child { right: 0; left: auto !important; transform: none; }
+.picks pre { margin: 0; font: 14px/1.6 var(--f-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.picks .row { justify-content: space-between; }
+.foot { color: var(--dim); font-size: 14px; max-width: 90ch; }
+
+@media (max-width: 1000px) { .top, .desk { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 40px; } }
+@media (max-width: 620px) {
+  .lane { grid-template-columns: minmax(0, 1fr) auto; }
+  .lane canvas { grid-column: 1 / -1; grid-row: 2; }
+  .timeline span { font-size: 0; padding: 8px 0; }
+  .ticks em { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="tag">BreakIn cremental · 362 · levels 4 to 10</p>
+    <h1>Music and backdrops, three of each a level</h1>
+  </header>
+  <div class="seg tabs" role="group" aria-label="Level" id="tabs"></div>
+
+  <div class="top">
+    <div class="left">
+      <div class="screen" id="screen">
+        <div id="stage"><canvas id="c" width="1280" height="720"></canvas><canvas id="bloom" width="1280" height="720"></canvas></div>
+        <div id="crt"></div>
+        <div id="loading">Loading</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="pause" type="button">Pause</button>
+        <button class="btn" id="restart" type="button">Restart</button>
+        <span class="clock" id="clock">0.0 s</span>
+      </div>
+      <div class="controls" id="toggles"></div>
+    </div>
+    <section class="panel side" aria-label="Versions">
+      <div class="part">
+        <p class="tag">Backdrop</p>
+        <div class="seg" role="group" aria-label="Backdrop version" id="bd-seg"></div>
+        <p class="vname" id="bd-name"></p>
+        <p class="say" id="bd-say"></p>
+        <div class="swatches" id="bd-tint"></div>
+        <p class="judge" id="bd-judge"></p>
+        <p class="problems" id="bd-problems" hidden></p>
+        <div class="thumbs" id="bd-thumbs"></div>
+      </div>
+      <div class="part">
+        <p class="tag">Music</p>
+        <div class="seg" role="group" aria-label="Music version" id="mu-seg"></div>
+        <p class="vname" id="mu-name"></p>
+        <p class="say" id="piece-say"></p>
+        <p class="judge" id="mu-judge"></p>
+        <p class="problems" id="mu-problems" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Transport">
+    <div class="row">
+      <button class="btn primary" id="play" type="button">Start music</button>
+      <dl class="readout">
+        <div><dt>Bar</dt><dd id="r-bar">1 / 64</dd></div>
+        <div><dt>Section</dt><dd id="r-sec">-</dd></div>
+        <div><dt>Time</dt><dd id="r-time">0:00</dd></div>
+        <div><dt>Tempo</dt><dd id="r-bpm">-</dd></div>
+      </dl>
+    </div>
+    <div class="timeline" id="timeline" aria-hidden="true"></div>
+  </section>
+
+  <div class="desk">
+    <section class="panel">
+      <h2>The game</h2>
+      <div class="field">
+        <p class="tag">Screen</p>
+        <div class="seg" role="group" aria-label="Screen">
+          <button id="scr-hub" type="button" aria-pressed="true">Upgrades</button>
+          <button id="scr-setup" type="button" aria-pressed="false">Setup</button>
+          <button id="scr-play" type="button" aria-pressed="false">Play</button>
+          <button id="scr-summary" type="button" aria-pressed="false">Summary</button>
+        </div>
+      </div>
+      <div class="hud">
+        <div><span class="tag">Time</span><span class="num time" id="h-time">20.0</span></div>
+        <div>
+          <span class="tag">Combo<span id="h-tier"></span></span>
+          <span class="num" id="h-mult">×1</span>
+          <span class="tag" id="h-count">0 hits</span>
+          <div class="bar"><i id="h-window"></i></div>
+        </div>
+        <div class="coins">
+          <span class="tag" id="h-coins-tag">Coins</span>
+          <span class="num gold" id="h-coins">0</span>
+          <span class="cash" id="h-cash"></span>
+        </div>
+      </div>
+      <p class="say" id="say" aria-live="polite"></p>
+      <button class="btn" id="round" type="button">Run rounds</button>
+      <div class="field">
+        <p class="tag">Each combo builds to</p>
+        <div class="seg small" role="group" aria-label="How high each combo builds">
+          <button id="reach-climb" type="button" aria-pressed="true">Higher each round</button>
+          <button id="reach-warm" type="button" aria-pressed="false">Warm</button>
+          <button id="reach-hot" type="button" aria-pressed="false">Hot</button>
+          <button id="reach-blazing" type="button" aria-pressed="false">Blazing</button>
+          <button id="reach-meltdown" type="button" aria-pressed="false">Meltdown</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="combo">Or hold a combo of <output id="combo-out" for="combo">0</output></label>
+        <input type="range" id="combo" min="0" max="160" step="1" value="0">
+      </div>
+      <div class="row">
+        <span class="tag">Hear the payoff</span>
+        <div class="seg small" role="group" aria-label="Hear the payoff for a tier" id="hear"></div>
+      </div>
+      <label class="check" for="sfx"><input type="checkbox" id="sfx" checked> The game's ball, paddle and brick sounds</label>
+    </section>
+    <section class="panel">
+      <h2>Stems</h2>
+      <div id="lanes"></div>
+      <div class="curves">
+        <p class="tag">Each heat layer's volume, by combo</p>
+        <canvas id="curves" role="img" aria-label="A line for each heat layer: its volume from a combo of 0 to 160, with the current combo marked"></canvas>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel picks" aria-label="Your picks">
+    <div class="row"><p class="tag">Your picks</p><button class="btn" id="copy" type="button">Copy</button></div>
+    <pre id="picks"></pre>
+  </section>
+
+  <p class="foot">Nothing on this page has been heard or seen in the game by anyone: every note was written by script and checked by its numbers only, and every backdrop was checked by its numbers and its agent's look at three pictures. The music is rendered here in the browser from each version's <code>piece.js</code> on the game's synth, with the picked heat (Kindling's arps and Firestorm) and payoff (Jackpot); the rounds are the desk's stand-in, not the game. The screen plays each level's 12 s recording from the game's rules (<code>plan/briefs/318-field</code>) over the backdrop as <code>arena.gd</code> draws it; the bricks are drawn flat (no hole, glow or shake), the back wall stands at the grid's edge, and the bloom and the CRT are CSS imitations. Levels 1 to 3 are the demo's picks, for comparison; "Today" on levels 4 to 10 is the demo tint they have now, with no motif. A version that failed its check would show underlined in red with its problems; none did.</p>
+</div>
+
+<script src="362-1/kit/engine.js"></script>
+<script src="362-1/kit/heats/kindling.js"></script>
+<script src="362-1/kit/heats/firestorm.js"></script>
+<script src="362-1/kit/payoffs/jackpot.js"></script>
+<script src="362-1/318-backdrop.js"></script>
+<script>
+{
+"use strict";
+const E = Engine, B = Backdrop, $ = id => document.getElementById(id);
+const BASE = "362-1/";
+// What the versions' tickets said to judge, from each ticket's Notes ("Listen for", "Look for").
+const JUDGE = {"320":"whether the glides read as drift or as out-of-tune wobble.",
+"321":"whether the dotted lead reads as a tune emerging (Screen to Solid) or as random blips.",
+"322":"whether the swelling pad and the never-changing bass eighths read as fog creeping or as a drone that wears.",
+"323":"whether the bass's reset at each bar line (up four, back two) reads as a moving staircase or as a drill.",
+"324":"whether the second voice reads as a canon (the same line a bar late) rather than a muddy harmony, at a lead level the demo's balance forced down to about 0.7 of a single voice.",
+"325":"whether the rolling accent reads as motion against the beat or just blurs into a busy bed.",
+"326":"whether the cascade-then-thud reads as one heavy shove landing, heavy without crowding the combo's bleeps.",
+"327":"whether the long-short stabs read as heavy blocks shoving, or just as a rock riff.",
+"328":"whether the domino fill and thud read as a heavy shove without wearing over 12 landings a loop.",
+"329":"whether the interlock reads as two jaws at 144 bpm, or blurs (the lead's echo, three sixteenths, falls into the gaps too).",
+"330":"whether the silence after each snap reads as the jaw shut or as dropouts (the lead's echo tails lightly into it).",
+"331":"whether the sevenths and wider intervals at the start of each bar read as an open jaw biting shut, or just as clashes.",
+"332":"whether the four-note falling tick reads as the arcade's march without wearing over 90 s.",
+"333":"whether the meeting on the stab reads as one hit, or the two voices blur into a scale exercise at the march's quarter ticks.",
+"334":"whether the deep vibrato reads as eerie or just out of tune.",
+"335":"whether the step hit every other bar reads as heavy and mechanical or just as a thud that wears over 100 s.",
+"336":"whether the clanks and the held pedal read as doors shutting and a room sealed, or just as sparse percussion over a drone.",
+"337":"whether the swell-and-seal every four bars reads as pressure building and releasing, or wears as a repeated whoosh over 92 s.",
+"338":"whether the 10-beat rack against the bar reads as driving syncopation or as the lead losing the beat.",
+"339":"whether the off-grid bounces read as playful or as sloppy timing against the grid drums.",
+"340":"whether the colliding stabs read as knocks or as clutter over the tumbling toms at 176 bpm.",
+"341":"whether the dot lattice reads as a mild texture or as too busy a grid at full screen.",
+"342":"whether the lines are visible enough at this mildness, or want a brighter light or a faint fill on the top plateau.",
+"343":"whether the grain shows enough in a screenshot to set level 4 apart, or wants a higher share.",
+"344":"whether the diagonal reads at a glance in a screenshot or needs a slightly higher share.",
+"345":"whether the staircase lines read as stairs or as a busy fine mesh at screenshot size.",
+"346":"whether the zigzag's broad 8-column steps read as terraces, or too close to a checker at a glance.",
+"347":"whether the frames show enough through the CRT and bloom, or need a heavier line or a higher share.",
+"348":"whether the wide head joints still read as a wall rather than spaced bricks.",
+"349":"whether two stacks of pallets read as a backdrop or as too busy beside the big blocks.",
+"350":"whether the two stacked combs read as teeth at a glance, or only as staggered dashes.",
+"351":"whether one line at mid-height is enough to tell level 7 apart in a screenshot, or wants echoes above and below.",
+"352":"whether a motif only at the edges gives level 7 enough of its own look in a screenshot, or reads as a decorated wall.",
+"353":"whether the 2 px sprites read as aliens or as a row of small glyphs (they can look like \"$$$$\" at 1x); the fallback is a plain 1 x 2 block an alien.",
+"354":"whether the crabs read as invaders at the game's zoom (about 21 px wide on screen) or as noise once the CRT blurs them; PX 5 would make them bigger.",
+"355":"whether it reads apart from level 1's violet at a glance, since both are dark blue-purple.",
+"356":"whether graphite is distinct enough from the other near-blacks in a screenshot, or reads as no tint at all.",
+"357":"whether copper reads apart from the demo's rust (level 3) at a glance; its hue is 30° to rust's 355°.",
+"358":"whether the 25%-deep bands, which line up with the bricks' blocks, read as depth behind the doors or as too busy at the walls.",
+"359":"whether the outlines are visible enough at level 10's zoom, or too faint to count as a motif.",
+"360":"whether the small strips' dense crosses read as crate braces or as a generic X texture.",
+"361":"whether it reads as a warehouse rack or still too near a grid."};
+// The music concepts' names (plan/briefs/318-music.md); a piece names its pattern, not its concept.
+const CONCEPT = { 320: "Drift", 321: "Halftone", 322: "Fog", 323: "Escalator", 324: "Canon", 325: "Shear", 326: "Freight", 327: "Piston", 328: "Stacks",
+	329: "Bite", 330: "Jaw", 331: "Zipper", 332: "Descent", 333: "Formation", 334: "Saucer", 335: "Airlock", 336: "Vault", 337: "Pressure", 338: "Rack", 339: "Billiards", 340: "Pileup" };
+const LEVELS = [[1, "Columns"], [2, "March"], [3, "Checkerboard"], ...B.LEVELS];
+const DEMO_PIECES = ["columns", "pairs", "checkerboard"];
+const tickets = (lvl, medium) => Object.keys(B.TICKETS).map(Number).filter(t => B.TICKETS[t].level === lvl && B.TICKETS[t].medium === medium).sort((a, b) => a - b);
+const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+const set = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+
+// The desk's engine extras (layout and the game's cues), as the Layered Music artifact's engine.js has them.
+E.layout = (stem, p) => {
+	const ev = stem.events || [], ns = ev.filter(e => e.n !== undefined).map(e => e.n), lo = Math.min(...ns), hi = Math.max(...ns);
+	const [y0, y1] = stem.band || [0.04, 0.96];
+	stem.pages = Array.from({ length: Math.ceil(p.bars / 8) }, () => []);
+	for (const e of ev) {
+		if (e.n !== undefined) e.y = y0 + (y1 - y0) * (e.n - lo) / (hi - lo || 1);
+		else if (e.y === undefined) e.y = 0.5;
+		if (!e.hide) stem.pages[Math.min(stem.pages.length - 1, Math.floor(e.t / (8 * p.bar) + 1e-6))].push(e);
+	}
+	return stem;
+};
+const cue = (events, peak) => E.shot({ len: Math.max(...events.map(e => e.t + e.dur)) + 2 / E.SR, events, peak });
+E.cues = () => ({
+	brick_break: cue([{ t: 0, f: 659, f1: 523, dur: 0.06 }, { v: "noise", t: 0.005, dur: 0.05, lp: 6000, lp1: 1500, g: 0.35 }], 0.8),
+	paddle_hit: cue([{ t: 0, f: 440, f1: 294, dur: 0.07 }, { t: 0, f: 150, f1: 70, dur: 0.06, wave: "sin", g: 0.7 }], 0.8),
+	wall_bounce: cue([{ t: 0, f: 880, f1: 740, dur: 0.04, duty: 0.25 }], 0.64),
+	round_start: cue([392, 523, 784].map((f, i) => ({ t: i * 0.06, f, dur: i < 2 ? 0.06 : 0.16, duty: 0.25, k: 14 })), 0.8),
+	tally_tick: cue([{ t: 0, f: 2000, dur: 0.008, a: 0 }], 0.48),
+});
+
+// ---- Loading: every piece and backdrop, one script at a time, so each piece is known by its ticket.
+const loadScript = src => new Promise(ok => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.body.appendChild(s); });
+const PIECE = {}, CHECK = {}; // ticket (or "demo-<level>") -> index in E.pieces; ticket -> check.json
+async function loadAll() {
+	for (let i = 0; i < 3; i++) { const n = E.pieces.length; await loadScript(BASE + "kit/pieces/" + DEMO_PIECES[i] + ".js"); if (E.pieces.length > n) PIECE["demo-" + (i + 1)] = n; }
+	for (let t = 320; t <= 340; t++) { const n = E.pieces.length; await loadScript(BASE + "v/" + t + "/piece.js"); if (E.pieces.length > n) PIECE[t] = n; }
+	for (let t = 341; t <= 361; t++) await loadScript(BASE + "v/" + t + "/backdrop.js");
+	await Promise.all(Object.keys(B.TICKETS).map(t => fetch(BASE + "v/" + t + "/check.json").then(r => r.json()).then(j => { CHECK[t] = j; }).catch(() => { CHECK[t] = { ok: false, problems: ["check.json could not be read"] }; })));
+}
+
+// ---- The picks, per level: { m: music ticket, b: backdrop ticket or "today" }, kept in this browser.
+const STORE = "362-level-art";
+let picks = {}, lvl = 4;
+try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s) { picks = s.picks || {}; lvl = s.lvl || 4; } } catch (err) { /* no storage */ }
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ picks, lvl })); } catch (err) { /* no storage */ } };
+const pickOf = l => picks[l] || (picks[l] = l > 3 ? { m: tickets(l, "music")[0], b: tickets(l, "backdrop")[0] } : {});
+const bdName = t => t === "today" ? "Today" : (B.versions[t] ? B.versions[t].name : "#" + t);
+function writePicks() {
+	set($("picks"), B.LEVELS.map(([l, name]) => { const p = pickOf(l); return "Level " + l + " " + name + ": music " + CONCEPT[p.m] + " (" + p.m + "), backdrop " + bdName(p.b) + (p.b === "today" ? "" : " (" + p.b + ")"); }).join("\n"));
+}
+
+// =================================================================== The screen
+const fields = {};
+const show = { vignette: true, motif: true, dust: true, clusters: true, field: true, player: true, bloom: true, crt: true };
+const LAYERS = [["vignette", "Vignette"], ["motif", "Motif"], ["dust", "Dust"], ["clusters", "Clusters"], ["field", "Bricks"], ["player", "Paddle and ball"], ["bloom", "Bloom"], ["crt", "CRT"]];
+const ctx = $("c").getContext("2d"), bctx = $("bloom").getContext("2d"), target = B.canvas(ctx);
+const GLOW = new Set(["#ff6afe", "#00cdf9", "#ffffff"]); // the lit things the bloom picks up: bricks, the paddle's stripe, the ball
+const glow = { rect(x, y, w, h, c, a) { if (GLOW.has(c)) { bctx.globalAlpha = a; bctx.fillStyle = c; bctx.fillRect(x, y, w, h); } } };
+let paused = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), t = 0, tLast = 0, field = null, loadingLvl = 0;
+async function getField(l) {
+	if (fields[l]) return fields[l];
+	const r = await fetch(BASE + "field/" + l + ".json"), total = +r.headers.get("Content-Length") || 0, rd = r.body.getReader(), parts = [];
+	let got = 0;
+	for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (l === loadingLvl) set($("loading"), "Loading level " + l + " · " + (got / 1048576).toFixed(1) + (total ? " / " + (total / 1048576).toFixed(1) : "") + " MB"); }
+	const all = new Uint8Array(got);
+	let at = 0;
+	for (const p of parts) { all.set(p, at); at += p.length; }
+	return (fields[l] = B.unpack(JSON.parse(new TextDecoder().decode(all))));
+}
+function look() {
+	const p = pickOf(lvl);
+	if (lvl <= 3 || p.b === "today" || !B.versions[p.b]) return B.demo(field);
+	return B.versions[p.b];
+}
+function draw() {
+	if (!field) return;
+	const lk = look(), dur = field.frames.length / field.fps;
+	B.frame(target, field, lk, t % dur, show);
+	bctx.clearRect(0, 0, 1280, 720);
+	if (show.bloom) B.frame(glow, field, lk, t % dur, { ...show, vignette: false, motif: false, dust: false, clusters: false });
+	bctx.globalAlpha = 1;
+	set($("clock"), (t % dur).toFixed(1) + " s");
+}
+function tick(now) {
+	const dt = Math.min(0.1, (now - tLast) / 1000 || 0);
+	tLast = now;
+	if (!paused) { t += dt; draw(); }
+	requestAnimationFrame(tick);
+}
+function fit() { const s = $("screen").clientWidth / 1280; $("stage").style.transform = "scale(" + s + ")"; }
+new ResizeObserver(fit).observe($("screen"));
+
+LAYERS.forEach(([k, label]) => {
+	const lab = el("label", "check"), box = el("input");
+	box.type = "checkbox"; box.id = "show-" + k; box.checked = true;
+	box.addEventListener("change", () => { show[k] = box.checked; if (k === "crt") $("crt").hidden = !box.checked; if (k === "bloom") $("bloom").hidden = !box.checked; draw(); });
+	lab.htmlFor = box.id; lab.append(box, " " + label);
+	$("toggles").appendChild(lab);
+});
+$("pause").addEventListener("click", () => { paused = !paused; $("pause").textContent = paused ? "Play" : "Pause"; });
+$("restart").addEventListener("click", () => { t = 0; draw(); });
+if (paused) $("pause").textContent = "Play";
+
+// =================================================================== The side panel
+function problemsOf(tk) { const c = CHECK[tk]; return c && !c.ok ? "Failed its check: " + (c.problems || []).join("; ") : ""; }
+function side() {
+	const p = pickOf(lvl), demo = lvl <= 3;
+	// Backdrop
+	const seg = $("bd-seg"); seg.textContent = "";
+	const opts = demo ? [["demo", LEVELS[lvl - 1][1]]] : [["today", "Today"], ...tickets(lvl, "backdrop").map(k => [k, bdName(k)])];
+	for (const [k, label] of opts) {
+		const b = el("button", problemsOf(k) ? "failed" : "", label); b.type = "button";
+		b.setAttribute("aria-pressed", String(demo || p.b === k));
+		if (!demo) b.addEventListener("click", () => { p.b = k; save(); side(); draw(); });
+		seg.appendChild(b);
+	}
+	const v = demo || p.b === "today" ? null : B.versions[p.b], lk = field && field.level === lvl ? look() : null;
+	$("bd-name").innerHTML = "";
+	$("bd-name").append(demo ? "The demo's" : v ? v.name : p.b === "today" ? "Today" : "Did not load", el("small", "", demo ? "level " + lvl : v ? "#" + p.b : p.b === "today" ? "no motif" : "#" + p.b));
+	set($("bd-say"), demo ? "The demo's own tint and motif, picked on 2026-12-02." : v ? v.say : p.b === "today" ? "The demo tint this level has now, with no motif." : "Its backdrop.js did not register.");
+	const tint = lk ? lk.tint : null, tb = $("bd-tint"); tb.textContent = "";
+	if (tint) {
+		for (const k of ["background", "light", "speck"]) { const s = el("span"), i = el("i"); i.style.background = tint[k]; s.append(i, k + " " + tint[k]); tb.appendChild(s); }
+		tb.appendChild(el("span", "", "tint " + tint.name + " · share " + (lk.share ?? 0)));
+	}
+	set($("bd-judge"), ""); if (v && JUDGE[p.b]) $("bd-judge").append(el("b", "", "Look for "), JUDGE[p.b]);
+	$("bd-judge").hidden = !(v && JUDGE[p.b]);
+	const bp = v ? problemsOf(p.b) : ""; $("bd-problems").hidden = !bp; set($("bd-problems"), bp);
+	const th = $("bd-thumbs"); th.textContent = "";
+	if (!demo) for (const k of tickets(lvl, "backdrop")) {
+		const b = el("button"), img = el("img"); b.type = "button";
+		img.src = BASE + "v/" + k + "/still.png"; img.alt = bdName(k) + ", the still at 6 s"; img.loading = "lazy";
+		b.setAttribute("aria-pressed", String(p.b === k));
+		b.append(img, el("span", "", bdName(k)));
+		b.addEventListener("click", () => { p.b = k; save(); side(); draw(); });
+		th.appendChild(b);
+	}
+	th.hidden = demo;
+	// Music
+	const ms = $("mu-seg"); ms.textContent = "";
+	const mopts = demo ? [["demo-" + lvl, LEVELS[lvl - 1][1]]] : tickets(lvl, "music").map(k => [k, CONCEPT[k]]);
+	const cur = demo ? "demo-" + lvl : p.m;
+	for (const [k, label] of mopts) {
+		const b = el("button", problemsOf(k) ? "failed" : "", label + (PIECE[k] === undefined ? " · no sound" : "")); b.type = "button";
+		b.setAttribute("aria-pressed", String(k === cur));
+		if (!demo) b.addEventListener("click", () => { p.m = k; save(); side(); pickPiece(); });
+		ms.appendChild(b);
+	}
+	const piece0 = E.pieces[PIECE[cur]];
+	$("mu-name").innerHTML = "";
+	$("mu-name").append(demo ? LEVELS[lvl - 1][1] : CONCEPT[cur], el("small", "", piece0 ? piece0.key + " · " + piece0.bpm + " bpm" + (demo ? "" : " · #" + cur) : "no sound"));
+	set($("mu-judge"), ""); if (!demo && JUDGE[cur]) $("mu-judge").append(el("b", "", "Listen for "), JUDGE[cur]);
+	$("mu-judge").hidden = demo || !JUDGE[cur];
+	const mp = demo ? "" : problemsOf(cur); $("mu-problems").hidden = !mp; set($("mu-problems"), mp);
+	writePicks();
+}
+
+async function setLevel(l) {
+	lvl = l; save();
+	for (const [k] of LEVELS) $("tab-" + k).setAttribute("aria-pressed", String(k === l));
+	loadingLvl = l;
+	if (!fields[l]) { field = null; $("loading").hidden = false; set($("loading"), "Loading level " + l); }
+	side();
+	pickPiece();
+	try {
+		const f = await getField(l);
+		if (lvl !== l) return;
+		field = f; t = 0; $("loading").hidden = true; side(); draw();
+	} catch (err) { set($("loading"), "Level " + l + "'s field could not load: " + err.message); }
+}
+LEVELS.forEach(([l, name]) => { const b = el("button"); b.type = "button"; b.id = "tab-" + l; b.append(el("small", "", String(l)), name); b.addEventListener("click", () => setLevel(l)); $("tabs").appendChild(b); });
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("picks").textContent); $("copy").textContent = "Copied"; } catch (err) { $("copy").textContent = "Select and copy"; } setTimeout(() => { $("copy").textContent = "Copy"; }, 1500); });
+
+// =================================================================== The desk (the Layered Music artifact's, heat and payoff fixed)
+const cssv = k => getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim();
+const COL = {};
+for (const k of ["wall", "dim", "text", "player", "place", "gold-dim"]) COL[k] = cssv(k);
+const HEAT = ["gold", "heat-1", "heat-2", "heat-3"].map(k => { const h = cssv(k); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); });
+const fire = h => { const at = Math.max(0, Math.min(1, h)) * 3, i = Math.min(Math.floor(at), 2), u = at - i; return "rgb(" + HEAT[i].map((c, k) => Math.round(c + (HEAT[i + 1][k] - c) * u)).join(",") + ")"; };
+const heatOf = count => Math.sqrt(Math.max(0, Math.min(1, (count - 1) / 159)));
+const BASE_HUE = ["text", "place", "player", "player"], BASE_ON = ["Every screen", "From Setup", "In Play", "In Play"];
+const COMBO_WINDOW = 4.4, WINDOW_SHRINK = 0.8, WINDOW_MIN = 0.1, ROUND_TIME = 20, SETUP_TIME = 2.5, SUMMARY_TIME = 5;
+const CASH = { grow: 0.3, smash: 0.45, fly: 0.85, land: 1.45, from: 5 }, TALLY = { delay: 0.5, row: 0.09, count: 0.5, tick: 0.05 };
+const HEAR = [12, 40, 90, 150];
+const CALM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const coinText = v => Math.round(v).toLocaleString("en-US");
+const windowAt = c => Math.max(WINDOW_MIN, COMBO_WINDOW * Math.pow(WINDOW_SHRINK, Math.floor(c / 5)));
+const TIERS = [[120, "MELTDOWN"], [60, "BLAZING"], [25, "HOT"], [5, "WARM"]];
+const CLIMB_TO = [20, 55, 112, 175], REACH = { climb: 0, warm: CLIMB_TO[0], hot: CLIMB_TO[1], blazing: CLIMB_TO[2], meltdown: CLIMB_TO[3] };
+const HEAT_NAME = "Firestorm", PAYOFF_NAME = "Jackpot";
+
+const game = { screen: "hub", count: 0, window: 1, left: 0, held: false, time: ROUND_TIME, coins: 0, cash: null, landed: -1e9 };
+const sim = { on: false, phase: "", t: 0, round: 0, reach: "climb", target: 0, mode: "", next: 0, burst: 0, lull: 0, amb: 0, combos: 0, tally: [], counting: 0 };
+let payBuf = null, paySrc = null;
+let pi = -1, piece = null, layers = [], all = [];
+let actx = null, master = null, cueBuf = {}, play = null, busy = false, note = "";
+let bufs = [], made = -1, nextAt = {};
+const muted = new Set();
+let lanes = [], shown = [], marks = [], head = null, raf = 0, last = 0;
+const heat = () => E.heats.find(h => h.name === HEAT_NAME), payoff = () => E.payoffs.find(y => y.name === PAYOFF_NAME);
+
+function targets() {
+	const p = game.screen === "play" ? 1 : 0;
+	return [1, game.screen === "hub" ? 0 : 1, p, p].concat(layers.map(l => p ? l.gain(game.count) : 0));
+}
+function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const dpr = () => window.devicePixelRatio || 1;
+
+function choose() {
+	piece = E.pieces[pi];
+	layers = heat() ? heat().layers(piece) : [];
+	all = piece.stems.concat(layers);
+	all.forEach((s, i) => { E.layout(s, piece); s.heat = i >= piece.stems.length ? i - piece.stems.length : -1; });
+	muted.clear();
+}
+const hue = s => s.heat >= 0 ? fire(s.heat / 3) : COL[BASE_HUE[all.indexOf(s)]];
+
+function buildLanes() {
+	const box = $("lanes"), tl = $("timeline");
+	box.textContent = "";
+	lanes = all.map((stem, i) => {
+		const row = el("div", "lane");
+		row.innerHTML = '<div><span class="lane-name"><i class="chip"></i></span><span class="lane-on"></span><span class="lane-what"></span></div><canvas aria-hidden="true"></canvas><div class="lane-side"><span class="level"><i></i></span><output></output><button class="mute" type="button">Mute</button></div>';
+		row.querySelector(".chip").style.background = hue(stem);
+		row.querySelector(".lane-name").append(stem.name);
+		row.querySelector(".lane-on").textContent = stem.heat >= 0 ? stem.on : BASE_ON[i];
+		row.querySelector(".lane-what").textContent = stem.what || "";
+		const btn = row.querySelector(".mute");
+		btn.setAttribute("aria-label", "Mute " + stem.name);
+		btn.setAttribute("aria-pressed", "false");
+		btn.addEventListener("click", () => { muted.has(i) ? muted.delete(i) : muted.add(i); btn.setAttribute("aria-pressed", String(muted.has(i))); wake(); });
+		box.appendChild(row);
+		return { i, stem, canvas: row.querySelector("canvas"), fill: row.querySelector(".level i"), out: row.querySelector("output") };
+	});
+	shown = targets();
+	tl.textContent = "";
+	marks = piece.sections.map(s => { const m = el("span", "", s.name); m.style.flexGrow = s.bars; tl.appendChild(m); return m; });
+	head = el("i");
+	tl.appendChild(head);
+	set($("piece-say"), piece.say);
+	set($("r-bpm"), piece.bpm + " bpm");
+	size();
+}
+function size() {
+	const d = dpr();
+	for (const c of lanes.map(l => l.canvas).concat($("curves"))) {
+		const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d);
+		if (w && h && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+	}
+	wake();
+}
+function envelope(stem, data) {
+	const per = Math.round(8 * piece.bar * E.SR), N = 240;
+	let top = 0;
+	stem.env = stem.pages.map((_, pg) => {
+		const a = new Float32Array(N);
+		for (let k = 0; k < N; k++) {
+			const i1 = Math.min(data.length, pg * per + Math.floor((k + 1) * per / N));
+			let m = 0;
+			for (let i = pg * per + Math.floor(k * per / N); i < i1; i += 8) { const v = Math.abs(data[i]); if (v > m) m = v; }
+			a[k] = m;
+			if (m > top) top = m;
+		}
+		return a;
+	});
+	stem.envTop = top || 1;
+}
+function drawLane(l, level, pos) {
+	const g = l.canvas.getContext("2d"), W = l.canvas.width, Hh = l.canvas.height, d = dpr(), stem = l.stem;
+	const P = 8 * piece.bar, page = Math.min(stem.pages.length - 1, Math.floor(pos / P)), p0 = page * P;
+	g.clearRect(0, 0, W, Hh);
+	g.globalAlpha = 1;
+	g.fillStyle = COL.wall;
+	for (let b = 1; b < 8; b++) g.fillRect(Math.round(b / 8 * W), 0, Math.max(1, Math.round(d)), Hh);
+	g.fillStyle = hue(stem);
+	if (stem.env) {
+		const a = stem.env[page], w = W / a.length;
+		g.globalAlpha = 0.1 + 0.4 * level;
+		for (let k = 0; k < a.length; k++) { const h = a[k] / stem.envTop * (Hh - 6 * d); g.fillRect(k * w, Hh - 3 * d - h, Math.ceil(w), h); }
+	}
+	for (const e of stem.pages[page]) {
+		const h = (e.thin ? 1.5 : 3) * d, w = Math.max(1.5 * d, e.dur / P * W - d);
+		g.globalAlpha = (0.16 + 0.84 * level) * (e.wt ?? 1);
+		g.fillRect((e.t - p0) / P * W, 3 * d + (1 - e.y) * (Hh - 6 * d - h), w, h);
+	}
+	g.globalAlpha = 1;
+	g.fillStyle = COL.player;
+	g.fillRect(Math.round((pos - p0) / P * W), 0, Math.max(2, Math.round(2 * d)), Hh);
+}
+function drawCurves() {
+	const cv = $("curves"), g = cv.getContext("2d"), W = cv.width, Hh = cv.height, d = dpr();
+	const x = c => d + heatOf(c) * (W - 2 * d), y = v => Hh - 3 * d - v * (Hh - 6 * d);
+	g.clearRect(0, 0, W, Hh);
+	g.fillStyle = COL.wall;
+	for (const [at] of TIERS) g.fillRect(Math.round(x(at)), 0, Math.max(1, Math.round(d)), Hh);
+	g.lineWidth = 2 * d;
+	g.lineJoin = "round";
+	for (const l of layers) {
+		g.strokeStyle = hue(l);
+		g.beginPath();
+		for (let c = 0; c <= 160; c++) c ? g.lineTo(x(c), y(l.gain(c))) : g.moveTo(x(0), y(0));
+		g.stroke();
+	}
+	g.fillStyle = COL.text;
+	g.fillRect(Math.round(x(Math.min(160, game.count))) - d, 0, Math.max(2, Math.round(2 * d)), Hh);
+}
+function say() {
+	set($("say"), note || { hub: "Upgrades and the menu play the bed alone.", setup: "Setup adds the hat.", summary: "The Summary plays the bed and the hat, as Setup does.", play: "Play adds the drums and the lead, and the combo drives the heat." }[game.screen]);
+}
+function setScreen(s, why) {
+	game.screen = s;
+	note = why || "";
+	if (s !== "play") { game.count = 0; game.held = false; }
+	for (const k of ["hub", "setup", "play", "summary"]) $("scr-" + k).setAttribute("aria-pressed", String(k === s));
+	say();
+	wake();
+}
+function sfx(name, rate) {
+	if (!actx || !$("sfx").checked) return;
+	const now = actx.currentTime, at = Math.max(now, nextAt[name] || 0);
+	if (at - now > 3.5 * 0.015) return;
+	nextAt[name] = at + 0.015;
+	const s = actx.createBufferSource();
+	s.buffer = cueBuf[name];
+	s.playbackRate.value = rate || 1;
+	s.connect(master);
+	s.start(at);
+}
+function payBufs() {
+	return payBuf || (payBuf = payoff().shots.map((sh, i) => { const d = E.shot(sh, i), b = actx.createBuffer(1, d.length, E.SR); b.getChannelData(0).set(d); return b; }));
+}
+function land() {
+	if (!game.cash) return;
+	game.coins += game.cash.coins;
+	game.landed = last;
+	game.cash = null;
+}
+function cashOut(count) {
+	land();
+	const coins = count * (1 + Math.floor(count / 5));
+	if (count < CASH.from) { game.coins += coins; return; }
+	game.cash = { count, coins, age: 0 };
+	wake();
+	if (paySrc) { paySrc.g.gain.setTargetAtTime(0, actx.currentTime, 0.02); try { paySrc.s.stop(actx.currentTime + 0.15); } catch (err) { /* over already */ } paySrc = null; }
+	if (!actx || !payoff()) return;
+	const src = actx.createBufferSource(), g = actx.createGain();
+	src.buffer = payBufs()[E.TIERS.findLastIndex(tr => count >= tr[0])];
+	src.connect(g); g.connect(master);
+	src.start();
+	paySrc = { s: src, g };
+}
+function hit() {
+	if (!game.held) game.count++;
+	game.window = game.left = windowAt(game.count);
+	sfx("brick_break", Math.pow(2, E.CLIMB[Math.min(game.count - 1, E.CLIMB.length - 1)] / 12));
+}
+function rally(dt) {
+	sim.next -= dt;
+	while (sim.next <= 0) {
+		hit();
+		const c = game.count, w = 0.6 * windowAt(c);
+		if (--sim.burst > 0) sim.next += Math.min(w, Math.max(0.065, 0.1 - 0.001 * c) * (0.75 + 0.5 * Math.random()));
+		else { sim.burst = 5 + Math.floor(Math.random() * (4 + c / 10)); sim.next += Math.min(w, 0.15 + 0.25 * Math.random()); }
+		if (!game.held && c >= sim.target) { sim.mode = "coast"; break; }
+	}
+}
+function aim() {
+	sim.target = Math.round((REACH[sim.reach] || CLIMB_TO[sim.round % CLIMB_TO.length]) * (0.85 + 0.2 * Math.random()));
+	sim.mode = "build"; sim.next = 0; sim.burst = 5;
+	note = "Round " + (sim.round + 1) + ": this combo builds to about " + sim.target + ".";
+	say();
+}
+function startRound() {
+	setScreen("play");
+	Object.assign(sim, { phase: "play", t: ROUND_TIME, amb: 0.4, combos: 0, tally: [] });
+	land();
+	game.coins = 0;
+	sfx("round_start");
+	aim();
+}
+function runSim() {
+	Object.assign(sim, { on: true, phase: "setup", t: SETUP_TIME });
+	$("round").textContent = "Stop rounds";
+	setScreen("setup", "Setup: the bed and the hat. The round starts in a moment.");
+}
+function stopSim() {
+	sim.on = false;
+	sim.tally = [];
+	game.time = ROUND_TIME;
+	$("round").textContent = "Run rounds";
+}
+function endRound() {
+	const c = game.count, wait = c >= CASH.from ? CASH.land + 0.2 : TALLY.delay;
+	if (c) { sim.combos += c >= CASH.from; cashOut(c); }
+	const rows = 2 + Math.min(4, sim.combos);
+	sim.counting = wait + rows * TALLY.row;
+	sim.tally = [];
+	for (let i = 0; i < rows; i++) sim.tally.push([wait + i * TALLY.row, 1 + i * 0.06]);
+	for (let k = 0; k < TALLY.count; k += TALLY.tick) sim.tally.push([sim.counting + k, 1.5]);
+	Object.assign(sim, { phase: "summary", t: SUMMARY_TIME, round: sim.round + 1 });
+	setScreen("summary", "Round over. The Summary plays the bed and the hat and counts the coins up with the game's tally tick.");
+}
+function step(dt) {
+	if (game.cash && (game.cash.age += dt) >= CASH.land) land();
+	if (sim.on) {
+		sim.t -= dt;
+		if (sim.phase !== "play") {
+			if (sim.phase === "summary") while (sim.tally.length && sim.tally[0][0] <= SUMMARY_TIME - sim.t) sfx("tally_tick", sim.tally.shift()[1]);
+			if (sim.t <= 0) startRound();
+		} else {
+			game.time = Math.max(0, sim.t);
+			if ((sim.amb -= dt) <= 0) { sim.amb = 0.3 + 0.5 * Math.random(); sfx(Math.random() < 0.6 ? "wall_bounce" : "paddle_hit"); }
+			if (sim.mode === "build") rally(dt);
+			else if (sim.mode === "lull" && (sim.lull -= dt) <= 0) aim();
+			if (sim.t <= 0) endRound();
+		}
+	} else if (game.held && game.screen === "play") rally(dt);
+	if (game.count > 0 && !game.held && (game.left -= dt) <= 0) {
+		const c = game.count;
+		game.count = 0;
+		cashOut(c);
+		if (sim.on && sim.phase === "play") {
+			sim.combos += c >= CASH.from;
+			sim.mode = "lull"; sim.lull = 1 + Math.random() + (c >= 60 ? 0.6 : 0);
+			note = "The combo ended at " + c + (c >= CASH.from ? " and pays " + coinText(c * (1 + Math.floor(c / 5))) + " coins" : "") + ". The heat drops, and the next one starts from nothing.";
+			say();
+		}
+	}
+}
+function frame(now) {
+	raf = 0;
+	if (!piece) return;
+	const dt = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
+	last = now;
+	for (let rest = dt; rest > 0; rest -= 0.01) step(Math.min(0.01, rest));
+	const pos = play ? Math.max(0, actx.currentTime - play.t0) % piece.len : 0;
+	let moving = false;
+	const want = targets().map((g, i) => muted.has(i) ? 0 : g);
+	want.forEach((w, i) => {
+		const s = all[i];
+		if (play && play.nodes[i] && Math.abs(w - play.set[i]) > 0.001) {
+			play.nodes[i].g.gain.setTargetAtTime(w, actx.currentTime, s.heat < 0 ? 0.12 : w > play.set[i] ? s.rise ?? 0.08 : s.fall ?? 0.25);
+			play.set[i] = w;
+		}
+		shown[i] += (w - shown[i]) * Math.min(1, dt * 8);
+		if (Math.abs(w - shown[i]) > 0.002) moving = true; else shown[i] = w;
+	});
+	for (const l of lanes) {
+		drawLane(l, shown[l.i], pos);
+		l.fill.style.width = Math.round(shown[l.i] * 100) + "%";
+		set(l.out, Math.round(want[l.i] * 100) + "%");
+	}
+	if (layers.length) drawCurves();
+	const bar = Math.min(piece.bars - 1, Math.floor(pos / piece.bar));
+	let si = 0, acc = 0;
+	while (si < piece.sections.length - 1 && bar >= acc + piece.sections[si].bars) acc += piece.sections[si++].bars;
+	set($("r-bar"), (bar + 1) + " / " + piece.bars);
+	set($("r-sec"), piece.sections[si].name);
+	set($("r-time"), mmss(pos) + " / " + mmss(piece.len));
+	marks.forEach((m, k) => m.classList.toggle("on", k === si));
+	head.style.left = (pos / piece.len * 100) + "%";
+	const c = game.count, cash = game.cash, d = c || (cash && cash.age < CASH.smash ? cash.count : 0), h = heatOf(d), mult = $("h-mult"), win = $("h-window");
+	set(mult, "×" + (1 + Math.floor(d / 5)));
+	mult.style.color = d ? fire(Math.min(Math.max(h - 0.2, 0), 0.44)) : COL["gold-dim"];
+	mult.style.transform = !c && d && !CALM ? "scale(" + (1 + 0.3 * Math.min(1, cash.age / CASH.grow)).toFixed(3) + ")" : "";
+	const tier = TIERS.find(tr => d >= tr[0]);
+	set($("h-tier"), tier ? " · " + tier[1] : "");
+	$("h-tier").style.color = mult.style.color;
+	set($("h-count"), d === 1 ? "1 hit" : d + " hits");
+	win.style.width = (c ? (game.held ? 1 : game.left / game.window) * 100 : 0) + "%";
+	win.style.background = fire(h);
+	const coins = $("h-coins"), flying = $("h-cash"), summing = sim.on && sim.phase === "summary";
+	set($("h-coins-tag"), summing ? "Round paid" : "Coins");
+	set(coins, coinText(game.coins * (summing ? Math.max(0, Math.min(1, (SUMMARY_TIME - sim.t - sim.counting) / TALLY.count)) : 1)));
+	coins.style.transform = CALM ? "" : "scale(" + (1 + 0.15 * Math.max(0, 1 - (now - game.landed) / 250)).toFixed(3) + ")";
+	if (cash && cash.age >= CASH.smash) {
+		const u = Math.min(1, (cash.age - CASH.smash) / (CASH.fly - CASH.smash)), v = Math.max(0, (cash.age - CASH.fly) / (CASH.land - CASH.fly));
+		set(flying, "+" + coinText(cash.coins));
+		flying.style.color = fire(heatOf(cash.count) * (1 - v));
+		flying.style.transform = CALM ? "" : "scale(" + (v ? 1.5 - 0.5 * v : 1.5 + 0.7 * Math.pow(1 - Math.min(1, u * 2.5), 2)).toFixed(3) + ")";
+		flying.style.opacity = String(1 - v * v);
+	} else set(flying, "");
+	set($("h-time"), game.time.toFixed(1));
+	set($("combo-out"), String(c));
+	if (!game.held) $("combo").value = Math.min(160, c);
+	if (play || sim.on || moving || c > 0 || game.cash || now - game.landed < 300) wake();
+}
+async function wakeAudio() {
+	if (!actx) {
+		actx = new (window.AudioContext || window.webkitAudioContext)();
+		master = actx.createDynamicsCompressor();
+		master.threshold.value = -2; master.knee.value = 2; master.ratio.value = 20; master.attack.value = 0.001; master.release.value = 0.08;
+		master.connect(actx.destination);
+		for (const [k, b] of Object.entries(E.cues())) { cueBuf[k] = actx.createBuffer(1, b.length, E.SR); cueBuf[k].getChannelData(0).set(b); }
+	}
+	if (actx.state !== "running") await actx.resume();
+}
+// Renders the picked piece and its heat. Only the one playing is kept.
+async function ensure() {
+	await wakeAudio();
+	if (payoff()) payBufs();
+	if (made === pi) return;
+	const nb = piece.stems.length, n = Math.round(piece.len * E.SR);
+	bufs = []; made = -1;
+	for (let i = 0; i < all.length; i++) {
+		$("play").textContent = "Making " + (i + 1) + " of " + all.length;
+		await new Promise(r => setTimeout(r, 30));
+		const b = actx.createBuffer(1, n, E.SR), data = b.getChannelData(0);
+		E.render(all[i], piece, i < nb ? i : 10 + i - nb, data);
+		if (all[i].render) envelope(all[i], data);
+		bufs[i] = b;
+	}
+	E.normalise(bufs.slice(0, nb).map(b => b.getChannelData(0)), Array(nb).fill(1), piece.peak || 0.5);
+	made = pi;
+}
+function label() { $("play").textContent = play ? "Stop music" : "Start music"; }
+function attach(from, when, offset) {
+	const tg = targets();
+	for (let i = from; i < bufs.length; i++) {
+		const src = actx.createBufferSource(), g = actx.createGain();
+		src.buffer = bufs[i]; src.loop = true;
+		g.gain.value = muted.has(i) ? 0 : tg[i];
+		src.connect(g); g.connect(master);
+		src.start(when, offset);
+		play.nodes[i] = { src, g };
+		play.set[i] = g.gain.value;
+	}
+}
+function detach(from) {
+	for (const nd of play.nodes.splice(from)) {
+		nd.g.gain.setTargetAtTime(0, actx.currentTime, 0.02);
+		nd.src.onended = () => nd.g.disconnect();
+		try { nd.src.stop(actx.currentTime + 0.15); } catch (err) { /* not started */ }
+	}
+	play.set.length = from;
+}
+function stop() {
+	if (!play) return;
+	detach(0);
+	play = null;
+	stopSim();
+	label();
+}
+async function start() {
+	if (busy || !piece) return;
+	busy = true;
+	try {
+		await ensure();
+		play = { t0: actx.currentTime + 0.08, nodes: [], set: [] };
+		attach(0, play.t0, 0);
+	} catch (err) {
+		play = null;
+		note = "The music could not start in this browser: " + err.message;
+		say();
+	} finally {
+		busy = false;
+		label();
+		wake();
+	}
+}
+// The level's picked piece starts from its top, as it would when a level is picked in the hub.
+let pending = Promise.resolve();
+function pickPiece() {
+	const p = pickOf(lvl), k = PIECE[lvl <= 3 ? "demo-" + lvl : p.m];
+	pending = pending.then(async () => {
+		if (k === undefined) { stop(); return; }
+		if (k === pi) return;
+		const was = !!play, ran = sim.on;
+		stop();
+		pi = k;
+		choose();
+		buildLanes();
+		setScreen(ran ? "setup" : game.screen);
+		if (was) await start();
+		if (ran && play) runSim();
+	});
+}
+
+E.TIERS.forEach(([at, word], i) => {
+	const b = el("button", "", word[0] + word.slice(1).toLowerCase());
+	b.type = "button";
+	b.addEventListener("click", async () => { try { await wakeAudio(); cashOut(HEAR[i]); } catch (err) { note = "The payoff could not play in this browser: " + err.message; say(); } });
+	$("hear").appendChild(b);
+});
+TIERS.slice().reverse().forEach(([at, word]) => { const s = el("span"); s.append(el("em", "", word + " "), String(at)); s.style.left = (heatOf(at) * 100) + "%"; $("ticks").appendChild(s); });
+$("play").addEventListener("click", () => { if (busy) return; if (play) { stop(); setScreen(game.screen); } else start(); });
+for (const k of ["hub", "setup", "play", "summary"]) $("scr-" + k).addEventListener("click", () => { stopSim(); setScreen(k); });
+for (const k in REACH) $("reach-" + k).addEventListener("click", () => { sim.reach = k; for (const j in REACH) $("reach-" + j).setAttribute("aria-pressed", String(j === k)); });
+$("round").addEventListener("click", async () => {
+	if (busy) return;
+	if (sim.on) { stopSim(); setScreen("setup"); return; }
+	if (!play) await start();
+	if (!play) return;
+	sim.round = 0;
+	runSim();
+});
+$("combo").addEventListener("input", ev => {
+	const v = +ev.target.value;
+	stopSim();
+	if (game.screen !== "play") setScreen("play");
+	note = v ? "Holding a combo of " + v + ", with the hits it would take to keep it." : "";
+	say();
+	game.held = v > 0;
+	game.count = v;
+	game.window = game.left = 1;
+	Object.assign(sim, { next: 0.2, burst: 5, target: Infinity });
+	wake();
+});
+new ResizeObserver(size).observe($("lanes"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
+
+loadAll().then(() => { setLevel(lvl); requestAnimationFrame(tick); });
+}
+</script>
+</body>
+</html>
