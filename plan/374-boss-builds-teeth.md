@@ -1,7 +1,7 @@
 ---
 id: 374
 title: "Boss builds the level: level 7, Teeth"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -106,3 +106,16 @@ Shortcuts as round 1: tooth columns drawn as 1-column 4-square bricks; a tooth n
 Questions:
 1. The standoff: the boss stands back from its last repeat by today's leftover room (4 to 21 columns, the most at 67% where the teeth are 32 wide). Fine, or stand right behind each repeat with one wider gap where the up-front teeth meet the first spawned repeat?
 2. A spawned repeat grows at each lane's next switch, up to a cycle (2.5 s) after the boss spawns it, so the flare and the teeth are a moment apart. Fine, or grow at once from the walls when it spawns, outside the comb's rhythm?
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m374-3 (`plan/mockups-ball/r/374-3-teeth-boss-builds.html`, gallery version `1798661036-c80d`; the page and its `r:3` line are in the gallery, the page in the working tree, not committed).
+
+**How the boss lays and moves (round 3).** As round 2 (the field bites and trades walls as today; the repeat is two lanes; spawned teeth grow out of the walls at their lane's next switch, ghosts while they grow; no throws), with: the boss's face starts at column 133, 2 columns inside the back wall, and runs its cycle from the start, partway into a wait (4, 6, 12, 12 and 60 columns of it left at 25 to 67%); it stands right behind every repeat it lays, so the gap in front of it is a lane's own 4 columns, as between any two teeth, at every density (checked in the page's engine: 4.00 in every move once the teeth have grown); at the middle it stops laying and moves on with the field, so from there it is today's boss.
+
+**The two times.** The boss at the middle: 79.5 s building, 79.5 s today (79.47 against 79.47), at every density. In view: 0 s building, 36.7 s today. At the loss line: 119.7 s in both.
+
+**My calls.** The gap: Teeth's lane already ends in a 4-column gap, so that is the moat; `Board.MOAT` on top would make it 8. The grid: with the gap fixed and the middle on time, the boss is at today's column 193 when it crosses, with its last repeat ending there, so every tooth sits on a grid ending at 193 rather than today's grid from column 24; the front tooth is cut at today's front, column 24 (whole from column 25 at 25, 42 and 50%; 3 of 5 columns at 33%; 21 of 32 at 67%). Up front 462, 583, 768, 896 and 1,190 bricks (today's whole level 759, 990, 1,248, 1,456, 1,792); the boss lays 5, 4, 3, 3 and 1 repeats (330 to 896 bricks), a little more in all than today, as the room before the boss shrinks from 12 to 29 columns to 4. Kept from round 2 (its question 2 went unanswered): a spawned repeat grows at each lane's next switch, up to 2.5 s after the flare.
+
+Questions:
+1. The gap is the lane's own 4 columns, the same as between teeth. Fine, or 4 more beyond it (`Board.MOAT` as the game counts it)?
+2. The front: the teeth are set back to meet the boss at column 193, so the front tooth is cut at column 24 (21 of 32 columns at 67%). Fine, or shift the whole field back instead (front at column 25, 31, 25, 25, 49), or keep today's grid up front with one wider gap where it meets the first spawned repeat (5, 11, 5, 5, 29 columns)?
+3. At 67% the repeat is 72 columns, so the boss waits 38 s at the back and lays one repeat all round. Fine, or make the repeat one lane there (36 columns, so it lays more often)?
