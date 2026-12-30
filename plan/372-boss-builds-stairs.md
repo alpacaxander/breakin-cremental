@@ -1,7 +1,7 @@
 ---
 id: 372
 title: "Boss builds the level: level 5, Stairs"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -68,3 +68,11 @@ How the boss lays level 5's Stairs as it advances at half the field's speed on a
 - Times: the boss reaches the arena's middle (column 52.5) at 72.4 s, the same as today's 72.4 s, at every density; it reaches the line at 151.7 s against today's 112.0 s.
 - Throws: dropped on this level; the laying replaces both the timed and the hit throws (a throw would land on the cells the boss is laying). The Today panel keeps them.
 - Questions: (1) Past the middle, should the boss keep laying (the default; ~850 bricks laid by the line against ~400 by the middle at 25%, so more to break than today) or stop at today's pattern end ("To today's end" switch)? (2) Is the boss sitting in view from the first second fine, or should it start off the grid (it then has to move faster than half early on to still reach the middle at 72.4 s)? (3) The line now comes ~40 s later than today; is that wanted, or should the boss close up at the field's speed after the middle?
+
+### Round 2
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m372-2 (`plan/mockups-ball/r/372-2-stairs-boss-builds.html`, in the gallery beside round 1 as `r:2`). Round 1's engine with the cycle, the column section and ghosts; the throws and the "To today's end" switch are gone.
+- The section (my call): one column of the stairs, 4 columns wide (the slope), across every row. At 25% and 33% that is exactly a column of 64 × 64 squares with two squares' gap between them (each brick row's band is 4 wide, 4 columns right of the row above's), so P = 4 columns. At 42 to 67% the bands are wider than the slope, so a section holds parts of bands; it stays 4 wide.
+- How it lays: up front, the stairs only to the boss's moat (columns 24 to 101, 78 of today's 110; 725 of 1,020 bricks at 25%). The boss starts at column 106, just off the grid (out of view; it shows at 2.6 s). It comes in with the field, a step a cycle with the last row of the sweep, for 22 columns, then runs the cycle for the rest of the round: still for 4 cycles while the field moves 4 columns away (a gap of 4 opens in front of the moat); at the last of them, each row's next 4 columns slide out of the boss's face into that gap, steadily over 0.8 s, as ghosts (a faint magenta outline: balls pass through, no damage), solid once in place; then 4 cycles moving with the field. Half the field's speed once it has come in. It lays 295 bricks by the middle and 743 by the line at 25%.
+- Why it comes in first (my call): from out of view, half speed can't reach the middle at today's time (it covers ~43 columns in 72 s; the middle is 53 away). Coming in at the field's speed for 22 columns, then the half-speed cycle, puts its step onto the middle on the same cycle as today's boss, so both clocks read the same.
+- Times: the boss reaches the arena's middle at 72.4 s, today 72.4 s, at every density. It reaches the line at 151.7 s, against today's 112.0 s.
+- Questions: (1) Is it all right that it comes in at the field's speed for its first 22 columns (about 18 s, laying nothing) so it can start out of view and still reach the middle on time? The other way is to start it further back and come in for longer (from column 120 it would come in for 49 columns and lay about half as much by the middle). (2) Should the section be one band wide at every density (6, 8 or 16 columns at 42 to 67%, so a section is always a column of whole bricks) instead of 4?
