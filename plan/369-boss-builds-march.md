@@ -1,7 +1,7 @@
 ---
 id: 369
 title: "Boss builds the level: level 2, March"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -71,3 +71,10 @@ How the boss lays level 2's March as it advances at half the field's speed on av
   2. The boss's step: 2 columns every other beat (marching at half time with the field's stride), or 1 column every beat?
   3. Is "the middle" the boss's front face at column 30 (used here), or its centre?
   4. Boss Slow holds the field's cycle today; with the boss on its own cadence, should it hold the boss's steps (and so its laying) too?
+- **Round 2 page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m369-2 (`r/369-2-march-boss-builds.html` in the ball build gallery, its `r:2` line beside round 1's under "Boss builds the level", "2, March"). The page file is in the tree, not committed.
+- **How round 2 lays and moves:** the field marches as today (even bands step 2 columns, odd bands 0.15 s later, every 2 s, each step sliding over 1 s). The section is one repeat of the pattern, a group of 3 and its gap on each band: 6 columns at 25%, 4 at 50 and 67%. The boss steps with the zipper's second half, as today's does, and runs the owner's cycle in beats: it holds while the field marches a section away (3 beats at 25%, 2 at 50/67%), then on its next beat each band's next group marches out of its face with that band's own step (the even bands' 0.15 s before the odd), a ghost while it slides from the face to its place over that step's 1 s (dim, outlined, unlit: balls pass through it, it takes no damage, it pushes nothing), solid once there; and the boss marches with the field for a section. Then it holds again. Each spawn lays exactly one group a band (checked in node at every rank: no gaps, no overlaps, groups in the pattern's order). It lays the whole round, past the middle; no throws of either kind; it starts out of view, behind the back wall.
+- **The two times:** the boss reaches the middle (its front at column 30) at **68.15 s** as built by the boss and **68.15 s** today, at every density (as seen in the round: 68.16 s at a 20 ms tick). It starts at column 62 (25%, 33%, 42%) or 64 (50%, 67%); by the middle it has laid today's whole level (144 / 168 / 210 / 264 / 264 bricks), up front 72 / 84 / 105 / 135 / 135. Past the middle it keeps laying and crosses the line at 127.7 s (25 to 42%) or 125.7 s (50/67%), against today's 97.7 s.
+- **Your call, made:** at 33% and 42% the repeat is 5 columns, which the field's 2-column steps cannot cover in whole beats, so the section there is two repeats (10 columns: hold 5 beats, lay two groups a band, march 5). To land on the middle with today's boss, its last step to the middle must be a march beat, so where a whole first hold would not put it there, the round starts partway into the first hold (1 beat in at 50/67%, 2 at 33/42%; the first spawn then lays fewer groups, out of view). The ghost's slide is its band's step (1 s, the field's slide time), not round 1's 0.6 s. Round 1's switches for the boss's step and for after the middle are gone, as both are now decided.
+- **Questions:**
+  1. At 33% and 42%, is a two-repeat section (10 columns, a 10 s hold) right, or would you rather the 5-column repeat be changed (to 4 or 6) so every rank's section is one repeat?
+  2. Starting partway into the first hold (so the middle lands on today's time): fine, or should every level start at the very start of a hold and the start column alone be tuned (which here would miss today's time by up to 4 s at some ranks)?
