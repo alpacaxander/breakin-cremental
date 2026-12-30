@@ -1,7 +1,7 @@
 ---
 id: 377
 title: "Boss builds the level: level 10, Jostle"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -77,3 +77,19 @@ Questions:
 1. Past the middle it keeps half speed, so the round runs to 170 s in place of 135 s, 26% longer, and the boss stays in view from 32 s. Is that right, or should the boss speed up past the middle (or start later and catch up) so it reaches the loss line at 135 s too?
 2. Is pushing whole strips out of its face the laying you want for Jostle? The other ways: extruding the crates steadily as the room opens (no beat at all), or flinging each crate loose to settle off the grid by friction (more Jostle-like chaos, but the rack would no longer stand on the grid).
 3. Should the timed throw go, as here, or stay beside the laying?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m377-2 (`plan/mockups-ball/r/377-2-jostle-boss-builds.html`, its `r:2` line beside round 1's; gallery version `1798658215-b193`; page and line in the working tree, not committed). Round 1's page at level 6's place (32 rows, 120 columns, 1.373 columns a second, today's boss at 162, the pattern from column 24), with the owner's answers: the cycle, ghosts, no throws, laying to the loss line. Switches: Boss builds / Today, Start (Behind the wall / In view), density 25 to 67%, ¼× to 8×, Again; the overview with the other level's boss dashed.
+
+How it works (my calls):
+- **The cycle, per strip of width w:** the boss stands still while the field creeps w away from its moat; at the end of the stand it pushes the strip's crates out of its face (top to bottom 0.06 s apart), each sliding steadily in 1 s to its place on the grid; then it moves with the field for w. The next strip's stand is that strip's width, so the beat changes strip by strip (at 25%: 3.6 s for a small strip, 8.7 s medium, 13.1 s large). Strips carry on the pattern's order from where the up-front field stopped, laid from the moat's front at the start, so the up-front field's last gap (under 5 columns, today's gap before the moat) stays as one seam.
+- **Ghost:** a crate sliding out is drawn see-through and unlit; the ball passes through it, it takes no hit, blast or damage, and nothing moves it. It still shoves loose crates aside as it slides (the planner's reason for sliding out, which the owner answered on), so it never lands on one. Solid and racked once in place.
+- **No throws**, timed or on a hit (Today keeps both).
+- **The start, and a conflict.** The boss crosses the middle while moving with the field, so at that moment it stands in the field where today's boss does (162) and the strips it has laid end at today's moat: the start is the whole column, at each density, for which that holds, with the middle falling inside a move. On level 6 the three asks cannot all hold: at half speed from the start, reaching column 60 at today's 74.3 s means starting at about 111, inside the arena (120 columns). So the page has two starts:
+  - **Behind the wall** (default, the owner's "not in view"): it starts at column 121 to 124 and rides with the field as today for 16 to 21 s, then cycles. It still comes into view at 0.7 to 2.9 s, since it starts right behind the wall.
+  - **In view:** it starts at 109 to 117 (inside the arena) and cycles from the start, or after a 0.4 to 10.6 s ride where the strips need it to land on time.
+
+The two times: the boss reaches the middle at **74.3 s building and 74.3 s today**, at every density and both starts (Node against the page's engine, 180 s a run). The loss line moves to 157 to 172 s (today 117 s), as it keeps laying at half speed past the middle. Up front at 25%: 94 of today's 131 columns behind the wall, 89 in view. Checks: no NaN, no racked crates overlapping after 180 s. Headless Chrome stills at 30 s and just after a push (ghosts sliding out); nobody has seen it in motion. Brick and boss HP are the mockup's.
+
+Questions:
+1. On level 6, which gives: the boss out of view at the start (Behind the wall, which still shows it within 3 s and rides at full speed for its first 16 to 21 s), half speed from the start (In view, about 9 columns of it showing at the start), or keep both and let it reach the middle later (from behind the wall at half speed, about 87 to 92 s against 74.3)?
+2. Should a ghost crate shove loose crates aside as it slides out (as here), or pass through them too and land where a loose crate may be?
