@@ -283,11 +283,13 @@ func land(brick: Brick) -> void:
 		squares[s] = brick
 
 
-## True if `brick` is on the board.
+## True if `brick` is on the board, and not a ghost (Brick.ghost), which nothing finds or harms.
 func holds(brick: Brick) -> bool:
-	if brick and brick.loose():
+	if brick == null or brick.ghost:
+		return false
+	if brick.loose():
 		return brick.crate.bricks.has(brick)
-	return brick != null and squares.get(brick.at + brick.shape[0].position) == brick
+	return squares.get(brick.at + brick.shape[0].position) == brick
 
 
 ## Jostle (Round, JOSTLE): `crate`, if racked, goes loose: its bodies leave the squares and stand in its frame, where

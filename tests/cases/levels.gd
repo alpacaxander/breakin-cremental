@@ -246,8 +246,6 @@ static func _stairs(t: Node) -> void:
 			"Stairs steps 1 column, its rows rolling over the cycle down, then up, by turns, the boss with the last")
 	_comes_on(t, "Stairs", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Stairs at 64 rows and 67%", Levels.read_named("stairs", 64, 67.0).board, Progress.balance.duplicate())
-	var painted := level.board.copy()
-	painted.densify(painted.fill)
 
 
 ## Scatter (levels/scatter.tscn, Levels.read_named, not in the list): one run of noise over the whole pattern,
@@ -294,9 +292,6 @@ static func _scatter(t: Node) -> void:
 			"with every odd kind rolling, Scatter's bricks painted by square hold them, every square filled once")
 	_comes_on(t, "Scatter", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Scatter at 64 rows and 67%", Levels.read_named("scatter", 64, 67.0).board, Progress.balance.duplicate())
-	var painted := level.board.copy()
-	painted.densify(painted.fill)
-	painted.noise = null  # as painted, so the round keeps it
 
 
 ## Locks (levels/locks.tscn, Levels.read_named, not in the list): 311's Airlock, units of an A frame and a B door 6
@@ -384,8 +379,6 @@ static func _locks(t: Node) -> void:
 			"Locks' B slabs shut in the middle, the field steps, they open, it steps: %s" % [seen])
 	_comes_on(t, "Locks", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
-	var painted := level.board.copy()
-	painted.densify(painted.fill)
 
 
 ## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap from column 24,
@@ -439,8 +432,6 @@ static func _teeth(t: Node) -> void:
 			"Teeth's ceiling comb steps, the floor's after it with the boss, then they switch walls a second apart: %s" % [seen])
 	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
-	var painted := level.board.copy()
-	painted.densify(painted.fill)
 
 
 ## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): blocks 24 columns wide from column 24, tall and
@@ -490,8 +481,6 @@ static func _blocks(t: Node) -> void:
 			"Blocks' boss steps first, then the blocks back to front 0.2 s apart: %s" % [seen])
 	_comes_on(t, "Blocks", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Blocks at 64 rows and 67%", Levels.read_named("blocks", 64, 67.0).board, Progress.balance.duplicate())
-	var painted := level.board.copy()
-	painted.densify(painted.fill)
 
 
 ## Invaders (levels/invaders.tscn, Levels.read_named, not in the list): squadrons of 4 files of aliens from column 44
@@ -735,7 +724,3 @@ static func _places(t: Node) -> void:
 		stats.arena_rows = 16.0
 		stats.brick_density = 4.0
 		_comes_on(t, "level %d's %s with Arena Size and Brick Density maxed" % [n, name], board, stats)
-		if name != "Invaders" and name != "Jostle":
-			var painted := board.copy()
-			painted.densify(painted.fill)
-		

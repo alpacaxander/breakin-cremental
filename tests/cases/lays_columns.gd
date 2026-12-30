@@ -6,7 +6,7 @@ extends RefCounted
 ## every wall to the moat, today's level, and it lays nothing more. A wall it lays is a ghost on its way: a ball goes
 ## through it, no hit or blast harms it, and it lands, solid, in its place.
 
-const TICK := 1.0 / 60.0
+const Middle := preload("res://tests/cases/middle.gd")
 
 
 func run(t: Node) -> void:
@@ -16,10 +16,7 @@ func run(t: Node) -> void:
 
 
 static func _round(rank: int) -> Round:
-	var stats: Balance = Progress.balance.duplicate()
-	stats.ball_speed = 0.0  # no ball in the way
-	stats.brick_density = rank
-	return Round.new(Levels.read(1).board, stats, 1)
+	return Middle.untouched(Levels.read(1).board, rank)
 
 
 static func _walls(t: Node, rank: int) -> void:
@@ -45,7 +42,7 @@ static func _walls(t: Node, rank: int) -> void:
 	var late := 0  # bodies made once the boss's front is at the middle
 	var end := -1.0
 	while not round.over and (end < 0.0 or round.clock < end):
-		round.step(TICK, round.paddle.y)
+		round.step(Brick.TICK, round.paddle.y)
 		if end < 0.0 and boss.place(round.clock).position.x <= mid:
 			end = round.clock + 10.0  # and on past it
 		if round.moved == was:
@@ -87,7 +84,7 @@ static func _ghosts(t: Node) -> void:
 	var bodies: Array[Brick] = []
 	var count := board.bricks.size()
 	while round.clock < 60.0 and bodies.is_empty():
-		round.step(TICK, round.paddle.y)
+		round.step(Brick.TICK, round.paddle.y)
 		if board.bricks.size() > count and board.bricks.back().ghost and board.bricks.back().place(round.clock).end.x < board.size().x:
 			bodies.assign(board.bricks.filter(func(b: Brick) -> bool: return b.ghost))
 		count = board.bricks.size()
@@ -96,7 +93,7 @@ static func _ghosts(t: Node) -> void:
 		t.check(false, "level 1's boss lays a wall in view within 60 s")
 		return
 	while round.clock < g.slid_at + g.slid_for * 0.5 and not round.over:
-		round.step(TICK, round.paddle.y)
+		round.step(Brick.TICK, round.paddle.y)
 	var hp := g.hp
 	var bounced := []
 	var note := func(_b: Ball, hit: Hit) -> void: bounced.append(hit.brick)
@@ -106,7 +103,7 @@ static func _ghosts(t: Node) -> void:
 	round.stats.ball_speed = 300.0
 	ball.put(Vector2(r.position.x - 20.0, r.get_center().y), Vector2.RIGHT)
 	for i in 12:
-		round.step(TICK, round.paddle.y)
+		round.step(Brick.TICK, round.paddle.y)
 	round.ball_bounced.disconnect(note)  # it holds the round: left connected, neither is ever freed
 	var through := ball.pos.x > r.get_center().x and not bodies.any(func(b: Brick) -> bool: return b in bounced)
 	round.stats.ball_speed = 0.0
@@ -114,8 +111,8 @@ static func _ghosts(t: Node) -> void:
 	round.explode(g.place(round.clock).get_center(), 64.0)  # the boss in reach too, at a blast's 1
 	var whole := g.hp == hp and board.bricks.has(g) and not board.holds(g)
 	var lands: float = bodies.map(func(b: Brick) -> float: return b.slid_at + b.slid_for).max()
-	while round.clock < lands + TICK and not round.over:
-		round.step(TICK, round.paddle.y)
+	while round.clock < lands + Brick.TICK and not round.over:
+		round.step(Brick.TICK, round.paddle.y)
 	var landed := bodies.all(func(b: Brick) -> bool: return not b.ghost and board.holds(b))
 	t.check(through and whole and landed,
 			"a wall level 1's boss lays is a ghost on its way: a ball goes through it (%s), no hit or blast harms it (%s), and it lands, solid, in its place (%s)"

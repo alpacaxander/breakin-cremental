@@ -9,7 +9,6 @@ extends Laying
 ## Board.length on the step before its front reaches the arena's middle, so it gets there when it did before 414.
 
 var _move := 0  # columns it still moves with the field before it holds again
-var _done := false  # it has laid the whole level
 
 
 func start(round: Round) -> int:
@@ -27,7 +26,6 @@ func start(round: Round) -> int:
 	while j >= 0 and points[j] >= at:
 		j -= 1
 	if m <= 0 or j < 0:
-		_done = true
 		return at
 	# Back from there, the cycle run backward: a hold back to each lay before it, a move of a repeat before that.
 	while true:
@@ -52,13 +50,12 @@ func start(round: Round) -> int:
 func step(round: Round) -> int:
 	var board := round.board
 	var left := board.advance.by
-	var steps := 0
 	var at := round.boss.at.x - round.boss.owed + round.moved - left  # its place in the pattern as the cycle began
-	while left > 0 and not _done:
+	var from := at
+	while left > 0 and at < board.length:  # short of Board.length it has more to lay
 		if _move > 0:
 			var n := mini(left, _move)
 			_move -= n
-			steps += n
 			left -= n
 			continue
 		var end := round.copy_end()
@@ -66,9 +63,7 @@ func step(round: Round) -> int:
 		var n := clampi(to - at, 0, left)
 		at += n
 		left -= n
-		if at >= to:
-			if end >= 0:
-				round.haunt(round.lay(), at)
-				_move = board.repeat
-			_done = at >= board.length
-	return steps + (left if _done else 0)
+		if at >= to and end >= 0:
+			round.haunt(round.lay(), at)
+			_move = board.repeat
+	return board.advance.by - (at - from)  # every column but those it held for

@@ -825,7 +825,6 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	rng.seed = p_seed
 	if board.advance:
 		_cycle_at = board.advance.first
-		_boss_by = board.advance.by
 	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
@@ -1452,7 +1451,7 @@ func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
 		var reach: Array[Brick] = []
 		for brick in board.bricks:
 			var way := from.distance_to(Board.point(brick, from))
-			if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not brick.ghost and not struck.has(brick):
+			if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and board.holds(brick) and not struck.has(brick):
 				reach.append(brick)
 		if reach.is_empty():
 			return
@@ -1815,8 +1814,7 @@ func _paddle_was(ago: float) -> float:
 ## Sorts a moving level's next cycle into waves (MOVING LEVELS): each body's next step, by where it stands in the
 ## pattern once it has made every step it owes.
 func _sort() -> void:
-	if not _laying:
-		_repeat()
+	_repeat()
 	var move := board.advance
 	var spans: Dictionary[Brick, Rect2i] = {}  # each body's squares, its columns as painted
 	var front := 1 << 30  # the frontmost lane and the rearmost column of squares of any body (LevelMove.wave_at)
@@ -2157,8 +2155,10 @@ func _push(columns: int) -> bool:
 
 
 ## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy whose square is less than a step right of the
-## grid is made, as a level brick, filled (FILLING) and counted.
+## grid is made, as a level brick, filled (FILLING) and counted. None while the boss lays them (THE BOSS).
 func _repeat() -> void:
+	if _laying:
+		return
 	var reach := board.cols + (board.advance.by if board.advance else 0)
 	var end := board.pattern_end()
 	var made: Array[Brick] = []

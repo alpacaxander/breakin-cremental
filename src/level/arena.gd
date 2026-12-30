@@ -550,12 +550,8 @@ func _ghost(rect: Rect2, brick: Brick) -> void:
 	rect.end.x = minf(rect.end.x, round.boss.place(round.clock).position.x)
 	if rect.size.x <= 0.0:
 		return
-	var c := Palette.brick(brick)
-	var w := minf(GHOST_LINE, rect.size.x)
-	_bricks.draw_rect(Rect2(rect.position, Vector2(rect.size.x, GHOST_LINE)), c)
-	_bricks.draw_rect(Rect2(rect.position.x, rect.end.y - GHOST_LINE, rect.size.x, GHOST_LINE), c)
-	_bricks.draw_rect(Rect2(rect.position, Vector2(w, rect.size.y)), c)
-	_bricks.draw_rect(Rect2(rect.end.x - w, rect.position.y, w, rect.size.y), c)
+	var w := minf(GHOST_LINE, rect.size.x * 0.5)
+	_frame(_bricks, rect, rect.grow_individual(-w, -GHOST_LINE, -w, -GHOST_LINE), Palette.brick(brick))
 
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with halves to leave

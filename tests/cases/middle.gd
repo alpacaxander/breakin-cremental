@@ -25,11 +25,16 @@ func run(t: Node) -> void:
 ## The round's clock at the first tick the boss's front stands on or past the arena's middle, on an untouched field of
 ## `board` at Brick Density `rank`.
 static func middle(board: Board, rank: int) -> float:
-	var stats: Balance = Progress.balance.duplicate()
-	stats.ball_speed = 0.0  # no ball in the way
-	stats.brick_density = rank
-	var round := Round.new(board, stats, 1)
+	var round := untouched(board, rank)
 	var mid := round.board.size().x * 0.5
 	while round.boss.place(round.clock).position.x > mid and not round.over:
 		round.step(Brick.TICK, round.paddle.y)
 	return snappedf(round.clock, 0.001)
+
+
+## A round of `board` at Brick Density `rank` on an untouched field: no ball in the way (each lays_<pattern>.gd's too).
+static func untouched(board: Board, rank: int) -> Round:
+	var stats: Balance = Progress.balance.duplicate()
+	stats.ball_speed = 0.0
+	stats.brick_density = rank
+	return Round.new(board, stats, 1)
