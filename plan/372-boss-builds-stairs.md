@@ -1,7 +1,7 @@
 ---
 id: 372
 title: "Boss builds the level: level 5, Stairs"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -90,3 +90,12 @@ How the boss lays level 5's Stairs as it advances at half the field's speed on a
 - Why it comes in first (my call): from out of view, half speed can't reach the middle at today's time (it covers ~43 columns in 72 s; the middle is 53 away). Coming in at the field's speed for 22 columns, then the half-speed cycle, puts its step onto the middle on the same cycle as today's boss, so both clocks read the same.
 - Times: the boss reaches the arena's middle at 72.4 s, today 72.4 s, at every density. It reaches the line at 151.7 s, against today's 112.0 s.
 - Questions: (1) Is it all right that it comes in at the field's speed for its first 22 columns (about 18 s, laying nothing) so it can start out of view and still reach the middle on time? The other way is to start it further back and come in for longer (from column 120 it would come in for 49 columns and lay about half as much by the middle). (2) Should the section be one band wide at every density (6, 8 or 16 columns at 42 to 67%, so a section is always a column of whole bricks) instead of 4?
+
+### Round 3
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m372-3 (`plan/mockups-ball/r/372-3-stairs-boss-builds.html`, in the gallery beside rounds 1 and 2 as `r:3`). Round 2's engine with the boss started in view on its cycle, whole steps, and laying stopped at the middle.
+- The section: the next whole step of every staircase, never part of one. Round 2 cut its 4-column sections 2 columns off the bands, so each one laid half of one row's square and half of the next; now a step is laid when its back edge passes the frontier. At 25% and 33% that is a column of squares and gaps, one square for each staircase (rows 1, 4, 7, 10, 13 and so on). At 42 to 67% it is the wider steps, still one for each staircase. A staircase's steps sit 4 columns apart, so the section is 4 columns at every density.
+- How it lays: the boss starts with its front just in view (column 96, 9 columns inside the back wall) and runs its cycle from the start, two cycles into a wait. It stays still while the field moves 4 columns away. At the wait's last cycle the steps slide out of its face into the gap as ghosts over 0.8 s (balls pass through them, no damage) and are solid once in place. Then it moves 4 columns with the field. Up front: columns 26 to 89 (606 of today's 1,020 bricks at 25%, 1,090 of 2,059 at 67%). It lays 11 sections (406 bricks at 25%) up to today's last column, 133. When its step reaches the middle it stops laying and moves on with the field, as assumed.
+- The gap: the moat, 4 columns (`Board.MOAT`), in front of the boss once a section is laid, at every density. It opens to 8 during each wait as the field makes room for the next section. At the start it is 6, because the boss starts two cycles into a wait. At 42% every other staircase's steps end 2 columns short (a gap of 6), because the 14-column repeat isn't a multiple of 4.
+- My calls: (1) Column 96 is the furthest back the boss can start and still reach the middle at today's time with the cycle from the start. From 94 it would start at the beginning of a wait. (2) The stairs start at column 26, not today's 24. Today's timing fixes the frontier at column 134 by the middle, which on today's grid falls in the middle of a step. Moving the stairs back 2 columns makes every step end on the moat; at 24 the gap after each lay would be 6 columns (10 before it). The boss's times don't change.
+- Times: the boss reaches the arena's middle at 72.4 s, today 72.4 s, at every density. It reaches the line at 112.0 s, the same as today.
+- Questions: (1) Is it all right that the stairs start 2 columns further back than today (26, not 24) so the gap stays at the 4-column moat? (2) The gap opens from 4 to 8 columns during each wait, before the next steps slide out. Is that acceptable, or should the steps come out as the room opens, so the gap holds at 4 but the boss no longer waits, then lays?
