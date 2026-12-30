@@ -1,7 +1,7 @@
 ---
 id: 371
 title: "Boss builds the level: level 4, Scatter"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -97,3 +97,15 @@ How the boss lays level 4's Scatter as it advances at half the field's speed on 
 - Questions:
   1. Out of view and on time means more than half pace: 61% from column 91. Is that fine? Or would you rather keep exactly half and have the boss in view from the start (column 83), or have it show later (column 100, 73%)?
   2. Is half a second of ghost right for a printed brick?
+
+### Round 3
+- Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m371-3 (the gallery, under "Boss builds the level", "4, Scatter", r3; `r/371-3-scatter-boss-builds.html`, round 2's page with the changes below).
+- **Its front in view, half pace from the start.** The boss creeps at exactly half the field's pace (0.542 columns a second) from the round's start; to meet the middle at today's time at that pace it starts at column 82.5, its front 7.5 columns inside the back wall and the rest of it behind. (Round 1 rounded this to 83 and 50.7%; nothing needs a whole column, so it's exactly half now.) The Boss from column switch is gone.
+- **How it lays** (as round 2): no section, since the noise has no repeat. It prints the room that opens in front of its moat one column at a time, top to bottom, a column every 1.85 s, from the same noise ranked against today's run. Each printed brick is a ghost for 0.5 s (balls pass through it, no damage), then solid. No throws.
+- **The gap** is the game's moat, 4 columns, at every density: the column being printed now fills the room as it opens, so its back edge sits 3 to 4 columns from the boss and the last whole column 4 to 5. Round 2 printed a column further back, which would have left a 5-column moat at the middle. Where the noise is thin the nearest brick can sit further off, as it does in today's level.
+- **It stops at the middle.** When its front reaches column 45, the field in front of it is today's whole level brick for brick (columns 24 to 115: 637 bricks at 25%; 737, 859, 924 and 1,114 at 33 to 67%). From there it lays nothing more and moves on with the field at 1.08 columns a second, so it reaches the loss line at 105.3 s, today's time, with today's bricks.
+- **Up front:** 54.5 of today's 92 columns, 358 of 637 bricks at 25% (56%).
+- **The two times** (the boss's front on the arena's middle, column 45 of 90): today 70.3 s, the boss building it 70.3 s (70.25 s worked out), at every density. Checked by running the page's engine headless at all five densities.
+- Questions:
+  1. Its front starts 7.5 columns in view at exactly half pace. Is that the "just in view" you meant, or should its face start at the back wall's edge (column 89, which takes 58.6% of the field's pace)?
+  2. Is half a second of ghost right for a printed brick? (Round 2's question 2, still open.)
