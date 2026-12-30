@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Mockup of brick movement animations, with toggles
-status: backlog
+status: running
 kind: explore
 ---
 
@@ -32,6 +32,10 @@ The user wants to see ideas for how bricks move, beside the animations the game 
 > 69 has a lot of good designs but they do not have a place in game yet. Can you document this mockup somehow to possibly comback to later? Would marking it as backlog be good for this?
 
 Shelved on 2026-12-15 as a catalogue of brick-movement ideas, not yet reviewed idea by idea. Reopen it (set it to needs-input) when the game has a place for one; the questions under Notes still stand.
+
+> Revive this brick movement animations and update it to be in the mockup exploreres
+
+(Revived on 2026-12-30, round 2: the mockup as a page in the ball build gallery (`plan/mockups-ball/`, its "mockup explorer"), beside the others, instead of its own artifact. *(assumed)* Its "In the game" set is brought up to today's game (since 305 every move slides steadily, and 366's reel shows each motion), its ideas kept with their toggles. The owner raised it while the boss-builds mockups (368 to 377) are deciding how a spawned section comes out of the boss.)
 
 ## Notes
 Built on 2026-12-14 in the main chat: [Brick movement animations](https://claude.ai/artifact/WFxoNEJ29ib8wR3nMVBa3V).
