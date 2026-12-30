@@ -1,7 +1,7 @@
 ---
 id: 390
 title: Animation preset for Checkerboard (level 3), version 1, Readable
-status: running
+status: needs-input
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -25,3 +25,6 @@ One preset of 069's movement animations for Checkerboard (level 3) on the combin
 ## Feedback
 
 ## Notes
+- Preset **Clear steps** (`plan/mockups-ball/r/382/checkerboard-1.json`, in the gallery at `r/382/checkerboard-1.json`): warning glow, arrival swell, hit flash, break pop; no ideas. Seen on Checkerboard's round 3 tab in headless Chrome: it loads after 069's seven and lights with its note.
+- Why (Readable): on Checkerboard a column of squares lands every 4 s (each pair's rear column into the front one's holes, then the front one), so the warning glow says which column steps next, the swell says when a laid ghost turns solid (hittable), and the flash and pop answer the ball. Today's landing shake and squares are left out, as they would fire every 4 s across the whole field; every idea that draws a brick off its place (wind-up, overshoot, recoil, elastic, bob, shiver) is left out so each brick is drawn where the ball meets it; row cascade and smear are left out as they blur the checkerboard's holes.
+- Question: none.
