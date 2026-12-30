@@ -378,6 +378,12 @@ const HEAVY_SHAKE := 0.7
 const HEAVY_SPARKS := 5.0
 const HEAVY_BOSS := 16.0
 const HEAVY_POP := 10.0
+## The look's switches (425, 069's toggles but the slide, by 381-2's ids): every one on is today's look. The game's
+## six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell (_land), the hit flash on a
+## brick that holds (_on_brick_hit) and the break pop (_on_brick_broken). The preset picker (src/debug/looks.gd)
+## flips them, for a dev to pick a look by; nothing in a release does.
+static var looks: Dictionary[String, bool] = {warn = true, landShake = true, landSquares = true, arrive = true,
+		hitFlash = true, breakFx = true}
 
 ## The boss (plan/062: variant A of mockup 058's hits, variant C's kill). LevelArena draws the hit from boss_hit.
 const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
@@ -834,13 +840,13 @@ func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 				_pulse(rect, Palette.BURN, BURN_SWELL, BURN_SWELL_TIME)
 			for i in int(BURN_SPARKS * (1.0 + MORE_SPARKS * heat)):
 				_square(Rect2(rect.get_center(), Vector2.ZERO), Palette.BURN, Vector2.ZERO, BURN_THROW, BURN_SPARK, SPREAD, BURN_SPARK_LIFE)
-		elif cause != Round.Cause.SHARD:
+		elif cause != Round.Cause.SHARD and looks.hitFlash:
 			_ask(rect, colour, Vector2.ZERO, HIT_SPARKS * 0.5, HIT_THROW)
 		return
 	# The ball is on the face it hit. The chips fly off that face, out into the open where they are seen (on
 	# the brick they would be squares of its own colour), and the brick flashes.
 	var at := ball.pos.clamp(rect.position, rect.end)
-	if not boss and not crit:  # the boss's are _boss_hit's, and its flash LevelArena's; a crit's are _on_crit's
+	if not boss and not crit and looks.hitFlash:  # the boss's are _boss_hit's, and its flash LevelArena's; a crit's are _on_crit's
 		_ask(Rect2(at, Vector2.ZERO), colour, at.direction_to(ball.pos), HIT_SPARKS, HIT_THROW)
 		_pulse(rect, colour, HIT_POP, HIT_POP_TIME)
 	# A hit that holds grows the combo as a break does, so it has the combo's mark too, smaller, its squares off
@@ -860,19 +866,18 @@ func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int
 		return
 	var colour := Palette.brick(brick)
 	_last = rect.get_center()
-	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
-	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
-	var by_ball := cause == Round.Cause.BALL
-	_ask(rect, colour, -dir if by_ball else dir,
-			BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
 	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
 	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
 	if _strength < BREAK_SHAKE_TOP:
 		_strength = minf(_strength + BREAK_SHAKE, BREAK_SHAKE_TOP)
-	if by_ball:
-		# The brick flashes as it goes. Not for a blast: it has a shockwave, and the hole it leaves is the
-		# picture.
-		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
+	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
+	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
+	var by_ball := cause == Round.Cause.BALL
+	if looks.breakFx:
+		_ask(rect, colour, -dir if by_ball else dir,
+				BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
+		if by_ball:  # the brick flashes as it goes; not for a blast: it has a shockwave, and the hole it leaves is the picture
+			_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
 	if by_ball:
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
@@ -1050,7 +1055,8 @@ func _land() -> void:
 	_landing_at = INF
 	var board := _round.board
 	var heavy := board.heavy()
-	_strength = maxf(_strength, HEAVY_SHAKE if heavy else SHIFT_SHAKE)
+	if looks.landShake:
+		_strength = maxf(_strength, HEAVY_SHAKE if heavy else SHIFT_SHAKE)
 	for brick: Brick in _landing.keys():
 		var due: Vector2 = _landing[brick]
 		if due.x > _round.clock:
@@ -1063,8 +1069,9 @@ func _land() -> void:
 		var sparks := SHIFT_SPARKS
 		if heavy:  # only a face open to the paddle: a block's front. ponytail: by its top square, exact on Blocks' columns
 			sparks = HEAVY_BOSS if brick == _round.boss else 0.0 if board.squares.has(brick.at + Vector2i.LEFT) else HEAVY_SPARKS
-		_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, sparks, HIT_THROW)
-		if due.y > 0.0:
+		if looks.landSquares:
+			_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, sparks, HIT_THROW)
+		if due.y > 0.0 and looks.arrive:
 			_pulse(rect, Palette.brick(brick), HEAVY_POP if heavy else HIT_POP, GROW_TIME)
 
 

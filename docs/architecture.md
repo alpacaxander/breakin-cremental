@@ -272,6 +272,7 @@ src/
   ui/         palette.gd  theme.gd  glyph.gd  upgrade_icon.gd  coin.gd  price.gd  pips.gd  bar.gd  back_button.gd  top_bar.gd
               links.gd    `Links`: the wishlist and feedback URLs, the one place they are set, and `wire()`, which hides a button while its URL is empty
   debug/      admin.gd    the testing panel (` in a debug build): coins, gold and keys (`Progress.key_bonus`, not saved), the copies owned (a count per upgrade owns that many on its node, joined to the seed or not; `HubWeb.own`), levels unlocked, presets for each level's three phases and Cleared (`phases.gd`, for the strategy and key order picked), Show all (`HubWeb.reveal`: locked nodes show as previews). A release export leaves debug/ out, so `Main` loads admin.gd by path
+              looks.gd    `Looks`: the animation preset picker (F1 in a debug build, devtools.md): flips `Fx.looks`, the game's six beats, by hand or by a preset from `looks.json` (069's seven and each level's three, copied from plan/)
               metrics.gd  the playtest metrics (devtools.md): one JSON line an event to the git-ignored `playtest.jsonl` when Main is run from the project with a window; `Main` adds it beside the Admin panel, and it reads the rounds from the level screen and the buys from `Progress.rank_changed`
               phases.gd   `Phases`: the nodes owned at the start of each level's three phases (upgrades.md, "Mechanics by level") for every bot strategy and key order, read from `phases.json` (made by `bot presets`) by the Admin presets and `bot sample phase=N`
 data/
