@@ -1,7 +1,7 @@
 ---
 id: 376
 title: "Boss builds the level: level 9, Locks"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -97,3 +97,14 @@ How the boss lays level 9's Locks as it advances at half the field's speed on av
 - Questions:
   1. The moat at 25% is 22 columns, so the boss's face is 34 empty columns behind the last door (the room and the moat). The other way is a moat of 4 at every density and the boss at the middle 2.7 s early at 25% (1.4 s at 42%, 2.7 s at the rest). Keep the exact time with the wider moat, or the moat of 4?
   2. The unit slides out over a quarter cycle (0.23 s), 29 to 46 columns, so it shoots out of the boss. A slower slide would push the door's shut past the close's spread. Is that fast slide fine?
+
+### Round 3
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (the gallery, "Boss builds the level", "9, Locks", `r:3`; the source at `plan/mockups-ball/r/376-3-locks-boss-builds.html`).
+- **The section and the gap (my call).** The section is now the room, an A frame and a B door (the same P: 24, 18, 17, 14 and 12 columns at 25 to 67%), so a unit the boss lays ends on its door, and the boss stands the game's moat, 4 columns, behind its last door at every density whenever it moves. During a wait the gap opens a unit, as the cycle has it. The unit slides out of the boss's face 16 columns (frame, door and moat) over the beat's first quarter cycle, in place of round 2's 29 to 46. Ghosts and the door's shut as in round 2; no throws.
+- **The start.** The boss's face starts at column 163 (2 columns in view), with whole units up front to its moat: 6, 7, 8, 9 and 11 of today's 11, 14, 15, 18 and 21 (72 to 132 slab columns against 132 to 252).
+- **Why the first wait is long (my call, the default "Long first wait").** From the back wall to the middle is 80.5 columns, while today the field moves 203.5 before its boss gets there, so on time the boss can average only 40% of the field's speed, not half. Run at half speed from the start ("Half from the start" on the page), it reaches the middle at 1:20.2, 1:12.0, 1:14.8, 1:11.1 and 1:14.8 by density, 14 to 23 s early. So its first wait is long: it stands at the back wall while the field moves 51 to 55 columns (23 to 25 s), laying a unit each time one opens (2 to 4 units), then waits and moves a unit by turns, at half speed, 3 to 6 times before the middle.
+- **The odd room (my call).** In a move the boss's face is 4 behind a door, and the doors are on a grid of P from column 24, so it can stand at today's column 286 in the field (which on-time needs) only if one room is wider: the 6, 12, 8, 8 and 6 columns today's level leaves before its moat (286 is not a whole number of units from 24) go into the room where the boss's units begin (18 columns at 25%, 18 at 33%, 13 at 42%, 10 at 50%, 6 at 67%). With it, the level laid by the middle is today's, unit for unit, and the round from the middle on is today's.
+- **The two times.** The boss's face crosses the arena's middle at **1:33.9 in both, at every density** (93.91 s by the rules; 93.92 s measured in the page), its last unit laid 3.5 to 5.3 s before. It stops laying there and comes on with the field: the loss line at 2:11 in both.
+- Questions:
+  1. On time from the back wall means the boss waits 23 to 25 s at the start (laying 2 to 4 units there) and then cycles at half speed. Keep that, or spread the extra wait over the cycles (each move about two thirds of a unit, 40% of the field's speed throughout), or keep half speed from the start and let it reach the middle 14 to 23 s early?
+  2. One room, where the boss's units begin, is 6 to 12 columns wider than the rest so the time is exact. Keep it, or keep every room even and have the boss reach the middle 2.7 to 3.6 s off today's time?
