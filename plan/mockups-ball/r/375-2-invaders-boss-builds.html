@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss builds the level: level 8, Invaders</title>
+<meta name="claude:search" content="A live play screen of a horizontal breakout level of space-invader squadrons sweeping up and down and stepping toward the paddle, where the boss starts out of view and, at half their speed, holds, launches the next squadron out of its face as a see-through ghost into the room that opens behind them, then moves on with them, instead of the whole level being built at the start. A ball plays itself. A strip above shows the whole level, and timers show when the boss reaches the middle of the arena, beside the level as built today. Switches for brick density and speed. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--gold:#ffc825}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+.ctl button:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+p{margin:0 0 10px;color:var(--dim);max-width:1280px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+h3{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--gold);margin:0 0 6px}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg);outline:2px solid var(--line)}
+.s{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.st{font-size:14px;color:var(--dim);margin:6px 0 0}
+.st b{color:var(--sky);font-weight:600}
+</style>
+</head>
+<body>
+<h1>Boss builds the level: level 8, Invaders</h1>
+<div class="ctl top">
+<div class="grp" data-k="speed"><span>TIME</span><button data-v="0.25">¼×</button><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="6">6×</button></div>
+<div class="grp" data-k="dens"><span>DENSITY</span><button data-v="0">25%</button><button data-v="1">33%</button><button data-v="2">42%</button><button data-v="3">50%</button><button data-v="4">67%</button></div>
+<div class="grp" data-k="today"><span>TODAY</span><button data-v="off">Hidden</button><button data-v="on">Beside</button></div>
+<div class="grp"><button id="again">Again</button></div>
+</div>
+<p>Level 8's place: 40 rows, 1.86 columns a second. The squadrons sweep and step as built. The boss starts behind the back wall with only the squadrons in front of its moat laid. Its cycle, from the end of a squadron's pitch: it holds while the field moves a pitch away, launches the next squadron out of its face into that room, a ghost (dim; the ball passes through it, it takes no damage) until it lands a pitch behind the one ahead, then moves a pitch with the field, 4 columns on its beat, and again: half the field's speed. It keeps laying past the middle; no throws. Its start and first hold are set so it reaches the middle of the arena (the dashed line) when the game's boss does today. The strip on top is the whole level; the box in it is the arena.</p>
+<div id="grid" class="row"></div>
+
+<script>
+{
+const st = {speed: '1', dens: '0', today: 'off'};
+
+// ENGINE
+const COL = {plain: '#ff6afe', boss: '#7d09ff', sky: '#00cdf9', danger: '#ff0040', ink: '#c7cfdd'};
+const CW = 16, Q = 16, BS = 12, S = 500, PL = 96, GX = 110, GY = 94, STEP = 1 / 120;
+const ROWS = 40, QR = 2 * ROWS, H = QR * Q, COLS = ROWS * 3.75, GW = COLS * CW, Z = 1.1875 * 16 / ROWS;
+const PACE = 1.857, BY = 4, E = BY / PACE, SLIDE = .5 * E, FIRST = 1, MOAT = 4, THIN = .5;  // level 8's place, the INVADERS advance
+const C0 = 44, LENGTH = 234, MID = COLS / 2, BOSSW = 2 * ROWS, LOSS = 2; // Round.loss_line at 40 rows: 32 units
+const FILL = [25, 33.3, 41.7, 50, 66.7];       // Brick Density ranks
+const GAME_T = [85.1, 97.0, 97.2, 113.3, 112.1]; // the boss's front at the middle in the game today (Round, level 8, fresh save, by rank)
+const BOSS0 = [[151, 6.44], [151, 24.24], [151, 22.04], [158, 34.44], [155, 32.12]]; // the boss's start column and first hold by rank, searched headless so it reaches the middle at GAME_T
+const STYLES = [[2, 3, 6, 14, 15], [2, 3, 5, 10, 13], [3, 4, 5, 9, 16]]; // Board._invaders: alien width, file pitch, alien pitch, least room, squadron pitch
+
+function style(dens) { // Board._invaders at 40 rows
+  const pc = FILL[dens], al = s => Math.max(1, Math.floor((QR - s[3] - 4) / s[2]) + 1);
+  const off = (s, p) => Math.abs(100 * 4 * al(s) * s[0] * 4 / (p * QR) - pc);
+  let sy = STYLES[0]; for (const s of STYLES) if (off(s, s[4]) < off(sy, sy[4])) sy = s;
+  const width = 3 * sy[1] + sy[0]; let pitch = width + 1;
+  for (let p = width + 1; p <= LENGTH - MOAT - C0; p++) if (off(sy, p) < off(sy, pitch)) pitch = p;
+  const aliens = al(sy), lock = QR - (aliens - 1) * sy[2] - 4;
+  const full = [], small = [];
+  for (let f = 0; f < 4; f++) for (let r = 0; r < aliens; r++) for (let dx = 0; dx < sy[0]; dx++) {
+    full.push([f * sy[1] + dx, r * sy[2]]);
+    if (f < 2 && r < Math.ceil(aliens / 2)) small.push([f * sy[1] + dx, r * sy[2]]);
+  }
+  return {sy, width, pitch, aliens, lock, top: Math.floor(lock / 2), full, small, fill: off(sy, pitch) + pc};
+}
+
+// kind 'boss' (this concept) or 'today' (level 8 as built)
+function makeLevel(cv, kind, dens, start, hold) {
+  const cx = cv && cv.getContext('2d'), L = style(dens), lays = kind === 'boss';
+  const LANE = 69 / Z, PADX = -LANE;
+  const START = lays ? (start ?? BOSS0[dens][0]) : LENGTH, HOLD = hold ?? BOSS0[dens][1], CYCLE = 2 * L.pitch / PACE;
+  let sq, ball, pad, parts, boss, now, acc, end, endT, mid, bossAt, owed, launchAt, throwAt, coolAt;
+  const stats = {laid: 0, thrown: 0, upfront: 0, mids: [], won: 0, lost: 0};
+
+  const tw = v => ({a: v, b: v, t0: 0, t1: 0});
+  const val = w => now >= w.t1 ? w.b : now <= w.t0 ? w.a : w.a + (w.b - w.a) * (now - w.t0) / (w.t1 - w.t0);
+  const go = (w, to, d) => { w.a = val(w); w.b = to; w.t0 = now; w.t1 = now + d; };
+  const beat = (s, left) => E / (s.room + 1) / (1 + THIN * (1 - left / s.total));
+
+  function squad(x, cells, room, y, dir, next) {
+    const s = {x: tw(x), y: tw(y), dir, room, bricks: [], next, total: 0, alive: 0};
+    for (const [c, q] of cells) s.bricks.push({c, q, hp: 2, max: 2, live: true});
+    s.total = s.alive = s.bricks.length; box(s); sq.push(s); return s;
+  }
+  function box(s) { // its live bricks' box, in cells from its origin
+    s.minc = s.minq = 1e9; s.maxc = s.maxq = -1e9;
+    for (const b of s.bricks) if (b.live) { s.minc = Math.min(s.minc, b.c); s.maxc = Math.max(s.maxc, b.c); s.minq = Math.min(s.minq, b.q); s.maxq = Math.max(s.maxq, b.q + 4); }
+  }
+  const rearmost = () => { let r = null; for (const s of sq) if (s.alive && (!r || s.x.b > r.x.b)) r = s; return r; };
+
+  function build() {
+    sq = []; parts = []; now = 0; acc = 0; end = null; endT = 0; mid = null; owed = 0; launchAt = HOLD;
+    stats.laid = stats.thrown = stats.late = 0;
+    const last = START - MOAT - (lays ? L.pitch : L.width); // the boss starts at the end of a squadron's pitch
+    for (let x = C0, j = 0; x <= last; x += L.pitch, j++) squad(x, L.full, L.lock, L.top, j % 2 ? -1 : 1, 0);
+    for (const s of sq) s.next = beat(s, s.total);
+    stats.upfront = sq.length;
+    boss = {x: tw(START), hp: 300, max: 300};
+    bossAt = FIRST; throwAt = 20; coolAt = 0;
+    ball = {x: 20, y: H / 2, vx: S * Math.cos(-.4), vy: S * Math.sin(-.4)};
+    pad = {y: H / 2};
+  }
+
+  // ---------- the squadrons (Round INVADERS, _march) ----------
+  function march() {
+    if (!sq.some(s => s.next <= now + 1e-9)) return;
+    let back = -2;
+    for (const s of sq) {
+      if (!s.alive) { s.next = Infinity; continue; }
+      let front = s.x.b + s.minc;
+      if (s.next <= now + 1e-9) {
+        s.next += beat(s, s.alive);  // the game steps to each due time, so the beat keeps exact time
+        const n = Math.min(BY, front);
+        if (s.dir > 0 ? s.y.b + s.maxq < QR : s.y.b + s.minq > 0) go(s.y, s.y.b + s.dir, s.next - now);
+        else if (n > 0 && front - n >= back + 2) {
+          go(s.x, s.x.b - n, Math.max(s.next - now, s.ghost ? s.lands - now : 0)); front -= n; s.dir = -s.dir; // a ghost still lands on time
+        }
+      }
+      back = front - s.minc + s.maxc;
+    }
+  }
+
+  // ---------- the boss ----------
+  function bossStep() { // today: 4 columns each beat, as far as it can
+    if (now + 1e-9 < bossAt) return;
+    bossAt += E;
+    const r = rearmost(), n = Math.max(0, Math.min(BY, boss.x.b - (r ? r.x.b + r.maxc + 1 : 0)));
+    if (n) go(boss.x, boss.x.b - n, SLIDE);
+  }
+  function cycle() { // this concept: hold, launch a squadron in front of the moat, move a pitch with the field, again
+    for (const s of sq) if (s.ghost && now >= s.lands) s.ghost = false;
+    const r = rearmost();
+    if (owed > 0) { // 4 columns on each of the field's beats, short of the rearmost's back by the moat; a step it cannot take is banked
+      if (now + 1e-9 < bossAt) return;
+      bossAt += E;
+      const n = Math.max(0, Math.min(BY, owed, r ? boss.x.b - MOAT - (r.x.b + r.maxc + 1) : BY));
+      if (n) { go(boss.x, boss.x.b - n, SLIDE); owed -= n; }
+      return;
+    }
+    if (now + 1e-9 < launchAt) return;
+    const x = r ? r.x.b + L.pitch : boss.x.b - MOAT - L.pitch; // a pitch behind the rearmost, as the pattern repeats
+    if (x < LOSS + 2) { owed = L.pitch; bossAt = now; launchAt = now + CYCLE; return; } // at the line: no room to lay, it comes on
+    if (x + L.pitch > boss.x.b - MOAT) { if (r) stats.late = Math.max(stats.late, now - launchAt); return; } // its pitch has not opened yet: hold on
+    // out of the boss's face, a ghost, sweeping in step with the squadron two ahead so the close order holds
+    const live = sq.filter(q => q.alive && q.room === L.lock), twin = live.length > 1 ? live[live.length - 2] : null;
+    const s = twin ? squad(val(boss.x), L.full, L.lock, twin.y.b, twin.dir, twin.next)
+      : squad(val(boss.x), L.full, L.lock, L.top, r ? -r.dir : 1, now + E / (L.lock + 1));
+    if (twin) { s.y.a = val(twin.y); s.y.t0 = twin.y.t0; s.y.t1 = twin.y.t1; }
+    s.ghost = true; s.lands = now + SLIDE; go(s.x, x, SLIDE);
+    owed = L.pitch; bossAt = now; launchAt = now + CYCLE; stats.laid++;
+  }
+  function throwSmall() { // Round._throw_squad: today's small squadron, just in front of the moat, mid height
+    let sx = 0, syy = 0; for (const [c, q] of L.small) { sx = Math.max(sx, c + 1); syy = Math.max(syy, q + 4); }
+    const room = QR - syy, at = boss.x.b - MOAT - sx, y = Math.floor(room / 2), r = rearmost();
+    const back = r ? r.x.b + r.maxc + 1 : -1;
+    if (at <= back || at < LOSS + 6) return;
+    if (ball.x + BS > at * CW && ball.x < (at + sx) * CW && ball.y + BS > y * Q && ball.y < (y + syy) * Q) return;
+    const s = squad(at, L.small, room, y, r ? -r.dir : 1, 0); s.next = now + beat(s, s.total);
+    stats.thrown++;
+  }
+
+  // ---------- breaking ----------
+  function burst(x, y, col, k = 8) {
+    if (!cx) return;
+    for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
+  }
+  function kill(s, b, col) {
+    b.live = false; s.alive--; box(s);
+    burst((val(s.x) + b.c) * CW + CW / 2, (val(s.y) + b.q) * Q + 32, col);
+  }
+  function hit(o) {
+    if (o === boss) {
+      if (!lays && now >= coolAt) { coolAt = now + 5; throwSmall(); }
+      if (--boss.hp <= 0) { burst(val(boss.x) * CW, ball.y, COL.boss, 40); finish('won'); }
+      return;
+    }
+    const [s, b] = o; if (--b.hp <= 0) kill(s, b, COL.plain);
+  }
+  function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
+  function lossLine() {
+    for (const s of sq) if (s.alive && (val(s.x) + s.minc) * CW < LOSS * CW)
+      for (const b of s.bricks) if (b.live && (val(s.x) + b.c) * CW < LOSS * CW) kill(s, b, COL.danger);
+    if (val(boss.x) * CW < LOSS * CW) finish('lost');
+  }
+
+  // ---------- the ball, playing itself ----------
+  function at() { // the body the ball overlaps: [body, x, y, w, h]
+    for (const s of sq) {
+      if (!s.alive || s.ghost) continue;
+      const ox = val(s.x) * CW, oy = val(s.y) * Q;
+      if (ball.x + BS <= ox + s.minc * CW || ball.x >= ox + (s.maxc + 1) * CW || ball.y + BS <= oy + s.minq * Q || ball.y >= oy + s.maxq * Q) continue;
+      for (const b of s.bricks) {
+        if (!b.live) continue;
+        const x = ox + b.c * CW, y = oy + b.q * Q;
+        if (ball.x + BS > x && ball.x < x + CW && ball.y + BS > y && ball.y < y + 64) return [[s, b], x, y, CW, 64];
+      }
+    }
+    const bx = val(boss.x) * CW;
+    if (ball.x + BS > bx) return [boss, bx, 0, BOSSW * CW, H];
+    return null;
+  }
+  const backX = () => Math.min(GW, val(boss.x) * CW + BOSSW * CW);
+  function physics(dt) {
+    const steps = Math.ceil(S * dt / 3), h = dt / steps, bx = backX();
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy); }
+      if (ball.y + BS > H) { ball.y = H - BS; ball.vy = -Math.abs(ball.vy); }
+      if (ball.x + BS > bx) { ball.x = bx - BS; ball.vx = -Math.abs(ball.vx); }
+      if (ball.vx < 0 && ball.x <= PADX && ball.x >= PADX - 12 && Math.abs(ball.y + BS / 2 - pad.y) <= PL / 2 + BS / 2) {
+        const a = Math.max(-1, Math.min(1, (ball.y + BS / 2 - pad.y) / (PL / 2))) * 1.05;
+        ball.vx = S * Math.cos(a); ball.vy = S * Math.sin(a); ball.x = PADX;
+      }
+      if (ball.x < PADX - 60) { ball.x = PADX; ball.y = pad.y - BS / 2; ball.vx = S * .8; ball.vy = S * .6; }
+      const o = at();
+      if (o) {
+        const [b, x0, y0, w, hh] = o, x1 = x0 + w, y1 = y0 + hh;
+        const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
+        if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
+        else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
+        hit(b);
+      }
+      if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
+    }
+    const want = ball.y + BS / 2 + (ball.vx < 0 ? 0 : Math.sin(now * 1.4) * 30);
+    pad.y += Math.max(-900 * dt, Math.min(900 * dt, want - pad.y));
+    pad.y = Math.max(PL / 2, Math.min(H - PL / 2, pad.y));
+  }
+
+  function update() { // one of the game's 120 steps a second
+    if (end) { endT -= STEP; if (endT <= 0) build(); return; }
+    now += STEP;
+    if (lays) cycle();
+    march();
+    if (!lays) bossStep();
+    if (!lays && now >= throwAt) { throwAt = now + (boss.hp < boss.max / 3 ? 10 : 20); throwSmall(); }
+    lossLine();
+    if (mid === null && val(boss.x) <= MID) { mid = now; stats.mids.push(now); }
+    if (!end) physics(STEP);
+    if (cx) { for (const p of parts) { p.x += p.vx * STEP; p.y += p.vy * STEP; p.vx *= .99; p.vy *= .99; p.life -= STEP; } parts = parts.filter(p => p.life > 0); }
+  }
+  function tick(dt) { acc += dt; while (acc >= STEP) { acc -= STEP; update(); } }
+
+  // ---------- draw ----------
+  const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
+  const unlit = () => { cx.shadowBlur = 0; };
+  const fmt = t => t === null ? '—' : `${t.toFixed(1)} s`;
+  function strip() { // the whole level, front to the boss's back
+    const X = GX, Y = 54, W = 1140, k = W / (LENGTH + BOSSW), hq = 30 / QR;
+    cx.fillStyle = '#1d1212'; cx.fillRect(X, Y, W, 30);
+    cx.fillStyle = COL.plain;
+    for (const s of sq) if (s.alive) { const x = val(s.x), y = val(s.y); cx.globalAlpha = s.ghost ? .35 : 1; cx.fillRect(X + (x + s.minc) * k, Y + (y + s.minq) * hq, (s.maxc - s.minc + 1) * k, (s.maxq - s.minq) * hq); }
+    cx.globalAlpha = 1; cx.fillStyle = COL.boss; cx.fillRect(X + val(boss.x) * k, Y, BOSSW * k, 30);
+    cx.strokeStyle = COL.ink; cx.lineWidth = 2; cx.strokeRect(X, Y - 1, COLS * k, 32);
+    cx.fillStyle = COL.ink; cx.fillRect(X + MID * k - 1, Y - 4, 2, 38);
+  }
+  function draw() {
+    cx.fillStyle = '#120909'; cx.fillRect(0, 0, 1280, 720);
+    cx.font = '36px "Jersey 10"'; cx.textBaseline = 'middle'; cx.fillStyle = COL.ink;
+    const s = Math.floor(now); cx.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 28, 26);
+    cx.font = '30px "Jersey 10"';
+    cx.fillStyle = mid === null ? '#657392' : COL.sky; if (mid !== null) lit(COL.sky, 6);
+    cx.fillText(`MIDDLE ${fmt(mid)}`, 110, 26); unlit();
+    cx.fillStyle = '#92a1b9'; cx.fillText(`GAME TODAY ${GAME_T[dens].toFixed(1)} s`, 330, 26);
+    cx.fillText(lays ? `SQUADRONS ${stats.upfront} + ${stats.laid} laid` : `SQUADRONS ${stats.upfront} + ${stats.thrown} thrown`, 600, 26);
+    cx.fillStyle = '#2a1b52'; cx.fillRect(1010, 21, 240, 10);
+    cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(1010, 21, 240 * Math.max(0, boss.hp) / boss.max, 10); unlit();
+    strip();
+    const bx = backX();
+    cx.fillStyle = '#44261f';
+    cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
+    cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    cx.setLineDash([24, 24]); cx.strokeStyle = '#657392'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(MID * CW, 0); cx.lineTo(MID * CW, H); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit();
+    const vis = [], ghosts = [];
+    cx.beginPath();
+    for (const q of sq) {
+      if (!q.alive) continue;
+      if (q.ghost) { ghosts.push(q); continue; }
+      const ox = val(q.x) * CW, oy = val(q.y) * Q;
+      if (ox + q.minc * CW > bx) continue;
+      for (const b of q.bricks) if (b.live) { const r = [ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62]; cx.rect(...r); if (b.hp < b.max) vis.push(r); }
+    }
+    cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
+    cx.fillStyle = '#120909'; for (const [x, y, w, h] of vis) cx.fillRect(x + w / 4, y + h / 4, w / 2, h / 2);
+    cx.globalAlpha = .35; cx.fillStyle = COL.plain; // a ghost: unlit and dim until it lands
+    for (const q of ghosts) { const ox = val(q.x) * CW, oy = val(q.y) * Q; for (const b of q.bricks) cx.fillRect(ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62); }
+    cx.globalAlpha = 1;
+    const bxx = val(boss.x) * CW; if (bxx < bx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit(); }
+    for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    cx.globalAlpha = 1; unlit();
+    cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);
+    cx.fillStyle = COL.sky; lit(COL.sky, 6); cx.fillRect(PADX - 4, pad.y - PL / 2, 4, PL); unlit();
+    const ux = ball.vx / S, uy = ball.vy / S;
+    [[3, 6, .15], [2, 8, .3], [1, 10, .5]].forEach(([j, s, a]) => { cx.globalAlpha = a; cx.fillStyle = '#fff'; cx.fillRect(ball.x + 6 - ux * j * 12 - s / 2, ball.y + 6 - uy * j * 12 - s / 2, s, s); });
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; lit('#fff', 14); cx.fillRect(ball.x, ball.y, BS, BS); unlit();
+    cx.restore();
+    if (end) { cx.font = '64px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : COL.danger; cx.fillText(t, 640 - cx.measureText(t).width / 2, 400); }
+  }
+  build();
+  const info = {kind, L, START, HOLD, CYCLE, upfront: stats.upfront};
+  return {build, tick, draw, info, stats, get mid() { return mid; }, get now() { return now; }, get boss() { return val(boss.x); }, get sq() { return sq; }};
+}
+// END ENGINE
+
+const grid = document.getElementById('grid');
+let levels = [];
+function make() {
+  grid.innerHTML = ''; levels = [];
+  for (const kind of st.today === 'on' ? ['boss', 'today'] : ['boss']) {
+    const cell = document.createElement('div'), fr = document.createElement('div'), cv = document.createElement('canvas'), p = document.createElement('p');
+    fr.className = 'fr'; cv.className = 's'; cv.width = 1280; cv.height = 720; fr.appendChild(cv); p.className = 'st';
+    const lv = makeLevel(cv, kind, +st.dens), i = lv.info, L = i.L; lv.p = p;
+    lv.head = kind === 'boss'
+      ? `${i.upfront} squadrons laid at the start, the boss at column ${i.START}, out of view; it holds ${i.HOLD.toFixed(1)} s, then each ${i.CYCLE.toFixed(1)} s launches a squadron and moves ${L.pitch} columns, 4 every ${E.toFixed(2)} s, holding for its pitch to open where the field is slower`
+      : `${i.upfront} squadrons laid at the start, the boss at column ${LENGTH}, stepping 4 columns every ${E.toFixed(2)} s as far as it can; it throws a small squadron every 20 s and on a hit`;
+    cell.innerHTML = `<h3>${kind === 'boss' ? 'THE BOSS BUILDS IT' : 'TODAY, AS BUILT'}</h3>`;
+    cell.append(fr, p); grid.appendChild(cell); levels.push(lv);
+    new ResizeObserver(es => { for (const e of es) cv.style.transform = `scale(${e.contentRect.width / 1280})`; }).observe(fr);
+  }
+}
+function statLine(lv) {
+  const s = lv.stats, L = lv.info.L, m = s.mids.length ? (s.mids.reduce((a, b) => a + b, 0) / s.mids.length).toFixed(1) + ' s' : '—';
+  lv.p.innerHTML = `${lv.head}<br>Squadrons of 4 files of ${L.aliens} aliens ${L.sy[0]} columns wide, every ${L.pitch} columns, ${L.lock} squares to sweep (fill ${L.fill.toFixed(0)}%). Boss at the middle: <b>${lv.mid === null ? '—' : lv.mid.toFixed(1) + ' s'}</b> this round, ${m} over ${s.mids.length}; the game today ${GAME_T[+st.dens].toFixed(1)} s`;
+}
+
+let last = 0, shown = 0;
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0) * +st.speed; last = t;
+  for (const l of levels) { l.tick(dt); l.draw(); }
+  if (t - shown > 250) { shown = t; levels.forEach(statLine); }
+  requestAnimationFrame(frame);
+}
+
+const groups = document.querySelectorAll('.grp[data-k]');
+function render() { groups.forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[g.dataset.k]))); }
+groups.forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[g.dataset.k] = b.dataset.v; render();
+  if (['dens', 'today'].includes(g.dataset.k)) make();
+}));
+document.getElementById('again').addEventListener('click', make);
+render(); make(); requestAnimationFrame(frame);
+window.__levels = () => levels;
+}
+</script>
+</body>
+</html>
