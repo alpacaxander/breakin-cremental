@@ -1,7 +1,7 @@
 ---
 id: 381
 title: Boss builds the level, every level and round on one page
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: [368, 369, 370, 371, 372, 373, 374, 375, 376, 377]
@@ -32,3 +32,4 @@ One page holds every level's boss-builds mockup and every round of it, so the ow
 ## Feedback
 
 ## Notes
+- Started on 2026-12-30 with 368 to 377 at needs-input after round 3, not done: the owner asked for this "after the new 'boss builds the level' changes go in", which round 3 was.
