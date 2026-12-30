@@ -97,7 +97,7 @@ function times(kind, sh) { // clock seconds the boss's face comes into view, rea
 }
 
 function makeLevel(cv, kind, dens) {
-  const cx = cv && cv.getContext('2d');
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx) : null;   // 382: the brick animations, when the page is framed with them
   const sh = shape(dens), {len: LEN, width: W, size: SZ, lock: LOCK, P} = sh;
   const build_ = kind === 'build', X = build_ ? sh.X0 : C0, NLk = build_ ? sh.NL : sh.nE;
   const T = times(kind, sh);
@@ -172,8 +172,8 @@ function makeLevel(cv, kind, dens) {
   }
   function hit(b, x, y, w, h) {
     if (b === boss) { if (--boss.hp <= 0) { burst(x, ball.y, COL.boss, 40); finish('won'); } return; }
-    if (--b.hp > 0) return;
-    burst(x + w / 2, y + h / 2, COL.plain);
+    if (--b.hp > 0) { fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
+    if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(x + w / 2, y + h / 2, COL.plain);
   }
   function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
 
@@ -252,6 +252,7 @@ function makeLevel(cv, kind, dens) {
     cx.fillRect(GX - 4, GY - 6, GW * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, GW * Z + 10, 6); cx.fillRect(GX + GW * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + GW * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
     const bx = bossX();
+    fx?.begin(now, Math.min(GW, bx));
     // the middle, and the loss line
     cx.fillStyle = '#424c6e'; for (let y = 0; y < H; y += 48) cx.fillRect(MID * CW - 2, y, 4, 24);
     cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS - 1, 0, 2, H); unlit();
@@ -261,7 +262,7 @@ function makeLevel(cv, kind, dens) {
     for (let i = front; i < cols.length; i++) {
       const col = cols[i], x = colX(col); if (x > GW) continue;
       const t = colTop(col), grow = ghost(col);
-      for (const b of col.bricks) if (b.hp > 0) { const r = [x + 1, (t + b.q) * Q + 1, CW - 2, b.h * Q - 2]; (grow ? fresh : vis).push([b, r]); back = Math.max(back, x + CW); }
+      for (const b of col.bricks) if (b.hp > 0) { const r0 = [x + 1, (t + b.q) * Q + 1, CW - 2, b.h * Q - 2], r = fx ? fx.r(b, ...r0, 0, grow) : r0; (grow ? fresh : vis).push([b, r]); back = Math.max(back, x + CW); }
     }
     if (build_ && back > -1e9 && bx > back) { cx.fillStyle = 'rgba(125,9,255,.13)'; cx.fillRect(back, 0, bx - back, H); } // the room in front of the boss
     cx.beginPath(); for (const [, r] of vis) cx.rect(...r);
@@ -269,6 +270,7 @@ function makeLevel(cv, kind, dens) {
     cx.beginPath(); for (const [, r] of fresh) cx.rect(...r);
     cx.globalAlpha = .22; cx.fillStyle = COL.plain; cx.fill(); cx.globalAlpha = .75; cx.strokeStyle = COL.plain; cx.lineWidth = 2; cx.stroke(); cx.globalAlpha = 1; // ghosts: pass-through, no damage
     for (const [b, [x, y, w, h]] of vis) if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#0f0a1c'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
+    fx?.draw();
     if (bx < GW) {
       cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bx + 1, 1, BOSSW * CW - 2, H - 2); unlit();
       const fl = k01(1 - (now - lastLay) / .4); // its face flares as it spawns a repeat

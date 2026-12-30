@@ -103,7 +103,7 @@ function bossPlan(dens, how) {
 }
 
 function makeLevel(cv, plan, dens) {
-  const cx = cv && cv.getContext('2d');
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx) : null;   // 382: the brick animations, when the page is framed with them
   const [REP, BAND, SHIFT] = LAYOUT[dens], NB = Math.floor(QR / BAND);
   const boss = plan;
   let groups, live, nextK, doneK, ball, pad, parts, now, end, endT, seenMid, laid, upfront, hits;
@@ -161,8 +161,9 @@ function makeLevel(cv, plan, dens) {
   }
   function hit(br) {
     if (br === 'boss') { hits++; return; }
-    if (!live.has(br) || --br.hp > 0) return;
-    live.delete(br); burst(br.g.sx + br.c * CW + CW / 2, br.y + br.h / 2, COL.plain);
+    if (!live.has(br)) return;
+    if (--br.hp > 0) { fx?.hit(br, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
+    live.delete(br); if (fx) fx.hit(br, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(br.g.sx + br.c * CW + CW / 2, br.y + br.h / 2, COL.plain);
   }
   function finish(how) { if (end) return; end = how; endT = 3; }
 
@@ -242,6 +243,7 @@ function makeLevel(cv, plan, dens) {
     cx.fillStyle = COL.wall;
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, bossX()));
     const bxx = bossX();
     cx.fillStyle = 'rgba(125,9,255,.10)'; cx.fillRect(bxx - MOAT * CW, 0, MOAT * CW, H); // the moat
     cx.setLineDash([12, 12]); cx.lineWidth = 2 / Z; cx.strokeStyle = seenMid !== null ? COL.gold : '#424c6e';
@@ -249,7 +251,7 @@ function makeLevel(cv, plan, dens) {
     let near = Infinity; for (const br of live) near = Math.min(near, br.g.sx + br.c * CW);
     cx.globalAlpha = Math.max(.15, Math.min(1, 1 - (near - LOSS * CW) / 64)); cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
     const vis = [...live].filter(br => br.g.sx + br.c * CW < bx);
-    const rect = br => [br.g.sx + br.c * CW + 1, br.y + 1, CW - 2, br.h - 2];
+    const rect = br => { const r = [br.g.sx + br.c * CW + 1, br.y + 1, CW - 2, br.h - 2], gh = br.g.lay !== null; return fx ? fx.r(br, ...r, gh ? 0 : soon(plan.stepAt(br.g.b, now)), gh) : r; };
     const ghosts = vis.filter(br => br.g.lay !== null), solid = vis.filter(br => br.g.lay === null);
     cx.beginPath(); for (const br of ghosts) cx.rect(...rect(br)); // ghosts: dim, unlit, outlined
     cx.globalAlpha = .22; cx.fillStyle = COL.plain; cx.fill(); cx.globalAlpha = .7; cx.lineWidth = 1.5; cx.strokeStyle = COL.plain; cx.stroke(); cx.globalAlpha = 1;
@@ -258,18 +260,19 @@ function makeLevel(cv, plan, dens) {
     for (const br of solid) {
       const [x, y, w, h] = rect(br);
       if (br.hp < br.max) { const k = 1 - br.hp / br.max; cx.fillStyle = COL.bg; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
-      const fw = soon(plan.stepAt(br.g.b, now));
+      const fw = fx && !fx.on('warn') ? 0 : soon(plan.stepAt(br.g.b, now));
       if (fw) { cx.fillStyle = COL.ink; cx.globalAlpha = .6 * fw; lit(COL.ink, 8 * fw); cx.fillRect(x, y, 3, h); unlit(); cx.globalAlpha = 1; }
     }
     if (bxx < bx) {
       cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit();
-      const fb = soon(boss.next(now));
+      const fb = fx && !fx.on('warn') ? 0 : soon(boss.next(now));
       if (fb) { cx.fillStyle = COL.ink; cx.globalAlpha = .6 * fb; lit(COL.ink, 8 * fb); cx.fillRect(bxx + 1, 1, 4, H - 2); unlit(); cx.globalAlpha = 1; }
       for (const g of groups) if (g.lay !== null) { // the face it sends a group from glows
         const k = 1 - (now - g.lay) / plan.glide;
         cx.fillStyle = COL.sky; cx.globalAlpha = k; lit(COL.sky, 12); cx.fillRect(bxx, g.b * BAND * Q, 5, 4 * Q); unlit(); cx.globalAlpha = 1;
       }
     }
+    fx?.draw();
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();
     cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);

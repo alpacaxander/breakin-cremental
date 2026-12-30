@@ -60,6 +60,7 @@ const FRONT = 2; // round 3: the boss's front in view at the start, in columns
 
 function makeLevel(kind, dens, start) {
   const today = kind === 'today', onTime = !today && start === 'time';
+  let fx = null;   // 382: the brick animations, made on the first draw when the page is framed with them
   const BLOCK = Math.round(QR * AIR[dens][0]), ROOM = AIR[dens][1], P = 2 * SW + ROOM, TRAVEL = ROWS - BLOCK;
   // Units are a frame and a door (2 SW columns) on a grid of P from C0. Today they run to END and the boss starts at L.
   // The boss lays each as [room, frame, door] once the room behind the last door is that long, so whenever it moves its
@@ -162,8 +163,9 @@ function makeLevel(kind, dens, start) {
   }
   function hit(b) {
     if (b === boss) { if (--boss.hp <= 0) { burst(bossX(), ball.y, COL.boss, 40); finish('won'); } return; }
-    if (!live.has(b) || --b.hp > 0) return;
-    live.delete(b); burst(xOf(b) + CW / 2, yOf(b) + b.h * Q / 2, COL.plain);
+    if (!live.has(b)) return;
+    if (--b.hp > 0) { fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
+    live.delete(b); if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(xOf(b) + CW / 2, yOf(b) + b.h * Q / 2, COL.plain);
   }
   function finish(how) { if (end) return; end = how; endT = 2.5; }
 
@@ -222,6 +224,7 @@ function makeLevel(kind, dens, start) {
 
   // ---------- draw ----------
   function draw(cx, ox) {
+    if (!fx && window.FX) fx = FX(cx);
     const lit = (col, blur = 10) => { cx.shadowColor = col; cx.shadowBlur = blur; };
     const unlit = () => { cx.shadowBlur = 0; };
     cx.fillStyle = '#120909'; cx.fillRect(0, 0, 1280, 720);
@@ -240,6 +243,7 @@ function makeLevel(kind, dens, start) {
     cx.fillStyle = '#44261f';
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, bossX()));
     cx.strokeStyle = '#424c6e'; cx.lineWidth = 2 / Z; cx.setLineDash([12 / Z, 12 / Z]);
     cx.beginPath(); cx.moveTo(MID * CW, 0); cx.lineTo(MID * CW, H); cx.stroke(); cx.setLineDash([]);
     const near = (C0 + front - LOSS) * CW - off;
@@ -249,18 +253,19 @@ function makeLevel(kind, dens, start) {
       if ((C0 + i) * CW - off > bx) break;
       for (const b of cols[i] || []) if (live.has(b)) (ghost(b) ? ghosts : vis).push(b);
     }
-    const rect = b => [xOf(b) + 1, yOf(b) + 1, CW - 2, b.h * Q - 2];
+    const u0 = now - FIRST - HALF, ns = FIRST + HALF + (u0 < 0 ? 0 : Math.floor(u0 / CY) + 1) * CY, fw = ns - now < WARN ? 1 - (ns - now) / WARN : 0;
+    const rect = b => { const r = [xOf(b) + 1, yOf(b) + 1, CW - 2, b.h * Q - 2], gh = ghost(b); return fx ? fx.r(b, ...r, gh ? 0 : fw, gh) : r; };
     cx.beginPath(); for (const b of vis) cx.rect(...rect(b));
     cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
     cx.beginPath(); for (const b of ghosts) cx.rect(...rect(b)); // ghosts: a faint violet outline, unlit
     cx.fillStyle = 'rgba(125,9,255,.18)'; cx.fill(); cx.strokeStyle = COL.boss; cx.lineWidth = 2 / Z; cx.stroke();
     const bxx = bossX(); if (bxx < bx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit(); }
-    const u0 = now - FIRST - HALF, ns = FIRST + HALF + (u0 < 0 ? 0 : Math.floor(u0 / CY) + 1) * CY, fw = ns - now < WARN ? 1 - (ns - now) / WARN : 0;
     for (const b of vis) {
       const [x, y, w, h] = rect(b);
       if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#120909'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
-      if (fw) { cx.fillStyle = COL.ink; cx.globalAlpha = .6 * fw; lit(COL.ink, 8 * fw); cx.fillRect(x, y, 3, h); unlit(); cx.globalAlpha = 1; }
+      if (fw && (!fx || fx.on('warn'))) { cx.fillStyle = COL.ink; cx.globalAlpha = .6 * fw; lit(COL.ink, 8 * fw); cx.fillRect(x, y, 3, h); unlit(); cx.globalAlpha = 1; }
     }
+    fx?.draw();
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();
     cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);

@@ -100,7 +100,7 @@ function schedule(built, L, onTime) {
 }
 
 function makeLevel(cv, kind, dens) {
-  const cx = cv && cv.getContext('2d');
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx, {heavy: true}) : null;   // 382: the brick animations, when the page is framed with them
   const built = kind === 'built', [SPACE, STEP0] = POINTS[dens], SIZE = WIDTH + SPACE, STEP = Math.min(STEP0, Math.floor((QR - 2 * GAP) / 4));
   const sc = schedule(built, SIZE, st.start === 'ontime');
   let cols, laneAt, live, laneLive, delays, lastK, ball, pad, parts, boss, now, end, endT, front, midT, laidN, laidBricks;
@@ -169,8 +169,9 @@ function makeLevel(cv, kind, dens) {
   function kill(b) { live.delete(b); laneLive.set(b.lane, laneLive.get(b.lane) - 1); }
   function hit(b) {
     if (b === boss) { if (--boss.hp <= 0) { burst(bossX(), ball.y, COL.boss, 40); finish('won'); } return; }
-    if (!live.has(b) || --b.hp > 0) return;
-    kill(b); burst(xOf(b) + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
+    if (!live.has(b)) return;
+    if (--b.hp > 0) { fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
+    kill(b); if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(xOf(b) + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
   }
   function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
 
@@ -248,7 +249,7 @@ function makeLevel(cv, kind, dens) {
     cx.fillStyle = COL.boss; lit(COL.boss, 8); cx.fillRect(470, 40, 340 * Math.max(0, boss.hp) / boss.max, 10); unlit();
     if (end) { cx.font = '48px "Jersey 10"'; const t = end === 'won' ? 'BOSS DOWN' : 'THE BOSS CROSSED'; cx.fillStyle = end === 'won' ? COL.boss : COL.danger; cx.fillText(t, 1256 - cx.measureText(t).width, 46); }
     else if (built) { cx.font = '32px "Jersey 10"'; cx.fillStyle = COL.boss; lit(COL.boss, 6); const t = `LAID ${laidN}`; cx.fillText(t, 1256 - cx.measureText(t).width, 46); unlit(); }
-    const bx = backX(), sh = landing() * (Math.random() - .5);
+    const bx = backX(), sh = fx ? 0 : landing() * (Math.random() - .5);   // framed with the animations, theirs is the shake
     cx.save(); cx.translate(0, sh);
     cx.fillStyle = '#16303c';
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
@@ -256,32 +257,33 @@ function makeLevel(cv, kind, dens) {
     cx.fillStyle = midT ? '#ffc825' : '#424c6e'; cx.fillRect(mx - 1, GY - 14, 2, 8); cx.fillRect(mx - 1, GY + H * Z + 6, 2, 8);
     cx.font = '12px Silkscreen'; cx.fillText('MIDDLE', mx - cx.measureText('MIDDLE').width / 2, GY - 22);
     cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, bossX()));
     cx.globalAlpha = .35; cx.fillStyle = '#424c6e'; for (let y = 0; y < H; y += 24) cx.fillRect(MID * CW - 1, y, 2, 12); cx.globalAlpha = 1;
     let near = Infinity, n = 0; for (const b of live) { if (++n > 400) break; near = Math.min(near, xOf(b)); }
     near -= LOSS * CW;
     cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
     const vis = [], ghosts = [];
     for (const b of live) { const x = xOf(b); if (x < bx) (ghost(b) ? ghosts : vis).push([b, x]); }
-    const rect = (b, x) => [x + 1, b.q * Q + 1, CW - 2, b.h * Q - 2];
+    const glows = new Map(), gl = l => { if (!glows.has(l)) glows.set(l, glowOf(l)); return glows.get(l); };
+    const rect = (b, x, gh) => { const r = [x + 1, b.q * Q + 1, CW - 2, b.h * Q - 2]; return fx ? fx.r(b, ...r, gh ? 0 : gl(b.lane), gh) : r; };
     // ghosts: an outline only, faint violet over faint magenta, so they read as not there
-    cx.beginPath(); for (const [b, x] of ghosts) cx.rect(...rect(b, x));
+    cx.beginPath(); for (const [b, x] of ghosts) cx.rect(...rect(b, x, true));
     cx.globalAlpha = .12; cx.fillStyle = COL.plain; cx.fill(); cx.globalAlpha = .8; cx.strokeStyle = COL.boss; cx.lineWidth = 3; lit(COL.boss, 6); cx.stroke(); unlit(); cx.globalAlpha = 1;
     cx.beginPath(); for (const [b, x] of vis) cx.rect(...rect(b, x));
     cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
     const bxx = bossX(); if (bxx < bx) {
       cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit();
       const k = 1 - boss.hp / boss.max; if (k > 0) { const s = (H - 2) * Math.sqrt(k) * .6; cx.fillStyle = '#04141c'; cx.fillRect(bxx + BOSSW * CW / 2 - s / 2, H / 2 - s / 2, s, s); }
-      const g = glowOf('boss'); if (g) { cx.globalAlpha = .6 * g; cx.fillStyle = COL.ink; lit(COL.ink, 8 * g); cx.fillRect(bxx, 0, 4, H); unlit(); cx.globalAlpha = 1; }
+      const g = fx && !fx.on('warn') ? 0 : glowOf('boss'); if (g) { cx.globalAlpha = .6 * g; cx.fillStyle = COL.ink; lit(COL.ink, 8 * g); cx.fillRect(bxx, 0, 4, H); unlit(); cx.globalAlpha = 1; }
     }
-    const glows = new Map();
     for (const [b, x] of vis) {
       const [rx, y, w, h] = rect(b, x);
       if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#04141c'; cx.fillRect(rx + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
       if (b.laid && st.mark === 'on') { cx.globalAlpha = .55; cx.fillStyle = COL.boss; cx.fillRect(rx, y, w, h); cx.globalAlpha = 1; }
-      if (!glows.has(b.lane)) glows.set(b.lane, glowOf(b.lane));
-      const fw = glows.get(b.lane);
+      const fw = fx && !fx.on('warn') ? 0 : gl(b.lane);
       if (fw && !(cols[b.p - C0 - 1] || []).some(o => live.has(o) && o.q === b.q)) { cx.globalAlpha = .6 * fw; cx.fillStyle = COL.ink; lit(COL.ink, 8 * fw); cx.fillRect(rx, y, 3, h); unlit(); cx.globalAlpha = 1; }
     }
+    fx?.draw();
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();
     cx.fillStyle = '#657392'; cx.fillRect(PADX - 12, pad.y - PL / 2, 8, PL);

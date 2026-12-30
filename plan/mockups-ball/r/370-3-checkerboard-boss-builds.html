@@ -67,7 +67,7 @@ const moved = (beat, t, every = CYC) => {
 function colOf(j, rep) { const k = (SQ * j) % rep; return k >= 16 ? null : k === 0 ? 'F' : 'R'; }
 
 function makeLevel(cv, kind, dens, opt = START[dens]) {
-  const cx = cv && cv.getContext('2d'), rep = REPEAT[dens], built = kind === 'built';
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx) : null, rep = REPEAT[dens], built = kind === 'built';
   // built: at front beats the boss waits n while the field moves a repeat away, then moves n with it; once it has
   // reached the middle it moves at every beat, as today, and lays no more. Today: it moves at every beat.
   const B0 = built ? opt.b0 : 104, C0 = built ? opt.c0 : 24, n = rep / SQ, MV = [];
@@ -169,7 +169,7 @@ function makeLevel(cv, kind, dens, opt = START[dens]) {
         const ox = Math.min(ball.x + BS - x0, x1 - ball.x), oy = Math.min(ball.y + BS - y0, y1 - ball.y);
         if (ox < oy) { const l = ball.x + BS / 2 < (x0 + x1) / 2; ball.vx = l ? -Math.abs(ball.vx) : Math.abs(ball.vx); ball.x += l ? -ox : ox; }
         else { const u = ball.y + BS / 2 < (y0 + y1) / 2; ball.vy = u ? -Math.abs(ball.vy) : Math.abs(ball.vy); ball.y += u ? -oy : oy; }
-        if (b) { if (--b.hp <= 0) { b.live = false; broke++; burst(x0 + CW / 2, y0 + BR / 2, COL.plain); } }
+        if (b) { if (--b.hp <= 0) { b.live = false; broke++; if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(x0 + CW / 2, y0 + BR / 2, COL.plain); } else fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); }
         else flash = .12;                     // the boss: no HP here, so every round runs to the line
       }
       if (Math.abs(ball.vx) < S * .35) { ball.vx = Math.sign(ball.vx || 1) * S * .35; ball.vy = Math.sign(ball.vy || 1) * Math.sqrt(S * S - ball.vx * ball.vx); }
@@ -211,6 +211,7 @@ function makeLevel(cv, kind, dens, opt = START[dens]) {
     cx.fillStyle = '#44261f';
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, bossX));   // 382: the brick animations, when the page is framed with them
     // the arena's middle
     cx.strokeStyle = tMid === null ? '#5a6a8c' : COL.sky; cx.lineWidth = 2 / Z; cx.setLineDash([12, 12]);
     cx.beginPath(); cx.moveTo(MID * CW, 0); cx.lineTo(MID * CW, H); cx.stroke(); cx.setLineDash([]);
@@ -219,14 +220,14 @@ function makeLevel(cv, kind, dens, opt = START[dens]) {
     cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
     // the boss, then the bricks, those still coming out of it clipped at its face
     cx.fillStyle = flash ? '#a65bff' : COL.boss; lit(COL.boss, 9); cx.fillRect(bossX + 1, 1, BOSSW * CW - 2, H - 2); unlit();
-    const bw = soon(t => bossAt(t));
+    const bw = fx && !fx.on('warn') ? 0 : soon(t => bossAt(t));
     if (bw) { cx.globalAlpha = .7 * Math.min(1, bw); cx.fillStyle = COL.ink; lit(COL.ink, 10); cx.fillRect(bossX + 1, 1, 4, H - 2); unlit(); cx.globalAlpha = 1; }
     cx.save(); cx.beginPath(); cx.rect(-200, 0, bossX + 200, H); cx.clip();
-    const rects = [], ghosts = [];
+    const rects = [], ghosts = [], box = (b, x, y, w, h, wn, gh) => fx ? fx.r(b, x, y, w, h, wn || 0, gh) : [x, y, w, h];
     for (const g of groups) {
       if (g.x * CW > bx) continue;
       const gw = !g.ghost && soon(t => xOf(g, t));
-      for (const b of g.bricks) if (b.live) (b.solid ? rects : ghosts).push([(g.x + b.c) * CW + 1, b.r * BR + 1, CW - 2, BR - 2, b, gw && b.c === 0]);
+      for (const b of g.bricks) if (b.live) (b.solid ? rects : ghosts).push([...box(b, (g.x + b.c) * CW + 1, b.r * BR + 1, CW - 2, BR - 2, b.solid && gw, !b.solid), b, gw && b.c === 0 && (!fx || fx.on('warn'))]);
     }
     // a ghost: a faint violet outline, passed through and taking no damage until it is in place
     cx.strokeStyle = '#a65bff'; cx.globalAlpha = .55; cx.lineWidth = 2;
@@ -238,6 +239,7 @@ function makeLevel(cv, kind, dens, opt = START[dens]) {
       if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#120909'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
       if (face) { cx.globalAlpha = .6; cx.fillStyle = COL.ink; lit(COL.ink, 8); cx.fillRect(x, y, 3, h); unlit(); cx.globalAlpha = 1; }
     }
+    fx?.draw();
     cx.restore();
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss builds the level: every level, with brick animations</title>
+<meta name="claude:search" content="One page for the boss-builds mockups of a horizontal breakout game's ten levels, a tab for each level and a switch for each round and for the level as built today, with brick movement animations laid over each: presets and toggles for the game's beats (warning glow, landing shake and squares, arrival swell, hit flash, break pop) and twelve ideas (column wave, row cascade, wind-up, overshoot, stretch and squash, smear, stepped slide, shiver, idle bob, hit recoil, unfold in, elastic shove), working on each level's own motion and on the sections the boss lays. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--mag:#ff6afe}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;font:15px/1.4 "Chakra Petch",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:8px 16px;background:var(--panel);border-bottom:2px solid var(--line)}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 10px;cursor:pointer}
+button b{font-weight:400;color:var(--dim);margin-right:5px}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+button[aria-pressed=true] b{color:var(--sky)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dim);outline-offset:3px}
+.own{border-color:#622461}
+.sep{width:2px;align-self:stretch;background:var(--line);margin:0 6px}
+#an.off .grp,#an.off #tg{opacity:.35}
+#note{flex:1 1 320px;margin:0;color:var(--dim)}
+.main{flex:1;display:flex;min-height:0}
+iframe{flex:1;height:100%;border:0;background:var(--bg)}
+aside{width:300px;overflow:auto;background:var(--panel);border-left:2px solid var(--line);padding:8px 10px}
+aside[hidden]{display:none}
+aside h2{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin:10px 0 6px;font-weight:400;display:flex;align-items:center;gap:8px}
+aside h2 button{font-size:18px;min-height:32px;padding:0 8px}
+aside label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;min-height:44px;cursor:pointer;border:2px solid transparent}
+aside label:has(input:checked){background:var(--bg);border-color:var(--line)}
+aside input{width:18px;height:18px;margin:2px 0 0;flex:none}
+aside b{display:block;font-weight:600}
+aside small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+#cur input{accent-color:var(--mag)} #ide input{accent-color:var(--sky)}
+</style>
+</head>
+<body>
+<div class="bar">
+<div class="grp" id="lv"><span>LEVEL</span></div>
+<div class="grp" id="rd"><span>ROUND</span></div>
+</div>
+<div class="bar" id="an">
+<div class="grp" id="pre"><span>PRESET</span></div>
+<button id="tg" aria-expanded="false">Toggles</button>
+<p id="note"></p>
+</div>
+<div class="main">
+<iframe id="f" title="Boss builds the level"></iframe>
+<aside id="side" hidden><h2>IN THE GAME</h2><div id="cur"></div><h2>IDEAS <button id="none">None</button><button id="all">All</button></h2><div id="ide"></div></aside>
+</div>
+<script>
+{
+// LEVELS: as 381-1. A new round of a level: add its page as r/<ticket>-<n>-<file>-boss-builds.html and raise its rounds here; copied from round 3, it keeps the animation hooks.
+const LEVELS = [
+  {name: 'Columns', t: '368', file: 'columns', rounds: 3},
+  {name: 'March', t: '369', file: 'march', rounds: 3},
+  {name: 'Checkerboard', t: '370', file: 'checkerboard', rounds: 3},
+  {name: 'Scatter', t: '371', file: 'scatter', rounds: 3},
+  {name: 'Stairs', t: '372', file: 'stairs', rounds: 3},
+  {name: 'Jostle', t: '377', file: 'jostle', rounds: 3},
+  {name: 'Teeth', t: '374', file: 'teeth', rounds: 3},
+  {name: 'Invaders', t: '375', file: 'invaders', rounds: 3},
+  {name: 'Locks', t: '376', file: 'locks', rounds: 3},
+  {name: 'Blocks', t: '373', file: 'blocks', rounds: 3},
+];
+const TODAY = '[data-k=today] [data-v=on],[data-k=view] [data-v=today],[data-k=mode] [data-v=today]';
+
+// ---------- 069's animations (round 3), as toggles ----------
+// The game's beats. The slide is no toggle here: every move slides steadily (305), and these pages' rules lean on it.
+const GAME = [
+  ['warn', 'Warning glow', 'Before a step, a strip on the paddle-side face goes toward white'],
+  ['landShake', 'Landing shake', 'At least 0.5, about 2 px'],
+  ['landSquares', 'Landing squares', '3 off each moved brick\'s leading face (5 on Blocks)'],
+  ['arrive', 'Arrival swell', 'A brick come into view, or a laid one gone solid, refills +6 for 0.5 s'],
+  ['hitFlash', 'Hit flash', 'Refills +6 for 0.15 s, 6 chips off the face hit'],
+  ['breakFx', 'Break pop', 'Refills +8 for 0.08 s, 8 rimmed squares back the way the ball came'],
+];
+const IDEAS = [
+  ['wave', 'Column wave', 'Front column starts first, 8 ms a column'],
+  ['rows', 'Row cascade', 'Top row first, 22 ms a row'],
+  ['windup', 'Wind-up', 'Leans 3 units back before it slides'],
+  ['overshoot', 'Overshoot', 'Lands 3 units past, back in 0.2 s'],
+  ['stretch', 'Stretch and squash', 'Long as it slides, by its speed; squashed as it lands'],
+  ['smear', 'Smear', 'A dim trail behind it, 0.15 s long'],
+  ['stepped', 'Stepped slide', 'Drawn in three hard frames over the slide'],
+  ['shiver', 'Shiver', 'Trembles a pixel through the warning'],
+  ['bob', 'Idle bob', 'A 1-unit wave runs through the field'],
+  ['recoil', 'Hit recoil', 'Knocked 3 units off the ball, springs back'],
+  ['unfold', 'Unfold in', 'A brick come into view, or laid, grows out of the back wall or the boss\'s face'],
+  ['elastic', 'Elastic shove', 'A move away from the paddle springs past its place and wobbles home'],
+];
+const G = GAME.map(t => t[0]);
+// 069 round 3's presets ('slide' left out, as above)
+const PRESETS = [
+  {name: 'Today', on: G, note: 'Today: the game\'s beats, no ideas.'},
+  {name: 'Quiet', on: ['hitFlash', 'breakFx'], note: 'Quiet: the slide, the hit flash and the break pop only; no warning, no landing, no swell.'},
+  {name: 'Springy', on: [...G, 'windup', 'overshoot', 'stretch', 'recoil', 'elastic'], note: 'Springy: today\'s beats and the cartoon set: it leans back, stretches as it slides, lands past and squashes; a hit knocks it off the ball.'},
+  {name: 'Rush', on: [...G, 'windup', 'stretch', 'smear'], note: 'Rush: today\'s beats and speed: a lean back, then stretched and trailing a smear as it slides.'},
+  {name: 'Ripple', on: [...G, 'wave', 'rows', 'bob'], note: 'Ripple: today\'s beats and the field as one body: the move rolls front to back and top to bottom, and an idle wave runs through it.'},
+  {name: 'Clockwork', on: [...G, 'stepped', 'shiver'], note: 'Clockwork: today\'s beats drawn in three hard frames, trembling through the warning, a machine ratcheting forward.'},
+  {name: 'Built at the back', on: [...G, 'unfold', 'wave', 'rows'], note: 'Built at the back: today\'s beats, each brick come into view or laid growing out of the back wall or the boss, the move rolling across the field.'},
+];
+const O = {}; for (const [id] of [...GAME, ...IDEAS]) O[id] = G.includes(id);
+
+// FX: the animations, for a round page with the hooks. The page gets window.FX (injected into its frame) and calls, per canvas:
+//   const fx = cx && window.FX ? FX(cx, {heavy}) : null      null when the page runs alone, so it plays as before
+//   fx.begin(now, edge)              in draw, inside the field's transform (field units, 16 a column): the time, and the x past which a brick is out of view; shakes the field
+//   fx.r(b, x, y, w, h, warn, ghost) a brick's rect where the rules have it → [x, y, w, h] to draw; warn 0 to 1 before its step, ghost while balls pass through it.
+//                                    The first call a frame tracks b's motion (by its centre); later calls that frame reuse the look on another rect of b.
+//   fx.on(id)                        whether a toggle is on, to gate the page's own beat (its warning glow)
+//   fx.hit(b, x, y, vx, vy, broke)   a ball (its centre, its velocity after the bounce) hit b; broke when it broke (the page then skips its own break burst)
+//   fx.draw()                        after the bricks: trails, swells, pops and squares
+// Motion is read off where the page draws each brick, frame to frame: a move starts when a brick goes faster than VMIN and lands when it stops,
+// so the beats work on any level's motion without knowing its rules. The ideas change only the picture; a ball meets the brick where the rules have it.
+// ponytail: every brick is drawn magenta; a level with other brick colours would pass its colour to fx.r
+const LIT = '#ff6afe', DIM = '#622461', BG = '#0e071b', VMIN = 3, JUMP = 96, CAP = 700;
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, outCubic = p => 1 - Math.pow(1 - p, 3), rnd = (a, b) => a + Math.random() * (b - a);
+let made = 0;
+function FX(cx, opt = {}) {
+  made++;
+  const heavy = !!opt.heavy;
+  let S, T = 0, frame = 0, f0 = 0, front = 0, nextFront = Infinity, edge = Infinity, shake = 0, typ = 1, parts, pops, list = [];
+  const reset = () => { S = new WeakMap(); parts = []; pops = []; shake = 0; f0 = frame; nextFront = Infinity; };
+  reset();
+  const spark = (x, y, a, d, s, rim, life) => { if (parts.length < CAP) parts.push({x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s, rim, t0: T, life}); };
+  const swell = (o, amt, dur) => { o.swT = T; o.swA = amt; o.swD = dur; };
+
+  function begin(now, e = Infinity) {
+    if (now < T - .5) reset();   // the page built its level again
+    const dt = Math.max(0, now - T);
+    T = now; frame++; edge = e; list = [];
+    front = nextFront === Infinity ? 0 : nextFront; nextFront = Infinity;
+    shake = Math.max(0, shake - dt * 2.5);
+    if (shake) { const k = 8 * shake * shake / (cx.getTransform().a || 1); cx.translate(rnd(-k, k), rnd(-k, k)); }
+  }
+
+  function track(o, mx, my, warn, ghost) {
+    const dt = T - o.t;
+    if (dt > 0) {
+      const dx = mx - o.x, dy = my - o.y, d = Math.hypot(dx, dy);
+      if (d > JUMP) { o.mv = false; o.fired = true; }   // a jump (a rebuild, a skip ahead): no move
+      else if (d / dt > VMIN) {
+        if (!o.mv) { o.mv = true; o.mt0 = o.t; o.fired = false; }
+        o.vx = dx / dt; o.vy = dy / dt; o.sp = d / dt;
+      } else if (o.mv) { o.mv = false; o.landT = T; if (T - o.mt0 > .05) typ = T - o.mt0; }
+      o.x = mx; o.y = my; o.t = T;
+    }
+    const old = o.born <= f0 + 1;   // there from the level's start
+    if (!o.inView && mx < edge) { o.inView = true; if (!old) o.unT = T; }
+    if (!o.solid && !ghost && mx < edge) { o.solid = true; if (!old && O.arrive) swell(o, heavy ? 10 : 6, .5); }
+    if (o.inView && !ghost) nextFront = Math.min(nextFront, mx);
+
+    const ux = o.sp ? o.vx / o.sp : -1, uy = o.sp ? o.vy / o.sp : 0, alongX = Math.abs(ux) >= Math.abs(uy);
+    const knock = ux > .5;   // a move away from the paddle (a shove)
+    const lagT = (O.wave ? Math.max(0, mx - front) / 16 * .008 : 0) + (O.rows ? my / 64 * .022 : 0);
+    const p0 = o.mt0 + lagT, p1 = o.mv ? Infinity : o.landT + lagT, moved = o.mt0 > -9;   // the picture's move: it starts and lands lagT late
+    const slid = moved && T >= p0 && T < p1, since = moved ? T - p1 : Infinity;
+    let dx = 0, dy = 0, sx = 1, sy = 1, ax = .5, ay = .5;
+    if (lagT && moved) { const l = o.mv ? Math.min(lagT, T - o.mt0) : Math.max(0, Math.min(lagT - (T - o.landT), o.landT - o.mt0)); dx -= o.vx * l; dy -= o.vy * l; }
+    if (O.stepped && slid) { const H = typ / 3, e = T - p0, l = Math.min(Math.ceil(e / H) * H - e, o.mv ? H : p1 - T); dx += o.vx * l; dy += o.vy * l; }
+    if (O.windup && !knock) {
+      if (warn > 0 && !slid) dx += 3 * Math.pow(clamp(1 - (1 - warn) * .4 / .15), 2);
+      if (slid && T - p0 < .15) { const k = 3 * (1 - (T - p0) / .15); dx -= ux * k; dy -= uy * k; }
+    }
+    if (O.overshoot && !knock && since >= 0 && since < .2) { const k = 3 * Math.sin(Math.PI * since / .2); dx += ux * k; dy += uy * k; }
+    if (O.elastic && knock && since >= 0 && since < .6) { const u = since / .6, k = 6 * Math.sin(u * 3 * Math.PI) * (1 - u); dx += ux * k; dy += uy * k; }
+    if (O.shiver && warn > 0 && warn < 1) dx += Math.round(rnd(-1, 1) * warn * 1.5);
+    if (O.bob) dy += Math.sin(T * Math.PI * 1.2 - mx / 16 * .45 - my / 64 * .35) * 1.2;
+    if (O.recoil) { const u = (T - o.recT) / .22; if (u < 1) { const f = Math.sin(u * Math.PI * 2.5) * (1 - u) * (1 - u) * 4.5; dx += o.rx * f; dy += o.ry * f; } }
+    if (O.stretch) {
+      let a = 1, c = 1;
+      if (slid) { a = 1 + Math.min(.5, o.sp / 128); c = 1 - .4 * (a - 1); }
+      if (since >= 0 && since < .16) { const q = (1 - since / .16) ** 2; a *= 1 - .3 * q; c *= 1 + .07 * q; }
+      const lead = (alongX ? ux : uy) < 0 ? 0 : 1;   // the leading edge stays put
+      if (alongX) { sx = a; sy = c; ax = lead; } else { sy = a; sx = c; ay = lead; }
+    }
+    if (O.unfold && T - o.unT < .25) { sx *= outCubic((T - o.unT) / .25); ax = 1; }
+    o.k = [dx, dy, sx, sy, ax, ay];
+    o.sm = O.smear && slid ? Math.min(o.sp * (T - p0), o.sp * .15) : 0;
+    o.land = !o.fired && !o.mv && T >= p1;
+    if (o.land) o.fired = true;
+    o.ux = ux; o.uy = uy; o.alongX = alongX;
+  }
+
+  function r(b, x, y, w, h, warn = 0, ghost = false) {
+    const mx = x + w / 2, my = y + h / 2;
+    let o = S.get(b);
+    if (!o) { o = {x: mx, y: my, t: T, born: frame, mv: false, vx: 0, vy: 0, sp: 0, mt0: -9, landT: -9, fired: true, inView: false, solid: false, swT: -9, swA: 0, swD: 0, unT: -9, recT: -9, rx: 0, ry: 0}; S.set(b, o); }
+    const first = o.f !== frame;
+    if (first) { o.f = frame; track(o, mx, my, warn, ghost); list.push(o); }
+    const [dx, dy, sx, sy, ax, ay] = o.k, w2 = w * sx, h2 = h * sy;
+    const out = [x + dx + (w - w2) * ax, y + dy + (h - h2) * ay, w2, h2];
+    if (first) {
+      o.out = out;
+      if (o.land) {   // the picture landed: the landing beats
+        if (O.landShake) shake = Math.max(shake, heavy ? .7 : .5);
+        if (O.landSquares) for (let i = 0, a = Math.atan2(o.uy, o.ux); i < (heavy ? 5 : 3); i++) {
+          const [X, Y, W, H] = out, fx = o.alongX ? (o.ux < 0 ? X : X + W) : X + rnd(0, W), fy = o.alongX ? Y + rnd(0, H) : (o.uy < 0 ? Y : Y + H);
+          spark(fx, fy, a + rnd(-.6, .6), rnd(10, 36), rnd(2, 3), false, .35);
+        }
+      }
+    }
+    return out;
+  }
+
+  function hit(b, x, y, vx, vy, broke) {
+    const o = S.get(b); if (!o || !o.out) return;
+    const [X, Y, W, H] = o.out, a = Math.atan2(vy, vx);
+    if (broke) {
+      if (!O.breakFx) return;
+      pops.push({x: X, y: Y, w: W, h: H, t0: T});
+      for (let i = 0; i < 8; i++) spark(X + rnd(0, W), Y + rnd(0, H), a + rnd(-.8, .8), rnd(14, 80), rnd(3, 5), true, .45);
+      return;
+    }
+    const ex = X + W / 2 - x, ey = Y + H / 2 - y, l = Math.hypot(ex, ey) || 1;
+    o.recT = T; o.rx = ex / l; o.ry = ey / l;
+    if (O.hitFlash) { swell(o, 6, .15); for (let i = 0; i < 6; i++) spark(x, y, a + rnd(-1, 1), rnd(14, 60), rnd(2, 3), false, .35); }
+  }
+
+  function draw() {
+    cx.save(); cx.shadowBlur = 0;
+    for (const o of list) {
+      const [x, y, w, h] = o.out;
+      if (o.sm > .5) {
+        cx.globalAlpha = .6; cx.fillStyle = DIM;
+        if (o.alongX) cx.fillRect(o.ux < 0 ? x + w : x - o.sm, y, o.sm, h); else cx.fillRect(x, o.uy < 0 ? y + h : y - o.sm, w, o.sm);
+      }
+      if (T - o.swT < o.swD) {
+        const u = (T - o.swT) / o.swD, g = o.swA * u / 2;
+        cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = .8 * (1 - u); cx.fillStyle = LIT; cx.fillRect(x - g, y - g, w + 2 * g, h + 2 * g);
+        cx.globalCompositeOperation = 'source-over';
+      }
+    }
+    pops = pops.filter(p => T - p.t0 < .08); parts = parts.filter(p => T - p.t0 < p.life);
+    cx.globalCompositeOperation = 'lighter';
+    for (const p of pops) { const u = (T - p.t0) / .08, g = 4 * u; cx.globalAlpha = 1 - u; cx.fillStyle = LIT; cx.fillRect(p.x - g, p.y - g, p.w + 2 * g, p.h + 2 * g); }
+    cx.globalCompositeOperation = 'source-over';
+    for (const p of parts) {
+      const u = (T - p.t0) / p.life, e = outCubic(u), x = p.x + p.dx * e, y = p.y + p.dy * e, h = p.s / 2;
+      cx.globalAlpha = 1 - u * u;
+      if (p.rim) { cx.fillStyle = BG; cx.fillRect(x - h - 1, y - h - 1, p.s + 2, p.s + 2); }
+      cx.fillStyle = LIT; cx.fillRect(x - h, y - h, p.s, p.s);
+    }
+    cx.restore();
+  }
+  return {begin, r, on: id => !!O[id], hit, draw};
+}
+window.FX = FX;
+
+// ---------- the page: levels and rounds as 381-1, presets and toggles over them ----------
+const $ = id => document.getElementById(id), lv = $('lv'), rd = $('rd'), f = $('f'), an = $('an'), pre = $('pre'), note = $('note'), side = $('side'), tg = $('tg');
+const page = (L, r) => `${L.t}-${r}-${L.file}-boss-builds.html`;
+let st = {l: 0, r: 3, o: null, side: false}, seq = 0, own = [];
+try { Object.assign(st, JSON.parse(localStorage.getItem('382-boss-builds-animations')) || {}); } catch {}
+if (st.o) for (const id in O) if (id in st.o) O[id] = !!st.o[id];
+const save = () => { st.o = O; try { localStorage.setItem('382-boss-builds-animations', JSON.stringify(st)); } catch {} };
+
+// A level's own presets: r/382/<file>-<n>.json, n from 1 to OWN, each {"name": ..., "on": [toggle ids], "note": ...}; a missing or broken file is skipped
+// ponytail: probes OWN numbers a level, raise it if a level gets more presets
+const OWN = 9, cache = {};
+const loadOwn = L => cache[L.file] ??= Promise.all(Array.from({length: OWN}, (_, i) =>
+  fetch(`382/${L.file}-${i + 1}.json`).then(x => x.ok ? x.json() : null).catch(() => null)))
+  .then(ps => ps.filter(p => p && typeof p.name === 'string' && Array.isArray(p.on)));
+
+lv.insertAdjacentHTML('beforeend', LEVELS.map((L, i) => `<button data-l="${i}"><b>${i + 1}</b>${L.name}</button>`).join(''));
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const toggles = list => list.map(([id, l, d]) => `<label><input type="checkbox" data-id="${id}"><span><b>${l}</b><small>${d}</small></span></label>`).join('');
+$('cur').innerHTML = toggles(GAME); $('ide').innerHTML = toggles(IDEAS);
+
+const all = () => [...PRESETS, ...own];
+function sync() {
+  side.querySelectorAll('input').forEach(i => i.checked = O[i.dataset.id]);
+  const lit = all().find(p => Object.keys(O).every(id => O[id] === p.on.includes(id)));
+  pre.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', all()[+b.dataset.p] === lit));
+  note.textContent = lit ? lit.note || lit.name : '';
+  tg.setAttribute('aria-expanded', !side.hidden);
+  save();
+}
+function presets() {
+  pre.querySelectorAll('button,.sep').forEach(b => b.remove());
+  pre.insertAdjacentHTML('beforeend', PRESETS.map((p, i) => `<button data-p="${i}">${esc(p.name)}</button>`).join('')
+    + (own.length ? '<i class="sep"></i>' : '') + own.map((p, i) => `<button class="own" data-p="${PRESETS.length + i}">${esc(p.name)}</button>`).join(''));
+  sync();
+}
+
+function show() {
+  const L = LEVELS[st.l] || LEVELS[(st.l = 0)];
+  if (st.r !== 'today' && !(st.r >= 1 && st.r <= L.rounds)) st.r = L.rounds;
+  for (const b of lv.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.l === st.l);
+  rd.querySelectorAll('button').forEach(b => b.remove());
+  rd.insertAdjacentHTML('beforeend', [...Array.from({length: L.rounds}, (_, i) => i + 1), 'today'].map(r =>
+    `<button data-r="${r}" aria-pressed="${r === st.r}">${r === 'today' ? 'Today' : r}</button>`).join(''));
+  save();
+  own = []; presets();
+  const k = ++seq;
+  loadOwn(L).then(ps => { if (k === seq) { own = ps; presets(); } });
+  const src = page(L, st.r === 'today' ? L.rounds : st.r);
+  f.title = `${L.name}, ${st.r === 'today' ? 'today' : 'round ' + st.r}`;
+  made = 0;
+  // the page as fetched, with window.FX before its script runs (and for Today its Today switch clicked); if the fetch is refused, the page as is, with no animations
+  fetch(src).then(x => x.text()).then(h => {
+    if (k !== seq) return;
+    h = h.replace(/<head>/i, '<head><script>window.FX=parent.FX<\/script>');
+    if (st.r === 'today') { const i = h.lastIndexOf('</body>'); h = h.slice(0, i) + `<script>document.querySelector('${TODAY}')?.click()<\/script>` + h.slice(i); }
+    f.removeAttribute('src'); f.srcdoc = h;
+  }).catch(() => { if (k === seq) { f.removeAttribute('srcdoc'); f.src = src; } });
+}
+// a round page with no hooks (rounds 1 and 2) makes no FX: the animation bar dims (checked a moment after load, as a page may make its FX on its first draw)
+f.addEventListener('load', () => { const k = seq; setTimeout(() => { if (k === seq) an.classList.toggle('off', !made); }, 400); });
+
+lv.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.l = +b.dataset.l; show(); } });
+rd.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.r = b.dataset.r === 'today' ? 'today' : +b.dataset.r; show(); } });
+pre.addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; const p = all()[+b.dataset.p]; for (const id in O) O[id] = p.on.includes(id); sync(); });
+side.addEventListener('change', e => { const id = e.target.dataset.id; if (id) { O[id] = e.target.checked; sync(); } });
+$('none').onclick = () => { IDEAS.forEach(([id]) => O[id] = false); sync(); };
+$('all').onclick = () => { IDEAS.forEach(([id]) => O[id] = id !== 'stepped'); sync(); };   // the stepped slide fights the overshoot
+tg.onclick = () => { side.hidden = !side.hidden; st.side = !side.hidden; sync(); };
+side.hidden = !st.side;
+show();
+}
+</script>
+</body>
+</html>

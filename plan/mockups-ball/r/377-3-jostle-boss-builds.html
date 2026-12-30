@@ -59,6 +59,14 @@ const SLIDE = 1, APART = .06;   // a pushed crate's slide out of the boss's face
 const SIDES = [4, 8, 4, 12, 4, 8], RACK_FULL = .92, SHELVES = ROWS / 2;
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cx = $('cv').getContext('2d'), ox = $('ov').getContext('2d');
+// 382: the brick animations, when the page is framed with them; tracked by each painted brick's 16 × 64 cell, unturned
+const fx = window.FX ? FX(cx) : null;
+let looks = new Map();
+function look(b, k) {   // brick k of crate b: [dx, dy, sx, sy], its move and its scale about its centre
+  let t = looks.get(k); if (t) return t;
+  const [X, Y] = wc(b, k), x = X - off, [x2, y2, w2, h2] = fx.r(k, x - 8, Y - 32, 16, 64, 0, !!b.lay);
+  looks.set(k, t = [x2 + w2 / 2 - x, y2 + h2 / 2 - Y, w2 / 16, h2 / 64]); return t;
+}
 
 // Board._jostle's strip k at density f: its crates' side, count and the strip's width, in columns
 function strip(k, f) {
@@ -257,9 +265,9 @@ function burst(x, y, col, n = 8) {
 function knock(b, px, py, jx, jy) { b.vx += jx * b.imx; b.vy += jy * b.imy; b.w += ((px - b.fx) * jy - (py - b.y) * jx) * b.iI; }
 function hit(b, k, dmg = 1) {
   if (k.hp <= 0) return;
-  k.hp -= dmg; if (k.hp > 0) return;
+  k.hp -= dmg; if (k.hp > 0) { fx?.hit(k, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
   const [x, y] = wc(b, k);
-  burst(x, y, COL[k.kind]);
+  if (fx && k.kind === 'plain') fx.hit(k, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(x, y, COL[k.kind]);
   b.bricks.splice(b.bricks.indexOf(k), 1);
   if (b.bricks.length && !b.lay) hull(b);
   if (k.kind === 'expl') timers.push({t: now + .15, fn: () => {
@@ -358,9 +366,11 @@ function update(dt) {
 // ---------- draw ----------
 const lit = (c, blur = 10) => { cx.shadowColor = c; cx.shadowBlur = blur; }, unlit = () => { cx.shadowBlur = 0; };
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function quad(c, b, x0, y0, x1, y1) {
-  const co = Math.cos(b.a), si = Math.sin(b.a), X = b.fx - off;
-  [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](X + x * co - y * si, b.y + x * si + y * co));
+function quad(c, b, x0, y0, x1, y1, k) {
+  const co = Math.cos(b.a), si = Math.sin(b.a);
+  let X = b.fx - off, Y = b.y;
+  if (k && fx) { const [dx, dy, sx, sy] = look(b, k), mx = (k.x0 + k.x1) / 2, my = (k.y0 + k.y1) / 2; X += dx; Y += dy; x0 = mx + (x0 - mx) * sx; x1 = mx + (x1 - mx) * sx; y0 = my + (y0 - my) * sy; y1 = my + (y1 - my) * sy; }
+  [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](X + x * co - y * si, Y + x * si + y * co));
   c.closePath();
 }
 function draw() {
@@ -377,6 +387,7 @@ function draw() {
   cx.fillStyle = '#123448';
   cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
   cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+  fx?.begin(now, Math.min(bx, bossX())); looks = new Map();
   cx.strokeStyle = '#ffc825'; cx.globalAlpha = seen.mid ? .2 : .45; cx.lineWidth = 3; cx.setLineDash([24, 24]);   // the arena's middle
   cx.beginPath(); cx.moveTo(MID * CW, 0); cx.lineTo(MID * CW, H); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
   const LX = LOSS * CW;
@@ -385,18 +396,19 @@ function draw() {
   const vis = bodies.filter(b => b.fx - off + b.R > -LANE && b.fx - off - b.R < bx + 4);
   for (const kind of ['plain', 'expl']) {
     cx.beginPath(); let any = false;
-    for (const b of vis) if (!b.lay) for (const k of b.bricks) if (k.kind === kind) { quad(cx, b, k.x0 + 1.5, k.y0 + 1.5, k.x1 - 1.5, k.y1 - 1.5); any = true; }
+    for (const b of vis) if (!b.lay) for (const k of b.bricks) if (k.kind === kind) { quad(cx, b, k.x0 + 1.5, k.y0 + 1.5, k.x1 - 1.5, k.y1 - 1.5, k); any = true; }
     if (any) { cx.fillStyle = COL[kind]; lit(COL[kind], 9); cx.fill(); unlit(); }
   }
   cx.beginPath();
   for (const b of vis) for (const k of b.bricks) if (k.hp < k.max) {
     const f = (1 - k.hp / k.max) / 2, mx = (k.x0 + k.x1) / 2, my = (k.y0 + k.y1) / 2, hw = (k.x1 - k.x0 - 3) * f, hh = (k.y1 - k.y0 - 3) * f;
-    quad(cx, b, mx - hw, my - hh, mx + hw, my + hh);
+    quad(cx, b, mx - hw, my - hh, mx + hw, my + hh, k);
   }
   cx.fillStyle = '#050f1c'; cx.fill();
   cx.beginPath(); let ghosts = false;   // ghosts, sliding out of the boss: see-through, unlit
-  for (const b of vis) if (b.lay) for (const k of b.bricks) { quad(cx, b, k.x0 + 1.5, k.y0 + 1.5, k.x1 - 1.5, k.y1 - 1.5); ghosts = true; }
+  for (const b of vis) if (b.lay) for (const k of b.bricks) { quad(cx, b, k.x0 + 1.5, k.y0 + 1.5, k.x1 - 1.5, k.y1 - 1.5, k); ghosts = true; }
   if (ghosts) { cx.globalAlpha = .3; cx.fillStyle = COL.plain; cx.fill(); cx.globalAlpha = 1; }
+  fx?.draw();
   if (!end || end === 'lost') {
     const X = bossX(), w = BOSS_W * CW - 4;
     cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(X + 2, 2, w, H - 4); unlit();

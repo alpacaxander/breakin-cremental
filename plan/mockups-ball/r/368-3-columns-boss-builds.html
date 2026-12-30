@@ -61,7 +61,7 @@ const THROW_EVERY = 20, THROW_FAST = 10, THROW_COOLDOWN = 5, THROW_CLEAR = 6;
 const PAST = 100;                                                            // columns drawn in the past-the-wall view
 
 function makeLevel(cv, kind, dens, ball_on = true, start = 'time') {
-  const cx = cv && cv.getContext('2d'), nu = kind === 'new', R = REP[dens], K = nu && start === 'time' ? HOLD[dens] : 0;
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx) : null, nu = kind === 'new', R = REP[dens], K = nu && start === 'time' ? HOLD[dens] : 0;
   // the boss's travel once the field has moved m: over each 2 repeats it holds for one (the room opens) and moves with the field for one; PH, how far into its hold it starts; K, the extra repeats its first hold runs
   const T = u => R * Math.floor(u / (2 * R)) + Math.max(0, Math.min(R, u % (2 * R) - R)), trav = m => T(Math.max(R, m + PH - K * R));
   let PH = 0, bricks, boss, ball, pad, parts, now, n, nextCyc, moved, nextP, end, endT, throwAt, hitAt, tIdx, layFlash, midT;
@@ -138,9 +138,9 @@ function makeLevel(cv, kind, dens, ball_on = true, start = 'time') {
       if (--boss.hp <= 0) { burst(xAt(boss) * CW, ball.y, COL.boss, 40); finish('won'); }
       return;
     }
-    if (--b.hp > 0) return;
+    if (--b.hp > 0) { fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
     bricks.splice(bricks.indexOf(b), 1); stats.broke++;
-    burst(xAt(b) * CW + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
+    if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(xAt(b) * CW + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
   }
 
   const backX = () => Math.min(GW, (xAt(boss) + BOSSW) * CW);
@@ -219,29 +219,32 @@ function makeLevel(cv, kind, dens, ball_on = true, start = 'time') {
     cx.fillStyle = '#44261f';
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(bxs, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + (past ? VC * CW : bx) * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, xAt(boss) * CW));   // 382: the brick animations, when the page is framed with them
     // the middle
     cx.fillStyle = COL.gold; cx.globalAlpha = .55; for (let y = 0; y < H; y += 24) cx.fillRect(MIDC * CW - 1, y, 2, 12); cx.globalAlpha = 1;
     // the loss line
     let near = Infinity; for (const b of bricks) near = Math.min(near, (xAt(b) - LOSSC) * CW);
     cx.globalAlpha = Math.max(.15, Math.min(1, 1 - near / 64)); cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSSC * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
     const nextS = nextCyc, warn = b => { const k = b.s0 > now ? b.s0 - now : nextS + lane(b.c) * APART - now; return k > 0 && k < WARN ? 1 - k / WARN : 0; };
-    cx.beginPath(); for (const b of bricks) if (b.g <= now) cx.rect(xAt(b) * CW + 1, b.q * Q + 1, CW - 2, b.h * Q - 2);
+    const box = (b, x, y, w, h) => fx ? fx.r(b, x, y, w, h, b.g > now ? 0 : warn(b), b.g > now) : [x, y, w, h];
+    cx.beginPath(); for (const b of bricks) if (b.g <= now) cx.rect(...box(b, xAt(b) * CW + 1, b.q * Q + 1, CW - 2, b.h * Q - 2));
     cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
     // a ghost: balls pass through it and it takes no damage, till it is in place
-    cx.beginPath(); for (const b of bricks) if (b.g > now) cx.rect(xAt(b) * CW + 2, b.q * Q + 2, CW - 4, b.h * Q - 4);
+    cx.beginPath(); for (const b of bricks) if (b.g > now) cx.rect(...box(b, xAt(b) * CW + 2, b.q * Q + 2, CW - 4, b.h * Q - 4));
     cx.globalAlpha = .6; cx.strokeStyle = COL.plain; cx.lineWidth = 2; cx.stroke(); cx.globalAlpha = .12; cx.fillStyle = COL.plain; cx.fill(); cx.globalAlpha = 1;
     const bxx = xAt(boss) * CW;
     cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit();
     if (boss.hp < boss.max) { const k = 1 - boss.hp / boss.max, w = BOSSW * CW - 2; cx.fillStyle = '#120909'; cx.fillRect(bxx + 1 + w * (1 - k) / 2, 1 + (H - 2) * (1 - k) / 2, w * k, (H - 2) * k); }
-    const bw = !nu || boss.c <= MIDC || trav(moved + BY) > trav(moved) ? warn({s0: boss.s0, c: boss.c}) : 0, lw = lay ? 1 - (now - layFlash) / 1.2 : 0;
+    const bw = fx && !fx.on('warn') ? 0 : !nu || boss.c <= MIDC || trav(moved + BY) > trav(moved) ? warn({s0: boss.s0, c: boss.c}) : 0, lw = lay ? 1 - (now - layFlash) / 1.2 : 0;
     if (bw || lw) { cx.globalAlpha = .7 * Math.max(bw, lw); cx.fillStyle = lw ? COL.sky : COL.ink; lit(cx.fillStyle, 10); cx.fillRect(bxx, 0, 4, H); unlit(); cx.globalAlpha = 1; }
     for (const b of bricks) {
       if (b.g > now) continue;
-      const x = xAt(b) * CW + 1, y = b.q * Q + 1, w = CW - 2, h = b.h * Q - 2;
+      const [x, y, w, h] = box(b, xAt(b) * CW + 1, b.q * Q + 1, CW - 2, b.h * Q - 2);
       if (b.hp < b.max) { const k = 1 - b.hp / b.max; cx.fillStyle = '#120909'; cx.fillRect(x + w * (1 - k) / 2, y + h * (1 - k) / 2, w * k, h * k); }
-      const fw = warn(b); if (fw) { cx.globalAlpha = .6 * fw; cx.fillStyle = COL.ink; lit(COL.ink, 8 * fw); cx.fillRect(x - 1, y, 3, h); unlit(); cx.globalAlpha = 1; }
+      const fw = fx && !fx.on('warn') ? 0 : warn(b); if (fw) { cx.globalAlpha = .6 * fw; cx.fillStyle = COL.ink; lit(COL.ink, 8 * fw); cx.fillRect(x - 1, y, 3, h); unlit(); cx.globalAlpha = 1; }
       if (b.thrown) { cx.fillStyle = '#120909'; cx.globalAlpha = .45; cx.fillRect(x + w / 2 - 1, y + 2, 2, h - 4); cx.globalAlpha = 1; }
     }
+    fx?.draw();
     if (past) { cx.fillStyle = '#120909'; cx.globalAlpha = .6; cx.fillRect(bx + 6 / Z, 0, PAST * CW, H); cx.globalAlpha = 1; }
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();

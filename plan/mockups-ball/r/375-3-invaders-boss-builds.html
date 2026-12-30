@@ -74,7 +74,7 @@ function style(dens) { // Board._invaders at 40 rows
 
 // kind 'boss' (this concept) or 'today' (level 8 as built)
 function makeLevel(cv, kind, dens, k) { // k: [first beat, front shift], the boss's knobs
-  const cx = cv && cv.getContext('2d'), L = style(dens), lays = kind === 'boss';
+  const cx = cv && cv.getContext('2d'), fx = cx && window.FX ? FX(cx) : null, L = style(dens), lays = kind === 'boss';
   const LANE = 69 / Z, PADX = -LANE;
   const START = lays ? COLS - 1 : LENGTH, BEAT0 = lays ? k[0] : FIRST, SHIFT = lays ? k[1] : 0; // its front a column in view
   let sq, ball, pad, parts, boss, now, acc, end, endT, mid, bossAt, owed, throwAt, coolAt;
@@ -169,9 +169,9 @@ function makeLevel(cv, kind, dens, k) { // k: [first beat, front shift], the bos
     if (!cx) return;
     for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 160; parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, max: .45, col, s: 2 + Math.random() * 3}); }
   }
-  function kill(s, b, col) {
+  function kill(s, b, col, quiet) {
     b.live = false; s.alive--; box(s);
-    burst((val(s.x) + b.c) * CW + CW / 2, (val(s.y) + b.q) * Q + 32, col);
+    if (!quiet) burst((val(s.x) + b.c) * CW + CW / 2, (val(s.y) + b.q) * Q + 32, col);
   }
   function hit(o) {
     if (o === boss) {
@@ -179,7 +179,7 @@ function makeLevel(cv, kind, dens, k) { // k: [first beat, front shift], the bos
       if (--boss.hp <= 0) { burst(val(boss.x) * CW, ball.y, COL.boss, 40); finish('won'); }
       return;
     }
-    const [s, b] = o; if (--b.hp <= 0) kill(s, b, COL.plain);
+    const [s, b] = o; fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, b.hp <= 1); if (--b.hp <= 0) kill(s, b, COL.plain, !!fx);   // 382: framed with the animations, theirs is the break
   }
   function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; if (how === 'lost') stats.line = now; }
   function lossLine() {
@@ -275,6 +275,7 @@ function makeLevel(cv, kind, dens, k) { // k: [first beat, front shift], the bos
     cx.fillStyle = '#44261f';
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(0, GY, GX + bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, val(boss.x) * CW));   // 382: the brick animations, when the page is framed with them
     cx.setLineDash([24, 24]); cx.strokeStyle = '#657392'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(MID * CW, 0); cx.lineTo(MID * CW, H); cx.stroke(); cx.setLineDash([]);
     cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit();
     const vis = [], ghosts = [];
@@ -284,13 +285,14 @@ function makeLevel(cv, kind, dens, k) { // k: [first beat, front shift], the bos
       if (q.ghost) { ghosts.push(q); continue; }
       const ox = val(q.x) * CW, oy = val(q.y) * Q;
       if (ox + q.minc * CW > bx) continue;
-      for (const b of q.bricks) if (b.live) { const r = [ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62]; cx.rect(...r); if (b.hp < b.max) vis.push(r); }
+      for (const b of q.bricks) if (b.live) { const r0 = [ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62], r = fx ? fx.r(b, ...r0, 0, false) : r0; cx.rect(...r); if (b.hp < b.max) vis.push(r); }
     }
     cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
     cx.fillStyle = '#120909'; for (const [x, y, w, h] of vis) cx.fillRect(x + w / 4, y + h / 4, w / 2, h / 2);
     cx.globalAlpha = .35; cx.fillStyle = COL.plain; // a ghost: unlit and dim until it lands
-    for (const q of ghosts) { const ox = val(q.x) * CW, oy = val(q.y) * Q; for (const b of q.bricks) cx.fillRect(ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62); }
+    for (const q of ghosts) { const ox = val(q.x) * CW, oy = val(q.y) * Q; for (const b of q.bricks) { const r = [ox + b.c * CW + 1, oy + b.q * Q + 1, CW - 2, 62]; cx.fillRect(...(fx ? fx.r(b, ...r, 0, true) : r)); } }
     cx.globalAlpha = 1;
+    fx?.draw();
     const bxx = val(boss.x) * CW; if (bxx < bx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit(); }
     for (const p of parts) { cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; lit(p.col, 6); cx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
     cx.globalAlpha = 1; unlit();

@@ -90,7 +90,7 @@ function column(x, rs) { // the painted bricks of column x: each run of squares 
 
 // kind 'new' (the boss lays as it comes) or 'today' (the whole level up front)
 function makeLevel(cv, kind, dens) {
-  const cx = cv.getContext('2d'), fresh = kind === 'new', rs = rise(dens / 100);
+  const cx = cv.getContext('2d'), fx = window.FX ? FX(cx) : null, fresh = kind === 'new', rs = rise(dens / 100);
   let cols, live, ghosts, ball, pad, parts, now, front, laid, printing, end, endT, midAt, lineAt, nBricks, squares;
   const stats = {won: 0, lost: 0};
 
@@ -154,8 +154,9 @@ function makeLevel(cv, kind, dens) {
   }
   function hit(b) {
     if (b === 'boss') { burst(bossX(), ball.y + BS / 2, COL.boss, 6); return; } // no HP here: the round runs to the line
-    if (!live.has(b) || --b.hp > 0) return;
-    live.delete(b); burst(b.c * CW - off() + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
+    if (!live.has(b)) return;
+    if (--b.hp > 0) { fx?.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, false); return; }
+    live.delete(b); if (fx) fx.hit(b, ball.x + BS / 2, ball.y + BS / 2, ball.vx, ball.vy, true); else burst(b.c * CW - off() + CW / 2, b.q * Q + b.h * Q / 2, COL.plain);
   }
   function finish(how) { if (end) return; end = how; endT = 2.5; stats[how]++; }
 
@@ -225,6 +226,7 @@ function makeLevel(cv, kind, dens) {
     cx.fillStyle = COL.wall;
     cx.fillRect(GX - 4, GY - 6, bx * Z + 10, 6); cx.fillRect(GX - 4, GY + H * Z, bx * Z + 10, 6); cx.fillRect(GX + bx * Z, GY, 6, H * Z);
     cx.save(); cx.beginPath(); cx.rect(GX, GY, bx * Z, H * Z); cx.clip(); cx.translate(GX, GY); cx.scale(Z, Z);
+    fx?.begin(now, Math.min(bx, bossX()));   // 382: the brick animations, when the page is framed with them
     cx.fillStyle = COL.mid; for (let y = 0; y < H; y += 32) cx.fillRect(MID * CW - 1, y, 2, 16); // the arena's middle
     cx.globalAlpha = .7; cx.fillStyle = COL.danger; lit(COL.danger, 8); cx.fillRect(LOSS * CW - 1, 0, 2, H); unlit(); cx.globalAlpha = 1;
     const vis = [];
@@ -232,7 +234,7 @@ function makeLevel(cv, kind, dens) {
       if ((C0 + i) * CW - o > bx) break;
       for (const b of cols[i]?.bricks || []) if (live.has(b)) vis.push(b);
     }
-    const rect = b => [b.c * CW - o + 1, b.q * Q + 1, CW - 2, b.h * Q - 2];
+    const rect = b => { const r = [b.c * CW - o + 1, b.q * Q + 1, CW - 2, b.h * Q - 2]; return fx ? fx.r(b, ...r, 0, !b.solid) : r; };
     cx.beginPath(); for (const b of vis) if (b.solid) cx.rect(...rect(b));
     cx.fillStyle = COL.plain; lit(COL.plain, 9); cx.fill(); unlit();
     for (const b of vis) {
@@ -243,6 +245,7 @@ function makeLevel(cv, kind, dens) {
       } else if (k < 1) { cx.globalAlpha = 1 - k; cx.fillStyle = '#ffd2ff'; lit(COL.plain, 16); cx.fillRect(x, y, w, h); unlit(); cx.globalAlpha = 1; }
       if (b.hp < b.max) { cx.fillStyle = COL.bg; cx.fillRect(x + w / 4, y + h / 4, w / 2, h / 2); }
     }
+    fx?.draw();
     const bxx = bossX();
     if (bxx < bx) { cx.fillStyle = COL.boss; lit(COL.boss, 9); cx.fillRect(bxx + 1, 1, BOSSW * CW - 2, H - 2); unlit(); }
     if (printing && !end) { // the print head: a bar down the column being laid, and its beam from the boss
