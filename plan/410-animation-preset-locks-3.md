@@ -1,7 +1,7 @@
 ---
 id: 410
 title: Animation preset for Locks (level 9), version 3, Bold
-status: running
+status: needs-input
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -25,3 +25,7 @@ One preset of 069's movement animations for Locks (level 9) on the combined boss
 ## Feedback
 
 ## Notes
+- **Blast doors** (`plan/mockups-ball/r/382/locks-3.json`): today's six beats with shiver, wind-up, overshoot, stretch and squash, smear, hit recoil and unfold in.
+- Why: Locks is an airlock, and Bold here means a pressurised machine: the field trembles through the warning and cocks back before it moves; the doors slam shut and swing open stretched, trailing a smear, a little past and squashed as they land; a ball locked in a sealed room makes the walls it hits rattle; and each unit the boss lays grows out of its face and swells as it turns solid. Looked at on the boss-builds page, Locks round 3 at 25% in headless Chrome: the doors still read clearly as shut or open, and there were no errors.
+- Left out (my call): column wave and row cascade, because at 165 columns and 44 rows the wave draws the back doors up to about 1 s late, and the cascade draws a door's bricks up to about 0.5 s apart from top to bottom, so a door comes apart as it slides; on this level the shut door is the only cue. Stepped slide, because it fights the overshoot (and Bulkhead, locks-2, has it). Idle bob, because it makes the seam where the two halves meet waver. Elastic shove, because nothing on Locks moves away from the paddle, so it would never fire.
+- Question: while the field steps, the stretch's squash shrinks each door brick a little, so a shut door shows thin dark lines between its bricks for the length of the step. Is that fine for the Bold pick, or should stretch come out (leaving the smear for speed)?
