@@ -4,7 +4,7 @@ title: Pick each level's brick animations, in the game
 status: ready
 kind: explore
 parent: 425
-blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 426, 427, 428]
+blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 426, 427, 428, 430]
 ---
 
 ## Original ask
