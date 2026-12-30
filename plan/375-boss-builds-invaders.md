@@ -1,7 +1,7 @@
 ---
 id: 375
 title: "Boss builds the level: level 8, Invaders"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -71,3 +71,13 @@ How the boss lays level 8's Invaders as it advances at half the field's speed on
   1. The boss is in view from the round's start at 25% (its start is 3 columns past the back wall). Fine, or should less be laid up front and the boss wait off screen?
   2. Keep laying past the middle at half speed (the boss reaches the loss line later than today), or stop laying there and close up at the field's speed?
   3. Keep the hit throw of the small squadron, or drop throws entirely on Invaders?
+
+### Round 2
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (gallery, "Boss builds the level", 8, Invaders, r:2; file `r/375-2-invaders-boss-builds.html`).
+- **The cycle:** from the end of a squadron's pitch, the boss holds while the field moves a pitch away (P/1.86 s, P = 18, 13, 13, 17, 16 columns at 25 to 67%), launches the next squadron out of its face, then moves P with the field, 4 columns on each beat (2.15 s, sliding over half of it, the last step short), and again: P every 2P/1.86 s, half the field's pace. Each squadron lands on the pattern's lattice, a pitch behind the rearmost; if that pitch has not opened at launch time (the field is slower), it holds until it does. It may not come within the moat of the rearmost's back; a step it cannot take is banked. It keeps laying past the middle to the loss line; near the line, with no room for a squadron, it comes on without laying. No throws of either kind.
+- **Ghost:** a launched squadron slides from the boss's face to its place over the slide time (1.08 s), drawn dim and unlit; the ball passes through it and it takes no damage; solid once it lands. My call: it sweeps in step with the squadron two ahead while it slides out, not starting its sweep on landing as the planner's description had it. Started out of step, it reaches the wall at other times than the squadron ahead, and the close order then makes it lose whole steps (about 20% of the field's pace at 33%).
+- **The start:** out of view at every density: column 151, 151, 151, 158 and 155, with 5, 7, 7, 6 and 6 squadrons laid up front (today 10, 14, 14, 11, 11 to column 234). A first hold (6.4, 24.2, 22.0, 34.4 and 32.1 s, off screen) is the fine knob on its timing. The boss comes into view at 6.7 s at 25% (22 to 39 s at the others; today 46 to 57 s).
+- **The two times** (the boss's front at the middle; today's measured in the game, as in round 1): 85.1 / 85.1 s at 25%, 97.2 / 97.2 s at 42%; but 99.7 against 97.0 at 33%, 116.9 against 113.3 at 50% and 110.8 against 112.1 at 67%. At those three the squadrons jam in close order at the loss line, so the field near the boss makes only 1.2 to 1.4 columns a second, not 1.86. The boss then waits for each pitch to open (it moves at half the field's real speed), the hold stops counting, and its time jumps by a whole cycle (10 to 13 s) from one start column to the next. These are the closest any start column from 151 up gets. Starting in view does not help either: the times jump the same way there. (This page's own Today port reaches the middle at 85.8, 109.5, 98.7, 115.7 and 113.8 s; its jam at 33% runs slower than the game's.) The loss line comes at 164, 200, 183, 230 and 223 s, against today's 126, 169, 150, 172 and 172 s in the port.
+- Questions:
+  1. At 33, 50 and 67% (the jammed field), half the field's real speed misses today's time by 1.3 to 3.6 s. Accept that, or should the boss's half be counted from the level's pace (1.86 columns a second), which the jam then holds back anyway? Or should the squadrons' close order give way (for example, a squadron at the wall steps with less than the 2-square gap) so the field keeps its pace?
+  2. The ghost sweeps in step with the squadrons ahead while it slides out, so the formation keeps its close order. Is that fine, or must it come out still and start its sweep only once it lands, which costs it steps?
