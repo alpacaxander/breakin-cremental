@@ -1,7 +1,7 @@
 ---
 id: 424
 title: "The boss builds Blocks (level 10)"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: [415]

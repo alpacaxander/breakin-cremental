@@ -1,7 +1,7 @@
 ---
 id: 421
 title: "The boss builds Teeth (level 7)"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: [415]

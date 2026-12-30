@@ -1,7 +1,7 @@
 ---
 id: 418
 title: "The boss builds Scatter (level 4)"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: [415]

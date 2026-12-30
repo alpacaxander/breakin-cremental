@@ -1,7 +1,7 @@
 ---
 id: 417
 title: "The boss builds Checkerboard (level 3)"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: [415]

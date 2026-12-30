@@ -34,6 +34,7 @@ How the parallel tickets work (170 to 173):
 - Every child ticket is done.
 
 ## Pointers
+- Since 415 (2026-12-30) the boss throws nothing on any level: shot 8g in `tests/media/trailer/drafts/ch8-end.txt` still uses the deleted `tb2_ch8_rage` clip, and some draft notes still describe throws.
 - `plan/021-trailer-changes.md` (the old trailer's group, its artifact https://claude.ai/artifact/1eXvkQmFYZdo4foW8NYmEf).
 - `tests/media/trailer/main.txt`, `tests/media/trailers.sh`, `tests/clips.gd`, `tests/clips/`, `tests/media/beats/`, `docs/business/media/README.md`.
 - `docs/design.md` (the game now), `docs/art.md`, `docs/audio.md` (the music and its stems).

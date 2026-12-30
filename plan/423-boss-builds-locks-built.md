@@ -1,7 +1,7 @@
 ---
 id: 423
 title: "The boss builds Locks (level 9)"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: [415]
