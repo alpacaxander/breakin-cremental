@@ -1,7 +1,7 @@
 ---
 id: 375
 title: "Boss builds the level: level 8, Invaders"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -95,3 +95,15 @@ How the boss lays level 8's Invaders as it advances at half the field's speed on
 - Questions:
   1. At 33, 50 and 67% (the jammed field), half the field's real speed misses today's time by 1.3 to 3.6 s. Accept that, or should the boss's half be counted from the level's pace (1.86 columns a second), which the jam then holds back anyway? Or should the squadrons' close order give way (for example, a squadron at the wall steps with less than the 2-square gap) so the field keeps its pace?
   2. The ghost sweeps in step with the squadrons ahead while it slides out, so the formation keeps its close order. Is that fine, or must it come out still and start its sweep only once it lands, which costs it steps?
+
+### Round 3
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (gallery, "Boss builds the level", 8, Invaders, r:3; file `r/375-3-invaders-boss-builds.html`).
+- **The start:** the boss at column 149, its front one column in view, partway through a hold, with only the squadrons whose backs are in front of its moat laid (6, 7, 8, 5 and 6 of today's 10, 14, 14, 11 and 11 at 25 to 67%). It runs its cycle from the start, with no first hold off screen.
+- **The cycle:** round 2's, but the hold now ends on the field, not on a clock: once its move is done, it launches as soon as the squadron a pitch behind the rearmost fits in front of its moat (the field has moved a pitch away). The squadron slides out of its face as a ghost, as in round 2. It then moves a pitch (13 to 18 columns), up to 4 columns on each of its beats (every 2.15 s), never into the moat in front of the rearmost's back (a step it cannot take is banked). That is exactly half the field's real speed on average, since each pitch it moves the pattern grows a pitch behind the field.
+- **The gap:** the game's moat, 4 columns (`Board.MOAT`), at every density. After each launch and through each move it is 4 again at the boss's next beat (4 to 6 at the end of a move at 25%, where 18 columns are not whole 4-column steps). It opens only during a hold, as the room for the next squadron, and at the start at 33, 50 and 67% (9 to 17 columns), where the boss starts partway into a hold. Round 2's 11 columns came from waiting for room for the next squadron's whole pitch, not just its back.
+- **At the middle:** it stops laying (5, 6, 6, 5 and 5 laid by then) and moves on with the field, 4 columns a beat and never into the moat, as today's boss does. The gap there runs 4 to 11 columns, because a squadron the ball has thinned steps quicker than the boss's 4 a beat. No throws.
+- **The two times (my call: the front):** held to the field like this, the boss's face is the rearmost's back plus the moat through each move, so where the squadrons stand sets its time at the middle, and its beat, the one free knob, moves it 2.15 s at most. With today's front column (44) it reaches the middle at 85.1, 99.7, 90.7, 116.9 and 110.8 s against the game's 85.1, 97.0, 97.2, 113.3 and 112.1. Starting further back matches only 42% (from column 150, out of view), and one gap for every density (searched 4 to 18 columns) still misses one density by 4.1 s or more. So On time, the page's default, shifts the squadrons laid up front by 0, +1, −1, +5 and +1 columns from column 44 (the smallest shifts that hit), with the boss's first beat at 0.01, 1.94, 1.34, 0.74 and 1.97 s. It reaches the middle at 85.10, 96.99, 97.20, 113.29 and 112.10 s, today's times (checked headless; the page runs the same fixed steps). Column 44, the other switch, keeps today's front. The times are touchy: where the squadrons jam at the loss line, a column's shift can move them by a whole cycle (up to 20 s at 67%).
+- **The loss line:** 125.8, 142.8, 141.9, 173.3 and 166.0 s (On time), against this page's Today port at 125.9, 169.0, 149.6, 172.0 and 172.0 s.
+- Questions:
+  1. On time moves the field's front by up to 5 columns (2.7 s at 50%) from today's column 44 so the boss's time matches. The other ways are a gap set per density (4, 10, 16, 15 and 5 columns at 25 to 67%) or accepting misses of up to 6.5 s with today's front. Is moving the front fine?
+  2. After the middle the boss moves 4 columns a beat, as today, and the gap opens to 11 where the ball thins the rear squadron. Should it close up faster to hold the moat?
