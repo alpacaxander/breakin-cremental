@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Mockup of brick movement animations, with toggles
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -63,3 +63,20 @@ Round 2 (2026-12-30): [Brick movement animations, round 2](https://claude.ai/art
 Questions:
 1. Which ideas to keep, at what numbers, and do any replace a current beat rather than add to it? (Round 1's question, still open.)
 2. While 368 to 377 decide how a spawned section comes out of the boss (sliding out as a ghost, or materializing in front), should this page also try ideas for that spawn (for example the unfold, a fade or a ghost-to-solid flash), or stay on the field's advance?
+
+Round 3 (2026-12-30): [Brick movement animations, round 3: presets](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m069-3), in the gallery as `r/069-3-brick-animation-presets.html`, beside round 2.
+
+- **What changed from round 2:** a Preset row in the sticky controls. A preset sets every toggle, the game's and the ideas', to its combination; its button stays lit, with a line under the field saying what it is, while the toggles match it, and goes dark once one is changed by hand. The simulation is round 2's, untouched.
+- **My calls:** seven presets, each a look, set by toggles only (none changes the advance, pace or balls):
+  - **Today:** the game's seven beats, no ideas (the page's start, and a reset).
+  - **Quiet:** only the slide, the hit flash and the break pop; no warning, landing or swell.
+  - **Springy:** today's beats plus wind-up, overshoot, stretch and squash, hit recoil and elastic shove (the cartoon set).
+  - **Rush:** today's beats plus wind-up, stretch and squash and smear (speed; strongest at 2.61 and on the quarter step).
+  - **Ripple:** today's beats plus column wave, row cascade and idle bob (the field as one body).
+  - **Clockwork:** today's beats plus stepped slide and shiver (a machine ratcheting; best on Heavy).
+  - **Built at the back:** today's beats plus unfold in, column wave and row cascade, a try at round 2's question 2 (a section coming out of the boss, 368 to 377).
+- Not seen rendered; the script parses clean in Node. The bloom is faked as before.
+
+Questions:
+1. Do any of the presets (or a mix of them) read as the game's look? Which, and should it replace today's set or ride on it? (Round 2's question 1, by preset.)
+2. Should a preset also pick its advance and pace (Clockwork on Heavy, Rush at 2.61), or stay toggles only?
