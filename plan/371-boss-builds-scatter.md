@@ -1,7 +1,7 @@
 ---
 id: 371
 title: "Boss builds the level: level 4, Scatter"
-status: needs-input
+status: running
 kind: explore
 parent: 367
 blocked_by: []
@@ -60,6 +60,20 @@ How the boss lays level 4's Scatter as it advances at half the field's speed on 
 > Send it back to the mockup ticket. Include your descriptions and my response.
 
 (Round 2, from the owner's answers, on top of round 1's page: the boss starts out of view (not in view from the start); it keeps laying past the middle; it makes no throws; it runs the cycle above, with this level's spawn section as described; a spawned section is a ghost while it moves from the boss into its place (balls pass through it and it takes no damage), solid once in place; the boss still reaches the arena's middle at today's time, its starting point set to make that hold.)
+
+> Add better handling of different versions of the level movement mockups.
+>
+> I changed my mind, the boss should stop generating in the middle.
+>
+> March movement: Alternating rows should move together and move past the other alternating rows. They should ladder past each other.
+>
+> Stairs movement: You are not understanding the columns I am refering to. It looks like you are splitting multiple steps. It should generate a step for each stairecase each generation.
+>
+> There seems to be a too big gap with the boss and the bricks on some levels. There should be a gap, but a relatively small & consistant one.
+
+(Asked how the boss should start out of view and still reach the middle on time, the owner chose "Show its front at the start": the boss starts with its front just in view and runs the half-speed cycle from the start. Asked what "better handling of different versions" should be, the owner chose "One combined page": all ten levels on one page with a level tab and a round switch, built as 381 once this round is in.)
+
+(Round 3, on round 2's page: the boss starts with its front just in view and runs its cycle from the start; it stops laying when it reaches the arena's middle *(assumed: and from there moves on with the field, as today)*; the gap between the boss and the bricks it has laid is small and the same on every level and density *(assumed: the game's moat, 4 columns, `Board.MOAT`, unless that breaks the cycle)*; ghosts and no throws as in round 2; it still reaches the middle at today's time. March and Stairs have their own lines above.)
 
 ## Notes
 - Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m371-1 (the gallery, under "Boss builds the level", "4, Scatter"; `r/371-1-scatter-boss-builds.html`).
