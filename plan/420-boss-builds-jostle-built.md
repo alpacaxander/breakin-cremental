@@ -1,7 +1,7 @@
 ---
 id: 420
 title: "The boss builds Jostle (level 6)"
-status: draft
+status: ready
 kind: build
 parent: 414
 blocked_by: [415]

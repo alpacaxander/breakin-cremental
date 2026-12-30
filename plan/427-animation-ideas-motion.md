@@ -1,7 +1,7 @@
 ---
 id: 427
 title: "Animation ideas that move a brick's picture: column wave, row cascade, stepped slide, wind-up, shiver, overshoot, elastic shove, idle bob, hit recoil"
-status: draft
+status: ready
 kind: build
 parent: 425
 blocked_by: [426]

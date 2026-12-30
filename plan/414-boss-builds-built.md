@@ -1,7 +1,7 @@
 ---
 id: 414
 title: The boss builds the level, in the game
-status: draft
+status: ready
 kind: group
 parent: 288
 blocked_by: []
@@ -12,6 +12,8 @@ blocked_by: []
 > 2. The latest mockup for each level looks good.
 >
 > The level changes for boss builds levels looks good with the latest mockups for each level. Give me a plan to implement all of them.
+
+> The implementers must make the boss reach the midpoint on schedule.
 
 Earlier, in 367 and its rounds:
 
@@ -35,7 +37,7 @@ Build into the game what the ten boss-builds mockups (368 to 377, round 3) show.
 - A brick on its way from the boss to its place is a ghost: balls pass through it and it takes no damage. It is solid once in place (the owner).
 - The boss stops laying when it reaches the arena's middle (the owner), and from there moves on with the field, as today (the mockups, which the owner approved).
 - The gap between the boss and the bricks it lays is small and consistent: the mockups' 4 columns (`Board.MOAT`; on Teeth the lane's own 4-column gap) (the owner approved the mockups).
-- The boss reaches the arena's middle at today's time: the owner's balance test. The mockups' start with its front in view is dropped (the owner).
+- The boss must reach the arena's middle on schedule, at today's time, at every density: the owner's balance test, and not something to leave as a miss for review (the owner). The mockups' start with its front in view is dropped (the owner).
 - Each level lays and moves as its round 3 mockup shows, except for the start (the owner: "The latest mockup for each level looks good").
 - One build ticket a level, in the game's level order. The first, 415 (Columns), also builds what every level shares.
 
@@ -43,7 +45,7 @@ Build into the game what the ten boss-builds mockups (368 to 377, round 3) show.
 - Where the boss starts, and where in its cycle, so that it reaches the middle on time *(assumed: running its half-speed cycle from the round's start, now that it may start out of view)*.
 - Round 3 made some changes only to start the boss in view: Columns' and Locks' long first wait, Locks' wider room, Blocks' long first stand, Invaders' shifted squadrons, March's On time start, Checkerboard's front at column 20, Stairs' at 26, and Teeth's grid with its cut front tooth. Keep each change, or move the start instead. Record which.
 - How the rule holds at every Brick Density, Arena Size and Long Field rank. The mockups covered the five densities at the base place.
-- How close "on time" gets. Most of the mockups matched to 0.01 s. Record any miss.
+- The middle-time test's tolerance: as tight as the game's tick allows (most mockups matched to 0.01 s).
 
 ## Pointers
 - Each child's mockup, `plan/mockups-ball/r/<ticket>-3-<pattern>-boss-builds.html`: its engine holds the level's rule. Its ticket's Feedback and its Notes, round 3. All ten levels are on one page at `plan/mockups-ball/r/381-1-boss-builds.html`.

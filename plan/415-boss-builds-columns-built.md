@@ -1,7 +1,7 @@
 ---
 id: 415
 title: "The boss builds Columns (level 1), and what every level shares"
-status: draft
+status: running
 kind: build
 parent: 414
 blocked_by: []
@@ -10,6 +10,8 @@ cleanup: simplify
 
 ## Original ask
 > The level changes for boss builds levels looks good with the latest mockups for each level. Give me a plan to implement all of them.
+
+> The implementers must make the boss reach the midpoint on schedule.
 
 ## Intent
 Columns, level 1, built as its round 3 mockup (368): only part of the level is laid up front, and the boss lays each wall out of its face, one wall a repeat, sliding it out as a ghost. This ticket also builds what every level will use:

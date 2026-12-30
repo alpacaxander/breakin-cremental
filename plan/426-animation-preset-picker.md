@@ -1,7 +1,7 @@
 ---
 id: 426
 title: An animation preset picker, and the game's six beats as switches
-status: draft
+status: ready
 kind: build
 parent: 425
 blocked_by: [415]

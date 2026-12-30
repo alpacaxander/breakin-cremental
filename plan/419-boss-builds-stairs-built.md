@@ -1,7 +1,7 @@
 ---
 id: 419
 title: "The boss builds Stairs (level 5)"
-status: draft
+status: ready
 kind: build
 parent: 414
 blocked_by: [415]
