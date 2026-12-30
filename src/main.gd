@@ -24,6 +24,7 @@ extends Node
 ##     │   └─ WorldEnvironment   the bloom
 ##     ├─ Crt               shows View's picture through assets/shaders/crt.gdshader
 ##     ├─ Admin             debug builds only: the testing panel, outside the chain (src/debug/admin.gd)
+##     ├─ Looks             debug builds only: the animation preset picker, outside the chain too (src/debug/looks.gd)
 ##     └─ Metrics           debug builds only: the playtest metrics (src/debug/metrics.gd)
 ## The Crt pass always runs, CRT setting on or off: View's picture is linear and holds values over 1, and the
 ## shader is what brings them back into range and converts to sRGB. Never hide Crt or drop its material.
@@ -142,6 +143,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		# By path, not by class name: a release export leaves src/debug/ out, and naming Admin would not parse.
 		add_child(load("res://src/debug/admin.gd").new())  # ` opens it
+		add_child(load("res://src/debug/looks.gd").new())  # the animation preset picker: F1 opens it
 		add_child(load("res://src/debug/metrics.gd").new())  # playtest metrics: records only when run from the project
 	show_menu()
 
