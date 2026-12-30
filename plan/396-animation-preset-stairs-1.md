@@ -1,7 +1,7 @@
 ---
 id: 396
 title: Animation preset for Stairs (level 5), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Stairs (level 5) on the combined bos
 - 383's Shared brief; 382's Notes; Stairs's boss-builds ticket, `plan/372-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset: **Clear steps**, `plan/mockups-ball/r/382/stairs-1.json`, on Stairs's tab after 069's seven (https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m382-1, served at `r/382/stairs-1.json` in the gallery). On: `warn`, `arrive`, `hitFlash`, `breakFx`; everything else off. Checked in headless Chrome on round 3: it loads, and it lights while the toggles match it.

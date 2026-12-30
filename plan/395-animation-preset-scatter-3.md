@@ -1,7 +1,7 @@
 ---
 id: 395
 title: Animation preset for Scatter (level 4), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Scatter (level 4) on the combined bo
 - 383's Shared brief; 382's Notes; Scatter's boss-builds ticket, `plan/371-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset: **Living print**, `plan/mockups-ball/r/382/scatter-3.json` (in the gallery as `r/382/scatter-3.json`, on Scatter's tab after Clear print and Drift): `arrive`, `hitFlash`, `breakFx`, `windup`, `stretch`, `smear`, `bob`, `recoil`, `unfold`.

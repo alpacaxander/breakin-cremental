@@ -1,7 +1,7 @@
 ---
 id: 373
 title: "Boss builds the level: level 6, Blocks"
-status: needs-input
+status: done
 kind: explore
 parent: 367
 blocked_by: []
@@ -75,6 +75,13 @@ How the boss lays level 6's Blocks as it advances at half the field's speed on a
 (Asked how the boss should start out of view and still reach the middle on time, the owner chose "Show its front at the start": the boss starts with its front just in view and runs the half-speed cycle from the start. Asked what "better handling of different versions" should be, the owner chose "One combined page": all ten levels on one page with a level tab and a round switch, built as 381 once this round is in.)
 
 (Round 3, on round 2's page: the boss starts with its front just in view and runs its cycle from the start; it stops laying when it reaches the arena's middle *(assumed: and from there moves on with the field, as today)*; the gap between the boss and the bricks it has laid is small and the same on every level and density *(assumed: the game's moat, 4 columns, `Board.MOAT`, unless that breaks the cycle)*; ghosts and no throws as in round 2; it still reaches the middle at today's time. March and Stairs have their own lines above.)
+
+> 1. Boss should arive in the middle on time. The starting in view is just for visualization in mockup and can be thrown out when implemented.
+> 2. The latest mockup for each level looks good.
+>
+> The level changes for boss builds levels looks good with the latest mockups for each level. Give me a plan to implement all of them.
+
+(Closed. Built as 414's children, 415 to 424: one a level, from its round 3 mockup, with the boss's start free to leave the view.)
 
 ## Notes
 Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (r/373-1-blocks-boss-builds.html, line "6, Blocks" under "Boss builds the level"; the file is in `plan/mockups-ball/r/`, not committed).

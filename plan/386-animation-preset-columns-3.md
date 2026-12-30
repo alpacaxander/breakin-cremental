@@ -1,7 +1,7 @@
 ---
 id: 386
 title: Animation preset for Columns (level 1), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Columns (level 1) on the combined bo
 - 383's Shared brief; 382's Notes; Columns's boss-builds ticket, `plan/368-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Preset (my call): Whipcrack**, `plan/mockups-ball/r/382/columns-3.json` (in the gallery at `r/382/columns-3.json`, on Columns's tab after 069's seven: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m382-1). On: the game's six beats, and shiver, wind-up, stretch and squash, smear, overshoot, column wave, row cascade, hit recoil and unfold in. Off: idle bob, stepped slide, elastic shove.

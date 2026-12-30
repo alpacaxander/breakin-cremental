@@ -1,7 +1,7 @@
 ---
 id: 392
 title: Animation preset for Checkerboard (level 3), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Checkerboard (level 3) on the combin
 - 383's Shared brief; 382's Notes; Checkerboard's boss-builds ticket, `plan/370-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Preset:** "Slam", `plan/mockups-ball/r/382/checkerboard-3.json`, in the gallery at `r/382/checkerboard-3.json`; it shows on Checkerboard's tab after Clear steps and Interlock (https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m382-1). On: the game's six beats, and column wave, row cascade, wind-up, shiver, stretch and squash, smear, overshoot, hit recoil, unfold in.

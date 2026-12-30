@@ -1,7 +1,7 @@
 ---
 id: 391
 title: Animation preset for Checkerboard (level 3), version 2, Character
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Checkerboard (level 3) on the combin
 - 383's Shared brief; 382's Notes; Checkerboard's boss-builds ticket, `plan/370-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Preset: Interlock** (`plan/mockups-ball/r/382/checkerboard-2.json`, in the gallery at `r/382/checkerboard-2.json`): today's six beats, plus Stepped slide, Column wave and Unfold in. Why: Checkerboard's motion is a machine meshing (each pair's rear column steps into the front one's holes) to Machine, a hard 164 bpm piece, over a checker backdrop, so the bricks ratchet in three hard frames, the column wave runs the step down the field front to back like teeth engaging, and each pair the boss lays is pressed out of its face. Nothing with give (no wind-up, overshoot, stretch, smear, bob, recoil or elastic). It differs from 069's Clockwork by the wave and the unfold, and drops Clockwork's shiver: a tremble reads as strain, not precision.

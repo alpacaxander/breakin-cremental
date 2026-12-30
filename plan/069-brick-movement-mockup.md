@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Mockup of brick movement animations, with toggles
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -40,6 +40,8 @@ Shelved on 2026-12-15 as a catalogue of brick-movement ideas, not yet reviewed i
 > Add a few preset ideas of combinations of toggles for 069.
 
 (Round 3: a few presets, each a named combination of the toggles, on round 2's page.)
+
+> 069 - Mark this as completed.
 
 ## Notes
 Built on 2026-12-14 in the main chat: [Brick movement animations](https://claude.ai/artifact/WFxoNEJ29ib8wR3nMVBa3V).

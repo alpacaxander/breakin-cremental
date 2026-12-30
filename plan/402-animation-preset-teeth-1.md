@@ -1,7 +1,7 @@
 ---
 id: 402
 title: Animation preset for Teeth (level 7), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Teeth (level 7) on the combined boss
 - 383's Shared brief; 382's Notes; Teeth's boss-builds ticket, `plan/374-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Clean bite** (`plan/mockups-ball/r/382/teeth-1.json`, `arrive`, `hitFlash`, `breakFx`; in the gallery at `r/382/teeth-1.json`, version `1798664736-2f3b`; the file is not committed): every tooth is drawn where the ball meets it. A swell shows when a laid ghost tooth turns solid, the moment it can block the ball. The hit flash and break pop stay. Readable because the danger on Teeth is where a tooth is and whether it is solid, and nothing here blurs either.

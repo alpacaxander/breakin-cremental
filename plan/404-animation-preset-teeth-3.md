@@ -1,7 +1,7 @@
 ---
 id: 404
 title: Animation preset for Teeth (level 7), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Teeth (level 7) on the combined boss
 - 383's Shared brief; 382's Notes; Teeth's boss-builds ticket, `plan/374-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Chomp** (`plan/mockups-ball/r/382/teeth-3.json`, `teeth-3` on Teeth's tab; in the gallery as `r/382/teeth-3.json`, version `1798664567-110e`): today's six beats plus windup, overshoot, stretch, smear, recoil and unfold. Why: Teeth is a jaw (its music is Jaw), so the boldest read is a bite that snaps: each bite and wall trade leans back, stretches and trails a smear, lands past its place and squashes, with the shake and the squares; a ball's hit knocks a tooth back, and laid teeth unfold out of the boss.

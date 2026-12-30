@@ -1,7 +1,7 @@
 ---
 id: 390
 title: Animation preset for Checkerboard (level 3), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Checkerboard (level 3) on the combin
 - 383's Shared brief; 382's Notes; Checkerboard's boss-builds ticket, `plan/370-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset **Clear steps** (`plan/mockups-ball/r/382/checkerboard-1.json`, in the gallery at `r/382/checkerboard-1.json`): warning glow, arrival swell, hit flash, break pop; no ideas. Seen on Checkerboard's round 3 tab in headless Chrome: it loads after 069's seven and lights with its note.

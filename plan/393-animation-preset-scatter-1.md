@@ -1,7 +1,7 @@
 ---
 id: 393
 title: Animation preset for Scatter (level 4), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Scatter (level 4) on the combined bo
 - 383's Shared brief; 382's Notes; Scatter's boss-builds ticket, `plan/371-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Clear print** (`plan/mockups-ball/r/382/scatter-1.json`, served at `r/382/scatter-1.json` in the gallery): Arrival swell, Hit flash and Break pop; every other toggle off. It is on Scatter's tab of https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m382-1 after 069's seven (checked in headless Chrome: it lights and its note shows).

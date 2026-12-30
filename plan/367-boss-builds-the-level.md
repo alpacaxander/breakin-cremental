@@ -1,7 +1,7 @@
 ---
 id: 367
 title: The boss builds the level as it comes, mockups for each level
-status: ready
+status: done
 kind: group
 parent: 288
 blocked_by: []

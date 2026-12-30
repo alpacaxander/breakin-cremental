@@ -1,7 +1,7 @@
 ---
 id: 394
 title: Animation preset for Scatter (level 4), version 2, Character
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Scatter (level 4) on the combined bo
 - 383's Shared brief; 382's Notes; Scatter's boss-builds ticket, `plan/371-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Drift** (`plan/mockups-ball/r/382/scatter-2.json`, served at `r/382/scatter-2.json` in the gallery; on Scatter's tab, after Clear print): `arrive`, `hitFlash`, `breakFx`, `bob`, `smear`. Why: Scatter is noise that never stops creeping, to Drift's glides over the Halftone dots, so the field floats: the idle bob rolls a slow wave through it, the smear leaves each brick a faint wake as it creeps (on a field that never lands it shows all the time, about 2.6 units at the creep's speed), and the arrival swell marks a printed dot going solid (Halftone's screen to solid); the hit flash and break pop are the game's own.

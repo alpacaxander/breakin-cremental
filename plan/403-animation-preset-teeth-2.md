@@ -1,7 +1,7 @@
 ---
 id: 403
 title: Animation preset for Teeth (level 7), version 2, Character
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Teeth (level 7) on the combined boss
 - 383's Shared brief; 382's Notes; Teeth's boss-builds ticket, `plan/374-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Snap** (`plan/mockups-ball/r/382/teeth-2.json`, on Teeth's tab after 069's seven; in the gallery as `r/382/teeth-2.json`, version 1798664587-84a2): `landShake`, `landSquares`, `arrive`, `hitFlash`, `breakFx`, `overshoot`.

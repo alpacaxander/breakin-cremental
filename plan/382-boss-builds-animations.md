@@ -1,7 +1,7 @@
 ---
 id: 382
 title: 069's movement animations on the boss-builds page
-status: needs-input
+status: done
 kind: explore
 parent: 367
 blocked_by: [381]
@@ -29,6 +29,12 @@ The combined boss-builds page (381) can play each level with 069's movement anim
 - 381: `plan/381-boss-builds-one-page.md` and the page it makes; the levels' tickets `plan/368-*.md` to `plan/377-*.md`.
 
 ## Feedback
+
+> 3. I cannot decide on the animations based on the mockup and need to see all of the presets for each level in engine.
+
+> For the movement animations per level, I want to see each preset in engine before making a decision. Include this in the plan
+
+(Closed. In the game as 425's children, 426 to 429.)
 
 ## Notes
 - Started on 2026-12-30 with 381 at needs-input, its page made: the owner's order was the boss-builds changes, then this, then the presets.

@@ -1,7 +1,7 @@
 ---
 id: 370
 title: "Boss builds the level: level 3, Checkerboard"
-status: needs-input
+status: done
 kind: explore
 parent: 367
 blocked_by: []
@@ -74,6 +74,13 @@ How the boss lays level 3's Checkerboard as it advances at half the field's spee
 (Asked how the boss should start out of view and still reach the middle on time, the owner chose "Show its front at the start": the boss starts with its front just in view and runs the half-speed cycle from the start. Asked what "better handling of different versions" should be, the owner chose "One combined page": all ten levels on one page with a level tab and a round switch, built as 381 once this round is in.)
 
 (Round 3, on round 2's page: the boss starts with its front just in view and runs its cycle from the start; it stops laying when it reaches the arena's middle *(assumed: and from there moves on with the field, as today)*; the gap between the boss and the bricks it has laid is small and the same on every level and density *(assumed: the game's moat, 4 columns, `Board.MOAT`, unless that breaks the cycle)*; ghosts and no throws as in round 2; it still reaches the middle at today's time. March and Stairs have their own lines above.)
+
+> 1. Boss should arive in the middle on time. The starting in view is just for visualization in mockup and can be thrown out when implemented.
+> 2. The latest mockup for each level looks good.
+>
+> The level changes for boss builds levels looks good with the latest mockups for each level. Give me a plan to implement all of them.
+
+(Closed. Built as 414's children, 415 to 424: one a level, from its round 3 mockup, with the boss's start free to leave the view.)
 
 ## Notes
 - **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui, "Boss builds the level", "3, Checkerboard" (`plan/mockups-ball/r/370-1-checkerboard-boss-builds.html`). Level 3's place: 20 rows, 75 columns, pace 1, the 8 s pair cycle (the rear column steps into the front one's holes at the rear beat, the front one follows at the front beat, each sliding 4 s). Today is shown beside it on the same clock.

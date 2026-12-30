@@ -1,7 +1,7 @@
 ---
 id: 317
 title: A better gallery, to search and compare mockups
-status: needs-input
+status: done
 kind: explore
 blocked_by: []
 ---
@@ -31,6 +31,8 @@ The ball build gallery (artifact c17cd350-d2bc-4689-8b25-a43735ea50ad) is rework
 - `plan/mockups-ball/index.html` (the `M` list, `g`/`gr` groups and the `STATUS` map), `plan/mockups-ball/r/` (146 pages), `plan/mockups/index.html`.
 
 ## Feedback
+
+> 317 - Gallary looks good, mark as done
 
 ## Notes
 Gallery updated in place (version 1798573899-7fd3; the previous one, 1798573598-33b9, is in the artifact's history and git): https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui

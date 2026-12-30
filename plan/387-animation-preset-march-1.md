@@ -1,7 +1,7 @@
 ---
 id: 387
 title: Animation preset for March (level 2), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for March (level 2) on the combined boss
 - 383's Shared brief; 382's Notes; March's boss-builds ticket, `plan/369-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Preset: "Clear ladder"**, `plan/mockups-ball/r/382/march-1.json` (in the gallery at `r/382/march-1.json`, on March's tab after 069's seven): `warn`, `arrive`, `hitFlash`, `breakFx`; every other toggle off.

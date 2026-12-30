@@ -1,7 +1,7 @@
 ---
 id: 398
 title: Animation preset for Stairs (level 5), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Stairs (level 5) on the combined bos
 - 383's Shared brief; 382's Notes; Stairs's boss-builds ticket, `plan/372-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset: **Sprung treads** (`plan/mockups-ball/r/382/stairs-3.json`, in the gallery as `r/382/stairs-3.json`, version 1798664711-bd4a), third on Stairs's tab after Clear steps and Escalator. On: the game's warning glow, landing squares, arrival swell, hit flash and break pop; the ideas wind-up, overshoot, stretch and squash, smear, hit recoil and unfold in.

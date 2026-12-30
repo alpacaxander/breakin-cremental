@@ -1,7 +1,7 @@
 ---
 id: 377
 title: "Boss builds the level: level 10, Jostle"
-status: needs-input
+status: done
 kind: explore
 parent: 367
 blocked_by: []
@@ -75,6 +75,13 @@ How the boss lays level 10's Jostle as it advances at half the field's speed on 
 (Asked how the boss should start out of view and still reach the middle on time, the owner chose "Show its front at the start": the boss starts with its front just in view and runs the half-speed cycle from the start. Asked what "better handling of different versions" should be, the owner chose "One combined page": all ten levels on one page with a level tab and a round switch, built as 381 once this round is in.)
 
 (Round 3, on round 2's page: the boss starts with its front just in view and runs its cycle from the start; it stops laying when it reaches the arena's middle *(assumed: and from there moves on with the field, as today)*; the gap between the boss and the bricks it has laid is small and the same on every level and density *(assumed: the game's moat, 4 columns, `Board.MOAT`, unless that breaks the cycle)*; ghosts and no throws as in round 2; it still reaches the middle at today's time. March and Stairs have their own lines above.)
+
+> 1. Boss should arive in the middle on time. The starting in view is just for visualization in mockup and can be thrown out when implemented.
+> 2. The latest mockup for each level looks good.
+>
+> The level changes for boss builds levels looks good with the latest mockups for each level. Give me a plan to implement all of them.
+
+(Closed. Built as 414's children, 415 to 424: one a level, from its round 3 mockup, with the boss's start free to leave the view.)
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m377-1 (`plan/mockups-ball/r/377-1-jostle-boss-builds.html`, gallery version `1798579079-530a`; the page and its `M` line, `g:"Boss builds the level"`, `gr:"10, Jostle"`, are in the working tree, not committed). One live screen of level 10 (48 rows, 180 columns, 2.614 columns a second, the pattern from column 24), a ball playing itself, from the round's start past the middle until the boss crosses the line, then again. Below it, an overview of the whole level, off-screen part included, with the other level's boss dashed where it would be now, so the two can be seen meeting at the middle. Switches: Boss builds / Today, Brick Density (25, 33, 42, 50, 67%), ¼× to 8×, Again. Today is the same engine with the level as built: the whole field laid up front, the boss at 354 creeping with it, and the throws every 20 s and on a hit.

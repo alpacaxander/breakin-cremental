@@ -1,7 +1,7 @@
 ---
 id: 401
 title: Animation preset for Jostle (level 6), version 3, Bold
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Jostle (level 6) on the combined bos
 - 383's Shared brief; 382's Notes; Jostle's boss-builds ticket, `plan/377-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Rough and tumble** (`plan/mockups-ball/r/382/jostle-3.json`, in the gallery as `r/382/jostle-3.json`, version `1798664729-0d02`; the JSON is not committed): the game's six beats plus `unfold`, `stretch`, `smear`, `recoil`, `elastic` and `bob`.

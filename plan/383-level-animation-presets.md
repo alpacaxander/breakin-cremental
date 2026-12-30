@@ -1,7 +1,7 @@
 ---
 id: 383
 title: Animation presets for each level, three picks a level
-status: ready
+status: done
 kind: group
 parent: 367
 blocked_by: [382]

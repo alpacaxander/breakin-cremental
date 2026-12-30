@@ -1,7 +1,7 @@
 ---
 id: 412
 title: Animation preset for Blocks (level 10), version 2, Character
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Blocks (level 10) on the combined bo
 - 383's Shared brief; 382's Notes; Blocks's boss-builds ticket, `plan/373-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset: **Freight**, `plan/mockups-ball/r/382/blocks-2.json`, in the gallery as `r/382/blocks-2.json`: today's six beats (warning, landing shake and squares, arrival swell, hit flash, break pop) plus wind-up and shiver.

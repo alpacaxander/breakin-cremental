@@ -1,7 +1,7 @@
 ---
 id: 366
 title: Every brick movement in the game, with close-ups and sound
-status: needs-input
+status: done
 kind: explore
 blocked_by: [316]
 ---
@@ -32,6 +32,8 @@ One mockup of every way bricks move in the game as built, recorded from the real
 - The gallery: `plan/317-gallery-better-pattern.md`, `plan/mockups-ball/index.html`.
 
 ## Feedback
+
+> 366 - Mark as done
 
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m366-1 (gallery round 366-1, `plan/mockups-ball/r/366-1-brick-movement.html` with 37 clips in `r/366-1/`, 45 MB; gallery version `1798581566-cfa5`). The page, its clips and the gallery's new `M` line are in this agent's worktree (`.claude/worktrees/agent-aba510f512f6db42c/plan/mockups-ball/`), not in the main checkout and not committed: the worktree's guard refused writes to the main checkout. Copy `index.html`, the page and `r/366-1/` across before committing the page; the main checkout's `index.html` was the live one plus nothing, so the copy is the live one plus the 366 line.

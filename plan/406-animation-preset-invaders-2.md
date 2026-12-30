@@ -1,7 +1,7 @@
 ---
 id: 406
 title: Animation preset for Invaders (level 8), version 2, Character
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Invaders (level 8) on the combined b
 - 383's Shared brief; 382's Notes; Invaders's boss-builds ticket, `plan/375-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - Preset: **Mothership**, `plan/mockups-ball/r/382/invaders-2.json` (on Invaders's tab after Plain sight; in the gallery, version 1798665366-8fe3): `hitFlash`, `breakFx`, `arrive`, `unfold`, `smear`, `recoil`.

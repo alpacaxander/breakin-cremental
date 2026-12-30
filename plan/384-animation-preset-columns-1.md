@@ -1,7 +1,7 @@
 ---
 id: 384
 title: Animation preset for Columns (level 1), version 1, Readable
-status: needs-input
+status: done
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -23,6 +23,10 @@ One preset of 069's movement animations for Columns (level 1) on the combined bo
 - 383's Shared brief; 382's Notes; Columns's boss-builds ticket, `plan/368-*.md`.
 
 ## Feedback
+
+> 4. I cannot decide on the presets based on the mockup and need to see all of them in engine.
+
+(Closed. Every preset goes into the game to be picked there: 425 to 429.)
 
 ## Notes
 - **Tells only** (`plan/mockups-ball/r/382/columns-1.json`, in the gallery too): `warn`, `arrive`, `hitFlash`, `breakFx`. That is Today without the landing shake and landing squares, and no ideas.
