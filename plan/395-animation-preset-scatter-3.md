@@ -1,7 +1,7 @@
 ---
 id: 395
 title: Animation preset for Scatter (level 4), version 3, Bold
-status: running
+status: needs-input
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -25,3 +25,7 @@ One preset of 069's movement animations for Scatter (level 4) on the combined bo
 ## Feedback
 
 ## Notes
+- Preset: **Living print**, `plan/mockups-ball/r/382/scatter-3.json` (in the gallery as `r/382/scatter-3.json`, on Scatter's tab after Clear print and Drift): `arrive`, `hitFlash`, `breakFx`, `windup`, `stretch`, `smear`, `bob`, `recoil`, `unfold`.
+- Why: Bold is everything a field that never lands can show. Scatter creeps on with no steps, so its expression has to live in the creep itself and in the boss's printing: each printed ghost unfolds out of the print head side and swells as it turns solid, the halftone runs stretched (about 13% at its 17 units a second) with a faint wake while an idle wave rolls through it, the field leans back once as it sets off, and a hit knocks a brick off the ball as it flashes, with the pop on a break. Looked at in headless Chrome on round 3 at 25%: the halftone still reads as dots, and the unfold and swell show on each printed column.
+- Left off: the landing beats, overshoot and the elastic shove never fire on Scatter (it never lands), and the warning glow and shiver have no warning strip to work on. The column wave and row cascade only shear a constant creep (the back of the field drawn up to half a column behind where its bricks are hit), so they add nothing you can read. The stepped slide is left off as it would make the creep visibly tick, against 305's "nothing jumps".
+- Question: should Bold go further with the stepped slide (the creep ratcheting in three hard frames a second, close to 069's Clockwork), or is a creep that never jumps the limit for Scatter?
