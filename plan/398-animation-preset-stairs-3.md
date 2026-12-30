@@ -1,7 +1,7 @@
 ---
 id: 398
 title: Animation preset for Stairs (level 5), version 3, Bold
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

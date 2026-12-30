@@ -1,7 +1,7 @@
 ---
 id: 396
 title: Animation preset for Stairs (level 5), version 1, Readable
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

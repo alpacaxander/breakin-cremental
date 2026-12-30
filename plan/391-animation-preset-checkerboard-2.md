@@ -1,7 +1,7 @@
 ---
 id: 391
 title: Animation preset for Checkerboard (level 3), version 2, Character
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

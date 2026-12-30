@@ -1,7 +1,7 @@
 ---
 id: 399
 title: Animation preset for Jostle (level 6), version 1, Readable
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

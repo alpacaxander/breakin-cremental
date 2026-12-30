@@ -1,7 +1,7 @@
 ---
 id: 403
 title: Animation preset for Teeth (level 7), version 2, Character
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

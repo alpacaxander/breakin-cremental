@@ -1,7 +1,7 @@
 ---
 id: 409
 title: Animation preset for Locks (level 9), version 2, Character
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

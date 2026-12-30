@@ -1,7 +1,7 @@
 ---
 id: 407
 title: Animation preset for Invaders (level 8), version 3, Bold
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

@@ -1,7 +1,7 @@
 ---
 id: 393
 title: Animation preset for Scatter (level 4), version 1, Readable
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

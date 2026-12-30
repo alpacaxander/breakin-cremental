@@ -1,7 +1,7 @@
 ---
 id: 395
 title: Animation preset for Scatter (level 4), version 3, Bold
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]

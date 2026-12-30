@@ -1,7 +1,7 @@
 ---
 id: 397
 title: Animation preset for Stairs (level 5), version 2, Character
-status: ready
+status: running
 kind: explore
 parent: 383
 blocked_by: [382]
