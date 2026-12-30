@@ -1,7 +1,7 @@
 ---
 id: 370
 title: "Boss builds the level: level 3, Checkerboard"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -76,3 +76,17 @@ Questions:
 2. More bricks come in before the line (320 against 224 at 25%), so a round that holds the field pays more. Keep that, or should the boss stop laying once it is past the middle? It would then lay 240 / 288 / 400, close to today.
 3. With no moat the boss is in view from the start, 3 columns of it at the back wall. Is that fine, or should it start just off screen? That would push its middle time off by a cycle, unless the boss moves faster than half speed at first.
 4. Throws are dropped on Checkerboard: agreed, or should a ball's hit on the boss still throw (for example by laying its next column early)?
+
+Round 2:
+- **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui, "Boss builds the level", "3, Checkerboard", r:2 (`plan/mockups-ball/r/370-2-checkerboard-boss-builds.html`). Today is beside it on the same clock, as in round 1.
+- **Up front:** only the painted pairs, whole pairs only: columns 24 to 71 (24 to 63 at 33%), 160 bricks at 25% and 33%, 240 from 42%. Today lays 224 / 264 / 384 to column 99.
+- **The boss:** starts at column 80, just behind the back wall (75), so it is out of view at the start and comes into view at 7.5 s (today 31.5 s). It comes in with the field for one repeat (4 cycles at 25%, 3 at 33%, 2 from 42%, one 8-column step at each front beat). Then it runs the owner's cycle to the end of the round: it waits while the field moves one repeat away (32 / 24 / 16 columns), lays the repeat, and moves one repeat with the field. Its first wait is one cycle short (whole at 33%). After coming in it moves at half the field's speed. No throws of either kind.
+- **The spawn:** the pair comes out of the boss's face one column of squares at a time, the front column first and the rear column into its holes 4 s later, at the pattern's own beats. Each column is a ghost for its 4 s slide to its place (a faint violet outline; balls pass through it and it takes no damage; it pushes no ball), then solid. A brick the ball is inside when it lands stays a ghost until the ball is out. A column comes out only once its place is clear of the boss's face and will stay clear through the boss's next step, and a front column waits for its rear one. Checked over the whole round at every density: the boss never overlaps a laid brick, and the pattern is laid with no gap.
+- **The two times:** the boss reaches the arena's middle at **70.25 s built and 70.25 s today**, at every density. It reaches the line at 136.5 s (152.5 s at 33%), against 104.5 s today. Bricks made by the middle: 240 / 240 / 400 (25 / 33 / 50%), against today's 224 / 264 / 384.
+- **Why the start is 80 and the first wait is short:** the boss moves 8 columns at a front beat, so to cross the middle 1.25 s into the 69 s slide (today's crossing) it must start at 40 plus 8 for each step before it. From off screen (80) that is 5 steps in the first 8 cycles, one more than a strict half-speed cycle allows. Coming in with the field and then a wait one cycle short gives that one step. A search over start column, come-in length and first wait (`START` in the page) found this the smallest start out of view that gives today's time with no overlap. At 33% no start out of view reaches today's time exactly unless the boss steps right behind a front column. There it waits with that column's rear column still inside, and lets the pair out together during its next wait, so its pairs come out of a 16-column room.
+- **Left out:** the same as round 1 (the 0.1 s ripple, 1 to 4 square bricks, Boss Slow, shoves, the boss's HP).
+
+Questions:
+1. The boss comes into view at 7.5 s while it comes in with the field. Is that fine, or should it stay out of view longer? Starting at 88 brings it in at 15.5 s with the same middle time, but lays one more pair up front (off screen).
+2. Is a ghost that lands on the ball fine staying a ghost until the ball is out, as drawn?
+3. At 33% the line comes 16 s later than at the other densities (152.5 s against 136.5 s), because of where the cycle falls. Fine for a mockup, or should every density end at the same time?
