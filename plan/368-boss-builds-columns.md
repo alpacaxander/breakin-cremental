@@ -27,6 +27,9 @@ How the boss lays level 1's Columns as it advances at half the field's speed on 
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m368-1 (the gallery, "Boss builds the level", "1, Columns"; file `plan/mockups-ball/r/368-1-columns-boss-builds.html`, not committed).
 - **How the boss lays and moves (Your call):** only the painted walls are laid up front (columns 29, 41 and 53: 54 painted bricks, half of today's 108), with the moat right behind them and the boss at column 60 in place of 96. The lanes step as today (2 columns every 2 s, front to back, 0.05 s apart, sliding over 1 s). The boss is the last lane and steps on every other cycle only, 2 columns every 4 s: exactly half the field's speed, in steps of the same shape, so it keeps Columns' rhythm rather than crawling. On a cycle it holds, if the room in front of it holds the next wall (its place in the pattern, `repeat` behind the last) plus the 4-column moat, it lays that wall out of its face: the wall's 3 columns, front column first, 0.05 s apart like the lanes, each sliding steadily from the boss's face to its place over the same 1 s, cut into bricks of 1 to 4 squares as they come. At 25% that is a wall every 24 s (23, 47, 71, 95 s); at the other densities a wall every 2 × `repeat` s. A laid wall takes its pattern column's HP, as a copy does today (back HP past column 91).

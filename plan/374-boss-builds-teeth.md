@@ -27,6 +27,9 @@ How the boss lays level 7's Teeth as it advances at half the field's speed on av
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m374-1 (`plan/mockups-ball/r/374-1-teeth-boss-builds.html`, gallery version `1798579206-2a52`; the page and its `M` line are in the gallery, the page in the working tree, not committed).
 

@@ -27,6 +27,9 @@ How the boss lays level 8's Invaders as it advances at half the field's speed on
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (gallery, "Boss builds the level", 8, Invaders; file `r/375-1-invaders-boss-builds.html`).
 - **How it moves:** the squadrons sweep and step as today's INVADERS rules (ported tick for tick: a square a tick, 4 columns at the wall, close order, quicker as they thin). The boss steps 2 columns at each beat (the 2.15 s cycle), sliding over half of it, banking any step it cannot take: half the field's 1.86 columns a second, in steps on the field's beat. Its first step is held (2.2 s at 25%) so its last lands its front on the middle exactly at today's time.

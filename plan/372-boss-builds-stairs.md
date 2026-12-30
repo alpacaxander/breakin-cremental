@@ -27,6 +27,9 @@ How the boss lays level 5's Stairs as it advances at half the field's speed on a
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m372-1 (`plan/mockups-ball/r/372-1-stairs-boss-builds.html`, in the gallery under "Boss builds the level", "5, Stairs").
 - How it lays: level 5's place (28 rows, 105 columns, 1.207 columns a second, 14 brick rows). The rows roll as today (each steps 1 column a cycle, top to bottom then bottom to top). The boss starts at column 95 (in view at the back, its back face off the grid until ~77 s) and steps 1 column every other cycle, with the last row of the upward sweep, sliding over the level's slide time like any step: exactly half the field's speed, in steps. Up front only the stairs to its moat are laid: columns 24 to 89, 66 of today's 110 (617 of 1,020 bricks at 25%). A row's next column is laid the moment that row stands 6 columns in front of the boss (the 4-column moat plus room for the boss's next step), so each row gets one new column every other cycle, rippling up the rows with the shear; the new bricks fly from the boss's face across the moat. By the middle the boss has laid exactly today's 110 columns.

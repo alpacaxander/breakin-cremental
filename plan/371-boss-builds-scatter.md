@@ -27,6 +27,9 @@ How the boss lays level 4's Scatter as it advances at half the field's speed on 
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m371-1 (the gallery, under "Boss builds the level", "4, Scatter"; `r/371-1-scatter-boss-builds.html`).
 - **How the boss lays.** Up front only the halftone from column 24 to the boss's moat: the boss starts at column 83 (its front in view from the start), so 54 of today's 92 columns are laid (357 of 637 bricks at 25%, 56%). The field creeps on as today (1.08 columns a second, no steps). The boss creeps after it, steadily, as Scatter's field does: no steps. The room that opens in front of its moat (0.53 columns a second) is printed one column at a time, top to bottom, a column every 1.87 s: a violet print head runs down the column, with a faint beam from the boss, and each brick shows as the head passes its top, flashing violet into magenta. The columns come from the same noise run on past today's moat, ranked against today's run, so Brick Density's ranks lay the same fill and the laid field is today's level brick for brick up to column 115.

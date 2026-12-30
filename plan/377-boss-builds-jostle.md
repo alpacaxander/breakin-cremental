@@ -27,6 +27,9 @@ How the boss lays level 10's Jostle as it advances at half the field's speed on 
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 Round 1: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m377-1 (`plan/mockups-ball/r/377-1-jostle-boss-builds.html`, gallery version `1798579079-530a`; the page and its `M` line, `g:"Boss builds the level"`, `gr:"10, Jostle"`, are in the working tree, not committed). One live screen of level 10 (48 rows, 180 columns, 2.614 columns a second, the pattern from column 24), a ball playing itself, from the round's start past the middle until the boss crosses the line, then again. Below it, an overview of the whole level, off-screen part included, with the other level's boss dashed where it would be now, so the two can be seen meeting at the middle. Switches: Boss builds / Today, Brick Density (25, 33, 42, 50, 67%), ¼× to 8×, Again. Today is the same engine with the level as built: the whole field laid up front, the boss at 354 creeping with it, and the throws every 20 s and on a hit.
 

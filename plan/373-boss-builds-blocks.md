@@ -27,6 +27,9 @@ How the boss lays level 6's Blocks as it advances at half the field's speed on a
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (r/373-1-blocks-boss-builds.html, line "6, Blocks" under "Boss builds the level"; the file is in `plan/mockups-ball/r/`, not committed).
 

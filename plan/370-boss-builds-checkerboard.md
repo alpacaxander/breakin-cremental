@@ -27,6 +27,9 @@ How the boss lays level 3's Checkerboard as it advances at half the field's spee
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui, "Boss builds the level", "3, Checkerboard" (`plan/mockups-ball/r/370-1-checkerboard-boss-builds.html`). Level 3's place: 20 rows, 75 columns, pace 1, the 8 s pair cycle (the rear column steps into the front one's holes at the rear beat, the front one follows at the front beat, each sliding 4 s). Today is shown beside it on the same clock.
 - **How the boss moves:** in steps, a square's width (8 columns) every other cycle (cycles 0, 2, 4, ...), on the front beat, sliding 4 s like every other move. 8 columns every 16 s is exactly half the field's 1 column a second.

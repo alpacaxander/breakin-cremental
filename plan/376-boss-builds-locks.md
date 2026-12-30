@@ -27,6 +27,9 @@ How the boss lays level 9's Locks as it advances at half the field's speed on av
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (Boss builds the level, "9, Locks"; file `r/376-1-locks-boss-builds.html`, the source at `plan/mockups-ball/r/376-1-locks-boss-builds.html`).
 - **How it lays and moves.** Level 9 at its place: 44 rows, 165 columns, pace 2.193 (a field step of 2 columns every 0.912 s), length 286. Today's Locks cycle is kept: close, move, open, move. On the move after a close (the doors shut) the boss holds while the field steps, and pushes the next 2 columns of the pattern (A frame, B door or room, by `Board.slab`'s rule) out of its face across the moat, sliding steadily over the step's slide (6 columns in 0.456 s) to land just in front of the moat. On the move after an open it steps with the field. So its half speed is in steps: 2 columns every other field step, 1.10 columns a second against the field's 2.19. A door's later columns are laid in the door's current state (shut if it is shut), and a new door joins the next cycle's front-to-back spread.

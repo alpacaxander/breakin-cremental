@@ -27,6 +27,9 @@ How the boss lays level 2's March as it advances at half the field's speed on av
 
 ## Feedback
 
+> Keep laying past the middle, Boss not in view, What does 'keep its throws' mean?
+
+
 ## Notes
 - **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m369-1 (`r/369-1-march-boss-builds.html` in the ball build gallery, its `M` line under "Boss builds the level", "2, March"). The page file is in the tree, not committed.
 - **How the boss lays and moves on March:** the field marches as today (the zipper: bands 0, 2, 4 step 2 columns, then 1, 3 at 0.15 s, every 2 s, each step sliding over 1 s). The boss starts at column 64, just behind the back wall, so only what is on screen is laid up front: the pattern to column 60 (72 bricks at 25%, 90 / 114 / 135 / 135 at the other ranks, against today's 144 / 168 / 210 / 264 / 264 to column 94). It marches at half time: 2 columns every other cycle, with the zipper's second half (the odd bands), sliding over 1 s as they do, 0.5 columns a second. As the field pulls away from it, each band's next group of 3 is sent out of the boss's face (lit sky on that band's row) and slides across the moat to its place in the pattern over 0.6 s, the moment it fits in front of the moat; then it marches with its band. At 25% each band gets a group every 12 s, odd and even bands 6 s apart. The groups are the layout's own (repeat, band, shift at each rank), so the field as laid is the pattern as painted, with no gaps or overlaps (checked in node over every rank and switch).
