@@ -1,7 +1,7 @@
 ---
 id: 373
 title: "Boss builds the level: level 6, Blocks"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -125,3 +125,44 @@ Up front, today's pattern is laid in whole sections up to the first block the bo
 **Questions:**
 1. Is one wider space per round, where the up-front field meets the laid one, acceptable? Or would you rather have a cut-short block there, as today's pattern ends with one?
 2. Is a 3 s slide out of the boss right for a block, or should it slide faster or slower?
+
+### Round 3
+Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m373-3 (r/373-3-blocks-boss-builds.html, the `r:3` line beside rounds 1 and 2 under "Boss builds the level", "6, Blocks"; the file is in `plan/mockups-ball/r/`, not committed).
+
+**Round 2's questions, now moot:**
+- There is no wider space: the boss lays today's pattern column for column.
+- There is no 3 s slide: a block comes out 2 columns a shove (below).
+
+**How the boss lays and moves.** The place is level 10's, as in round 2: 48 rows, 180 columns, a 2-column shove every 0.77 s.
+
+The boss starts with its front on column 176, 4 columns inside the back wall. Between it and the field is the 4-column moat. The field is today's pattern, laid up front to column 171: 2,184 of today's 4,728 bricks at 25% (46 to 48% at every rank). The section is a space, then a block, in the order they open behind the field (34 columns at 25%).
+- **While it stands:** each shove moves the field 2 columns off. The 2 columns that open come out of the boss's face across the moat with that shove, as part of the back lane's own slide. On the way they are ghosts (violet outline: balls pass through, no damage); past the moat they are solid. So a block comes out of the boss 2 columns a shove as the field moves off.
+- **Then it moves:** once the block's back column is out, the boss moves one section with the field, 2 columns a shove, and stands again. It covers a section for every two the field covers, so half speed on average.
+- **The gap:** after every shove, the field's back is the moat, 4 columns, in front of the boss, at every density; the page checks this with `console.assert`. The nearest brick is further only while a block's space opens, during the first 2 to 5 shoves of each stand. Then it is at most one space further: 4 + 10 columns at 25%, 4 + 3 at 67%.
+- **At the middle:** the boss reaches the middle during a move. Its last stand ends 2 to 26 columns before it. From there it moves on with the field and lays no more, as today's boss does.
+- No throws.
+
+**The two times.** Round 3 asks for three things: the front just in view at the start, the cycle from the start, and today's middle time. At level 10 they cannot all hold. From column 176, at half speed, the boss covers the 86 columns to the middle (column 90) in about 86 cycles, where today's boss takes 132 (264 columns from 354). So the page has a START switch:
+- **On time** (the default, as 368 does for Columns):
+  - The first stand runs on for 39 to 57 s, laying at the field's pace at the back wall. Then the cycle runs.
+  - The last stand ends at today's last column, 349, on a short block, as today's field ends.
+  - The middle: **101.6 s**, against today's **101.6 s**, at every density. The field there is today's, brick for brick. The line at 136.0 s, as today.
+- **Cycle at once** (the cycle from 0 s):
+  - The middle: **64.1 s** at 25% (59.5 to 71.8 s over the ranks), against today's **101.6 s**.
+  - The field ends at column 239 to 271, with 69 to 77% of today's bricks.
+  - The line at 94 to 106 s, against 136.
+
+The rules and the page's own simulation agree at every density, to 0.01 s.
+
+**Your call, as chosen:**
+- **The laying runs during the stand, not after it.** With a small, fixed gap, the room cannot open first and fill later. So "build, move, wait" becomes "stand while building, move". The block comes out with the shove, so its motion is Blocks' own.
+- **A ghost lasts one slide (0.38 s):** the time it takes to cross the moat from the boss's face to its place.
+- **The section is a space, then a block.** That way the boss moves with a block's back right at its moat.
+- **The boss shows 4 columns at the start**, as wide as the moat (`SHOW`).
+
+**Questions:**
+1. Which start do you want?
+   - On time: the boss stands at the back wall, laying at the field's pace, for its first 39 to 57 s, then cycles. Today's middle time and today's field.
+   - Cycle at once: half speed from 0 s. The middle 30 to 42 s early, with a quarter to a third fewer bricks.
+   - Or start out of view (about column 222, as round 2) to keep both half speed and today's time.
+2. Is the gap right? It is the moat (4 columns) behind every block, with the block's space opening in front of the boss before each block comes out.
