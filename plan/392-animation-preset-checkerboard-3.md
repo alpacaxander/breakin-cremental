@@ -1,7 +1,7 @@
 ---
 id: 392
 title: Animation preset for Checkerboard (level 3), version 3, Bold
-status: running
+status: needs-input
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -25,3 +25,8 @@ One preset of 069's movement animations for Checkerboard (level 3) on the combin
 ## Feedback
 
 ## Notes
+- **Preset:** "Slam", `plan/mockups-ball/r/382/checkerboard-3.json`, in the gallery at `r/382/checkerboard-3.json`; it shows on Checkerboard's tab after Clear steps and Interlock (https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m382-1). On: the game's six beats, and column wave, row cascade, wind-up, shiver, stretch and squash, smear, overshoot, hit recoil, unfold in.
+- **Why:** Bold, the most the level carries. Each column of squares shivers and leans back through the warning, stretches and smears as it slides, then slams 3 units past into its pair's holes and squashes with the shake and squares. The wave and cascade together roll each move from the front top corner to the back bottom one, along the checker's own diagonals. Laid columns unfold out of the boss's face, and hits knock bricks back.
+- **Left off:** the stepped slide, which fights the overshoot; the elastic shove, which shows nothing here, as no move on this level goes away from the paddle (the page leaves shoves out); and the idle bob, because one column of every pair is always sliding, so the resting squares stay crisp to aim into.
+- Checked in headless Chrome on Checkerboard round 3: the preset loads, lights and shows its note, with no errors. Not seen by a person.
+- Question: with 4 s slides at 32 units a second, the stretch is only about 25% and the smear about 5 units long. Should Bold push them further for this level (a faster slide picture or a longer smear), or are 069's amounts enough?
