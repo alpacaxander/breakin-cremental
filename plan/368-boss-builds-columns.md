@@ -1,7 +1,7 @@
 ---
 id: 368
 title: "Boss builds the level: level 1, Columns"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -99,3 +99,22 @@ How the boss lays level 1's Columns as it advances at half the field's speed on 
 #### Questions
 1. At 33% and 42% the moat is 10 and 8 columns (4 elsewhere) to keep the middle time exact. Keep that, or a 4-column moat everywhere with the boss up to ~2 s off today's time at those two ranks?
 2. Laying on through the end, the boss reaches the loss line ~12 s later than today (~100 s against ~88 s). Fine?
+
+### Round 3
+- **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m368-3 (the gallery, "Boss builds the level", "1, Columns", round 3 beside rounds 1 and 2; file `plan/mockups-ball/r/368-3-columns-boss-builds.html`, not committed).
+- **The three asks don't all fit:** with its front in view (column 44 of the arena's 45) and half the field's speed, the boss covers the 21.5 columns to the middle in about 40 s. Today's boss starts at column 96 and moves at the field's speed, so it takes 74 s. "Front in view", "the half-speed cycle from the start" and "the middle at today's time" can't all hold. A START switch shows both ways:
+  - **Cycle from the start** (the ticket as written): middle at **37.87 s against today's 74.02 s** at 25% (41.42, 49.57, 44.07 and 44.12 s at 33 to 67%, against 74.12 to 74.42 s). It reaches the line at 51.6 to 63.3 s against today's 87.8 to 88.2 s and lays only 3 to 7 walls in all (today 6 to 13).
+  - **On time** (the default; my call): the same cycle, but its first hold runs 3 to 6 repeats longer, depending on the density. The boss sits at the back wall for its first 32 to 40 s and lays a wall each repeat (4 to 7 walls) before it starts moving. After that it runs the half-speed cycle. Middle at **74.02 s in both** at 25%, and at 74.32 and 74.42 s in both at 50 and 67%. At 33 and 42% it is 77.62 and 77.77 s against 74.12 and 74.22 s: with the 4-column moat the hold can only change by whole repeats, and 3.5 s late is the nearest. The field at the middle is today's (6 walls at 25%), and it reaches the line at 87.8 to 91.5 s, about as today.
+- **How the boss lays and moves:** the lanes step as today (2 columns every 2 s, front to back, 0.05 s apart, sliding over 1 s). The boss starts at column 44, with 1 column showing. Up front are only today's walls that fit in front of a 4-column moat: 1 wall at 25 and 33%, 2 at 42 to 67% (about 25 to 50 bricks against today's 145 to 334). It opens part way into a hold, its room already partly open behind the last wall. The cycle:
+  - **Hold:** it waits while the field moves on, until the room in front of it fits the next wall (at its place in the pattern, one repeat behind the last) plus the moat.
+  - **Lay:** the wall slides out of its face column by column, 0.05 s apart, over the same 1 s. It is a ghost on the way (balls pass through it, no damage) and turns solid in place. It is cut into bricks of 1 to 4 squares, with its pattern column's HP.
+  - **Move:** it moves one repeat with the field, in the field's 2-column steps (a 1-column step where an odd repeat ends mid-step).
+
+  Once its front reaches column 22.5 (the middle), it lays nothing more and steps with the field every cycle, as today.
+- **The gap (my call; the planner's guess kept):** today's moat, 4 columns (`Board.MOAT`), at every density. It doesn't break the cycle. Measured: the gap in front of the boss is 4 columns on every move, and it grows by one repeat while the boss holds (that is the room opening). Round 2's 10 and 8 columns at 33 and 42% are gone.
+- **Ghosts and no throws:** as in round 2.
+- **Unmeasured:** the coins a round, any bot run. The mockup's ball, HP (1 to 4 hits) and boss (300 hits) are stand-ins.
+
+#### Questions
+1. Which start? **On time** (the boss sits at the back wall laying for its first 32 to 40 s, then the half-speed cycle; the middle at today's time), **Cycle from the start** (the middle about 30 s early, the round about 35 s shorter, the balance test dropped), or round 2's start just out of view?
+2. If On time: is 3.5 s late at 33 and 42% fine, to keep the moat at 4 columns everywhere?
