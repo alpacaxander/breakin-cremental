@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Mockup of brick movement animations, with toggles
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -49,3 +49,13 @@ A live arena on a Columns-like field (16 rows, zoom 1.1875) that advances on the
 Not yet seen rendered; the simulation ran clean for 50 s headless in Node. The bloom is faked (contrast threshold plus blur), and balls collide with the rules' position, so under a long wave a ball can bounce off a brick before its picture arrives.
 
 Questions for the review: which ideas to keep, at what numbers, and whether any replace a current animation rather than add to it.
+
+Round 2 (2026-12-30): [Brick movement animations, round 2](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m069-2), in the gallery as `r/069-2-brick-animations.html` (no separate artifact; round 1 stays its own artifact, linked from the page).
+
+- **What changed from round 1:** the "In the game" set is today's (art.md, "Moving level"; fx.gd's SHIFT_ and HEAVY_): every move slides steadily, no easing, over the slide time and pushes a ball ahead (305), with the ball meeting the face where the slide has it; Slide off shows the jump before 305. A shove brick pushes the field back 1 column (round 1: 2) the same way. Today's colours (magenta, explosive red, splitter sky, shove green, booster chevrons on dim sky; sky paddle stripe), bricks of 1 to 4 squares, the paddle at 98 units in and the loss line at column 11, bricks crossing it in danger red. The beat select (Columns, Pairs, Checkerboard) is gone, replaced by Advance and Pace.
+- **My calls:** Advance has four kinds: Step (lanes front to back 0.05 s apart, sliding over half the cycle), Quarter step (Teeth, a Locks door), Heavy (Blocks: 0.6 s glow, 5 units, 85%; shake 0.7; 5 squares off open faces only; arrival swell 10) and Creep (Scatter, Jostle: the whole cycle, so no glow, landing or arrival swell). Pace 1, 1.59 or 2.61 columns a second (levels 1 to 3, 7, 10). The field is a test field (walls 3 columns thick, a gap after each), not a level's pattern. The ideas are retuned to a steady slide and change only the picture: overshoot now lands 3 units past and settles in 0.2 s after the steady slide (round 1 eased the whole slide), stretch scales with the slide's speed, smear is a 0.15 s trail (a full trail would fill the 1 s slide's gap), wind-up leans back and releases over the first 0.15 s, the elastic knockback (now "elastic shove") wobbles 0.6 s after the shove's steady slide. Round 1's beat-era numbers for the column wave (8 ms) and row cascade (22 ms) are kept.
+- Not seen rendered; ran clean headless in Node for 240 s across the four kinds, game and ideas, 5 balls and a shove every 5 s. The bloom is faked as in round 1.
+
+Questions:
+1. Which ideas to keep, at what numbers, and do any replace a current beat rather than add to it? (Round 1's question, still open.)
+2. While 368 to 377 decide how a spawned section comes out of the boss (sliding out as a ghost, or materializing in front), should this page also try ideas for that spawn (for example the unfold, a fade or a ghost-to-solid flash), or stay on the field's advance?
