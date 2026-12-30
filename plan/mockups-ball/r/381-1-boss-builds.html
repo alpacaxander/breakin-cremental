@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss builds the level: every level and round</title>
+<meta name="claude:search" content="One page for the boss-builds mockups of a horizontal breakout game's ten levels: a tab for each level in the game's order and a switch for each mockup round of it and for the level as built today, each round playing live as its own page does with its own switches. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:8px 16px;background:var(--panel);border-bottom:2px solid var(--line)}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+button{font:400 22px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 10px;cursor:pointer}
+button b{font-weight:400;color:var(--dim);margin-right:5px}
+button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+button[aria-pressed=true] b{color:var(--sky)}
+button:focus-visible{outline:2px solid var(--dim);outline-offset:3px}
+iframe{flex:1;width:100%;border:0;background:var(--bg)}
+</style>
+</head>
+<body>
+<div class="bar">
+<div class="grp" id="lv"><span>LEVEL</span></div>
+<div class="grp" id="rd"><span>ROUND</span></div>
+</div>
+<iframe id="f" title="Boss builds the level"></iframe>
+<script>
+{
+// LEVELS: the game's order (379). A new round of a level: add its page as r/<ticket>-<n>-<file>-boss-builds.html and raise its rounds here.
+const LEVELS = [
+  {name: 'Columns', t: '368', file: 'columns', rounds: 3},
+  {name: 'March', t: '369', file: 'march', rounds: 3},
+  {name: 'Checkerboard', t: '370', file: 'checkerboard', rounds: 3},
+  {name: 'Scatter', t: '371', file: 'scatter', rounds: 3},
+  {name: 'Stairs', t: '372', file: 'stairs', rounds: 3},
+  {name: 'Jostle', t: '377', file: 'jostle', rounds: 3},
+  {name: 'Teeth', t: '374', file: 'teeth', rounds: 3},
+  {name: 'Invaders', t: '375', file: 'invaders', rounds: 3},
+  {name: 'Locks', t: '376', file: 'locks', rounds: 3},
+  {name: 'Blocks', t: '373', file: 'blocks', rounds: 3},
+];
+// Today is the level's last round with its own Today switch turned on (beside the boss builds, or alone where the page has that)
+const TODAY = '[data-k=today] [data-v=on],[data-k=view] [data-v=today],[data-k=mode] [data-v=today]';
+const lv = document.getElementById('lv'), rd = document.getElementById('rd'), f = document.getElementById('f');
+const page = (L, r) => `${L.t}-${r}-${L.file}-boss-builds.html`;
+let st = {l: 0, r: 3}, seq = 0;
+try { Object.assign(st, JSON.parse(localStorage.getItem('381-boss-builds')) || {}); } catch {}
+
+lv.insertAdjacentHTML('beforeend', LEVELS.map((L, i) => `<button data-l="${i}"><b>${i + 1}</b>${L.name}</button>`).join(''));
+
+function show() {
+  const L = LEVELS[st.l] || LEVELS[(st.l = 0)];
+  if (st.r !== 'today' && !(st.r >= 1 && st.r <= L.rounds)) st.r = L.rounds;
+  for (const b of lv.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.l === st.l);
+  rd.querySelectorAll('button').forEach(b => b.remove());
+  rd.insertAdjacentHTML('beforeend', [...Array.from({length: L.rounds}, (_, i) => i + 1), 'today'].map(r =>
+    `<button data-r="${r}" aria-pressed="${r === st.r}">${r === 'today' ? 'Today' : r}</button>`).join(''));
+  try { localStorage.setItem('381-boss-builds', JSON.stringify(st)); } catch {}
+  const src = page(L, st.r === 'today' ? L.rounds : st.r), k = ++seq;
+  f.title = `${L.name}, ${st.r === 'today' ? 'today' : 'round ' + st.r}`;
+  f.removeAttribute('srcdoc');
+  if (st.r !== 'today') { f.src = src; return; }
+  // the page as fetched, with its Today switch clicked once its own script has run; if the fetch is refused, the page as is
+  fetch(src).then(x => x.text()).then(h => {
+    if (k !== seq) return;
+    const i = h.lastIndexOf('</body>');
+    f.srcdoc = h.slice(0, i) + `<script>document.querySelector('${TODAY}')?.click()<\/script>` + h.slice(i);
+  }).catch(() => { if (k === seq) f.src = src; });
+}
+
+lv.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.l = +b.dataset.l; show(); } });
+rd.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.r = b.dataset.r === 'today' ? 'today' : +b.dataset.r; show(); } });
+show();
+}
+</script>
+</body>
+</html>
