@@ -1,7 +1,7 @@
 ---
 id: 404
 title: Animation preset for Teeth (level 7), version 3, Bold
-status: running
+status: needs-input
 kind: explore
 parent: 383
 blocked_by: [382]
@@ -25,3 +25,7 @@ One preset of 069's movement animations for Teeth (level 7) on the combined boss
 ## Feedback
 
 ## Notes
+- **Chomp** (`plan/mockups-ball/r/382/teeth-3.json`, `teeth-3` on Teeth's tab; in the gallery as `r/382/teeth-3.json`, version `1798664567-110e`): today's six beats plus windup, overshoot, stretch, smear, recoil and unfold. Why: Teeth is a jaw (its music is Jaw), so the boldest read is a bite that snaps: each bite and wall trade leans back, stretches and trails a smear, lands past its place and squashes, with the shake and the squares; a ball's hit knocks a tooth back, and laid teeth unfold out of the boss.
+- Left out on purpose: wave and rows (staggering a jaw softens the snap, and across 135 columns the drawn teeth lag the ruled ones by about 1 s); stepped (it fights the overshoot); bob (it would lift the teeth off their walls). Shiver and elastic would show nothing here, because Teeth draws no warning and none of its moves go away from the paddle. `warn` stays in to match "today's beats", though it shows nothing on Teeth either.
+- I opened it in headless Chrome on Teeth's round 3 tab (it lights beside 2's Snap and its note shows). The stills only showed the opening frame, so nobody has seen the motion yet.
+- Question: is the 3-unit overshoot and squash enough for the boldest of the three, or should Teeth's bite get a bigger snap than the shared FX gives (a per-level size would mean an edit to the page)?
