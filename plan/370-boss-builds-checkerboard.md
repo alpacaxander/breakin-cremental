@@ -1,7 +1,7 @@
 ---
 id: 370
 title: "Boss builds the level: level 3, Checkerboard"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -104,3 +104,19 @@ Questions:
 1. The boss comes into view at 7.5 s while it comes in with the field. Is that fine, or should it stay out of view longer? Starting at 88 brings it in at 15.5 s with the same middle time, but lays one more pair up front (off screen).
 2. Is a ghost that lands on the ball fine staying a ghost until the ball is out, as drawn?
 3. At 33% the line comes 16 s later than at the other densities (152.5 s against 136.5 s), because of where the cycle falls. Fine for a mockup, or should every density end at the same time?
+
+Round 3:
+- **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui, "Boss builds the level", "3, Checkerboard", r:3 (`plan/mockups-ball/r/370-3-checkerboard-boss-builds.html`). Today is beside it on the same clock.
+- **The boss:** starts at column 72, 3 of its columns in view, and runs its cycle from the start: it stays still while the field moves one repeat away (32 columns at 25%, 24 at 33%, 16 from 42%), lays the next pair, then moves one repeat with the field, 8 columns at each front beat, as today's boss does. Where it starts in its cycle is set so it reaches the middle at today's time: at 25% and from 42% it starts on the last step of a move, at 33% on the last beat of a wait. Once it reaches the middle it stops laying and moves at every beat, as today.
+- **The spawn:** as in round 2. At the last beat of a wait the front column of squares slides out of the boss's face to its place, and at the next rear beat the rear column slides into its holes. Each is a ghost for its 4 s slide (balls pass through it and it takes no damage), then solid. Then the boss moves on.
+- **The gap:** after each of the boss's steps, the pair it laid last stands 4 columns in front of it (`Board.MOAT`), at every density. It opens to 12 while that pair's rear column is a step ahead of the boss, the same breathing as today's level. The page measures it after every step: 4 in both views. To get 4, the built pattern starts at column 20 (36 at 33%) instead of today's 24. The boss's positions are fixed by its start (72) and the middle time, and today's grid from 24 would leave a gap of 0 (16 at 33%). At 33% the boss starts mid-wait, so for the first 13 s the gap is the room for the pair it lays first (20 columns).
+- **Up front:** the pattern up to the boss's moat. That is 160 bricks at 25%, 80 at 33% and 240 from 42%, against today's 224 / 264 / 384.
+- **Laid:** 1 pair at 25% (at 37 s) and 2 at the other densities (at 5 and 53 s at 33%, at 21 and 53 s from 42%). Bricks made by the middle: 240 / 240 / 400, against today's 224 / 264 / 384.
+- **The two times:** the boss reaches the arena's middle at **70.25 s built and 70.25 s today**, at every density. Because it moves with the field after the middle, it reaches the line at **104.5 s in both**. From the middle on, its path is today's.
+- **Checked** (a script over the page's engine, at every density, to the line): the middle and line times match, the gap is 4 after every step, no two bricks ever share a square, nothing is ever behind the boss's face, and the laid pairs carry on the pattern one repeat apart.
+- **Left out:** as in rounds 1 and 2 (the 0.1 s ripple, 1 to 4 square bricks, Boss Slow, shoves, the boss's HP). A ghost that lands on the ball stays a ghost until the ball is out, as in round 2.
+
+Questions:
+1. The 4-column gap moves the built pattern's front to column 20 (36 at 33%) from today's 24. Is that fine? The other way is to keep the front at 24 and let the boss's pairs meet the up-front ones at one odd space: 12 instead of 16 at 25%, 20 instead of 8 at 33%, and a 12-column hole in the solid board from 42%.
+2. The gap breathes from 4 to 12 because the boss steps with the front column, as today's boss does. Is that consistent enough? If the boss stepped with the rear column instead, the gap would hold at 4, but its middle time would move 1.5 s off today's (68.75 s against 70.25 s).
+3. With its front in view and laying stopping at the middle, the boss has 32 columns to cover, so it lays only 1 pair at 25% and 2 at the other densities. Is that enough of the level built by the boss?
