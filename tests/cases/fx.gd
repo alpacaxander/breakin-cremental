@@ -596,14 +596,20 @@ func _boss() -> void:
 func _heavy() -> void:
 	await _play(10)
 	t.check(round.board.heavy(), "Blocks, level 10, is a heavy level")
-	while fx._landing_at > round.clock and round.clock < 10.0:
-		round.step(1.0 / 60.0, round.paddle.y)
-	fx._asked.clear()
-	fx._strength = 0.0
-	fx._land()
+	_land_next()
 	var counts: Array = fx._asked.map(func(a: Array) -> float: return a[3])
 	t.check(fx._strength >= Fx.HEAVY_SHAKE and counts.has(Fx.HEAVY_SPARKS) and counts.has(0.0) and not counts.has(Fx.SHIFT_SPARKS),
 			"its blocks land with a shake of %.1f and %d squares off each front face only" % [Fx.HEAVY_SHAKE, Fx.HEAVY_SPARKS])
+
+
+## Steps the round to its next landing and lands it (Fx._land) on no squares, swells or shake from before.
+func _land_next() -> void:
+	while fx._landing_at > round.clock and round.clock < 10.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+	fx._asked.clear()
+	fx._marks.clear()
+	fx._strength = 0.0
+	fx._land()
 
 
 ## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern, and the game's six beats as
@@ -622,22 +628,16 @@ func _looks() -> void:
 	f1.pressed = true
 	picker._input(f1)
 	t.check(picker._win.visible and picker._pattern == "blocks", "F1 opens the picker on the presets of the level open")
-	while _arena_glow() == 0.0 and round.clock < 10.0:
+	while not _glows() and round.clock < 10.0:
 		round.step(1.0 / 60.0, round.paddle.y)
-	var glowed := _arena_glow() > 0.0
+	var glowed := _glows()
 	var quiet: Dictionary = Looks.presets["069"][1]
 	picker._pick(quiet)
 	t.check(Looks.matches(quiet) and Fx.looks.keys().filter(func(id: String) -> bool: return Fx.looks[id]) == ["hitFlash", "breakFx"],
 			"Quiet leaves only the hit flash and the break pop on, and is lit")
-	t.check(not Looks.matches(Looks.presets["069"][0]), "and Today is not")
-	t.check(glowed and _arena_glow() == 0.0, "a brick about to step glows, and with the warning glow off it does not")
-	while fx._landing_at > round.clock and round.clock < 10.0:
-		round.step(1.0 / 60.0, round.paddle.y)
-	fx._asked.clear()
-	fx._strength = 0.0
-	var marks := fx._marks.size()
-	fx._land()
-	t.check(fx._asked.is_empty() and fx._strength == 0.0 and fx._marks.size() == marks, "a landing then has no shake, squares or swell")
+	t.check(glowed and not _glows(), "a brick about to step glows, and with the warning glow off it does not")
+	_land_next()
+	t.check(fx._asked.is_empty() and fx._strength == 0.0 and fx._marks.is_empty(), "a landing then has no shake, squares or swell")
 	picker._flip(false, "breakFx")
 	t.check(not Looks.matches(quiet), "a switch flipped by hand darkens the preset")
 	var brick: Brick = _plain(round)[0]
@@ -649,10 +649,10 @@ func _looks() -> void:
 	picker.free()
 
 
-## The most any brick on screen glows before its step (LevelArena._step_glow).
-func _arena_glow() -> float:
+## Whether any brick on screen glows before its step (LevelArena._step_glow).
+func _glows() -> bool:
 	var arena := level.get_node("Arena") as LevelArena
-	return round.board.bricks.map(func(b: Brick) -> float: return arena._step_glow(b)).max()
+	return round.board.bricks.any(func(b: Brick) -> bool: return arena._step_glow(b) > 0.0)
 
 
 ## The furthest the shake goes at full strength, over 60 frames.

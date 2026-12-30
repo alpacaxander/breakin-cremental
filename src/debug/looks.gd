@@ -1,11 +1,9 @@
 class_name Looks
 extends Node
-## The animation preset picker (425, 426): F1 opens and closes it. Main adds it in debug builds only, beside the Admin
-## panel, and it is a Window embedded the same way (admin.gd). It flips Fx.looks, the look's switches, at once, in
-## the middle of a round too: a row of 069 round 3's seven presets (less the slide), a row of the level's own three
-## (384 to 413) while a level is open, the picked one's note, and a switch for each look. A preset is lit while the
-## switches match it, and goes dark once one is flipped by hand; an id a preset names that Fx.looks does not have (an
-## idea not yet in the game: 427, 428) is ignored. Nothing is saved: every run starts on today's look, all on.
+## The animation preset picker (425, 426; docs/devtools.md says how to use it): F1 opens and closes it. Main adds it
+## in debug builds only, beside the Admin panel, and it is a Window embedded the same way (admin.gd). It flips
+## Fx.looks at once, mid-round too; an id a preset names that Fx.looks does not have (an idea not yet in the game:
+## 427, 428) is ignored. Nothing is saved.
 ##
 ## FILE holds 069 round 3's presets under "069" and each level's, from plan/mockups-ball/r/382/<level>-<n>.json, under
 ## its pattern's name (levels/<name>.tscn, its title in lower case), copied, as the game reads nothing under plan/.
@@ -19,8 +17,8 @@ const NAMES := {warn = "Warning glow", landShake = "Landing shake", landSquares 
 static var presets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
 var _win := Window.new()
-var _picked := {}  # the preset picked last, lit while the switches match it
-var _pattern := ""  # the pattern whose presets the panel shows: the level open as it was built, or ""
+var _picked: Dictionary = presets["069"][0]  # the preset picked last, lit while the switches match it; Today to start
+var _pattern := ""  # the pattern of the level open, whose presets the panel shows, or ""
 
 
 func _ready() -> void:
@@ -30,10 +28,21 @@ func _ready() -> void:
 	_win.visible = false
 	_win.close_requested.connect(_win.hide)
 	_win.window_input.connect(_toggle)  # while it has the focus, keys go to it and never reach _input
-	_win.mouse_entered.connect(func() -> void:  # the level may have changed while it showed
-		if _playing() != _pattern:
-			_build())
 	add_child(_win)
+	get_tree().node_added.connect(_on_node)
+
+
+## The level screen as it opens (once its Arena has the level) and closes: the second row follows it.
+func _on_node(n: Node) -> void:
+	if n.scene_file_path == Play.LEVEL:
+		n.ready.connect(func() -> void: _show((n.get_node("Arena") as LevelArena).level.title.to_lower()))
+		n.tree_exiting.connect(_show.bind(""))
+
+
+func _show(pattern: String) -> void:
+	_pattern = pattern
+	if _win.visible:
+		_build()
 
 
 func _input(event: InputEvent) -> void:
@@ -57,13 +66,7 @@ static func apply(preset: Dictionary) -> void:
 
 ## Whether the switches are as `preset` sets them.
 static func matches(preset: Dictionary) -> bool:
-	return not preset.is_empty() and Fx.looks.keys().all(func(id: String) -> bool: return Fx.looks[id] == (id in preset.on))
-
-
-## The pattern of the level open, by its file's name as FILE has it, or "" with none.
-func _playing() -> String:
-	var arena := get_tree().root.find_child("Arena", true, false) as LevelArena
-	return arena.level.title.to_lower() if arena and arena.level else ""
+	return Fx.looks.keys().all(func(id: String) -> bool: return Fx.looks[id] == (id in preset.on))
 
 
 func _pick(preset: Dictionary) -> void:
@@ -78,7 +81,6 @@ func _flip(on: bool, id: String) -> void:
 
 
 func _build() -> void:
-	_pattern = _playing()
 	for child in _win.get_children():
 		_win.remove_child(child)
 		child.queue_free()

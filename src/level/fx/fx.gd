@@ -866,20 +866,18 @@ func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int
 		return
 	var colour := Palette.brick(brick)
 	_last = rect.get_center()
+	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
+	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
+	if _strength < BREAK_SHAKE_TOP:
+		_strength = minf(_strength + BREAK_SHAKE, BREAK_SHAKE_TOP)
 	# A ball's squares fly back out with it, ahead of the ball as it leaves: it came through open space, so they
 	# are seen. Thrown on the way the ball was going they fly over a wall of bricks of their own colour.
 	var by_ball := cause == Round.Cause.BALL
 	if looks.breakFx:
 		_ask(rect, colour, -dir if by_ball else dir,
 				BREAK_SPARKS * (1.0 + MORE_SPARKS * heat), BREAK_THROW * (1.0 + MORE_SIZE * heat))
-	# A calm shake: a break's does not grow with the heat, and breaks alone stop at BREAK_SHAKE_TOP. Not through
-	# _shake, which grows with the heat: a stream of breaks at full heat soon pinned the shake at its top.
-	if _strength < BREAK_SHAKE_TOP:
-		_strength = minf(_strength + BREAK_SHAKE, BREAK_SHAKE_TOP)
-	if by_ball and looks.breakFx:
-		# The brick flashes as it goes. Not for a blast: it has a shockwave, and the hole it leaves is the
-		# picture.
-		_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
+		if by_ball:  # the brick flashes as it goes; not for a blast: it has a shockwave, and the hole it leaves is the picture
+			_pulse(rect, colour, BREAK_POP, BREAK_POP_TIME)
 	if by_ball:
 		_fire.ignite(_last)
 	if by_ball and heat > 0.0:
