@@ -1,7 +1,7 @@
 ---
 id: 368
 title: "Boss builds the level: level 1, Columns"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -72,3 +72,16 @@ How the boss lays level 1's Columns as it advances at half the field's speed on 
 1. After the middle the boss keeps its half speed and keeps laying, so it reaches the loss line at ~101.8 s against today's ~87.8 s, with one more wall (95 s). Keep that, or should it close up at the field's speed once past the middle (back to ~88 s at the line)? The siblings (369, 371, 372) offer the same choice.
 2. Up front is only the painted pattern, so the boss starts 15 columns past the back wall and comes into view at ~30 s (today ~51 s): its first two walls are laid out of sight, just past the wall ("Past the wall" view shows them). Fine, or should the boss start in view?
 3. Keep the hit throw beside the laying, or drop the boss's throws on this level entirely?
+
+### Round 2
+- **Page:** https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m368-2 (the gallery, "Boss builds the level", "1, Columns", round 2 beside round 1; file `plan/mockups-ball/r/368-2-columns-boss-builds.html`, not committed).
+- **How the boss lays and moves (Your call, on the owner's cycle):** the lanes step as today (2 columns every 2 s, front to back, 0.05 s apart, sliding over 1 s). The boss starts out of view at column 60 (15 past the back wall; it comes into view at ~27 s, today ~51 s), behind only the walls at 29 and 41 and its moat (about half today's bricks up front: ~75 against ~150 at 25%), as if it had just laid the second. Then the cycle, with P = the repeat (12 columns at 25%, 9, 7, 6, 5 at the other ranks): it moves with the field for P (as the last lane, in the field's 2-column steps), holds while the field moves P away, and lays the next wall into its place in the pattern (P behind the last, so 9 columns of gap between them at 25%), just in front of its moat. The wall slides out of the boss's face column by column, 0.05 s apart like the lanes, over the same 1 s, cut into bricks of 1 to 4 squares, with its pattern column's HP. So the boss covers P for every 2P the field covers: half its speed (0.51 to 0.54 columns a second measured to the line, against 1). It keeps laying past the middle until it crosses the line (at 25%, walls at 23, 47, 71 and 95 s) and reaches the line at ~100 s (97 to 104 s over the ranks) against today's ~88 s.
+- **Ghost:** a laid wall is a ghost from the boss's face to its place: balls pass through it, it takes no damage and pushes nothing, drawn as a faint outline; solid once in place.
+- **No throws:** neither the timed nor the hit throws; the laying is the boss's only production. Today keeps both, as built.
+- **The start (Your call):** the boss's start, its place in the cycle as the round opens and its moat are set per rank so the boss makes the very step that crosses the middle today: start at 60 at every rank; at 25, 33 and 50% it opens just after a lay (moving with the field), at 42 and 67% part way into its hold (6 of 7 and 4 of 5 columns open). The moat is today's 4 columns at 25, 50 and 67%; at 33% and 42% a 4-column moat does not land on the pattern's wall grid in step with today's crossing, so it is 10 and 8 there (with 4, the nearest is 1.75 s late at 33%).
+- **The two times (untouched field, no ball, from the mockup's rules):** the boss's front reaches the arena's middle (column 22.5) at **74.02 s boss builds and 74.02 s today** at 25%; 74.12, 74.22, 74.32 and 74.42 s in both at 33 to 67%.
+- **Unmeasured:** the coins a round, any bot run; the mockup's ball, HP (1 to 4 hits) and boss (300 hits) are stand-ins.
+
+#### Questions
+1. At 33% and 42% the moat is 10 and 8 columns (4 elsewhere) to keep the middle time exact. Keep that, or a 4-column moat everywhere with the boss up to ~2 s off today's time at those two ranks?
+2. Laying on through the end, the boss reaches the loss line ~12 s later than today (~100 s against ~88 s). Fine?
