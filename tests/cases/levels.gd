@@ -97,7 +97,8 @@ func run(t: Node) -> void:
 		t.check(hits == want.hits, "%s takes %d hits to clear" % [n, want.hits])
 		t.check(level.aims == Array(AIMS[n], TYPE_VECTOR2I, "", null), "%s marks %s for the bot to aim at" % [n, AIMS[n]])
 		# Every brick the level will make: each painted one, copied every `repeat` columns while short of the moat
-		# (Round._repeat). The last copy reaches the moat, and the boss stands past it across the whole height.
+		# (Round._repeat). The last copy reaches the moat, and the boss stands past it across the whole height, or, on a
+		# level whose boss lays it, where its laying starts it (lays_<pattern>.gd checks that).
 		var face := board.length
 		var last := 0
 		for b: Brick in board.bricks:
@@ -105,7 +106,7 @@ func run(t: Node) -> void:
 			last = maxi(last, b.at.x + (face - Board.MOAT - 1 - b.at.x) / board.repeat * board.repeat)
 		var round := Round.new(board, Balance.new(), 1)
 		t.check(board.bricks.all(func(b: Brick) -> bool: return b.at.x < face - Board.MOAT) and last == face - Board.MOAT - 1
-				and round.boss_rect() == Rect2(Vector2(face, 0) * Board.SQUARE, Vector2(board.boss_size()) * Board.SQUARE),
+				and round.boss_rect() == Rect2(Vector2(round.boss.at.x if m.lays else face, 0) * Board.SQUARE, Vector2(board.boss_size()) * Board.SQUARE),
 				"%s's pattern ends %d columns in front of the boss across the whole height, with nothing beside or behind it" % [n, Board.MOAT])
 		for cell: Vector2i in CELLS[n]:
 			var b := board.brick(cell)
@@ -122,7 +123,6 @@ func run(t: Node) -> void:
 				for x in right + 1:
 					whole = whole and (grown.brick(Vector2i(x, y)) == null) == (grown.brick(Vector2i(x, y - 4)) == null)
 			t.check(whole, "%s's pattern goes on whole at %d copies of Arena Size: each new brick row as the one 4 above it" % [n, copies])
-		_throws(t, Levels.count() + 1, board)
 		_density(t, n, board)
 		_generator(t, n, board)
 	_stairs(t)
@@ -137,8 +137,7 @@ func run(t: Node) -> void:
 
 ## Brick Density (Board.densify, Round, BUILDING): at each rank, as painted and with a copy of Arena Size, level `n`
 ## makes its count of bricks, each on squares of its own, the pattern repeating whole every `repeat` columns; and a
-## round of it comes on with no body ever a whole step behind (stuck), however its waves fall, and its boss throws
-## the packed pattern.
+## round of it comes on with no body ever a whole step behind (stuck), however its waves fall.
 static func _density(t: Node, n: String, board: Board) -> void:
 	var want: Dictionary = DENSITY[n]
 	for arena in [0, 4]:
@@ -162,8 +161,6 @@ static func _density(t: Node, n: String, board: Board) -> void:
 			t.check(whole and made == want["grown" if arena else "made"][rank],
 					"%s at rank %d of Brick Density%s makes %d bricks to its moat, each on its own squares, the pattern repeating whole every %d columns"
 					% [n, rank, " and a copy of Arena Size" if arena else "", made, packed.repeat])
-			if rank > 0 and arena == 0:
-				_throws(t, Levels.count() + 1, packed)  # the boss throws the packed pattern
 			var stats: Balance = Progress.balance.duplicate()
 			stats.brick_density = rank
 			stats.arena_rows = arena
@@ -210,7 +207,7 @@ static func _generator(t: Node, n: String, board: Board) -> void:
 ## Stairs (levels/stairs.tscn, Levels.read_named, not in the list): at 25 and 67% and each Brick Density rank its
 ## bands, each brick row's 4 columns right of the row above's, leave channels 8 wide that open 4 columns onto the row
 ## below, the bands widening with the rank (Board._stairs); it grows to 64 rows and paces to a speed; its rows step
-## down, then up, by turns, the boss with the last (LevelMove ROWS); it comes on with no body stuck, and its boss throws it.
+## down, then up, by turns, the boss with the last (LevelMove ROWS); it comes on with no body stuck.
 static func _stairs(t: Node) -> void:
 	var level := Levels.read_named("stairs")
 	var n := Levels.count() + 1
@@ -251,13 +248,12 @@ static func _stairs(t: Node) -> void:
 	_comes_on(t, "Stairs at 64 rows and 67%", Levels.read_named("stairs", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
-	_throws(t, n, painted)
 
 
 ## Scatter (levels/scatter.tscn, Levels.read_named, not in the list): one run of noise over the whole pattern,
 ## dithered by square (Board._scatter), packs to the density asked and each Brick Density rank, holes and all, with
 ## nothing copied; it grows to 64 rows, the noise running on into them; the whole field steps a column a second, paced
-## to a speed; its odd kinds roll on bricks painted by square; it comes on with no body stuck, and its boss throws it.
+## to a speed; its odd kinds roll on bricks painted by square; it comes on with no body stuck.
 static func _scatter(t: Node) -> void:
 	var level := Levels.read_named("scatter")
 	var n := Levels.count() + 1
@@ -301,7 +297,6 @@ static func _scatter(t: Node) -> void:
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
 	painted.noise = null  # as painted, so the round keeps it
-	_throws(t, n, painted)
 
 
 ## Locks (levels/locks.tscn, Levels.read_named, not in the list): 311's Airlock, units of an A frame and a B door 6
@@ -310,7 +305,7 @@ static func _scatter(t: Node) -> void:
 ## shares; shut, every door and its frame wall the lane off at every rank and size; no body is cut across two slabs
 ## (Round, FILLING); it paces to a speed; the doors' halves slide shut in the middle from the cycle's start, the field
 ## steps half a cycle on, they open the next, and the field steps again (Round, LOCKS); it comes on with no body
-## stuck, and its boss throws it.
+## stuck.
 static func _locks(t: Node) -> void:
 	var level := Levels.read_named("locks")
 	var n := Levels.count() + 1
@@ -391,14 +386,13 @@ static func _locks(t: Node) -> void:
 	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
-	_throws(t, n, painted)
 
 
 ## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap from column 24,
 ## the teeth on the floor and the ceiling by turns, 7/12 of the height long and widened by density (Board._teeth), so
 ## Arena Size grows them and Brick Density widens them; it paces to a speed; the ceiling's comb steps 4, the floor's
 ## 0.15 s on with the boss, the ceiling's comb switches walls half a cycle on and the other a second after, so the
-## combs trade walls every cycle (Round, TEETH); it comes on with no body stuck, and its boss throws it.
+## combs trade walls every cycle (Round, TEETH); it comes on with no body stuck.
 static func _teeth(t: Node) -> void:
 	var level := Levels.read_named("teeth")
 	var n := Levels.count() + 1
@@ -447,14 +441,13 @@ static func _teeth(t: Node) -> void:
 	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
-	_throws(t, n, painted)
 
 
 ## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): blocks 24 columns wide from column 24, tall and
 ## short by turns, a 4-square gap at each wall and the short ones stepped in further, the space between them and the
 ## step closing together with density (Board._blocks), so Arena Size stretches them and Brick Density packs them; it
 ## paces to a speed; the boss steps first and the blocks back to front 0.2 s apart, 2 columns every 2 s (LevelMove
-## SHOVE); it comes on with no body stuck, and its boss throws it.
+## SHOVE); it comes on with no body stuck.
 static func _blocks(t: Node) -> void:
 	var level := Levels.read_named("blocks")
 	var n := Levels.count() + 1
@@ -499,7 +492,6 @@ static func _blocks(t: Node) -> void:
 	_comes_on(t, "Blocks at 64 rows and 67%", Levels.read_named("blocks", 64, 67.0).board, Progress.balance.duplicate())
 	var painted := level.board.copy()
 	painted.densify(painted.fill)
-	_throws(t, n, painted)
 
 
 ## Invaders (levels/invaders.tscn, Levels.read_named, not in the list): squadrons of 4 files of aliens from column 44
@@ -507,8 +499,7 @@ static func _blocks(t: Node) -> void:
 ## Arena Size makes them taller and Brick Density packs them; it paces to a speed; each squadron sweeps a square a tick,
 ## turning at the edge of its bricks still standing, and steps 4 columns at a wall, 1 column a second whole and quicker
 ## as it thins, waiting while it would come within a column of the one ahead, the boss stepping alone behind them
-## (LevelMove INVADERS); a sweep shoves a ball out of its way; it comes on with no body stuck; and its boss throws a
-## small squadron in front of the moat, which sweeps as the others do.
+## (LevelMove INVADERS); a sweep shoves a ball out of its way; and it comes on with no body stuck.
 static func _invaders(t: Node) -> void:
 	var level := Levels.read_named("invaders", 0, 27.0)  # 27%, the density its moves were read at
 	var n := Levels.count() + 1
@@ -574,17 +565,6 @@ static func _invaders(t: Node) -> void:
 	run_to.call(round, 0.5)  # its first tick, sliding a square down over the tick, has reached the ball
 	t.check(is_equal_approx(ball.pos.y, alien.place(round.clock).end.y + ball.size * 0.5 + Round.EDGE_SLOP) and alien.place(round.clock).end.y > 184.0,
 			"Invaders' sweep shoves a ball in its way on ahead of it: at %s" % ball.pos)
-	for b: Brick in squadron.call(round, 4):
-		round.board.take(b)  # the rearmost squadron cleared: room for a throw
-	var landed: Array[Brick] = []
-	round.thrown.connect(landed.append_array)
-	run_to.call(round, Round.THROW_EVERY + 0.1)
-	var throw := place.call(round, 5) as Vector2i
-	var boss := int(round.boss_rect().position.x / Board.SQUARE)
-	var squares: int = landed.reduce(func(sum: int, b: Brick) -> int: return sum + b.squares().size(), 0)
-	run_to.call(round, Round.THROW_EVERY + 1.0)
-	t.check(landed.all(func(b: Brick) -> bool: return b.thrown and b.squad == 5) and squares == 48 and throw == Vector2i(boss - Board.MOAT - 5, 16)
-			and place.call(round, 5).y != 16, "Invaders' boss throws a squadron of 2 files of 3 aliens in front of the moat, in the middle, which sweeps: %d squares at %s" % [squares, throw])
 	_comes_on(t, "Invaders", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Invaders at 64 rows and 67%", Levels.read_named("invaders", 64, 67.0).board, Progress.balance.duplicate())
 
@@ -592,7 +572,7 @@ static func _invaders(t: Node) -> void:
 ## Jostle (levels/jostle.tscn, Levels.read_named, not in the list): crates of 4, 8 and 12 squares a side, racked
 ## exactly on the grid at its density, rows and rank (Board._jostle), filled within each crate; a ball's hit knocks one
 ## loose, sliding and spinning; a turned crate turns the ball and stops it entering, a blast and a shard reach it, and
-## it crosses the loss line; the field steps whole; the boss throws a small crate, flung loose (Round, JOSTLE).
+## it crosses the loss line; and the field steps whole (Round, JOSTLE).
 static func _jostle(t: Node) -> void:
 	var level := Levels.read_named("jostle")
 	var n := Levels.count() + 1
@@ -690,72 +670,9 @@ static func _jostle(t: Node) -> void:
 	run_to.call(round, round.clock + 3.0)
 	t.check(gone and gone.all(func(x: Brick) -> bool: return x.crate == c) and round.paddle.length < stats.paddle_size,
 			"a loose crate sliding onto the loss line breaks there, %d bodies, and shrinks the paddle" % gone.size())
-	# The boss throws a small crate, racked on a brick row in front of the moat, flung loose toward the paddle.
-	round = Round.new(level.board, stats, 1)
-	for x: Brick in round.board.bricks.duplicate():
-		if not x.boss:
-			round.board.take(x)
-	round._push(40)
-	var landed: Array[Brick] = []
-	round.thrown.connect(landed.append_array)
-	round._throw_crate()
-	var moat := round.boss_rect().position.x - Board.MOAT * Board.SQUARE
-	c = landed[0].crate if landed else null
-	var squares: int = landed.reduce(func(sum: int, x: Brick) -> int: return sum + x.squares().size(), 0)
-	t.check(c and landed.all(func(x: Brick) -> bool: return x.thrown and x.crate == c) and squares == 16 and c.loose and c.vel.x < 0.0
-			and c.angle == 0.0 and c.pos.x == moat - 2 * Board.SQUARE and fmod(c.pos.y - Board.BRICK.y * 0.5, Board.BRICK.y) == 0.0,
-			"Jostle's boss throws a crate of 4 x 4 squares on a brick row just in front of the moat, flung loose toward the paddle")
 	_comes_on(t, "Jostle", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Jostle at 64 rows and 67%", Levels.read_named("jostle", 64, 67.0).board, Progress.balance.duplicate())
 
-
-## The boss's throws (Round, THE BOSS), on a cleared field walked from the start to the loss line: every throw's
-## columns are columns the level painted, square for square, between them every kind it painted, cut as any bricks
-## (Round, FILLING), with the pattern's back HP by share; none lands nearer the line than THROW_CLEAR columns, so
-## none ends the round; and breaking them pays nothing, combos on.
-static func _throws(t: Node, n: int, board: Board) -> void:
-	var painted := {}  # the square rows of each painted column
-	for b: Brick in board.bricks:
-		for s in b.squares():
-			painted.get_or_add(s.x, []).append(s.y)
-	for x: int in painted:
-		painted[x].sort()
-	var stats := Balance.new()
-	stats.combo_rank = 1.0
-	var round := Round.new(board, stats, 1)
-	round.balls.clear()  # nothing for a step to wait for or a throw to miss
-	var line := Round.loss_line(round.board, stats)
-	var shapes := {}
-	var landed := 0
-	var cells: Array[Brick] = []  # what the last throw landed
-	round.thrown.connect(cells.append_array)
-	var ok := true
-	while round._push(1):
-		for b: Brick in round.board.bricks.duplicate():
-			if not b.boss:
-				round.board.take(b)  # the field cleared
-		cells.clear()
-		round._throw_bricks()
-		var columns := {}
-		var moat := int(round.boss_rect().position.x / Board.SQUARE) - Board.MOAT  # the moat's front column
-		for b in cells:
-			for s in b.squares():
-				columns.get_or_add(s.x, []).append(s.y)
-				ok = ok and s.x < moat and s.x >= moat - Round.THROW_COLUMNS
-			ok = ok and b.thrown and b.hp == board.back_hp * 0.25 * b.squares().size() and b.rect().position.x >= line + Round.THROW_CLEAR * Board.SQUARE
-			while round.board.holds(b):
-				round.hit_brick(b, Round.Cause.BALL, Vector2.RIGHT, 1e9)
-		for x: int in columns:
-			columns[x].sort()
-			shapes[columns[x]] = true
-			ok = ok and painted.values().has(columns[x])
-		landed += 1 if cells else 0
-	var kinds := {}
-	for rows: Array in painted.values():
-		kinds[rows] = true
-	t.check(ok and landed >= 5 and shapes.size() == kinds.size() and round.coins == 0 and round.tally.broken > 0 and round.combo.count > 0,
-			"level %d's boss throws its painted columns (%d kinds) just in front of the moat, with the back HP, never within %d columns of the loss line, paying nothing (%d throws landed)"
-			% [n, kinds.size(), Round.THROW_CLEAR, landed])
 
 
 ## FILLING (Round): a round of level `n` cuts its painted bricks into bricks of 1 to 4 squares, size 3 the most common
@@ -797,8 +714,7 @@ static func _filled(t: Node, n: String, board: Board, whole: Board) -> void:
 ## Levels 4 to 10 (298): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its bricks
 ## and moves the pattern's, tiled down to the place's rows, at the place's HP, boss, length and columns a second
 ## (`pace`, the pattern's `by` kept); a round of it comes on with no body stuck as placed and with Arena Size and
-## Brick Density maxed (64 rows at most), and its boss throws its pattern (Invaders' and Jostle's own throws are
-## checked with their patterns).
+## Brick Density maxed (64 rows at most).
 static func _places(t: Node) -> void:
 	for n: int in PLACES:
 		var name: String = PLACES[n]
@@ -822,4 +738,4 @@ static func _places(t: Node) -> void:
 		if name != "Invaders" and name != "Jostle":
 			var painted := board.copy()
 			painted.densify(painted.fill)
-			_throws(t, n, painted)
+		

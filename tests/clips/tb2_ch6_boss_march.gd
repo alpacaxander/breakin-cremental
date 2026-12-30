@@ -1,6 +1,6 @@
 extends "res://tests/clips/tb2_ch6_kit.gd"
-## Chapter 6, the boss throwing bricks, the alternative to tb2_ch6_boss (plan/172): level 2, March, on its phase 3
-## save (the boss reached), every node it owns, joined 49 s in, where it throws at 1.2, 7.7 and 11 s.
+## Chapter 6, the boss, the alternative to tb2_ch6_boss (plan/172; it threw bricks until 414): level 2, March, on its
+## phase 3 save (the boss reached), every node it owns, joined 49 s in.
 
 
 func _init() -> void:

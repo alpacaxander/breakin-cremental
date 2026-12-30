@@ -1,17 +1,15 @@
 extends "res://tests/clips/tb2_ch8_giant.gd"
 ## Trailer chapter 8a's boss fight, made busier (plan/189): tb2_ch8_giant's take, the same seed and opening, with
 ## knobs for what happens once the boss is in (its front `inside` of the way across the grid). By default it is
-## tb2_ch8_giant. The versions are clips of their own that set these: tb2_ch8_swarm, _rage, _close, _allin.
+## tb2_ch8_giant. The versions are clips of their own that set these: tb2_ch8_swarm, _close, _allin.
 ## `balls`: that many more balls fired from the paddle's face at the boss, one every `every` s, fanned up to `fan`
-## degrees either side, in a scrambled order (Round.MAX_BALLS in all at most). `gap`: the boss throws every `gap` s
-## while it lives (0: as the game has it, every 20 s and on a ball's hit at most every 5 s).
+## degrees either side, in a scrambled order (Round.MAX_BALLS in all at most).
 ## `calm`: back to real time once the boss's front is this share of the way across, before it is in (0: as it
 ## comes in; at 4x the bot loses the ball on a longer walk in).
 
 var balls := 0
 var every := 0.08
 var fan := 35.0
-var gap := 0.0
 var calm := 0.0
 
 
@@ -35,8 +33,6 @@ func _stage_round(round: Round) -> void:
 			return
 		if since[0] == INF:
 			since[0] = round.clock
-		if gap > 0.0:
-			round._throw_at = minf(round._throw_at, round.clock + gap)
 		if fired[0] < balls and round.clock >= next[0] and round.balls.size() < Round.MAX_BALLS:
 			var n: int = fired[0]
 			var turn := fan * (2.0 * ((n * 3) % balls) / maxf(balls - 1, 1) - 1.0)

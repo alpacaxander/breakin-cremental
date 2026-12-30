@@ -35,6 +35,9 @@ enum Waves {
 ## The advance's effects pushed harder, for a level whose blocks should feel heavy (207's Shove): a longer, wider, paler
 ## warning strip, a bigger landing shake, more squares off the front faces and a bigger swell (Fx's HEAVY_ constants).
 @export var heavy := false
+## How the boss lays the level as it comes on (Laying, Round, THE BOSS): the pattern's own rule, a script in
+## src/sim/laying/; none lays nothing, and the boss comes on with the field from Board.length.
+@export var lays: Laying
 
 
 ## Seconds a step slides over (`glide`).

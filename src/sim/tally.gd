@@ -4,7 +4,7 @@ extends RefCounted
 ## brick, and the summary screen shows it.
 ##
 ## A level brick scores as it breaks: its size plus the level (Coins.worth), whatever its HP; a hit that leaves it
-## standing scores nothing. The boss scores nothing, nor a brick it throws (Brick.thrown), nor a Vault's core.
+## standing scores nothing. The boss scores nothing, nor a Vault's core.
 
 ## One combo: every point scored while it ran is paid again at its multiplier (Coins.total).
 class Run:

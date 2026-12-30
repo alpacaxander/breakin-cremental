@@ -37,7 +37,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the boss throws if its time has come or a ball hit it (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then each ghost the boss laid that is in its place lands (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
 ##   5. While a body slides, each ball it has moved onto is pushed out of it (_nudge; SLIDES). If a body moved or slid
 ##      in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
@@ -48,7 +48,7 @@ extends RefCounted
 ##
 ## MOVING LEVELS. A board with an `advance` (LevelMove) comes on toward the paddle in waves. Every `every` s of `clock`
 ## from `first` a cycle begins. WAVE_NOTICE s before it, the cycle is sorted (_sort): every body on the board, the
-## boss, Vaults and thrown bricks included, is put in a wave by where it stands in the pattern once it has made every
+## boss, Vaults and the bricks the boss laid included, is put in a wave by where it stands in the pattern once it has made every
 ## step it owes (its column plus `moved`, less what it owes), never by a group of its own, and is given its next step:
 ## `by` columns at the cycle's start plus its wave's time (LevelMove.wave_at says how a level sorts). A body
 ## across two waves goes with the later. Then `moved` goes up by `by`.
@@ -104,10 +104,7 @@ extends RefCounted
 ## sweeps on steadily (SLIDES). A squadron never waits for a ball: its slide pushes a ball it moves onto out ahead of
 ## the body, or behind it at a wall (_nudge). Only the boss is sorted into the cycles, stepping `by` at each start as
 ## far as it can, and what it could not take is dropped, so it follows the field and never leaps a gap. Boss Slow
-## holds the ticks too. The boss throws Board.squad (_throw_squad), a new squadron of the painted bricks it lists,
-## its back column just in front of the moat and in the middle of the height, sweeping against the rearmost squadron, filled and paying nothing as any
-## throw; none lands less than a column clear of the rearmost squadron, nearer the loss line than THROW_CLEAR columns
-## or on a ball. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
+## holds the ticks too. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
 ##
 ## JOSTLE (LevelMove JOSTLE, Board._jostle, Crate). The field is crates of bricks, racked: still and exactly on the
 ## grid, their bodies on its squares, filled as any (FILLING) but never across two crates. Only the boss is sorted
@@ -119,9 +116,7 @@ extends RefCounted
 ## overlaps, as 223's Rack: a racked one goes loose as it is met, and both take the impulse; and the walls: the top,
 ## the bottom and the moat's front (the back wall's, with no boss). A loose crate's bodies are off the squares, met in
 ## its frame (Collide.crates, Board.bricks_in by their bounding boxes, Board.loose_at) and cross the loss line by their
-## bounding boxes; a crate shrinks to the bodies it has left. The boss throws a racked crate of THROW_CRATE columns
-## (_throw_crate) on whole brick rows in front of the moat, from a random one on, where it is clear, and flings it
-## loose toward the paddle, spinning.
+## bounding boxes; a crate shrinks to the bodies it has left.
 ##
 ## THE LOSS LINE. A vertical line on the first column boundary at least LOSS_LINE units right of the paddle's face,
 ## and never on or left of the grid's edge, where no brick goes (loss_line()), so a level, moving whole columns,
@@ -139,7 +134,7 @@ extends RefCounted
 ## of stats.paddle_size a second, to its full length.
 ##
 ## KNOCKBACK (Shove). A painted brick that is neither explosive nor a splitter rolls stats.shove as it is filled (_odd;
-## one rng draw, none for a chance of 0) to be a shove brick, a thrown one too. A shove brick's break, whatever broke
+## one rng draw, none for a chance of 0) to be a shove brick. A shove brick's break, whatever broke
 ## it (ONE BRICK HIT), pushes the field back 1 + int(stats.shove_force) columns (Shove Force) at the end of the step, before the moves (ONE STEP, 4), but never past where it began (`moved` 0, 297): every
 ## body, the boss included, moves -columns (_push), sliding as a step does, so `moved` drops by as many and the pattern's copies and
 ## what each body owes keep their places. It pushes a ball in its way ahead of it (_nudge), stopping short of the back
@@ -153,11 +148,11 @@ extends RefCounted
 ## board with front_hp and back_hp 1 keeps its painted HP.
 ##
 ## FILLING (docs/design/bricks.md, "Brick shapes"). The painted bricks made at once (as the round is built, by each
-## _repeat, by each throw) give up their squares, and _fill fills those again in three passes. A body takes a quarter
+## _repeat, by each copy the boss lays) give up their squares, and _fill fills those again in three passes. A body takes a quarter
 ## of its painted brick's HP for each of its squares, and its anchor square's painted brick's depth and flags.
 ##   1. The odd kinds (_odd): each painted brick, from the paddle side on, while still whole, rolls them in this order
 ##      and the first it rolls takes squares: an explosive brick (PROCS AND CHAINS), a splitter (SPLITTERS), a shove
-##      brick (KNOCKBACK), a booster (BOOSTERS) and, but in a throw, a Vault (VAULTS). A splitter, shove brick or
+##      brick (KNOCKBACK), a booster (BOOSTERS) and a Vault (VAULTS). A splitter, shove brick or
 ##      booster is the painted brick's own squares. One shorter than 4 squares (Scatter's, painted by square,
 ##      Board._scatter) rolls each at its share of 4, and makes no explosive brick taller than itself.
 ##   2. Normal bricks (_normal), on each square left, column by column from the paddle side and down each: a size
@@ -183,23 +178,24 @@ extends RefCounted
 ## starts again. Play goes on while it waits; launch() fires it, alone. With no ball left the round ends as ever.
 ##
 ## THE BOSS. A board with boss_hp > 0 has a boss: one level Brick with that hp, `boss`, a square body of
-## Board.boss_size() squares put as it is built at column Board.length (phase 1's end), across every row. It moves
-## in the wave its columns put it in (MOVING LEVELS) and can be hit wherever a ball reaches it. Each kind of damage hurts it as it hurts a brick, once per
-## hit. The pattern stops Board.MOAT columns short of it (Board.pattern_end), so nothing stands
-## beside or behind it. The back wall (back_wall) stays at the grid's edge until the boss's back face is nearer, then
-## rides on it as it slides, the knockback included (SLIDES); a ball past it is brought back to it (Collide).
-## When it breaks it pays nothing (a first clear pays its key, Progress), and the round ends CLEARED at the end of
-## the step.
-## While it lives it throws bricks (_throw_bricks), on a board with Board.repeat: at THROW_EVERY s of `clock` and every
-## THROW_EVERY s after, THROW_FAST s once it is below THROW_RAGE of its HP, and in a step a ball hits it, unless a
-## hit threw less than THROW_COOLDOWN s before (a proc's hit throws nothing); the timer and the cooldown run apart,
-## and a step throws once at most, last in ONE STEP's 4. A throw is the next
-## THROW_COLUMNS columns of the pattern that hold bricks, carried on from the moat and wrapping round the pattern's
-## `repeat` columns, landed side by side in the columns just in front of the moat, which stays clear. A thrown brick
-## is filled as the painted ones are (FILLING), with the pattern's back HP (BRICK HP) and no Vault, but its break
-## pays nothing (Brick.thrown), so stalling the boss to farm them earns no coins. None lands off the grid, on a brick,
-## on a ball or nearer the loss line than THROW_CLEAR columns, so a throw never crosses it. `thrown` is emitted with
-## where they landed, if any did.
+## Board.boss_size() squares put as it is built across every row, at column Board.length (phase 1's end), or where its
+## laying starts it. It moves in the wave its columns put it in (MOVING LEVELS) and can be hit wherever a ball reaches
+## it. Each kind of damage hurts it as it hurts a brick, once per hit. The pattern stops Board.MOAT columns short of
+## Board.length (Board.pattern_end), so nothing stands beside or behind it. The back wall (back_wall) stays at the
+## grid's edge until the boss's back face is nearer, then rides on it as it slides, the knockback included (SLIDES); a
+## ball past it is brought back to it (Collide). When it breaks it pays nothing (a first clear pays its key, Progress),
+## and the round ends CLEARED at the end of the step. It makes no bricks of its own but by laying.
+## Laying (414): on a repeating board whose advance names a Laying (LevelMove.lays), the boss lays its level as it comes
+## on, by the pattern's own rule, and the copies of the pattern are made by it alone, not by _repeat. As the round is
+## built the rule sets where the boss starts and lays what is laid before (Laying.start); as each cycle is sorted it
+## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
+## (lay, copy_end), made at its place once the cycle's step is taken, as a level brick like any (its column's HP, its
+## odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it slides out of the boss's face over
+## the slide time and lands (Board.land) at the end of the first step that reaches its slide's end. A ghost
+## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
+## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
+## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
+## time it did coming in at Board.length (tests/cases/middle.gd).
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
@@ -226,7 +222,7 @@ extends RefCounted
 ##
 ##
 ## VAULTS (docs/design/bricks.md, "Vaults"). A painted brick that is none of the kinds above rolls stats.vault as it
-## is filled (_odd; one rng draw, none for a chance of 0, never in a throw), and one that comes up tries a Vault in
+## is filled (_odd; one rng draw, none for a chance of 0), and one that comes up tries a Vault in
 ## its squares and those toward the paddle (_vault): its core in the column in front of it at its second or third
 ## square (one draw), the squares round it in a ring 1 + int(stats.vault_size) thick (8 at 1: Vault Size), and 0 to
 ## VAULT_MORE more touching those (one draw, then one a square),
@@ -234,7 +230,7 @@ extends RefCounted
 ## more that does not fit is left out. The core (Brick.core) pays 1 + int(stats.vault_gold) gold (Vault Core)
 ## (tally.gold) as it breaks, whatever broke it; its hits score nothing and leave the combo alone: it neither grows
 ## nor restarts, and no combo_changed.
-## Gilded Bricks: a level brick that pays coins (not the boss, a thrown brick or a core) rolls stats.gilded as it breaks
+## Gilded Bricks: a level brick that pays coins (not the boss or a core) rolls stats.gilded as it breaks
 ## (one rng draw, none for a chance of 0) and pays 1 gold (tally.gold) if it comes up.
 ##
 ## ONE BRICK HIT (hit_brick), in this order:
@@ -244,7 +240,7 @@ extends RefCounted
 ##   If combos are on (stats.combo_rank >= 1), the combo grows and combo_changed is emitted. Every point in the combo is paid at the multiplier it has now reached, so a hit
 ##   that raises it pays the rise on the earlier ones too (Coins.total).
 ##   A hit that breaks a level brick scores Coins.worth points, its size plus the level (Tally, into the running
-##   combo's worth too); one that leaves it standing scores none, nor does the boss or a thrown brick (THE BOSS).
+##   combo's worth too); one that leaves it standing scores none, nor does the boss (THE BOSS).
 ##   If it has HP left, `coins` is updated.
 ##   Then brick_hit is emitted.
 ##   If not: it is taken off the board. The tally and `coins` are
@@ -482,22 +478,11 @@ const SHIELD_LAYERS := 3
 const SHIELD_STRIP := 3.0
 const SHIELD_PITCH := 4.5
 const SHIELD_GAP := 3.0
-## The boss's throws (THE BOSS): seconds between them, and below THROW_RAGE of its HP; the fewest seconds between two a
-## ball's hit sets off; columns a throw; and the fewest columns from the loss line to a thrown brick's face.
-const THROW_EVERY := 20.0
-const THROW_FAST := 10.0
-const THROW_COOLDOWN := 5.0
-const THROW_RAGE := 1.0 / 3.0
-const THROW_COLUMNS := 2
-const THROW_CLEAR := 6
 ## Invaders (INVADERS): how much quicker a squadron ticks at its last square than whole, 0.5 for 1.5 times.
 const THIN_FAST := 0.5
-## Jostle (JOSTLE): the impulse of a ball's hit on a crate and of a blast, in units/s of a painted brick's mass; the
-## columns a side of the boss's crate, and its fling: units/s toward the paddle, the most up or down, and rad/s of spin.
+## Jostle (JOSTLE): the impulse of a ball's hit on a crate and of a blast, in units/s of a painted brick's mass.
 const KNOCK := 420.0
 const BLAST_KNOCK := 300.0
-const THROW_CRATE := 4
-const FLING := Vector3(180.0, 60.0, 3.0)
 ## The most squares a Vault has past the 3 x 3 round its core (VAULTS).
 const VAULT_MORE := 4
 ## A normal brick's size in squares (FILLING, pass 2), drawn evenly from these: 3 half the time, 4 and 2 a quarter
@@ -710,9 +695,6 @@ signal spread(brick: Brick, bricks: Array[Brick])
 ## Bricks a repeating pattern makes are not in it: they are made off screen.
 signal shifted(bricks: Array[Brick], columns: int)
 
-## The boss threw `bricks` (THE BOSS), already in place. The arena flies them in from its face (LevelArena).
-signal thrown(bricks: Array[Brick])
-
 ## The combo grew, or it reset (count 0, multiplier 1). Not emitted while combos are off.
 signal combo_changed(count: int, multiplier: int)
 
@@ -823,11 +805,9 @@ var _last := 0
 var _rightmost := -1
 # The chain still to land (PROCS AND CHAINS): [the clock it is due at, the proc], soonest first.
 var _chain: Array[Array] = []
-var _throws: Array[Array] = []  # the pattern's columns that hold bricks, from the moat on: _seeds' seeds each (THE BOSS)
-var _thrown := 0  # columns of _throws thrown
-var _throw_at := THROW_EVERY
-var _hit_throw_at := 0.0  # when a ball's hit on the boss may next throw (THE BOSS)
-var _boss_hit := false  # a ball hit the boss this step
+var _laying: Laying  # how the boss lays its level, this round's own (THE BOSS); null for none, and once its front is at the middle
+var _boss_by := 0  # the columns the boss steps in the cycle sorted last (THE BOSS)
+var _ghosts: Array[Brick] = []  # the ghosts the boss laid, each landing as its slide ends (THE BOSS)
 var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
 var _drifts: Array[float] = []  # when Jostle's field steps next, soonest first: a fast one sorts its next cycle first (JOSTLE)
 var _cannon_rng := RandomNumberGenerator.new()  # the cannons' own draws (THE CANNON)
@@ -845,6 +825,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	rng.seed = p_seed
 	if board.advance:
 		_cycle_at = board.advance.first
+		_boss_by = board.advance.by
 	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
@@ -857,20 +838,15 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 			_seeds.append([brick.at + Vector2i(board.repeat, 0), brick.copy()])
 		_make(brick, brick.at.x)
 	_fill(painted)
-	if board.repeat > 0 and board.boss_hp > 0:
-		var pattern := {}  # by columns past the moat's front, round the pattern
-		for seed in _seeds:
-			pattern.get_or_add(posmod(seed[0].x - board.pattern_end(), board.repeat), []).append(seed)
-		for k in board.repeat:
-			if pattern.has(k):
-				_throws.append(pattern[k])
-	if board.repeat > 0:
+	if board.boss_hp > 0 and board.repeat > 0 and board.advance and board.advance.lays:
+		_laying = board.advance.lays.duplicate()
+	elif board.repeat > 0:
 		_repeat()  # as if painted
 	if board.boss_hp > 0:
 		boss = Brick.new(board.boss_hp, board.boss_size())
 		boss.boss = true
-		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column, as a thrown brick
-		board.put(boss, Vector2i(board.length, 0))
+		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column
+		board.put(boss, Vector2i(_laying.start(self) if _laying else board.length, 0))
 	if board.advance and board.advance.waves == LevelMove.Waves.INVADERS:  # a squadron a lane, neighbours sweeping opposite ways
 		var lanes := {}
 		for b in board.bricks:
@@ -1083,13 +1059,13 @@ func step(delta: float, paddle_target: float) -> void:
 
 
 ## The soonest of the round's times still to come (step 4 of ONE STEP): a Shield layer back, the paddle starting to
-## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step, a squadron's tick and the boss's timed throw.
+## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step, a squadron's tick and a ghost's landing.
 func _due() -> float:
 	var due := minf(minf(_cycle_at - WAVE_NOTICE, _advance_at), minf(_lock_at, _relay_at))
 	if _drifts:
 		due = minf(due, _drifts[0])
-	if _throws:
-		due = minf(due, _throw_at)
+	for b in _ghosts:
+		due = minf(due, b.slid_at + b.slid_for)
 	for s in _squads:  # an Invaders squadron's tick (INVADERS)
 		due = minf(due, s.next)
 	if shield < shield_layers():
@@ -1167,16 +1143,10 @@ func _step(delta: float) -> void:
 				shifted = true
 			if board.loose:
 				shifted = _jostle(delta) or shifted
-		if _throws and boss.hp > 0:
-			var timed := _throw_at <= clock + TIME_SLOP
-			var hit := _boss_hit and _hit_throw_at <= clock + TIME_SLOP
-			if timed or hit:
-				_throw_bricks()
-			if timed:
-				_throw_at += THROW_FAST if boss.hp < boss.max_hp * THROW_RAGE else THROW_EVERY
-			if hit:
-				_hit_throw_at = clock + THROW_COOLDOWN
-		_boss_hit = false
+		for b: Brick in _ghosts.duplicate():
+			if b.slid_at + b.slid_for <= clock + TIME_SLOP:  # a ghost the boss laid is in its place (THE BOSS)
+				_ghosts.erase(b)
+				board.land(b)
 		if hole:
 			_hole_step()
 		if cannons:
@@ -1482,7 +1452,7 @@ func _arc(near: Vector2, struck: Array[Brick], left: int, base: float) -> void:
 		var reach: Array[Brick] = []
 		for brick in board.bricks:
 			var way := from.distance_to(Board.point(brick, from))
-			if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not struck.has(brick):
+			if way >= ARC_REACH.x and way <= ARC_REACH.y and board.in_view(brick) and not brick.ghost and not struck.has(brick):
 				reach.append(brick)
 		if reach.is_empty():
 			return
@@ -1845,7 +1815,8 @@ func _paddle_was(ago: float) -> float:
 ## Sorts a moving level's next cycle into waves (MOVING LEVELS): each body's next step, by where it stands in the
 ## pattern once it has made every step it owes.
 func _sort() -> void:
-	_repeat()
+	if not _laying:
+		_repeat()
 	var move := board.advance
 	var spans: Dictionary[Brick, Rect2i] = {}  # each body's squares, its columns as painted
 	var front := 1 << 30  # the frontmost lane and the rearmost column of squares of any body (LevelMove.wave_at)
@@ -1870,6 +1841,13 @@ func _sort() -> void:
 	elif move.waves == LevelMove.Waves.JOSTLE:
 		_drifts.append(_cycle_at)
 	moved += move.by
+	if _laying and boss.at.x - boss.owed > board.cols * 0.5:  # it lays nothing more once its front is at the middle
+		_boss_by = _laying.step(self)
+		if _boss_by == 0:
+			boss.next_at = INF
+	else:
+		_laying = null
+		_boss_by = move.by
 	_cycle_at += move.every
 	_held = false
 
@@ -1902,7 +1880,7 @@ func _advance() -> bool:
 	_advance_at = INF
 	for b in board.bricks:
 		if b.next_at <= clock + TIME_SLOP:
-			b.owed += board.advance.by
+			b.owed += _by(b)
 			b.next_at = INF
 		_advance_at = minf(_advance_at, b.next_at)
 		if b.owed > 0:
@@ -2064,36 +2042,6 @@ func _beat(s: Squad, left: int) -> float:
 	return board.advance.every / (s.room + 1) / (1.0 + THIN_FAST * (1.0 - float(left) / s.total))
 
 
-# Invaders' throw (THE BOSS, INVADERS): Board.squad as a new squadron, its back column just in front of the moat and
-# in the middle of the height, sweeping against the rearmost squadron, unless it would land less than a column clear of
-# the rearmost, nearer the loss line than THROW_CLEAR columns, or on a ball.
-func _throw_squad() -> void:
-	var size := Vector2i.ZERO
-	for o in board.squad:
-		size = size.max(o + Vector2i(1, 4))
-	var room := board.rows * 2 - size.y
-	@warning_ignore("integer_division")
-	var at := Vector2i(int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - size.x, room / 2)
-	var box := Rect2(Vector2(at) * Board.SQUARE, Vector2(size) * Board.SQUARE)
-	var back := -1
-	var rear: Squad = null
-	for b in board.bricks:
-		if b.squad >= 0 and int(b.rect().end.x / Board.SQUARE) > back:
-			back = int(b.rect().end.x / Board.SQUARE)
-			rear = _squads[b.squad]
-	if at.x <= back or box.position.x < loss_line(board, stats) + THROW_CLEAR * Board.SQUARE \
-			or balls.any(func(b: Ball) -> bool: return Collide.overlap(box, b.rect())):
-		return
-	var landed: Array[Brick] = []
-	for o in board.squad:
-		var brick := _make(board.put(Brick.new(_seeds[0][1].hp), at + o), board.length)  # past the pattern's last column: its back HP
-		brick.thrown = true
-		landed.append(brick)
-	var bodies := _fill(landed)
-	_enlist(bodies, room, -rear.dir if rear else 1)
-	thrown.emit(bodies)
-
-
 # Jostle (JOSTLE): the whole field but the boss and the loose crates, which creep on their own (_jostle), steps `by`
 # columns toward the paddle, sliding over the level's slide time.
 func _drift() -> void:
@@ -2145,39 +2093,6 @@ func _jostle(delta: float) -> bool:
 func _shove(crate: Crate, point: Vector2, impulse: Vector2) -> void:
 	board.loosen(crate, clock)
 	crate.knock(point, impulse)
-
-
-# Jostle's throw (THE BOSS, JOSTLE): a crate of THROW_CRATE columns of painted bricks at the back HP, its back column
-# just in front of the moat, on the first brick rows from a random one on, round the height, where it is on the grid,
-# clear of every body and ball and no nearer the loss line than THROW_CLEAR columns; filled, then flung loose toward
-# the paddle, a little up or down and spinning (FLING).
-func _throw_crate() -> void:
-	@warning_ignore("integer_division")
-	var tall := THROW_CRATE / 4
-	@warning_ignore("integer_division")
-	var shelves := board.rows / 2
-	var x := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_CRATE
-	var from := rng.randi_range(0, shelves - tall)
-	for k in shelves - tall + 1:
-		var at := Board.square(Vector2i(x, (from + k) % (shelves - tall + 1)))
-		var box := Rect2(Vector2(at) * Board.SQUARE, Vector2(THROW_CRATE, THROW_CRATE) * Board.SQUARE)
-		if not board.grid().encloses(box) or box.position.x < loss_line(board, stats) + THROW_CLEAR * Board.SQUARE \
-				or board.bricks_in(box) or balls.any(func(b: Ball) -> bool: return Collide.overlap(box, b.rect())):
-			continue
-		var crate := Crate.new()
-		var landed: Array[Brick] = []
-		for dx in THROW_CRATE:
-			for r in tall:
-				var brick := Brick.new(_seeds[0][1].hp)
-				brick.crate = crate
-				brick.thrown = true
-				landed.append(_make(board.put(brick, at + Vector2i(dx, r * 4)), board.length))  # past the pattern's last column: its back HP
-		var bodies := _fill(landed)
-		board.loosen(crate, clock)
-		crate.vel = Vector2(-FLING.x, rng.randf_range(-FLING.y, FLING.y))
-		crate.spin = rng.randf_range(-FLING.z, FLING.z)
-		thrown.emit(bodies)
-		return
 
 
 # `rect` over the whole way it goes moving `by` units.
@@ -2257,6 +2172,43 @@ func _repeat() -> void:
 	_fill(made)
 
 
+## The pattern's next copy as the boss lays it (Board.repeat, THE BOSS; a Laying calls it): each brick it copies at
+## its next square as painted, short of Board.pattern_end(), made at its place less `moved` as a level brick and
+## filled (FILLING). Returns the bodies made.
+func lay() -> Array[Brick]:
+	var made: Array[Brick] = []
+	for seed in _seeds:
+		var at: Vector2i = seed[0] - Vector2i(moved, 0)
+		if seed[0].x < board.pattern_end() and board.fits(seed[1], at):
+			made.append(_make(board.put(seed[1].copy(), at), seed[0].x))
+		seed[0] += Vector2i(board.repeat, 0)
+	return _fill(made)
+
+
+## The column, as painted, just behind the pattern's copy `k` copies on from the next lay() makes (-1 the last made,
+## at first the painted pattern's last `repeat` columns), short of Board.pattern_end(); -1 if it has none (THE BOSS).
+func copy_end(k := 0) -> int:
+	var end := -1
+	for seed in _seeds:
+		var x: int = seed[0].x + k * board.repeat
+		if x < board.pattern_end():
+			end = maxi(end, x + seed[1].shape[0].end.x)
+	return end
+
+
+## The bodies `bricks` the boss lays in the cycle just sorted, as ghosts (Board.ghost, THE BOSS; a Laying calls it):
+## each slides from the boss's face, at the column `face` as painted, to its place over the slide time, from the
+## boss's own step in the cycle (Brick.next_at), LevelMove.apart s later for each column back from the front one, and
+## lands as it gets there.
+func haunt(bricks: Array[Brick], face: int) -> void:
+	if bricks.is_empty():
+		return
+	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	for b in bricks:
+		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+	_ghosts.append_array(bricks)
+
+
 # A painted level brick as it is made: its painted HP times its column's (BRICK HP), `column` as painted, and that
 # column's Brick.depth. _fill gives it its kind and shape. Returns it.
 # ponytail: a brick rolls as it is made, a column or so past the back wall, not as it comes into view; the same odds.
@@ -2286,7 +2238,7 @@ static func fragment_out(reach: float, size: int, go: float) -> float:
 
 
 ## The three passes (FILLING): the painted bricks `made`, on the board, give up their squares, which are filled again.
-## A throw's (Brick.thrown) makes no Vault. Returns the bodies made, in the order they were.
+## Returns the bodies made, in the order they were.
 func _fill(made: Array[Brick]) -> Array[Brick]:
 	var free := _free(made)
 	made.sort_custom(func(a: Brick, b: Brick) -> bool: return a.at < b.at)
@@ -2346,7 +2298,7 @@ func _odd(host: Brick, free: Dictionary[Vector2i, Brick], out: Array[Brick]) -> 
 		_body(free, host.at, host.shape[0].size, out).shove = true
 	elif _rolls(stats.booster_chance * share):
 		_body(free, host.at, host.shape[0].size, out, maxf(stats.booster_charges, 1.0)).booster = true
-	elif not host.thrown and _rolls(stats.vault * share):
+	elif _rolls(stats.vault * share):
 		_vault(host.at + Vector2i(-1, rng.randi_range(1, 2)), free, out)
 
 
@@ -2412,33 +2364,6 @@ func _vault(core: Vector2i, free: Dictionary[Vector2i, Brick], out: Array[Brick]
 		_body(free, square, Vector2i.ONE, out, 1.0).core = square == core
 
 
-## The boss's throw (THE BOSS): the next THROW_COLUMNS columns of the pattern, landed in front of the moat.
-func _throw_bricks() -> void:
-	if _squads:
-		_throw_squad()
-		return
-	if board.advance and board.advance.waves == LevelMove.Waves.JOSTLE:
-		_throw_crate()
-		return
-	var front := int(boss_rect().position.x / Board.SQUARE) - Board.MOAT - THROW_COLUMNS
-	var clear := loss_line(board, stats) + THROW_CLEAR * Board.SQUARE
-	var landed: Array[Brick] = []
-	for i in THROW_COLUMNS:
-		for seed: Array in _throws[(_thrown + i) % _throws.size()]:
-			var at := Vector2i(front + i, seed[0].y)
-			var rect := Rect2(Vector2(at) * Board.SQUARE, seed[1].rect().size)
-			if board.grid().encloses(rect) and board.fits(seed[1], at) and rect.position.x >= clear \
-					and not balls.any(func(b: Ball) -> bool: return Collide.overlap(rect, b.rect())):
-				var brick := _make(board.put(seed[1].copy(), at), board.length)  # past the pattern's last column: its back HP
-				brick.thrown = true
-				brick.owed = boss.owed  # landed by the boss: until the next cycle sorts it, it steps with the boss
-				brick.next_at = boss.next_at
-				landed.append(brick)
-	_thrown += THROW_COLUMNS
-	if landed:
-		thrown.emit(_fill(landed))
-
-
 ## Seconds until `brick`'s next step on a moving level (MOVING LEVELS): 0 while it owes one (it waits, for a ball or
 ## a body in its way), INF while it has none.
 func step_in(brick: Brick) -> float:
@@ -2447,7 +2372,12 @@ func step_in(brick: Brick) -> float:
 
 # The columns `b` owes on a moving level, its step still to come this cycle included (MOVING LEVELS).
 func _owes(b: Brick) -> int:
-	return b.owed + (board.advance.by if b.next_at < INF else 0)
+	return b.owed + (_by(b) if b.next_at < INF else 0)
+
+
+# The columns `b` steps in its wave of a cycle: LevelMove.by, or the boss's as its laying sets them (THE BOSS).
+func _by(b: Brick) -> int:
+	return _boss_by if b == boss else board.advance.by
 
 
 ## Adds a ball at `pos` moving along `dir`, turned to the minimum angles (_legal), and emits ball_added. A splitter
@@ -2563,7 +2493,6 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 		var brick := hit.brick
 		if brick == boss:
 			ball.boost += stats.boss_boost
-			_boss_hit = true
 			_hold()
 		if brick.crate:
 			_shove(brick.crate, hit.point, -hit.normal * KNOCK)

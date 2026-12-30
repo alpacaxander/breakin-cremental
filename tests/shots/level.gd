@@ -1,6 +1,6 @@
 extends RefCounted
 ## The level screen in each state that matters: Play early, mid-combo, with 3 HP bricks
-## hit, boosters, the boss part-way down (on levels 3 and 1), late on with the back wall on its back and throwing on each level, on the zoomed level 3
+## hit, boosters, the boss part-way down (on levels 3 and 1), late on with the back wall on its back, laying a wall in view on level 1, on the zoomed level 3
 ## and paused, with two Vaults, and the Summary for each of the three ends, with several combos and with a Vault opened, and level 1 after its field has come on in waves for a while (Board.advance)
 ## and level 3 bringing in copies of its checkerboard (Board.repeat) and at each copy of Arena Size, and each level at each
 ## rank of Brick Density. Compare them with docs/art.md ("Level screen") and the level mockup.
@@ -51,9 +51,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "play_boss", "save": "maxed", "crt": false, "setup": _boss.bind(3)},
 		{"name": "play_boss_l1", "save": "maxed", "crt": false, "setup": _boss.bind(1)},
 		{"name": "play_boss_wall", "crt": false, "setup": _boss_wall, "settle": 12},
-		{"name": "play_throw_1", "crt": false, "setup": _throw.bind(1), "settle": 0, "frames": 6, "every": 3},
-		{"name": "play_throw_2", "crt": false, "setup": _throw.bind(2), "settle": 0, "frames": 6, "every": 3},
-		{"name": "play_throw_3", "crt": false, "setup": _throw.bind(3), "settle": 0, "frames": 6, "every": 3},
+		{"name": "play_lay_1", "crt": false, "setup": _moved.bind(47.1, 1, -INF, true), "settle": 0, "frames": 7, "every": 10},
 		{"name": "play_strip", "save": "mid", "crt": false, "setup": _play.bind(2, 60, 0), "settle": 0, "frames": 4, "every": 2},
 		{"name": "summary_cleared", "save": "maxed", "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
 		{"name": "summary_cleared_crt_off", "save": "maxed", "crt": false, "setup": _end.bind(Round.End.CLEARED), "settle": 110 + KILL_WAIT},
@@ -171,22 +169,6 @@ func _boss_wall(main: Main) -> void:
 			break
 
 
-## Level `n` with its front cleared and the boss well in view, throwing (Round, THE BOSS): its bricks fly in from its
-## face to land in front of the moat, in the level's own pattern.
-func _throw(main: Main, n: int) -> void:
-	var level := await _play(main, n, 0, 0)
-	var round: Round = level.get("round")
-	var board := round.board
-	while round.boss_rect().position.x > board.size().x * 0.6:
-		for b in board.bricks.duplicate():
-			if b != round.boss:
-				board.take(b)
-		if not round.call("_push", 1):
-			break
-	round.launch()  # a held round's clock stands still, and the flight with it
-	round.call("_throw_bricks")
-
-
 ## Level 2 in Play, paused: the pause panel over the arena, Resume selected.
 func _paused(main: Main) -> void:
 	var level := await _play(main, 2, 150, 9)
@@ -253,13 +235,19 @@ func _paddle_top(main: Main) -> void:
 ## apart, each sliding and landing. On level 3: at 18 s, three cycles in, the copies its repeat made have come in
 ## behind the checkerboard; with 7.0, a strip of the second cycle's rear columns of squares stepping into the holes of
 ## the ones in front, the pairs back to front from 7.2 s. With `gap`, it stops once
-## the field is that near the loss line (Round.line_gap), so the line glows.
-func _moved(_main: Main, until := 12.5, number := 1, gap := -INF) -> void:
+## the field is that near the loss line (Round.line_gap), so the line glows. With `clear`, each brick is taken off as
+## it comes within 16 columns of the paddle side, so the ball lives: on level 1 to 47.1 s, a strip of the boss, in view,
+## laying a wall, its ghosts sliding out of its face to their place (Round, THE BOSS).
+func _moved(_main: Main, until := 12.5, number := 1, gap := -INF, clear := false) -> void:
 	var level := Main.show_level(number)
 	level.call("start", 7)
 	var round: Round = level.get("round")
 	round.launch()
 	while round.clock < until and round.line_gap() > gap and not round.over:
+		if clear:
+			for b in round.board.bricks.duplicate():
+				if b.at.x < 16 and b != round.boss:
+					round.board.take(b)
 		var ball := round.balls[0]  # the paddle chases the ball nearest the open side that is heading there
 		for other in round.balls:
 			if other.dir.x < 0.0 and (ball.dir.x >= 0.0 or other.pos.x < ball.pos.x):

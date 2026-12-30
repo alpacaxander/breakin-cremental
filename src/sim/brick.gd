@@ -26,8 +26,9 @@ var explosive := false
 ## Burning (Burn): the damage of the ball's hit that started its chain, which its ticks deal a share of (Round,
 ## PROCS AND CHAINS); 0 while it is not burning.
 var burn := 0.0
-## Thrown by the boss (Round, THE BOSS): a level brick whose break pays nothing.
-var thrown := false
+## Laid by the boss and still on its way to its place (Round, THE BOSS): it covers no square of the board, so no ball
+## meets it and nothing finds or harms it (Board.holds is false), until Round lands it (Board.land) as its slide ends.
+var ghost := false
 ## True for a splitter (Splitter): it takes 1 damage a hit whatever the hit's and splits a ball that hits it (Round,
 ## SPLITTERS), and is drawn blue (Palette.brick).
 var splitter := false
@@ -135,7 +136,7 @@ func copy() -> Brick:
 	b.max_hp = max_hp
 	b.boss = boss
 	b.explosive = explosive
-	b.thrown = thrown
+	b.ghost = ghost
 	b.splitter = splitter
 	b.shove = shove
 	b.booster = booster

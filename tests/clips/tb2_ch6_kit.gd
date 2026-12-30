@@ -27,7 +27,7 @@ var wait := 0.0  # s any other ball waits on the paddle (Multiball's come back) 
 var skip := 0.0  # s of the round played before the clip's first frame
 var add: Array = []  # node names, each maxed
 var keep: Array = []  # node names of MECHANICS the phase's save keeps
-var marks: Array = [&"exploded", &"arced", &"shard_hit", &"caught", &"spread", &"thrown", &"ball_added", &"ball_lost", &"ended"]
+var marks: Array = [&"exploded", &"arced", &"shard_hit", &"caught", &"spread", &"ball_added", &"ball_lost", &"ended"]
 
 
 ## Owns the save: the phase table's at `at`, MECHANICS out but `keep`, every copy of `add` in.

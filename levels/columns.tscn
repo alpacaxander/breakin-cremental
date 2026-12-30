@@ -3,6 +3,10 @@
 [ext_resource type="TileSet" path="res://levels/bricks.tres" id="1_jirdo"]
 [ext_resource type="Script" path="res://levels/level.gd" id="2_bt44k"]
 [ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_bt44k"]
+[ext_resource type="Script" path="res://src/sim/laying/columns.gd" id="4_lays"]
+
+[sub_resource type="Resource" id="Resource_lays"]
+script = ExtResource("4_lays")
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_bt44k")
@@ -12,6 +16,7 @@ apart = 0.05
 first = 1.0
 every = 2.0
 size = 12
+lays = SubResource("Resource_lays")
 
 [node name="Columns" type="TileMapLayer" unique_id=1288153151]
 texture_filter = 1

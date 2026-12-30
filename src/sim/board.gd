@@ -89,9 +89,6 @@ var noise: Noise
 var lock := 0
 ## Locks (densify, slab): the empty columns behind each door, before the next A frame; 0 for none.
 var room := 0
-## Invaders (densify, Round, INVADERS): the small squadron the boss throws, its painted bricks' top squares from its
-## front column and top square. Empty for any other pattern.
-var squad: Array[Vector2i] = []
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -172,14 +169,14 @@ static func square_at(point: Vector2) -> Vector2i:
 
 ## Puts `brick` on the board with its shape measured from the square `at`, and returns it. A body on any of its
 ## squares is taken off first. A body of a crate joins it; in a loose one `at` is in the crate's frame and it covers
-## no square.
+## no square, nor does a ghost (Brick.ghost).
 func put(brick: Brick, at: Vector2i) -> Brick:
 	brick.at = at
 	var crate := brick.crate
 	if brick.loose():
 		if not loose.has(crate):
 			loose.append(crate)
-	else:
+	elif not brick.ghost:
 		var covers := brick.squares()
 		for s in covers:
 			if squares.has(s):
@@ -206,7 +203,7 @@ func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 	for brick in group:  # all off first, so what moves is never written over by itself
 		if brick.crate:
 			crates[brick.crate] = true
-		if not brick.loose():
+		if not brick.loose() and not brick.ghost:
 			for s in brick.squares():
 				squares.erase(s)
 	for brick in group:
@@ -216,8 +213,9 @@ func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 			brick.slid_at = Brick.tick(now)  # from the TICK it stands at, so no motion is lost
 			brick.slid_for = time
 			_reach = _reach.max(brick.slid.abs())
-			for s in brick.squares():
-				squares[s] = brick
+			if not brick.ghost:
+				for s in brick.squares():
+					squares[s] = brick
 	_reach_until = maxf(_reach_until, now + time)
 	for c: Crate in crates:
 		c.pos += Vector2(step) * SQUARE
@@ -253,7 +251,7 @@ func reach(now: float) -> Vector2:
 func take(brick: Brick) -> void:
 	bricks.erase(brick)
 	var crate := brick.crate
-	if not brick.loose():
+	if not brick.loose() and not brick.ghost:
 		for s in brick.squares():
 			squares.erase(s)
 	if crate:
@@ -262,6 +260,27 @@ func take(brick: Brick) -> void:
 		if crate.bricks.is_empty():
 			loose.erase(crate)
 			file(crate)
+
+
+## Makes `brick`, on the board, a ghost (Brick.ghost; Round, THE BOSS): off its squares, standing `from` units right of
+## them until the round's clock `at`, then sliding onto them steadily over `time` s (Brick.slide).
+func ghost(brick: Brick, from: float, at: float, time: float) -> void:
+	for s in brick.squares():
+		squares.erase(s)
+	brick.ghost = true
+	brick.slid = Vector2(from, 0.0)
+	brick.slid_at = Brick.tick(at)
+	brick.slid_for = time
+	_reach = _reach.max(brick.slid.abs())
+	_reach_until = maxf(_reach_until, at + time)
+
+
+## A ghost back on its squares (Brick.ghost), solid. ponytail: over whatever stands there; the boss lays only into the
+## room it holds open in front of it.
+func land(brick: Brick) -> void:
+	brick.ghost = false
+	for s in brick.squares():
+		squares[s] = brick
 
 
 ## True if `brick` is on the board.
@@ -529,7 +548,7 @@ func _stairs(percent: float) -> void:
 # Density's Rise: the solid cores spread and the thin edges fill in), and an 8 x 8 Bayer dither paints the square
 # where its density beats its threshold. Painted by square: each run of painted squares in a brick cell is a painted
 # brick of that many, with its share of the HP. The noise is by square, so grown rows run on at the same scale.
-# `repeat` becomes the pattern's span, so nothing is copied and the boss throws its columns. ponytail: one HP all
+# `repeat` becomes the pattern's span, so nothing is copied. ponytail: one HP all
 # over, the first painted brick's, as _stairs.
 func _scatter(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
@@ -566,8 +585,8 @@ func _scatter(percent: float) -> void:
 # the share of the grid's height AIRLOCK gives at the density nearest `percent` (so Arena Size keeps the shares):
 # 4-square bricks from the wall in and what is left as one smaller brick at the block's inner face, with its share of
 # the HP. Brick Density shrinks the rooms first, then thickens the blocks. `lock` becomes half the lane, so a shut
-# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied and
-# the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied.
+# ponytail: one HP all over, the first painted brick's, as _stairs.
 func _locks(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
@@ -608,7 +627,7 @@ func slab(x: int, first: int) -> int:
 # the teeth to 8 columns, then lengthens them to 3/4 of the height at 50%, then widens them on; over 70% asked lays
 # 70%. 4-square bricks from the wall in and what is left as one smaller brick at the tip, with its share of the HP.
 # `lock` becomes the height less the length, the advance's `size` the lane, and `repeat` the lanes' span, so nothing is
-# copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+# copied. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _teeth(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
@@ -641,7 +660,7 @@ func _teeth(percent: float) -> void:
 # place's rows and Arena Size keep its spacing as they stretch it. A short block is half a tall one at the least, so a
 # small grid steps it in less. 4-square bricks from the top of a block down and what is left as one smaller brick at
 # its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so nothing is
-# copied and the boss throws its columns. ponytail: one HP all over, the first painted brick's, as _stairs.
+# copied. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _blocks(percent: float) -> void:
 	const WIDTH := 24
 	const GAP := 4
@@ -678,9 +697,8 @@ func _blocks(percent: float) -> void:
 # closer (every 5) and the squadrons closer, then 3 wide. A file holds as many aliens as fit leaving its style's least
 # room (Arena Size makes the squadrons taller), every squadron from the middle of that room. The style is the one whose
 # fill at its own pitch is nearest `percent` (27, 36 and 50% at 24 rows), and the squadrons' pitch, a column apart at
-# the least, the one that brings its fill nearest; about 50% at most. `lock` becomes the room, `squad` the boss's
-# throw (2 files of half the aliens, rounded up), and `repeat` the run, so nothing is copied. ponytail: one HP all
-# over, the first painted brick's, as _stairs.
+# the least, the one that brings its fill nearest; about 50% at most. `lock` becomes the room, and `repeat` the run, so
+# nothing is copied. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _invaders(percent: float) -> void:
 	const FILES := 4
 	const STYLES := [[2, 3, 6, 14, 15], [2, 3, 5, 10, 13], [3, 4, 5, 9, 16]]
@@ -707,15 +725,12 @@ func _invaders(percent: float) -> void:
 	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()
-	squad = []  # a new array: a copy shares it
 	for file in FILES:
 		for r in aliens:
 			for dx: int in style[0]:
 				var at := Vector2i(file * style[1] + dx, r * style[2])
 				for x in range(first, pattern_end() - width + 1, pitch):
 					put(Brick.new(hp), at + Vector2i(x, top))
-				if file < 2 and r < ceili(aliens / 2.0):
-					squad.append(at)
 
 
 # Jostle (densify), 223's Rack: from the pattern's front column (the leftmost painted) to pattern_end(), strips of
@@ -821,7 +836,6 @@ func copy() -> Board:
 	b.noise = noise
 	b.lock = lock
 	b.room = room
-	b.squad = squad
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed

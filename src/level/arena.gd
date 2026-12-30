@@ -14,8 +14,8 @@ extends Node2D
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves wave by wave, each body sliding steadily onto its new squares; it is
 ## drawn where the rules say it stands (Brick.place, Round, SLIDES), so a ball meets what is drawn. For Fx.SHIFT_WARN s
 ## before a body's step (Round.step_in) its paddle-side face glows brighter, holding while it waits; a field that
-## creeps (LevelMove.creeps) never glows. Fx lands each slide as it ends. On `thrown` each brick of the boss's throw
-## is drawn flying in from the boss's face to its place over THROW_FLY s, the picture behind the rules.
+## creeps (LevelMove.creeps) never glows. Fx lands each slide as it ends. A ghost the boss lays (Brick.ghost, Round,
+## THE BOSS) is drawn hollow, cut at the boss's face as it slides out of it (_ghost).
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
 ##                   cannons and the balls
@@ -93,8 +93,8 @@ const VALVE_COOL := 0.3  ## How far toward lit a live chevron is while its boost
 const GUIDE_DASH := 6.0
 const GUIDE_WIDTH := 2.0
 const GUIDE_ALPHA := 0.5
-## A brick the boss throws (Round, THE BOSS) flies in from its face to its place over this many seconds, easing out.
-const THROW_FLY := 0.25
+## A ghost's outline (_ghost), in units.
+const GHOST_LINE := 2.0
 ## The cannons (Round, THE CANNON; 279's Breech), in units: a shot kicks the barrel back this far over its time, and slides
 ## the block back along its rod this far, out over the first time and home over the second, a new round dropping in.
 const RECOIL := 3.0
@@ -107,8 +107,6 @@ var round: Round
 ## Where each ball (by id) and the paddle were one step ago.
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
-var _flying: Dictionary[Brick, float] = {}  # the bricks of the last throw: units right of its place each starts
-var _thrown_at := -INF
 var _glowing := false  # a brick glowed in the last draw (_step_glow)
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
@@ -152,8 +150,6 @@ func show_round(p_round: Round) -> void:
 	round.brick_broken.connect(_bricks.queue_redraw.unbind(4))
 	round.caught.connect(_bricks.queue_redraw.unbind(1))
 	round.shifted.connect(_on_shifted)
-	round.thrown.connect(_on_thrown)
-	_flying.clear()
 	_dots.clear()
 	_moved_was = round.moved
 	_idle = false
@@ -204,7 +200,7 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var moving := round.board.reach(round.clock) != Vector2.ZERO or _fly() > 0.0 or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
+	var moving := round.board.reach(round.clock) != Vector2.ZERO or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -216,22 +212,7 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 		_stepped += _step_by
 		_moved_was = round.moved
 		_moved_at = _time
-	_flying.clear()  # ponytail: a throw still in flight lands at once when the field steps under it
 	_bricks.queue_redraw()
-
-
-func _on_thrown(bricks: Array[Brick]) -> void:
-	_flying.clear()
-	for b in bricks:
-		_flying[b] = round.boss_rect().position.x - b.rect().end.x  # its back on the boss's face
-	_thrown_at = round.clock
-	_bricks.queue_redraw()
-
-
-## How much of its flight the last throw has still to go: 1 easing out to 0 over THROW_FLY s.
-func _fly() -> float:
-	var u := (round.clock - _thrown_at) / THROW_FLY
-	return 0.0 if u >= 1.0 else (1.0 - u) * (1.0 - u)
 
 
 ## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN; on a heavy level Fx.HEAVY_WARN, no
@@ -522,7 +503,6 @@ func _step_clusters() -> void:
 
 func _draw_bricks() -> void:
 	var board := round.board
-	var fly := _fly()
 	var px := 1.0 / board.zoom()
 	_burns = false
 	_valves = false
@@ -537,13 +517,14 @@ func _draw_bricks() -> void:
 			rect = brick.box()
 			_bricks.draw_set_transform_matrix(brick.crate.xform())
 		else:
-			if fly > 0.0 and _flying.has(brick):
-				rect.position.x += fly * _flying[brick]
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
 			if rect.size.x <= 2.0:
 				continue  # waiting off screen on a moving level, or still wholly behind the back wall
 		if brick == round.boss:
 			_boss(rect, px)
+			continue
+		if brick.ghost:
+			_ghost(rect, brick)
 			continue
 		if brick.booster:
 			_booster(rect, brick)
@@ -560,6 +541,21 @@ func _draw_bricks() -> void:
 			var heavy := round.board.heavy()
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.HEAVY_EDGE if heavy else Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, (Fx.HEAVY_PALE if heavy else Fx.SHIFT_PALE) * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+
+
+## A ghost the boss lays (Brick.ghost, Round, THE BOSS) in `rect`, 1 unit in: its kind's colour unlit, hollow, a
+## GHOST_LINE outline, cut at the boss's face, so it slides out of it (docs/palette.md, "Brick colour").
+func _ghost(rect: Rect2, brick: Brick) -> void:
+	rect = rect.grow(-1.0)
+	rect.end.x = minf(rect.end.x, round.boss.place(round.clock).position.x)
+	if rect.size.x <= 0.0:
+		return
+	var c := Palette.brick(brick)
+	var w := minf(GHOST_LINE, rect.size.x)
+	_bricks.draw_rect(Rect2(rect.position, Vector2(rect.size.x, GHOST_LINE)), c)
+	_bricks.draw_rect(Rect2(rect.position.x, rect.end.y - GHOST_LINE, rect.size.x, GHOST_LINE), c)
+	_bricks.draw_rect(Rect2(rect.position, Vector2(w, rect.size.y)), c)
+	_bricks.draw_rect(Rect2(rect.end.x - w, rect.position.y, w, rect.size.y), c)
 
 
 ## `brick` in `rect`, 1 unit in on every side, holed by the share of its HP lost. A splitter with halves to leave

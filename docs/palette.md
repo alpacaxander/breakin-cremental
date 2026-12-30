@@ -72,7 +72,7 @@ Crit has no hue: the ball swells in its own white and the chips are the brick's.
 
 ## Brick colour
 
-A brick's colour is its kind, never its HP (`Palette.brick`): every plain level brick is magenta, an explosive one brick red, a splitter blue (the player's: it is good for the player), a shove brick green (Control's), a booster sky (its dim body with lit chevrons: a splitter is solid lit sky), a Vault's ring magenta and its core gold, the boss deep violet. HP shows as a hole sized by the share of its HP lost (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
+A brick's colour is its kind, never its HP (`Palette.brick`): every plain level brick is magenta, an explosive one brick red, a splitter blue (the player's: it is good for the player), a shove brick green (Control's), a booster sky (its dim body with lit chevrons: a splitter is solid lit sky), a Vault's ring magenta and its core gold, the boss deep violet. A brick the boss lays is a ghost on its way (415): its kind's colour unlit, drawn hollow, no new colour. HP shows as a hole sized by the share of its HP lost (see [art.md](art.md#level-screen)). The board, the level dialog's pictures, the Summary's swatches and the break squares all take it from there, so they always agree. Every brick is lit alike, at the same boost.
 
 
 ## Full Endesga 64 (reference)
