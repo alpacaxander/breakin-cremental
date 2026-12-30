@@ -1,7 +1,7 @@
 ---
 id: 373
 title: "Boss builds the level: level 6, Blocks"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -80,3 +80,34 @@ Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (r/373-1-blocks-boss-bui
 1. After the middle. "Keeps laying" (the default) holds half speed and lays on all round, so the boss reaches the loss line at about 161 s instead of 118 s, with more bricks and coins in the late round. "Joins the field" stops laying at the middle and steps 2 columns with the field, so from the middle on the round is today's (line at 118 s, the same bricks). Which one? Or something in between, such as laying on at full speed?
 2. The boss is in view from the start, its first 9 columns at the back wall, where today it comes into view at about 31 s. Is that wanted, as the boss is the one building? The only way to hide it is to start it further back and move it faster than half speed early on.
 3. Should the throws go entirely on Blocks (as chosen), or should a hit on the boss still throw, for example by laying the next column at once?
+
+### Round 2
+Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (r/373-2-blocks-boss-builds.html, the `r:2` line beside round 1's under "Boss builds the level", "6, Blocks"; the file is in `plan/mockups-ball/r/`, not committed).
+
+**What "keep its throws" meant:** round 1's third question asked whether today's boss throws (`Round.THROW_*`: one every 20 s, and one when a ball hits the boss) should stay alongside the laying. The owner answered that the laying replaces them, so this round has no throws.
+
+**Where:** since 379, Blocks is level 10, so this round uses level 10's place: 48 rows, 180 columns, pace 2.614, length 354. That gives a 2-column shove every 0.765 s and a 0.38 s slide. Today the boss starts at column 354 and reaches the middle (column 90) on cycle 131's step.
+
+**How the boss lays and moves:** one section is one block plus the space behind it. That is L = 24 + space columns: 34, 32, 30, 28 or 27 across the density ranks. Tall and short blocks alternate, as the owner described. The boss's cycle:
+- It waits floor(L/2) cycles (17 at 25%, 13 s) while the field moves L columns away.
+- When the wait ends, it slides the next block out of its face into the room. The block starts inside the boss and travels moat + L columns to its place, steadily, over 3.06 s (4 cycles).
+- On the way the block is a ghost, drawn as a faint violet outline: the ball passes through it and it takes no damage. It is solid once in place.
+- The boss then moves with the field for ceil(L/2) cycles, 2 columns a cycle with the boss stepping first as today. When L is odd (67%), the first step of each move is 1 column.
+
+It covers L columns while the field covers 2L, so half the field's speed on average. It keeps laying past the middle all round. The cycle is phased so that the move landing it on the middle is the last cycle of a move. The section laid on that move ends at 350, today's pattern end, with the 4-column moat in front of the boss, as today.
+
+**Starting point and up front:** the boss starts out of view at column 226 at 25% (225 to 234 across the ranks). It comes into view at 42 s (36 to 45 s; today 68 s) and reaches the loss line at 175 s (171 to 179 s; today 136 s).
+
+Up front, today's pattern is laid in whole sections up to the first block the boss lays: columns 24 to 193 at 25%, 2,448 bricks against today's 4,728 (52%). The boss's first block lands at column 214, on cycle 13.
+
+**The two times** (the boss's front on column 90, by the rules and in the page's own simulation, at every density): today **101.6 s**, the boss building **101.6 s**. The page checks this with `console.assert` at every rank. It also checks that every laid section ends 4 columns in front of the boss.
+
+**Your call, as chosen:**
+- **The seam.** With the moat fixed at 4 columns, every section the boss lays has a fixed place. Its sections must end at 350 for it to stand on the middle on today's cycle. But 350 − 24 = 326 is not a whole number of sections at any rank. So where the laid sections meet today's sections laid up front, one space is wider: 30 columns at 25% (14, 32, 22 and 5 at the other ranks), against the usual 10.
+  - The alternatives were a wider moat all round (24 columns at 25%), or missing the middle time by 5 to 8 s.
+- **The slide.** 4 shove cycles (3.06 s) for a block's slide out, steady, so it reads as a slide and not a jump. It is one constant, `SPAWN`, in the page.
+- **The boss.** The boss's step glow shows only before a step it takes.
+
+**Questions:**
+1. Is one wider space per round, where the up-front field meets the laid one, acceptable? Or would you rather have a cut-short block there, as today's pattern ends with one?
+2. Is a 3 s slide out of the boss right for a block, or should it slide faster or slower?
