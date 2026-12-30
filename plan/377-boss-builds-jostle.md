@@ -1,7 +1,7 @@
 ---
 id: 377
 title: "Boss builds the level: level 10, Jostle"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -107,3 +107,19 @@ The two times: the boss reaches the middle at **74.3 s building and 74.3 s today
 Questions:
 1. On level 6, which gives: the boss out of view at the start (Behind the wall, which still shows it within 3 s and rides at full speed for its first 16 to 21 s), half speed from the start (In view, about 9 columns of it showing at the start), or keep both and let it reach the middle later (from behind the wall at half speed, about 87 to 92 s against 74.3)?
 2. Should a ghost crate shove loose crates aside as it slides out (as here), or pass through them too and land where a loose crate may be?
+
+Round 3: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m377-3 (`plan/mockups-ball/r/377-3-jostle-boss-builds.html`, its `r:3` line beside rounds 1 and 2; gallery version `1798661186-c507`; page and line in the working tree, not committed). Round 2's page at level 6's place with the owner's answers: the front in view at the start, the cycle from the start, laying stops at the middle, a small even gap. The Start switch is gone. Switches: Boss builds / Today, density 25 to 67%, ¼× to 8×, Again; the overview with the other level's boss dashed.
+
+How it works (my calls):
+- **What the boss lays:** today's own strips (`Board._jostle` to the moat in front of 162). The boss lays the last k of them and the rest are laid up front. k is the most strips whose last push still comes before the middle: 5 at 25%, 7 at 33%, 7 at 42%, 6 at 50%, 7 at 67% (18 to 74 crates). So when the boss reaches the middle the field is today's, strip for strip.
+- **The start:** the boss begins its cycle at once, standing still 4 columns behind the up-front field. Its face starts at column 162 less the strips it will lay: 110, 110, 117, 113 and 109 over the densities, so 3 to 11 columns of it show. Up front: 81 to 89 columns against today's 131 to 134 (36 of 54 crates at 25%).
+- **The cycle** is round 2's. For a strip w wide, the boss stands still for w / pace, pushes the strip's crates out of its face as ghosts (each slides to its place in 1 s), then moves with the field for w. After its last push it moves on with the field, 4 columns behind the field, as today's boss does. The last push comes at column 70, 63, 77, 78 and 61, so it lays nothing for its last 1 to 18 columns before the middle.
+- **The gap:** each strip's crates now stand at the strip's back edge (today's game centres them). That puts the crates the boss has just laid exactly 4 columns (`Board.MOAT`) from its face, at the start and after every push, at every density. During a stand the gap grows by the strip being made room for, which is the cycle itself: 5 to 18 columns at 25%, 5 to 14 at 67%. To keep the field ending at 158, today's leftover (1 to 4 columns) becomes one seam in front of the up-front field's last strip. The up-front field starts a column early so its front crates still stand at 24.
+- Ghosts and no throws as in round 2.
+
+The two times: the boss reaches the middle at **74.3 s building and 74.3 s today**, at every density. Both modes reach the loss line at 117.3 s. I ran the page's engine in Node, 180 s at each density in both modes: no NaN, no racked crates overlapping, and a 4.00-column gap at the start and after every push. I looked at headless Chrome stills at 0, 13.6 s (ghosts sliding out) and 76 s. Nobody has seen it in motion. Brick and boss HP are the mockup's.
+
+Questions:
+1. While the boss stands still, the room for the next strip opens between it and the field: up to 22 columns from its face during a large strip's stand at 25%. Is that within the "small and consistent" gap you meant, or should the boss lay each crate as soon as there is room for it, so the gap stays at about 4 columns?
+2. Because the strips have whole widths, the boss's last push comes 1 to 18 columns before the middle, and it then rides with the field without laying (about 13 s at 42% and 50%). Is that what "stop generating in the middle" means? If not, it can lay one strip more, with its last push just past the middle.
+3. Round 2's question 2 is still open: a ghost crate shoves loose crates aside as it slides out. Should it pass through them instead?
