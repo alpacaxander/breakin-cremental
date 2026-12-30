@@ -1,0 +1,1 @@
+{"name": "Tells only", "on": ["warn", "arrive", "hitFlash", "breakFx"], "note": "Tells only: the warning before each step, the swell as a laid wall goes solid, the hit flash and the break pop; no landing shake or squares, so the walls hold still between steps and the ball stays easy to follow."}

@@ -1,0 +1,1 @@
+{"name": "Mothership", "on": ["hitFlash", "breakFx", "arrive", "unfold", "smear", "recoil"], "note": "Mothership: each squadron launches out of the boss's face and powers on as it joins the formation; the formation's step at the wall surges in a streak (the music's drop on the wall's step), and an alien flinches when hit and bursts when it breaks."}

@@ -1,0 +1,1 @@
+{"name": "Bulkhead", "on": ["warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx", "windup", "stepped"], "note": "Bulkhead: today's beats with a heavy, latched mechanism: each move draws back first, then ratchets in three hard frames like the Vault's ticking tumblers, and the doors land with the shake and squares of a seal clank."}

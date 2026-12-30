@@ -1,0 +1,1 @@
+{"name": "Steady shove", "on": ["warn", "arrive", "hitFlash", "breakFx"], "note": "Steady shove: the warning strip says which faces shove next, a laid brick swells as it turns solid, and hits and breaks flash where the ball is; no shake or landing squares, as on a field that lands every 0.77 s they never stop, and no idea that draws a brick off where the ball meets it."}

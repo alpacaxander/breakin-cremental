@@ -1,0 +1,1 @@
+{"name": "Clear steps", "on": ["warn", "arrive", "hitFlash", "breakFx"], "note": "Clear steps: the warning strip shows which row steps next, the swell marks a laid step going solid, hits flash and breaks pop; no landing shake or squares (a Stairs row lands every 0.06 s, so they would never stop) and no idea that moves the picture off where the ball meets the brick."}

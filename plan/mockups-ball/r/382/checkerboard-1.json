@@ -1,0 +1,1 @@
+{"name": "Clear steps", "on": ["warn", "arrive", "hitFlash", "breakFx"], "note": "Clear steps: the warning glow marks which column of squares steps next, the swell marks a laid ghost gone solid, and hits and breaks answer the ball; no shake, landing squares or offsets, as a column lands every 4 s and every brick is drawn where the ball meets it."}

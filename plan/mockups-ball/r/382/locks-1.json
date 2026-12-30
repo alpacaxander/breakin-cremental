@@ -1,0 +1,1 @@
+{"name": "Steady doors", "on": ["warn", "arrive", "hitFlash", "breakFx"], "note": "Steady doors: the warning before each beat, the swell as a laid unit turns solid, the hit and the break; no shake and no landing squares, so the doors stand still to aim through."}
