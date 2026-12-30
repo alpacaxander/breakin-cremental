@@ -1,7 +1,7 @@
 ---
 id: 371
 title: "Boss builds the level: level 4, Scatter"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -72,3 +72,14 @@ How the boss lays level 4's Scatter as it advances at half the field's speed on 
   1. Past the middle: keep laying at half pace (rounds about 34 s longer and 28% more bricks, so more coins, unless the boss's HP or the pace is retuned), or full pace from the middle (today's round length and bricks)?
   2. The boss is now in view from the start, its front 7 columns inside the back wall (today it shows at 28.7 s). Is that fine, or should the arena hide it until the old time?
   3. Should the throws stay as well (on a ball's hit, every 20 s), or does the laying replace them on every level?
+
+### Round 2
+- Mockup: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m371-2 (the gallery, under "Boss builds the level", "4, Scatter", r2; `r/371-2-scatter-boss-builds.html`, round 1's page with the changes below).
+- **Out of view, against half pace.** The three can't all hold at once: with the boss at the middle at today's 70.3 s, its average pace to the middle is set by where it starts. Exactly half the field's pace puts its start at column 82.5, inside the 90-column arena (round 1). Starting it out of view means starting it at column 91 or further, which takes at least 61% of the field's pace. I kept the balance test (Decided) and your "not in view", and let the pace give: the boss starts at column 91, its front one column behind the back wall, and creeps at 61.3% (0.664 columns a second). It comes into view at 2.5 s. A switch, **Boss from column**, shows the trade: 83 (round 1: 50.7%, in view from the start), 91 (61.3%, in view at 2.5 s, the default) or 100 (73.3%, in view at 13.6 s). Hiding it until today's 28.7 s would take the field's full pace, so no half speed at all.
+- **How it lays** (your description, kept): no section, as Scatter's noise has no repeat. The boss creeps steadily, never stopping, and prints the gap that opens in front of its moat one column at a time, top to bottom: a column every 2.39 s from column 91. Up front: the halftone from column 24 to the moat, 62 of today's 92 columns (399 of 637 bricks at 25%). It is the same noise, ranked against today's run, so up to the middle the field is today's level brick for brick.
+- **Ghost mode.** On Scatter the bricks appear in place and don't travel, so the ghost is the print: a brick is a ghost from the moment the print head passes its top until 0.5 s later. While a ghost it's drawn as a faint violet body in a violet outline, balls pass through it and it takes no damage. Then it flashes solid magenta. If a ball is inside a ghost when its 0.5 s run out, it stays a ghost until the ball is clear, so a brick never turns solid round a ball.
+- **Past the middle:** it keeps laying at the same steady pace to the loss line. That switch is gone. **Throws:** none.
+- **The two times** (the boss's front on the arena's middle, column 45 of 90): today 70.3 s, the boss building it 70.3 s, at every density and every start. At the loss line: 127.5 s against today's 105.3 s, after laying 736 bricks at 25% (16% more than today's 637). From column 83 that's 139.5 s and 814 bricks; from 100, 118.1 s and 680.
+- Questions:
+  1. Out of view and on time means more than half pace: 61% from column 91. Is that fine? Or would you rather keep exactly half and have the boss in view from the start (column 83), or have it show later (column 100, 73%)?
+  2. Is half a second of ghost right for a printed brick?
