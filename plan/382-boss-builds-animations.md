@@ -1,7 +1,7 @@
 ---
 id: 382
 title: 069's movement animations on the boss-builds page
-status: ready
+status: running
 kind: explore
 parent: 367
 blocked_by: [381]
@@ -31,3 +31,4 @@ The combined boss-builds page (381) can play each level with 069's movement anim
 ## Feedback
 
 ## Notes
+- Started on 2026-12-30 with 381 at needs-input, its page made: the owner's order was the boss-builds changes, then this, then the presets.
