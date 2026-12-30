@@ -1,7 +1,7 @@
 ---
 id: 376
 title: "Boss builds the level: level 9, Locks"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -71,3 +71,15 @@ How the boss lays level 9's Locks as it advances at half the field's speed on av
   1. Past the middle: should the boss come on at the field's speed once the level is laid (default; the round ends at 2:11 as today), or keep half speed and go on laying the pattern ("Half, laying on"; it crosses the loss line at 2:49 and lays 40 to 88 columns more than today)?
   2. Is laying on the shut beat right for Locks, the boss filling in while the doors are closed, or should it lay on the open beat?
   3. The laid columns slide out of the boss 6 columns over the field's 2-column slide, so they move 3 times as fast as the field. Is that fine, or should the moat close up so they come out at the field's speed?
+
+### Round 2
+- Page: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui (the gallery, "Boss builds the level", "9, Locks", `r:2`; the source at `plan/mockups-ball/r/376-2-locks-boss-builds.html`).
+- **The cycle.** P is one airlock unit, A frame, B door and room: 24, 18, 17, 14 and 12 columns at 25 to 67%. In the field's distance the boss stands still for P while a gap one unit long opens behind the last unit, and then moves with the field for P, so it covers P for every 2P: half the field's speed. Each field step slides the boss its share of the step (0, 1 or 2 columns) over the same slide. It lays to the end of the round (the loss line). No throws of either kind.
+- **The spawn.** Once the gap is a unit long, the unit comes out at the next still beat (a close or an open, when the field and the boss stand still): frame and door together slide out of the boss's face into the gap over the beat's first quarter cycle (0.23 s), the door at the walls as the frame is. On a close the door then shuts into place over the second quarter, last of the front-to-back spread, as the back door always is. A ghost until it stands where it belongs (the frame once out, the door once shut, or once out on an open), drawn as a faint violet outline: balls pass through it, it takes no damage, it holds no door. Then solid.
+- **The start (my call).** Up front, whole units only, to column 144, 168, 177, 164 and 168 by density (60, 96, 108, 120 and 144 slab columns against today's 132, 168, 180, 216 and 252). The boss starts out of view at column 186, 188, 184, 184 and 186, already partway into its first wait (the gap behind the back wall, 20, 10, 0, 10 and 8 columns, picked so each unit comes out on a close where it can), and comes into view at 12.6, 23.6, 25.4, 18.1 and 18.1 s (today 56.4 s).
+- **The two times.** The boss's face crosses the arena's middle (column 82.5) at **1:33.9 in both, at every density** (93.91 s by the rules; 93.92 s measured in the page). It reaches the loss line at 2:44, 2:52, 2:50, 2:49 and 2:49 by density, against today's 2:11.
+- **The moat (my call).** For the middle to fall at today's time, the boss must stand at column 286 (today's start) in a move phase, so the unit it last laid ends on 286 less its moat; units end on 24 + nP. So the moat is 4 plus what is left of today's level after its whole units: 22 columns at 25%, 10 at 33%, 7 at 42%, 10 at 50 and 67%. With it, the level laid by the middle is today's to the unit at 33 to 67%, and one unit short (10 of 11) at 25%.
+- **42% (P = 17).** A unit is an odd number of columns, so the boss's still phase ends halfway through a 2-column step (it slides 1 column in that step) and its units come out on an open and a close by turns. A unit out on an open beat keeps its door open (all doors are) and becomes solid as it lands; its door shuts with the others on the next close.
+- Questions:
+  1. The moat at 25% is 22 columns, so the boss's face is 34 empty columns behind the last door (the room and the moat). The other way is a moat of 4 at every density and the boss at the middle 2.7 s early at 25% (1.4 s at 42%, 2.7 s at the rest). Keep the exact time with the wider moat, or the moat of 4?
+  2. The unit slides out over a quarter cycle (0.23 s), 29 to 46 columns, so it shoots out of the boss. A slower slide would push the door's shut past the close's spread. Is that fast slide fine?
