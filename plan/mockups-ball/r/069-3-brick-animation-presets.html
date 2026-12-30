@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brick movement animations, round 3: presets</title>
+<meta name="claude:search" content="A live play screen of a horizontal breakout game where a field of magenta bricks advances on a paddle at the left. Toggles turn on and off each brick movement animation the game has now (warning glow, steady slide, landing shake, landing squares, arrival swell, hit flash, break pop) and twelve ideas (column wave, row cascade, wind-up, overshoot, stretch and squash, smear, stepped slide, shiver, idle bob, hit recoil, unfold in, elastic shove), with presets that set them in named combinations (Today, Quiet, Springy, Rush, Ripple, Clockwork, Built at the back). Switches for the kind of advance (step, quarter step, heavy, creep), the pace, the number of balls and slow motion. Dark neon arcade look with flat squares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e071b;--panel:#1a1932;--line:#424c6e;--dim:#92a1b9;--ink:#c7cfdd;--sky:#00cdf9;--mag:#ff6afe}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;padding:16px;max-width:1312px}
+h1{font:400 44px/1 "Jersey 10",monospace;color:var(--sky);margin:0 0 6px}
+h2{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin:16px 0 8px;font-weight:400}
+p{margin:0 0 10px;color:var(--dim);font-size:15px;max-width:90ch}
+a{color:var(--sky)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>span{font:12px/1 "Silkscreen",monospace;letter-spacing:2px;color:var(--dim);margin-right:4px}
+.ctl button,.hd button{font:400 24px/1 "Jersey 10",monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:44px;padding:0 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--sky);box-shadow:0 0 6px var(--sky)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dim);outline-offset:4px}
+.ctl input[type=range]{width:110px;accent-color:var(--sky)}
+.fr{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;outline:2px solid var(--line)}
+canvas{display:block;width:100%;height:100%}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px}
+.tg label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;min-height:44px;cursor:pointer;border:2px solid transparent}
+.tg label:has(input:checked){background:var(--panel);border-color:var(--line)}
+.tg input{width:18px;height:18px;margin:2px 0 0;flex:none}
+.tg b{display:block;font-weight:600;font-size:15px}
+.tg small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+#cur input{accent-color:var(--mag)} #ide input{accent-color:var(--sky)}
+.hd{display:flex;align-items:center;gap:12px}
+.hd h2{margin:0}
+.hd button{font-size:20px;min-height:36px}
+</style>
+</head>
+<body>
+<h1>Brick movement animations, round 3: presets</h1>
+<p>Round 2's page with presets: each sets every toggle below to a named combination, and stays lit while the toggles match it. Round 2 was round 1 (<a href="https://claude.ai/artifact/WFxoNEJ29ib8wR3nMVBa3V" target="_blank" rel="noopener">its own artifact</a>) brought up to today's game: every move slides steadily over the level's slide time (305) and pushes a ball ahead, a shove brick pushes the field back a column, creeping fields neither glow nor land, Blocks' heavy beats, and today's colours and bricks of 1 to 4 squares. The twelve ideas are kept, off by default. 366 shows each motion recorded from the game.</p>
+<p>A test field at level 2's zoom (16 rows, 60 columns): walls 3 columns thick, a gap after each, in lanes of 4. The ideas change only the picture; a ball meets the face where the steady slide has it.</p>
+
+<div class="ctl">
+<div class="grp" data-k="mode"><span>ADVANCE</span><button data-v="half">Step</button><button data-v="quarter">Quarter step</button><button data-v="heavy">Heavy</button><button data-v="creep">Creep</button></div>
+<div class="grp" data-k="pace"><span>PACE</span><button data-v="1">1</button><button data-v="1.59">1.59</button><button data-v="2.61">2.61</button></div>
+<div class="grp"><button id="step">Step now</button><button id="shove">Shove</button></div>
+<label class="grp"><span>BALLS</span><input type="range" id="balls" min="0" max="5" step="1" value="3"><output id="bn">3</output></label>
+<div class="grp" data-k="slow"><span>SPEED</span><button data-v="0.25">¼×</button><button data-v="1">1×</button></div>
+<div class="grp" id="pre"><span>PRESET</span></div>
+</div>
+<div class="fr"><canvas id="cv" width="1280" height="720"></canvas></div>
+<p id="modeNote" style="margin-top:8px"></p>
+<p id="preNote"></p>
+
+<h2>IN THE GAME</h2>
+<div class="tg" id="cur"></div>
+<div class="hd"><h2>IDEAS</h2><button id="none">None</button><button id="all">All</button></div>
+<div class="tg" id="ide" style="margin-top:8px"></div>
+
+<script>
+{
+const Z=1.1875, SQ=16*Z, CW=16*Z, BH=64*Z, X0=110, Y0=94, NC=60, NR=8, AW=NC*CW, AH=NR*BH, WALL=X0+AW;
+const PFACE=X0+110*Z, PW=12*Z, PH=96*Z, STRIPE=4*Z, LOSSC=11, LOSSX=X0+LOSSC*CW;
+const R=4*Z, SPEED=500*Z, LANE=4;
+const BG='#0e071b', TEXT='#c7cfdd', DANGER='#ff0040';
+// lit, dim (palette.md, brick colour)
+const KINDS={plain:['#ff6afe','#622461'],explosive:['#c64524','#5a1d10'],splitter:['#00cdf9','#0069aa'],shove:['#99e65f','#1e6f50'],booster:['#00cdf9','#0069aa']};
+// The advance's kinds (levels.md, "The advance"): by columns a cycle, slide as a share of it, lanes apart, heavy, creep
+const MODES={
+ half:{by:2,glide:0.5,apart:0.05,note:'Step: lanes front to back 0.05 s apart, 2 columns a cycle, each sliding steadily over half the cycle (Columns, March, Checkerboard, Stairs, Locks\' moves, Blocks\' 2-column shove without its weight).'},
+ quarter:{by:2,glide:0.25,apart:0.05,note:'Quarter step: the same, sliding over a quarter of the cycle (Teeth, a Locks door).'},
+ heavy:{by:2,glide:0.5,apart:0,heavy:true,note:'Heavy (Blocks, 207-4\'s weight): the glow 0.6 s, 5 units, 85% to white; the landing shake 0.7 (about 4 px); 5 squares off each brick whose paddle-side face is open and none off the rest; an arriving brick swells 10.'},
+ creep:{by:1,glide:1,apart:0,creep:true,note:'Creep (Scatter, Jostle): the slide takes the whole cycle, so the field never stops: no warning glow, no landing, no arrival swell.'}
+};
+const CURRENT=[
+ ['warn','Warning glow','0.4 s before a step a 3-unit strip on the paddle-side face goes 60% to white'],
+ ['slide','Slide','Steady, no easing, over the slide time; pushes a ball ahead. Off: the jump before 305'],
+ ['landShake','Landing shake','At least 0.5, about 2 px'],
+ ['landSquares','Landing squares','3 off each moved brick\'s paddle-side face, toward the paddle'],
+ ['arrive','Arrival swell','A brick come into view refills, +6 for 0.5 s'],
+ ['hitFlash','Hit flash','Refills +6 for 0.15 s, 6 chips off the face hit'],
+ ['breakFx','Break pop','Refills +8 for 0.08 s, 8 rimmed squares back the way the ball came']
+];
+const IDEAS=[
+ ['wave','Column wave','Front column starts first, 8 ms a column'],
+ ['rows','Row cascade','Top row first, 22 ms a row'],
+ ['windup','Wind-up','Leans 3 units back before it slides'],
+ ['overshoot','Overshoot','Lands 3 units past, back in 0.2 s'],
+ ['stretch','Stretch and squash','Long as it slides, by its speed; squashed as it lands'],
+ ['smear','Smear','A dim trail behind it, 0.15 s long'],
+ ['stepped','Stepped slide','Drawn in three hard frames over the slide'],
+ ['shiver','Shiver','Trembles a pixel through the warning'],
+ ['bob','Idle bob','A 1-unit wave runs through the field'],
+ ['recoil','Hit recoil','Knocked 3 units off the ball, springs back'],
+ ['unfold','Unfold in','A brick come into view grows out of the back wall'],
+ ['elastic','Elastic shove','After a shove, springs past its place and wobbles home']
+];
+const G=CURRENT.map(t=>t[0]);
+// Presets: the toggles each turns on; every other toggle goes off
+const PRESETS=[
+ ['today','Today',G,'Today: the game\'s seven beats, no ideas.'],
+ ['quiet','Quiet',['slide','hitFlash','breakFx'],'Quiet: the slide, the hit flash and the break pop only; no warning, no landing, no swell.'],
+ ['springy','Springy',[...G,'windup','overshoot','stretch','recoil','elastic'],'Springy: today\'s beats and the cartoon set: it leans back, stretches as it slides, lands past and squashes; a hit knocks it off the ball and a shove wobbles home.'],
+ ['rush','Rush',[...G,'windup','stretch','smear'],'Rush: today\'s beats and speed: a lean back, then stretched and trailing a smear as it slides. Strongest at pace 2.61 and on the quarter step.'],
+ ['ripple','Ripple',[...G,'wave','rows','bob'],'Ripple: today\'s beats and the field as one body: the move rolls front to back and top to bottom, and an idle wave runs through it between moves.'],
+ ['clockwork','Clockwork',[...G,'stepped','shiver'],'Clockwork: today\'s beats drawn in three hard frames, trembling through the warning, a machine ratcheting forward. Best on Heavy.'],
+ ['back','Built at the back',[...G,'unfold','wave','rows'],'Built at the back: today\'s beats, each brick come into view growing out of the back wall and the move rolling across the field; a try at a section coming out of the boss (368 to 377).']
+];
+const PIECES=[[4],[4],[2,2],[1,3],[3,1],[2,1,1],[1,2,1],[1,1,2],[1,1,1,1]];
+const O={}; CURRENT.forEach(t=>O[t[0]]=true); IDEAS.forEach(t=>O[t[0]]=false);
+const st={mode:'half',pace:1,slow:1,balls:3};
+
+function clamp01(x){return x<0?0:x>1?1:x}
+function outCubic(p){return 1-Math.pow(1-p,3)}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function hex(c){const n=parseInt(c.slice(1),16);return [n>>16&255,n>>8&255,n&255]}
+function mix(a,b,t){const x=hex(a),y=hex(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'}
+const M=()=>MODES[st.mode], every=()=>M().by/st.pace;
+
+const cv=document.getElementById('cv'), c=cv.getContext('2d');
+const gc=document.createElement('canvas'); gc.width=640; gc.height=360; const g=gc.getContext('2d');
+// ponytail: a toy model of the rules (no boss, specials other than the shove don't go off); enough to judge the motion
+const s={T:0,f:-30,genA:-1,bricks:[],parts:[],pops:[],balls:[],shake:0,nextStep:1,py:Y0+AH/2,last:0};
+
+function genColumn(a){
+  if(a%LANE===3)return;
+  for(let r=0;r<NR;r++){
+    let s0=0;
+    for(const n of PIECES[Math.floor(Math.random()*PIECES.length)]){
+      const k=Math.random();
+      const kind=k<0.05?'shove':k<0.1?'explosive':k<0.14?'splitter':k<0.17?'booster':'plain';
+      const hp=n*(Math.random()<0.6?1:2);
+      s.bricks.push({a,r,s0,n,hp,max:hp,kind,from:0,start:-9,dur:0,landed:true,knock:false,arriveAt:-9,landT:-9,swellT:-9,swellAmt:0,swellDur:0,recT:-9,rx:0,ry:0});
+      s0+=n;
+    }
+  }
+}
+function ensureGen(){while(s.genA+1-s.f<=NC){s.genA++;genColumn(s.genA);}}
+function frontCol(){let m=NC;for(const b of s.bricks){const cc=b.a-s.f;if(cc<m)m=cc;}return m}
+function delayFor(b,col,front){
+  return (M().apart?Math.floor(Math.max(0,col-front)/LANE)*M().apart:0)+(O.wave?(col-front)*0.008:0)+(O.rows?b.r*0.022:0);
+}
+function prog(b){return b.dur<=0?(s.T<b.start?0:1):clamp01((s.T-b.start)/b.dur)}
+// Where the rules have it: a steady slide from where it stood
+function rulesDx(b){return s.T<b.start?b.from:b.from*(1-prog(b))}
+function cellRect(b,dx){return {x:X0+(b.a-s.f)*CW+dx,y:Y0+b.r*BH+b.s0*SQ,w:CW,h:b.n*SQ}}
+function shift(by,knock){
+  const T=s.T,front=frontCol(),m=M();
+  s.f+=by;ensureGen();
+  const dur=!O.slide?0:every()*m.glide;
+  for(const b of s.bricks){
+    const prev=b.a-(s.f-by),col=b.a-s.f;
+    b.from=rulesDx(b)+CW*by;
+    b.start=T+(knock?0:delayFor(b,prev,front));
+    b.dur=dur;b.landed=false;b.knock=knock;
+    if(prev>=NC&&col<NC)b.arriveAt=b.start;
+  }
+  const gone=s.bricks.filter(b=>b.a-s.f<LOSSC);
+  if(gone.length){
+    s.bricks=s.bricks.filter(b=>b.a-s.f>=LOSSC);
+    for(const b of gone){const r=cellRect(b,rulesDx(b));for(let i=0;i<8;i++)spark(r.x+rnd(0,r.w),r.y+rnd(0,r.h),Math.PI+rnd(-0.8,0.8),rnd(14,80)*Z,rnd(3,5)*Z,DANGER,true,0.45);}
+  }
+}
+function spark(x,y,ang,dist,size,col,rim,life){s.parts.push({x,y,dx:Math.cos(ang)*dist,dy:Math.sin(ang)*dist,size,c:col,rim,t0:s.T,life})}
+function hit(b,ball,ivx,ivy,nx,ny){
+  const T=s.T,r=cellRect(b,rulesDx(b)),col=KINDS[b.kind][0];
+  b.hp--;b.recT=T;b.rx=ivx;b.ry=ivy;
+  if(b.hp<=0){
+    s.bricks.splice(s.bricks.indexOf(b),1);
+    if(O.breakFx){
+      s.pops.push({x:r.x+Z,y:r.y+Z,w:r.w-2*Z,h:r.h-2*Z,c:col,t0:T,dur:0.08,amt:8*Z});
+      const ang=Math.atan2(-ivy,-ivx);
+      for(let i=0;i<8;i++)spark(r.x+rnd(0,r.w),r.y+rnd(0,r.h),ang+rnd(-0.8,0.8),rnd(14,80)*Z,rnd(3,5)*Z,col,true,0.45);
+    }
+    if(b.kind==='shove')shift(-1,true);
+  }else if(O.hitFlash){
+    b.swellT=T;b.swellAmt=6*Z;b.swellDur=0.15;
+    const fx=nx?(nx<0?r.x:r.x+r.w):ball.x,fy=ny?(ny<0?r.y:r.y+r.h):ball.y,ang=Math.atan2(ny,nx);
+    for(let i=0;i<6;i++)spark(fx,fy,ang+rnd(-1,1),rnd(14,60)*Z,rnd(2,3)*Z,col,false,0.35);
+  }
+}
+function land(b,occ){
+  const m=M();b.landT=s.T;
+  if(m.creep&&!b.knock)return;
+  if(O.landShake)s.shake=Math.max(s.shake,m.heavy?0.7:0.5);
+  if(b.arriveAt===b.start&&O.arrive){b.swellT=s.T;b.swellAmt=(m.heavy?10:6)*Z;b.swellDur=0.5;}
+  if(O.landSquares&&b.a-s.f<NC){
+    const n=m.heavy?(occ.has(b.a-1+','+b.r)?0:5):3;
+    const r=cellRect(b,0),col=KINDS[b.kind][0],fx=b.knock?r.x+r.w:r.x,ang=b.knock?0:Math.PI;
+    for(let i=0;i<n;i++)spark(fx,r.y+rnd(0,r.h),ang+rnd(-0.6,0.6),rnd(10,36)*Z,rnd(2,3)*Z,col,false,0.35);
+  }
+}
+function newBall(){const a=(Math.random()-0.5)*1.2;return {x:PFACE+R+2,y:s.py,vx:Math.cos(a),vy:Math.sin(a),trail:[]}}
+function moveBall(ball,dt){
+  let left=SPEED*dt;
+  while(left>0){
+    const d=Math.min(4,left);left-=d;
+    ball.x+=ball.vx*d;ball.y+=ball.vy*d;
+    if(ball.y-R<Y0){ball.y=Y0+R;ball.vy=Math.abs(ball.vy);}
+    if(ball.y+R>Y0+AH){ball.y=Y0+AH-R;ball.vy=-Math.abs(ball.vy);}
+    if(ball.x+R>WALL){ball.x=WALL-R;ball.vx=-Math.abs(ball.vx);}
+    if(ball.vx<0&&ball.x-R<=PFACE&&ball.x-R>PFACE-PW&&Math.abs(ball.y-s.py)<=PH/2+R){
+      const ang=Math.max(-1,Math.min(1,(ball.y-s.py)/(PH/2)));
+      ball.vx=Math.cos(ang);ball.vy=Math.sin(ang);ball.x=PFACE+R;
+    }
+    if(ball.x<X0-20){Object.assign(ball,newBall());return;}
+    collide(ball);
+  }
+}
+// The ball meets the face where the steady slide has it, so a slide into it pushes it ahead
+function collide(ball){
+  for(const b of s.bricks){
+    if(b.kind==='booster'||b.a-s.f>=NC)continue;
+    const q=cellRect(b,rulesDx(b));
+    if(ball.x+R<=q.x||ball.x-R>=q.x+q.w||ball.y+R<=q.y||ball.y-R>=q.y+q.h)continue;
+    const ox=Math.min(ball.x+R-q.x,q.x+q.w-(ball.x-R)),oy=Math.min(ball.y+R-q.y,q.y+q.h-(ball.y-R));
+    const ivx=ball.vx,ivy=ball.vy;let nx=0,ny=0;
+    if(ox<oy){if(ball.x<q.x+q.w/2){ball.x=q.x-R;ball.vx=-Math.abs(ball.vx);nx=-1;}else{ball.x=q.x+q.w+R;ball.vx=Math.abs(ball.vx);nx=1;}}
+    else{if(ball.y<q.y+q.h/2){ball.y=q.y-R;ball.vy=-Math.abs(ball.vy);ny=-1;}else{ball.y=q.y+q.h+R;ball.vy=Math.abs(ball.vy);ny=1;}}
+    hit(b,ball,ivx,ivy,nx,ny);return;
+  }
+}
+function frame(now){
+  let dt=Math.min(0.05,s.last?(now-s.last)/1000:0);s.last=now;
+  dt*=st.slow;s.T+=dt;
+  if(s.T>=s.nextStep){shift(M().by,false);s.nextStep=Math.max(s.nextStep+every(),s.T+0.05);}
+  let occ=null;
+  for(const b of s.bricks)if(!b.landed&&s.T>=b.start+b.dur){
+    if(!occ){occ=new Set();if(M().heavy)for(const o of s.bricks)occ.add(o.a+','+o.r);}
+    b.landed=true;land(b,occ);
+  }
+  while(s.balls.length<st.balls)s.balls.push(newBall());
+  s.balls.length=st.balls;
+  for(const ball of s.balls){moveBall(ball,dt);ball.trail.push(ball.x,ball.y);if(ball.trail.length>16)ball.trail.splice(0,2);}
+  let target=Y0+AH/2,best=1e9;
+  for(const ball of s.balls)if(ball.vx<0){const t=(ball.x-PFACE)/-ball.vx;if(t<best){best=t;target=ball.y;}}
+  const step=1100*dt;s.py+=Math.max(-step,Math.min(step,target-s.py));
+  s.py=Math.max(Y0+PH/2,Math.min(Y0+AH-PH/2,s.py));
+  s.shake=Math.max(0,s.shake-dt*2.5);
+  s.parts=s.parts.filter(p=>s.T-p.t0<p.life);
+  s.pops=s.pops.filter(p=>s.T-p.t0<p.dur);
+  draw();
+  requestAnimationFrame(frame);
+}
+function drawBrick(b,front,m){
+  const T=s.T,col=b.a-s.f,[lit,dim]=KINDS[b.kind];
+  const waiting=T<b.start,p=prog(b),sliding=!waiting&&b.dur>0&&p<1;
+  const dir=Math.sign(b.from)||1;  // 1: toward the paddle
+  const ts=waiting?b.start:s.nextStep+delayFor(b,col,front);
+  const warnT=m.heavy?0.6:0.4,w=m.creep?0:clamp01(1-(ts-T)/warnT);
+  const rd=rulesDx(b);
+  let dx=rd,dy=0,sx=1,sy=1,anchorBack=false;
+  if(O.stepped&&sliding)dx=b.from*(1-Math.ceil(p*3)/3);
+  if(O.windup&&!b.knock&&!m.creep){
+    if(w>0)dx+=dir*3*Z*Math.pow(clamp01(1-(ts-T)/0.15),2);
+    if(!waiting)dx+=dir*3*Z*(1-clamp01((T-b.start)/0.15));
+  }
+  const since=T-b.landT;
+  if(O.overshoot&&!b.knock&&!m.creep&&since<0.2)dx-=dir*3*Z*Math.sin(Math.PI*since/0.2);
+  if(O.elastic&&b.knock&&since<0.6){const u=since/0.6;dx-=dir*6*Z*Math.sin(u*3*Math.PI)*(1-u);}
+  if(O.shiver&&w>0&&w<1)dx+=Math.round((Math.random()*2-1)*w*1.5*Z);
+  if(O.bob)dy+=Math.sin(T*Math.PI*1.2-col*0.45-b.r*0.35)*1.2*Z;
+  if(O.recoil){const u=(T-b.recT)/0.22;if(u<1){const f=Math.sin(u*Math.PI*2.5)*(1-u)*(1-u)*4.5*Z;dx+=b.rx*f;dy+=b.ry*f;}}
+  if(O.stretch){
+    if(sliding){const v=Math.abs(b.from)/b.dur;sx=1+Math.min(0.5,v/(CW*8));sy=1-0.4*(sx-1);anchorBack=dir<0;}
+    if(!m.creep||b.knock){const u=since/0.16;if(u>=0&&u<1){const q=(1-u)*(1-u);sx*=1-0.3*q;sy*=1+0.07*q;anchorBack=dir<0;}}
+  }
+  if(O.unfold&&b.arriveAt>-5&&T-b.arriveAt<0.3){
+    if(T<b.arriveAt)return;
+    dx=0;sx*=outCubic(clamp01((T-b.arriveAt)/0.25));anchorBack=true;
+  }
+  let bw=CW-2*Z,bh=b.n*SQ-2*Z,bx=X0+col*CW+dx+Z,by=Y0+b.r*BH+b.s0*SQ+dy+Z;
+  const nw=bw*sx,nh=bh*sy;if(anchorBack)bx+=bw-nw;by+=(bh-nh)/2;bw=nw;bh=nh;
+  if(bx>WALL)return;
+  if(O.smear&&sliding){
+    const tail=Math.min(Math.abs(b.from-rd),Math.abs(b.from)/b.dur*0.15)*dir;
+    c.globalAlpha=0.6;c.fillStyle=dim;
+    c.fillRect(Math.min(bx,bx+tail),by,bw+Math.abs(tail),bh);c.globalAlpha=1;
+  }
+  if(b.kind==='booster'){
+    c.fillStyle=dim;c.fillRect(bx,by,bw,bh);c.fillStyle=lit;
+    const k=3*Z;
+    for(let i=0;i<b.n;i++){const y=by+i*SQ+SQ/2-Z;c.fillRect(bx+bw/2+k/2,y-k,k,k);c.fillRect(bx+bw/2-k/2,y-k/2,k,k);c.fillRect(bx+bw/2+k/2,y,k,k);}
+  }else{
+    c.fillStyle=lit;c.fillRect(bx,by,bw,bh);
+    const lost=b.max-b.hp;
+    if(lost>0){
+      const t=b.max>1?(lost-1)/(b.max-1):0,ins=(bw/2-1)+(Z-(bw/2-1))*t;
+      c.fillStyle=BG;c.fillRect(Math.round(bx+ins),Math.round(by+ins),Math.max(1,Math.round(bw-2*ins)),Math.max(1,Math.round(bh-2*ins)));
+    }
+  }
+  if(O.warn&&w>0){c.fillStyle=mix(lit,TEXT,(m.heavy?0.85:0.6)*w);c.fillRect(bx,by,(m.heavy?5:3)*Z,bh);}
+  if(T-b.swellT<b.swellDur){
+    const u=(T-b.swellT)/b.swellDur,gg=b.swellAmt*u/2;
+    c.globalCompositeOperation='lighter';c.globalAlpha=0.8*(1-u);c.fillStyle=lit;
+    c.fillRect(bx-gg,by-gg,bw+2*gg,bh+2*gg);
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  }
+}
+function draw(){
+  const T=s.T,m=M();
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';
+  c.fillStyle=BG;c.fillRect(0,0,1280,720);
+  const k=8*s.shake*s.shake,ox=Math.round((Math.random()*2-1)*k),oy=Math.round((Math.random()*2-1)*k);
+  c.translate(ox,oy);
+  c.fillStyle='#150c28';for(let i=0;i<NC;i+=4)c.fillRect(X0+i*CW,Y0,CW,AH);
+  c.fillStyle='#891e2b';c.fillRect(Math.round(LOSSX)-1,Y0,2,AH);
+  c.save();c.beginPath();c.rect(X0,Y0,AW,AH);c.clip();
+  const front=frontCol();
+  for(const b of s.bricks)drawBrick(b,front,m);
+  c.globalCompositeOperation='lighter';
+  for(const p of s.pops){const u=(T-p.t0)/p.dur,gg=p.amt*u/2;c.globalAlpha=1-u;c.fillStyle=p.c;c.fillRect(p.x-gg,p.y-gg,p.w+2*gg,p.h+2*gg);}
+  c.globalCompositeOperation='source-over';
+  for(const p of s.parts){
+    const u=(T-p.t0)/p.life,e=outCubic(u),x=p.x+p.dx*e,y=p.y+p.dy*e,h=p.size/2;
+    c.globalAlpha=1-u*u;
+    if(p.rim){c.fillStyle=BG;c.fillRect(x-h-1,y-h-1,p.size+2,p.size+2);}
+    c.fillStyle=p.c;c.fillRect(x-h,y-h,p.size,p.size);
+  }
+  c.globalAlpha=1;c.restore();
+  c.fillStyle='#2a2f4e';
+  c.fillRect(X0,Y0-8,AW+8,8);c.fillRect(X0,Y0+AH,AW+8,8);c.fillRect(WALL,Y0-8,8,AH+16);
+  c.fillStyle='#00cdf9';c.fillRect(PFACE-STRIPE,s.py-PH/2,STRIPE,PH);
+  for(const ball of s.balls){
+    const t=ball.trail,n=t.length/2;
+    for(let i=0;i<n-1;i++){const f=(i+1)/n,sz=2*R*(0.3+0.6*f);c.globalAlpha=0.45*f;c.fillStyle='#ffffff';c.fillRect(t[2*i]-sz/2,t[2*i+1]-sz/2,sz,sz);}
+    c.globalAlpha=1;c.fillStyle='#ffffff';c.fillRect(ball.x-R,ball.y-R,2*R,2*R);
+  }
+  // ponytail: bloom faked as a contrast threshold plus blur at half size; the game's WorldEnvironment glow differs in detail
+  c.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,640,360);g.filter='contrast(3)';g.drawImage(cv,0,0,640,360);g.filter='none';
+  c.globalCompositeOperation='lighter';c.globalAlpha=0.65;c.filter='blur(7px)';c.drawImage(gc,0,0,1280,720);
+  c.filter='none';c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  c.translate(ox,oy);
+  c.fillStyle='#657392';c.fillRect(PFACE-PW,s.py-PH/2,PW-STRIPE,PH);
+}
+
+// Controls
+function toggles(el,list){
+  el.innerHTML=list.map(([id,l,d])=>`<label><input type="checkbox" data-id="${id}"${O[id]?' checked':''}><span><b>${l}</b><small>${d}</small></span></label>`).join('');
+}
+toggles(document.getElementById('cur'),CURRENT);toggles(document.getElementById('ide'),IDEAS);
+const pre=document.getElementById('pre');
+pre.insertAdjacentHTML('beforeend',PRESETS.map(([k,l])=>`<button data-p="${k}">${l}</button>`).join(''));
+function sync(){
+  document.querySelectorAll('.tg input').forEach(i=>i.checked=O[i.dataset.id]);
+  const hit=PRESETS.find(([,,on])=>Object.keys(O).every(id=>O[id]===on.includes(id)));
+  pre.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!hit&&hit[0]===b.dataset.p)));
+  document.getElementById('preNote').textContent=hit?hit[3]:'';
+}
+pre.onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;const on=PRESETS.find(p=>p[0]===b.dataset.p)[2];Object.keys(O).forEach(id=>O[id]=on.includes(id));sync();};
+document.addEventListener('change',e=>{const id=e.target.dataset.id;if(id){O[id]=e.target.checked;sync();}});
+const setIdeas=f=>{IDEAS.forEach(([id])=>O[id]=f(id));sync();};
+document.getElementById('none').onclick=()=>setIdeas(()=>false);
+document.getElementById('all').onclick=()=>setIdeas(id=>id!=='stepped');  // the stepped slide fights the overshoot
+function press(){
+  document.querySelectorAll('.ctl .grp[data-k]').forEach(gr=>{const k=gr.dataset.k;gr.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(st[k])===b.dataset.v)));});
+  document.getElementById('modeNote').textContent=M().note;
+}
+document.querySelector('.ctl').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const k=b.parentElement.dataset.k;st[k]=k==='mode'?b.dataset.v:parseFloat(b.dataset.v);
+  if(k!=='slow')s.nextStep=s.T+every();
+  press();
+});
+document.getElementById('step').onclick=()=>{shift(M().by,false);s.nextStep=s.T+every();};
+document.getElementById('shove').onclick=()=>shift(-1,true);
+const bs=document.getElementById('balls');bs.oninput=()=>{st.balls=+bs.value;document.getElementById('bn').textContent=bs.value;};
+press();sync();ensureGen();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
