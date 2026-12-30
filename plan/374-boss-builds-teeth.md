@@ -1,7 +1,7 @@
 ---
 id: 374
 title: "Boss builds the level: level 7, Teeth"
-status: running
+status: needs-input
 kind: explore
 parent: 367
 blocked_by: []
@@ -78,3 +78,17 @@ Questions:
 1. The boss is at the arena's back, hittable, from the first second (today it comes into view at about 37 s). Fine, or should it start just past the back wall, which would mean a later start for the laying or a faster first stretch?
 2. Past the middle: join the field (round as long as today, same bricks) or keep building at half speed (40 s longer, more coin a round)?
 3. Throws while it lays: keep the hit throw, drop the timed one, or drop both?
+
+Round 2: https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m374-2 (`plan/mockups-ball/r/374-2-teeth-boss-builds.html`, gallery version `1798658170-fb76`; the page and its `r:2` line are in the gallery, the page in the working tree, not committed).
+
+**How the boss lays and moves (round 2).** The field bites and trades walls as today. The repeat is two lanes: a floor tooth, a ceiling tooth and the 4-column gap behind each (14 columns at 25%, 18, 24, 24, 72 at 67%; one lane alone is a tooth on one wall, so the pattern repeats only every two). The boss starts at column 136, one past the back wall, out of view, and runs the cycle to the loss line: waits while the field (its floor comb, which the boss moves with as today) moves one repeat away; spawns the next repeat (its face flares; WAIT and MOVE are shown in the HUD); moves one repeat with the field, stopping mid-slide when the length is covered; and again. A repeat's two teeth grow out of the wall their lane switches to, at that lane's next switch (within a cycle of the spawn), over the comb's own quarter-cycle slide; while growing they are ghosts (the ball passes through, no damage, drawn as a faint outline) and solid once in place, pushing the ball out if it is inside. No throws.
+
+**The two times.** The boss at the middle: 79.5 s building, 79.5 s today (79.47 against 79.47), at every density. In view: 1.4 s (25%) to 36.7 s (67%), today 36.7 s. At the loss line: 163 to 165 s building (it keeps laying), 119.7 s today. Up front: 429 of today's 759 bricks at 25%, 550 of 990, 672 of 1,248, 784 of 1,456, 896 of 1,792 at 67%; by the middle the boss has laid today's whole level, brick for brick; to the loss line it lays about half as much again (1,089 to 2,688).
+
+**My calls.** The start: the boss's face at column 136 at every density, and where in its cycle it starts set so it crosses the middle when today's does (at 25% it is 1 column from the end of a wait, so it comes in at once; at 67% 57 columns into its 144-column cycle's wait, so it comes in at 36.7 s, as today). The standoff: in its moves the boss is tied to the back of its last repeat, so it can only cross the middle when today's does if that repeat ends where today's level ends (column 189 less the leftover). So it stands back from its last repeat by today's leftover room before the moat, plus the moat: 4, 3, 9, 9 and 21 columns at 25 to 67%. The alternative is to stand right behind each repeat and leave one wider gap, once, where the up-front teeth meet the first repeat it spawns.
+
+Shortcuts as round 1: tooth columns drawn as 1-column 4-square bricks; a tooth never waits for the ball; the boss takes 400 hits.
+
+Questions:
+1. The standoff: the boss stands back from its last repeat by today's leftover room (4 to 21 columns, the most at 67% where the teeth are 32 wide). Fine, or stand right behind each repeat with one wider gap where the up-front teeth meet the first spawned repeat?
+2. A spawned repeat grows at each lane's next switch, up to a cycle (2.5 s) after the boss spawns it, so the flare and the teeth are a moment apart. Fine, or grow at once from the walls when it spawns, outside the comb's rhythm?
