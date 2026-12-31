@@ -1,7 +1,7 @@
 ---
 id: 436
 title: Each level's picked look becomes its default movement
-status: ready
+status: running
 kind: build
 parent: 425
 ---
