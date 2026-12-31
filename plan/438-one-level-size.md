@@ -23,6 +23,8 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 ## Decided
 - 12 rows for every level; Arena Size 4 × +4; Arena Size II takes it to 32; cap 32 (the owner).
 
+- Every level, at every size and density, has its boss's front reach the middle at **75 s** (about 90 s at the line): one constant length in arena widths for all ten levels, scaled in columns with the size, as the pace is (rows ÷ 12 columns a second). The owner: "Add the 75s as a constant level boss time to midline to the 438 plan."
+
 ## Owner's asks since (437 rounds 5 and 6)
 - The boss's front should reach the middle at the same time at every size: "For the different sized levels, the time for the boss to reach the midpoint should be the same". To be picked on 437's player from 60 to 180 s in 15 s steps, a level reaching it by its length, at today's pace (the owner's pick).
 
