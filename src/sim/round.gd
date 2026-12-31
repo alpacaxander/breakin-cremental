@@ -92,7 +92,8 @@ extends RefCounted
 ## sets the even lanes' for a quarter cycle after it (_relay_at). A switch (_lock) gives every body of its comb its
 ## place, away and home by turns from away, as a lock does: Board.lock squares down for the comb painted on the
 ## ceiling, up for the other, so each tooth goes to the other wall and the combs trade walls every cycle; then they snap
-## to it as a lock's do (_snap), sliding (SLIDES).
+## to it as a lock's do (_snap), sliding (SLIDES). A tooth the boss lays (THE BOSS, sprout) is a ghost until it is in
+## the place its comb's next switch gives it, growing out of that wall over the switch's slide, and solid from there.
 ##
 ## INVADERS (LevelMove INVADERS, Board._invaders). As the round is built each lane of LevelMove.lane, from the front,
 ## is a squadron (Squad, Brick.squad; a splitter's halves keep it), the first sweeping down, the next up, by turns, each from
@@ -191,7 +192,8 @@ extends RefCounted
 ## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
 ## (lay, copy_end), made at its place once the cycle's step is taken, as a level brick like any (its column's HP, its
 ## odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it slides out of the boss's face over
-## the slide time and lands (Board.land) at the end of the first step that reaches its slide's end. A ghost
+## the slide time (on Teeth it grows out of a wall at its comb's switch instead: sprout, TEETH) and lands (Board.land)
+## at the end of the first step that reaches its slide's end. A ghost
 ## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
 ## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
 ## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
@@ -1913,9 +1915,9 @@ func _room(b: Brick) -> int:
 
 ## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for Locks' doors and Teeth's comb painted on the
 ## ceiling (the odd lanes) and 0 for the even (Teeth's other comb), gives every body there its place, away from home
-## and back by turns. On Teeth the odd lanes' switch sets the even lanes' for a quarter cycle on; on Locks a lock moves
-## one door, front to back as they shut and back to front as they open, and sets the next door's for DOOR_BEAT of a
-## cycle over the doors on.
+## and back by turns, but a ghost, which takes its own (sprout). On Teeth the odd lanes' switch sets the even lanes'
+## for a quarter cycle on; on Locks a lock moves one door, front to back as they shut and back to front as they open,
+## and sets the next door's for DOOR_BEAT of a cycle over the doors on.
 func _lock(odd: int) -> void:
 	var teeth := board.advance.waves == LevelMove.Waves.TEETH
 	var door := -1
@@ -1935,7 +1937,7 @@ func _lock(odd: int) -> void:
 	var middle := board.rows * Board.SQUARE  # half the grid's height, in units
 	for b in board.bricks:
 		var x := Board.square_at(b.rect().position).x + moved - _owes(b)
-		if b != boss and (board.slab(x, _first) == door * 2 + 1 if door >= 0 else posmod(board.advance.lane(x, _first), 2) == odd):
+		if b != boss and not b.ghost and (board.slab(x, _first) == door * 2 + 1 if door >= 0 else posmod(board.advance.lane(x, _first), 2) == odd):
 			var home: int = _homes.get_or_add(b, b.at.y)
 			var down: bool = odd == 1 if teeth else b.rect().get_center().y < middle
 			_lock_to[b] = home + (board.lock if down else -board.lock) * int(_shut[odd])
@@ -2205,7 +2207,23 @@ func haunt(bricks: Array[Brick], face: int) -> void:
 		return
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
-		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+		board.ghost(b, Vector2((face - moved - b.at.x) * Board.SQUARE, 0.0), boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+	_ghosts.append_array(bricks)
+
+
+## Teeth (TEETH, THE BOSS; teeth.gd calls it): the bodies `bricks` the boss lays in the cycle just sorted, each at its
+## home, as ghosts that grow out of a wall at their comb's switch in the cycle: each takes the place its comb goes to
+## there, stands a tooth's length beyond that wall till then, slides onto its place over the slide time, and lands as
+## it gets there; its home is kept for the switches after (_lock). ponytail: timed as the cycle is sorted, so a Boss
+## Slow hold after that grows it before its comb's switch; time it at the switch if that shows.
+func sprout(bricks: Array[Brick]) -> void:
+	var tall := (board.rows * 2 - board.lock) * Board.SQUARE  # a tooth's length
+	for b in bricks:
+		var odd := posmod(board.advance.lane(b.at.x + moved, _first), 2)
+		var away := not _shut[odd]  # as the switch leaves its comb
+		_homes[b] = b.at.y
+		board.ghost(b, Vector2(0.0, -tall if (odd == 1) != away else tall), _lock_at + board.advance.every * 0.25 * (1 - odd), board.slide_time())
+		b.at.y += (board.lock if odd == 1 else -board.lock) * int(away)
 	_ghosts.append_array(bricks)
 
 
