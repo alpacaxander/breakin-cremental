@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -143,3 +143,14 @@ Round 5:
   1. Should levels keep today's lengths (so that 12 rows does not also shorten them), or anything else per level (pace, length, density), to bring back the climb that the rows carried? This is 438's "Still to settle".
   2. Is Checkerboard with no laying at 12 rows acceptable, or should its laying be fixed before 438?
   3. Is one shared player enough, or do you want all six plan sizes playing at once?
+- **Round 5:** the round 4 page (https://claude.ai/artifact/3Qhwwm56iv34uPhwPanw9k, the same link) now has a Brick Density row in the player, under Rows. It has a button for each rank (0 to 4), each labelled with the pattern's fill at that rank (for example "3: 64.3%"). The pick applies to both arenas, the plan size and today's, and stays when you change level or size. Each arena's label shows the density measured at that rank and when the boss reaches the line. The page loads only the recording for the picked level, size and rank: `m/<level>-<rows>-<rank>.json`, 320 files. Round 4's `m/<level>-<rows>.json` files are removed. The tables, drawings and zoom are unchanged. I also renamed the 12-row label from "rank 0" to "no Arena Size", so it is not mixed up with the density rank.
+- **Round 5, how it was got:** round 4's recorder had been deleted, so I wrote a new throwaway one (not committed, deleted) on b44bd5e. The sim is unchanged since 4e57d5c.
+  - The setup is the same as round 4: `Levels.read(n, rows)`, `Round.new` with seed 1 on a fresh save, `ball_speed` 0, and the paddle's length reset every tick, run until the boss crosses the line.
+  - It ran the 64 (level, rows) pairs at every rank (320 runs on 12 processes, about 50 s at most each). Every body's `place()` was read each 1/30 s and stored as straight runs between keyframes.
+  - Bodies that move together share one track, as in round 4's format, so `motion.js` is unchanged. The sharing was redone, which brings rank 0 to about 6.5 MB, under round 4's 7.2. All five ranks come to 43 MB, but the page only loads the picked file (0.01 to 1.3 MB).
+  - **Checked on all 320 recordings:** each was played back with the page's own `motion.js` and compared with the real places, sampled every 5 s. Every body is within 0.23 units of its real place, and the body count matched at every sample. Every run ended with the boss at the line, at the same time as in the tables to 0.02 s.
+  - **One difference from the tables:** the boss's laid bricks are cut into 1 to 4 squares at random. This run cut them differently from round 4's, even with the same seed, and I did not find out why.
+    - Brick counts differ by up to 2.5% on 125 of the 320 runs (1-24 rank 1: 629 against 617). Timings are the same.
+    - For that reason the player's labels give density and times, not a brick count. The page says so under the player.
+  - The page was opened in headless Chrome at levels 1, 7 and 10 on different ranks and screenshotted, but not played in a real browser.
+- **Round 5 question:** should the drawings and tables in each level's section follow the picked rank as well? Today they stay at rank 0, with every rank only in the density rows.
