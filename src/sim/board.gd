@@ -44,6 +44,7 @@ const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixel
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
+const BLOCK := 24  ## Blocks (_blocks): a block's width in columns
 const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
 const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
 const BIN := 64.0  ## Jostle (file): the side in units of the squares the loose crates are filed by
@@ -664,11 +665,10 @@ func _teeth(percent: float) -> void:
 # its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so nothing is
 # copied. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _blocks(percent: float) -> void:
-	const WIDTH := 24
 	const GAP := 4
 	const POINTS := [Vector2i(10, 8), Vector2i(9, 7), Vector2i(8, 6), Vector2i(7, 5), Vector2i(6, 4), Vector2i(5, 4), Vector2i(4, 4), Vector2i(3, 4)]
 	const AT := 48  # the squares tall a point's fill is read at: 207-4's 24 rows
-	var fill_of := func(p: Vector2i) -> float: return 100.0 * WIDTH * (AT - GAP * 2 - p.y) / ((WIDTH + p.x) * AT)
+	var fill_of := func(p: Vector2i) -> float: return 100.0 * BLOCK * (AT - GAP * 2 - p.y) / ((BLOCK + p.x) * AT)
 	var point: Vector2i = POINTS[0]
 	for p: Vector2i in POINTS:
 		if absf(fill_of.call(p) - percent) < absf(fill_of.call(point) - percent):
@@ -679,12 +679,12 @@ func _blocks(percent: float) -> void:
 	@warning_ignore("integer_division")
 	var step := mini(point.y, (height - GAP * 2) / 4)
 	advance = advance.duplicate()
-	advance.size = WIDTH + point.x
+	advance.size = BLOCK + point.x
 	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()
 	for x in range(first, first + repeat):
-		if posmod(x - first, advance.size) >= WIDTH:
+		if posmod(x - first, advance.size) >= BLOCK:
 			continue
 		var top := GAP + step * (advance.lane(x, first) % 2)
 		for y in range(top, height - top, 4):

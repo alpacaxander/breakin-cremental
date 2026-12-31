@@ -2199,13 +2199,15 @@ func copy_end(k := 0) -> int:
 ## The bodies `bricks` the boss lays in the cycle just sorted, as ghosts (Board.ghost, THE BOSS; a Laying calls it):
 ## each slides from the boss's face, at the column `face` as painted, to its place over the slide time, from the
 ## boss's own step in the cycle (Brick.next_at), LevelMove.apart s later for each column back from the front one, and
-## lands as it gets there.
+## lands as it gets there. One laid with a step of the cycle still to come (its next_at) stands until it and goes with
+## it, its slide and the step's as one (Blocks).
 func haunt(bricks: Array[Brick], face: int) -> void:
 	if bricks.is_empty():
 		return
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
-		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+		var at := b.next_at if b.next_at < INF else boss.next_at + (b.at.x - front) * board.advance.apart
+		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, at, board.slide_time())
 	_ghosts.append_array(bricks)
 
 
