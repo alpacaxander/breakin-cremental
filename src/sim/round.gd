@@ -1823,6 +1823,7 @@ func _sort() -> void:
 	var rear := -front
 	for b in board.bricks:
 		b.owed = _owes(b)  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
+		_owing = _owing or b.owed > 0  # and taken now (_advance), so a sweep running past the notice (Stairs from level 5's pace) ends at once; time waves across cycles if that shows
 		var r := b.rect()
 		var span := Rect2i(Board.square_at(r.position) + Vector2i(moved - b.owed, 0), Vector2i(r.size / Board.SQUARE))
 		spans[b] = span
@@ -2177,10 +2178,13 @@ func _repeat() -> void:
 
 ## The pattern's next copy as the boss lays it (Board.repeat, THE BOSS; a Laying calls it): each brick it copies at
 ## its next square as painted, short of Board.pattern_end(), made at its place less `moved` as a level brick and
-## filled (FILLING). Returns the bodies made.
-func lay() -> Array[Brick]:
+## filled (FILLING). Returns the bodies made. With `take`, only the bricks whose next square as painted it is true
+## for, the rest left to a later lay (Stairs lays a step of every staircase at a time).
+func lay(take := Callable()) -> Array[Brick]:
 	var made: Array[Brick] = []
 	for seed in _seeds:
+		if take.is_valid() and not take.call(seed[0]):
+			continue
 		var at: Vector2i = seed[0] - Vector2i(moved, 0)
 		if seed[0].x < board.pattern_end() and board.fits(seed[1], at):
 			made.append(_make(board.put(seed[1].copy(), at), seed[0].x))
