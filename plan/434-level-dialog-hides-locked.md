@@ -1,7 +1,7 @@
 ---
 id: 434
 title: The level dialog shows no locked levels
-status: ready
+status: running
 kind: build
 ---
 
