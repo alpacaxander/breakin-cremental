@@ -39,6 +39,7 @@ Build into the game what the ten boss-builds mockups (368 to 377, round 3) show.
 - The gap between the boss and the bricks it lays is small and consistent: the mockups' 4 columns (`Board.MOAT`; on Teeth the lane's own 4-column gap) (the owner approved the mockups).
 - The boss must reach the arena's middle on schedule, at today's time, at every density: the owner's balance test, and not something to leave as a miss for review (the owner). The mockups' start with its front in view is dropped (the owner).
 - Each level lays and moves as its round 3 mockup shows, except for the start (the owner: "The latest mockup for each level looks good").
+- Checkerboard's and Invaders' schedules are their times with no throws, since the throws are gone (the owner: "Yes, switch both to their no-throw times").
 - One build ticket a level, in the game's level order. The first, 415 (Columns), also builds what every level shares.
 
 ## Your call (each child)
