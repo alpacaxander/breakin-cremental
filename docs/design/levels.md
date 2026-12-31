@@ -70,7 +70,7 @@ Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern i
 | Columns a second (`pace`) | 1.08 | 1.21 | 1.37 | 1.59 | 1.86 | 2.19 | 2.61 |
 | Cycle (`every`) | 0.92 s | 0.83 s | 0.73 s | 2.52 s | 2.15 s | 0.91 s | 0.77 s |
 | Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
-| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | ~27 s, ~110 s | ~31 s, ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
+| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | ~27 s, ~110 s | ~8–19 s (laying; it starts at column 122–128), ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
 | Boss HP (`boss_hp`) | 12M | 5B | 4.98B | 120B | 960B | 8.6T | 52T |
 | Brick HP, front to back | 1,440 to 4,320 | 34,560 to 103,680 | 138,240 to 414,720 | 1.66M to 4.98M | 19.9M to 59.7M | 119M to 358M | 717M to 2.15B |
 
@@ -361,22 +361,25 @@ It moves as invaders (the `INVADERS` advance, Round's INVADERS): each squadron t
 
 ## Level 10: jostle
 
-`levels/jostle.tscn`, 223's pick (C Rack, with mixed sizes), level 6 (`levels/level_6.tscn` plays it at that place's rows, HP, boss, length and pace; 379's swap), and still read by name (`Levels.read_named`, the bot's `level=jostle`) at its own numbers, given below. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, strips of crates (`Board._jostle`, `Crate`; nothing tiled): a crate is a square of painted bricks 4, 8 or 12 columns a side (1, 2 or 3 bricks tall), a strip's crates all one size, the strips small, medium, small, large, small, medium by turns, and small strips fill what is left at the end. A strip holds as many crates as bring it to the density at a column wider than they are (at most 92% of the height), spread evenly down it on whole brick rows and centred across it, and is as wide as brings its fill nearest the density. Every crate stands exactly on the grid: no variance in their places. Its density is 25%, then 33, 42, 50 and 67% at ranks 1 to 4 (26, 33, 38, 48 and 68% laid at 20 rows, its strips being whole), from about 10% to 70% at the generator's. The crates keep their sizes as the arena grows (Arena Size and the generator's rows), so a taller one holds more of them, the density kept. HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; drab, with braces.
+`levels/jostle.tscn`, 223's pick (C Rack, with mixed sizes), level 6 (`levels/level_6.tscn` plays it at that place's rows, HP, boss, length and pace; 379's swap), and still read by name (`Levels.read_named`, the bot's `level=jostle`) at its own numbers, given below. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, strips of crates (`Board._jostle`, `Crate`; nothing tiled): a crate is a square of painted bricks 4, 8 or 12 columns a side (1, 2 or 3 bricks tall), a strip's crates all one size, the strips small, medium, small, large, small, medium by turns, and small strips fill what is left at the end. A strip holds as many crates as bring it to the density at a column wider than they are (at most 92% of the height), spread evenly down it on whole brick rows and at its back edge (377, for the boss's laying, below), and is as wide as brings its fill nearest the density; every strip stands as far early as the first one's crates would stand behind its front (a column on level 6), so the first one's stand at column 24. Every crate stands exactly on the grid: no variance in their places. Its density is 25%, then 33, 42, 50 and 67% at ranks 1 to 4 (26, 33, 38, 48 and 68% laid at 20 rows, its strips being whole), from about 10% to 70% at the generator's. The crates keep their sizes as the arena grows (Arena Size and the generator's rows), so a taller one holds more of them, the density kept. HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; drab, with braces.
 
 It moves as a rack (the `JOSTLE` advance, Round's JOSTLE): the field and the boss creep on a column a second together, steadily, each step sliding over the whole second (`glide` 1; 68 s from the back wall to the loss line), and every crate stands still on the grid until something knocks it loose. A ball's hit on a crate knocks it at the point it hit, against the face: it slides and spins off, slowed by friction till it stops, off the grid, and meets the crates it runs into (separating axes, an impulse with spin, restitution 0.5), knocking a racked one loose in turn, and the top and bottom walls and the moat's front. A blast knocks every crate it reaches away from its centre. A ball meets a turned crate's bricks on their faces turned with it (physics.md, "Turned bricks"); a blast, a burn's spread and a shard reach them, and the loss line breaks them, by their bounding boxes. A crate that loses bricks shrinks to the box of the bricks it has left (round 1's), and loose crates creep on at the field's pace.
 
+**The boss builds it** (420, 377's round 3; `src/sim/laying/jostle.gd`). The boss lays the last strips of the field, one a cycle of its own, and the rest stand up front: as many as leave it out of view at the start with its last stand short of the arena's middle (on level 6, 4, 5, 6, 4 and 5 strips at ranks 0 to 4, so it starts at column 128, 124, 122, 128 and 124), the moat behind the field up front. For a strip w columns wide it stands still while the field creeps w on, opening the strip's room in front of its moat; pushes the strip's crates out of its face, each a ghost sliding whole into its place over the slide time (a cycle); and moves w with the field. A strip's crates stand at its back edge, so those it has just laid stand the 4-column moat in front of it, and it comes on at half the field's speed. What the field ends short of the moat (as before, and the column its strips start early) is a seam in front of the last strip up front, so its last strip ends at the moat: once it has laid it, it stands at column 162 in the field, where it used to come in, and it reaches the middle at 75.3 s, as before, at every density, Arena Size and Long Field, then moves on with the field. It comes into view earlier than before (8 to 19 s against 31 s) and reaches the line at the same time. A ghost crate passes through loose crates, as every level's ghosts do (377's question 3, still open), and may land over one that has slid into its room; they part when either is knocked.
+
 ```
    40% at 20 rows as built (each line a brick row, 2 rows; each character a column): from column 24 to the boss
+   # stands up front, o the boss lays; it starts at column 75 and stands at 104 in the field once it has laid them
    ................................................................................BB
-   ####...########..####....############...####...########..####...########........BB
-   .......########..........############..........########.........########........BB
-   ####.............####....############...####.............####...................BB
-   .......########................................########.........########........BB
-   ####...########..####...................####...########..####...########........BB
-   .........................############...........................................BB
-   ####...########..####....############...####...########..####...########........BB
-   .......########..........############..........########.........########........BB
-   ####.............####...................####.............####...................BB
-   small  medium     small  large           small  medium    small  medium     moat boss
+   ####....########.####......############....####....oooooooo.oooo....oooooooo....BB
+   ........########...........############............oooooooo.........oooooooo....BB
+   ####.............####......############....####.............oooo................BB
+   ........########...................................oooooooo.........oooooooo....BB
+   ####....########.####......................####....oooooooo.oooo....oooooooo....BB
+   ...........................############.........................................BB
+   ####....########.####......############....####....oooooooo.oooo....oooooooo....BB
+   ........########...........############............oooooooo.........oooooooo....BB
+   ####.............####......................####.............oooo................BB
+   small   medium   small     large           small   medium   small   medium moat boss
    5 small crates a strip, 5 columns; 3 medium, 12 columns; 2 large, 18 columns: each 40% of its strip
 ```

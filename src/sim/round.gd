@@ -36,8 +36,8 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
-##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, each ghost the boss laid that is in its place lands (THE BOSS), and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
+##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then each ghost the boss laid that is in its place lands (THE BOSS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
 ##   5. While a body slides, each ball it has moved onto is pushed out of it (_nudge; SLIDES). If a body moved or slid
 ##      in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
@@ -191,13 +191,13 @@ extends RefCounted
 ## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
 ## (lay, copy_end), made at its place once the cycle's step is taken, as a level brick like any (its column's HP, its
 ## odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it slides out of the boss's face over
-## the slide time and lands (Board.land) on the first step that reaches its slide's end, before anything moves in it,
-## so one whose slide ends as the next cycle's step begins (on a field that creeps) lands first. Or it is printed in
-## its place (imprint) and goes there with the field. A rule may give the boss's step a slide time of its own
-## (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds
-## is false: it takes no damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
-## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
-## time it did coming in at Board.length (tests/cases/middle.gd).
+## the slide time and lands (Board.land) on the first step that reaches its slide's end, before anything moves in it
+## (ONE STEP, 4), so one whose slide ends as the next step begins (on a field that creeps) lands first. Or it is
+## printed in its place (imprint) and goes there with the field. A rule may give the boss's step a slide time of its
+## own (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and
+## Board.holds is false: it takes no damage, and an arc never jumps to it. Once the boss's front is at the arena's
+## middle (half Board.cols) as a cycle is sorted, it lays nothing more and steps `by` with the field. A rule starts
+## the boss so that it gets there at the time it did coming in at Board.length (tests/cases/middle.gd).
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
@@ -1122,15 +1122,15 @@ func _step(delta: float) -> void:
 				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * growing, stats.paddle_size)
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
+		for b: Brick in _ghosts.duplicate():  # before any move, which would start its slide again (Jostle's ends as the next step starts)
+			if b.slid_at + b.slid_for <= clock + TIME_SLOP:  # a ghost the boss laid is in its place (THE BOSS)
+				_ghosts.erase(b)
+				board.land(b)
 		if mini(_knock, moved) > 0:  # 297: never back past where the field began
 			_push(-mini(_knock, moved))
 		_knock = 0
 		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
 			_sort()
-		for b: Brick in _ghosts.duplicate():
-			if b.slid_at + b.slid_for <= clock + TIME_SLOP:  # a ghost the boss laid is in its place (THE BOSS)
-				_ghosts.erase(b)
-				board.land(b)
 		if board.advance:
 			shifted = _advance() or _shifted
 			_shifted = false
