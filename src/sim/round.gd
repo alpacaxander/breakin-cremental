@@ -1831,6 +1831,7 @@ func _sort() -> void:
 	var rear := -front
 	for b in board.bricks:
 		b.owed = _owes(b)  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
+		_owing = _owing or b.owed > 0  # and taken now (_advance), so a sweep running past the notice (Stairs from level 5's pace) ends at once; time waves across cycles if that shows
 		var r := b.rect()
 		var span := Rect2i(Board.square_at(r.position) + Vector2i(moved - b.owed, 0), Vector2i(r.size / Board.SQUARE))
 		spans[b] = span
@@ -2196,12 +2197,12 @@ func _repeat() -> void:
 
 ## The pattern's next copy as the boss lays it (Board.repeat, THE BOSS; a Laying calls it): each brick it copies at
 ## its next square as painted, short of Board.pattern_end(), made at its place less `moved` as a level brick and
-## filled (FILLING). With `only` (its square as painted -> bool), only the bricks it picks: the rest wait for a later
-## lay. Returns the bodies made.
-func lay(only := Callable()) -> Array[Brick]:
+## filled (FILLING). Returns the bodies made. With `take`, only the bricks whose next square as painted it is true
+## for, the rest left to a later lay (Stairs lays a step of every staircase at a time).
+func lay(take := Callable()) -> Array[Brick]:
 	var made: Array[Brick] = []
 	for seed in _seeds:
-		if only.is_valid() and not only.call(seed[0]):
+		if take.is_valid() and not take.call(seed[0]):
 			continue
 		var at: Vector2i = seed[0] - Vector2i(moved, 0)
 		if seed[0].x < board.pattern_end() and board.fits(seed[1], at):
@@ -2221,11 +2222,11 @@ func copy_end(k := 0) -> int:
 	return end
 
 
-## The pattern's next copy, or the bricks of it `only` picks (lay), laid at the round's clock `at` once the steps due
+## The pattern's next copy, or the bricks of it `take` picks (lay), laid at the round's clock `at` once the steps due
 ## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
 ## (THE BOSS; a Laying calls it).
-func lay_at(at: float, face: int, only := Callable()) -> void:
-	_lays.append([at, face, only])
+func lay_at(at: float, face: int, take := Callable()) -> void:
+	_lays.append([at, face, take])
 	_lays.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
