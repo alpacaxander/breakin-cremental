@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -65,6 +65,17 @@ Round 3:
 > Can you add a way to zoom into these images?
 
 - Add zoom to the level drawings on both pages (round 2's, and round 1's too, so they match), republishing each to its same artifact. *(assumed: click a drawing to open it large, then wheel or pinch to zoom and drag to pan; crisp at any zoom.)*
+
+Round 4 (for 438, the one level size; read its Intent and "Decided"):
+> Lets remove the scaling per level and add another level size upgrade to compensate. Set the max size to 32 rows.
+>
+> Include the in game movement pattern into this mockup for each level. Allow me to play / pause / speed up. The animations do not need to be exact, just the movement patterns should be accurate.
+
+The owner picked: every level 12 rows; Arena Size keeps 4 ranks of +4 (to 28), then a new Arena Size II tier (+4, to 32); 32 is the cap.
+
+- A third page: the ten levels under 438's plan, each at 12 rows and at every Arena Size step up to 32 (12, 16, 20, 24, 28, 32), side by side with today's size; with round 1's numbers for each.
+- Each level's in-game movement, animated on the page, with play, pause and speed up (and a reset). The look need not be exact, but the motion must be the game's: recorded from the real rules in headless rounds (every body's place over time, the boss's laying included), then played back, not imitated in JS.
+- Your call: how long a stretch of each level to record (up to the boss at the line is best, if the page stays a sensible size), and whether the playback sits in each level's section or in one shared player with a level and size picker. Round 3's zoom stays.
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.

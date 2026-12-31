@@ -1,0 +1,34 @@
+---
+id: 438
+title: One level size for every level, 12 rows, grown to 32 by upgrades
+status: draft
+kind: group
+---
+
+## Original ask
+> I am planning a few changes with this mockup that I want all figured out before starting to implement so note them somehow.
+>
+> Lets remove the scaling per level and add another level size upgrade to compensate. Set the max size to 32 rows.
+>
+> Include the in game movement pattern into this mockup for each level. Allow me to play / pause / speed up. The animations do not need to be exact, just the movement patterns should be accurate.
+
+Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps its 4 ranks of +4, then a new tier (Arena Size II, like the other stat tiers) adds the rest** later in the web.
+
+## Intent
+- Levels no longer grow in size from one to the next: every level is 12 rows (45 columns), as level 1 is today.
+- Size comes only from upgrades: Arena Size's 4 ranks (+4 rows each, to 28), then a new Arena Size II tier (+4, to 32).
+- 32 rows is the largest any level can be (`Board.MAX_ROWS` today is 64).
+- Nothing is built until the owner has settled it on 437's mockup (round 4); this group holds the decisions until then.
+
+## Decided
+- 12 rows for every level; Arena Size 4 × +4; Arena Size II takes it to 32; cap 32 (the owner).
+
+## Still to settle (before any build ticket)
+- Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
+- Whether levels keep their own length, pace, HP and boss, or anything else per level changes to keep the climb from level 1 to 10 (today the rows carry part of it: bricks a second grows ~1.3× a level).
+- What happens to 437's flagged numbers that hang on size (Blocks' 37.6 bricks a second, Invaders' slowdowns, the density cuts), and to patterns painted taller than 12 rows.
+- The knock-ons: zoom (every level at 1.58 at base), the balance (phases.json, 296 to 301's tuning), the docs (levels.md's tables, upgrades.md, CLAUDE.md), the shots and clips.
+
+## Feedback
+
+## Notes
