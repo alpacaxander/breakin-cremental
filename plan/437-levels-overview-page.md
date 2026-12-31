@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -47,6 +47,19 @@ kind: explore
 > What are some other numbers you think should be added to this?
 
 The planner listed seven (bricks a second, time to the boss, brick count, brick and boss HP, coins, special brick share, ceilings); the owner: "Yes and get it started". They are in Intent.
+
+Round 2:
+> What is the max size of levels?
+
+(Answered: level 10, 48 rows, 64 with Arena Size maxed; 180 × 48, 240 × 64.)
+
+> Give me another version of 437 showing what these would look like at different max level sizes. There should be a side by side of what it is today
+
+- Round 2 is a second page, the same numbers and drawings as round 1, for the ten levels under a few other caps on the largest level's size, each side by side with today's (48 rows on level 10).
+> include 48 as well
+
+- The caps to show: 24, 32, 40 and 48 rows *(assumed: as the largest size any level can reach, Arena Size maxed included, against today's 64, which is why 48 is a new cap)*. Under each cap, level 1 stays at 12 rows, level 10 and Arena Size's ranks share the cap (your call how), and the levels between are spread as evenly as whole multiples of 4 allow. Show each level at rank 0 and at Arena Size maxed. Columns stay rows × 3.75; pace, fills, HP and boss as today.
+- *(assumed)* The numbers that move with size are re-measured the same way as round 1 (headless rounds on main, with the rows overridden in a throwaway scene); nothing is committed but the ticket.
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
