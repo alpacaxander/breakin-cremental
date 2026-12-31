@@ -378,12 +378,27 @@ const HEAVY_SHAKE := 0.7
 const HEAVY_SPARKS := 5.0
 const HEAVY_BOSS := 16.0
 const HEAVY_POP := 10.0
-## The look's switches (425, 069's toggles but the slide, by 381-2's ids): every one on is today's look. The game's
-## six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell (_land), the hit flash on a
-## brick that holds (_on_brick_hit) and the break pop (_on_brick_broken). The preset picker (src/debug/looks.gd)
-## flips them, for a dev to pick a look by; nothing in a release does.
+## The look's switches (425, 069's toggles but the slide, by 381-2's ids): the six beats on and the ideas off is today's
+## look. The game's six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell (_land, and
+## a laid ghost turning solid: look), the hit flash on a brick that holds (_on_brick_hit) and the break pop
+## (_on_brick_broken). The ideas that change a brick's shape (428): stretch and squash, smear and unfold in (look,
+## smear). The preset picker (src/debug/looks.gd) flips them, for a dev to pick a look by; nothing in a release does.
 static var looks: Dictionary[String, bool] = {warn = true, landShake = true, landSquares = true, arrive = true,
-		hitFlash = true, breakFx = true}
+		hitFlash = true, breakFx = true, stretch = false, smear = false, unfold = false}
+## The ideas that change a brick's shape (428), by 381-2's numbers, only in the picture: a ball meets the brick where
+## the rules have it. Stretch and squash: a sliding brick is longer along its way by its speed over STRETCH_SPEED (at
+## most STRETCH_TOP more) and thinner across by STRETCH_THIN of that, its leading face kept; as it lands it is SQUASH
+## shorter along and longer across, easing back over SQUASH_TIME. Smear: a sliding brick trails its unlit colour at
+## SMEAR_ALPHA, as long as it goes in SMEAR_TIME s. Unfold in: a brick coming into view, or one the boss lays, is
+## folded behind the back wall or the boss's face until its centre is past it, then grows out of it over UNFOLD_TIME s.
+const STRETCH_SPEED := 128.0
+const STRETCH_TOP := 0.5
+const STRETCH_THIN := 0.4
+const SQUASH := Vector2(0.3, 0.07)
+const SQUASH_TIME := 0.16
+const SMEAR_TIME := 0.15
+const SMEAR_ALPHA := 0.6
+const UNFOLD_TIME := 0.25
 
 ## The boss (plan/062: variant A of mockup 058's hits, variant C's kill). LevelArena draws the hit from boss_hit.
 const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
@@ -531,6 +546,9 @@ var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; 
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
 var _landing: Dictionary[Brick, Vector2] = {}  ## A moving level's waves on their way in: each brick, the round's clock it lands at and 1 for one that comes into view (_land)
 var _landing_at := INF  ## and the soonest of those clocks
+var _ghosts: Dictionary[Brick, bool] = {}  ## The laid ghosts look() saw, each swelling as it turns solid
+var _folded: Dictionary[Brick, bool] = {}  ## With unfold on, the bricks look() saw folded behind their face
+var _unfolds: Dictionary[Brick, float] = {}  ## and the round's clock each came past it at, while it unfolds
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
 var _kill_rect: Rect2  ## Where it stood, cut to the grid
@@ -625,6 +643,9 @@ func clear() -> void:
 	_stepped = false
 	_landing.clear()
 	_landing_at = INF
+	_ghosts.clear()
+	_folded.clear()
+	_unfolds.clear()
 	boss_hit = INF
 	shield_up = INF
 	boss_was = 0.0
@@ -1071,8 +1092,100 @@ func _land() -> void:
 			sparks = HEAVY_BOSS if brick == _round.boss else 0.0 if board.squares.has(brick.at + Vector2i.LEFT) else HEAVY_SPARKS
 		if looks.landSquares:
 			_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, sparks, HIT_THROW)
-		if due.y > 0.0 and looks.arrive:
-			_pulse(rect, Palette.brick(brick), HEAVY_POP if heavy else HIT_POP, GROW_TIME)
+		if due.y > 0.0:
+			_arrive(brick)
+
+
+## The arrival swell (looks.arrive) on `brick`, in view, as it comes into view or a laid ghost turns solid: filled once
+## more in its colour, swelling as it fades.
+func _arrive(brick: Brick) -> void:
+	var board := _round.board
+	if looks.arrive and board.in_view(brick):
+		_pulse(brick.rect().intersection(board.grid()).grow(-1.0), Palette.brick(brick), HEAVY_POP if board.heavy() else HIT_POP, GROW_TIME)
+
+
+## Where LevelArena draws `brick` (but the boss or a loose crate's) that the rules have at `rect` (Brick.place), uncut,
+## by the ideas that change a brick's shape (stretch and squash, unfold in): empty while it is folded behind its face.
+## It also sees each laid ghost (Brick.ghost) turn solid, and swells it (_arrive).
+func look(brick: Brick, rect: Rect2) -> Rect2:
+	if brick.ghost:
+		_ghosts[brick] = true
+	elif not _ghosts.is_empty() and _ghosts.erase(brick):
+		_arrive(brick)
+	var centre := rect.get_center().x
+	if looks.stretch:
+		rect = _stretch(brick, rect)
+	if not looks.unfold:
+		return rect
+	var face := _face(brick)
+	if centre >= face:
+		_folded[brick] = true
+		return Rect2()
+	if _folded.erase(brick):
+		_unfolds[brick] = _round.clock
+	var u: float = (_round.clock - _unfolds.get(brick, -INF)) / UNFOLD_TIME
+	if u >= 1.0:
+		_unfolds.erase(brick)
+		return rect
+	rect.end.x = minf(rect.end.x, face)  # it grows out of its face from the part already past it
+	var w := rect.size.x * (1.0 - pow(1.0 - u, 3.0))
+	return Rect2(rect.end.x - w, rect.position.y, w, rect.size.y)
+
+
+## The trail LevelArena draws behind `brick`, drawn at `drawn`, as it slides (smear), cut at its face; empty if none.
+## ponytail: SMEAR_TIME's slide long from its first frame, not grown from rest, so a field that never stands still
+## trails steadily; grow it from rest if a slide from rest should start bare, as on 381-2.
+func smear(brick: Brick, drawn: Rect2) -> Rect2:
+	if not looks.smear or not drawn.has_area() or _sliding(brick) < 0.0 or _landed(brick) >= 0.0:
+		return Rect2()
+	var way := -brick.slid / brick.slid_for
+	var length := way.length() * SMEAR_TIME
+	var trail := Rect2(drawn.end.x if way.x < 0.0 else drawn.position.x - length, drawn.position.y, length, drawn.size.y)
+	if absf(way.y) > absf(way.x):
+		trail = Rect2(drawn.position.x, drawn.end.y if way.y < 0.0 else drawn.position.y - length, drawn.size.x, length)
+	return trail.intersection(Rect2(0.0, 0.0, _face(brick), _round.board.size().y))
+
+
+## The x past which `brick` is out of view: the back wall, or the boss's face for a ghost it lays.
+func _face(brick: Brick) -> float:
+	var face := _round.board.size().x
+	return minf(face, _round.boss.place(_round.clock).position.x) if brick.ghost else face
+
+
+## Seconds since `brick`'s last slide (Brick.slide) began, negative before it starts or with none.
+func _sliding(brick: Brick) -> float:
+	if brick.slid_for <= 0.0 or brick.slid == Vector2.ZERO:
+		return -1.0
+	return Brick.tick(_round.clock) - brick.slid_at
+
+
+## Seconds since `brick`'s last slide ended, negative while it slides. A slide counts as going on for a TICK past its
+## end: a field that never stands still (Scatter's and Jostle's creep, Invaders' squadrons) moves on within one, so
+## it is never seen to land.
+func _landed(brick: Brick) -> float:
+	return _sliding(brick) - brick.slid_for - Brick.TICK
+
+
+# `rect` long along `brick`'s way as it slides, squashed as it lands (stretch and squash), its leading face kept.
+func _stretch(brick: Brick, rect: Rect2) -> Rect2:
+	var since := _landed(brick)
+	if _sliding(brick) < 0.0 or since >= SQUASH_TIME:
+		return rect
+	var way := -brick.slid / brick.slid_for
+	var along := 1.0 + minf(STRETCH_TOP, way.length() / STRETCH_SPEED)
+	var across := 1.0 - STRETCH_THIN * (along - 1.0)
+	if since >= 0.0:
+		var q := pow(1.0 - since / SQUASH_TIME, 2.0)
+		along = 1.0 - SQUASH.x * q
+		across = 1.0 + SQUASH.y * q
+	var x := absf(way.x) >= absf(way.y)
+	var size := rect.size * (Vector2(along, across) if x else Vector2(across, along))
+	var at := rect.position + (rect.size - size) * 0.5  # across, it keeps its centre
+	if x:
+		at.x = rect.position.x if way.x < 0.0 else rect.end.x - size.x
+	else:
+		at.y = rect.position.y if way.y < 0.0 else rect.end.y - size.y
+	return Rect2(at, size)
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:

@@ -37,7 +37,7 @@ extends RefCounted
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
 ##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then each ghost the boss laid that is in its place lands (THE BOSS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then each lay due is laid (lay_at). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
 ##   5. While a body slides, each ball it has moved onto is pushed out of it (_nudge; SLIDES). If a body moved or slid
 ##      in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
@@ -191,16 +191,19 @@ extends RefCounted
 ## on, by the pattern's own rule, and the copies of the pattern are made by it alone, not by _repeat. As the round is
 ## built the rule sets where the boss starts and lays what is laid before (Laying.start); as each cycle is sorted it
 ## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
-## (lay, copy_end; on Invaders a squadron as built, held off the board: INVADERS), made at its place once the cycle's
-## step is taken, as a level brick like any (its column's HP, its odd kinds rolled, paying when broken), and a ghost
-## on its way there (haunt): it slides out of the boss's face over
-## the slide time and lands (Board.land) on the first step that reaches its slide's end, before anything moves in it
-## (ONE STEP, 4), so one whose slide ends as the next step begins (on a field that creeps) lands first. Or it is
-## printed in its place (imprint) and goes there with the field. A rule may give the boss's step a slide time of its
-## own (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and
-## Board.holds is false: it takes no damage, and an arc never jumps to it. Once the boss's front is at the arena's
-## middle (half Board.cols) as a cycle is sorted, it lays nothing more and steps `by` with the field. A rule starts
-## the boss so that it gets there at the time it did coming in at Board.length (tests/cases/middle.gd).
+## (lay, copy_end; or lay_at, later in the cycle; on Invaders a squadron as built, held off the board: INVADERS), made
+## at its place once the cycle's step is taken, as a level brick like any (its column's HP, its odd kinds rolled,
+## paying when broken), and a ghost on its way there (haunt): it
+## slides out of the boss's face over the slide time and lands (Board.land) on the first step that reaches its slide's
+## end, before anything moves in it (ONE STEP, 4), so one whose slide ends as the next step begins (on a field that
+## creeps) lands first. Or it is printed in its place (imprint) and goes there with the field. A rule may give the
+## boss's step a slide time of its own (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep
+## or proc finds it and Board.holds is false: it takes no damage, and an arc never jumps to it. Once the boss's front
+## is at the arena's middle (half Board.cols) as a cycle is sorted, it lays nothing more and steps `by` with the
+## field. A rule starts the boss so that it gets there at the time it did coming in at Board.length
+## (tests/cases/middle.gd), and may set the advance's `first` and `apart` to. On a ladder (LevelMove.ladder) the boss
+## takes a cycle's columns in two steps: half, rounded down, with the bands that step first and the rest with its own
+## wave, the later (_boss_then).
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
@@ -813,7 +816,9 @@ var _rightmost := -1
 var _chain: Array[Array] = []
 var _laying: Laying  # how the boss lays its level, this round's own (THE BOSS); null for none, and once its front is at the middle
 var _boss_by := 0  # the columns the boss steps in the cycle sorted last (THE BOSS)
+var _boss_then := 0  # a ladder's: the columns it steps with the later set, once it has with the first (THE BOSS)
 var _ghosts: Array[Brick] = []  # the ghosts the boss laid, each landing as its slide ends (THE BOSS)
+var _lays: Array[Array] = []  # [the clock, the face, which bricks] of each lay still due, soonest first (lay_at)
 var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
 var _drifts: Array[float] = []  # when Jostle's field steps next, soonest first: a fast one sorts its next cycle first (JOSTLE)
 var _cannon_rng := RandomNumberGenerator.new()  # the cannons' own draws (THE CANNON)
@@ -850,8 +855,8 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		boss.boss = true
 		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column
 		board.put(boss, Vector2i(_laying.start(self) if _laying else board.length, 0))
-	if board.advance:
-		_cycle_at = board.advance.first  # once the laying has started, which may set it (Laying.start)
+	if board.advance:  # after the laying starts, which may set it (Laying.start)
+		_cycle_at = board.advance.first
 	if board.advance and board.advance.waves == LevelMove.Waves.INVADERS:  # a squadron a lane, neighbours sweeping opposite ways
 		var lanes := {}
 		for b in board.bricks:
@@ -1071,6 +1076,8 @@ func _due() -> float:
 		due = minf(due, _drifts[0])
 	for b in _ghosts:
 		due = minf(due, b.slid_at + b.slid_for)
+	if _lays:
+		due = minf(due, _lays[0][0])
 	for s in _squads:  # an Invaders squadron's tick (INVADERS)
 		due = minf(due, s.next)
 	if shield < shield_layers():
@@ -1152,6 +1159,9 @@ func _step(delta: float) -> void:
 				shifted = true
 			if board.loose:
 				shifted = _jostle(delta) or shifted
+		while _lays and _lays[0][0] <= clock + TIME_SLOP:  # into the room the steps due now open (lay_at)
+			var due: Array = _lays.pop_front()
+			haunt(lay(due[2]), due[1], due[0])
 		if hole:
 			_hole_step()
 		if cannons:
@@ -1853,12 +1863,18 @@ func _sort() -> void:
 	else:
 		_laying = null
 		_boss_by = move.by
+	if move.ladder and boss and _boss_by > 0:  # half with the first set, the rest with its own wave, the later (LevelMove.ladder)
+		_boss_then = ceili(_boss_by * 0.5)
+		_boss_by -= _boss_then
+		boss.next_at -= absf(move.apart)
+		_advance_at = minf(_advance_at, boss.next_at)
 	_cycle_at += move.every
 	_held = false
 
 
 ## A ball's hit on the boss with Boss Slow (MOVING LEVELS): once a cycle, the waves of the cycle sorted last still to
-## step, and the next cycle, come stats.boss_slow s later, and so do the Invaders squadrons' next ticks.
+## step, and the next cycle, come stats.boss_slow s later, and so do the Invaders squadrons' next ticks and the lays
+## due (lay_at).
 func _hold() -> void:
 	if _held or stats.boss_slow <= 0.0 or not board.advance:
 		return
@@ -1873,6 +1889,8 @@ func _hold() -> void:
 	_cycle_at += stats.boss_slow
 	for s in _squads:
 		s.next += stats.boss_slow
+	for l in _lays:
+		l[0] += stats.boss_slow
 
 
 ## Each body that owes a step moves as far as it can toward the paddle (MOVING LEVELS), front first, so a wave clears
@@ -1886,7 +1904,10 @@ func _advance() -> bool:
 	for b in board.bricks:
 		if b.next_at <= clock + TIME_SLOP:
 			b.owed += _by(b)
-			b.next_at = INF
+			b.next_at = INF if b != boss or _boss_then == 0 else b.next_at + absf(board.advance.apart)
+			if b == boss and _boss_then > 0:  # it steps the rest with a ladder's later set (LevelMove.ladder)
+				_boss_by = _boss_then
+				_boss_then = 0
 		_advance_at = minf(_advance_at, b.next_at)
 		if b.owed > 0:
 			owing.append(b)
@@ -2175,9 +2196,10 @@ func _push(columns: int) -> bool:
 
 
 ## A repeating pattern's part (Board.repeat, MOVING LEVELS): every copy whose square is less than a step right of the
-## grid is made, as a level brick, filled (FILLING) and counted. None while the boss lays them (THE BOSS).
+## grid is made, as a level brick, filled (FILLING) and counted. None where the boss lays them, past the middle too
+## (THE BOSS).
 func _repeat() -> void:
-	if _laying:
+	if boss and board.advance.lays:
 		return
 	var reach := board.cols + (board.advance.by if board.advance else 0)
 	var end := board.pattern_end()
@@ -2219,16 +2241,25 @@ func copy_end(k := 0) -> int:
 	return end
 
 
+## The pattern's next copy, or the bricks of it `take` picks (lay), laid at the round's clock `at` once the steps due
+## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
+## (THE BOSS; a Laying calls it).
+func lay_at(at: float, face: int, take := Callable()) -> void:
+	_lays.append([at, face, take])
+	_lays.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+
+
 ## The bodies `bricks` the boss lays in the cycle just sorted, as ghosts (Board.ghost, THE BOSS; a Laying calls it):
 ## each slides from the boss's face, at the column `face` as painted, to its place over the slide time, from the
-## boss's own step in the cycle (Brick.next_at), LevelMove.apart s later for each column back from the front one, and
-## lands as it gets there.
-func haunt(bricks: Array[Brick], face: int) -> void:
+## boss's own step in the cycle (Brick.next_at), LevelMove.apart s later for each column back from the front one (all
+## from the round's clock `at`, if given), and lands as it gets there.
+func haunt(bricks: Array[Brick], face: int, at := INF) -> void:
 	if bricks.is_empty():
 		return
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
-		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+		var from := at if at < INF else boss.next_at + (b.at.x - front) * board.advance.apart
+		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, from, board.slide_time())
 	_ghosts.append_array(bricks)
 
 

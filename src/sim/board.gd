@@ -458,10 +458,10 @@ func _like(b: Brick, y: int) -> bool:
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), with one of INVADERS Invaders (_invaders), and
-## with one of JOSTLE Jostle (_jostle).
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's, and a ladder's `by`
+## its repeat (LevelMove.ladder). With a `slope` it lays out stairs instead (_stairs), with a `noise` Scatter
+## (_scatter), with an advance of LOCKS Locks (_locks), with one of TEETH Teeth (_teeth), with one of SHOVE Blocks
+## (_blocks), with one of INVADERS Invaders (_invaders), and with one of JOSTLE Jostle (_jostle).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.JOSTLE and not bricks.is_empty():
 		_jostle(percent)
@@ -520,6 +520,11 @@ func densify(percent: float) -> void:
 	if advance:
 		advance = advance.duplicate()
 		advance.size = now.w
+		if advance.ladder:  # a step of a whole repeat, at the same columns a second
+			var scale := float(now.x) / advance.by
+			advance.every *= scale
+			advance.apart *= scale
+			advance.by = now.x
 
 
 # Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
