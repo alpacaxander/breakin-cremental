@@ -130,6 +130,8 @@ Round 8 (on the same page; build on round 7's prototype):
 - **Locks:** settled, shut 4 cycles, open 2 (438). Record it as the Locks choice; no other counts.
 - **Blocks:** each block, and the boss, is in the arena for about 2 cycles: it stands at the back of the arena for a cycle, moves to stop just short of the loss line and stands there, then moves fully past the line. Adjust its speed, cycle and length to get there (438's 75 s to the middle may not hold for Blocks; say what it comes to).
 
+Round 8 answers (into 438): Teeth "closer, taller & thicker"; Blocks at 60% still, the gap between the boss and the last block to be fixed in the build. "I think that covers all the changes I want for this." Closed.
+
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
 - **How the numbers were got** (Your call: drawn from the real board, not from shots). A throwaway scene (not committed) built each level with `Levels.read(n)` and `Round.new` on a fresh save (`Progress.balance`), with `ball_speed` 0 so the ball never leaves the paddle and the paddle's length reset every tick so it never runs out. It stepped 60 ticks a second until the boss crossed the line, once at every Brick Density rank, and noted every body it saw (checked every 0.1 s).

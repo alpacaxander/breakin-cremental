@@ -34,6 +34,12 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 - Locks (the owner): "9 locks: Shut for 4, open for 2. Add to plan". The doors shut for 4 cycles, then open for 2.
 - Teeth and Blocks, from 437 round 7 (round 8 shows them): "7 teeth: Split the difference, the teeth can get closer, taller, and thicker." / "10 blocks: Blocks and the boss should stop just short of the loss line. You can adjust the speed / lenght of the level to accomplish this but ideally the blocks and bosses are in the arena for 2 cycles. One cicle they are at the back of the arena, then they move to just before the end line, then the move fully past the end line."
 
+- Teeth and Blocks settled on 437 round 8 (the owner: "7. closer, taller & thicker looks good" / "10. It looks like there is a gap in between the boss and the last block. Make sure that is fixed in the implementation but otherwise it looks good at 60% still."):
+  - **Teeth:** Brick Density makes the teeth closer, taller and thicker together: widths 3, 3, 4, 4, 7 columns; gaps 4, 3, 3, 2, 2; lengths 58, 67, 73, 75, 86% of the height (round 8's choice "c").
+  - **Blocks:** round 8's conveyor: square blocks, one a half-arena lane, each standing a cycle at the back and a cycle 1 column short of the loss line, then over it; the boss lays each square out of sight past the back wall and comes on the same way once all are laid; still 60% of the cycle. *(assumed: at twice 438's pace, round 8's pick, 5 to 7 blocks a level.)* Fix: no gap between the last block and the boss.
+  - **Locks:** shut 4 cycles, open 2 (above).
+- The owner: "I think that covers all the changes I want for this."
+
 ## Still to settle (before any build ticket)
 - Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
 - Length and pace are settled (one pace, rows ÷ 12, and 75 s to the middle on every level); still open: whether anything else per level, beside HP, boss and pattern, keeps the climb from level 1 to 10 (today the rows and pace carry part of it: bricks a second grows ~1.3× a level).
