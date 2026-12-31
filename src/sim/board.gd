@@ -587,7 +587,9 @@ func _scatter(percent: float) -> void:
 # the share of the grid's height AIRLOCK gives at the density nearest `percent` (so Arena Size keeps the shares):
 # 4-square bricks from the wall in and what is left as one smaller brick at the block's inner face, with its share of
 # the HP. Brick Density shrinks the rooms first, then thickens the blocks. `lock` becomes half the lane, so a shut
-# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied.
+# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied. The
+# last unit stands flush to the moat, the room in front of it taking the columns left over, so the boss that lays it
+# stands the moat behind it (423).
 # ponytail: one HP all over, the first painted brick's, as _stairs.
 func _locks(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
@@ -604,7 +606,10 @@ func _locks(percent: float) -> void:
 	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()
-	for c in range(first, pattern_end() - 2 * w + 1, 2 * w + room):
+	var units := range(first, pattern_end() - 2 * w + 1, 2 * w + room)
+	if units:
+		units[-1] = pattern_end() - 2 * w
+	for c in units:
 		for x in range(c, c + 2 * w):
 			for k in range(0, block, 4):
 				var run := mini(4, block - k)
@@ -613,13 +618,15 @@ func _locks(percent: float) -> void:
 
 
 ## Locks (_locks): the slab the column `x` as painted is in, counted from the pattern's front column `first`: A frames
-## even and B doors odd (door k is slab 2k + 1), -1 in a room.
+## even and B doors odd (door k is slab 2k + 1), -1 in a room or past the last unit, flush to the moat.
 func slab(x: int, first: int) -> int:
 	var w := advance.size
 	var period := 2 * w + room
-	var u := posmod(x - first, period)
+	var last := floori(float(pattern_end() - 2 * w - first) / period)
+	var k := mini(floori(float(x - first) / period), last)
+	var u := x - first - k * period if k < last else x - pattern_end() + 2 * w
 	@warning_ignore("integer_division")
-	return -1 if u >= 2 * w else floori(float(x - first) / period) * 2 + u / w
+	return -1 if u < 0 or u >= 2 * w else k * 2 + u / w
 
 
 # Teeth (densify), 206's Molars: from the pattern's front column (the leftmost painted) to pattern_end(), as many

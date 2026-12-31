@@ -193,7 +193,9 @@ extends RefCounted
 ## odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it slides out of the boss's face over
 ## the slide time and lands (Board.land) at the end of the first step that reaches its slide's end. A ghost
 ## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
-## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
+## damage, and an arc never jumps to it. Locks' rule lays a unit it took off as the round was built, at its place as the
+## cycle began, owing the cycle's step, sliding out as one over a quarter cycle (haunt_as_one); a door laid on a close
+## shuts as a ghost (LOCKS, _snap). Once the boss's front is at the arena's middle (half Board.cols) as a cycle
 ## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
 ## time it did coming in at Board.length (tests/cases/middle.gd).
 ##
@@ -1943,12 +1945,13 @@ func _lock(odd: int) -> void:
 
 ## Locks and Teeth (LOCKS, TEETH): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
 ## in its way has held it less than ADVANCE_WAIT s, `delta` s more now; past that the ball is put out of the way toward
-## the paddle. `shifted` names what moved, with 0 columns. A Locks door slides over DOOR_BEAT of a cycle.
+## the paddle. `shifted` names what moved, with 0 columns. A Locks door slides over DOOR_BEAT of a cycle. A door the
+## boss has just laid moves as a ghost, which no ball holds, and lands once in its place (THE BOSS).
 func _snap(delta: float) -> void:
 	var time := board.advance.every * DOOR_BEAT if board.advance.waves == LevelMove.Waves.LOCKS else board.slide_time()
 	var due: Array[Brick] = []
 	for b: Brick in _lock_to.keys():
-		if not board.holds(b):
+		if not (b.ghost or board.holds(b)):
 			_lock_to.erase(b)
 			_homes.erase(b)
 		elif b.at.y == _lock_to[b]:
@@ -1966,7 +1969,7 @@ func _snap(delta: float) -> void:
 		if n == 0:
 			continue
 		var way: Array[Rect2] = [_sweep(b.rect(), Vector2(step * n) * Board.SQUARE)]
-		if balls.any(_in.bind(way)):
+		if not b.ghost and balls.any(_in.bind(way)):
 			b.held += delta
 			if b.held < ADVANCE_WAIT:
 				continue
@@ -2206,6 +2209,15 @@ func haunt(bricks: Array[Brick], face: int) -> void:
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
 		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+	_ghosts.append_array(bricks)
+
+
+## The bodies `bricks`, on the board, laid by the boss as ghosts sliding out of its face as one (Board.ghost, THE BOSS;
+## Locks' rule calls it): `from` units right of their places until the round's clock `at`, then over `time` s, each
+## landing as it gets there.
+func haunt_as_one(bricks: Array[Brick], from: float, at: float, time: float) -> void:
+	for b in bricks:
+		board.ghost(b, from, at, time)
 	_ghosts.append_array(bricks)
 
 

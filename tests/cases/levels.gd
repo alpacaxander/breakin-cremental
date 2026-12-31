@@ -310,8 +310,12 @@ static func _locks(t: Node) -> void:
 		var block := 0
 		while board.squares.has(Vector2i(24, block)):
 			block += 1
-		for x in range(24, board.pattern_end()):
-			var whole := board.slab(x, 24) >= 0 and x - (x - 24) % (12 + board.room) + 12 <= board.pattern_end()  # in a unit laid whole
+		var back := 0  # behind the units laid up front, the rest still to come out of the boss (423)
+		for b: Brick in board.bricks.filter(func(b: Brick) -> bool: return not b.boss):
+			for s in b.squares():
+				back = maxi(back, s.x + 1)
+		for x in range(24, back):
+			var whole := board.slab(x, 24) >= 0  # in a unit, the last flush to the moat
 			for y in h:
 				if board.squares.has(Vector2i(x, y)) != (whole and (y < block or y >= h - block)):
 					return []
@@ -342,7 +346,7 @@ static func _locks(t: Node) -> void:
 			if doors == 0:
 				leaks.append([rows, rank])
 	t.check(leaks.is_empty(), "Locks' shut doors and their frames wall the lane off at every rank and 12 to 64 rows: %s" % [leaks.slice(0, 4)])
-	var locked := Round.new(level.board, Progress.balance, 1)  # a ball that moves
+	var locked := Round.new(Levels.read(9).board, Progress.balance, 1)  # a ball that moves; level 9 lays door 1 up front (423)
 	var lm := locked.board.advance
 	while locked.clock < lm.first + lm.every * 0.3:  # the doors shut
 		locked.step(1.0 / 60.0, locked.paddle.y)
