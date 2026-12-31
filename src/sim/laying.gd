@@ -8,7 +8,7 @@ extends Resource
 
 
 ## As the round is built, before the boss is put: the column it starts at, as painted. A rule lays here what is laid
-## before it starts (Round.lay, solid).
+## before it starts (Round.lay, solid), and may set when the first cycle begins (the round's own LevelMove.first).
 func start(round: Round) -> int:
 	return round.board.length
 

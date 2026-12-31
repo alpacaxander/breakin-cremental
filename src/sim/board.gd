@@ -194,8 +194,9 @@ func put(brick: Brick, at: Vector2i) -> Brick:
 
 ## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
 ## move onto must be free or one of theirs. Each takes its new squares at once and slides onto them from where it
-## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once). A loose crate goes as far
-## at once, its bodies keeping their squares in its frame.
+## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once), a ghost no sooner than its
+## slide out of the boss ends (Round, THE BOSS). A loose crate goes as far at once, its bodies keeping their squares in
+## its frame.
 func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 	var crates := {}
 	if reach(now) == Vector2.ZERO:
@@ -208,10 +209,11 @@ func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 				squares.erase(s)
 	for brick in group:
 		if not brick.loose():
+			var lands := brick.slid_at + brick.slid_for  # a ghost still lands on time (Round, THE BOSS)
 			brick.at += step
 			brick.slid = brick.slide(now) - Vector2(step) * SQUARE
 			brick.slid_at = Brick.tick(now)  # from the TICK it stands at, so no motion is lost
-			brick.slid_for = time
+			brick.slid_for = maxf(time, lands - brick.slid_at) if brick.ghost else time
 			_reach = _reach.max(brick.slid.abs())
 			if not brick.ghost:
 				for s in brick.squares():

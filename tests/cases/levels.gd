@@ -488,7 +488,8 @@ static func _blocks(t: Node) -> void:
 ## Arena Size makes them taller and Brick Density packs them; it paces to a speed; each squadron sweeps a square a tick,
 ## turning at the edge of its bricks still standing, and steps 4 columns at a wall, 1 column a second whole and quicker
 ## as it thins, waiting while it would come within a column of the one ahead, the boss stepping alone behind them
-## (LevelMove INVADERS); a sweep shoves a ball out of its way; and it comes on with no body stuck.
+## (LevelMove INVADERS; with no laying, which lays_invaders.gd checks); a sweep shoves a ball out of its way; and it
+## comes on with no body stuck.
 static func _invaders(t: Node) -> void:
 	var level := Levels.read_named("invaders", 0, 27.0)  # 27%, the density its moves were read at
 	var n := Levels.count() + 1
@@ -502,26 +503,30 @@ static func _invaders(t: Node) -> void:
 	var run_to := func(round: Round, at: float) -> void:
 		while round.clock < at:
 			round.step(1.0 / 60.0, round.paddle.y)
-	var squares_of := func(round: Round, j: int) -> Array: return squadron.call(round, j).reduce(func(a: Array, b: Brick) -> Array: return a + b.squares(), [])
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[24, 0.0, 0], [24, 0.0, 1], [24, 0.0, 2], [24, 0.0, 3], [24, 0.0, 4], [28, 0.0, 0], [64, 0.0, 0], [24, 10.0, 0], [12, 0.0, 0]]:
-		stats.brick_density = built[2]
-		var round := Round.new(Levels.read_named("invaders", built[0], built[1]).board, stats, 1)
-		var board := round.board
-		var first: Array = squares_of.call(round, 0)
+		var board := Levels.read_named("invaders", built[0], built[1]).board
+		board.densify(board.fills[built[2]])  # as a round lays it out, before its boss takes off those it launches (lays_invaders.gd)
+		var front: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
+		var lanes := {}  # each squadron's squares
+		for b in board.bricks:
+			lanes.get_or_add(board.advance.lane(b.at.x, front), []).append_array(b.squares())
+		var first: Array = lanes[0]
 		var whole := true  # each squadron is the first, `size` columns on
-		for j in round._squads.size():
-			var these: Array = squares_of.call(round, j)
-			whole = whole and these.size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
-		got.append([board.advance.size, board.lock, round._squads.size(), first.size()] if whole else [])
+		for j: int in lanes:
+			whole = whole and lanes[j].size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
+		got.append([board.advance.size, board.lock, lanes.size(), first.size()] if whole else [])
 	t.check(got == [[16, 14, 4, 192], [14, 14, 5, 224], [12, 14, 6, 224], [16, 9, 4, 384], [16, 9, 4, 384], [16, 16, 5, 224], [19, 16, 12, 608], [40, 14, 2, 192], [16, 10, 1, 96]],
 			"Invaders' squadron pitch, sweep room, squadrons and squares a squadron, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("invaders", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Invaders at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(level.board, stats, 1)
+	var plain := level.board.copy()  # every squadron up front and the boss at its length: how it marches, laying aside
+	plain.advance = plain.advance.duplicate()
+	plain.advance.lays = null
+	var round := Round.new(plain, stats, 1)
 	for b: Brick in squadron.call(round, 2):
 		if b.rect().end.y > (7 + 30) * Board.SQUARE:
 			round.board.take(b)  # squadron 2's bottom aliens: it sweeps on further down
@@ -536,7 +541,7 @@ static func _invaders(t: Node) -> void:
 	t.check(is_equal_approx(tick, 4.0 / 15.0) and is_equal_approx(round._beat(round._squads[0], 0), tick / (1.0 + Round.THIN_FAST)) and seen == want,
 			"Invaders' squadrons sweep a square every %.3f s, quicker as they thin, and step 4 columns at a wall, at the edge of their bricks still standing, the boss alone: %s" % [tick, seen])
 	stats.brick_density = 1  # squadrons 2 columns apart: one steps only as the one ahead does
-	round = Round.new(level.board, stats, 1)
+	round = Round.new(plain, stats, 1)
 	for b: Brick in squadron.call(round, 0):
 		if b.rect().end.y > (7 + 30) * Board.SQUARE:
 			round.board.take(b)  # squadron 0 sweeps on further down, and squadron 1 waits at its wall for it
@@ -547,7 +552,7 @@ static func _invaders(t: Node) -> void:
 	t.check(seen == [[Vector2i(44, 15), Vector2i(57, 0)], [Vector2i(44, 19), Vector2i(57, 0)], [Vector2i(40, 19), Vector2i(57, 0)], [Vector2i(40, 18), Vector2i(53, 0)]],
 			"At Brick Density 1, Invaders' squadron 1 waits at its wall while a step would bring it within a column of squadron 0: %s" % [seen])
 	stats.brick_density = 0
-	round = Round.new(level.board, stats, 1)
+	round = Round.new(plain, stats, 1)
 	var ball: Ball = round.balls[0]
 	ball.put(Vector2(44.5, 11.5) * Board.SQUARE, Vector2.LEFT)  # just below squadron 0's first alien, which sweeps down
 	var alien: Brick = round.board.squares[Vector2i(44, 10)]

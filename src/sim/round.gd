@@ -104,7 +104,9 @@ extends RefCounted
 ## sweeps on steadily (SLIDES). A squadron never waits for a ball: its slide pushes a ball it moves onto out ahead of
 ## the body, or behind it at a wall (_nudge). Only the boss is sorted into the cycles, stepping `by` at each start as
 ## far as it can, and what it could not take is dropped, so it follows the field and never leaps a gap. Boss Slow
-## holds the ticks too. ponytail: no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
+## holds the ticks too. A squadron the boss lays (THE BOSS; src/sim/laying/invaders.gd) joins as the rearmost (enlist), a
+## ghost sweeping and stepping with the rest, its slide out of the boss still ending when it would (Board.move). ponytail:
+## no step glow (step_in is INF for a squadron's bodies); the arena's when 211 places Invaders.
 ##
 ## JOSTLE (LevelMove JOSTLE, Board._jostle, Crate). The field is crates of bricks, racked: still and exactly on the
 ## grid, their bodies on its squares, filled as any (FILLING) but never across two crates. Only the boss is sorted
@@ -189,8 +191,9 @@ extends RefCounted
 ## on, by the pattern's own rule, and the copies of the pattern are made by it alone, not by _repeat. As the round is
 ## built the rule sets where the boss starts and lays what is laid before (Laying.start); as each cycle is sorted it
 ## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
-## (lay, copy_end), made at its place once the cycle's step is taken, as a level brick like any (its column's HP, its
-## odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it slides out of the boss's face over
+## (lay, copy_end; on Invaders a squadron as built, held off the board: INVADERS), made at its place once the cycle's
+## step is taken, as a level brick like any (its column's HP, its odd kinds rolled, paying when broken), and a ghost
+## on its way there (haunt): it slides out of the boss's face over
 ## the slide time and lands (Board.land) at the end of the first step that reaches its slide's end. A ghost
 ## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
 ## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
@@ -632,6 +635,7 @@ class Squad:
 	var room := 0  ## Squares it has to sweep as made, the grid's height less its own
 	var total := 0  ## Its squares as made
 	var next := INF  ## The clock its next tick is due at
+	var at := Vector2i.ZERO  ## The square it is measured from: its front column and top square as made, moved with it
 
 
 ## A brick took a hit and is still there, on the board. `hp_left` is its hp after the hit.
@@ -823,8 +827,6 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	if board.fills:
 		board.densify(board.fills[mini(int(stats.brick_density), board.fills.size() - 1)])
 	rng.seed = p_seed
-	if board.advance:
-		_cycle_at = board.advance.first
 	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
 	_rightmost = columns.max() if columns else -1
@@ -846,6 +848,8 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		boss.boss = true
 		boss.depth = maxi(_last - _first, 0)  # Deep Strike counts it as the pattern's last column
 		board.put(boss, Vector2i(_laying.start(self) if _laying else board.length, 0))
+	if board.advance:
+		_cycle_at = board.advance.first  # once the laying has started, which may set it (Laying.start)
 	if board.advance and board.advance.waves == LevelMove.Waves.INVADERS:  # a squadron a lane, neighbours sweeping opposite ways
 		var lanes := {}
 		for b in board.bricks:
@@ -854,7 +858,7 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 		var order := lanes.keys()
 		order.sort()
 		for j in order.size():
-			_enlist(lanes[order[j]], board.lock, -1 if j % 2 else 1)
+			enlist(lanes[order[j]], -1 if j % 2 else 1)
 	paddle.length = stats.paddle_size
 	paddle.thickness = stats.paddle_thickness
 	paddle.x = paddle_face(board, stats)
@@ -2013,8 +2017,10 @@ func _march() -> bool:
 			var n := mini(board.advance.by, front)
 			if (box.end.y < board.size().y) if s.dir > 0 else (box.position.y > 0.0):  # short of the wall
 				_shift(group, Vector2i(0, s.dir), s.next - clock)
+				s.at.y += s.dir
 			elif n > 0 and front - n >= back + 2:  # a column apart at the least, or it waits at the wall
 				_shift(group, Vector2i(-n, 0), s.next - clock)
+				s.at.x -= n
 				box.position.x -= n * Board.SQUARE
 				s.dir = -s.dir
 				stepped = true
@@ -2022,16 +2028,25 @@ func _march() -> bool:
 	return stepped
 
 
-# Invaders (INVADERS): a new squadron of `bodies`, the next in _squads, with `room` squares to sweep, sweeping `dir`.
-func _enlist(bodies: Array, room: int, dir: int) -> void:
+## Invaders (INVADERS; a Laying calls it too): `bodies`, on the board and whole, join the squadrons as the rearmost,
+## with board.lock squares to sweep, sweeping `dir`, its first tick a tick on. Returns it.
+func enlist(bodies: Array, dir: int) -> Squad:
 	var s := Squad.new()
 	s.dir = dir
-	s.room = room
+	s.room = board.lock
+	s.at = Vector2i(1 << 30, 1 << 30)
 	for b: Brick in bodies:
 		b.squad = _squads.size()
 		s.total += b.squares().size()
+		s.at = s.at.min(b.at)
 	s.next = clock + _beat(s, s.total)
 	_squads.append(s)
+	return s
+
+
+## Invaders (INVADERS): the squadrons, front to back, each body's Brick.squad an index. Read-only.
+func squads() -> Array[Squad]:
+	return _squads
 
 
 # Invaders (INVADERS): seconds from one tick of `s` to the next with `left` of its squares standing: the advance's
@@ -2148,6 +2163,8 @@ func _push(columns: int) -> bool:
 	if by > 0.0 and balls.any(func(ball: Ball) -> bool: return _in(ball, way) and ball.pos.x + by > board.size().x - ball.size * 0.5):
 		return columns < -1 and _push(columns + 1)
 	board.move(board.bricks, Vector2i(-columns, 0), clock, board.slide_time())
+	for s in _squads:
+		s.at.x -= columns
 	moved += columns
 	_repeat()
 	shifted.emit(board.bricks.duplicate(), columns)
