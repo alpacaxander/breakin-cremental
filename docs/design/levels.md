@@ -70,7 +70,7 @@ Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern i
 | Columns a second (`pace`) | 1.08 | 1.21 | 1.37 | 1.59 | 1.86 | 2.19 | 2.61 |
 | Cycle (`every`) | 0.92 s | 0.83 s | 0.73 s | 2.52 s | 2.15 s | 0.91 s | 0.77 s |
 | Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
-| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | ~27 s, ~110 s | ~8–19 s (laying; it starts at column 122–128), ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
+| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | 0 s (laying; it starts at column 96, 94 at 42%), ~110 s | ~8–19 s (laying; it starts at column 122–128), ~115 s | ~37 s, ~120 s | ~45 s, ~125 s | ~55 s, ~130 s | ~67 s, ~135 s |
 | Boss HP (`boss_hp`) | 12M | 5B | 4.98B | 120B | 960B | 8.6T | 52T |
 | Brick HP, front to back | 1,440 to 4,320 | 34,560 to 103,680 | 138,240 to 414,720 | 1.66M to 4.98M | 19.9M to 59.7M | 119M to 358M | 717M to 2.15B |
 
@@ -260,6 +260,8 @@ The first column walls off the others: the ball reaches them only through a hole
    |............................████████........████████........████████.......|
    +---------------------------------------------------------------------------+
 ```
+
+**The boss builds it** (419, 372's round 3; `src/sim/laying/stairs.gd`). A section is the next step of every staircase, the steps whose backs fall in the next 4 columns (the slope, a staircase's steps being that far apart): at 25% and 33% a column of squares and gaps, a square for each staircase, and at 42 to 67% the wider steps, still one a staircase. As the round opens the stairs stand from their painted front at column 24 to column 91 (89 at 42%), with the boss in view at column 96 (94), its front 9 columns inside the back wall: from out of view, at half the field's speed, it could not reach the middle on time (372's round 2). It holds while the field comes on, until the room in front of it holds the next section and the 4-column moat; lays it, each step a ghost sliding out of its face whole, its front first, over the 0.41 s slide, at the boss's turn in the cycle; and moves 4 columns with the field, a column a cycle with the last row. So it comes on at half the field's speed, the moat in front of its rearmost step after every section (at 42%, the 14-column repeat not being a multiple of 4, every other staircase's steps end 2 columns short of it). It lays 11 sections, up to the pattern's end at column 133 as before 419, the last holding what steps the end cuts, as its place in the pattern reaches column 138, where it came in before: it reaches the arena's middle at ~72.1 s, as it did then, lays nothing more and steps with the field.
 
 ## Level 4: scatter
 
