@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: backlog
+status: running
 kind: explore
 ---
 
@@ -88,7 +88,7 @@ Round 5:
 
 - Record round 4's motion at every Brick Density rank (0 to 4) and add a density picker to the player, on the same artifact; the page loads only the picked level, size and rank.
 
-Round 6 (after round 5's density picker):
+Round 6 (scrapped by the owner: "scratch the changes from round 6, they are no longer needed"; 438 keeps its decisions):
 > For the different sized levels, the time for the boss to reach the midpoint should be the same, is that the case as is?
 
 (Answered: within a level across Arena Size and density, yes (`tests/middle.json`); across levels no (68 to 102 s, Invaders 86 to 114 s by density); and under 438's shrink below a level's own rows, no.)
@@ -107,7 +107,7 @@ Asked how a level reaches the time, the owner picked "Level length": the field m
 - *(assumed)* The per-level drawings and tables follow the player's picked density rank and middle time (round 5's question). If the laid bricks' cuts still differ from the tables' (round 5's up to 2.5%), say why or make them agree.
 - Your call: how to keep the page a sensible size (9 times × 6 sizes × 5 densities × 10 levels), for example fewer densities per time; say what you left out.
 
-Round 7 (after round 6; on the same page, its player and numbers):
+Round 7 (on round 4 and 5's page, its player and numbers; the owner: "Work on Round 7"):
 > Teeth at higher densities looks broken. You can make the teeth taller & closer instead of just thicker.
 >
 > The locks cycle opens and closes too frequently. It should lock for a few cycles then unlock for a few cycles.
@@ -186,4 +186,4 @@ Round 7 (after round 6; on the same page, its player and numbers):
     - For that reason the player's labels give density and times, not a brick count. The page says so under the player.
   - The page was opened in headless Chrome at levels 1, 7 and 10 on different ranks and screenshotted, but not played in a real browser.
 - **Round 5 question:** should the drawings and tables in each level's section follow the picked rank as well? Today they stay at rank 0, with every rank only in the density rows.
-- **Round 6, paused by the owner** ("Pause 437."), mid-way: about 2,170 of its 3,000 recordings were made ( in the scratchpad, `rec/out/plan/<level>-<time>-<rows>-<rank>.json`) and the page not yet built or published. Its worktree `.claude/worktrees/agent-a4dc9a01cec1c896f` is kept at 666c678, clean. Round 7 waits behind it.
+- **Round 6, paused by the owner** ("Pause 437."), then scrapped: nothing of it was published; its recordings and worktree are deleted.
