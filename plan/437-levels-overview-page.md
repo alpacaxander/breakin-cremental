@@ -119,6 +119,7 @@ Round 7 (on round 4 and 5's page, its player and numbers; the owner: "Work on Ro
   - **Locks:** the doors stay shut for a few cycles, then open for a few. *(assumed: a picker for how many, say 2 to 4 each, so the owner can choose.)*
   - **Blocks:** every block is a square. Its cycle is much longer: it stands still for a long time, then moves slowly but a long way at once. The boss lays a whole square block at once.
 - Your call: the numbers (how much taller and closer per rank, the Blocks still time and move length); put the ones the owner should pick on the page as choices, and say which you would pick.
+- Record round 7 under 438's plan, not today's pace and length: pace rows ÷ 12 columns a second, length to the boss scaled the same, set so every level's boss front reaches the middle at 75 s, at every size (12 to 32) and density; "today" (each level's own rows, pace and length) beside it. The owner: "yes" (asked whether round 7 should use 438's pace and 75 s).
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
