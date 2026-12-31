@@ -1,7 +1,7 @@
 ---
 id: 419
 title: "The boss builds Stairs (level 5)"
-status: running
+status: done
 kind: build
 parent: 414
 blocked_by: [415]
@@ -39,3 +39,7 @@ Stairs, level 5, built as its round 3 mockup (372). Each section is the next who
 ## Feedback
 
 ## Notes
+- **Built:** Stairs' boss lays the next step of every staircase (`src/sim/laying/stairs.gd`, named by `levels/stairs.tscn`): each section is every step whose back falls in the next 4 columns (the slope), picked by a new optional filter on `Round.lay`. It holds until the room in front of it holds the section and the moat, lays it as ghosts, each step sliding out whole with its front at the boss's face (round 3's look, rather than the shared column-by-column extrusion), then moves 4 columns with the field. That makes 11 sections up to column 133 at every density. New `tests/cases/lays_stairs.gd`; `tests/run.sh test` (with `middle`) and `boot` pass.
+- **Your call, Stairs:** the half-speed cycle runs from the round's start, placed by walking it back from column 138 as Columns' is. So the boss starts in view at column 96 (94 at 42%), as round 3 did: from out of view, half speed can't reach the middle on time (round 2's finding). With Long Field it starts out of view, up to 25 columns past the wall. Round 3's move of the stairs to column 26 is dropped. The sections follow the steps' own backs, so the gap stays the moat with the painted front at 24, and the last section holds the 2 columns the pattern's end cuts at 25%. Checked once at all 150 Brick Density × Arena Size × Long Field combinations against the same board laying nothing: the same tick every time. Tolerance: the middle test's half tick.
+- **Shared fix in `Round._sort`:** level 5's schedule (72.067 s) is 2 ticks ahead of its no-throw time at 25 to 42%. The cause: a step still owed when the next cycle is sorted waited for the next wave to fire, unless some body was blocked (the throws happened to keep one blocked). `_sort` now marks such a step owing, so it is taken at the sort, as MOVING LEVELS describes. Laid and unlaid, level 5 now hits 72.067 at every rank; every other level's middle time and the rest of the suite are unchanged.
+- The backward walk in `start` mirrors Columns'. Once all ten levels are in (430), it could move to `Laying` as a shared helper.
