@@ -55,9 +55,9 @@ Levels 1 to 3 come on at 1 column a second (`pace` 1). The pattern ends, the moa
 | What | Level 1 Columns | Level 2 March | Level 3 Checkerboard |
 |---|---|---|---|
 | Cycle: waves, step | 2 s: lanes front to back, 2 columns | 2 s: bands, 2 columns | 8 s: pairs back to front, 8 columns |
-| Front starts at column | 29 | 22 | 24 |
+| Front starts at column | 29 | 22 | 20 |
 | Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
-| Boss in view, at the line (untouched field) | ~28 s (laying; it starts at column 60), ~93 s | ~39 s, ~95 s | ~29 s, ~101 s |
+| Boss in view, at the line (untouched field) | ~28 s (laying; it starts at column 60), ~93 s | ~39 s, ~95 s | from the start (laying; it starts at column 72), ~101 s |
 | Back wall on its back (untouched field) | ~75 s | ~69 s | ~69 s |
 | Boss HP (`boss_hp`) | 900 | 25,000 | 450,000 |
 | Brick HP, front to back | 2 to 25 | 45 to 100 | 120 to 360 |
@@ -211,34 +211,35 @@ The first column walls off the others: the ball reaches them only through a hole
 `levels/checkerboard.tscn`, level 3 (`levels/level_3.tscn` plays it at that place's rows, HP, boss, length and pace; 316's order), and read by name (`Levels.read_named`, the bot's `level=checkerboard`) at its own numbers, given below.
 
 - 75 × 20 (zoom 0.95), the biggest level: 10 brick rows.
-- Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 24–39 and 56–71.
-- In front of them, columns 0–23 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 88–99, is cut a half square short.
-- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 50 at column 24 to 150 at column 99.
+- Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 20–35 and 52–67 (24–39 and 56–71 until 417, which moved them 4 columns in so that the moat stands between the boss and the pairs it lays: "The boss builds it").
+- In front of them, columns 0–19 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 84–99, is whole.
+- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 120 at column 20 to 360 at column 99.
 - It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
-- **Brick Density** narrows the gap between pairs from 16 columns to 8 at rank 1 (`repeat` 24) and to none at rank 2 and up (`repeat` 16), one checkerboard all the way: 224, 264 and 384 bricks to the moat (25, 33 and 50%). The pairs still come on as pairs, one every `repeat` columns, rippling 0.1 s for every pair's width between them. It has no other layouts: a pair steps by the width of a square, so `repeat` stays a multiple of 8, and 50% is the most a checkerboard holds, so ranks 2 to 4 (42, 50 and 67% asked) all lay 50%.
+- **The boss builds it** (417, 370's round 3; `src/sim/laying/checkerboard.gd`, with Columns' cycle). As the round opens only the painted pairs stand, with the boss at column 72, its front 3 columns in view at the back wall, the moat between it and the second pair. It moves one repeat with the field, 8 columns at each front beat; holds while the field comes on, until the room in front of it holds the next pair at its place in the pattern and the 4-column moat; and lays the pair in that last hold, the front column of squares sliding out of its face at the hold's front beat and the rear column at the next rear beat, into the front column's holes, each a ghost for its 4 s slide. So it comes on at half the field's speed, the moat in front of it after each of its steps, opening to 12 while the pair's rear column is a step ahead, as the pattern breathes. At 25% it moves 4 cycles, holds 4 and lays the last pair (84–99) from 61 s; from 42% (`repeat` 16) it moves 2 cycles and holds 2 twice, laying 68–83 from 29 s and 84–99 from 61 s. The last pair is the pattern's last before the moat, and once the boss has laid it, its place in the pattern is column 104, where it used to come in: it reaches the arena's middle as it did then (at 70.25 s at 25% and 70.45 s from 42%), lays nothing more and steps with the field, so it reaches the line when it did. At 33% (`repeat` 24) the last copy is a front column alone (92–99), a pair's rear column falling past the moat: the boss holds 2 cycles for it, not 3, so to come on at half the field's speed to the middle it starts a cycle into a hold, laying 68–83 from 13 s and 92–99 from 53 s; with no rear column a step ahead, the lone column holds the boss's steps up 0.15 s, its beat being a pair further forward, and it reaches the middle at 70.5 s.
+- **Brick Density** narrows the gap between pairs from 16 columns to 8 at rank 1 (`repeat` 24) and to none at rank 2 and up (`repeat` 16), one checkerboard all the way: 240, 288 and 400 bricks to the moat (25, 33 and 50%). The pairs still come on as pairs, one every `repeat` columns, rippling 0.1 s for every pair's width between them. It has no other layouts: a pair steps by the width of a square, so `repeat` stays a multiple of 8, and 50% is the most a checkerboard holds, so ranks 2 to 4 (42, 50 and 67% asked) all lay 50%.
 
 ```
-   +---------------------------------------------------------------------------+   (the pattern goes on past the back wall)
-   |........................████████........................████████...........|.............████████ ...
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
+   +---------------------------------------------------------------------------+   (at the start: `▒` the boss, its front at column 72; it lays the rest)
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
    +---------------------------------------------------------------------------+
 ```
 

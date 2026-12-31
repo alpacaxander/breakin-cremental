@@ -13,7 +13,7 @@ const LEVELS := {
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 450000, "front": 120.0, "back": 360.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
+## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 20 and 52.
 const CELLS := {
 	"columns": {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
@@ -28,9 +28,9 @@ const CELLS := {
 		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # 60 and up wait off screen
 	},
 	"checkerboard": {
-		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
-		Vector2i(24, 0): 1, Vector2i(31, 1): 1, Vector2i(24, 2): 0, Vector2i(24, 9): 1, Vector2i(32, 0): 0, Vector2i(32, 2): 1,
-		Vector2i(39, 3): 1, Vector2i(40, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1, Vector2i(64, 2): 1, Vector2i(71, 7): 1, Vector2i(71, 9): 0, Vector2i(72, 2): 0,
+		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(19, 0): 0, Vector2i(19, 9): 0,
+		Vector2i(20, 0): 1, Vector2i(27, 1): 1, Vector2i(20, 2): 0, Vector2i(20, 9): 1, Vector2i(28, 0): 0, Vector2i(28, 2): 1,
+		Vector2i(35, 3): 1, Vector2i(36, 0): 0, Vector2i(51, 0): 0, Vector2i(52, 0): 1, Vector2i(60, 2): 1, Vector2i(67, 7): 1, Vector2i(67, 9): 0, Vector2i(68, 2): 0,
 	},
 }
 
@@ -40,7 +40,7 @@ const DENSITY := {
 	"columns": {"made": [108, 126, 162, 198, 234], "grown": [168, 216, 272, 312, 384], 1: {Vector2i(38, 0): true, Vector2i(37, 23): false}, 3: {Vector2i(35, 0): true, Vector2i(34, 0): false}},
 	"march": {"made": [144, 172, 216, 268, 268], "grown": [219, 261, 365, 456, 456],
 		3: {Vector2i(26, 0): true, Vector2i(24, 6): true, Vector2i(23, 6): false, Vector2i(22, 24): true, Vector2i(22, 28): false}},
-	"checkerboard": {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
+	"checkerboard": {"made": [240, 288, 400, 400, 400], "grown": [288, 384, 570, 570, 570], 1: {Vector2i(44, 0): true, Vector2i(52, 8): true, Vector2i(36, 0): false}, 3: {Vector2i(36, 0): true, Vector2i(44, 8): true, Vector2i(36, 8): false}},
 }
 
 ## Each level and the pattern it plays (316 and 379: by interest, the owner's order, least interesting first).
