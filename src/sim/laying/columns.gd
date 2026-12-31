@@ -76,6 +76,6 @@ func step(round: Round) -> int:
 	return board.advance.by - (at - from)  # every column but those it held for
 
 
-## Lays the pattern's next copy (Round.lay) as ghosts out of the boss's face at `at`, as painted (Round.haunt).
-func _lay(round: Round, at: int) -> void:
-	round.haunt(round.lay(), at)
+## Lays the pattern's next copy, the boss's face at the column `face` as painted: ghosts sliding out of it (Round.haunt).
+func _lay(round: Round, face: int) -> void:
+	round.haunt(round.lay(), face)

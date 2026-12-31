@@ -8,12 +8,12 @@ const AIMS := {"columns": [], "march": [], "checkerboard": []}
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; Board.level is its number; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
 	"columns": {"title": "Columns", "rows": 12, "bricks": 54, "top": 1, "at_top": 54, "hits": 54, "advance": [LevelMove.Waves.LANES, 2, 12, 0.05, 1.0, 2.0], "repeat": 12, "length": 96, "boss": 1400, "front": 2.0, "back": 25.0},
-	"march": {"title": "March", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
+	"march": {"title": "March", "rows": 16, "bricks": 72, "top": 1, "at_top": 72, "hits": 72, "advance": [LevelMove.Waves.BANDS, 6, 8, 3.0, 1.0, 6.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
 	"checkerboard": {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 450000, "front": 120.0, "back": 360.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 20 and 52.
+## walls, some right of the grid, and level 2's groups are 3 bricks wide; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 20 and 52.
 const CELLS := {
 	"columns": {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
@@ -23,9 +23,9 @@ const CELLS := {
 	},
 	"march": {
 		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(21, 0): 0, Vector2i(22, 1): 0,
-		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(64, 0): 1, Vector2i(66, 0): 1, Vector2i(67, 0): 0,
-		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(69, 2): 1, Vector2i(69, 6): 1,
-		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # 60 and up wait off screen
+		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(52, 0): 1, Vector2i(54, 0): 1, Vector2i(55, 0): 0,
+		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(57, 2): 1, Vector2i(57, 6): 1, Vector2i(58, 0): 0,
+		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # the boss lays the rest
 	},
 	"checkerboard": {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(19, 0): 0, Vector2i(19, 9): 0,
@@ -270,7 +270,8 @@ static func _scatter(t: Node) -> void:
 		t.check(is_equal_approx(fill.call(Round.new(level.board, stats, 1).board), fill.call(Round.new(Levels.read_named("scatter", 0, level.board.fills[rank]).board, Progress.balance, 1).board)),
 				"Scatter at rank %d of Brick Density packs as the generator at %.1f%%" % [rank, level.board.fills[rank]])
 	stats.brick_density = 0
-	var big := Round.new(Levels.read_named("scatter", 64).board, stats, 1).board
+	var big := Levels.read_named("scatter", 64).board  # as laid out, before the boss takes off what it prints
+	big.densify(25.0)
 	t.check(big.rows == 64 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 120) and absf(fill.call(big) - 25.0) < 1.5,
 			"Scatter grows to 64 rows, the noise running on to the last at 25%")
 	var m := level.board.advance
@@ -310,8 +311,12 @@ static func _locks(t: Node) -> void:
 		var block := 0
 		while board.squares.has(Vector2i(24, block)):
 			block += 1
-		for x in range(24, board.pattern_end()):
-			var whole := board.slab(x, 24) >= 0 and x - (x - 24) % (12 + board.room) + 12 <= board.pattern_end()  # in a unit laid whole
+		var back := 0  # behind the units laid up front, the rest still to come out of the boss (423)
+		for b: Brick in board.bricks.filter(func(b: Brick) -> bool: return not b.boss):
+			for s in b.squares():
+				back = maxi(back, s.x + 1)
+		for x in range(24, back):
+			var whole := board.slab(x, 24) >= 0  # in a unit, the last flush to the moat
 			for y in h:
 				if board.squares.has(Vector2i(x, y)) != (whole and (y < block or y >= h - block)):
 					return []
@@ -342,7 +347,7 @@ static func _locks(t: Node) -> void:
 			if doors == 0:
 				leaks.append([rows, rank])
 	t.check(leaks.is_empty(), "Locks' shut doors and their frames wall the lane off at every rank and 12 to 64 rows: %s" % [leaks.slice(0, 4)])
-	var locked := Round.new(level.board, Progress.balance, 1)  # a ball that moves
+	var locked := Round.new(Levels.read(9).board, Progress.balance, 1)  # a ball that moves; level 9 lays door 1 up front (423)
 	var lm := locked.board.advance
 	while locked.clock < lm.first + lm.every * 0.3:  # the doors shut
 		locked.step(1.0 / 60.0, locked.paddle.y)
@@ -381,28 +386,39 @@ static func _locks(t: Node) -> void:
 	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
 
 
-## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap from column 24,
-## the teeth on the floor and the ceiling by turns, 7/12 of the height long and widened by density (Board._teeth), so
-## Arena Size grows them and Brick Density widens them; it paces to a speed; the ceiling's comb steps 4, the floor's
-## 0.15 s on with the boss, the ceiling's comb switches walls half a cycle on and the other a second after, so the
-## combs trade walls every cycle (Round, TEETH); it comes on with no body stuck.
+## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap on a grid ending at
+## the boss's column before 414 (421), the front tooth cut at column 24, the teeth on the floor and the ceiling by turns
+## from the front lane's floor, 7/12 of the height long and widened by density (Board._teeth), so Arena Size grows them
+## and Brick Density widens them, as many laid up front as stand before the boss (src/sim/laying/teeth.gd); it paces to
+## a speed; the ceiling's comb steps 4, the floor's 0.15 s on, the ceiling's comb switches walls half a cycle on and the
+## other a second after, so the combs trade walls every cycle (Round, TEETH); it comes on with no body stuck.
 static func _teeth(t: Node) -> void:
 	var level := Levels.read_named("teeth")
 	var n := Levels.count() + 1
 	t.check(level.title == "Teeth" and level.board.level == n and level.board.rows == 20, "Teeth reads by name as level %d, 20 rows" % n)
-	var shape := func(board: Board) -> Array:  # [the teeth's width, their length], empty if any lane differs
+	var shape := func(round: Round) -> Array:  # [the teeth's width, their length] as laid up front, empty if any lane differs
+		var board := round.board
 		var h := board.rows * 2
+		var size := board.advance.size
+		var cols := {}
+		for s in board.squares:
+			if not board.squares[s].boss:
+				cols[s.x] = true
+		var front: int = cols.keys().min()
+		var back: int = cols.keys().max()
+		var lane := func(x: int) -> int: return floori(float(x - board.length) / size)
+		var second: int = board.length + (lane.call(front) + 1) * size  # the second lane's tooth, whole, on the ceiling
 		var w := 0
-		while board.squares.has(Vector2i(24 + w, h - 1)):
+		while board.squares.has(Vector2i(second + w, 0)):
 			w += 1
 		var length := 0
-		while board.squares.has(Vector2i(24, h - 1 - length)):
+		while board.squares.has(Vector2i(second, length)):
 			length += 1
-		if board.advance.size != w + 4 or board.repeat % board.advance.size != 0 or board.lock != h - length:
+		if size != w + 4 or board.repeat != size * 2 or board.lock != h - length or front < 24 or front > 28 or round.boss.at.x - back <= 4:
 			return []
-		for x in range(24, 24 + board.repeat):
-			var tooth := posmod(x - 24, board.advance.size) < w
-			var top := board.advance.lane(x, 24) % 2 == 1
+		for x in range(front, back + 1):
+			var tooth := posmod(x - board.length, size) < w
+			var top: bool = (lane.call(x) - lane.call(front)) % 2 == 1
 			for y in h:
 				if board.squares.has(Vector2i(x, y)) != (tooth and (y < length if top else y >= h - length)):
 					return []
@@ -411,7 +427,7 @@ static func _teeth(t: Node) -> void:
 	var got := []
 	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [24, 0.0, 0], [64, 0.0, 0]]:
 		stats.brick_density = built[2]
-		got.append(shape.call(Round.new(Levels.read_named("teeth", built[0], built[1]).board, stats, 1).board))
+		got.append(shape.call(Round.new(Levels.read_named("teeth", built[0], built[1]).board, stats, 1)))
 	t.check(got == [[3, 23], [6, 23], [8, 25], [8, 30], [32, 30], [3, 23], [34, 30], [3, 28], [3, 75]],
 			"Teeth's width and length in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
@@ -419,17 +435,17 @@ static func _teeth(t: Node) -> void:
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Teeth at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
 	var round := Round.new(Levels.read_named("teeth", 0, 29.0).board, stats, 1)  # 29%, the density these times were read at
-	var seen := []  # at each time: the front tooth's column and whether it is on the ceiling, the next's, the boss's column
+	var seen := []  # at each time: the front tooth's column and whether it is on the ceiling, and the next's
 	for at in [1.05, 1.2, 3.05, 4.05, 5.05, 5.2, 7.05, 8.05, 9.2]:
 		while round.clock < at:
 			round.step(1.0 / 60.0, round.paddle.y)
 		var teeth := round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss)
 		var a: int = teeth.map(func(b: Brick) -> int: return b.at.x).min()
 		var b: int = teeth.map(func(b: Brick) -> int: return b.at.x).filter(func(x: int) -> bool: return x >= a + 4).min()
-		seen.append([a, round.board.squares.has(Vector2i(a, 0)), b, round.board.squares.has(Vector2i(b, 0)), round.boss.at.x])
-	t.check(seen == [[24, false, 28, true, 104], [20, false, 28, true, 100], [20, false, 28, false, 100], [20, true, 28, false, 100],
-			[16, true, 28, false, 100], [16, true, 24, false, 96], [16, true, 24, true, 96], [16, false, 24, true, 96], [12, false, 20, true, 92]],
-			"Teeth's ceiling comb steps, the floor's after it with the boss, then they switch walls a second apart: %s" % [seen])
+		seen.append([a, round.board.squares.has(Vector2i(a, 0)), b, round.board.squares.has(Vector2i(b, 0))])
+	t.check(seen == [[24, false, 28, true], [20, false, 28, true], [20, false, 28, false], [20, true, 28, false],
+			[16, true, 28, false], [16, true, 24, false], [16, true, 24, true], [16, false, 24, true], [12, false, 20, true]],
+			"Teeth's ceiling comb steps, the floor's after it, then they switch walls a second apart: %s" % [seen])
 	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
 
@@ -488,7 +504,8 @@ static func _blocks(t: Node) -> void:
 ## Arena Size makes them taller and Brick Density packs them; it paces to a speed; each squadron sweeps a square a tick,
 ## turning at the edge of its bricks still standing, and steps 4 columns at a wall, 1 column a second whole and quicker
 ## as it thins, waiting while it would come within a column of the one ahead, the boss stepping alone behind them
-## (LevelMove INVADERS); a sweep shoves a ball out of its way; and it comes on with no body stuck.
+## (LevelMove INVADERS; with no laying, which lays_invaders.gd checks); a sweep shoves a ball out of its way; and it
+## comes on with no body stuck.
 static func _invaders(t: Node) -> void:
 	var level := Levels.read_named("invaders", 0, 27.0)  # 27%, the density its moves were read at
 	var n := Levels.count() + 1
@@ -502,26 +519,30 @@ static func _invaders(t: Node) -> void:
 	var run_to := func(round: Round, at: float) -> void:
 		while round.clock < at:
 			round.step(1.0 / 60.0, round.paddle.y)
-	var squares_of := func(round: Round, j: int) -> Array: return squadron.call(round, j).reduce(func(a: Array, b: Brick) -> Array: return a + b.squares(), [])
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[24, 0.0, 0], [24, 0.0, 1], [24, 0.0, 2], [24, 0.0, 3], [24, 0.0, 4], [28, 0.0, 0], [64, 0.0, 0], [24, 10.0, 0], [12, 0.0, 0]]:
-		stats.brick_density = built[2]
-		var round := Round.new(Levels.read_named("invaders", built[0], built[1]).board, stats, 1)
-		var board := round.board
-		var first: Array = squares_of.call(round, 0)
+		var board := Levels.read_named("invaders", built[0], built[1]).board
+		board.densify(board.fills[built[2]])  # as a round lays it out, before its boss takes off those it launches (lays_invaders.gd)
+		var front: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
+		var lanes := {}  # each squadron's squares
+		for b in board.bricks:
+			lanes.get_or_add(board.advance.lane(b.at.x, front), []).append_array(b.squares())
+		var first: Array = lanes[0]
 		var whole := true  # each squadron is the first, `size` columns on
-		for j in round._squads.size():
-			var these: Array = squares_of.call(round, j)
-			whole = whole and these.size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
-		got.append([board.advance.size, board.lock, round._squads.size(), first.size()] if whole else [])
+		for j: int in lanes:
+			whole = whole and lanes[j].size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
+		got.append([board.advance.size, board.lock, lanes.size(), first.size()] if whole else [])
 	t.check(got == [[16, 14, 4, 192], [14, 14, 5, 224], [12, 14, 6, 224], [16, 9, 4, 384], [16, 9, 4, 384], [16, 16, 5, 224], [19, 16, 12, 608], [40, 14, 2, 192], [16, 10, 1, 96]],
 			"Invaders' squadron pitch, sweep room, squadrons and squares a squadron, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("invaders", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Invaders at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(level.board, stats, 1)
+	var plain := level.board.copy()  # every squadron up front and the boss at its length: how it marches, laying aside
+	plain.advance = plain.advance.duplicate()
+	plain.advance.lays = null
+	var round := Round.new(plain, stats, 1)
 	for b: Brick in squadron.call(round, 2):
 		if b.rect().end.y > (7 + 30) * Board.SQUARE:
 			round.board.take(b)  # squadron 2's bottom aliens: it sweeps on further down
@@ -536,7 +557,7 @@ static func _invaders(t: Node) -> void:
 	t.check(is_equal_approx(tick, 4.0 / 15.0) and is_equal_approx(round._beat(round._squads[0], 0), tick / (1.0 + Round.THIN_FAST)) and seen == want,
 			"Invaders' squadrons sweep a square every %.3f s, quicker as they thin, and step 4 columns at a wall, at the edge of their bricks still standing, the boss alone: %s" % [tick, seen])
 	stats.brick_density = 1  # squadrons 2 columns apart: one steps only as the one ahead does
-	round = Round.new(level.board, stats, 1)
+	round = Round.new(plain, stats, 1)
 	for b: Brick in squadron.call(round, 0):
 		if b.rect().end.y > (7 + 30) * Board.SQUARE:
 			round.board.take(b)  # squadron 0 sweeps on further down, and squadron 1 waits at its wall for it
@@ -547,7 +568,7 @@ static func _invaders(t: Node) -> void:
 	t.check(seen == [[Vector2i(44, 15), Vector2i(57, 0)], [Vector2i(44, 19), Vector2i(57, 0)], [Vector2i(40, 19), Vector2i(57, 0)], [Vector2i(40, 18), Vector2i(53, 0)]],
 			"At Brick Density 1, Invaders' squadron 1 waits at its wall while a step would bring it within a column of squadron 0: %s" % [seen])
 	stats.brick_density = 0
-	round = Round.new(level.board, stats, 1)
+	round = Round.new(plain, stats, 1)
 	var ball: Ball = round.balls[0]
 	ball.put(Vector2(44.5, 11.5) * Board.SQUARE, Vector2.LEFT)  # just below squadron 0's first alien, which sweeps down
 	var alien: Brick = round.board.squares[Vector2i(44, 10)]

@@ -3,6 +3,10 @@
 [ext_resource type="TileSet" path="res://levels/bricks.tres" id="1_scatter"]
 [ext_resource type="Script" path="res://levels/level.gd" id="2_scatter"]
 [ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_scatter"]
+[ext_resource type="Script" path="res://src/sim/laying/scatter.gd" id="4_lays"]
+
+[sub_resource type="Resource" id="Resource_lays"]
+script = ExtResource("4_lays")
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_scatter")
@@ -10,6 +14,7 @@ by = 1
 first = 1.0
 every = 1.0
 glide = 1.0
+lays = SubResource("Resource_lays")
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_scatter"]
 noise_type = 3

@@ -4,7 +4,7 @@ title: "Validate the ten built levels together, on main"
 status: ready
 kind: build
 parent: 414
-blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424]
+blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 431]
 ---
 
 ## Original ask
@@ -36,6 +36,7 @@ blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424]
 ## Pointers
 - 414's, and the Notes of 415 to 424 (their calls, and the misses or risks they flagged).
 - `docs/architecture.md` ("Tests"), `tests/run.sh`.
+- Known failure on main since 57aef81 (418 meeting 428): `tests/cases/fx.gd`'s check "on level 4 ... one unfolds into view" fails, since Scatter prints its ghosts in place. Teeth (421) had the same mismatch and fixed it in its merge.
 
 ## Feedback
 

@@ -19,7 +19,7 @@ func _walk(round: Round, m: int) -> int:
 	return at
 
 
-func _lay(round: Round, at: int) -> void:
+func _lay(round: Round, face: int) -> void:
 	var laid := round.lay()
 	if laid.is_empty():
 		return
@@ -29,5 +29,5 @@ func _lay(round: Round, at: int) -> void:
 	for b in laid:
 		(rear if b.at.x >= back else front).append(b)
 	var beat := round.boss.next_at
-	round.haunt(front, at, beat, 0.0)
-	round.haunt(rear, at, beat + round.board.advance.every, 0.0)  # held at the face till the next rear beat slides it out (Board.move)
+	round.haunt(front, face, beat)
+	round.haunt(rear, face, beat + round.board.advance.every)  # held at the face till the next rear beat slides it out (Board.move)
