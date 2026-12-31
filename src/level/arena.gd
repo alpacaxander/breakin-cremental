@@ -216,9 +216,9 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 
 
 ## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN; on a heavy level Fx.HEAVY_WARN, no
-## longer than a body stands still), held while it waits.
+## longer than a body stands still), held while it waits; 0 with Fx.looks' warning glow off.
 func _step_glow(brick: Brick) -> float:
-	if round.board.creeps():
+	if round.board.creeps() or not Fx.looks.warn:
 		return 0.0
 	var a := round.board.advance
 	var warn := minf(Fx.HEAVY_WARN, a.every - a.slide_time()) if round.board.heavy() else Fx.SHIFT_WARN
