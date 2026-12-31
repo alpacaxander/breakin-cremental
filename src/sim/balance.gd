@@ -24,7 +24,13 @@ extends Resource
 @export var execute: float  ## A ball's hit on a brick below half its HP deals this share more (Round, A BALL'S HIT)
 @export var opener: float  ## A ball's hit on a brick at its full HP deals this share more (Round, A BALL'S HIT)
 @export var deep_strike: float  ## A ball's hit deals this share more for each column its brick stands from the pattern's front (Brick.depth; the boss as the last column)
+@export var rampage: float  ## A ball's hit deals this share more for every rampage_bricks level bricks broken this round (Rampage; Round, A BALL'S HIT)
+@export var rampage_bricks: float  ## The level bricks broken a step of Rampage
+@export var overtime: float  ## A ball's hit deals this share more for every second of the round (Overtime; Round, A BALL'S HIT)
+@export var bulwark: float  ## A ball's hit deals this share more for each Shield layer up (Bulwark; Round, A BALL'S HIT)
 @export var boss_damage: float  ## Any hit on the boss, a proc's too, deals this share more: 0.25 is 25% (Round._hit)
+@export var boss_rampage: float  ## Any hit on the boss deals this share more for every boss_rampage_bricks level bricks broken this round (Boss Damage II; Round._hit)
+@export var boss_rampage_bricks: float  ## The level bricks broken a step of Boss Damage II
 @export var boss_slow: float  ## Seconds a ball's hit on the boss holds the field's cycle, once a cycle (Round, MOVING LEVELS)
 @export var overkill: float  ## A ball's hit that breaks a brick carries this share of the damage past its HP to the ball's next brick hit (Ball.overkill; Round, A BALL'S HIT)
 @export var combo_damage: float  ## Damage is raised by this share of the running combo's multiplier above 1 (Round.ball_damage)

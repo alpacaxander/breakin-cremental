@@ -261,10 +261,13 @@ extends RefCounted
 ##
 ## A BALL'S HIT deals ball_damage(), which reads the combo as it stands before the hit, times 1 plus its conditional
 ## bonus: stats.execute on a brick below half its HP, stats.opener on one at its full HP, and stats.deep_strike a
-## column of its Brick.depth (the boss's is the pattern's last column). With stats.crit_chance > 0 it rolls a crit
+## column of its Brick.depth (the boss's is the pattern's last column), and on any brick stats.rampage for every
+## stats.rampage_bricks level bricks broken this round (Tally.broken), stats.overtime a second of `clock` and
+## stats.bulwark a Shield layer up (`shield`). With stats.crit_chance > 0 it rolls a crit
 ## (rng): a crit deals stats.crit_damage times that, and `crit` is emitted just before its hit_brick. That is the base
-## its procs take their shares of; on the boss any hit, a proc's too, deals 1 + stats.boss_damage times it (_hit). Each extra's share is tallied apart: &"execute", &"opener",
-## &"deep_strike", &"crit" and &"boss" (EXTRAS). Overkill: the hit also deals the ball's Ball.overkill, set by its last
+## its procs take their shares of; on the boss any hit, a proc's too, deals 1 + stats.boss_damage + stats.boss_rampage
+## for every stats.boss_rampage_bricks level bricks broken times it (_hit). Each extra's share is tallied apart: &"execute", &"opener",
+## &"deep_strike", &"rampage", &"overtime", &"bulwark", &"crit", &"boss" and &"boss_rampage" (EXTRAS). Overkill: the hit also deals the ball's Ball.overkill, set by its last
 ## brick hit: stats.overkill of that hit's damage past the HP of the brick it broke (none if it broke none, or a splitter),
 ## spent by this one and tallied as &"overkill"; it is no proc's base. After its hit_brick, an explosive brick it broke blasts and it rolls
 ## the other procs (PROCS AND CHAINS).
@@ -418,7 +421,8 @@ enum Cause {
 const SOURCES := {Cause.BALL: &"ball", Cause.BLAST: &"explosion", Cause.ARC: &"lightning", Cause.SHARD: &"frag",
 		Cause.BURN: &"burn", Cause.HOLE: &"black_hole", Cause.CANNON: &"cannon"}
 ## The extras a ball's hit tallies apart from &"ball" (A BALL'S HIT).
-const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"boss", &"overkill"]
+const EXTRAS: Array[StringName] = [&"crit", &"execute", &"opener", &"deep_strike", &"rampage", &"overtime", &"bulwark",
+		&"boss", &"boss_rampage", &"overkill"]
 
 ## Why the round ended.
 enum End {
@@ -1243,6 +1247,11 @@ func ball_damage() -> float:
 	return stats.damage * (1.0 + stats.damage_percent) * (1.0 + stats.combo_damage * (combo.multiplier - 1))
 
 
+## `share` for every `per` level bricks broken this round (Rampage, Boss Damage II: A BALL'S HIT); 0 with no share.
+func _per_broken(share: float, per: float) -> float:
+	return share * floorf(tally.broken / per) if share > 0.0 else 0.0
+
+
 ## Gives `brick` one hit of `damage`, as described at the top. Does nothing if it is not on the board.
 ## `dir` is passed on to brick_broken. The order of several calls is the order they were made in. `extras` holds the
 ## share of `damage` each extra source added (A BALL'S HIT), tallied apart from the cause's (Tally.damage).
@@ -1348,16 +1357,17 @@ func _land_fragment(f: Fragment, damage: float) -> void:
 	_detonate(f.to, f.size, damage)
 
 
-## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS), 1 + stats.boss_damage times that on the boss,
-## its extra tallied as &"boss". An explosive brick it breaks goes off for `blast_damage`: at once if `now` (a ball's
+## A hit of `damage` on `brick` going along `dir` (PROCS AND CHAINS), 1 + stats.boss_damage + Boss Damage II's
+## (stats.boss_rampage a step of bricks broken) times that on the boss, its extras tallied as &"boss" and &"boss_rampage". An explosive brick it breaks goes off for `blast_damage`: at once if `now` (a ball's
 ## hit), else CHAIN_DELAY s later. A burning brick it breaks spreads. A brick off the grid is out of reach (Board.in_view).
 func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage: float, now := false,
 		extras := {}) -> void:
 	if not board.holds(brick) or not board.in_view(brick):  # gone, or pushed off the grid (KNOCKBACK) before it landed
 		return
-	if brick == boss and stats.boss_damage > 0.0:
-		var by := 1.0 + stats.boss_damage
-		var shares := {&"boss": stats.boss_damage / by}
+	var rampage := _per_broken(stats.boss_rampage, stats.boss_rampage_bricks) if brick == boss else 0.0
+	if brick == boss and stats.boss_damage + rampage > 0.0:
+		var by := 1.0 + stats.boss_damage + rampage
+		var shares := {&"boss": stats.boss_damage / by, &"boss_rampage": rampage / by}
 		for source: StringName in extras:
 			shares[source] = extras[source] / by
 		extras = shares
@@ -2608,8 +2618,12 @@ func _bounce(ball: Ball, hit: Hit) -> void:
 			_shove(brick.crate, hit.point, -hit.normal * KNOCK)
 		# each extra as a multiple of the plain hit, then as its share of the whole (hit_brick)
 		var extras := {&"execute": stats.execute if brick.hp < brick.max_hp * 0.5 else 0.0,
-				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth}
-		var sum: float = 1.0 + extras.execute + extras.opener + extras.deep_strike
+				&"opener": stats.opener if brick.hp >= brick.max_hp else 0.0, &"deep_strike": stats.deep_strike * brick.depth,
+				&"rampage": _per_broken(stats.rampage, stats.rampage_bricks), &"overtime": stats.overtime * clock,
+				&"bulwark": stats.bulwark * shield}
+		var sum := 1.0
+		for source: StringName in extras:
+			sum += extras[source]
 		var times := 1.0
 		if _rolls(stats.crit_chance):
 			times = stats.crit_damage

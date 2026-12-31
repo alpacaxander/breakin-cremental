@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Boss Damage III"
-text = "+400% damage to the boss"
-first_cost = 2100000
+title = "Overtime"
+text = "+2% damage for every second of the round"
+first_cost = 44000000
 growth = 1.4
 max_rank = 30
-stat = &"boss_damage"
-amount = 4.0
+stat = &"overtime"
+amount = 0.02
 shows = 2

@@ -1070,6 +1070,28 @@ func _bonuses() -> void:
 	_run(round, 0.1)
 	t.check(held and round.boss.at.x == 18, "the next cycle comes boss_slow s later, and a hit in it holds it again")
 
+	# 441: Rampage a step of bricks broken, Overtime a second of the round and Bulwark a Shield layer up raise a ball's
+	# hit, each tallied apart; Boss Damage II raises any hit on the boss a step of bricks broken.
+	round = Round.new(_board({FAR: SOLID, Vector2i(20, 6): 100}), _stats({&"rampage": 0.1, &"rampage_bricks": 10.0,
+			&"overtime": 0.02, &"bulwark": 0.25, &"shield": 2.0}), 1)
+	round.tally.broken = 25  # 2 steps of 10
+	round.clock = 5.0
+	took = [_strike(round, round.board.brick(Vector2i(20, 6)))]
+	round.shield = 1
+	took.append(_strike(round, round.board.brick(Vector2i(20, 6))))
+	dealt = round.tally.damage
+	t.check(is_equal_approx(took[0], 1.8) and is_equal_approx(took[1], 1.55) and is_equal_approx(dealt.rampage, 0.4)
+			and is_equal_approx(dealt.overtime, 0.2) and is_equal_approx(dealt.bulwark, 0.75),
+			"Rampage, Overtime and Bulwark raise a ball's hit, each tallied apart (%s, %s)" % [took, dealt])
+	stats = _sealed(board, {&"boss_rampage": 10.0, &"boss_rampage_bricks": 100.0})
+	round = Round.new(board, stats, 1)
+	round.tally.broken = 99
+	var none := _strike(round, round.boss)
+	round.tally.broken = 200
+	round.explode(round.boss.rect().get_center(), 1.0, 1.0)
+	t.check(none == 1.0 and round.boss.max_hp - round.boss.hp == 22.0 and is_equal_approx(round.tally.damage.boss_rampage, 20.0),
+			"Boss Damage II adds +1,000%% to any hit on the boss for every 100 bricks broken, tallied apart (%s)" % round.tally.damage)
+
 
 ## A ball's hit on `brick` as Round._bounce gives it, by the round's first ball: the HP it took.
 func _strike(round: Round, brick: Brick) -> float:

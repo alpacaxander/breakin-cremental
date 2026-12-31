@@ -1,7 +1,7 @@
 ---
 id: 441
 title: Build 439's upgrade changes
-status: running
+status: done
 kind: build
 parent: 439
 ---
@@ -47,3 +47,8 @@ parent: 439
 ## Feedback
 
 ## Notes
+- Built: Rampage (`rampage`, new gate at (0,-8) between Bounty and Arena Size), Bulwark (`bulwark`, at (-14,-2) off the Shield), Boss Damage II's node now `boss_rampage` (+1,000% boss damage a rank per 100 bricks broken), III's node the old `boss_damage_2` (+100%, retitled Boss Damage III, copies carried over, price raised to III's 2,100,000), IV's node (renamed Overtime) `overtime`. Old Boss Damage III/IV files removed and added to `Progress.GONE` at their prices, so a save's copies are refunded. 99 upgrades on 99 nodes. `phases.json`: Rampage inserted before each path's first Arena Size (cuts shifted), so the presets still buy through the web; a `bot presets` rerun should recut them.
+- Placeholders for the owner's pass (all coins, Damage category, ×1.4): Rampage +1% damage a rank per 10 bricks (`rampage_bricks`), 40 ranks, 3,000; Boss Damage II +1,000% per 100 bricks (`boss_rampage_bricks`), 30 ranks, 210,000 (the slot's old price); Overtime +2% a second, 30 ranks, 44,000,000 (IV's price); Bulwark +10% a layer up, 30 ranks, 40,000.
+- Decided: Rampage, Overtime and Bulwark are conditional extras of a ball's hit (as Execute/Opener/Deep Strike), so procs carry them through their base and each is tallied apart (EXTRAS); the cannon's shot, from ball_damage(), does not get them, as it gets no Execute. Boss Damage II applies to any hit on the boss, procs included, like Boss Damage, tallied as `boss_rampage`. Bricks counted are Tally.broken (level bricks), seconds are the round's clock; both start at 0 each round. Overtime hits every brick, not just the boss (the owner's "a percent damage increase per second").
+- Icons: Rampage combo+hit, Bulwark shield+hit, Overtime damage+clock, Boss Damage II damage+hp.
+- Verified: `tests/run.sh test` passes (new checks in rules.gd for the four effects and their tallies, state.gd for the GONE refund and carried copies), `bot check` passes. Not seen in a real round by eye; the bot reports them by source through Round.EXTRAS.

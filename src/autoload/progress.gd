@@ -53,7 +53,8 @@ const VERSION := 6
 ## Pierce) those after it, less the Guide and Guide Bounces, which ticket 152 made upgrades again; ticket 099 Proc
 ## Damage (and made explosion_damage, once Blast Damage, an upgrade again); ticket 111 Spare Ball; ticket 154
 ## Fracture and Fault Lines. Ticket 290 brought the Black Hole back as a new upgrade, so its file is there again,
-## and 291 the Cannon and its Pierce (cannon_pierce).
+## and 291 the Cannon and its Pierce (cannon_pierce). Ticket 441 (439's changes) Boss Damage III and IV (+400% and +1,600%
+## to the boss): III's node now holds boss_damage_2 (+100%, retitled Boss Damage III, its copies kept), IV's Overtime.
 const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach": [300, 3000], &"pulse_rate": [1000, 6000],
 		&"power_efficiency": [6000, 24000], &"valve_cooldown": [3000, 9000], &"valve_size": [900, 2700],
 		&"power_brick": [250, 500, 1000, 2000], &"zap": [0], &"zap_range": [3000, 12000], &"zap_damage": [4500, 18000],
@@ -67,7 +68,9 @@ const GONE := {&"wall_segment": [40, 400], &"growth": [100, 450], &"growth_reach
 		&"splitter_spread": [4000, 10000, 25000], &"catch": [4500],
 		&"rear_paddle": [450, 1530], &"combo_reach": [300, 1500, 7500],
 		&"pierce": [4000, 10000, 25000], &"proc_damage": [2000, 8000, 32000, 128000],
-		&"spare_ball": [40, 400, 4000], &"fracture": [3800, 30400, 243200, 1945600, 15564800], &"fault_lines": [120000]}
+		&"spare_ball": [40, 400, 4000], &"fracture": [3800, 30400, 243200, 1945600, 15564800], &"fault_lines": [120000],
+		&"boss_damage_3": [2100000, 2940000, 4116000, 5762400, 8067360, 11294304, 15812026, 22136836, 30991570, 43388198, 60743478, 85040869, 119057216, 166680102, 233352143, 326693001, 457370201, 640318281, 896445594, 1255023831, 1757033364, 2459846710, 3443785393, 4821299551, 6749819371, 9449747119, 13229645967, 18521504354, 25930106095, 36302148533],
+		&"boss_damage_4": [44000000, 61600000, 86240000, 120736000, 169030400, 236642560, 331299584, 463819418, 649347185, 909086058, 1272720482, 1781808675, 2494532145, 3492345002, 4889283003, 6844996205, 9582994686, 13416192561, 18782669585, 26295737419, 36814032387, 51539645342, 72155503479, 101017704870, 141424786818, 197994701546, 277192582164, 388069615030, 543297461041, 760616445458]}
 ## Upgrades moved from one resource to another, for the refund: the version that moved them -> [coins, gold], each
 ## id -> the price of each copy then, in that resource (a key copy 0: its keys come back by themselves). Version 4
 ## (ticket 119) priced Arena Size in gold. Version 5 (142, the pacing's list) priced it in coins again and Arcs,

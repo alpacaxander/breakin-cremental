@@ -73,7 +73,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/cluster.tres" id="cluster"]
 [ext_resource type="Resource" path="res://data/upgrades/accretion.tres" id="accretion"]
 [ext_resource type="Resource" path="res://data/upgrades/damage_3.tres" id="damage_3"]
-[ext_resource type="Resource" path="res://data/upgrades/boss_damage_3.tres" id="boss_damage_3"]
+[ext_resource type="Resource" path="res://data/upgrades/boss_rampage.tres" id="boss_rampage"]
 [ext_resource type="Resource" path="res://data/upgrades/burn_damage_2.tres" id="burn_damage_2"]
 [ext_resource type="Resource" path="res://data/upgrades/second_wind.tres" id="second_wind"]
 [ext_resource type="Resource" path="res://data/upgrades/booster_boost_2.tres" id="booster_boost_2"]
@@ -95,10 +95,12 @@
 [ext_resource type="Resource" path="res://data/upgrades/deep_strike_2.tres" id="deep_strike_2"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size_2.tres" id="paddle_size_2"]
 [ext_resource type="Resource" path="res://data/upgrades/overkill.tres" id="overkill"]
-[ext_resource type="Resource" path="res://data/upgrades/boss_damage_4.tres" id="boss_damage_4"]
+[ext_resource type="Resource" path="res://data/upgrades/overtime.tres" id="overtime"]
 [ext_resource type="Resource" path="res://data/upgrades/payload.tres" id="payload"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_speed_3.tres" id="paddle_speed_3"]
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size_3.tres" id="paddle_size_3"]
+[ext_resource type="Resource" path="res://data/upgrades/rampage.tres" id="rampage"]
+[ext_resource type="Resource" path="res://data/upgrades/bulwark.tres" id="bulwark"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -232,10 +234,15 @@ upgrade = ExtResource("arcs")
 cell = Vector2i(4, 12)
 links = Array[NodePath]([NodePath("../LightningDamage")])
 
+[node name="Rampage" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("rampage")
+cell = Vector2i(0, -8)
+links = Array[NodePath]([NodePath("../Bounty")])
+
 [node name="ArenaSize" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("arena_size")
 cell = Vector2i(2, -8)
-links = Array[NodePath]([NodePath("../Bounty")])
+links = Array[NodePath]([NodePath("../Rampage")])
 
 [node name="Crit" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("crit")
@@ -298,7 +305,7 @@ cell = Vector2i(12, 2)
 links = Array[NodePath]([NodePath("../CritDamage")])
 
 [node name="BossDamage2" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_damage_2")
+upgrade = ExtResource("boss_rampage")
 cell = Vector2i(12, -2)
 links = Array[NodePath]([NodePath("../BossRush")])
 
@@ -311,6 +318,11 @@ links = Array[NodePath]([NodePath("../SplitterChance")])
 upgrade = ExtResource("shield")
 cell = Vector2i(-14, 0)
 links = Array[NodePath]([NodePath("../Multiball")])
+
+[node name="Bulwark" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("bulwark")
+cell = Vector2i(-14, -2)
+links = Array[NodePath]([NodePath("../Shield")])
 
 [node name="PaddleSpeed2" parent="." instance=ExtResource("node")]
 upgrade = ExtResource("paddle_speed_2")
@@ -463,7 +475,7 @@ cell = Vector2i(18, 0)
 links = Array[NodePath]([NodePath("../Execute2")])
 
 [node name="BossDamage3" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_damage_3")
+upgrade = ExtResource("boss_damage_2")
 cell = Vector2i(18, -2)
 links = Array[NodePath]([NodePath("../Damage3")])
 
@@ -572,8 +584,8 @@ upgrade = ExtResource("overkill")
 cell = Vector2i(26, 2)
 links = Array[NodePath]([NodePath("../DeepStrike2")])
 
-[node name="BossDamage4" parent="." instance=ExtResource("node")]
-upgrade = ExtResource("boss_damage_4")
+[node name="Overtime" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("overtime")
 cell = Vector2i(26, -2)
 links = Array[NodePath]([NodePath("../Damage4")])
 

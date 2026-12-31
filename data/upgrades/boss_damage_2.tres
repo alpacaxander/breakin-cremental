@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-title = "Boss Damage II"
+title = "Boss Damage III"
 text = "+100% damage to the boss"
-first_cost = 210000
+first_cost = 2100000
 growth = 1.4
 max_rank = 30
 stat = &"boss_damage"

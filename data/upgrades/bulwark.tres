@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Boss Damage IV"
-text = "+1,600% damage to the boss"
-first_cost = 44000000
+title = "Bulwark"
+text = "+10% damage for each Shield layer up"
+first_cost = 40000
 growth = 1.4
 max_rank = 30
-stat = &"boss_damage"
-amount = 16.0
+stat = &"bulwark"
+amount = 0.1
 shows = 2

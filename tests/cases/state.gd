@@ -59,6 +59,11 @@ const TABLE := {
 	&"execute": [D, 40, 8000, &"execute", 0.2, false],
 	&"opener": [D, 40, 6000, &"opener", 0.25, false],
 	&"deep_strike": [D, 40, 12000, &"deep_strike", 0.01, false],
+	# 441's (439)
+	&"rampage": [D, 40, 3000, &"rampage", 0.01, false],
+	&"boss_rampage": [D, 30, 210000, &"boss_rampage", 10.0, false],
+	&"overtime": [D, 30, 44000000, &"overtime", 0.02, false],
+	&"bulwark": [D, 30, 40000, &"bulwark", 0.1, false],
 	&"regen": [C, 10, 60, &"paddle_regen", 0.02, false],
 	&"recovery": [C, 5, 100, &"paddle_regen_delay", -0.5, false],
 	&"black_hole": [P, 1, 750000, &"black_hole", 1.0, false],
@@ -71,9 +76,7 @@ const TABLE := {
 	&"cannon_frag": [P, 1, 980000, &"cannon_frag", 1.0, false],
 	# the stat tiers (292)
 	&"booster_boost_2": [H, 5, 1100000, &"booster_boost", 100.0, false],
-	&"boss_damage_2": [D, 30, 210000, &"boss_damage", 1.0, false],
-	&"boss_damage_3": [D, 30, 2100000, &"boss_damage", 4.0, false],
-	&"boss_damage_4": [D, 30, 44000000, &"boss_damage", 16.0, false],
+	&"boss_damage_2": [D, 30, 2100000, &"boss_damage", 1.0, false],  # Boss Damage III since 441
 	&"boss_rush_2": [H, 5, 1100000, &"boss_boost", 40.0, false],
 	&"boss_slow_2": [C, 5, 5000000, &"boss_slow", 0.5, false],
 	&"bounty_2": [I, 5, 380000, &"brick_coins", 5.0, false],
@@ -153,7 +156,7 @@ func _upgrades(t: Node) -> void:
 				"%s's first rank costs its first cost (a key node's, its keys: its second the first cost), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 1320, "the upgrades hold 1320 purchases, not %d" % purchases)
+	t.check(purchases == 1390, "the upgrades hold 1390 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 
@@ -373,6 +376,14 @@ func _bad_saves(t: Node) -> void:
 	t.check(Progress.coins == 50 + 44552 and Progress.gold == 1 + 11 and Progress.ranks == ({&"paddle_speed": 1} as Dictionary[StringName, int])
 			and Progress.keys() == 1, "a version 4 save's moved upgrades are dropped and refunded: %d coins, 12 gold and its key, not %d, %d and %d"
 			% [50 + 44552, Progress.coins, Progress.gold, Progress.keys()])
+
+	# Ticket 441 cut Boss Damage III and IV: two of III (2,100,000 + 2,940,000) and one of IV (44,000,000) are
+	# refunded; Boss Damage II's +100% (boss_damage_2) keeps its copies on III's node.
+	_write(path, JSON.stringify({"version": Progress.VERSION, "coins": 50, "unlocked": 1,
+			"ranks": {"boss_damage_3": 2, "boss_damage_4": 1, "boss_damage_2": 3, "paddle_speed": 1}}))
+	Progress.use(path)
+	t.check(Progress.coins == 50 + 49040000 and Progress.ranks == ({&"boss_damage_2": 3, &"paddle_speed": 1} as Dictionary[StringName, int]),
+			"a save's Boss Damage III and IV are refunded, 49,040,000 coins, and its Boss Damage II copies kept (%d, %s)" % [Progress.coins, Progress.ranks])
 
 	# Ticket 080 cut the powers: a save's copies of them are refunded at GONE's prices (two Power Bricks, 250 + 500;
 	# a Valve's second copy, 3,000; a key copy, nothing), their nodes are dropped, and the keys come back.
