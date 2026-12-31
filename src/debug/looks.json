@@ -1,0 +1,530 @@
+{
+  "069": [
+    {
+      "name": "Today",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Today: the game's beats, no ideas."
+    },
+    {
+      "name": "Quiet",
+      "on": [
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Quiet: the slide, the hit flash and the break pop only; no warning, no landing, no swell."
+    },
+    {
+      "name": "Springy",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "overshoot",
+        "stretch",
+        "recoil",
+        "elastic"
+      ],
+      "note": "Springy: today's beats and the cartoon set: it leans back, stretches as it slides, lands past and squashes; a hit knocks it off the ball."
+    },
+    {
+      "name": "Rush",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "stretch",
+        "smear"
+      ],
+      "note": "Rush: today's beats and speed: a lean back, then stretched and trailing a smear as it slides."
+    },
+    {
+      "name": "Ripple",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "wave",
+        "rows",
+        "bob"
+      ],
+      "note": "Ripple: today's beats and the field as one body: the move rolls front to back and top to bottom, and an idle wave runs through it."
+    },
+    {
+      "name": "Clockwork",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "stepped",
+        "shiver"
+      ],
+      "note": "Clockwork: today's beats drawn in three hard frames, trembling through the warning, a machine ratcheting forward."
+    },
+    {
+      "name": "Built at the back",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "unfold",
+        "wave",
+        "rows"
+      ],
+      "note": "Built at the back: today's beats, each brick come into view or laid growing out of the back wall or the boss, the move rolling across the field."
+    }
+  ],
+  "blocks": [
+    {
+      "name": "Steady shove",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Steady shove: the warning strip says which faces shove next, a laid brick swells as it turns solid, and hits and breaks flash where the ball is; no shake or landing squares, as on a field that lands every 0.77 s they never stop, and no idea that draws a brick off where the ball meets it."
+    },
+    {
+      "name": "Freight",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "shiver"
+      ],
+      "note": "Freight: today's beats on dead weight: through the warning each block trembles and eases back to take up the slack, then is shoved and lands with a thud; nothing stretches, bounces or gives under the ball, as Freight's noise swell, cascade and thud and Frames' crates have it."
+    },
+    {
+      "name": "Battering ram",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "shiver",
+        "windup",
+        "stretch",
+        "smear",
+        "overshoot",
+        "unfold"
+      ],
+      "note": "Battering ram: today's heavy beats, and each lane strains through its warning, rears back, charges stretched behind a smear, slams a little past its place and squashes into the heavy shake and squares; each column the boss lays unfolds out of its face."
+    }
+  ],
+  "checkerboard": [
+    {
+      "name": "Clear steps",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clear steps: the warning glow marks which column of squares steps next, the swell marks a laid ghost gone solid, and hits and breaks answer the ball; no shake, landing squares or offsets, as a column lands every 4 s and every brick is drawn where the ball meets it."
+    },
+    {
+      "name": "Interlock",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "stepped",
+        "wave",
+        "unfold"
+      ],
+      "note": "Interlock: today's beats, each pair pressed out of the boss's face and every column ratcheting into the next one's holes in three hard frames, front to back like meshing teeth: a machine to Machine's 164 bpm, with no give."
+    },
+    {
+      "name": "Slam",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "wave",
+        "rows",
+        "windup",
+        "shiver",
+        "stretch",
+        "smear",
+        "overshoot",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Slam: each beat at full tilt: a column of squares shivers and leans back through the warning, stretches and smears as it slides, slams 3 units past into its pair's holes and squashes, the move sweeping the board corner to corner along the checker's diagonals; laid columns unfold out of the boss, and a hit knocks a brick back. No bob, so a resting column's squares stay crisp."
+    }
+  ],
+  "columns": [
+    {
+      "name": "Tells only",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Tells only: the warning before each step, the swell as a laid wall goes solid, the hit flash and the break pop; no landing shake or squares, so the walls hold still between steps and the ball stays easy to follow."
+    },
+    {
+      "name": "Drill",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "wave",
+        "unfold"
+      ],
+      "note": "Drill: today's beats, and each wall steps like a rank to Columns' march: a lift back, front column first, then a stamp with shake and dust; the walls stay upright, and the boss's new walls grow out of its face."
+    },
+    {
+      "name": "Whipcrack",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "shiver",
+        "windup",
+        "stretch",
+        "smear",
+        "overshoot",
+        "wave",
+        "rows",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Whipcrack: each wall trembles through the warning, leans back, cracks forward stretched and trailing, top row first, lands past and squashes; laid walls unfold out of the boss's face, and a hit knocks a brick off the ball. The level's one beat, every step made a show, with the stillness between kept still."
+    }
+  ],
+  "invaders": [
+    {
+      "name": "Plain sight",
+      "on": [
+        "hitFlash",
+        "breakFx",
+        "arrive",
+        "unfold"
+      ],
+      "note": "Plain sight: each squadron grows out of the boss's face and swells as it turns solid, so you see what the ball can hit; the hit flash and break pop, and nothing that moves a brick's picture off where the ball meets it, as the squadrons never stand still."
+    },
+    {
+      "name": "Mothership",
+      "on": [
+        "hitFlash",
+        "breakFx",
+        "arrive",
+        "unfold",
+        "smear",
+        "recoil"
+      ],
+      "note": "Mothership: each squadron launches out of the boss's face and powers on as it joins the formation; the formation's step at the wall surges in a streak (the music's drop on the wall's step), and an alien flinches when hit and bursts when it breaks."
+    },
+    {
+      "name": "Invasion",
+      "on": [
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "unfold",
+        "smear",
+        "recoil",
+        "windup",
+        "overshoot"
+      ],
+      "note": "Invasion: everything Invaders can carry: each squadron unfolds out of the boss's face and swells solid, sweeps and wall lunges trail a smear, a hit knocks an alien off the ball, and a squadron held up in the close order leans back, lands past and thuds, shaking the field as the formation jams toward the line."
+    }
+  ],
+  "jostle": [
+    {
+      "name": "Clear crates",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clear crates: a pushed-out ghost crate swells as it turns solid, so you see when it starts to count, and hits and breaks answer the ball; no landing beats, which on this creeping field fire only as a knocked crate turns back with it, and no idea that draws a crate off where the ball meets it, as the knocks already move it."
+    },
+    {
+      "name": "Knockabout",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "landSquares",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Knockabout: wooden crates knocked about, as Pileup's knocks and Braces' crates have it: each is pushed out of the boss's face and swells as it racks, a hit jolts and chips the brick, a knocked crate kicks up dust as it comes to rest; nothing springs, ripples or stretches."
+    },
+    {
+      "name": "Rough and tumble",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "unfold",
+        "stretch",
+        "smear",
+        "recoil",
+        "elastic",
+        "bob"
+      ],
+      "note": "Rough and tumble: today's beats and all Jostle's motion can carry: a laid strip unfolds out of the boss's face and shoots out stretched and smeared, a hit knocks a crate back, a shoved crate springs past and wobbles home, and the racks heave on a slow wave."
+    }
+  ],
+  "locks": [
+    {
+      "name": "Steady doors",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Steady doors: the warning before each beat, the swell as a laid unit turns solid, the hit and the break; no shake and no landing squares, so the doors stand still to aim through."
+    },
+    {
+      "name": "Bulkhead",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "stepped"
+      ],
+      "note": "Bulkhead: today's beats with a heavy, latched mechanism: each move draws back first, then ratchets in three hard frames like the Vault's ticking tumblers, and the doors land with the shake and squares of a seal clank."
+    },
+    {
+      "name": "Blast doors",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "shiver",
+        "windup",
+        "overshoot",
+        "stretch",
+        "smear",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Blast doors: today's beats and every idea the airlock can carry: it shivers through the warning and cocks back, the doors slam shut stretched and smeared, overshoot and squash, a locked-in ball rattles the walls it hits, and each laid unit unfolds out of the boss's face."
+    }
+  ],
+  "march": [
+    {
+      "name": "Clear ladder",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clear ladder: the warning glow on the set about to step, the swell as a laid ghost turns solid, the hit flash and break pop; no shake, squares or ideas, so with half the bands moving every beat nothing blurs which set moves or when a brick can be hit."
+    },
+    {
+      "name": "Left, right",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "unfold"
+      ],
+      "note": "Left, right: today's beats, plus a lean back before each set's step and a stomp as it plants, so the two sets trade footfalls like the duet's two voices; each new group unfolds out of the boss's face as it falls in."
+    },
+    {
+      "name": "Drill",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "shiver",
+        "stretch",
+        "smear",
+        "overshoot",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Drill: every beat and the stride in full: the resting set shivers through its warning, leans back, stretches and smears a whole repeat past the other set, lands past and squashes with a shake and squares; laid groups unfold out of the boss and swell as they go solid."
+    }
+  ],
+  "scatter": [
+    {
+      "name": "Clear print",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clear print: the field still creeping, the hit flash and break pop, and a swell as each printed ghost turns solid, so you see the moment a brick starts to count; nothing reshapes or trails the halftone."
+    },
+    {
+      "name": "Drift",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "bob",
+        "smear"
+      ],
+      "note": "Drift: noise that floats, to Drift's glides over the halftone: an idle wave rolls through the creeping field, each brick trails a faint wake, and a printed dot swells as it turns solid."
+    },
+    {
+      "name": "Living print",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "stretch",
+        "smear",
+        "bob",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Living print: everything a field that never lands can show: each printed ghost unfolds out of the print head and swells as it turns solid, the creeping halftone runs stretched with a faint wake while a wave rolls through it, the field leans back before it sets off, and hits knock bricks off the ball, flash and pop."
+    }
+  ],
+  "stairs": [
+    {
+      "name": "Clear steps",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clear steps: the warning strip shows which row steps next, the swell marks a laid step going solid, hits flash and breaks pop; no landing shake or squares (a Stairs row lands every 0.06 s, so they would never stop) and no idea that moves the picture off where the ball meets the brick."
+    },
+    {
+      "name": "Escalator",
+      "on": [
+        "warn",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "stepped",
+        "unfold"
+      ],
+      "note": "Escalator: the field as the music's moving staircase on the stripes: each row's step ratchets in three hard frames as the sweep rolls down and back up, its warning strip lit ahead of it, and each staircase's new tread unfolds out of the boss's face and swells as it locks in."
+    },
+    {
+      "name": "Sprung treads",
+      "on": [
+        "warn",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "overshoot",
+        "stretch",
+        "smear",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Sprung treads: the most the steps can carry: each row leans back under its warning strip, stretches and smears as it steps, lands past and squashes, kicking dust off its face; a laid tread shoots out of the boss's face, unfolds and swells as it locks in, and a hit knocks a step off the ball. No landing shake (a row lands every 0.06 s, so it would never stop), no wave or cascade (the back would be drawn nearly a column off where the ball meets it)."
+    }
+  ],
+  "teeth": [
+    {
+      "name": "Clean bite",
+      "on": [
+        "arrive",
+        "hitFlash",
+        "breakFx"
+      ],
+      "note": "Clean bite: every tooth drawn where the ball meets it, a swell as a laid ghost tooth turns solid (the moment it can block the ball), and the hit flash and break pop; no shake or landing squares, as a bite lands every tooth at once, and no smear, which dims a moving tooth till it reads as a ghost."
+    },
+    {
+      "name": "Snap",
+      "on": [
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "overshoot"
+      ],
+      "note": "Snap: a jaw that bites and holds still. Each bite and wall switch clenches 3 units past and settles, chips spit off the teeth's tips and the field jolts, then nothing moves till the next bite, Jaw's silence after the snap; a grown tooth flares as it sets. No stretch, bob or recoil: stone teeth under battlements don't bend."
+    },
+    {
+      "name": "Chomp",
+      "on": [
+        "warn",
+        "landShake",
+        "landSquares",
+        "arrive",
+        "hitFlash",
+        "breakFx",
+        "windup",
+        "overshoot",
+        "stretch",
+        "smear",
+        "recoil",
+        "unfold"
+      ],
+      "note": "Chomp: today's beats and a jaw's snap: each bite and wall trade leans back, stretches and smears, lands past its place and squashes with a shake and squares; a hit knocks a tooth off the ball, and laid teeth unfold out of the boss."
+    }
+  ]
+}
