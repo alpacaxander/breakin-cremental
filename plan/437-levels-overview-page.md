@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -97,3 +97,5 @@ Round 3:
 - **Round 2 questions:**
   1. Is the split right (level 10 three quarters, Arena Size fewer ranks), or should Arena Size keep 4 ranks at smaller steps (not possible below +4 a rank, as rows are multiples of 4), or level 10 take more?
   2. Which cap, if any, should become a ticket?
+- **Round 3:** both pages republished to their same links with zoom on every level drawing. Click a drawing (or Tab to it and press Enter) to open it full screen. Wheel, pinch or double-click zooms in at the pointer, and dragging pans. There are buttons for −, +, Fit and Close, and the keys + − 0, the arrows and Esc work too. The view redraws from the level's brick list at each zoom, so it stays sharp at any size, down to single squares with 1 px gaps. You can't zoom out past the fit. On round 2's page each of the four drawings opens on its own, labelled with its cap and rank. Only the page code changed: data.json and every number are as before. The script was syntax-checked but not opened in a browser.
+- **Round 3 question:** is the zoom enough (one drawing at a time), or do you want the four drawings of round 2 side by side in the zoom view, panning together?
