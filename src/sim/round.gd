@@ -36,8 +36,8 @@ extends RefCounted
 ##   3. The combo's window counts down. If it runs out the combo resets and combo_changed(0, 1) is emitted.
 ##      Less than TIME_SLOP left has run out (TIME_SLOP).
 ##   4. `clock` goes up by delta, the Shield's layer growing back grows by it (THE SHIELD), and the paddle grows back
-##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
-##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then each ghost the boss laid that is in its place lands (THE BOSS). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
+##      (THE PADDLE'S HP). Then every proc of a chain due by now goes off (PROCS AND CHAINS). Then each ghost the boss laid that is in its place lands (THE BOSS). Then a knockback due is done (KNOCKBACK). Then, on a moving level, the next cycle is sorted
+##      into waves if its time has come, and each body that owes a step moves (MOVING LEVELS). On Locks a lock due locks, on Teeth a switch due switches, and each body short of its place moves toward it (LOCKS, TEETH); on Invaders each squadron whose tick is due sweeps or steps (INVADERS); on Jostle the field steps if due, and each loose crate moves (JOSTLE). Then the Black hole's pulses, its end, and its exit's opening, firing and collapse, as each is due (THE BLACK HOLE). Then the cannons move (THE CANNON).
 ##   5. While a body slides, each ball it has moved onto is pushed out of it (_nudge; SLIDES). If a body moved or slid
 ##      in 4, the level bricks now past the loss line break and the paddle shrinks (THE LOSS LINE).
 ##   6. The round ends if the boss died or every level brick is broken (CLEARED), else if the boss crossed the line in 4 (LINE), else if no ball is left and no ball
@@ -1120,6 +1120,10 @@ func _step(delta: float) -> void:
 				paddle.length = minf(paddle.length + stats.paddle_regen * stats.paddle_size * growing, stats.paddle_size)
 		while _chain and _chain[0][0] <= clock + TIME_SLOP:  # what lands queues only past clock: the loop ends
 			_chain.pop_front()[1].call()
+		for b: Brick in _ghosts.duplicate():  # before any move, which would start its slide again (Jostle's ends as the next step starts)
+			if b.slid_at + b.slid_for <= clock + TIME_SLOP:  # a ghost the boss laid is in its place (THE BOSS)
+				_ghosts.erase(b)
+				board.land(b)
 		if mini(_knock, moved) > 0:  # 297: never back past where the field began
 			_push(-mini(_knock, moved))
 		_knock = 0
@@ -1142,10 +1146,6 @@ func _step(delta: float) -> void:
 				shifted = true
 			if board.loose:
 				shifted = _jostle(delta) or shifted
-		for b: Brick in _ghosts.duplicate():
-			if b.slid_at + b.slid_for <= clock + TIME_SLOP:  # a ghost the boss laid is in its place (THE BOSS)
-				_ghosts.erase(b)
-				board.land(b)
 		if hole:
 			_hole_step()
 		if cannons:
@@ -1821,6 +1821,7 @@ func _sort() -> void:
 	var rear := -front
 	for b in board.bricks:
 		b.owed = _owes(b)  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
+		_owing = _owing or b.owed > 0  # and taken now (_advance), so a sweep running past the notice (Stairs from level 5's pace) ends at once; time waves across cycles if that shows
 		var r := b.rect()
 		var span := Rect2i(Board.square_at(r.position) + Vector2i(moved - b.owed, 0), Vector2i(r.size / Board.SQUARE))
 		spans[b] = span
@@ -2174,10 +2175,13 @@ func _repeat() -> void:
 
 ## The pattern's next copy as the boss lays it (Board.repeat, THE BOSS; a Laying calls it): each brick it copies at
 ## its next square as painted, short of Board.pattern_end(), made at its place less `moved` as a level brick and
-## filled (FILLING). Returns the bodies made.
-func lay() -> Array[Brick]:
+## filled (FILLING). Returns the bodies made. With `take`, only the bricks whose next square as painted it is true
+## for, the rest left to a later lay (Stairs lays a step of every staircase at a time).
+func lay(take := Callable()) -> Array[Brick]:
 	var made: Array[Brick] = []
 	for seed in _seeds:
+		if take.is_valid() and not take.call(seed[0]):
+			continue
 		var at: Vector2i = seed[0] - Vector2i(moved, 0)
 		if seed[0].x < board.pattern_end() and board.fits(seed[1], at):
 			made.append(_make(board.put(seed[1].copy(), at), seed[0].x))
