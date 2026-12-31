@@ -26,6 +26,8 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 ## Owner's asks since (437 rounds 5 and 6)
 - The boss's front should reach the middle at the same time at every size: "For the different sized levels, the time for the boss to reach the midpoint should be the same". To be picked on 437's player from 60 to 180 s in 15 s steps, a level reaching it by its length, at today's pace (the owner's pick).
 
+- Speed: "The speed (average) should be 1 column a second on the lowest arena size and scale up with the arena size as well as the length to match." Pace = rows ÷ 12 columns a second, length to the boss scaled the same, so the middle time is the same at every size (on 437 round 6).
+
 ## Still to settle (before any build ticket)
 - Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
 - Whether levels keep their own length, pace, HP and boss, or anything else per level changes to keep the climb from level 1 to 10 (today the rows carry part of it: bricks a second grows ~1.3× a level).

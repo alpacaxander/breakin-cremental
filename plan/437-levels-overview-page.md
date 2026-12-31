@@ -98,6 +98,12 @@ Round 6 (after round 5's density picker):
 Asked how a level reaches the time, the owner picked "Level length": the field moves at today's pace, a later time makes the level longer (the boss starts further back, with more bricks before it), an earlier one shorter.
 
 - Add a middle-time picker to round 4's player: 60, 75, 90 … 180 s. At the picked time every level, at every plan size and density, has its length set so its boss's front reaches the middle at that time, at today's pace; recorded from the real rules as before, with the numbers (boss at the line, bricks, coins, bricks a second) at that time. Keep a "today" choice (each level's own time).
+
+> The speed (average) should be 1 column a second on the lowest arena size and scale up with the arena size as well as the length to match. Does this formula work?
+
+(Answered: yes. Pace = rows ÷ 12 columns a second (1 at 12 rows, 2.67 at 32) and the length to the boss scales by the same factor, so the level is the same in arena widths at every size and its middle time holds by itself; one length at 12 rows per picked time sets them all. What reaches the paddle grows with rows², 7.1× from 12 to 32 rows; every level shares one pace, so the per-level pace (1.08 to 2.61 today) goes.)
+
+- Round 6 uses that formula in place of today's pace: pace rows ÷ 12, length scaled with it, the length at 12 rows set by the picked middle time. Keep "today" (each level's own rows, pace and length) beside it to compare.
 - Your call: how to keep the page a sensible size (9 times × 6 sizes × 5 densities × 10 levels), for example fewer densities per time; say what you left out.
 
 ## Notes
