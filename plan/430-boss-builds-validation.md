@@ -36,6 +36,8 @@ blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 431]
 ## Pointers
 - 414's, and the Notes of 415 to 424 (their calls, and the misses or risks they flagged).
 - `docs/architecture.md` ("Tests"), `tests/run.sh`.
+- Check level 3's new schedule in `tests/middle.json` (70.25, 70.5, 70.45, 70.45, 70.45 s, from 417) against the board with no laying at each density, since 417 recorded its laid times after moving the pairs to column 20. Notes say how far apart they are.
+- `tests/run.sh test` now takes over 15 minutes (417). Say in Notes how long it takes. If one case dominates, it may move behind an opt-in, as the long fuzz runs are.
 - Known failure on main since 57aef81 (418 meeting 428): `tests/cases/fx.gd`'s check "on level 4 ... one unfolds into view" fails, since Scatter prints its ghosts in place. Teeth (421) had the same mismatch and fixed it in its merge.
 
 ## Feedback
