@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -188,3 +188,30 @@ Round 7 (on round 4 and 5's page, its player and numbers; the owner: "Work on Ro
   - The page was opened in headless Chrome at levels 1, 7 and 10 on different ranks and screenshotted, but not played in a real browser.
 - **Round 5 question:** should the drawings and tables in each level's section follow the picked rank as well? Today they stay at rank 0, with every rank only in the density rows.
 - **Round 6, paused by the owner** ("Pause 437."), then scrapped: nothing of it was published; its recordings and worktree are deleted.
+- **Round 7:** the round 4 page (https://claude.ai/artifact/3Qhwwm56iv34uPhwPanw9k, the same link) now opens on round 7. A Show row switches between "Round 7: Teeth, Locks, Blocks changed" (levels 7, 9 and 10 only) and "Rounds 4 and 5: all ten, today's rules" (as before). In round 7 the player has a row of choices for the picked level:
+  - Teeth: "Taller, then closer" or "Closer, then taller".
+  - Locks: "Shut for 2/3/4, open for 2/3/4 cycles".
+  - Blocks: "Half a lane" or "A whole lane", and "still 60% or 80% of the cycle".
+  - Beside: "Today's level" (its own rows, pace and length, round 5's recording) or "Today's rules at this size, 438's pace" (Your call: an extra choice, so the pattern's change can be told apart from 438's change of size and pace).
+  - Under the player, a table by size compares the picked choice, today's rules at 438 and today's level (grid, cycle, slide, columns a second, length, density, bricks, standing at the start, laid by the boss, front at the middle, boss at the line, painted bricks a second). A section at the end ("Round 7: what changed, and what I would pick") holds the notes below. The level sections, drawings and zoom are round 5's.
+- **Round 7, how it was got:** the three patterns' rules were changed in this worktree as a prototype, not committed: `Board._teeth` and a new `Board._blocks_r7`, `laying/teeth.gd`, `laying/locks.gd`, `laying/blocks.gd` and the Locks wave in `Round._sort`, each switched on by an environment variable. A throwaway recorder (not committed) ran each level at 438's plan: pace rows ÷ 12 columns a second (`every` scaled), and the length found by search so the boss's front reaches the middle at 75 s. The level is stepped down to the longest length that gets there by 75 s, and the rest is taken up by a longer wait before the first cycle (up to 3 s on Teeth and Locks, 15 s on Blocks moving half a lane, 25 s moving a whole lane). Set-up as round 5: seed 1, fresh save, `ball_speed` 0, the paddle reset every tick, until the boss crosses the line; every body's place each 1/30 s.
+  - 540 recordings: the 15 choices and today's rules at 438 (levels 7, 9 and 10), at 12 to 32 rows and every Brick Density rank. They are stored in round 5's format, but the five ranks share one file (`m7/<choice>/<level>-<rows>.json`, 108 files, 52 MB), as the artifact holds at most 512 files.
+  - **Checked:** every recording was played back with the page's own `motion.js` and compared with the real places every 5 s. Every body is within 0.25 units of its place, and the body counts match. Every front reaches the middle at 75.0 s, except Blocks (half a lane, 60%) at 12 rows rank 4, whose boss crosses the line at 74.98 s before it gets there. The recorder in today's mode reproduced round 5's level 7 at 12 rows exactly (end tick 3562).
+  - Opened in headless Chrome on each level and screenshotted, but not played in a real browser.
+- **Round 7, the choices and my picks** (Your call):
+  - **Teeth:** every tooth stays 3 columns wide (rank 0's). Brick Density closes the gap between lanes from 4 columns to 1 while the teeth grow from 7/12 of the height to 8/9.
+    - Taller, then closer: gaps 4, 3, 3, 2, 1; lengths 58, 67, 83, 83, 89%.
+    - Closer, then taller: gaps 4, 3, 2, 1, 1; lengths 58, 67, 69, 67, 89%.
+    - Density in play is 25 to 68%, on the scene's fills. **I would pick taller, then closer**: it keeps a 3-column gap up to rank 2.
+  - **Locks:** the doors shut on one cycle and stay shut for 2 to 4 cycles, then open for 2 to 4. They still shut front to back and open back to front. A unit the boss lays during a shut spell comes out shut. **I would pick shut 3, open 2.**
+  - **Blocks:** every block is a square, the full height less a margin at each wall. Brick Density makes the squares bigger: the margin falls from 1/6 of the height at rank 0 to 1/24 at rank 4, and the space between squares stays near 7 columns at 12 rows. The field moves a lane (a square and its space) or half a lane at once, sliding over 40% or 20% of the cycle and standing still the rest, at the same columns a second as every level. That is 11 to 16 s a cycle moving half a lane, and 22 to 32 s moving a whole lane. The boss holds a whole square until the square and the moat fit, then pushes it out of its face as one. **I would pick half a lane, 80% still**: a 3 s slide after about 11 s still, and 5 or 6 moves before the middle.
+- **Round 7, what stood out** (also on the page):
+  1. Teeth at rank 4 is a wall of slits either way: 1-column gaps, and the tips 1/9 of the height from the far wall, so the switch moves a tooth only that far and almost disappears.
+  2. Under 438 a cycle shortens as the rows grow (Locks: 2 s at 12 rows, 0.75 s at 32), so "shut 3 cycles" is 6 s at 12 rows but 2.25 s at 32.
+  3. Blocks under 438 holds only 3 to 5 squares before its boss, so the field stands empty in front of the boss for long stretches (24 rows rank 0: from 50 to 75 s). One move after the middle can carry the boss to the line: it is there before 80 s on 11 of 30 recordings (half a lane, 80%) and 20 of 30 (a whole lane), against 88 to 96 s on Teeth and Locks.
+  4. Blocks' density in play runs over the scene's (50 to 53% at rank 0 against 47.1%, 73 to 78% at rank 4 against 66.7%): the last square sits flush to the moat, and over 3 to 5 lanes one space fewer counts.
+  5. Prototype detail: Teeth's lanes now sit closer than the field's 4-column step, so the boss lays each new pair where it stands before the cycle's step.
+- **Round 7 questions:**
+  1. Teeth: which order? And should rank 4 still switch visibly, which would need a fill under 66.7% or a little width back?
+  2. Locks: which counts? Should the spells be counted in seconds instead of cycles, so they hold steady at every size?
+  3. Blocks: which move and still time? Should smaller squares (two or three stacked a lane) be tried, to give more than 3 to 5 a level and stop the boss reaching the line early?
