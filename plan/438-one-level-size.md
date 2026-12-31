@@ -28,6 +28,8 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 
 - Speed: "The speed (average) should be 1 column a second on the lowest arena size and scale up with the arena size as well as the length to match." Pace = rows ÷ 12 columns a second, length to the boss scaled the same, so the middle time is the same at every size (on 437 round 6).
 
+- Patterns (437 round 7): Teeth grows taller and closer with Brick Density, not thicker; Locks stays shut a few cycles, then open a few; Blocks is squares only, stands still long then moves slowly a long way at once, and its boss lays a whole square at once. In the owner's words: "Teeth at higher densities looks broken. You can make the teeth taller & closer instead of just thicker." / "The locks cycle opens and closes too frequently. It should lock for a few cycles then unlock for a few cycles." / "Blocks should be only squares. The movement cycle should also be much longer staying still then moving slowly but a lot all at once. The boss should also generate a full square at once."
+
 ## Still to settle (before any build ticket)
 - Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
 - Whether levels keep their own length, pace, HP and boss, or anything else per level changes to keep the climb from level 1 to 10 (today the rows carry part of it: bricks a second grows ~1.3× a level).

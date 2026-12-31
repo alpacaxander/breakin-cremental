@@ -107,6 +107,19 @@ Asked how a level reaches the time, the owner picked "Level length": the field m
 - *(assumed)* The per-level drawings and tables follow the player's picked density rank and middle time (round 5's question). If the laid bricks' cuts still differ from the tables' (round 5's up to 2.5%), say why or make them agree.
 - Your call: how to keep the page a sensible size (9 times × 6 sizes × 5 densities × 10 levels), for example fewer densities per time; say what you left out.
 
+Round 7 (after round 6; on the same page, its player and numbers):
+> Teeth at higher densities looks broken. You can make the teeth taller & closer instead of just thicker.
+>
+> The locks cycle opens and closes too frequently. It should lock for a few cycles then unlock for a few cycles.
+>
+> Blocks should be only squares. The movement cycle should also be much longer staying still then moving slowly but a lot all at once. The boss should also generate a full square at once.
+
+- Show the three patterns changed this way, beside today's, recorded from the rules changed in your worktree (a prototype for the mockup only, not committed):
+  - **Teeth:** Brick Density makes the teeth taller and closer together, not thicker.
+  - **Locks:** the doors stay shut for a few cycles, then open for a few. *(assumed: a picker for how many, say 2 to 4 each, so the owner can choose.)*
+  - **Blocks:** every block is a square. Its cycle is much longer: it stands still for a long time, then moves slowly but a long way at once. The boss lays a whole square block at once.
+- Your call: the numbers (how much taller and closer per rank, the Blocks still time and move length); put the ones the owner should pick on the page as choices, and say which you would pick.
+
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
 - **How the numbers were got** (Your call: drawn from the real board, not from shots). A throwaway scene (not committed) built each level with `Levels.read(n)` and `Round.new` on a fresh save (`Progress.balance`), with `ball_speed` 0 so the ball never leaves the paddle and the paddle's length reset every tick so it never runs out. It stepped 60 ticks a second until the boss crossed the line, once at every Brick Density rank, and noted every body it saw (checked every 0.1 s).
