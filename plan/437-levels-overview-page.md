@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -104,6 +104,7 @@ Asked how a level reaches the time, the owner picked "Level length": the field m
 (Answered: yes. Pace = rows ÷ 12 columns a second (1 at 12 rows, 2.67 at 32) and the length to the boss scales by the same factor, so the level is the same in arena widths at every size and its middle time holds by itself; one length at 12 rows per picked time sets them all. What reaches the paddle grows with rows², 7.1× from 12 to 32 rows; every level shares one pace, so the per-level pace (1.08 to 2.61 today) goes.)
 
 - Round 6 uses that formula in place of today's pace: pace rows ÷ 12, length scaled with it, the length at 12 rows set by the picked middle time. Keep "today" (each level's own rows, pace and length) beside it to compare.
+- *(assumed)* The per-level drawings and tables follow the player's picked density rank and middle time (round 5's question). If the laid bricks' cuts still differ from the tables' (round 5's up to 2.5%), say why or make them agree.
 - Your call: how to keep the page a sensible size (9 times × 6 sizes × 5 densities × 10 levels), for example fewer densities per time; say what you left out.
 
 ## Notes
