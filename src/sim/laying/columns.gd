@@ -12,10 +12,19 @@ var _move := 0  # columns it still moves with the field before it holds again
 
 
 func start(round: Round) -> int:
-	var board := round.board
-	var by := board.advance.by
+	var by := round.board.advance.by
 	# The field's columns before the cycle whose step takes its front to the middle, as before 414.
-	var m := by * (ceili((board.length - board.cols * 0.5) / by) - 1)
+	var at := _walk(round, by * (ceili((round.board.length - round.board.cols * 0.5) / by) - 1))
+	while round.copy_end() >= 0 and round.copy_end() + Board.MOAT <= at:
+		round.lay()
+	return at
+
+
+## Where in the pattern it starts, and so _move, for the cycle run from the round's start to bring it to
+## Board.length after `m` columns of the field: the cycle walked back from there.
+func _walk(round: Round, m: int) -> int:
+	var board := round.board
+	_move = 0
 	var points: Array[int] = []  # where in the pattern it lays each copy, the painted pattern's own first
 	var k := -1
 	while round.copy_end(k) >= 0:
@@ -42,8 +51,6 @@ func start(round: Round) -> int:
 		if j < 0:  # it would start in front of its painted pattern: just behind it, ahead of the cycle, so on time
 			_move = board.repeat
 			break
-	while round.copy_end() >= 0 and round.copy_end() + Board.MOAT <= at:
-		round.lay()
 	return at
 
 

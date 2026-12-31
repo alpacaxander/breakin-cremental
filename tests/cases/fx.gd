@@ -732,7 +732,7 @@ func _brick_shapes() -> void:
 		var seen := {}
 		if r.board.advance.waves == LevelMove.Waves.TEETH:  # its laid teeth grow out of the walls (421): none comes past a face
 			seen.unfold = true
-		while r.clock < 40.0 and seen.size() < 3:
+		while r.clock < 70.0 and seen.size() < 3:  # level 3's boss lays only its last pair, from ~61 s (417)
 			r.step(Brick.TICK * 6, r.paddle.y)
 			for x: Brick in r.board.bricks:
 				if x == r.boss or x.loose():

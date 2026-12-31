@@ -2,8 +2,9 @@ extends RefCounted
 ## The boss reaches the arena's middle on schedule (414, the owner's balance test): on every level, at every Brick
 ## Density rank, on an untouched field (no ball in the way), its front reaches the middle on the tick it did before
 ## 414. The times are tests/middle.json, one line a level, recorded by 415 before anything changed (the boss's throws
-## included), so a level's ticket never edits it. A level whose boss does not lay its level yet (LevelMove.lays) moves
-## as before, but with no throws: that moved levels 3, 5 and 8, whose times without them are under "unlaid".
+## included), so a level's ticket never edits it, but where the owner moves its schedule: level 3's line is its time
+## laid with no throws (417). A level whose boss does not lay its level yet (LevelMove.lays) moves as before, but with
+## no throws: that moved levels 3, 5 and 8, whose times without them are under "unlaid".
 
 const TIMES := "res://tests/middle.json"
 
