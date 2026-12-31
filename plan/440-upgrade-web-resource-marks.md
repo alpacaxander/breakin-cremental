@@ -1,7 +1,7 @@
 ---
 id: 440
 title: Mockup of the upgrade web with 439's changes, and ways to show a node's resource
-status: running
+status: needs-input
 kind: explore
 parent: 439
 ---
@@ -41,3 +41,17 @@ parent: 439
 ## Feedback
 
 ## Notes
+Mockup: https://claude.ai/artifact/BfPHLFe4ewhLeCWCKgN7sy (slug 565761a1-c44a-4f84-8eeb-39d7f6e0b09c; source not committed).
+
+Eight nodes at 2x, drawn as `HubNode` draws them (tile, dashed/solid border, dim fill by share, glyph and badge cut-out, pulse), switchable A to D (buttons or keys 1 to 4):
+- Chain Lightning (key, held), Arena Size (key, none), 439's Brick Count Damage (coins, new), Boss Damage II (coins, changed), Shield Damage (coins, new, part-owned), Overkill (gold, part-owned), Splitter Split (gold, short), Bounty (coins, maxed).
+- **A, as built:** coins unmarked; gold the Stack top left; key a frame 9 px out, amber while a key is held.
+- **B, corner glyph:** every node on offer wears its resource's glyph (coin, Stack, key) top left on the cut-out the Stack uses now; lit if buyable, secondary text if not; no key frame.
+- **C, price tab:** a tab under the tile with the glyph and the next copy's price, coloured as the card's price. Breaks art.md's tile-has-no-text rule.
+- **D, resource frame:** today's key frame for all three resources (amber, gold, violet), lit if buyable, dim if not, none once maxed.
+
+My calls: 4 ways as above; in B to D a key node's mark turns to coins once its key copy is bought (it shows the next copy's resource); 439's new nodes use placeholder glyphs (Damage with a small combo badge; Shield with the hit badge) and a working name, Brick Count Damage; not added to the mockup gallery (a one-off look, not a round of 232's web).
+
+Questions:
+1. Which way (A, B, C or D), or a mix (e.g. B's corner glyph for gold and keys only, coins unmarked)?
+2. If B or D: should coin nodes be marked at all, given nearly every node costs coins?
