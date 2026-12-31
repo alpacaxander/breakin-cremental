@@ -1,7 +1,7 @@
 ---
 id: 433
 title: The Summary loses the "still pays" hint and an undamaged boss's HP; keys stay hidden until the first one
-status: ready
+status: running
 kind: build
 ---
 
