@@ -33,7 +33,7 @@ parent: 439
 ## Pointers
 - `plan/439-upgrade-changes.md` — the changes (Intent).
 - `src/hub/web.tscn`, `src/hub/upgrade_node.gd` — the web's layout and how a node draws today.
-- `src/content/upgrades/` or wherever the upgrade resources live (`src/content/upgrade.gd`) — each upgrade's cost, resource and effect.
+- `data/upgrades/*.tres` and `src/content/upgrade.gd` — each upgrade's cost, resource and effect.
 - `docs/design/upgrades.md` — the 97 upgrades, keys, gold, "The web's layout".
 - `docs/art.md` — "Upgrade screen".
 - `docs/palette.md` — coins' amber, gold, keys.
