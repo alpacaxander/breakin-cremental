@@ -1,7 +1,7 @@
 ---
 id: 429
 title: Pick each level's brick animations, in the game
-status: running
+status: done
 kind: explore
 parent: 425
 blocked_by: [415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 426, 427, 428, 430]
@@ -33,5 +33,19 @@ With the levels built and every toggle in the game, set the owner up to see each
 - 425's, and what 426 to 428 built.
 
 ## Feedback
+> Columns: Drill
+> March: left, right
+> Checkerboard: Built at the back
+> Scatter: Ripple
+> Stairs: Escalator
+> Jostle: Ripple
+> Teeth: Snap
+> Invaders: Plain sight
+> Locks: Bulkhead
+> Blocks: Freight
+>
+> Keep the looks debug menu But implement these as the default / set movement
+
+The owner picked in the game with the F1 picker; closed as done, with the picks built by 436.
 
 ## Notes
