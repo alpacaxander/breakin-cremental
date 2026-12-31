@@ -1,8 +1,8 @@
 class_name LevelDialog
 extends Control
 ## The level dialog that the top bar's PLAY opens (plan/mockups/r/049-6-upgrade-web-back.html, X): over the dimmed
-## screen, a panel with one picture per level, left to right in rows of ROW, then BACK and PLAY. A locked level is
-## dimmed under a padlock and can't be picked; a cleared one has a tick on its corner; a playable one has no mark.
+## screen, a panel with one picture per level that can be played, left to right in rows of ROW, centred, then BACK and
+## PLAY. A locked level has no card (434); a cleared one has a tick on its corner; a playable one has no mark.
 ## The picked level has the lit border. A click picks a level and a double click plays it; PLAY plays the picked one.
 ## BACK, a click on the dim and Esc close it. While it shows, the arrows and Tab stay on its buttons.
 ##
@@ -11,10 +11,9 @@ extends Control
 const THUMB := Vector2(176, 88)  ## A level's picture: the whole grid scaled to fit
 const CARD := Vector2(208, 120)
 const ROW := 5  ## Cards a row: 10 levels in two
-const LOCKED_ALPHA := 0.3  ## How much of a locked level's picture shows over the base colour
 const DIM := 0.82  ## How much of the base colour covers the screen behind
 const BADGE := 32.0  ## The tick's square, reaching 12 px past the card's corner
-const UNIT := 3.0  ## The padlock's pixel (48 px on the icons' 16-unit grid); the tick's is half that
+const TICK := 24.0  ## The tick glyph's square: 1.5 px on the icons' 16-unit grid
 
 ## The level picked, counted from 1. Always one that is unlocked.
 var level := 1
@@ -39,12 +38,12 @@ func _ready() -> void:
 	row.columns = ROW
 	row.add_theme_constant_override(&"h_separation", 20)
 	row.add_theme_constant_override(&"v_separation", 20)
+	row.size_flags_horizontal = SIZE_SHRINK_CENTER  # fewer than ROW cards sit in the middle
 	box.add_child(row)
 	for n in range(1, Progress.level_count + 1):
 		var card := Button.new()
 		card.name = "Level%d" % n
 		card.custom_minimum_size = CARD
-		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.flat = true
 		card.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())  # focus follows the pick, which draws its own border
 		card.accessibility_name = "Level %d" % n
@@ -108,10 +107,7 @@ func pick(n: int) -> void:
 func refresh() -> void:
 	level = clampi(level, 1, maxi(1, mini(Progress.unlocked, Progress.level_count)))
 	for i in _cards.size():
-		var open := Progress.is_unlocked(i + 1)
-		_cards[i].disabled = not open
-		_cards[i].focus_mode = FOCUS_ALL if open else FOCUS_NONE
-		_cards[i].mouse_default_cursor_shape = CURSOR_POINTING_HAND if open else CURSOR_ARROW
+		_cards[i].visible = Progress.is_unlocked(i + 1)  # a hidden card takes no focus: the arrows pass it by
 		_cards[i].queue_redraw()
 	for b: Button in [_back, _go]:
 		b.focus_neighbor_top = b.get_path_to(_cards[level - 1])
@@ -156,27 +152,21 @@ func _draw() -> void:
 
 
 func _draw_card(card: Button, n: int) -> void:
-	var open := Progress.is_unlocked(n)
 	var r := Rect2(Vector2.ZERO, card.size)
 	card.draw_rect(r, Palette.BASE)
-	var edge := Palette.lit(Palette.PLAYER) if n == level else Palette.TEXT_DIM if open and card.is_hovered() else Palette.BORDER
+	var edge := Palette.lit(Palette.PLAYER) if n == level else Palette.TEXT_DIM if card.is_hovered() else Palette.BORDER
 	card.draw_rect(r.grow(-1), edge, false, 2)
 	var at := ((card.size - THUMB) / 2).round()
-	_draw_thumb(card, n, at, 1.0 if open else LOCKED_ALPHA)
-	if not open:
-		var lock := Rect2((card.size / 2 - Vector2.ONE * 8 * UNIT).round(), Vector2.ONE * 16 * UNIT)
-		UpgradeIcon.draw(card, &"lock", lock, Palette.TEXT_DIM, Palette.BASE)
-		card.draw_rect(Rect2(lock.position + Vector2(7, 10) * UNIT, Vector2(2, 3) * UNIT), Palette.BASE)  # the keyhole
-	elif Progress.is_cleared(n):
+	_draw_thumb(card, n, at)
+	if Progress.is_cleared(n):
 		var badge := Rect2(card.size.x + 12 - BADGE, -12, BADGE, BADGE)
 		card.draw_rect(badge, Palette.PLAYER_DIM)
 		card.draw_rect(badge.grow(-1), Palette.lit(Palette.PLAYER), false, 2)
-		UpgradeIcon.draw(card, &"tick", Rect2(badge.position + Vector2(4, 4), Vector2.ONE * 8 * UNIT), Palette.lit(Palette.PLAYER), Palette.PLAYER_DIM)
+		UpgradeIcon.draw(card, &"tick", Rect2(badge.position + Vector2(4, 4), Vector2.ONE * TICK), Palette.lit(Palette.PLAYER), Palette.PLAYER_DIM)
 
 
-## Level n's whole grid scaled to fit THUMB at `at`, each brick 1 px short each way, 1 px at least. `shown` fades the
-## bricks toward the base colour, unlit, as a locked level's are.
-func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
+## Level n's whole grid scaled to fit THUMB at `at`, each brick 1 px short each way, 1 px at least.
+func _draw_thumb(ci: CanvasItem, n: int, at: Vector2) -> void:
 	ci.draw_rect(Rect2(at, THUMB), Palette.BASE)
 	ci.draw_rect(Rect2(at - Vector2(0.5, 0.5), THUMB + Vector2.ONE), Palette.WALL, false, 1)
 	if not _data.has(n):
@@ -192,5 +182,4 @@ func _draw_thumb(ci: CanvasItem, n: int, at: Vector2, shown: float) -> void:
 		if not board.in_view(brick):
 			continue  # waiting off screen on a moving level
 		var b := brick.rect()
-		var c := Palette.brick(brick)
-		ci.draw_rect(Rect2(from + b.position * k, (b.size * k - Vector2.ONE).max(Vector2.ONE)), c if shown == 1.0 else Palette.BASE.lerp(c.clamp(), shown))
+		ci.draw_rect(Rect2(from + b.position * k, (b.size * k - Vector2.ONE).max(Vector2.ONE)), Palette.brick(brick))

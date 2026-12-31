@@ -28,8 +28,7 @@ const P := {
 	&"hole": [0, 0, 16, 2,  0, 14, 16, 2,  0, 2, 2, 12,  14, 2, 2, 12,  4, 4, 8, 1,  4, 11, 8, 1,  4, 5, 1, 6,  11, 5, 1, 6,  7, 7, 2, 2],  # the Black hole: its frame, a ring falling in, the centre
 	&"cannon": [0, 5, 5, 6,  6, 5, 5, 6,  11, 5, 5, 2,  11, 9, 5, 2],  # 270's Breech: the block, the barrel and its open bore
 	&"combo": [0, 5, 2, 2,  4, 5, 2, 2,  2, 7, 2, 2,  0, 9, 2, 2,  4, 9, 2, 2,  8, 3, 7, 2,  13, 5, 2, 3,  8, 7, 7, 2,  8, 9, 2, 2,  8, 11, 7, 2],
-	# Not upgrades: the level dialog's padlock (the dialog cuts its keyhole) and tick, and the card's arrow.
-	&"lock": [4, 1, 8, 2,  3, 3, 2, 5,  11, 3, 2, 5,  2, 8, 12, 7],
+	# Not upgrades: the level dialog's tick and the card's arrow.
 	&"tick": [1, 6, 2, 4,  3, 8, 2, 4,  5, 10, 2, 4,  7, 8, 2, 4,  9, 6, 2, 4,  11, 4, 2, 4,  13, 2, 2, 4],
 	&"arrow": [1, 7, 9, 2,  8, 3, 2, 2,  10, 5, 2, 2,  12, 7, 2, 2,  10, 9, 2, 2,  8, 11, 2, 2],  # the card's value row, now to next
 }

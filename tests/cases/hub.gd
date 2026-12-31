@@ -238,7 +238,7 @@ func run(t: Node) -> void:
 	await _drag(t, window, MOUSE_BUTTON_LEFT, Vector2(30, 0), true)
 	t.check(not web.owns(window), "a left drag that comes back to where it began buys nothing")
 
-	# The level dialog: PLAY opens it with the focus on its PLAY, level 1 picked; level 2 is locked and can't be picked;
+	# The level dialog: PLAY opens it with the focus on its PLAY, level 1 picked; level 2, locked, has no card;
 	# Esc closes it and goes no further.
 	var levels: LevelDialog = hub.get_node("Levels")
 	var play: Button = hub.get_node("Bar/PlayLevel")
@@ -248,9 +248,10 @@ func run(t: Node) -> void:
 	t.check(levels.visible and levels.level == 1 and focus.call() == go and go.text == "PLAY" and go.icon == null and not card.visible,
 			"PLAY opens the level dialog, level 1 picked, the focus on its PLAY, and no card")
 	var second: Button = levels.find_child("Level2", true, false)
-	t.check(second.disabled and second.focus_mode == Control.FOCUS_NONE, "level 2, locked, can't be pressed or focused")
-	await _click(t, second)
-	t.check(levels.level == 1 and levels.visible, "a click on it picks nothing")
+	var shown := func() -> int: return levels.find_children("Level*", "Button", true, false).filter(func(b: Button) -> bool: return b.visible).size()
+	t.check(not second.visible and shown.call() == 1, "level 2, locked, has no card: level 1's alone shows (%d)" % shown.call())
+	levels.pick(2)
+	t.check(levels.level == 1, "picking it picks nothing")
 	for key: Key in [KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_TAB, KEY_TAB]:
 		_key(t, key)
 		t.check(levels.is_ancestor_of(focus.call()), "%s keeps the focus in the dialog (on %s)" % [OS.get_keycode_string(key), focus.call().name])
@@ -286,6 +287,7 @@ func run(t: Node) -> void:
 	t.check(hub.visible and (hub.get_node("Bar/Coins") as UiPrice).amount == Progress.coins, "back on the hub, the coins are the new total")
 	t.check(web.zoom == zoom_before, "back from a level the zoom is as the player left it, not fitted again")
 	t.check(levels.level == 2 and not levels.visible, "a newly unlocked level is the one picked, and the dialog is closed")
+	t.check(second.visible and shown.call() == 2, "the first clear shows one more card, level 2's (%d)" % shown.call())
 	t.check(focus.call() == hub.selected, "back from a level, the selected node has the focus again")
 	await _click(t, play)
 	await _click(t, levels.find_child("Level1", true, false))

@@ -377,11 +377,8 @@ func _levels() -> void:
 	await _heard_settle()
 	t.check(levels.visible and levels.level == 1 and heard == [Sfx.CLICK], "PLAY opens the dialog with level 1 picked, and clicks once (heard %s)" % [heard])
 	t.check(levels.find_children("*", "Label", true, false).is_empty(), "the dialog has no title, names, key line or hints")
-	for n in [2, 3]:
-		await _quiet()
-		await _click(levels.find_child("Level%d" % n, true, false))
-		await _heard_settle()
-		t.check(levels.visible and levels.level == 1 and heard.is_empty(), "level %d, locked, can't be picked and plays nothing (heard %s)" % [n, heard])
+	for n in range(2, Progress.level_count + 1):
+		t.check(not (levels.find_child("Level%d" % n, true, false) as Control).visible, "level %d, locked, has no card" % n)
 	_key(KEY_ESCAPE)
 	await _frames(1)
 	t.check(not levels.visible and _hub().is_visible_in_tree(), "Esc closes the dialog and stays on the hub")

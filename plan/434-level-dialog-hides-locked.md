@@ -1,7 +1,7 @@
 ---
 id: 434
 title: The level dialog shows no locked levels
-status: running
+status: done
 kind: build
 ---
 
@@ -32,3 +32,7 @@ kind: build
 ## Feedback
 
 ## Notes
+- The dialog still builds a card per level but hides the locked ones (`visible = Progress.is_unlocked(n)` in `refresh`), so the arrows pass over them; the padlock, the 30% fade and the disabled/focus/cursor switching are gone.
+- Layout: still rows of 5, the grid centred (cards no longer expand to fill); the panel keeps its 920 px minimum width so BACK and PLAY stay apart, and its height follows the rows (one row until level 6 opens). Checked in `shots hub` (fresh, mid).
+- The `lock` glyph had no other user and is deleted from `UpgradeIcon`; the padlock's UNIT became TICK (24 px). docs/art.md's "Level dialog" and design.md's upgrade-screen hint line updated.
+- Tests: hub.gd and play_hub_menu.gd now check that locked cards are hidden (one card on a fresh save, two after the first clear); `tests/run.sh test` passes.

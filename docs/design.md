@@ -90,7 +90,7 @@ Always on, in small secondary text:
 - **Waiting to launch:** in the top bar's middle, "Click, or press Space, to launch the ball" and how to move the paddle.
 - **Play:** no labels. The top bar holds the combo, the keys and the coins; the boss's HP shows only as the hole in it.
 - **Summary:** why the round ended (LEVEL CLEARED, LINE CROSSED or BALL LOST) and the boss's HP left on a loss.
-- **Upgrade screen:** no text hints. A node's card, while the pointer is on it, says what the upgrade does and costs; a key node is framed, and a locked level shows a padlock in the level dialog.
+- **Upgrade screen:** no text hints. A node's card, while the pointer is on it, says what the upgrade does and costs; a key node is framed, and the level dialog shows only the levels that can be played.
 
 So the controls are covered. What is missing is the goal, the loop, and a few mechanics that do nothing unless the player knows to act.
 
