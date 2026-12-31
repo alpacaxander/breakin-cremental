@@ -1,7 +1,7 @@
 ---
 id: 432
 title: "The five physics fuzz seeds failing since the boss builds"
-status: ready
+status: running
 kind: build
 parent: 414
 blocked_by: []
