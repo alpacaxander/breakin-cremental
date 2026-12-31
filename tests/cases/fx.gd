@@ -730,7 +730,8 @@ func _brick_shapes() -> void:
 		r = Middle.untouched(Levels.read(n).board, 0)
 		fx.watch(r)
 		var seen := {}
-		if r.board.advance.waves == LevelMove.Waves.TEETH:  # its laid teeth grow out of the walls (421): none comes past a face
+		# Teeth's laid teeth grow out of the walls (421) and Scatter's boss prints its ghosts in place (418): none comes past a face
+		if r.board.advance.waves == LevelMove.Waves.TEETH or r.board.noise:
 			seen.unfold = true
 		while r.clock < 70.0 and seen.size() < 3:  # level 3's boss lays only its last pair, from ~61 s (417)
 			r.step(Brick.TICK * 6, r.paddle.y)
