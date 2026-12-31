@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -60,6 +60,11 @@ Round 2:
 
 - The caps to show: 24, 32, 40 and 48 rows *(assumed: as the largest size any level can reach, Arena Size maxed included, against today's 64, which is why 48 is a new cap)*. Under each cap, level 1 stays at 12 rows, level 10 and Arena Size's ranks share the cap (your call how), and the levels between are spread as evenly as whole multiples of 4 allow. Show each level at rank 0 and at Arena Size maxed. Columns stay rows × 3.75; pace, fills, HP and boss as today.
 - *(assumed)* The numbers that move with size are re-measured the same way as round 1 (headless rounds on main, with the rows overridden in a throwaway scene); nothing is committed but the ticket.
+
+Round 3:
+> Can you add a way to zoom into these images?
+
+- Add zoom to the level drawings on both pages (round 2's, and round 1's too, so they match), republishing each to its same artifact. *(assumed: click a drawing to open it large, then wheel or pinch to zoom and drag to pan; crisp at any zoom.)*
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
