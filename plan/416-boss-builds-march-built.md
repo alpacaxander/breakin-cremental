@@ -1,7 +1,7 @@
 ---
 id: 416
 title: "The boss builds March (level 2)"
-status: running
+status: done
 kind: build
 parent: 414
 blocked_by: [415]
@@ -39,3 +39,6 @@ March, level 2, built as its round 3 mockup (369). Its bands ladder: each set of
 ## Feedback
 
 ## Notes
+- Built (416): `src/sim/laying/march.gd`, `LevelMove.ladder` (each set of bands steps a whole repeat, half a cycle apart; `Board.densify` keeps `by` the layout's repeat at 1 column a second) and `Round.lay_at` (a lay at a set time, so each band's next group is laid as its band steps, a ghost into the room it opens). The boss holds one field cycle and lays, then moves the repeat in two halves with the sets; the painted pattern is cut to 6 groups a row (72 bricks, all on screen). `_repeat` now makes nothing on a laying board, past the middle too. `tests/cases/lays_march.gd` holds it at every density; `middle` passes.
+- Your call: the boss starts out of view at column 62 (65 at 50 and 67%), with the leading set's last group at the moat; instead of round 3's start "on time", its laying sets the field's first step (1.15, 1.9 or 1.65 s, never sooner than the scene's 1 s) and which set leads (the sign of `apart`), found by search so the front reaches the middle at 68.15 s; checked at every Brick Density with Arena Size 0, 1 and 4 and Long Field 0, 3 and 5. Tolerance: 415's half a tick. The step slides over a quarter cycle (1.5 s at 25%).
+- Left: at 30 to 67% the boss reaches the middle before laying the stub of a group the pattern ends on (columns 92 to 93), so it is never laid; at the bot's rows=12 the painted pattern does not fit before the start, and the boss comes late (ponytail in march.gd).
