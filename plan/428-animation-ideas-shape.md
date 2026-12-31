@@ -1,7 +1,7 @@
 ---
 id: 428
 title: "Animation ideas that change a brick's shape: stretch and squash, smear, unfold in"
-status: ready
+status: running
 kind: build
 parent: 425
 blocked_by: [426]
