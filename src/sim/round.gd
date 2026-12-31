@@ -1371,7 +1371,8 @@ func _hit(brick: Brick, cause: Cause, dir: Vector2, damage: float, blast_damage:
 	if brick.burn > 0.0:
 		_spread(brick, brick.burn)
 	if brick.splitter and cause != Cause.BALL and not brick.halves and balls.size() < MAX_BALLS:
-		add_ball(at, dir)
+		var half := Vector2.ONE * stats.ball_size * 0.5  # where it stood as it slid (SLIDES), on the grid
+		add_ball(brick.place(clock).get_center().clamp(half, board.size() - half), dir)
 
 
 ## `ball` hit the splitter `brick` coming along `dir`, and has bounced (SPLITTERS): a new ball goes on along `dir`
@@ -1386,11 +1387,13 @@ func _split(ball: Ball, brick: Brick, dir: Vector2) -> void:
 	var near := ball.dir.reflect(axis)
 	var along := Vector2(axis.y, axis.x) * signf(near.dot(Vector2(axis.y, axis.x)))
 	var apart := along * SPLIT_APART * ball.size
-	var spots := [[ball.pos - 2.0 * axis * (ball.pos - brick.rect().get_center()).dot(axis), dir],
+	var reach := board.reach(clock)
+	var spots := [[ball.pos - 2.0 * axis * (ball.pos - brick.place(clock).get_center()).dot(axis), dir],
 			[ball.pos + apart, near], [ball.pos - apart, ball.dir]]
 	for spot: Array in spots:
 		var box := Rect2(spot[0] - Vector2.ONE * ball.size * 0.5, Vector2.ONE * ball.size).grow(-Collide.SKIN)
-		if board.grid().encloses(box) and board.bricks_in(box).is_empty():
+		if board.grid().encloses(box) and not board.bricks_in(box.grow_individual(reach.x, reach.y, reach.x, reach.y)).any(
+				func(b: Brick) -> bool: return b.place(clock).intersects(box)):  # where each stands as it slides (SLIDES)
 			add_ball(spot[0], spot[1], ball.boost)
 			return
 	add_ball(ball.pos, near, ball.boost)  # ponytail: no room anywhere (1 split in 300 in the 109 probe): on it; more spots if that shows
@@ -2158,22 +2161,30 @@ func _nudge() -> void:
 		if ball == waiting:
 			continue
 		var half := ball.size * 0.5 + EDGE_SLOP
-		for b in board.bricks_in(ball.rect().grow_individual(reach.x, reach.y, reach.x, reach.y)):
-			if b.loose() or b.booster or clock >= b.slid_at + b.slid_for + Brick.TICK:
-				continue
-			var r := b.place(clock)
-			if not Collide.overlap(r, ball.rect()):
-				continue
-			var to := ball.pos
-			if absf(b.slid.x) >= absf(b.slid.y):  # it stood `slid` from its squares: it moves the other way
-				to.x = r.position.x - half if b.slid.x > 0.0 else minf(r.end.x + half, board.size().x - half)
-			else:
-				to.y = r.position.y - half if b.slid.y > 0.0 else r.end.y + half
-				if to.y < half or to.y > board.size().y - half:
-					to.y = r.end.y + half if b.slid.y > 0.0 else r.position.y - half
-			ball.from += to - ball.pos
-			ball.pos = to
-			ball.pushes += 1
+		# A push may put it on a body beside the one it left (a tooth's other half): look again till none moves it.
+		# ponytail: 8 looks at most, so two bodies closing on it cannot loop; left on one past that.
+		var again := true
+		for look in 8:
+			if not again:
+				break
+			again = false
+			for b in board.bricks_in(ball.rect().grow_individual(reach.x, reach.y, reach.x, reach.y)):
+				if b.loose() or b.booster or clock >= b.slid_at + b.slid_for + Brick.TICK:
+					continue
+				var r := b.place(clock)
+				if not Collide.overlap(r, ball.rect()):
+					continue
+				var to := ball.pos
+				if absf(b.slid.x) >= absf(b.slid.y):  # it stood `slid` from its squares: it moves the other way
+					to.x = r.position.x - half if b.slid.x > 0.0 else minf(r.end.x + half, board.size().x - half)
+				else:
+					to.y = r.position.y - half if b.slid.y > 0.0 else r.end.y + half
+					if to.y < half or to.y > board.size().y - half:
+						to.y = r.end.y + half if b.slid.y > 0.0 else r.position.y - half
+				again = again or to != ball.pos
+				ball.from += to - ball.pos
+				ball.pos = to
+				ball.pushes += 1
 
 
 

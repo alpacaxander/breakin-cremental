@@ -295,7 +295,8 @@ func _attack(p_seed: int, wrong: Dictionary, seen: Dictionary, cfg := {}) -> voi
 				if brick.squares().has(Board.square_at(p - n * 0.5)):
 					touched = true
 					var other: Brick = round.board.squares.get(Board.square_at(p + n * 0.5))
-					covered = covered and other != null and not other.booster  # a ball inside a booster meets the brick beside it
+					# a ball inside a booster meets the brick beside it; a body sliding onto that square stands off it (Round, SLIDES)
+					covered = covered and other != null and not other.booster and other.slide(round.clock) == Vector2.ZERO
 			if touched and covered:
 				me._say(wrong, "a ball bounces off a brick face another brick covers", "%s: ball %d at %s off %s, face %s" % [tag, ball.id, ball.pos, brick.at, n])
 	round.brick_hit.connect(func(c: Brick, _hp: float, cause: Round.Cause) -> void:
