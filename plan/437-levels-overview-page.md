@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -85,3 +85,10 @@ Round 2:
 - **Questions:**
   1. Anything to add or drop?
   2. Should the docs be fixed to match the build (items 1 to 7), or are any of those builds wrong?
+- **Round 2 page:** https://claude.ai/artifact/95Eh2rM3yNnmBNXup86qy7 ("Ten levels at other size caps"). Buttons pick a cap (48, 40, 32, 24 rows; `#cap-40` and so on); a table gives every level's rows under each cap and today's; an at-a-glance table sets today against the picked cap (rows, zoom, boss at the line, bricks, painted bricks a second, coins); then a section a level: today's and the cap's drawings side by side (rank 0 and Arena Size maxed, all four at one scale), the boss's front over time for all four, and round 1's numbers in four columns (today, today maxed, cap, cap maxed), Brick Density ranks included. Not in the gallery, as round 1.
+- **Round 2, how the caps are split** (Your call): level 10 keeps today's three quarters of the cap (48 of 64), rounded down to a multiple of 4, and Arena Size the rest at +4 a rank, so it has fewer ranks: 24 → 16 + 8 (2 ranks), 32 → 24 + 8 (2), 40 → 28 + 12 (3), 48 → 36 + 12 (3). The levels between are 12 + (level 10 − 12) × (n − 1) ÷ 9 rounded to the nearest multiple of 4; under 24 that is levels 1 to 5 at 12 rows and 6 to 10 at 16.
+- **Round 2, how the numbers were got:** round 1's throwaway scene (not committed, deleted), but each level built with `Levels.read(n, rows)`, the generator's own rows override (Board.grow, as Arena Size uses: a length grows or shrinks with the columns, and a pattern painted taller than its rows is cut). 69 distinct (level, rows) pairs, every Brick Density rank each. Today's pairs reproduce round 1's numbers exactly. Odd-brick shares were not re-measured: they are a chance per brick and do not move with size.
+- **Round 2, what stood out:** a smaller level reaches its boss sooner at the same pace (level 10 at 16 rows: boss at the line at 87 s against 136 s). Cut patterns change density: Stairs at 12 rows is 19% dense (33% at 20+), Blocks 40% at 16 rows against 60% at 48. Invaders slows sharply at 44 and 56 rows (boss at the line at 186 and 212 s, against 126 s at 40).
+- **Round 2 questions:**
+  1. Is the split right (level 10 three quarters, Arena Size fewer ranks), or should Arena Size keep 4 ranks at smaller steps (not possible below +4 a rank, as rows are multiples of 4), or level 10 take more?
+  2. Which cap, if any, should become a ticket?
