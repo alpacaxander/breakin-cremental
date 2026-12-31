@@ -1,7 +1,7 @@
 ---
 id: 425
 title: Brick animation presets in the game, to pick from
-status: ready
+status: done
 kind: group
 parent: 288
 blocked_by: []
