@@ -1,7 +1,7 @@
 ---
 id: 440
 title: Mockup of the upgrade web with 439's changes, and ways to show a node's resource
-status: draft
+status: running
 kind: explore
 parent: 439
 ---
@@ -11,15 +11,15 @@ parent: 439
 
 (The whole ask, with the upgrade changes, is 439's.)
 
+> 440, I changed my mind. Just pick a few upgrades to show the slight design changes with.
+
 ## Intent
-- The whole upgrade web as built (97 nodes), with 439's changes in place: the new brick-count damage node before Arena Size, the Boss Damage tiers changed, the new Shield damage node above the Shield, today's Boss Damage III and IV gone.
-- A few different ways (3 or 4) for a node to show which resource buys it: coins, gold or a key. The owner switches between them on the page.
-- The changed and new nodes are marked so the owner can find them.
+- A few upgrade nodes, not the whole web, each drawn in 3 or 4 switchable ways of showing which resource buys it: coins, gold or a key, with the slight design differences between them.
+- *(assumed)* Pick nodes that cover each resource and state (a coin node, a gold node, a key node, ones you can and cannot afford, owned), and include one or two of 439's new or changed nodes.
 
 ## Done when
-- A published Artifact, linked in Notes, laid out from the real web (`src/hub/web.tscn`), in the game's palette.
+- A published Artifact, linked in Notes, with the nodes drawn as the game draws them (`src/hub/upgrade_node.gd`), in the game's palette.
 - 3 or 4 switchable ways to show a node's resource, each a line on what it is.
-- Placeholder numbers for the new upgrades in their tooltips or a side panel, marked as placeholders, with the ones you would start from.
 - Status is needs-input.
 
 ## Decided
@@ -27,7 +27,6 @@ parent: 439
 
 ## Your call
 - The ways to show the resource (for example a frame or border colour, a corner badge with the glyph, the node's fill, or the price shown on the node).
-- Placeholder numbers for the new upgrades.
 - Whether to put it in the mockup gallery; if so, keep its STATUS map current.
 
 ## Pointers
