@@ -8,12 +8,12 @@ const AIMS := {"columns": [], "march": [], "checkerboard": []}
 ## `length`: Board.length, the boss's column, Board.MOAT past where the pattern ends; `boss`: Board.boss_hp; Board.level is its number; `front`, `back`: Board.front_hp, back_hp.
 const LEVELS := {
 	"columns": {"title": "Columns", "rows": 12, "bricks": 54, "top": 1, "at_top": 54, "hits": 54, "advance": [LevelMove.Waves.LANES, 2, 12, 0.05, 1.0, 2.0], "repeat": 12, "length": 96, "boss": 1400, "front": 2.0, "back": 25.0},
-	"march": {"title": "March", "rows": 16, "bricks": 96, "top": 1, "at_top": 96, "hits": 96, "advance": [LevelMove.Waves.BANDS, 2, 8, 0.15, 1.0, 2.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
+	"march": {"title": "March", "rows": 16, "bricks": 72, "top": 1, "at_top": 72, "hits": 72, "advance": [LevelMove.Waves.BANDS, 6, 8, 3.0, 1.0, 6.0], "repeat": 6, "length": 98, "boss": 25000, "front": 60.0, "back": 120.0},
 	"checkerboard": {"title": "Checkerboard", "rows": 20, "bricks": 160, "top": 1, "at_top": 160, "hits": 160,
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 450000, "front": 120.0, "back": 360.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## walls and level 2's groups are 3 bricks wide, some right of the grid; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
+## walls, some right of the grid, and level 2's groups are 3 bricks wide; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
 const CELLS := {
 	"columns": {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
@@ -23,9 +23,9 @@ const CELLS := {
 	},
 	"march": {
 		Vector2i(0, 0): 0, Vector2i(71, 0): 0, Vector2i(0, 7): 0, Vector2i(71, 7): 0, Vector2i(21, 0): 0, Vector2i(22, 1): 0,
-		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(64, 0): 1, Vector2i(66, 0): 1, Vector2i(67, 0): 0,
-		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(69, 2): 1, Vector2i(69, 6): 1,
-		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # 60 and up wait off screen
+		Vector2i(22, 0): 1, Vector2i(24, 0): 1, Vector2i(25, 0): 0, Vector2i(52, 0): 1, Vector2i(54, 0): 1, Vector2i(55, 0): 0,
+		Vector2i(22, 2): 0, Vector2i(25, 2): 1, Vector2i(27, 2): 1, Vector2i(57, 2): 1, Vector2i(57, 6): 1, Vector2i(58, 0): 0,
+		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # the boss lays the rest
 	},
 	"checkerboard": {
 		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
