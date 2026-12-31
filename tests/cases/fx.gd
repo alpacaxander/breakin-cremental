@@ -1,7 +1,7 @@
 extends RefCounted
 ## The effects (src/level/fx/fx.gd), as far as they can be checked without eyes: what clear() leaves, that the
 ## round is let go, the freeze and its cap, the caps in the worst burst (four blasts in one step) and what that
-## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, and that a
+## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, the preset picker's switches (src/debug/looks.gd), and that a
 ## watched round plays exactly like one nobody watches. How they look is tests/shots/fx.gd.
 ##
 ## Every upgrade is owned, so combos are on. Fx's own clock is driven by
@@ -37,6 +37,7 @@ func run(p_t: Node) -> void:
 	await _calm()
 	await _boss()
 	await _heavy()
+	await _looks()
 	await _bursts()
 	await _same_round()
 	await _cost()
@@ -595,14 +596,63 @@ func _boss() -> void:
 func _heavy() -> void:
 	await _play(10)
 	t.check(round.board.heavy(), "Blocks, level 10, is a heavy level")
-	while fx._landing_at > round.clock and round.clock < 10.0:
-		round.step(1.0 / 60.0, round.paddle.y)
-	fx._asked.clear()
-	fx._strength = 0.0
-	fx._land()
+	_land_next()
 	var counts: Array = fx._asked.map(func(a: Array) -> float: return a[3])
 	t.check(fx._strength >= Fx.HEAVY_SHAKE and counts.has(Fx.HEAVY_SPARKS) and counts.has(0.0) and not counts.has(Fx.SHIFT_SPARKS),
 			"its blocks land with a shake of %.1f and %d squares off each front face only" % [Fx.HEAVY_SHAKE, Fx.HEAVY_SPARKS])
+
+
+## Steps the round to its next landing and lands it (Fx._land) on no squares, swells or shake from before.
+func _land_next() -> void:
+	while fx._landing_at > round.clock and round.clock < 10.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+	fx._asked.clear()
+	fx._marks.clear()
+	fx._strength = 0.0
+	fx._land()
+
+
+## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern, and the game's six beats as
+## switches that a preset sets and that turn their effect off. Ends on today's look.
+func _looks() -> void:
+	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "every switch starts on: today's look")
+	t.check(Looks.presets["069"].size() == 7, "the picker has 069's seven presets")
+	for n in range(1, Levels.count() + 1):
+		var pattern := Levels.read(n).title.to_lower()
+		t.check(Looks.presets.get(pattern, []).size() == 3, "and three of level %d's own (%s)" % [n, pattern])
+	var picker: Looks = (load("res://src/debug/looks.gd") as GDScript).new()
+	t.add_child(picker)
+	await _play(10)
+	var f1 := InputEventKey.new()
+	f1.physical_keycode = Looks.KEY
+	f1.pressed = true
+	picker._input(f1)
+	t.check(picker._win.visible and picker._pattern == "blocks", "F1 opens the picker on the presets of the level open")
+	while not _glows() and round.clock < 10.0:
+		round.step(1.0 / 60.0, round.paddle.y)
+	var glowed := _glows()
+	var quiet: Dictionary = Looks.presets["069"][1]
+	picker._pick(quiet)
+	t.check(Looks.matches(quiet) and Fx.looks.keys().filter(func(id: String) -> bool: return Fx.looks[id]) == ["hitFlash", "breakFx"],
+			"Quiet leaves only the hit flash and the break pop on, and is lit")
+	t.check(glowed and not _glows(), "a brick about to step glows, and with the warning glow off it does not")
+	_land_next()
+	t.check(fx._asked.is_empty() and fx._strength == 0.0 and fx._marks.is_empty(), "a landing then has no shake, squares or swell")
+	picker._flip(false, "breakFx")
+	t.check(not Looks.matches(quiet), "a switch flipped by hand darkens the preset")
+	var brick: Brick = _plain(round)[0]
+	fx._on_brick_broken(brick, Round.Cause.BLAST, Vector2.RIGHT, 0)
+	t.check(fx._asked.is_empty(), "with the break pop off a break throws no squares")
+	Looks.apply(Looks.presets["069"][0])
+	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "Today puts every switch back on")
+	await t.tree().process_frame  # the panel builds, as after a pick
+	picker.free()
+
+
+## Whether any brick on screen glows before its step (LevelArena._step_glow).
+func _glows() -> bool:
+	var arena := level.get_node("Arena") as LevelArena
+	return round.board.bricks.any(func(b: Brick) -> bool: return arena._step_glow(b) > 0.0)
 
 
 ## The furthest the shake goes at full strength, over 60 frames.
