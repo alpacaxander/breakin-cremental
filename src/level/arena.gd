@@ -12,10 +12,12 @@ extends Node2D
 ##                                                             or trembles (_boss)
 ##
 ## A MOVING LEVEL (Round, MOVING LEVELS) moves wave by wave, each body sliding steadily onto its new squares; it is
-## drawn where the rules say it stands (Brick.place, Round, SLIDES), so a ball meets what is drawn. For Fx.SHIFT_WARN s
+## drawn where the rules say it stands (Brick.place, Round, SLIDES), so a ball meets what is drawn, but for a dev's
+## pick of the ideas that move a brick's picture (Fx.picture), which leave the rules alone. For Fx.SHIFT_WARN s
 ## before a body's step (Round.step_in) its paddle-side face glows brighter, holding while it waits; a field that
 ## creeps (LevelMove.creeps) never glows. Fx lands each slide as it ends. A ghost the boss lays (Brick.ghost, Round,
 ## THE BOSS) is drawn hollow, cut at the boss's face as it slides out of it (_ghost).
+## The look's ideas that change a brick's shape (Fx.look, Fx.smear; 428) draw it off its rules' shape, in the picture only.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
 ##                   cannons and the balls
@@ -108,6 +110,7 @@ var round: Round
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _glowing := false  # a brick glowed in the last draw (_step_glow)
+var _shaped := false  # a brick was drawn off its rules' shape in the last draw (Fx.look): it stretches, squashes or unfolds
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
 var _valves := false  # a booster flashed, cooled or closed in the last draw, so it is drawn every frame
@@ -200,7 +203,7 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var moving := round.board.reach(round.clock) != Vector2.ZERO or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves  # the boss's shove, a burn's flicker, a booster's face
+	var moving := round.board.reach(round.clock) != Vector2.ZERO or _glowing or _shaped or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves or fx.pictured  # the boss's shove, a burn's flicker, a booster's face, a moving picture
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -215,14 +218,9 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 	_bricks.queue_redraw()
 
 
-## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.SHIFT_WARN; on a heavy level Fx.HEAVY_WARN, no
-## longer than a body stands still), held while it waits; 0 with Fx.looks' warning glow off.
+## How far the glow before `brick`'s next step has come, 0 to 1 (Fx.warning); 0 with Fx.looks' warning glow off.
 func _step_glow(brick: Brick) -> float:
-	if round.board.creeps() or not Fx.looks.warn:
-		return 0.0
-	var a := round.board.advance
-	var warn := minf(Fx.HEAVY_WARN, a.every - a.slide_time()) if round.board.heavy() else Fx.SHIFT_WARN
-	return clampf(1.0 - round.step_in(brick) / warn, 0.0, 1.0)
+	return Fx.warning(round, brick) if Fx.looks.warn else 0.0
 
 
 # How far the picture is from the step before (0) to the last step (1).
@@ -507,6 +505,9 @@ func _draw_bricks() -> void:
 	_burns = false
 	_valves = false
 	_glowing = false
+	_shaped = false
+	var trails: Array[Rect2] = []  # Fx.smear's, drawn over the bricks, each in the colour in `smeared`
+	var smeared: Array[Color] = []
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
 		var rect := brick.place(round.clock)  # where it stands as it slides (Round, SLIDES)
@@ -515,8 +516,18 @@ func _draw_bricks() -> void:
 			if not board.in_view(brick):
 				continue
 			rect = brick.box()
-			_bricks.draw_set_transform_matrix(brick.crate.xform())
+			_bricks.draw_set_transform_matrix(brick.crate.xform().translated(fx.picture(brick)))
 		else:
+			if brick != round.boss:  # the look's place and shape (Fx.picture, Fx.look): only the picture, a ball meets `rect`
+				if rect.position.x < board.size().x:  # in view
+					rect.position += fx.picture(brick)
+				var drawn := fx.look(brick, rect)
+				_shaped = _shaped or drawn.has_area() and drawn != rect
+				rect = drawn
+				var trail := fx.smear(brick, rect)
+				if trail.has_area():
+					trails.append(trail)
+					smeared.append(Color(Palette.brick(brick), Fx.SMEAR_ALPHA))
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
 			if rect.size.x <= 2.0:
 				continue  # waiting off screen on a moving level, or still wholly behind the back wall
@@ -541,6 +552,8 @@ func _draw_bricks() -> void:
 			var heavy := round.board.heavy()
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.HEAVY_EDGE if heavy else Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, (Fx.HEAVY_PALE if heavy else Fx.SHIFT_PALE) * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+	for i in trails.size():
+		_bricks.draw_rect(trails[i], smeared[i])
 
 
 ## A ghost the boss lays (Brick.ghost, Round, THE BOSS) in `rect`, 1 unit in: its kind's colour unlit, hollow, a

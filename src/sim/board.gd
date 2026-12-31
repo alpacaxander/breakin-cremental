@@ -195,8 +195,9 @@ func put(brick: Brick, at: Vector2i) -> Brick:
 
 ## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
 ## move onto must be free or one of theirs. Each takes its new squares at once and slides onto them from where it
-## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once). A loose crate goes as far
-## at once, its bodies keeping their squares in its frame.
+## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once), a ghost no sooner than its
+## slide out of the boss ends (Round, THE BOSS). A loose crate goes as far at once, its bodies keeping their squares in
+## its frame.
 func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 	var crates := {}
 	if reach(now) == Vector2.ZERO:
@@ -209,10 +210,11 @@ func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 				squares.erase(s)
 	for brick in group:
 		if not brick.loose():
+			var lands := brick.slid_at + brick.slid_for  # a ghost still lands on time (Round, THE BOSS)
 			brick.at += step
 			brick.slid = brick.slide(now) - Vector2(step) * SQUARE
 			brick.slid_at = Brick.tick(now)  # from the TICK it stands at, so no motion is lost
-			brick.slid_for = time
+			brick.slid_for = maxf(time, lands - brick.slid_at) if brick.ghost else time
 			_reach = _reach.max(brick.slid.abs())
 			if not brick.ghost:
 				for s in brick.squares():
@@ -263,13 +265,13 @@ func take(brick: Brick) -> void:
 			file(crate)
 
 
-## Makes `brick`, on the board, a ghost (Brick.ghost; Round, THE BOSS): off its squares, standing `from` units right of
+## Makes `brick`, on the board, a ghost (Brick.ghost; Round, THE BOSS): off its squares, standing `from` units off
 ## them until the round's clock `at`, then sliding onto them steadily over `time` s (Brick.slide).
-func ghost(brick: Brick, from: float, at: float, time: float) -> void:
+func ghost(brick: Brick, from: Vector2, at: float, time: float) -> void:
 	for s in brick.squares():
 		squares.erase(s)
 	brick.ghost = true
-	brick.slid = Vector2(from, 0.0)
+	brick.slid = from
 	brick.slid_at = Brick.tick(at)
 	brick.slid_for = time
 	_reach = _reach.max(brick.slid.abs())
@@ -457,10 +459,10 @@ func _like(b: Brick, y: int) -> bool:
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), with one of INVADERS Invaders (_invaders), and
-## with one of JOSTLE Jostle (_jostle).
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's, and a ladder's `by`
+## its repeat (LevelMove.ladder). With a `slope` it lays out stairs instead (_stairs), with a `noise` Scatter
+## (_scatter), with an advance of LOCKS Locks (_locks), with one of TEETH Teeth (_teeth), with one of SHOVE Blocks
+## (_blocks), with one of INVADERS Invaders (_invaders), and with one of JOSTLE Jostle (_jostle).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.JOSTLE and not bricks.is_empty():
 		_jostle(percent)
@@ -519,6 +521,11 @@ func densify(percent: float) -> void:
 	if advance:
 		advance = advance.duplicate()
 		advance.size = now.w
+		if advance.ladder:  # a step of a whole repeat, at the same columns a second
+			var scale := float(now.x) / advance.by
+			advance.every *= scale
+			advance.apart *= scale
+			advance.by = now.x
 
 
 # Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
@@ -588,7 +595,9 @@ func _scatter(percent: float) -> void:
 # the share of the grid's height AIRLOCK gives at the density nearest `percent` (so Arena Size keeps the shares):
 # 4-square bricks from the wall in and what is left as one smaller brick at the block's inner face, with its share of
 # the HP. Brick Density shrinks the rooms first, then thickens the blocks. `lock` becomes half the lane, so a shut
-# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied.
+# door's halves meet in the middle over the frame's lane, and `repeat` the pattern's span, so nothing is copied. The
+# last unit stands flush to the moat, the room in front of it taking the columns left over, so the boss that lays it
+# stands the moat behind it (423).
 # ponytail: one HP all over, the first painted brick's, as _stairs.
 func _locks(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
@@ -605,7 +614,10 @@ func _locks(percent: float) -> void:
 	repeat = pattern_end() - first
 	bricks.clear()
 	squares.clear()
-	for c in range(first, pattern_end() - 2 * w + 1, 2 * w + room):
+	var units := range(first, pattern_end() - 2 * w + 1, 2 * w + room)
+	if units:
+		units[-1] = pattern_end() - 2 * w
+	for c in units:
 		for x in range(c, c + 2 * w):
 			for k in range(0, block, 4):
 				var run := mini(4, block - k)
@@ -614,43 +626,55 @@ func _locks(percent: float) -> void:
 
 
 ## Locks (_locks): the slab the column `x` as painted is in, counted from the pattern's front column `first`: A frames
-## even and B doors odd (door k is slab 2k + 1), -1 in a room.
+## even and B doors odd (door k is slab 2k + 1), -1 in a room or past the last unit, flush to the moat.
 func slab(x: int, first: int) -> int:
 	var w := advance.size
 	var period := 2 * w + room
-	var u := posmod(x - first, period)
+	var last := floori(float(pattern_end() - 2 * w - first) / period)
+	var k := mini(floori(float(x - first) / period), last)
+	var u := x - first - k * period if k < last else x - pattern_end() + 2 * w
 	@warning_ignore("integer_division")
-	return -1 if u >= 2 * w else floori(float(x - first) / period) * 2 + u / w
+	return -1 if u < 0 or u >= 2 * w else k * 2 + u / w
 
 
-# Teeth (densify), 206's Molars: from the pattern's front column (the leftmost painted) to pattern_end(), as many
-# whole lanes as fit, each a tooth and the advance's `by` columns of gap behind it (the step, so a step bites), the
-# teeth against the floor and the ceiling by turns from the floor (Round, TEETH switches them). A tooth is 7/12 of the
-# grid's height long (so Arena Size grows it and the tips overlap), and as wide as `percent` asks: Brick Density widens
-# the teeth to 8 columns, then lengthens them to 3/4 of the height at 50%, then widens them on; over 70% asked lays
-# 70%. 4-square bricks from the wall in and what is left as one smaller brick at the tip, with its share of the HP.
-# `lock` becomes the height less the length, the advance's `size` the lane, and `repeat` the lanes' span, so nothing is
-# copied. ponytail: one HP all over, the first painted brick's, as _stairs.
+# Teeth (densify), 206's Molars: lanes on a grid ending at `length` (the boss's column, 421), each a tooth and the
+# advance's `by` columns of gap behind it (the step, so a step bites), so the last lane's gap is the moat (Board.MOAT's
+# 4), and as many as reach the pattern's front column (the leftmost painted), the front one cut there (the advance's
+# `cut`); the teeth against the floor and the ceiling by turns from the front lane's floor (Round, TEETH switches them).
+# A tooth is 7/12 of the grid's height long (so Arena Size grows it and the tips overlap), and as wide as `percent`
+# asks: Brick Density widens the teeth to 8 columns, then lengthens them to 3/4 of the height at 50%, then widens them
+# on; over 70% asked lays 70%. 4-square bricks from the wall in and what is left as one smaller brick at the tip, with
+# its share of the HP. `lock` becomes the height less the length, the advance's `size` the lane, and `repeat` two
+# lanes, a tooth on each wall: only the lanes before the back's whole repeats, one repeat more and each that ends in view
+# are painted, and the round copies the last on to the moat, or its boss lays it (src/sim/laying/teeth.gd). ponytail:
+# one HP all over, the first painted brick's, as _stairs.
 func _teeth(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
 	var f := clampf(percent / 100.0, 0.05, 0.7)
-	var length := roundi(height * clampf(f * 1.5, 7.0 / 12.0, 0.75))
-	var width := maxi(1, roundi(advance.by * f / (float(length) / height - f)))
-	lock = height - length
+	var tall := roundi(height * clampf(f * 1.5, 7.0 / 12.0, 0.75))
+	var width := maxi(1, roundi(advance.by * f / (float(tall) / height - f)))
+	var size := width + advance.by
+	var lanes := ceili(float(length - first + width) / size) - 1  # the most whose tooth reaches `first`
+	var from := length - lanes * size  # the front lane's column, uncut
+	lock = height - tall
 	advance = advance.duplicate()
-	advance.size = width + advance.by
-	@warning_ignore("integer_division")
-	repeat = (pattern_end() - first) / advance.size * advance.size
+	advance.size = size
+	advance.cut = maxi(first - from, 0)
+	repeat = size * 2
+	var painted := mini(lanes, 3 + (lanes - 1) % 2)  # to the first whole repeat from the back, and one more
+	while painted + 2 <= lanes and from + (painted + 2) * size <= cols:  # and each repeat more that ends in view
+		painted += 2
 	bricks.clear()
 	squares.clear()
-	for x in range(first, first + repeat):
-		if posmod(x - first, advance.size) >= width:
+	for x in range(maxi(first, from), from + painted * size):
+		if posmod(x - from, size) >= width:
 			continue
-		var top := advance.lane(x, first) % 2 == 1
-		for k in range(0, length, 4):
-			var run := mini(4, length - k)
+		@warning_ignore("integer_division")
+		var top := (x - from) / size % 2 == 1
+		for k in range(0, tall, 4):
+			var run := mini(4, tall - k)
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k if top else height - k - run))
 
 

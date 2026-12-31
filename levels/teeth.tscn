@@ -3,6 +3,10 @@
 [ext_resource type="TileSet" path="res://levels/bricks.tres" id="1_teeth"]
 [ext_resource type="Script" path="res://levels/level.gd" id="2_teeth"]
 [ext_resource type="Script" path="res://src/sim/level_move.gd" id="3_teeth"]
+[ext_resource type="Script" path="res://src/sim/laying/teeth.gd" id="4_lays"]
+
+[sub_resource type="Resource" id="Resource_lays"]
+script = ExtResource("4_lays")
 
 [sub_resource type="Resource" id="Resource_advance"]
 script = ExtResource("3_teeth")
@@ -13,6 +17,7 @@ apart = 0.15
 first = 1.0
 every = 4.0
 glide = 0.25
+lays = SubResource("Resource_lays")
 
 [node name="Teeth" type="TileMapLayer"]
 texture_filter = 1

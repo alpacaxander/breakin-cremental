@@ -1,7 +1,7 @@
 extends RefCounted
 ## The effects (src/level/fx/fx.gd), as far as they can be checked without eyes: what clear() leaves, that the
 ## round is let go, the freeze and its cap, the caps in the worst burst (four blasts in one step) and what that
-## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, the preset picker's switches (src/debug/looks.gd), and that a
+## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, the preset picker's switches (src/debug/looks.gd), how far the ideas that move a picture stray, and that a
 ## watched round plays exactly like one nobody watches. How they look is tests/shots/fx.gd.
 ##
 ## Every upgrade is owned, so combos are on. Fx's own clock is driven by
@@ -9,6 +9,10 @@ extends RefCounted
 
 ## The script time one frame may cost at the worst burst, in microseconds.
 const BUDGET := 4000
+## The game's six beats, Fx.looks' ids on in today's look.
+const BEATS: Array[String] = ["warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx"]
+
+const Middle := preload("res://tests/cases/middle.gd")
 
 var t: Node
 var main: Main
@@ -38,6 +42,8 @@ func run(p_t: Node) -> void:
 	await _boss()
 	await _heavy()
 	await _looks()
+	await _brick_shapes()
+	_pictures()
 	await _bursts()
 	await _same_round()
 	await _cost()
@@ -615,7 +621,7 @@ func _land_next() -> void:
 ## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern, and the game's six beats as
 ## switches that a preset sets and that turn their effect off. Ends on today's look.
 func _looks() -> void:
-	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "every switch starts on: today's look")
+	t.check(_on() == BEATS, "every switch starts as today: the six beats on, the ideas off")
 	t.check(Looks.presets["069"].size() == 7, "the picker has 069's seven presets")
 	for n in range(1, Levels.count() + 1):
 		var pattern := Levels.read(n).title.to_lower()
@@ -633,7 +639,7 @@ func _looks() -> void:
 	var glowed := _glows()
 	var quiet: Dictionary = Looks.presets["069"][1]
 	picker._pick(quiet)
-	t.check(Looks.matches(quiet) and Fx.looks.keys().filter(func(id: String) -> bool: return Fx.looks[id]) == ["hitFlash", "breakFx"],
+	t.check(Looks.matches(quiet) and _on() == ["hitFlash", "breakFx"],
 			"Quiet leaves only the hit flash and the break pop on, and is lit")
 	t.check(glowed and not _glows(), "a brick about to step glows, and with the warning glow off it does not")
 	_land_next()
@@ -644,9 +650,103 @@ func _looks() -> void:
 	fx._on_brick_broken(brick, Round.Cause.BLAST, Vector2.RIGHT, 0)
 	t.check(fx._asked.is_empty(), "with the break pop off a break throws no squares")
 	Looks.apply(Looks.presets["069"][0])
-	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "Today puts every switch back on")
+	t.check(_on() == BEATS, "Today puts the six beats back on, the ideas off")
 	await t.tree().process_frame  # the panel builds, as after a pick
 	picker.free()
+
+
+## The switches on, in Fx.looks' order.
+func _on() -> Array[String]:
+	return Fx.looks.keys().filter(func(id: String) -> bool: return Fx.looks[id])
+
+
+## The ideas that change a brick's shape (428), switches off in today's look, in the picture only. On Columns a brick
+## sliding toward the paddle is drawn longer along its way and thinner, its front face kept, with a smear behind it,
+## and squashed as it lands, then as it stands; a wall the boss lays is folded in its face, unfolds out of it once
+## past halfway, and swells as it turns solid. On every level's own motion a sliding brick is drawn stretched and
+## smeared, and one coming into view or laid unfolds.
+func _brick_shapes() -> void:
+	await _play(1)
+	Fx.looks.stretch = true
+	Fx.looks.smear = true
+	var r := Middle.untouched(Levels.read(1).board, 0)
+	fx.watch(r)
+	var face := r.board.size().x
+	var sliding := func(b: Brick) -> bool:
+		return b != r.boss and not b.ghost and b.place(r.clock).end.x < face - 64.0 and fx._sliding(b) >= 0.0 and fx._sliding(b) < b.slid_for * 0.5
+	while not r.board.bricks.any(sliding) and r.clock < 20.0:
+		r.step(Brick.TICK, r.paddle.y)
+	var b: Brick = r.board.bricks.filter(sliding)[0]
+	var rect := b.place(r.clock)
+	var drawn := fx.look(b, rect)
+	var trail := fx.smear(b, drawn)
+	t.check(drawn.size.x > rect.size.x and drawn.size.y < rect.size.y and drawn.position.x == rect.position.x
+			and trail.position.x == drawn.end.x and trail.size.x > 0.0, "with stretch and smear, a sliding brick is drawn long and thin, its front kept, a smear behind it")
+	while fx._landed(b) < 0.0:
+		r.step(Brick.TICK, r.paddle.y)
+	rect = b.place(r.clock)
+	drawn = fx.look(b, rect)
+	t.check(drawn.size.x < rect.size.x and drawn.size.y > rect.size.y and drawn.position.x == rect.position.x
+			and not fx.smear(b, drawn).has_area(), "as it lands it squashes, and trails nothing")
+	for i in ceili(Fx.SQUASH_TIME / Brick.TICK):
+		r.step(Brick.TICK, r.paddle.y)
+	t.check(fx.look(b, b.place(r.clock)) == b.place(r.clock), "then it is drawn as it stands")
+
+	Fx.looks.stretch = false
+	Fx.looks.smear = false
+	Fx.looks.unfold = true
+	var wall: Array[Brick] = []
+	while wall.is_empty() and r.clock < 120.0:  # a wall laid in view, still in the boss's face
+		r.step(Brick.TICK, r.paddle.y)
+		var boss_at := r.boss.place(r.clock).position.x
+		if boss_at < face:
+			wall.assign(r.board.bricks.filter(func(w: Brick) -> bool: return w.ghost and w.place(r.clock).get_center().x >= boss_at))
+	var folded := wall.all(func(w: Brick) -> bool: return not fx.look(w, w.place(r.clock)).has_area())
+	var g := wall[0]
+	while g.place(r.clock).get_center().x >= r.boss.place(r.clock).position.x:
+		folded = folded and not fx.look(g, g.place(r.clock)).has_area()
+		r.step(Brick.TICK, r.paddle.y)
+	folded = folded and not fx.look(g, g.place(r.clock)).has_area()  # its centre just past the face: it starts to unfold
+	r.step(Brick.TICK, r.paddle.y)
+	rect = g.place(r.clock)
+	var at := r.boss.place(r.clock).position.x
+	drawn = fx.look(g, rect)
+	t.check(folded and drawn.has_area() and is_equal_approx(drawn.end.x, at) and drawn.size.x < at - rect.position.x,
+			"with unfold in, a laid ghost is folded in the boss's face, then grows out of it")
+	for i in ceili(Fx.UNFOLD_TIME / Brick.TICK):
+		r.step(Brick.TICK, r.paddle.y)
+	t.check(fx.look(g, g.place(r.clock)) == g.place(r.clock), "and is drawn where it stands %.2f s later" % Fx.UNFOLD_TIME)
+	while wall.any(func(w: Brick) -> bool: return w.ghost):
+		r.step(Brick.TICK, r.paddle.y)
+	fx._marks.clear()
+	for w in wall:
+		fx.look(w, w.place(r.clock))
+	t.check(fx._marks.size() == wall.filter(r.board.in_view).size() and not fx._marks.is_empty(),
+			"each brick of the wall swells as it turns solid (the arrival swell)")
+
+	Fx.looks.stretch = true
+	Fx.looks.smear = true
+	for n in range(1, Levels.count() + 1):
+		r = Middle.untouched(Levels.read(n).board, 0)
+		fx.watch(r)
+		var seen := {}
+		if r.board.advance.waves == LevelMove.Waves.TEETH:  # its laid teeth grow out of the walls (421): none comes past a face
+			seen.unfold = true
+		while r.clock < 40.0 and seen.size() < 3:
+			r.step(Brick.TICK * 6, r.paddle.y)
+			for x: Brick in r.board.bricks:
+				if x == r.boss or x.loose():
+					continue
+				rect = x.place(r.clock)
+				drawn = fx.look(x, rect)
+				if drawn.has_area() and drawn.size != rect.size and not fx._unfolds.has(x):
+					seen.stretch = true
+				if fx.smear(x, drawn).has_area():
+					seen.smear = true
+			if not fx._unfolds.is_empty():
+				seen.unfold = true
+		t.check(seen.size() == 3, "on level %d a sliding brick is drawn stretched and smeared, and one unfolds into view (%s)" % [n, seen.keys()])
+	Looks.apply(Looks.presets["069"][0])
 
 
 ## Whether any brick on screen glows before its step (LevelArena._step_glow).
@@ -719,6 +819,40 @@ func _same_round() -> void:
 		same = same and watched.balls[i].pos == bare.balls[i].pos
 	t.check(same and watched.tally.best_combo > 3, "a watched round plays exactly like one nobody watches (%d coins against %d)" % [watched.coins, bare.coins])
 	watcher.free()
+
+
+## The ideas that move a brick's picture (Fx.picture, 427), all on, for 10 s of every level, a round watched beside one
+## nobody watches: the two play the same, and no brick in view is drawn further from where the rules have it than its
+## own move (Brick.slid) and the ideas' own reach.
+func _pictures() -> void:
+	Main.show_hub()
+	for id in Fx.PICTURE:
+		Fx.looks[id] = true
+	var reach := Fx.LEAN.x + Fx.OVERSHOOT.x + Fx.ELASTIC.x + Fx.SHIVER + Fx.BOB.x + Fx.RECOIL.x
+	var stats := Progress.snapshot()
+	for n in range(1, Levels.count() + 1):
+		var watcher := Fx.new()
+		t.add_child(watcher)
+		var board := Levels.read(n).board
+		var watched := Round.new(board, stats, 11)
+		var bare := Round.new(board, stats, 11)
+		watcher.watch(watched)
+		var far := 0.0  # the furthest a picture strayed past its move
+		for i in 600:
+			for one: Round in [watched, bare]:
+				if not one.balls.is_empty():
+					one.step(1.0 / 60.0, one.balls[0].pos.y)
+			watcher._physics_process(1.0 / 60.0)
+			watcher._process(1.0 / 60.0)
+			for b in watched.board.bricks:
+				if b.place(watched.clock).position.x < watched.board.size().x:
+					far = maxf(far, watcher.picture(b).length() - b.slid.length())
+		var same := watched.clock == bare.clock and watched.coins == bare.coins and watched.board.bricks.size() == bare.board.bricks.size()
+		for k in mini(watched.board.bricks.size(), bare.board.bricks.size()):
+			same = same and watched.board.bricks[k].place(watched.clock) == bare.board.bricks[k].place(bare.clock)
+		t.check(same and far <= reach, "on level %d every idea that moves a picture leaves the rules alone, and none draws a brick further than its move and %.0f units from where they have it (%.1f)" % [n, reach, far])
+		watcher.free()
+	Looks.apply(Looks.presets["069"][0])
 
 
 ## What the worst burst costs in script time: the signal handlers, dealing the burst out, and drawing it.

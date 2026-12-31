@@ -3,7 +3,7 @@ extends Node
 ## The animation preset picker (425, 426; docs/devtools.md says how to use it): F1 opens and closes it. Main adds it
 ## in debug builds only, beside the Admin panel, and it is a Window embedded the same way (admin.gd). It flips
 ## Fx.looks at once, mid-round too; an id a preset names that Fx.looks does not have (an idea not yet in the game:
-## 427, 428) is ignored. Nothing is saved.
+## 427's) is ignored. Nothing is saved.
 ##
 ## FILE holds 069 round 3's presets under "069" and each level's, from plan/mockups-ball/r/382/<level>-<n>.json, under
 ## its pattern's name (levels/<name>.tscn, its title in lower case), copied, as the game reads nothing under plan/.
@@ -12,7 +12,9 @@ const KEY := KEY_F1
 const FILE := "res://src/debug/looks.json"
 ## Each switch's name in the panel, by its id in Fx.looks.
 const NAMES := {warn = "Warning glow", landShake = "Landing shake", landSquares = "Landing squares",
-		arrive = "Arrival swell", hitFlash = "Hit flash", breakFx = "Break pop"}
+		arrive = "Arrival swell", hitFlash = "Hit flash", breakFx = "Break pop", stretch = "Stretch and squash", smear = "Smear",
+		unfold = "Unfold in", wave = "Column wave", rows = "Row cascade", windup = "Wind-up", overshoot = "Overshoot",
+		stepped = "Stepped slide", shiver = "Shiver", bob = "Idle bob", recoil = "Hit recoil", elastic = "Elastic shove"}
 
 static var presets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
