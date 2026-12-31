@@ -12,7 +12,9 @@ const KEY := KEY_F1
 const FILE := "res://src/debug/looks.json"
 ## Each switch's name in the panel, by its id in Fx.looks.
 const NAMES := {warn = "Warning glow", landShake = "Landing shake", landSquares = "Landing squares",
-		arrive = "Arrival swell", hitFlash = "Hit flash", breakFx = "Break pop"}
+		arrive = "Arrival swell", hitFlash = "Hit flash", breakFx = "Break pop", wave = "Column wave", rows = "Row cascade",
+		windup = "Wind-up", overshoot = "Overshoot", stepped = "Stepped slide", shiver = "Shiver", bob = "Idle bob",
+		recoil = "Hit recoil", elastic = "Elastic shove"}
 
 static var presets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 

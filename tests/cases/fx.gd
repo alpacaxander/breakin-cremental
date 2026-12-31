@@ -1,7 +1,7 @@
 extends RefCounted
 ## The effects (src/level/fx/fx.gd), as far as they can be checked without eyes: what clear() leaves, that the
 ## round is let go, the freeze and its cap, the caps in the worst burst (four blasts in one step) and what that
-## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, the preset picker's switches (src/debug/looks.gd), and that a
+## burst costs, the layers, what reduce flashing drops, the bloom against the combo, how pop-ups join and stay unzoomed, the boss's shove and kill, the preset picker's switches (src/debug/looks.gd), how far the ideas that move a picture stray, and that a
 ## watched round plays exactly like one nobody watches. How they look is tests/shots/fx.gd.
 ##
 ## Every upgrade is owned, so combos are on. Fx's own clock is driven by
@@ -38,6 +38,7 @@ func run(p_t: Node) -> void:
 	await _boss()
 	await _heavy()
 	await _looks()
+	_pictures()
 	await _bursts()
 	await _same_round()
 	await _cost()
@@ -615,7 +616,7 @@ func _land_next() -> void:
 ## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern, and the game's six beats as
 ## switches that a preset sets and that turn their effect off. Ends on today's look.
 func _looks() -> void:
-	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "every switch starts on: today's look")
+	t.check(Looks.matches(Looks.presets["069"][0]), "the switches start on today's look: the six beats on, every idea off")
 	t.check(Looks.presets["069"].size() == 7, "the picker has 069's seven presets")
 	for n in range(1, Levels.count() + 1):
 		var pattern := Levels.read(n).title.to_lower()
@@ -644,7 +645,7 @@ func _looks() -> void:
 	fx._on_brick_broken(brick, Round.Cause.BLAST, Vector2.RIGHT, 0)
 	t.check(fx._asked.is_empty(), "with the break pop off a break throws no squares")
 	Looks.apply(Looks.presets["069"][0])
-	t.check(Fx.looks.values().all(func(on: bool) -> bool: return on), "Today puts every switch back on")
+	t.check(Fx.looks.values().count(true) == 6 and Looks.matches(Looks.presets["069"][0]), "Today puts the six beats back on and every idea off")
 	await t.tree().process_frame  # the panel builds, as after a pick
 	picker.free()
 
@@ -719,6 +720,40 @@ func _same_round() -> void:
 		same = same and watched.balls[i].pos == bare.balls[i].pos
 	t.check(same and watched.tally.best_combo > 3, "a watched round plays exactly like one nobody watches (%d coins against %d)" % [watched.coins, bare.coins])
 	watcher.free()
+
+
+## The ideas that move a brick's picture (Fx.picture, 427), all on, for 10 s of every level, a round watched beside one
+## nobody watches: the two play the same, and no brick in view is drawn further from where the rules have it than its
+## own move (Brick.slid) and the ideas' own reach.
+func _pictures() -> void:
+	Main.show_hub()
+	for id in Fx.PICTURE:
+		Fx.looks[id] = true
+	var reach := Fx.LEAN.x + Fx.OVERSHOOT.x + Fx.ELASTIC.x + Fx.SHIVER + Fx.BOB.x + Fx.RECOIL.x
+	var stats := Progress.snapshot()
+	for n in range(1, Levels.count() + 1):
+		var watcher := Fx.new()
+		t.add_child(watcher)
+		var board := Levels.read(n).board
+		var watched := Round.new(board, stats, 11)
+		var bare := Round.new(board, stats, 11)
+		watcher.watch(watched)
+		var far := 0.0  # the furthest a picture strayed past its move
+		for i in 600:
+			for one: Round in [watched, bare]:
+				if not one.balls.is_empty():
+					one.step(1.0 / 60.0, one.balls[0].pos.y)
+			watcher._physics_process(1.0 / 60.0)
+			watcher._process(1.0 / 60.0)
+			for b in watched.board.bricks:
+				if b.place(watched.clock).position.x < watched.board.size().x:
+					far = maxf(far, watcher.picture(b).length() - b.slid.length())
+		var same := watched.clock == bare.clock and watched.coins == bare.coins and watched.board.bricks.size() == bare.board.bricks.size()
+		for k in mini(watched.board.bricks.size(), bare.board.bricks.size()):
+			same = same and watched.board.bricks[k].place(watched.clock) == bare.board.bricks[k].place(bare.clock)
+		t.check(same and far <= reach, "on level %d every idea that moves a picture leaves the rules alone, and none draws a brick further than its move and %.0f units from where they have it (%.1f)" % [n, reach, far])
+		watcher.free()
+	Looks.apply(Looks.presets["069"][0])
 
 
 ## What the worst burst costs in script time: the signal handlers, dealing the burst out, and drawing it.

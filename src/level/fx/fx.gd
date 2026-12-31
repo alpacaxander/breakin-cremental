@@ -378,12 +378,47 @@ const HEAVY_SHAKE := 0.7
 const HEAVY_SPARKS := 5.0
 const HEAVY_BOSS := 16.0
 const HEAVY_POP := 10.0
-## The look's switches (425, 069's toggles but the slide, by 381-2's ids): every one on is today's look. The game's
-## six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell (_land), the hit flash on a
-## brick that holds (_on_brick_hit) and the break pop (_on_brick_broken). The preset picker (src/debug/looks.gd)
-## flips them, for a dev to pick a look by; nothing in a release does.
+## The look's switches (425, 069's toggles but the slide, by 381-2's ids): the six beats on and every idea off is
+## today's look. The game's six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell
+## (_land), the hit flash on a brick that holds (_on_brick_hit) and the break pop (_on_brick_broken). Then the ideas
+## that move a brick's picture (PICTURE). The preset picker (src/debug/looks.gd) flips them, for a dev to pick a look
+## by; nothing in a release does.
 static var looks: Dictionary[String, bool] = {warn = true, landShake = true, landSquares = true, arrive = true,
-		hitFlash = true, breakFx = true}
+		hitFlash = true, breakFx = true, wave = false, rows = false, windup = false, overshoot = false,
+		stepped = false, shiver = false, bob = false, recoil = false, elastic = false}
+## 069's ideas that move a brick's picture (427), by 381-2's numbers, in units and seconds of the round's clock. They
+## move only where a brick is drawn (picture()), never where the rules have it, and only along its own last move, so
+## a ball meets the face the rules have, never more than that move from the one drawn. The boss has none: its hits and
+## the back wall riding on it are its own (LevelArena._boss).
+##   wave       column wave: a move starts WAVE_LAG s later a column back from the field's front
+##   rows       row cascade: and ROW_LAG s later a brick row down from the top. Each still lands on time, as the rules
+##              do, catching up: the whole field's spread is scaled into LAG_SHARE of the level's slide, and none starts
+##              later than LAG_SHARE into its own (an Invaders squadron's tick). None lags on a field that creeps
+##   windup     wind-up: at rest, LEAN.x units away from the paddle over the LEAN.y s before a move toward it (a step
+##              its warning counts down to, or one the rules have begun and it waits on), and back over its first
+##              LEAN.y s; LEAN.x for each LEAN.y s it has stood still at the most, so a body that never rests barely leans
+##   overshoot  overshoot: OVERSHOOT.x units on past its place and back over OVERSHOOT.y s as it lands
+##   stepped    stepped slide: the slide drawn in STEPS hard frames, the last as it lands
+##   shiver     shiver: up to SHIVER units either way, whole ones, through its warning (warning())
+##   bob        idle bob: a BOB.x unit wave, BOB.y half turns a second, rolling down the field by BOB_SKEW a column
+##              and a brick row
+##   recoil     hit recoil: a ball's hit that holds springs it off the ball and back over RECOIL.y s, at most about
+##              2 / 3 of RECOIL.x units
+##   elastic    elastic shove: a move away from the paddle springs ELASTIC.x past and wobbles home over ELASTIC.y s
+const PICTURE: Array[String] = ["wave", "rows", "windup", "overshoot", "stepped", "shiver", "bob", "recoil", "elastic"]
+enum Idea { WAVE = 1, ROWS = 2, WINDUP = 4, OVERSHOOT = 8, STEPPED = 16, SHIVER = 32, BOB = 64, RECOIL = 128, ELASTIC = 256 }  ## PICTURE's bits, in its order
+const WAVE_LAG := 0.008
+const ROW_LAG := 0.022
+const LAG_SHARE := 0.5
+const LEAN := Vector2(3.0, 0.15)
+const LEAN_SLOP := 0.05  ## How near a move must start to when its lean was due for the move to bring it back
+const OVERSHOOT := Vector2(3.0, 0.2)
+const STEPS := 3.0
+const SHIVER := 1.5
+const BOB := Vector2(1.2, 1.2)
+const BOB_SKEW := Vector2(0.45, 0.35)
+const RECOIL := Vector2(4.5, 0.22)
+const ELASTIC := Vector2(6.0, 0.6)
 
 ## The boss (plan/062: variant A of mockup 058's hits, variant C's kill). LevelArena draws the hit from boss_hit.
 const BOSS_KNOCK := 8.0  ## A hit knocks it this many units back over BOSS_RISE s, the back wall with it,
@@ -531,6 +566,13 @@ var _stamp: Pop = null  ## The count stamped behind the bricks, while it fades; 
 static var _label_font: FontVariation = null  ## "COMBO" over the stamp: Silkscreen, spaced out
 var _landing: Dictionary[Brick, Vector2] = {}  ## A moving level's waves on their way in: each brick, the round's clock it lands at and 1 for one that comes into view (_land)
 var _landing_at := INF  ## and the soonest of those clocks
+var pictured := false  ## One of PICTURE is on, so LevelArena draws the bricks every frame
+var _ideas := 0  ## PICTURE's switches on, as Idea bits: read once a frame, as picture() runs for every brick
+var _wound: Dictionary[Brick, Vector2] = {}  ## Each brick leaning back at rest (windup): the round's clock it came to rest at, and its picture's next move is due at
+var _recoils: Dictionary[Brick, Vector3] = {}  ## Each brick a ball hit (recoil): the way off the ball, and the round's clock
+var _front := 0.0  ## The field's front (wave): the top left square of its frontmost brick as last drawn, in units
+var _front_next := INF
+var _lag_k := 0.0  ## The share of WAVE_LAG and ROW_LAG the level's slide leaves room for (LAG_SHARE)
 var _knock_from := 0.0  ## The boss's knock as its last hit came: a hit in a shove rises from there
 var _kill := INF  ## Seconds since the boss died; INF while it lives
 var _kill_rect: Rect2  ## Where it stood, cut to the grid
@@ -625,6 +667,9 @@ func clear() -> void:
 	_stepped = false
 	_landing.clear()
 	_landing_at = INF
+	_wound.clear()
+	_recoils.clear()
+	_front_next = INF
 	boss_hit = INF
 	shield_up = INF
 	boss_was = 0.0
@@ -763,6 +808,16 @@ func _process(delta: float) -> void:
 		_milestone = 0
 	if _round and _landing_at <= _round.clock:
 		_land()
+	_ideas = 0
+	for i in PICTURE.size():
+		if looks[PICTURE[i]]:
+			_ideas |= 1 << i
+	pictured = _ideas != 0
+	if _round and pictured:
+		_front = _front_next if _front_next < INF else _front
+		_front_next = INF
+		var spread := _spread(Vector2(_round.back_wall(), _round.board.size().y))
+		_lag_k = 0.0 if _round.board.creeps() or spread <= 0.0 else minf(_round.board.slide_time() * LAG_SHARE / spread, 1.0)
 	_fire.process(delta, heat)
 	_hole.process()
 
@@ -821,13 +876,16 @@ func _process(delta: float) -> void:
 func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 	var crit := _crit
 	_crit = false
-	var rect := brick.place(_round.clock).grow(-1.0)
+	var rect := _drawn(brick).grow(-1.0)
 	_last = rect.get_center()
 	if brick.booster and cause == Round.Cause.BALL:  # a pass: LevelArena widens its chevrons, no chips and no flash
 		return
 	var colour := Palette.brick(brick)
 	var ball := _nearest(rect) if cause == Round.Cause.BALL else null
 	var boss := brick == _round.boss
+	if ball and not boss and looks.recoil:
+		var off := ball.pos.direction_to(rect.get_center())
+		_recoils[brick] = Vector3(off.x, off.y, _round.clock)
 	if boss:  # its shove starts (LevelArena draws it), on every kind of hit
 		boss_was = _boss_lost
 		_boss_lost = 1.0 - hp_left / _round.boss.max_hp
@@ -858,7 +916,9 @@ func _on_brick_hit(brick: Brick, hp_left: float, cause: Round.Cause) -> void:
 func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int) -> void:
 	_hole.broken(brick, cause)
 	_crit = false  # a crit that breaks the brick has its own picture and the break's too
-	var rect := brick.place(_round.clock).grow(-1.0)
+	var rect := _drawn(brick).grow(-1.0)
+	_wound.erase(brick)
+	_recoils.erase(brick)
 	if brick == _round.boss:  # its kill (C): the hit's chips and shake, then slow motion as it swells, and it explodes
 		_boss_hit(rect, _nearest(rect) if cause == Round.Cause.BALL else null)
 		_kill = 0.0
@@ -898,7 +958,7 @@ func _on_brick_broken(brick: Brick, cause: Round.Cause, dir: Vector2, coins: int
 func _on_crit(ball: Ball, brick: Brick) -> void:
 	_crit = true
 	_swells[ball.id] = 0.0
-	var rect := brick.place(_round.clock).grow(-1.0)
+	var rect := _drawn(brick).grow(-1.0)
 	var at := ball.pos.clamp(rect.position, rect.end)
 	_ask(Rect2(at, Vector2.ZERO), Palette.brick(brick), at.direction_to(ball.pos), CRIT_SPARKS, CRIT_THROW)
 	if brick != _round.boss:  # the boss's swell is its shove (LevelArena)
@@ -1003,7 +1063,7 @@ func _on_shard_hit(brick: Brick, pos: Vector2, dir: Vector2) -> void:
 	var colour := Palette.brick(brick)
 	_ask(at, colour, -dir, HIT_SPARKS * 0.5, HIT_THROW)
 	if brick != _round.boss:
-		var rect := brick.place(_round.clock).grow(-1.0)
+		var rect := _drawn(brick).grow(-1.0)
 		_pulse(rect, colour, SHARD_SWELL, SHARD_SWELL_TIME)
 		_shape(_marks, rect.get_center(), rect.size, rect.size, Palette.PLAYER, 2.0, SHARD_EDGE_TIME).boost = Palette.LIT if Settings.reduce_flashing else RING_BOOST
 
@@ -1073,6 +1133,104 @@ func _land() -> void:
 			_ask(Rect2(rect.position, Vector2(0.0, rect.size.y)), Palette.brick(brick), Vector2.LEFT, sparks, HIT_THROW)
 		if due.y > 0.0 and looks.arrive:
 			_pulse(rect, Palette.brick(brick), HEAVY_POP if heavy else HIT_POP, GROW_TIME)
+
+
+## How far from where `round`'s rules have `brick` its next step's warning has come, 0 to 1: over SHIFT_WARN s (on a
+## heavy level HEAVY_WARN, no longer than a body stands still), held while it waits; 0 on a field that creeps.
+## LevelArena's glow and the shiver go by it.
+static func warning(round: Round, brick: Brick) -> float:
+	if round.board.creeps():
+		return 0.0
+	var a := round.board.advance
+	var warn := minf(HEAVY_WARN, a.every - a.slide_time()) if round.board.heavy() else SHIFT_WARN
+	return clampf(1.0 - round.step_in(brick) / warn, 0.0, 1.0)
+
+
+## How far from where the rules have `brick` it is drawn, by the ideas that move its picture (PICTURE), in units:
+## LevelArena draws it there, and the flashes and squares on it follow (_drawn). Zero for the boss.
+func picture(brick: Brick) -> Vector2:
+	if not pictured or _round == null or brick == _round.boss:
+		return Vector2.ZERO
+	var now := _round.clock
+	var at := Vector2(brick.at) * Board.SQUARE  # its top left square, on its squares
+	var off := Vector2.ZERO
+	if _ideas & Idea.BOB:
+		off.y = BOB.x * sin(now * PI * BOB.y - at.x / Board.BRICK.x * BOB_SKEW.x - at.y / Board.BRICK.y * BOB_SKEW.y)
+	if _ideas & Idea.RECOIL and _recoils.has(brick):
+		var r := _recoils[brick]
+		var k := (now - r.z) / RECOIL.y
+		if k < 1.0:
+			off += Vector2(r.x, r.y) * RECOIL.x * sin(k * PI * 2.5) * (1.0 - k) * (1.0 - k)
+		else:
+			_recoils.erase(brick)
+	if _ideas & Idea.SHIVER:
+		var warn := warning(_round, brick)
+		if warn > 0.0 and warn < 1.0:
+			off.x += roundf(randf_range(-1.0, 1.0) * warn * SHIVER)
+	if brick.loose() or not _ideas & ~(Idea.SHIVER | Idea.BOB | Idea.RECOIL):
+		return off  # a loose crate's bodies never step (Round, JOSTLE)
+	return off + _moved(brick, at)
+
+
+# picture()'s part along the rules' last move of `brick` (Brick.slid), its top left square at `at`: where on it the
+# picture is, less where the rules have it.
+func _moved(brick: Brick, at: Vector2) -> Vector2:
+	var now := _round.clock
+	if not brick.ghost:
+		_front_next = minf(_front_next, at.x)
+	var s := brick.slid_at
+	var d := brick.slid_for
+	var lag := _lag(brick, at)
+	var starts := s + lag  # the picture's move starts here and lands as the rules' does
+	var from := at + brick.slid
+	var p := clampf((Brick.tick(now) - starts) / (d - lag), 0.0, 1.0) if d > 0.0 else 1.0
+	if _ideas & Idea.STEPPED:
+		p = floorf(p * STEPS + 1e-6) / STEPS
+	var off := from.lerp(at, p) - at - brick.slide(now)
+	var way := -brick.slid.normalized()
+	var since := now - s - d  # since it landed; below 0 while it slides
+	if _ideas & Idea.OVERSHOOT and d > 0.0 and way.x <= 0.5 and since >= 0.0 and since < OVERSHOOT.y:
+		off += way * OVERSHOOT.x * sin(PI * since / OVERSHOOT.y)
+	if _ideas & Idea.ELASTIC and way.x > 0.5 and since >= 0.0 and since < ELASTIC.y:
+		var k := since / ELASTIC.y
+		off += way * ELASTIC.x * sin(k * 3.0 * PI) * (1.0 - k)
+	if _ideas & Idea.WINDUP:
+		var rest := s  # the round's clock it came to rest at before the move it leans for, and that move's picture starts at
+		var due := starts
+		var step := _round.step_in(brick)
+		if since >= 0.0 and step < INF and not _round.board.creeps():  # at rest: the step its warning counts down to
+			rest = s + d
+			due = now + step + lag
+			if due - now < LEAN.y:
+				_wound[brick] = Vector2(rest, due)
+		elif now < starts + LEAN.y and absf(_wound.get(brick, Vector2(0.0, -INF)).y - starts) < LEAN_SLOP:  # the step it leaned for
+			rest = _wound[brick].x
+			due = _wound[brick].y
+		elif way.x >= -0.5 or now >= starts + LEAN.y:  # a move it did not lean for leans only if toward the paddle
+			due = INF
+		var w := minf(LEAN.y, due - rest)
+		if due < INF and w > 0.0:
+			off.x += LEAN.x * w / LEAN.y * (pow(clampf(1.0 - (due - now) / w, 0.0, 1.0), 2.0) if now < due else maxf(1.0 - (now - due) / LEAN.y, 0.0))
+	return off
+
+
+## Seconds into its slide `brick`'s picture starts its move (wave, rows), its top left square at `at`: LAG_SHARE of
+## the slide at the most.
+func _lag(brick: Brick, at: Vector2) -> float:
+	return minf(_spread(at) * _lag_k, brick.slid_for * LAG_SHARE)
+
+
+# The column wave's and row cascade's lag for a brick whose top left square is at `at`, before _lag_k scales it.
+func _spread(at: Vector2) -> float:
+	return (maxf(at.x - _front, 0.0) / Board.BRICK.x * WAVE_LAG if _ideas & Idea.WAVE else 0.0) \
+			+ (at.y / Board.BRICK.y * ROW_LAG if _ideas & Idea.ROWS else 0.0)
+
+
+## Where `brick` is drawn: its place, moved by picture().
+func _drawn(brick: Brick) -> Rect2:
+	var r := brick.place(_round.clock)
+	r.position += picture(brick)
+	return r
 
 
 func _on_ball_bounced(ball: Ball, hit: Hit) -> void:
