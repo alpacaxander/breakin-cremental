@@ -42,6 +42,8 @@ kind: explore
 - `docs/design/levels.md` — the tables ("The boss", "Arena size", the density table, "Designing a level") and each pattern's section.
 - `src/sim/` — `Board`, `Levels.read`, the laying rules in `src/sim/laying/`.
 - `tests/middle.json` — when each level's front reaches the middle.
+- `plan/briefs/318-field.gd` and `plan/briefs/318-field/` — an earlier recorder of each level's field from the game's rules (round 4).
+- `plan/438-one-level-size.md` — round 4's plan.
 
 ## Feedback
 > What are some other numbers you think should be added to this?
