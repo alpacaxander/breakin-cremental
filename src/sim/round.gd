@@ -194,11 +194,13 @@ extends RefCounted
 ## (lay, copy_end; on Invaders a squadron as built, held off the board: INVADERS), made at its place once the cycle's
 ## step is taken, as a level brick like any (its column's HP, its odd kinds rolled, paying when broken), and a ghost
 ## on its way there (haunt): it slides out of the boss's face over
-## the slide time and lands (Board.land) at the end of the first step that reaches its slide's end. A ghost
-## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
-## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
-## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
-## time it did coming in at Board.length (tests/cases/middle.gd).
+## the slide time and lands (Board.land) on the first step that reaches its slide's end, before anything moves in it
+## (ONE STEP, 4), so one whose slide ends as the next step begins (on a field that creeps) lands first. Or it is
+## printed in its place (imprint) and goes there with the field. A rule may give the boss's step a slide time of its
+## own (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and
+## Board.holds is false: it takes no damage, and an arc never jumps to it. Once the boss's front is at the arena's
+## middle (half Board.cols) as a cycle is sorted, it lays nothing more and steps `by` with the field. A rule starts
+## the boss so that it gets there at the time it did coming in at Board.length (tests/cases/middle.gd).
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
@@ -1825,6 +1827,7 @@ func _sort() -> void:
 	var rear := -front
 	for b in board.bricks:
 		b.owed = _owes(b)  # ponytail: a step of the cycle before still to come is owed now; every level's waves fit in a cycle
+		_owing = _owing or b.owed > 0  # and taken now (_advance), so a sweep running past the notice (Stairs from level 5's pace) ends at once; time waves across cycles if that shows
 		var r := b.rect()
 		var span := Rect2i(Board.square_at(r.position) + Vector2i(moved - b.owed, 0), Vector2i(r.size / Board.SQUARE))
 		spans[b] = span
@@ -1892,7 +1895,7 @@ func _advance() -> bool:
 	for b in owing:
 		var n := _room(b)
 		if n > 0:
-			board.move([b], Vector2i(-n, 0), clock, board.slide_time())
+			board.move([b], Vector2i(-n, 0), clock, _laying.slide(self) if b == boss and _laying else board.slide_time())
 			b.owed -= n
 			went.get_or_add(n, []).append(b)
 	for n in went:
@@ -2191,10 +2194,13 @@ func _repeat() -> void:
 
 ## The pattern's next copy as the boss lays it (Board.repeat, THE BOSS; a Laying calls it): each brick it copies at
 ## its next square as painted, short of Board.pattern_end(), made at its place less `moved` as a level brick and
-## filled (FILLING). Returns the bodies made.
-func lay() -> Array[Brick]:
+## filled (FILLING). Returns the bodies made. With `take`, only the bricks whose next square as painted it is true
+## for, the rest left to a later lay (Stairs lays a step of every staircase at a time).
+func lay(take := Callable()) -> Array[Brick]:
 	var made: Array[Brick] = []
 	for seed in _seeds:
+		if take.is_valid() and not take.call(seed[0]):
+			continue
 		var at: Vector2i = seed[0] - Vector2i(moved, 0)
 		if seed[0].x < board.pattern_end() and board.fits(seed[1], at):
 			made.append(_make(board.put(seed[1].copy(), at), seed[0].x))
@@ -2223,6 +2229,18 @@ func haunt(bricks: Array[Brick], face: int) -> void:
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
 		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, boss.next_at + (b.at.x - front) * board.advance.apart, board.slide_time())
+	_ghosts.append_array(bricks)
+
+
+## The bodies `bricks` the boss prints in the cycle just sorted, as ghosts in their places (Board.ghost, THE BOSS; a
+## Laying calls it): each goes with the field, standing until its first step or creeping on with it, and lands as the
+## cycle's step ends. ponytail: a field that creeps (LevelMove.creeps), Scatter's; on one that steps, something else
+## sliding as the cycle is sorted would start them creeping early.
+func imprint(bricks: Array[Brick]) -> void:
+	var end := _cycle_at + board.slide_time()
+	var at := clock if board.reach(clock) != Vector2.ZERO else _cycle_at
+	for b in bricks:
+		board.ghost(b, (end - at) / board.slide_time() * board.advance.by * Board.SQUARE, at, end - at)
 	_ghosts.append_array(bricks)
 
 
