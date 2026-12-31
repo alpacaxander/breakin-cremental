@@ -1,7 +1,7 @@
 ---
 id: 435
 title: The full game ends on its own screen, not "thanks for playing the demo"
-status: ready
+status: running
 kind: build
 ---
 
