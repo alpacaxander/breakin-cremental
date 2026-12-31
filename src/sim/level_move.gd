@@ -8,7 +8,7 @@ extends Resource
 enum Waves {
 	FIELD,  ## One wave: the whole field at once
 	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
-	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
+	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands (the A bands -`apart` s after the B bands, below 0)
 	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 	LOCKS,  ## Units from the pattern's front of an A frame and a B door `size` columns wide each and a room behind (Board._locks, Board.slab): from each cycle's start the doors' halves slide shut one after another, front to back, meeting in the middle, or back open back to front, by turns (Round, LOCKS), and the whole field steps half a cycle on
@@ -41,6 +41,10 @@ enum Waves {
 ## Teeth (Board._teeth): the columns its front lane is cut short by, so the lanes start that far before the pattern's
 ## front column; 0 for none.
 @export_storage var cut := 0
+## BANDS: a ladder (March, 416). Each set of bands steps a whole repeat (Board.repeat), so it passes the other:
+## Board.densify keeps `by` its layout's repeat, at the same columns a second. The boss steps with both sets, half its
+## cycle's columns (rounded down) with the first and the rest with the later (Round, THE BOSS).
+@export var ladder := false
 
 
 ## Seconds a step slides over (`glide`).
@@ -85,10 +89,11 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 			return k * every / count
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart
-		Waves.BANDS:  # B after A
+		Waves.BANDS:  # B after A, or A after B below 0
+			var at := 0.0
 			for y in range(span.position.y, span.end.y):
-				if (y / size) % 2 == 1:
-					return apart
+				at = maxf(at, apart if (y / size) % 2 == 1 else -apart)
+			return at
 		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
 			var period := repeat if repeat > 0 else size * 2  # a pair and the gap behind it
 			var at := 0.0

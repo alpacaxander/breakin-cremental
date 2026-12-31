@@ -194,8 +194,9 @@ func put(brick: Brick, at: Vector2i) -> Brick:
 
 ## Moves the bodies `group`, all on the board, `step` squares, keeping their place in `bricks`. Every square they
 ## move onto must be free or one of theirs. Each takes its new squares at once and slides onto them from where it
-## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once). A loose crate goes as far
-## at once, its bodies keeping their squares in its frame.
+## stands at the round's clock `now`, steadily, over `time` s (Brick.slide; at 0, at once), a ghost no sooner than its
+## slide out of the boss ends (Round, THE BOSS). A loose crate goes as far at once, its bodies keeping their squares in
+## its frame.
 func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 	var crates := {}
 	if reach(now) == Vector2.ZERO:
@@ -208,10 +209,11 @@ func move(group: Array[Brick], step: Vector2i, now: float, time: float) -> void:
 				squares.erase(s)
 	for brick in group:
 		if not brick.loose():
+			var lands := brick.slid_at + brick.slid_for  # a ghost still lands on time (Round, THE BOSS)
 			brick.at += step
 			brick.slid = brick.slide(now) - Vector2(step) * SQUARE
 			brick.slid_at = Brick.tick(now)  # from the TICK it stands at, so no motion is lost
-			brick.slid_for = time
+			brick.slid_for = maxf(time, lands - brick.slid_at) if brick.ghost else time
 			_reach = _reach.max(brick.slid.abs())
 			if not brick.ghost:
 				for s in brick.squares():
@@ -456,10 +458,10 @@ func _like(b: Brick, y: int) -> bool:
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), with one of INVADERS Invaders (_invaders), and
-## with one of JOSTLE Jostle (_jostle).
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's, and a ladder's `by`
+## its repeat (LevelMove.ladder). With a `slope` it lays out stairs instead (_stairs), with a `noise` Scatter
+## (_scatter), with an advance of LOCKS Locks (_locks), with one of TEETH Teeth (_teeth), with one of SHOVE Blocks
+## (_blocks), with one of INVADERS Invaders (_invaders), and with one of JOSTLE Jostle (_jostle).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.JOSTLE and not bricks.is_empty():
 		_jostle(percent)
@@ -518,6 +520,11 @@ func densify(percent: float) -> void:
 	if advance:
 		advance = advance.duplicate()
 		advance.size = now.w
+		if advance.ladder:  # a step of a whole repeat, at the same columns a second
+			var scale := float(now.x) / advance.by
+			advance.every *= scale
+			advance.apart *= scale
+			advance.by = now.x
 
 
 # Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
