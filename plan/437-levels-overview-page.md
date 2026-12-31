@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -78,6 +78,15 @@ The owner picked: every level 12 rows; Arena Size keeps 4 ranks of +4 (to 28), t
 - A third page: the ten levels under 438's plan, each at 12 rows and at every Arena Size step up to 32 (12, 16, 20, 24, 28, 32), side by side with today's size; with round 1's numbers for each.
 - Each level's in-game movement, animated on the page, with play, pause and speed up (and a reset). The look need not be exact, but the motion must be the game's: recorded from the real rules in headless rounds (every body's place over time, the boss's laying included), then played back, not imitated in JS.
 - Your call: how long a stretch of each level to record (up to the boss at the line is best, if the page stays a sensible size), and whether the playback sits in each level's section or in one shared player with a level and size picker. Round 3's zoom stays.
+
+Round 5:
+> Is there a way to select the density for the movement playback?
+
+(Answered: no, round 4 recorded the motion at Brick Density rank 0 only; about 36 MB for all five ranks.)
+
+> yes add the density picker
+
+- Record round 4's motion at every Brick Density rank (0 to 4) and add a density picker to the player, on the same artifact; the page loads only the picked level, size and rank.
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
