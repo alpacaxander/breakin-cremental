@@ -186,4 +186,4 @@ Round 7 (after round 6; on the same page, its player and numbers):
     - For that reason the player's labels give density and times, not a brick count. The page says so under the player.
   - The page was opened in headless Chrome at levels 1, 7 and 10 on different ranks and screenshotted, but not played in a real browser.
 - **Round 5 question:** should the drawings and tables in each level's section follow the picked rank as well? Today they stay at rank 0, with every rank only in the density rows.
-- **Round 6, paused by the owner** ("Pause 437."), mid-way: its recordings were done (about 2,170 of 3,000 sets in the scratchpad, `rec/out/plan/<level>-<time>-<rows>-<rank>.json`) and the page not yet built or published. Its worktree `.claude/worktrees/agent-a4dc9a01cec1c896f` is kept at 666c678, clean. Round 7 waits behind it.
+- **Round 6, paused by the owner** ("Pause 437."), mid-way: about 2,170 of its 3,000 recordings were made ( in the scratchpad, `rec/out/plan/<level>-<time>-<rows>-<rank>.json`) and the page not yet built or published. Its worktree `.claude/worktrees/agent-a4dc9a01cec1c896f` is kept at 666c678, clean. Round 7 waits behind it.
