@@ -1,7 +1,7 @@
 ---
 id: 433
 title: The Summary loses the "still pays" hint and an undamaged boss's HP; keys stay hidden until the first one
-status: running
+status: done
 kind: build
 ---
 
@@ -37,3 +37,7 @@ kind: build
 ## Feedback
 
 ## Notes
+- O10 (`lost`) is gone from `hints.gd`, design.md, the hints test and its shot (play_level's boss-HP check now expects it only when hurt); `keep_coins` now just needs a short round, so it shows on the first one (a lost ball's too).
+- The Summary shows the boss's HP only when `boss.hp < boss_hp`; the test hurts the boss by 1 to check the shown case.
+- Keys: the hub already hid its key counter and key nodes before the first clear (`Progress.keys_unlocked`); the level HUD's key counter now follows the same rule, appearing as the first clear's drop flies to it. art.md and overview.md updated.
+- Your call: a key node's price needs nothing, since key nodes stay hidden (LOCKED) until the first key, so their card never shows; the key hints (O9) need no change, as they show only on a first clear.

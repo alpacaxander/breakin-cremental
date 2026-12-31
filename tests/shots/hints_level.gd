@@ -1,14 +1,13 @@
 extends RefCounted
 ## The Level bucket of the hints (src/autoload/hints.gd, "# Level"), checked in tests/cases/hints_level.gd: O8's
-## combo line while the ball waits, and the Summary: short with its score bar and O2's line, short on a lost ball with O10's line (both with
-## Upgrades first, as the round's 9 coins buy a node), and a first clear with its key and O9's line.
+## combo line while the ball waits, and the Summary: short with O2's line (with
+## Upgrades first, as the round's 9 coins buy a node; its boss untouched, so no HP shows), and a first clear with its key and O9's line.
 
 
 func shots() -> Array[Dictionary]:
 	return [
 		{"name": "o8_combo", "setup": _combo},
 		{"name": "o2_short", "setup": _summary.bind(Round.End.LINE), "settle": 110},
-		{"name": "o10_lost", "setup": _summary.bind(Round.End.BALL_LOST), "settle": 110},
 		{"name": "o9_clear", "setup": _summary.bind(Round.End.CLEARED), "settle": 110},
 	]
 

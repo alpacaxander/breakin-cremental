@@ -8,7 +8,7 @@ extends Control
 ## ends, or later when the round's last combo is cashing out (LevelHud.CASH_END from the end in all). It then lists its rows one by one and counts
 ## the balance up by the round's coins, with a tally tick for each. The buttons work from the moment the panel shows.
 ##
-## A round that falls short shows the boss's HP left at the head's right, over a bar, and the Summary's
+## A round that falls short shows the boss's HP left at the head's right, over a bar, if it hurt the boss, and the Summary's
 ## hint (Hints, place &"summary") in primary text under the title. A first clear shows the key it paid there, with
 ## the hint under it. While a node can be bought, Upgrades comes before Retry, so Space or Enter goes there; until
 ## the save has bought a node, and on every first clear (it pays keys), it is the only button.
@@ -72,7 +72,7 @@ func open(round: Round, data: LevelData, first_clear: bool) -> void:
 	side.alignment = BoxContainer.ALIGNMENT_END
 	side.add_theme_constant_override(&"separation", -4)
 	heading.add_child(side)
-	if not cleared and round.boss:  # the boss's HP left, over a bar
+	if not cleared and round.boss and round.boss.hp < round.board.boss_hp:  # the boss's HP left, over a bar, once it is hurt
 		_text(side, &"Tag", "BOSS").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_text(side, &"Number", "%d / %d" % [round.boss.hp, round.board.boss_hp]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		side.add_child(_bar(float(round.boss.hp) / round.board.boss_hp))

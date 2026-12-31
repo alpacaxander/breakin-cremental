@@ -201,7 +201,9 @@ func _check_summary(title: String) -> void:
 	var texts := _texts(summary)
 	t.check(texts.has(title), "the Summary is titled %s (%s)" % [title, texts.slice(0, 3)])
 	if not round.tally.cleared:
-		t.check(texts.has("%d / %d" % [round.boss.hp, round.board.boss_hp]), "it says the boss's HP left (%d of %d)" % [round.boss.hp, round.board.boss_hp])
+		var hurt := round.boss.hp < round.board.boss_hp
+		t.check(texts.has("%d / %d" % [round.boss.hp, round.board.boss_hp]) == hurt,
+				"it says the boss's HP left only if hurt (%d of %d)" % [round.boss.hp, round.board.boss_hp])
 	var rows := {}
 	var sum := 0
 	for grid: GridContainer in summary.find_children("*", "GridContainer", true, false):  # the two columns

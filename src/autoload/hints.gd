@@ -76,12 +76,8 @@ var rows: Array[Dictionary] = [
 	{"id": &"fire_again", "on": UNFIRED, "at": &"hud", "text": "Click to launch the ball", "ends": FIRED, "times": 1 << 30},
 
 	# Level
-	# O10, and O2 in the same line, so the first short Summary that lost the ball says both; keep_coins then has
-	# nothing left to say. After keep_coins, the first BALL LOST still shows this whole line.
-	{"id": &"lost", "on": SUMMARY, "at": &"summary", "text": "Everything you hit still pays. Spend the coins in Upgrades.",
-			"when": func(c: Dictionary) -> bool: return not c.cleared and c.reason == Round.End.BALL_LOST},
 	{"id": &"keep_coins", "on": SUMMARY, "at": &"summary", "text": "You keep the coins. Spend them in Upgrades.",
-			"when": func(c: Dictionary) -> bool: return not c.cleared and seen(&"lost") == 0},  # O2
+			"when": func(c: Dictionary) -> bool: return not c.cleared},  # O2
 	{"id": &"key", "on": SUMMARY, "at": &"summary", "text": "Spend keys on a framed node in Upgrades",
 			"when": func(c: Dictionary) -> bool: return c.first_clear},  # O9
 	# O8. After Core's launch line in the table, so a round that is due both shows the launch line, and this waits.

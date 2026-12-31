@@ -1,12 +1,11 @@
 extends RefCounted
 ## The Level bucket of the hints (src/autoload/hints.gd, "# Level") on the real level screen: O8's combo line
-## while the ball waits, and the Summary's score bar (O1), its line (O2, O10, O9), the key
+## while the ball waits, and the Summary's boss HP (only once hurt), its line (O2, O9), the key
 ## a first clear pays (O9) and Upgrades first while a node can be bought (O2). The pictures are in
 ## tests/shots/hints_level.gd.
 
 const COMBO := "Keep hitting bricks to hold the combo. It multiplies every point."
 const KEEP := "You keep the coins. Spend them in Upgrades."
-const LOST := "Everything you hit still pays. Spend the coins in Upgrades."
 const KEY := "Spend keys on a framed node in Upgrades"
 
 var t: Node
@@ -20,7 +19,7 @@ func run(p_t: Node) -> void:
 	t.add_child(main)
 	await t.tree().process_frame
 	await _o8()
-	await _o1_o2_o10()
+	await _o2()
 	await _o9()
 	main.free()
 
@@ -48,24 +47,26 @@ func _o8() -> void:
 
 
 
-## O1, O2 and O10 on short Summaries.
-func _o1_o2_o10() -> void:
+## O2 on short Summaries, and the boss's HP only once it is hurt.
+func _o2() -> void:
 	Progress.reset()
 	Progress.save()
 	await _open(1)
 	var summary := await _end(Round.End.LINE)
-	var hp := Levels.read(1).board.boss_hp
-	t.check(_text(summary, "BOSS") and _text(summary, "%d / %d" % [hp, hp]) and summary.find_child("Bar", true, false) != null,
-			"a short Summary shows the boss's HP left, with a bar")
+	t.check(not _text(summary, "BOSS") and summary.find_child("Bar", true, false) == null,
+			"a short Summary whose boss is untouched shows no boss HP")
 	t.check(_line(summary) == KEEP, "O2: the first short Summary says the coins are kept (%s)" % _line(summary))
 	t.check(_buttons(summary) == ["Retry", "Upgrades"] and (summary.find_child("Retry", true, false) as Button).has_focus(),
 			"with no node to buy, Retry is still first and focused")
-	var bar: ColorRect = summary.find_child("Bar", true, false)
-	t.check(bar.color == Palette.WALL and (bar.get_child(0) as ColorRect).color == Palette.TEXT, "the bar is in the neutrals: no hue means HP left")
 
 	Progress.coins = 1000
-	summary = await _end(Round.End.BALL_LOST)
-	t.check(_line(summary) == LOST, "O10: the first BALL LOST says everything hit still pays (%s)" % _line(summary))
+	summary = await _end(Round.End.BALL_LOST, 1)
+	var hp := Levels.read(1).board.boss_hp
+	t.check(_text(summary, "BOSS") and _text(summary, "%d / %d" % [hp - 1, hp]) and summary.find_child("Bar", true, false) != null,
+			"one that hurt the boss shows its HP left, with a bar")
+	var bar: ColorRect = summary.find_child("Bar", true, false)
+	t.check(bar.color == Palette.WALL and (bar.get_child(0) as ColorRect).color == Palette.TEXT, "the bar is in the neutrals: no hue means HP left")
+	t.check(_line(summary) == "", "a lost ball has no line of its own")
 	t.check(_buttons(summary) == ["Upgrades"] and (summary.find_child("Upgrades", true, false) as Button).has_focus()
 			and summary.find_child("Back", true, false) != null, "until the first purchase, a Summary that can buy a node offers only Upgrades (and Back)")
 	Progress.ranks[&"paddle_speed"] = 1
@@ -74,16 +75,7 @@ func _o1_o2_o10() -> void:
 			"O2: once a node is bought, while one can be bought Upgrades is first and focused, so Space or Enter goes there")
 	Progress.ranks.erase(&"paddle_speed")
 	summary = await _end(Round.End.LINE)
-	t.check(_line(summary) == "" and _text(summary, "BOSS"), "each line shows once; the boss's HP stays")
-
-	# Both due on one Summary: the first short one lost the ball. One line says both, and O2 has no more to say.
-	Progress.reset()
-	Progress.save()
-	await _open(1)
-	summary = await _end(Round.End.BALL_LOST)
-	t.check(_line(summary) == LOST, "O10 and O2 on one Summary share the line")
-	summary = await _end(Round.End.LINE)
-	t.check(_line(summary) == "" and Hints.seen(&"keep_coins") == 0, "and the keep-the-coins line does not come after it")
+	t.check(_line(summary) == "", "the line shows once")
 
 
 ## O9: a first clear shows the keys it paid (+1 KEY), with where to spend them the first time only; a later clear shows neither.
@@ -109,9 +101,10 @@ func _o9() -> void:
 			"the last level's first clear (level 3) shows its key and only Upgrades, and the line has shown already")
 
 
-## Starts the round and ends it at once with `how`; returns the Summary once its buttons are focused.
-func _end(how: Round.End) -> Control:
+## Starts the round, takes `hurt` off the boss and ends it at once with `how`; returns the Summary once its buttons are focused.
+func _end(how: Round.End, hurt := 0.0) -> Control:
 	level.start()
+	level.round.boss.hp -= hurt
 	level.round._end(how)
 	await t.tree().create_timer(LevelSummary.DELAY + 0.05).timeout
 	return level.get_node("Summary")

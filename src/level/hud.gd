@@ -12,7 +12,7 @@ extends Control
 ## that number flies to the counter, which takes it. The smash's ring and squares and the landing's squares are the
 ## HUD's own (_effects, over everything in it, not shaken); the smash's bloom and shake are Fx's, through `smashed`.
 ## The gold in hand is left of the keys once a Vault can turn up or there is gold, and counts each core's as it breaks.
-## The keys in hand are always left of the coins. The boss's kill drops what it pays (plan/063, mockup 059 round 1's
+## The keys in hand are left of the coins once a level has been cleared (Progress.keys_unlocked). The boss's kill drops what it pays (plan/063, mockup 059 round 1's
 ## A): its keys pop out of it, hang and fly one by one to the key counter, which counts each as it lands. Nothing travels
 ## when coins or keys are spent.
 ##
@@ -249,6 +249,7 @@ func _process(delta: float) -> void:
 		UiTheme.pulse(_keys)
 	_keys.amount = keys
 	_keys.dim = keys <= 0
+	_keys.visible = Progress.keys_unlocked()  # from the first clear on, so its drop has a counter to land on
 	var gold := _gold_base + _round.tally.gold
 	if gold > _gold.amount:
 		UiTheme.pulse(_gold)

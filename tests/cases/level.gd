@@ -262,6 +262,7 @@ func _ends() -> void:
 	t.check(_texts(summary).has("Bricks") and _texts(summary).has(str(round.coins)), "it lists the bricks broken and the coins paid")
 	t.check(heard.has(Sfx.TALLY_TICK), "the tally ticks as it counts")
 	var hud: LevelHud = level.get_node("Hud")
+	t.check(not hud._keys.visible, "with no level cleared, the HUD shows no key counter")
 	t.check(hud._coins.amount == Progress.coins and summary._coins.amount == Progress.coins and _texts(summary).has("+%d" % round.coins),
 			"the HUD's counter and the Summary's main figure end on the balance, and the Summary shows the round's gain")
 	var arena: LevelArena = level.get_node("Arena")
