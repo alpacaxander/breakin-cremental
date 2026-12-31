@@ -12,6 +12,8 @@ func _ready() -> void:
 		fails.append("a debug build, which adds the Admin panel")
 	if ResourceLoader.exists("res://src/debug/admin.gd"):
 		fails.append("src/debug/ was exported")
+	if "unfold" not in Levels.read(1).look:  # 436: Columns' look, Drill, read from its pattern scene
+		fails.append("level 1 opens on today's look, not its own")
 	if Progress.upgrades().size() != int(want[0]):
 		fails.append("%d upgrades load, the source has %s" % [Progress.upgrades().size(), want[0]])
 	print("ok" if fails.is_empty() else "FAIL " + "\nFAIL ".join(fails))

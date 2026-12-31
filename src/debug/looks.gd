@@ -2,8 +2,8 @@ class_name Looks
 extends Node
 ## The animation preset picker (425, 426; docs/devtools.md says how to use it): F1 opens and closes it. Main adds it
 ## in debug builds only, beside the Admin panel, and it is a Window embedded the same way (admin.gd). It flips
-## Fx.looks at once, mid-round too; an id a preset names that Fx.looks does not have (an idea not yet in the game:
-## 427's) is ignored. Nothing is saved.
+## Fx.looks at once, mid-round too. A level opens on its own look (436, level.gd's `look`), which the picker shows
+## lit. Nothing is saved.
 ##
 ## FILE holds 069 round 3's presets under "069" and each level's, from plan/mockups-ball/r/382/<level>-<n>.json, under
 ## its pattern's name (levels/<name>.tscn, its title in lower case), copied, as the game reads nothing under plan/.
@@ -19,7 +19,6 @@ const NAMES := {warn = "Warning glow", landShake = "Landing shake", landSquares 
 static var presets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
 var _win := Window.new()
-var _picked: Dictionary = presets["069"][0]  # the preset picked last, lit while the switches match it; Today to start
 var _pattern := ""  # the pattern of the level open, whose presets the panel shows, or ""
 
 
@@ -60,20 +59,13 @@ func _toggle(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Sets every switch to `preset`'s: on if it names it, off if not.
-static func apply(preset: Dictionary) -> void:
-	for id in Fx.looks:
-		Fx.looks[id] = id in preset.on
-
-
 ## Whether the switches are as `preset` sets them.
 static func matches(preset: Dictionary) -> bool:
 	return Fx.looks.keys().all(func(id: String) -> bool: return Fx.looks[id] == (id in preset.on))
 
 
 func _pick(preset: Dictionary) -> void:
-	_picked = preset
-	apply(preset)
+	Fx.use_look(preset.on)
 	_build.call_deferred()  # not now: the button pressed is one of the children _build frees
 
 
@@ -93,8 +85,9 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	var lit := _picked if matches(_picked) else {}
-	for row: Array in [presets["069"], presets.get(_pattern, [])]:
+	var rows: Array = [presets["069"], presets.get(_pattern, [])]
+	var lit: Dictionary = ((rows[0] + rows[1]).filter(matches) + [{}])[0]  # the first the switches match, or none
+	for row: Array in rows:
 		if box.get_child_count():
 			box.add_child(HSeparator.new())
 		var flow := HFlowContainer.new()

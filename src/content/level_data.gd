@@ -12,6 +12,8 @@ var keys: int
 ## Its tint (Palette.TINTS) and its backdrop's motif (LevelArena, BACKDROP), as level.gd names them.
 var tint: StringName
 var motif: StringName
+## Its look, the switches of Fx.looks on (level.gd).
+var look: PackedStringArray
 ## The level's bricks and its size (board.rows). Treat it as read-only: Round copies it, and so should anything
 ## else that wants to change it.
 var board: Board

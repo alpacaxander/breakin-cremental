@@ -35,4 +35,5 @@ density = Array[Vector4i]([Vector4i(6, 8, 3, 8), Vector4i(5, 8, 3, 8), Vector4i(
 fills = Array[float]([25.0, 30.0, 40.0, 50.0, 66.7])
 tint = "sea"
 motif = "pairs"
+look = PackedStringArray("warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx", "windup", "unfold")
 rows = 16

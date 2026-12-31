@@ -382,8 +382,8 @@ const HEAVY_POP := 10.0
 ## today's look. The game's six beats: the warning glow (LevelArena), the landing shake, squares and arrival swell
 ## (_land, and a laid ghost turning solid: look), the hit flash on a brick that holds (_on_brick_hit) and the break pop
 ## (_on_brick_broken). The ideas that change a brick's shape (428): stretch and squash, smear and unfold in (look,
-## smear). The ideas that move a brick's picture (PICTURE). The preset picker (src/debug/looks.gd) flips them, for a
-## dev to pick a look by; nothing in a release does.
+## smear). The ideas that move a brick's picture (PICTURE). Each level sets them to its look as it opens (use_look,
+## level.gd's `look`, 436); the preset picker (src/debug/looks.gd) flips them by hand in a debug build.
 static var looks: Dictionary[String, bool] = {warn = true, landShake = true, landSquares = true, arrive = true,
 		hitFlash = true, breakFx = true, stretch = false, smear = false, unfold = false, wave = false, rows = false,
 		windup = false, overshoot = false, stepped = false, shiver = false, bob = false, recoil = false, elastic = false}
@@ -701,6 +701,12 @@ func clear() -> void:
 	_kill = INF
 	Main.set_bloom(0.0)
 	_redraw()
+
+
+## Sets every switch in `looks`: on if `on` names it, off if not; an id `on` names that `looks` lacks is ignored.
+static func use_look(on: PackedStringArray) -> void:
+	for id in looks:
+		looks[id] = id in on
 
 
 ## How far up the curve a combo of `count` is, 0 to 1.
@@ -1166,8 +1172,11 @@ func _arrive(brick: Brick) -> void:
 
 ## Where LevelArena draws `brick` (but the boss or a loose crate's) that the rules have at `rect` (Brick.place), uncut,
 ## by the ideas that change a brick's shape (stretch and squash, unfold in): empty while it is folded behind its face.
-## It also sees each laid ghost (Brick.ghost) turn solid, and swells it (_arrive).
+## It also sees each laid ghost (Brick.ghost) turn solid, and swells it (_arrive). With no
+## round watched (clear), `rect` as it is.
 func look(brick: Brick, rect: Rect2) -> Rect2:
+	if _round == null:
+		return rect
 	if brick.ghost:
 		_ghosts[brick] = true
 	elif not _ghosts.is_empty() and _ghosts.erase(brick):
@@ -1196,7 +1205,7 @@ func look(brick: Brick, rect: Rect2) -> Rect2:
 ## ponytail: SMEAR_TIME's slide long from its first frame, not grown from rest, so a field that never stands still
 ## trails steadily; grow it from rest if a slide from rest should start bare, as on 381-2.
 func smear(brick: Brick, drawn: Rect2) -> Rect2:
-	if not looks.smear or not drawn.has_area() or _sliding(brick) < 0.0 or _landed(brick) >= 0.0:
+	if _round == null or not looks.smear or not drawn.has_area() or _sliding(brick) < 0.0 or _landed(brick) >= 0.0:
 		return Rect2()
 	var way := -brick.slid / brick.slid_for
 	var length := way.length() * SMEAR_TIME

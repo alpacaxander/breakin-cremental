@@ -55,6 +55,9 @@ extends TileMapLayer
 @export_enum("violet", "sea", "rust", "moss", "olive", "umber", "teal", "indigo", "sea_green", "drab") var tint := "violet"
 ## The faint pattern under the bricks that steps with them at half their distance (LevelArena, BACKDROP).
 @export_enum("none", "columns", "pairs", "checker", "halftone", "stripes", "frames", "battlements", "tracks", "hazard", "braces") var motif := "none"
+## Its look (436): the switches of Fx.looks it plays with, set as its level opens (Fx.use_look); the owner's pick of
+## its presets in the preset picker (src/debug/looks.json). The default is today's look, the six beats on.
+@export var look := PackedStringArray(["warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx"])
 ## Grid rows: a multiple of 4. Columns are always rows x 3.75; the outline shows where the grid ends.
 @export_range(4, 64, 4) var rows := 16:
 	set(value):

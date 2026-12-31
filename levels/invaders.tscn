@@ -31,4 +31,5 @@ length = 119
 fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 tint = "indigo"
 motif = "tracks"
+look = PackedStringArray("hitFlash", "breakFx", "arrive", "unfold")
 rows = 24

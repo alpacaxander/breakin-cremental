@@ -74,6 +74,7 @@ static func _read(file: String, number: int, rows: int, density: float, speed: f
 	level.keys = layer.keys
 	level.tint = source.tint
 	level.motif = source.motif
+	level.look = source.look
 	level.board = Board.new(source.rows)
 	level.board.advance = source.advance
 	level.board.repeat = source.repeat

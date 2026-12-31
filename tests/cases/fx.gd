@@ -11,6 +11,9 @@ extends RefCounted
 const BUDGET := 4000
 ## The game's six beats, Fx.looks' ids on in today's look.
 const BEATS: Array[String] = ["warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx"]
+## Each pattern's look, the owner's pick of its presets (436): 069's or its own, by name.
+const PICKS := {columns = "Drill", march = "Left, right", checkerboard = "Built at the back", scatter = "Ripple",
+		stairs = "Escalator", jostle = "Ripple", teeth = "Snap", invaders = "Plain sight", locks = "Bulkhead", blocks = "Freight"}
 
 const Middle := preload("res://tests/cases/middle.gd")
 
@@ -618,14 +621,17 @@ func _land_next() -> void:
 	fx._land()
 
 
-## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern, and the game's six beats as
-## switches that a preset sets and that turn their effect off. Ends on today's look.
+## The preset picker (src/debug/looks.gd): 069's seven and three for each level's pattern; each level opening on its
+## look (436), the owner's pick, which F1 shows lit; and the game's six beats as switches that a preset sets and that
+## turn their effect off. Ends on today's look.
 func _looks() -> void:
-	t.check(_on() == BEATS, "every switch starts as today: the six beats on, the ideas off")
 	t.check(Looks.presets["069"].size() == 7, "the picker has 069's seven presets")
 	for n in range(1, Levels.count() + 1):
 		var pattern := Levels.read(n).title.to_lower()
 		t.check(Looks.presets.get(pattern, []).size() == 3, "and three of level %d's own (%s)" % [n, pattern])
+		Main.show_level(n)
+		var pick: Dictionary = _preset(pattern, PICKS[pattern])
+		t.check(Looks.matches(pick), "level %d (%s) opens on its look, %s" % [n, pattern, pick.name])
 	var picker: Looks = (load("res://src/debug/looks.gd") as GDScript).new()
 	t.add_child(picker)
 	await _play(10)
@@ -633,7 +639,10 @@ func _looks() -> void:
 	f1.physical_keycode = Looks.KEY
 	f1.pressed = true
 	picker._input(f1)
-	t.check(picker._win.visible and picker._pattern == "blocks", "F1 opens the picker on the presets of the level open")
+	var lit := picker._win.find_children("*", "Button", true, false).filter(
+			func(b: Button) -> bool: return b is not CheckButton and b.button_pressed).map(func(b: Button) -> String: return b.text)
+	t.check(picker._win.visible and picker._pattern == "blocks" and lit == ["Freight"],
+			"F1 opens the picker on the presets of the level open, its look lit")
 	while not _glows() and round.clock < 10.0:
 		round.step(1.0 / 60.0, round.paddle.y)
 	var glowed := _glows()
@@ -649,10 +658,15 @@ func _looks() -> void:
 	var brick: Brick = _plain(round)[0]
 	fx._on_brick_broken(brick, Round.Cause.BLAST, Vector2.RIGHT, 0)
 	t.check(fx._asked.is_empty(), "with the break pop off a break throws no squares")
-	Looks.apply(Looks.presets["069"][0])
+	Fx.use_look(Looks.presets["069"][0].on)
 	t.check(_on() == BEATS, "Today puts the six beats back on, the ideas off")
 	await t.tree().process_frame  # the panel builds, as after a pick
 	picker.free()
+
+
+## The preset named `name` among 069's and `pattern`'s own.
+func _preset(pattern: String, name: String) -> Dictionary:
+	return (Looks.presets["069"] + Looks.presets[pattern]).filter(func(p: Dictionary) -> bool: return p.name == name)[0]
 
 
 ## The switches on, in Fx.looks' order.
@@ -747,7 +761,7 @@ func _brick_shapes() -> void:
 			if not fx._unfolds.is_empty():
 				seen.unfold = true
 		t.check(seen.size() == 3, "on level %d a sliding brick is drawn stretched and smeared, and one unfolds into view (%s)" % [n, seen.keys()])
-	Looks.apply(Looks.presets["069"][0])
+	Fx.use_look(Looks.presets["069"][0].on)
 
 
 ## Whether any brick on screen glows before its step (LevelArena._step_glow).
@@ -853,7 +867,7 @@ func _pictures() -> void:
 			same = same and watched.board.bricks[k].place(watched.clock) == bare.board.bricks[k].place(bare.clock)
 		t.check(same and far <= reach, "on level %d every idea that moves a picture leaves the rules alone, and none draws a brick further than its move and %.0f units from where they have it (%.1f)" % [n, reach, far])
 		watcher.free()
-	Looks.apply(Looks.presets["069"][0])
+	Fx.use_look(Looks.presets["069"][0].on)
 
 
 ## What the worst burst costs in script time: the signal handlers, dealing the burst out, and drawing it.

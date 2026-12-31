@@ -31,4 +31,5 @@ length = 104
 fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 tint = "drab"
 motif = "braces"
+look = PackedStringArray("warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx", "wave", "rows", "bob")
 rows = 20

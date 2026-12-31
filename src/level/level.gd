@@ -59,6 +59,7 @@ func _ready() -> void:
 	_hud.smashed.connect(fx.kick)  # the HUD's cash-out asks Fx for its bloom and shake
 	_hud.cashed.connect(Sfx.payoff)  # and its sound (Jackpot) starts with it, the hit and coins baked in at CASH_NUMBER, CASH_LAND
 	_data = Levels.read(level)
+	Fx.use_look(_data.look)  # the level's look, from its pattern; Retry keeps one changed by hand (src/debug/looks.gd)
 	_arena.level = _data
 	_stats = Progress.snapshot()
 	_summary.retry_pressed.connect(_on_retry)

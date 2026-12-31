@@ -28,6 +28,7 @@ front_hp = 120.0
 back_hp = 360.0
 tint = "rust"
 motif = "checker"
+look = PackedStringArray("warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx", "unfold", "wave", "rows")
 advance = SubResource("Resource_advance")
 repeat = 32
 length = 104

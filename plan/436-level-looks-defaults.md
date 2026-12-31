@@ -1,7 +1,7 @@
 ---
 id: 436
 title: Each level's picked look becomes its default movement
-status: running
+status: done
 kind: build
 parent: 425
 ---
@@ -58,3 +58,8 @@ parent: 425
 ## Feedback
 
 ## Notes
+- Each pattern scene now has a `look` (levels/level.gd export, the switch ids; default today's six beats), copied into LevelData by Levels.read; the level screen sets `Fx.looks` from it as it opens (`Fx.use_look`), so an export (which drops `src/debug/`) has the looks; `tests/export.gd` checks Columns' look survives, and `tests/run.sh export linux` passes. Retry keeps a look changed by hand; opening a level resets it.
+- The picker lost `_picked` and `apply`: it lights the first preset the switches match, so it opens on the level's look. `tests/cases/fx.gd` opens all ten levels and checks each matches its pick, and that F1 lights Freight on Blocks.
+- Shots and clips film the new defaults (nothing pinned to today's look): they are the game's look now.
+- Unfold in now on by default exposed `Fx.look`/`Fx.smear` reading a cleared round (a frame drawn after `fx.clear()`); both now return the rule's rect / nothing with no round.
+- Docs: devtools.md's picker paragraph and art.md's "Moving level" (each level's look listed) and "Shape ideas". `tests/run.sh test` passes.

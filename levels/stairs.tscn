@@ -33,4 +33,5 @@ fills = Array[float]([25.0, 33.3, 41.7, 50.0, 66.7])
 slope = 4
 tint = "olive"
 motif = "stripes"
+look = PackedStringArray("warn", "arrive", "hitFlash", "breakFx", "stepped", "unfold")
 rows = 20
