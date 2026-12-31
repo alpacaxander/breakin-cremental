@@ -17,6 +17,7 @@ extends Node2D
 ## before a body's step (Round.step_in) its paddle-side face glows brighter, holding while it waits; a field that
 ## creeps (LevelMove.creeps) never glows. Fx lands each slide as it ends. A ghost the boss lays (Brick.ghost, Round,
 ## THE BOSS) is drawn hollow, cut at the boss's face as it slides out of it (_ghost).
+## The look's ideas that change a brick's shape (Fx.look, Fx.smear; 428) draw it off its rules' shape, in the picture only.
 ##   PaddleView  10  the paddle, cut off at the walls          every frame
 ##   BallViews   20  the Guide's line while a ball waits, the  every frame of Play
 ##                   cannons and the balls
@@ -109,6 +110,7 @@ var round: Round
 var _was: Dictionary[int, Vector2] = {}
 var _was_paddle := 0.0
 var _glowing := false  # a brick glowed in the last draw (_step_glow)
+var _shaped := false  # a brick was drawn off its rules' shape in the last draw (Fx.look): it stretches, squashes or unfolds
 var _moving := false  # glowing or sliding last frame: one more redraw puts it at rest
 var _burns := false  # a brick burned in the last draw: its edge flickers, so it is drawn every frame
 var _valves := false  # a booster flashed, cooled or closed in the last draw, so it is drawn every frame
@@ -201,7 +203,7 @@ func _process(delta: float) -> void:
 	_paddle.position = Vector2(p.x - p.thickness, lerpf(_was_paddle, p.y, _between()) - p.length * 0.5)
 	_paddle.queue_redraw()  # half of it can be past a wall, and the part past it is cut off
 	_balls.queue_redraw()
-	var moving := round.board.reach(round.clock) != Vector2.ZERO or _glowing or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves or fx.pictured  # the boss's shove, a burn's flicker, a booster's face, a moving picture
+	var moving := round.board.reach(round.clock) != Vector2.ZERO or _glowing or _shaped or round.moved != _moved_was or fx.boss_hit < Fx.BOSS_BACK or _trembles() or _burns or _valves or fx.pictured  # the boss's shove, a burn's flicker, a booster's face, a moving picture
 	if moving or _moving:
 		_bricks.queue_redraw()
 	_moving = moving
@@ -503,6 +505,9 @@ func _draw_bricks() -> void:
 	_burns = false
 	_valves = false
 	_glowing = false
+	_shaped = false
+	var trails: Array[Rect2] = []  # Fx.smear's, drawn over the bricks, each in the colour in `smeared`
+	var smeared: Array[Color] = []
 	for brick in board.bricks:
 		# ponytail: a body is drawn as its whole rect(); draw each of its shape's rects once a level makes one that is not a rectangle.
 		var rect := brick.place(round.clock)  # where it stands as it slides (Round, SLIDES)
@@ -513,8 +518,16 @@ func _draw_bricks() -> void:
 			rect = brick.box()
 			_bricks.draw_set_transform_matrix(brick.crate.xform().translated(fx.picture(brick)))
 		else:
-			if rect.position.x < board.size().x:  # in view, where the ideas that move a picture draw it (Fx.picture)
-				rect.position += fx.picture(brick)
+			if brick != round.boss:  # the look's place and shape (Fx.picture, Fx.look): only the picture, a ball meets `rect`
+				if rect.position.x < board.size().x:  # in view
+					rect.position += fx.picture(brick)
+				var drawn := fx.look(brick, rect)
+				_shaped = _shaped or drawn.has_area() and drawn != rect
+				rect = drawn
+				var trail := fx.smear(brick, rect)
+				if trail.has_area():
+					trails.append(trail)
+					smeared.append(Color(Palette.brick(brick), Fx.SMEAR_ALPHA))
 			rect = rect.intersection(board.grid())  # one coming into view is cut at the back wall
 			if rect.size.x <= 2.0:
 				continue  # waiting off screen on a moving level, or still wholly behind the back wall
@@ -539,6 +552,8 @@ func _draw_bricks() -> void:
 			var heavy := round.board.heavy()
 			_bricks.draw_rect(Rect2(rect.position + Vector2.ONE, Vector2(Fx.HEAVY_EDGE if heavy else Fx.SHIFT_EDGE, rect.size.y - 2.0)),
 					Palette.lit(Palette.brick(brick).lerp(Palette.TEXT, (Fx.HEAVY_PALE if heavy else Fx.SHIFT_PALE) * glow), Palette.LIT + Fx.SHIFT_GLOW * glow))
+	for i in trails.size():
+		_bricks.draw_rect(trails[i], smeared[i])
 
 
 ## A ghost the boss lays (Brick.ghost, Round, THE BOSS) in `rect`, 1 unit in: its kind's colour unlit, hollow, a

@@ -456,10 +456,10 @@ func _like(b: Brick, y: int) -> bool:
 ## from the pattern's front column (density[0].z further back in an odd band), go to the same place in band i of the
 ## layout's numbers, and the bands go on down while a band's bricks fit, each as the band two above it. Each brick
 ## left of the rightmost is then copied every layout's repeat columns up to it, so the last `repeat` columns are the
-## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's. With a `slope` it lays
-## out stairs instead (_stairs), with a `noise` Scatter (_scatter), with an advance of LOCKS Locks (_locks), with
-## one of TEETH Teeth (_teeth), with one of SHOVE Blocks (_blocks), with one of INVADERS Invaders (_invaders), and
-## with one of JOSTLE Jostle (_jostle).
+## pattern whole (Round, MOVING LEVELS). `repeat` and the advance's `size` take the layout's, and a ladder's `by`
+## its repeat (LevelMove.ladder). With a `slope` it lays out stairs instead (_stairs), with a `noise` Scatter
+## (_scatter), with an advance of LOCKS Locks (_locks), with one of TEETH Teeth (_teeth), with one of SHOVE Blocks
+## (_blocks), with one of INVADERS Invaders (_invaders), and with one of JOSTLE Jostle (_jostle).
 func densify(percent: float) -> void:
 	if advance and advance.waves == LevelMove.Waves.JOSTLE and not bricks.is_empty():
 		_jostle(percent)
@@ -518,6 +518,11 @@ func densify(percent: float) -> void:
 	if advance:
 		advance = advance.duplicate()
 		advance.size = now.w
+		if advance.ladder:  # a step of a whole repeat, at the same columns a second
+			var scale := float(now.x) / advance.by
+			advance.every *= scale
+			advance.apart *= scale
+			advance.by = now.x
 
 
 # Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
@@ -739,7 +744,9 @@ func _invaders(percent: float) -> void:
 # crates (Crate) front to back, each strip's crates of one side, in squares, by turns from SIDES (half the strips small,
 # a third medium, a sixth large, as 223's mixed). A strip holds as many crates as bring its fill to `percent` at a
 # column more than their side wide, at most RACK_FULL of the height, spread evenly down it on whole brick rows and
-# centred across it, and is as wide as brings its fill nearest `percent` (small strips fill the end): from one crate of a strip to about 70% at
+# at its back edge (377: so the strips the boss lays stand MOAT in front of it, src/sim/laying/jostle.gd), each strip
+# as far early as the first one's crates would stand behind its front, so the first's stand at the front column, and
+# is as wide as brings its fill nearest `percent` (small strips fill the end): from one crate of a strip to about 70% at
 # most. A crate is its side in columns by its side over 4 painted bricks, racked, every one exactly on the grid. The
 # sides stay as the arena grows, so a taller arena holds more crates. `repeat` becomes the run, so nothing is copied.
 # ponytail: one HP all over, the first painted brick's, as _stairs.
@@ -757,6 +764,7 @@ func _jostle(percent: float) -> void:
 	squares.clear()
 	var x := first
 	var k := 0
+	var early := -1  # the columns every strip goes early
 	while true:
 		var side: int = SIDES[k % SIDES.size()]
 		@warning_ignore("integer_division")
@@ -768,8 +776,9 @@ func _jostle(percent: float) -> void:
 				break
 			k += 1
 			continue
-		@warning_ignore("integer_division")
-		var left := x + (w - side) / 2
+		if early < 0:
+			early = w - side
+		var left := x - early + w - side
 		for i in n:
 			var crate := Crate.new()
 			var top := clampi(roundi((i + 0.5) * shelves / n - tall * 0.5), 0, shelves - tall)
