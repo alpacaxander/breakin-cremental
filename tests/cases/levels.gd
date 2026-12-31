@@ -13,7 +13,7 @@ const LEVELS := {
 		"advance": [LevelMove.Waves.PAIRS, 8, 8, 0.1, 1.0, 8.0], "repeat": 32, "length": 104, "boss": 450000, "front": 120.0, "back": 360.0},
 }
 ## HP at a cell, 0 for empty: grid corners, the first and last brick columns, and the pattern's edges. Level 1's
-## walls, some right of the grid, and level 2's groups are 3 bricks wide; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 24 and 56.
+## walls, some right of the grid, and level 2's groups are 3 bricks wide; level 3's squares are 8 columns wide and 2 brick rows tall, in pairs of columns of squares at 20 and 52.
 const CELLS := {
 	"columns": {
 		Vector2i(0, 0): 0, Vector2i(44, 0): 0, Vector2i(0, 5): 0, Vector2i(44, 5): 0,
@@ -28,9 +28,9 @@ const CELLS := {
 		Vector2i(22, 4): 1, Vector2i(25, 6): 1, Vector2i(22, 7): 0,  # the boss lays the rest
 	},
 	"checkerboard": {
-		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(23, 0): 0, Vector2i(23, 9): 0,
-		Vector2i(24, 0): 1, Vector2i(31, 1): 1, Vector2i(24, 2): 0, Vector2i(24, 9): 1, Vector2i(32, 0): 0, Vector2i(32, 2): 1,
-		Vector2i(39, 3): 1, Vector2i(40, 0): 0, Vector2i(55, 0): 0, Vector2i(56, 0): 1, Vector2i(64, 2): 1, Vector2i(71, 7): 1, Vector2i(71, 9): 0, Vector2i(72, 2): 0,
+		Vector2i(0, 0): 0, Vector2i(0, 9): 0, Vector2i(19, 0): 0, Vector2i(19, 9): 0,
+		Vector2i(20, 0): 1, Vector2i(27, 1): 1, Vector2i(20, 2): 0, Vector2i(20, 9): 1, Vector2i(28, 0): 0, Vector2i(28, 2): 1,
+		Vector2i(35, 3): 1, Vector2i(36, 0): 0, Vector2i(51, 0): 0, Vector2i(52, 0): 1, Vector2i(60, 2): 1, Vector2i(67, 7): 1, Vector2i(67, 9): 0, Vector2i(68, 2): 0,
 	},
 }
 
@@ -40,7 +40,7 @@ const DENSITY := {
 	"columns": {"made": [108, 126, 162, 198, 234], "grown": [168, 216, 272, 312, 384], 1: {Vector2i(38, 0): true, Vector2i(37, 23): false}, 3: {Vector2i(35, 0): true, Vector2i(34, 0): false}},
 	"march": {"made": [144, 172, 216, 268, 268], "grown": [219, 261, 365, 456, 456],
 		3: {Vector2i(26, 0): true, Vector2i(24, 6): true, Vector2i(23, 6): false, Vector2i(22, 24): true, Vector2i(22, 28): false}},
-	"checkerboard": {"made": [224, 264, 384, 384, 384], "grown": [288, 384, 546, 546, 546], 1: {Vector2i(48, 0): true, Vector2i(56, 8): true, Vector2i(40, 0): false}, 3: {Vector2i(40, 0): true, Vector2i(48, 8): true, Vector2i(40, 8): false}},
+	"checkerboard": {"made": [240, 288, 400, 400, 400], "grown": [288, 384, 570, 570, 570], 1: {Vector2i(44, 0): true, Vector2i(52, 8): true, Vector2i(36, 0): false}, 3: {Vector2i(36, 0): true, Vector2i(44, 8): true, Vector2i(36, 8): false}},
 }
 
 ## Each level and the pattern it plays (316 and 379: by interest, the owner's order, least interesting first).
@@ -454,7 +454,8 @@ static func _teeth(t: Node) -> void:
 ## short by turns, a 4-square gap at each wall and the short ones stepped in further, the space between them and the
 ## step closing together with density (Board._blocks), so Arena Size stretches them and Brick Density packs them; it
 ## paces to a speed; the boss steps first and the blocks back to front 0.2 s apart, 2 columns every 2 s (LevelMove
-## SHOVE); it comes on with no body stuck.
+## SHOVE); it comes on with no body stuck. The layout and the shove are read with no laying, the pattern whole up
+## front (the boss's laying is lays_blocks.gd's).
 static func _blocks(t: Node) -> void:
 	var level := Levels.read_named("blocks")
 	var n := Levels.count() + 1
@@ -475,18 +476,22 @@ static func _blocks(t: Node) -> void:
 				if board.squares.has(Vector2i(x, y)) != (posmod(x - 24, 24 + space) < 24 and y >= top and y < h - top):
 					return []
 		return [space, step]
+	var whole := func(board: Board) -> Board:  # with no laying (LevelMove.lays), as before 414
+		board.advance = board.advance.duplicate()
+		board.advance.lays = null
+		return board
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0], [12, 0.0, 0], [48, 0.0, 4]]:
 		stats.brick_density = built[2]
-		got.append(shape.call(Round.new(Levels.read_named("blocks", built[0], built[1]).board, stats, 1).board))
+		got.append(shape.call(Round.new(whole.call(Levels.read_named("blocks", built[0], built[1]).board), stats, 1).board))
 	t.check(got == [[10, 8], [8, 6], [6, 4], [4, 4], [3, 4], [10, 8], [10, 8], [10, 8], [3, 4], [10, 4], [3, 4]],
 			"Blocks' space and step in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("blocks", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Blocks at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(Levels.read_named("blocks", 0, 47.0).board, stats, 1)  # 47%, the density these columns were read at
+	var round := Round.new(whole.call(Levels.read_named("blocks", 0, 47.0).board), stats, 1)  # 47%, the density these columns were read at
 	var fronts: Array = [24, 58, 92].map(func(x: int) -> Brick: return round.board.squares[Vector2i(x, 20)])
 	var seen := []  # at each time: each block's front column, front to back, and the boss's
 	for at in [1.05, 1.25, 1.45, 1.65, 3.05, 3.65]:

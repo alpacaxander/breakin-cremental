@@ -90,10 +90,9 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart
 		Waves.BANDS:  # B after A, or A after B below 0
-			var at := 0.0
 			for y in range(span.position.y, span.end.y):
-				at = maxf(at, apart if (y / size) % 2 == 1 else -apart)
-			return at
+				if (y / size) % 2 == int(apart > 0.0):
+					return absf(apart)
 		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
 			var period := repeat if repeat > 0 else size * 2  # a pair and the gap behind it
 			var at := 0.0

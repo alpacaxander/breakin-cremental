@@ -1907,10 +1907,12 @@ func _advance() -> bool:
 	for b in board.bricks:
 		if b.next_at <= clock + TIME_SLOP:
 			b.owed += _by(b)
-			b.next_at = INF if b != boss or _boss_then == 0 else b.next_at + absf(board.advance.apart)
 			if b == boss and _boss_then > 0:  # it steps the rest with a ladder's later set (LevelMove.ladder)
+				b.next_at += absf(board.advance.apart)
 				_boss_by = _boss_then
 				_boss_then = 0
+			else:
+				b.next_at = INF
 		_advance_at = minf(_advance_at, b.next_at)
 		if b.owed > 0:
 			owing.append(b)
@@ -2250,20 +2252,21 @@ func copy_end(k := 0) -> int:
 ## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
 ## (THE BOSS; a Laying calls it).
 func lay_at(at: float, face: int, take := Callable()) -> void:
-	_lays.append([at, face, take])
-	_lays.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var due := [at, face, take]
+	_lays.insert(_lays.bsearch_custom(due, func(a: Array, b: Array) -> bool: return a[0] <= b[0]), due)
 
 
 ## The bodies `bricks` the boss lays in the cycle just sorted, as ghosts (Board.ghost, THE BOSS; a Laying calls it):
 ## each slides from the boss's face, at the column `face` as painted, to its place over the slide time, from the
 ## boss's own step in the cycle (Brick.next_at), LevelMove.apart s later for each column back from the front one (all
-## from the round's clock `at`, if given), and lands as it gets there.
+## from the round's clock `at`, if given), and lands as it gets there. One laid with a step of the cycle still to come
+## (its next_at) stands until it and goes with it, its slide and the step's as one (Blocks).
 func haunt(bricks: Array[Brick], face: int, at := INF) -> void:
 	if bricks.is_empty():
 		return
 	var front: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	for b in bricks:
-		var from := at if at < INF else boss.next_at + (b.at.x - front) * board.advance.apart
+		var from := at if at < INF else b.next_at if b.next_at < INF else boss.next_at + (b.at.x - front) * board.advance.apart
 		board.ghost(b, Vector2((face - moved - b.at.x) * Board.SQUARE, 0.0), from, board.slide_time())
 	_ghosts.append_array(bricks)
 

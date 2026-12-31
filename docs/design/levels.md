@@ -43,7 +43,7 @@ The whole level is built when the round starts, so every brick is known up front
 - Every kind of damage hurts it as it hurts a brick (a ball's hits, crits and every proc), once per hit: an explosion over several of its cells hurts it once. A ball's hit on it can set off Chain Lightning, spend a Frag charge and set it burning, as on a brick; it is never explosive.
 - It is drawn as one deep violet square; its HP shows only as its hole.
 - Each scene sets `boss_hp`, the level's damage check and the main number to balance. The boss pays no coins, for its HP or its kill: its first kill pays only the level's key (see [overview.md](overview.md#coins)). It is set by arithmetic, not measured: the boss is each level's late check, so once the field can be held it decides phase 2 against phase 3 ([design.md](../design.md#progression)).
-- **It builds its level** (414; 415 on Columns, 416 on March, the other levels to follow, each in its own ticket). On a level whose pattern names a laying rule (`LevelMove.lays`, one script a pattern in `src/sim/laying/`), less is laid up front and the boss lays the rest as it comes on, by the pattern's own rule, as each level's round-3 mockup on the boss-builds page shows (368); those bricks are the level's own, with their column's HP, their odd kinds rolled and paying when broken, and the boss makes no others. It comes on at half the field's speed on average, keeping the moat in front of it, and lays nothing more once its front reaches the arena's middle (half its columns): from there it moves with the field as before. It starts where its rule brings it to the middle at the time it got there before 414, on an untouched field, at every Brick Density, Arena Size and Long Field (the times are `tests/middle.json`, held by `tests/cases/middle.gd`); on March it also sets when the field's first step comes and which bands take it. On a level whose pattern names none yet, it stands at column `length` from the start, as before.
+- **It builds its level** (414; 415 on Columns, 416 on March, the other levels to follow, each in its own ticket). On a level whose pattern names a laying rule (`LevelMove.lays`, one script a pattern in `src/sim/laying/`), less is laid up front and the boss lays the rest as it comes on, by the pattern's own rule, as each level's round-3 mockup on the boss-builds page shows (368); those bricks are the level's own, with their column's HP, their odd kinds rolled and paying when broken, and the boss makes no others. It comes on at half the field's speed on average, keeping the moat in front of it, and lays nothing more once its front reaches the arena's middle (half its columns): from there it moves with the field as before. It starts where its rule brings it to the middle at the time it got there before 414 (on Checkerboard and Invaders that time with the throws taken out: 417, 431), on an untouched field, at every Brick Density, Arena Size and Long Field (the times are `tests/middle.json`, held by `tests/cases/middle.gd`); on March it also sets when the field's first step comes and which bands take it. On a level whose pattern names none yet, it stands at column `length` from the start, as before.
 - **A brick on its way is a ghost** (`Brick.ghost`): it slides out of the boss's face over the level's slide time (on Columns front column first, `apart` s apart; on March as its band steps; on Teeth it grows out of a wall instead: "Level 7: teeth"), drawn hollow ([art.md](../art.md#effects), "Boss lays"). A ball passes through it, it takes no damage from anything, procs included, and no slide, sweep or chain finds it; in its place, as its slide ends, it is solid, a level brick like any.
 - **It throws nothing** (414): the throws, timed or on a hit, are gone on every level, with their effect.
 
@@ -55,9 +55,9 @@ Levels 1 to 3 come on at 1 column a second (`pace` 1). The pattern ends, the moa
 | What | Level 1 Columns | Level 2 March | Level 3 Checkerboard |
 |---|---|---|---|
 | Cycle: waves, step | 2 s: lanes front to back, 2 columns | 6 s: bands by turns, 6 columns (a ladder) | 8 s: pairs back to front, 8 columns |
-| Front starts at column | 29 | 22 | 24 |
+| Front starts at column | 29 | 22 | 20 |
 | Pattern ends; moat; boss (columns) | 91; 92–95; 96–119 | 93; 94–97; 98–129 | 99; 100–103; 104–143 |
-| Boss in view, at the line (untouched field) | ~28 s (laying; it starts at column 60), ~93 s | ~8 s (laying; it starts at column 62), ~91 s | ~29 s, ~101 s |
+| Boss in view, at the line (untouched field) | ~28 s (laying; it starts at column 60), ~93 s | ~8 s (laying; it starts at column 62), ~91 s | from the start (laying; it starts at column 72), ~101 s |
 | Back wall on its back (untouched field) | ~75 s | ~71 s | ~69 s |
 | Boss HP (`boss_hp`) | 900 | 25,000 | 450,000 |
 | Brick HP, front to back | 2 to 25 | 45 to 100 | 120 to 360 |
@@ -70,7 +70,7 @@ Levels 4 to 10 play the place's numbers 295 set for Columns there. The pattern i
 | Columns a second (`pace`) | 1.08 | 1.21 | 1.37 | 1.59 | 1.86 | 2.19 | 2.61 |
 | Cycle (`every`) | 0.92 s | 0.83 s | 0.73 s | 2.52 s | 2.15 s | 0.91 s | 0.77 s |
 | Pattern ends; moat; boss (columns) | 115; 116–119; 120–167 | 133; 134–137; 138–193 | 157; 158–161; 162–225 | 188; 189–192; 193–264 | 229; 230–233; 234–313 | 281; 282–285; 286–373 | 349; 350–353; 354–449 |
-| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | 0 s (laying; it starts at column 96, 94 at 42%), ~110 s | ~8–19 s (laying; it starts at column 122–128), ~115 s | ~1 to ~36 s (laying; it starts at the back wall), ~120 s | ~12–32 s (laying; it starts at column 167–182), ~126 s | ~10–15 s (laying; it starts at column 174–180), ~131 s | ~67 s, ~135 s |
+| Boss in view, at the line (untouched field) | from the start (laying; it starts at column 83), ~105 s | 0 s (laying; it starts at column 96, 94 at 42%), ~110 s | ~8–19 s (laying; it starts at column 122–128), ~115 s | ~1 to ~36 s (laying; it starts at the back wall), ~120 s | ~12–32 s (laying; it starts at column 167–182), ~126 s | ~10–15 s (laying; it starts at column 174–180), ~131 s | ~30 s (laying; it starts at column 222), ~135 s |
 | Boss HP (`boss_hp`) | 12M | 5B | 4.98B | 120B | 960B | 8.6T | 52T |
 | Brick HP, front to back | 1,440 to 4,320 | 34,560 to 103,680 | 138,240 to 414,720 | 1.66M to 4.98M | 19.9M to 59.7M | 119M to 358M | 717M to 2.15B |
 
@@ -213,34 +213,35 @@ The first column walls off the others: the ball reaches them only through a hole
 `levels/checkerboard.tscn`, level 3 (`levels/level_3.tscn` plays it at that place's rows, HP, boss, length and pace; 316's order), and read by name (`Levels.read_named`, the bot's `level=checkerboard`) at its own numbers, given below.
 
 - 75 × 20 (zoom 0.95), the biggest level: 10 brick rows.
-- Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 24–39 and 56–71.
-- In front of them, columns 0–23 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 88–99, is cut a half square short.
-- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 50 at column 24 to 150 at column 99.
+- Pairs of columns of squares: each pair is a checkerboard of squares 8 columns wide and 2 brick rows tall (16 bricks each), 2 columns of squares by 5 rows, alternating filled and empty, the top left one filled, so 80 bricks a pair. The pairs stand 16 columns apart (a quarter of the field is bricks, "Designing a level"): painted at columns 20–35 and 52–67 (24–39 and 56–71 until 417, which moved them 4 columns in so that the moat stands between the boss and the pairs it lays: "The boss builds it").
+- In front of them, columns 0–19 are empty. `repeat` 32 copies the last pair and the gap in front of it every 32 columns further right, to column 99, so the last pair, 84–99, is whole.
+- 2 pairs × 80 bricks = 160 bricks painted, all on screen at the start, all 1 HP painted; their HP runs from 120 at column 20 to 360 at column 99.
 - It comes on in pairs of columns of squares from the front (see "The advance"): each pair's rear column steps into the holes of the front one, then the front one steps.
-- **Brick Density** narrows the gap between pairs from 16 columns to 8 at rank 1 (`repeat` 24) and to none at rank 2 and up (`repeat` 16), one checkerboard all the way: 224, 264 and 384 bricks to the moat (25, 33 and 50%). The pairs still come on as pairs, one every `repeat` columns, rippling 0.1 s for every pair's width between them. It has no other layouts: a pair steps by the width of a square, so `repeat` stays a multiple of 8, and 50% is the most a checkerboard holds, so ranks 2 to 4 (42, 50 and 67% asked) all lay 50%.
+- **The boss builds it** (417, 370's round 3; `src/sim/laying/checkerboard.gd`, with Columns' cycle). As the round opens only the painted pairs stand, with the boss at column 72, its front 3 columns in view at the back wall, the moat between it and the second pair. It moves one repeat with the field, 8 columns at each front beat; holds while the field comes on, until the room in front of it holds the next pair at its place in the pattern and the 4-column moat; and lays the pair in that last hold, the front column of squares sliding out of its face at the hold's front beat and the rear column at the next rear beat, into the front column's holes, each a ghost for its 4 s slide. So it comes on at half the field's speed, the moat in front of it after each of its steps, opening to 12 while the pair's rear column is a step ahead, as the pattern breathes. At 25% it moves 4 cycles, holds 4 and lays the last pair (84–99) from 61 s; from 42% (`repeat` 16) it moves 2 cycles and holds 2 twice, laying 68–83 from 29 s and 84–99 from 61 s. The last pair is the pattern's last before the moat, and once the boss has laid it, its place in the pattern is column 104, where it used to come in: it reaches the arena's middle as it did then (at 70.25 s at 25% and 70.45 s from 42%), lays nothing more and steps with the field, so it reaches the line when it did. At 33% (`repeat` 24) the last copy is a front column alone (92–99), a pair's rear column falling past the moat: the boss holds 2 cycles for it, not 3, so to come on at half the field's speed to the middle it starts a cycle into a hold, laying 68–83 from 13 s and 92–99 from 53 s; with no rear column a step ahead, the lone column holds the boss's steps up 0.15 s, its beat being a pair further forward, and it reaches the middle at 70.5 s.
+- **Brick Density** narrows the gap between pairs from 16 columns to 8 at rank 1 (`repeat` 24) and to none at rank 2 and up (`repeat` 16), one checkerboard all the way: 240, 288 and 400 bricks to the moat (25, 33 and 50%). The pairs still come on as pairs, one every `repeat` columns, rippling 0.1 s for every pair's width between them. It has no other layouts: a pair steps by the width of a square, so `repeat` stays a multiple of 8, and 50% is the most a checkerboard holds, so ranks 2 to 4 (42, 50 and 67% asked) all lay 50%.
 
 ```
-   +---------------------------------------------------------------------------+   (the pattern goes on past the back wall)
-   |........................████████........................████████...........|.............████████ ...
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-|  |........................████████........................████████...........|.............████████
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |................................████████........................████████...|
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
-   |........................████████........................████████...........|.............████████
+   +---------------------------------------------------------------------------+   (at the start: `▒` the boss, its front at column 72; it lays the rest)
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+|  |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |............................████████........................████████....▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   |....................████████........................████████............▒▒▒|▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
    +---------------------------------------------------------------------------+
 ```
 
@@ -311,9 +312,11 @@ The first column walls off the others: the ball reaches them only through a hole
    floor   ceil    floor                   (columns as painted: the steps left out)
 ```
 
-## Level 6: blocks
+## Level 10: blocks
 
 `levels/blocks.tscn`, 207's pick (C Shove), level 10 (`levels/level_10.tscn` plays it at that place's rows, HP, boss, length and pace; 379's swap), and still read by name (`Levels.read_named`, the bot's `level=blocks`) at its own numbers, given below. 75 × 20 (zoom 0.95). From column 24 (the one column the scene paints) to the moat, blocks 24 columns wide, tall and short by turns from tall, the last cut at the moat (`Board._blocks`; nothing tiled). A tall block leaves a gap of 2 rows (4 squares) at each wall, for the ball to get behind it; a short one steps in further at each wall. 4-square bricks from a block's top down and what is left as one smaller brick at its foot, with its share of the HP. Its density is 47% (306: 207-4's rank 0, where 220's 25% put the blocks 22 columns apart with short blocks slivers a brick tall); Brick Density and the generator's density bring the blocks closer and fill out the short blocks together along 207-4's ranks, a space and a step in at each wall: 10 columns and 8 squares (4 rows), 9 and 7, 8 and 6, 7 and 5, 6 and 4, then 5, 4 and 3 columns with 4, laying the point whose fill on the mockup's 24 rows is nearest the density asked: 47.1, 53.1, 60, 64.3 then 66.7% at ranks 0 to 4 (10 and 8, 8 and 6, 6 and 4, 4 and 4, 3 and 4: 207-4's three ranks are ranks 0, 2 and 4). Below 47% it lays rank 0's, the pattern's least. As the point is picked at 24 rows, a place's rows and Arena Size keep its spacing and stretch the blocks taller (Stretch): the gaps keep their 2 rows, the blocks their 24 columns, the space its columns and the step its squares, so the fill grows with the rows (46, 54, 61, 65 and 67% laid on 20 rows, where its run is short; 63, 69, 73, 79 and 82 at 64). A short block is half a tall one at the least, so below 20 rows it steps in less (4 squares at 12 rows, 6 at 16). HP 25 to 50 and a boss of 9,000 at column 104, as Scatter; umber, with frames. It moves as a shove (the `SHOVE` advance, 2 columns every 2 s, so 68 s from the back wall to the loss line): the boss steps first, then each block's lane (a block and the space behind it) back to front, 0.2 s apart (less if the lanes would take over half a cycle, from about 40 rows), so each block lands as if knocked on by the one behind. Its steps slide steadily over half a cycle, as every level's (305), and are drawn heavy (306, `LevelMove.heavy`): 207-4's weight, the advance's own effects pushed harder ([art.md](../art.md), "Moving level"); the mockup's eased slide is left out, as 305 made every move steady.
+
+**The boss builds it** (424, 373's round 3; `src/sim/laying/blocks.gd`). It lays the pattern by its sections, each a space and then a block (a lane: 34 columns at rank 0, 27 at rank 4), standing while it lays one and moving one with the field, by turns, so it comes on at half the field's speed. As the round opens only the sections up to its moat stand, about 60% of the field (to column 217 at rank 0 at level 10), with the boss out of view at column 222 (220 to 232 over the ranks), partway through a move. While it stands, each shove moves the field 2 columns off it, and it lays what opens: each brick, once its back column is open, comes out of its face as a ghost with its lane's own step, crossing the moat over that step's slide (0.38 s at level 10), and is solid in its place. So after every shove the field's back is the moat, 4 columns, in front of it, and further only by the columns of a block's space while that opens. Once a block's back column is laid it moves one section with the field, 2 columns a shove (1 on a shove that ends a stand or a move partway, where a section is odd), and stands again. Its last stand lays to the pattern's end, the cut block at column 349, on the step before its front reaches the arena's middle; its place in the pattern is then column 354, where it used to come in, so it reaches the middle at 101.6 s at every density, Arena Size and Long Field, as it did then, with that field brick for brick, lays nothing more and steps with the field (at the line at ~135 s, as before). It comes into view at 27 to 44 s, where it used to at ~67 s. Round 3's long first stand, there only to start it in view, is dropped. At its own numbers (20 rows, the boss at column 104) it starts in view, at columns 65 to 72.
 
 ```
    rank 0 at 20 rows, 46% (each line 2 rows, each character 2 columns): from column 24 to the boss
