@@ -191,14 +191,16 @@ extends RefCounted
 ## gives the columns the boss steps in it, 0 to `by` (Laying.step, _by), and lays what it lays: the pattern's next copy
 ## (lay, copy_end; or lay_at, later in the cycle), made at its place once the cycle's step is taken, as a level brick
 ## like any (its column's HP, its odd kinds rolled, paying when broken), and a ghost on its way there (haunt): it
-## slides out of the boss's face over the slide time and lands (Board.land) at the end of the first step that reaches
-## its slide's end. A ghost
-## (Brick.ghost) covers no square, so no ball, slide, sweep or proc finds it and Board.holds is false: it takes no
-## damage, and an arc never jumps to it. Once the boss's front is at the arena's middle (half Board.cols) as a cycle
-## is sorted, it lays nothing more and steps `by` with the field. A rule starts the boss so that it gets there at the
-## time it did coming in at Board.length (tests/cases/middle.gd), and may set the advance's `first` and `apart` to.
-## On a ladder (LevelMove.ladder) the boss takes a cycle's columns in two steps: half, rounded down, with the bands
-## that step first and the rest with its own wave, the later (_boss_then).
+## slides out of the boss's face over the slide time and lands (Board.land) on the first step that reaches its slide's
+## end, before anything moves in it (ONE STEP, 4), so one whose slide ends as the next step begins (on a field that
+## creeps) lands first. Or it is printed in its place (imprint) and goes there with the field. A rule may give the
+## boss's step a slide time of its own (Laying.slide). A ghost (Brick.ghost) covers no square, so no ball, slide, sweep
+## or proc finds it and Board.holds is false: it takes no damage, and an arc never jumps to it. Once the boss's front
+## is at the arena's middle (half Board.cols) as a cycle is sorted, it lays nothing more and steps `by` with the
+## field. A rule starts the boss so that it gets there at the time it did coming in at Board.length
+## (tests/cases/middle.gd), and may set the advance's `first` and `apart` to. On a ladder (LevelMove.ladder) the boss
+## takes a cycle's columns in two steps: half, rounded down, with the bands that step first and the rest with its own
+## wave, the later (_boss_then).
 ##
 ## SPLITTERS (docs/design/bricks.md, "Splitters"). A painted brick that did not roll explosive rolls stats.splitter_chance
 ## (one rng draw, none for a chance of 0) as it is filled (_odd): a splitter has int(stats.splitter_hits) HP, each hit
@@ -1910,7 +1912,7 @@ func _advance() -> bool:
 	for b in owing:
 		var n := _room(b)
 		if n > 0:
-			board.move([b], Vector2i(-n, 0), clock, board.slide_time())
+			board.move([b], Vector2i(-n, 0), clock, _laying.slide(self) if b == boss and _laying else board.slide_time())
 			b.owed -= n
 			went.get_or_add(n, []).append(b)
 	for n in went:
@@ -2241,6 +2243,18 @@ func haunt(bricks: Array[Brick], face: int, at := INF) -> void:
 	for b in bricks:
 		var from := at if at < INF else boss.next_at + (b.at.x - front) * board.advance.apart
 		board.ghost(b, (face - moved - b.at.x) * Board.SQUARE, from, board.slide_time())
+	_ghosts.append_array(bricks)
+
+
+## The bodies `bricks` the boss prints in the cycle just sorted, as ghosts in their places (Board.ghost, THE BOSS; a
+## Laying calls it): each goes with the field, standing until its first step or creeping on with it, and lands as the
+## cycle's step ends. ponytail: a field that creeps (LevelMove.creeps), Scatter's; on one that steps, something else
+## sliding as the cycle is sorted would start them creeping early.
+func imprint(bricks: Array[Brick]) -> void:
+	var end := _cycle_at + board.slide_time()
+	var at := clock if board.reach(clock) != Vector2.ZERO else _cycle_at
+	for b in bricks:
+		board.ghost(b, (end - at) / board.slide_time() * board.advance.by * Board.SQUARE, at, end - at)
 	_ghosts.append_array(bricks)
 
 

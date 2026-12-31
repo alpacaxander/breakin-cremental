@@ -270,7 +270,8 @@ static func _scatter(t: Node) -> void:
 		t.check(is_equal_approx(fill.call(Round.new(level.board, stats, 1).board), fill.call(Round.new(Levels.read_named("scatter", 0, level.board.fills[rank]).board, Progress.balance, 1).board)),
 				"Scatter at rank %d of Brick Density packs as the generator at %.1f%%" % [rank, level.board.fills[rank]])
 	stats.brick_density = 0
-	var big := Round.new(Levels.read_named("scatter", 64).board, stats, 1).board
+	var big := Levels.read_named("scatter", 64).board  # as laid out, before the boss takes off what it prints
+	big.densify(25.0)
 	t.check(big.rows == 64 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 120) and absf(fill.call(big) - 25.0) < 1.5,
 			"Scatter grows to 64 rows, the noise running on to the last at 25%")
 	var m := level.board.advance
