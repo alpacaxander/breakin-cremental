@@ -22,7 +22,6 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 
 ## Decided
 - 12 rows for every level; Arena Size 4 × +4; Arena Size II takes it to 32; cap 32 (the owner).
-
 - Every level, at every size and density, has its boss's front reach the middle at **75 s** (about 90 s at the line): one constant length in arena widths for all ten levels, scaled in columns with the size, as the pace is (rows ÷ 12 columns a second). The owner: "Add the 75s as a constant level boss time to midline to the 438 plan."
 
 ## Owner's asks since (437 rounds 5 and 6)
@@ -34,7 +33,7 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 
 ## Still to settle (before any build ticket)
 - Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
-- Whether levels keep their own length, pace, HP and boss, or anything else per level changes to keep the climb from level 1 to 10 (today the rows carry part of it: bricks a second grows ~1.3× a level).
+- Length and pace are settled (one pace, rows ÷ 12, and 75 s to the middle on every level); still open: whether anything else per level, beside HP, boss and pattern, keeps the climb from level 1 to 10 (today the rows and pace carry part of it: bricks a second grows ~1.3× a level).
 - What happens to 437's flagged numbers that hang on size (Blocks' 37.6 bricks a second, Invaders' slowdowns, the density cuts), and to patterns painted taller than 12 rows.
 - The knock-ons: zoom (every level at 1.58 at base), the balance (phases.json, 296 to 301's tuning), the docs (levels.md's tables, upgrades.md, CLAUDE.md), the shots and clips.
 
