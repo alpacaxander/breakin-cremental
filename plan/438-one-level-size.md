@@ -40,3 +40,4 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 ## Feedback
 
 ## Notes
+- 437 round 7's prototype of the Teeth, Locks and Blocks changes (and its recorder) is kept uncommitted in `.claude/worktrees/agent-a7d1d63fc0b122f4c` (src/sim/board.gd, laying/teeth.gd, locks.gd, blocks.gd, round.gd; r7/), for the build to start from.
