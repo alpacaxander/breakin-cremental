@@ -1,7 +1,7 @@
 ---
 id: 420
 title: "The boss builds Jostle (level 6)"
-status: running
+status: done
 kind: build
 parent: 414
 blocked_by: [415]
@@ -35,3 +35,6 @@ Jostle, level 6, built as its round 3 mockup (377). The boss lays the last of to
 ## Feedback
 
 ## Notes
+- **Built:** `src/sim/laying/jostle.gd`, named by `levels/jostle.tscn`. As the round is built, it takes the last strips of `Board._jostle`'s field off the board. It then lays them one strip a cycle: it stands for the strip's width, pushes the crates out of its face as ghosts that slide out whole, and moves the strip's width. `Board._jostle` now racks each strip's crates at its back edge, every strip a column early, so the front crates still stand at 24. The leftover becomes a seam in front of the last strip up front, so the gap is 4 columns at the start and after every push. Round now lands ghosts before anything moves in a step: on Jostle a ghost's slide ends just as the next drift starts, and drifting first restarted the slide, so on the bare pattern's 1 s cycle it never landed. New case `tests/cases/lays_jostle.gd`. `middle.gd` holds level 6 at 75.283 s at every density. A one-off check of all 150 Brick Density × Arena Size × Long Field combinations matched today's time with the boss out of view.
+- **Your call, the start:** I dropped round 3's in-view start. The boss lays the most strips that leave it out of view at the start with its last stand before the middle: 4 to 6 strips on level 6, starting at columns 122 to 128, against round 3's 5 to 7 strips from 109 to 117. I kept round 3's back-edge crates and its seam. It comes into view at 8 to 19 s (31 s before) and reaches the line at the same ~115 s.
+- **Your call, ghosts and loose crates:** a ghost passes through loose crates, as every level's ghosts touch nothing. If a loose crate has slid into the strip's room, the strip lands over it and they part when either is knocked (a `ponytail:` note in jostle.gd). A strip's crates slide out together, not rippled 0.06 s top to bottom as on the mockup, since `haunt` staggers by column only. Middle-time tolerance: `middle.gd`'s half a tick, unchanged.
