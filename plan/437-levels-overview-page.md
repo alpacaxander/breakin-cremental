@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -112,3 +112,25 @@ The owner picked: every level 12 rows; Arena Size keeps 4 ranks of +4 (to 28), t
   2. Which cap, if any, should become a ticket?
 - **Round 3:** both pages republished to their same links with zoom on every level drawing. Click a drawing (or Tab to it and press Enter) to open it full screen. Wheel, pinch or double-click zooms in at the pointer, and dragging pans. There are buttons for −, +, Fit and Close, and the keys + − 0, the arrows and Esc work too. The view redraws from the level's brick list at each zoom, so it stays sharp at any size, down to single squares with 1 px gaps. You can't zoom out past the fit. On round 2's page each of the four drawings opens on its own, labelled with its cap and rank. Only the page code changed: data.json and every number are as before. The script was syntax-checked but not opened in a browser.
 - **Round 3 question:** is the zoom enough (one drawing at a time), or do you want the four drawings of round 2 side by side in the zoom view, panning together?
+- **Round 4 page:** https://claude.ai/artifact/3Qhwwm56iv34uPhwPanw9k ("Ten levels at one size"), a third page, not in the gallery (as rounds 1 and 2).
+  - At the top is one shared player (Your call: one player, not one a section). You pick a level and a plan size (12, 16, 20, 24, 28 or 32 rows) and it plays that size beside the level's size today, on one clock. It has Play/Pause, Reset, ×0.5 to ×8, a scrubber, and Space to play or pause. Each level section has "Watch at 12 rows" and "Watch at 32 rows" buttons that load the player.
+  - Both arenas are drawn at the game's arena size, so fewer rows means bigger bricks. They show the paddle, the loss line, the middle line (where the boss stops laying), laid bricks in a dim colour while they are on their way, and the boss.
+  - Then an at-a-glance table. Pick a measure (boss at the line, front at the middle, boss in view, bricks, painted bricks a second, coins, density) to see it at every plan size and today.
+  - Then a section a level with round 1's numbers at each plan size, and today's when it is over 32, Brick Density ranks included. Each section also has drawings of the whole level at every size, at one scale, with round 3's zoom.
+- **Round 4, how it was got:** a throwaway scene (not committed, deleted) did the same as round 2, with `Levels.read(n, rows)` for rows 12 to 32 and each level's own rows. That makes 64 (level, rows) pairs, each run at every Brick Density rank.
+  - Today's pairs give round 1's numbers again (level 1's boss at the line at 87.5 s; Blocks 37.6 painted bricks a second). The sim has not changed since round 2 (71f220f to 4e57d5c touch only the HUD, hints and Summary).
+  - **The motion** (Your call: the whole round, from 0 s until the boss is at the line, 58 to 168 s) was recorded at rank 0 from the real rules. Every body's `place()` was read each 1/30 s.
+  - The tracks are stored packed: bodies that move together share one track of keyframes, with straight runs between them. Playback is linear between keyframes, which is exact for the game's steady slides. The page only plays the recording back; it computes no motion of its own. The 64 recordings come to 7.2 MB, one file per pair, loaded when picked.
+  - **Checked:** the real places were sampled every 5 s on seven recordings (levels 2, 4 and 6 to 10, at 20 or 32 rows; 73k body-samples). Played back, every body is within 0.35 units of its real place, which is under a pixel at every size, and the body counts matched every time.
+  - Not seen in the motion: anything a ball does (breaks, Jostle's loose crates, Locks' and Teeth's 2 s wait for a ball, shoves). It is an untouched field, as the numbers are.
+  - The page was opened in headless Chrome and screenshotted (the player on levels 1, 7, 8, 9 and 10, the tables and the drawings), but not played in a real browser.
+- **Round 4, what stood out** (also on the page):
+  1. Only rows change. A level's length grows or shrinks with its columns (Board.grow, as today), so at 12 rows every level is shorter as well as lower. Level 10 ends at column 219, not 354, and its boss is at the line at 81 s, not 136 s. Whether levels should keep their own length is one of 438's open items.
+  2. At 12 rows the climb in what reaches the paddle is gone. Levels 1 to 8 give 1.1 to 2.5 painted bricks a second, Locks 3.3 and Blocks 5.7, against today's 1.6 to 37.6. The boss is at the line at 58 to 88 s at 12 rows on every level, and at 109 to 168 s at 32. Level 1 is the slowest at every size.
+  3. At 12 rows Checkerboard's whole level (138 bricks) stands at the start, so its boss lays nothing.
+  4. Patterns are cut at 12 rows. Stairs is 19% dense, against 29% at 16 rows and 33% from 20 rows on. Blocks is 37%, against 54% at 32 and 60% at 48.
+  5. Invaders' boss comes into view at 36 to 46 s at every plan size, against 12 s today at 40 rows. Blocks' comes into view at 44 to 63 s, against 30 s.
+- **Round 4 questions:**
+  1. Should levels keep today's lengths (so that 12 rows does not also shorten them), or anything else per level (pace, length, density), to bring back the climb that the rows carried? This is 438's "Still to settle".
+  2. Is Checkerboard with no laying at 12 rows acceptable, or should its laying be fixed before 438?
+  3. Is one shared player enough, or do you want all six plan sizes playing at once?
