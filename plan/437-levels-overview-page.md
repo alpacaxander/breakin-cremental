@@ -88,6 +88,18 @@ Round 5:
 
 - Record round 4's motion at every Brick Density rank (0 to 4) and add a density picker to the player, on the same artifact; the page loads only the picked level, size and rank.
 
+Round 6 (after round 5's density picker):
+> For the different sized levels, the time for the boss to reach the midpoint should be the same, is that the case as is?
+
+(Answered: within a level across Arena Size and density, yes (`tests/middle.json`); across levels no (68 to 102 s, Invaders 86 to 114 s by density); and under 438's shrink below a level's own rows, no.)
+
+> Allow me to adjust this in the mockup as well. 15s increments from 60 to 180s.
+
+Asked how a level reaches the time, the owner picked "Level length": the field moves at today's pace, a later time makes the level longer (the boss starts further back, with more bricks before it), an earlier one shorter.
+
+- Add a middle-time picker to round 4's player: 60, 75, 90 … 180 s. At the picked time every level, at every plan size and density, has its length set so its boss's front reaches the middle at that time, at today's pace; recorded from the real rules as before, with the numbers (boss at the line, bricks, coins, bricks a second) at that time. Keep a "today" choice (each level's own time).
+- Your call: how to keep the page a sensible size (9 times × 6 sizes × 5 densities × 10 levels), for example fewer densities per time; say what you left out.
+
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
 - **How the numbers were got** (Your call: drawn from the real board, not from shots). A throwaway scene (not committed) built each level with `Levels.read(n)` and `Round.new` on a fresh save (`Progress.balance`), with `ball_speed` 0 so the ball never leaves the paddle and the paddle's length reset every tick so it never runs out. It stepped 60 ticks a second until the boss crossed the line, once at every Brick Density rank, and noted every body it saw (checked every 0.1 s).
