@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: running
+status: needs-input
 kind: explore
 ---
 
@@ -49,3 +49,26 @@ kind: explore
 The planner listed seven (bricks a second, time to the boss, brick count, brick and boss HP, coins, special brick share, ceilings); the owner: "Yes and get it started". They are in Intent.
 
 ## Notes
+- **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
+- **How the numbers were got** (Your call: drawn from the real board, not from shots). A throwaway scene (not committed) built each level with `Levels.read(n)` and `Round.new` on a fresh save (`Progress.balance`), with `ball_speed` 0 so the ball never leaves the paddle and the paddle's length reset every tick so it never runs out. It stepped 60 ticks a second until the boss crossed the line, once at every Brick Density rank, and noted every body it saw (checked every 0.1 s).
+  - **Read from the scenes** (`levels/level_<n>.tscn` and the pattern scenes, through `Levels.read`): rows, columns, zoom, length, boss HP, front/back HP, the scene fills, cycle, step and slide.
+  - **Measured from the round:** loss line, front column, pattern end, where the boss starts, every time (in view, front at the middle, first brick at the line, boss at the line), brick and square counts (at the start and laid), measured density, laid HP range, coins and bricks a second.
+    - Measured density is squares over (front column to pattern end) × height.
+    - Coins are `Coins.worth` summed over every body, with no combo and no Bounty.
+    - Bricks a second is the bodies that crossed (and their squares over 4) per second, from the first crossing until the boss crossed.
+    - The boss's speed is (its start column − the middle) ÷ the time its front reached the middle.
+  - **Rows at full Arena Size:** `arena_rows` set to 16, which is 4 ranks × 4.
+  - **Odd bricks at rank 1:** each upgrade's first rank (explosion_chance 0.10, splitter_chance 0.04, shove 0.02, booster_chance 0.01) alone, counted over 8 seeds a level. Shown per painted brick (count ÷ squares/4) and per body.
+  - **In the drawing**, each body sits at its painted column (`Round._first + Brick.depth`) and at the row where it first stood. Teeth's and Invaders' laid bricks are drawn mid-switch or mid-sweep, wherever they were when first seen.
+- **Gallery** (Your call): left out. It is a reference sheet of the build, not a mockup round, so it has no STATUS to keep. Say if you want it listed.
+- **Disagreements with docs/design/levels.md** (also on the page):
+  1. Level 1 Columns: the boss reaches the line at 87.5 s, but the boss table says ~93 s (levels 2 to 10 match within ~1.5 s).
+  2. Arena Size has 4 ranks (`arena_size.tres` max_rank 4, +16 rows; level 10 reaches 64), but the Arena size section says "Each copy (3 at most)" and "level 3 with Arena Size maxed (120 × 32)". Maxed, level 3 is 36 rows.
+  3. "Designing a level" gives levels 4 to 10 3.25 to 15.7 bricks a second. Measured painted bricks a second at the line: 2.5 (Scatter), 5.4, 5.2, 7.1, 8.5, 12.2, then 37.6 on Blocks. At 48 rows Blocks is 60% dense at rank 0, against its 47.1% fill.
+  4. The boss "comes on at half the field's speed": from its start to the middle it averages 47–54% on eight levels, but 66% on Jostle and 58% on Invaders.
+  5. Level 10's boss comes into view at 27–44 s across the ranks, but the table gives ~30 s (rank 0 is 30.1 s).
+  6. On Jostle and Invaders the hardest brick laid is short of the scene's back HP: 401k against 414,720, and 55.3M against 59.7M, because the boss stops laying before the last columns.
+  7. Density counted over the whole pattern runs a few points over the density table where the end cuts a period: Columns 28.6% at rank 0 (table 25%), 52.4% at rank 3 and 61.9% at rank 4 (50, 60); Checkerboard 30% at rank 0 (25%).
+- **Questions:**
+  1. Anything to add or drop?
+  2. Should the docs be fixed to match the build (items 1 to 7), or are any of those builds wrong?
