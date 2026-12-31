@@ -1907,10 +1907,12 @@ func _advance() -> bool:
 	for b in board.bricks:
 		if b.next_at <= clock + TIME_SLOP:
 			b.owed += _by(b)
-			b.next_at = INF if b != boss or _boss_then == 0 else b.next_at + absf(board.advance.apart)
 			if b == boss and _boss_then > 0:  # it steps the rest with a ladder's later set (LevelMove.ladder)
+				b.next_at += absf(board.advance.apart)
 				_boss_by = _boss_then
 				_boss_then = 0
+			else:
+				b.next_at = INF
 		_advance_at = minf(_advance_at, b.next_at)
 		if b.owed > 0:
 			owing.append(b)
@@ -2250,8 +2252,8 @@ func copy_end(k := 0) -> int:
 ## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
 ## (THE BOSS; a Laying calls it).
 func lay_at(at: float, face: int, take := Callable()) -> void:
-	_lays.append([at, face, take])
-	_lays.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var due := [at, face, take]
+	_lays.insert(_lays.bsearch_custom(due, func(a: Array, b: Array) -> bool: return a[0] <= b[0]), due)
 
 
 ## The bodies `bricks` the boss lays in the cycle just sorted, as ghosts (Board.ghost, THE BOSS; a Laying calls it):

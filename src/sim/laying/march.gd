@@ -26,7 +26,8 @@ func start(round: Round) -> int:
 	var right := 0  # the rightmost column the board holds
 	for b in board.bricks:
 		for s in b.squares():
-			fronts[_band(board, s) % 2] = mini(fronts[_band(board, s) % 2], s.x)
+			var par := _band(board, s) % 2
+			fronts[par] = mini(fronts[par], s.x)
 			right = maxi(right, s.x)
 	var wide := 0  # a group's columns
 	for b in board.bricks:
@@ -52,7 +53,7 @@ func start(round: Round) -> int:
 				var first := due - _middle(at, hold, holds, p, move.every, move.slide_time(), mid)
 				if first >= move.first - Round.TIME_SLOP and first < pick[0]:
 					pick = [first, odd, at, hold]
-				elif first < move.first and first > late[0]:
+				elif first > late[0]:
 					late = [first, odd, at, hold]
 	if pick[0] == INF:  # ponytail: at a place too small for the painted pattern (the bot's rows=12) it comes late
 		pick = late
@@ -102,15 +103,13 @@ static func _band(board: Board, s: Vector2i) -> int:
 static func _middle(at: float, hold: bool, holds: int, p: int, every: float, slide: float, mid: float) -> float:
 	var t := 0.0
 	var half := floori(p * 0.5)
-	while true:
+	while (hold and holds > 0) or at - p > mid:
 		if hold and holds > 0:
 			holds -= 1
-		elif at - half <= mid:
-			return t + slide * (at - mid) / half
-		elif at - p <= mid:
-			return t + every * 0.5 + slide * (at - half - mid) / (p - half)
 		else:
 			at -= p
 		hold = not hold if holds > 0 else false
 		t += every
-	return INF
+	if at - half <= mid:
+		return t + slide * (at - mid) / half
+	return t + every * 0.5 + slide * (at - half - mid) / (p - half)

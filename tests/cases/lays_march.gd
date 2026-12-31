@@ -30,14 +30,16 @@ static func _lays(t: Node, rank: int) -> void:
 			if b == boss:
 				boss_steps.append(n)
 			else:
-				ok = ok and n == p and steps.get_or_add(Brick.tick(round.clock), band.call(b) % 2) == band.call(b) % 2
+				var par: int = band.call(b) % 2
+				ok = ok and n == p and steps.get_or_add(Brick.tick(round.clock), par) == par
 	round.shifted.connect(note)
 	var firsts := {}  # each band's first column
 	var seen := {}
 	for b: Brick in board.bricks:
 		seen[b] = true
 		if b != boss:
-			firsts[band.call(b)] = mini(firsts.get(band.call(b), b.at.x), b.at.x)
+			var k: int = band.call(b)
+			firsts[k] = mini(firsts.get(k, b.at.x), b.at.x)
 	var fronts := {}  # each band's last group's front column as painted
 	for b: Brick in board.bricks:
 		if b != boss:
