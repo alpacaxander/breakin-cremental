@@ -31,6 +31,9 @@ Asked, the owner picked: every level starts at **12 rows**; **Arena Size keeps i
 
 - Patterns (437 round 7): Teeth grows taller and closer with Brick Density, not thicker; Locks stays shut a few cycles, then open a few; Blocks is squares only, stands still long then moves slowly a long way at once, and its boss lays a whole square at once. In the owner's words: "Teeth at higher densities looks broken. You can make the teeth taller & closer instead of just thicker." / "The locks cycle opens and closes too frequently. It should lock for a few cycles then unlock for a few cycles." / "Blocks should be only squares. The movement cycle should also be much longer staying still then moving slowly but a lot all at once. The boss should also generate a full square at once."
 
+- Locks (the owner): "9 locks: Shut for 4, open for 2. Add to plan". The doors shut for 4 cycles, then open for 2.
+- Teeth and Blocks, from 437 round 7 (round 8 shows them): "7 teeth: Split the difference, the teeth can get closer, taller, and thicker." / "10 blocks: Blocks and the boss should stop just short of the loss line. You can adjust the speed / lenght of the level to accomplish this but ideally the blocks and bosses are in the arena for 2 cycles. One cicle they are at the back of the arena, then they move to just before the end line, then the move fully past the end line."
+
 ## Still to settle (before any build ticket)
 - Arena Size II: its rank count (one rank of +4 fills 12 + 16 + 4 = 32), its price, its resource and its place in the web.
 - Length and pace are settled (one pace, rows ÷ 12, and 75 s to the middle on every level); still open: whether anything else per level, beside HP, boss and pattern, keeps the climb from level 1 to 10 (today the rows and pace carry part of it: bricks a second grows ~1.3× a level).

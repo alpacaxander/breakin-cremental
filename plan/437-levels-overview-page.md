@@ -1,7 +1,7 @@
 ---
 id: 437
 title: A page of all ten levels as built: size, density, speed and layout
-status: needs-input
+status: running
 kind: explore
 ---
 
@@ -120,6 +120,15 @@ Round 7 (on round 4 and 5's page, its player and numbers; the owner: "Work on Ro
   - **Blocks:** every block is a square. Its cycle is much longer: it stands still for a long time, then moves slowly but a long way at once. The boss lays a whole square block at once.
 - Your call: the numbers (how much taller and closer per rank, the Blocks still time and move length); put the ones the owner should pick on the page as choices, and say which you would pick.
 - Record round 7 under 438's plan, not today's pace and length: pace rows ÷ 12 columns a second, length to the boss scaled the same, set so every level's boss front reaches the middle at 75 s, at every size (12 to 32) and density; "today" (each level's own rows, pace and length) beside it. The owner: "yes" (asked whether round 7 should use 438's pace and 75 s).
+
+Round 8 (on the same page; build on round 7's prototype):
+> 7 teeth: Split the difference, the teeth can get closer, taller, and thicker.
+> 9 locks: Shut for 4, open for 2. Add to plan
+> 10 blocks: Blocks and the boss should stop just short of the loss line. You can adjust the speed / lenght of the level to accomplish this but ideally the blocks and bosses are in the arena for 2 cycles. One cicle they are at the back of the arena, then they move to just before the end line, then the move fully past the end line.
+
+- **Teeth:** one more choice, where Brick Density makes the teeth closer, taller and thicker together, splitting the change between the three; keep round 7's two beside it.
+- **Locks:** settled, shut 4 cycles, open 2 (438). Record it as the Locks choice; no other counts.
+- **Blocks:** each block, and the boss, is in the arena for about 2 cycles: it stands at the back of the arena for a cycle, moves to stop just short of the loss line and stands there, then moves fully past the line. Adjust its speed, cycle and length to get there (438's 75 s to the middle may not hold for Blocks; say what it comes to).
 
 ## Notes
 - **Page:** https://claude.ai/artifact/HuNHRFqBWEj4H9KPb8exQv ("Ten levels as built"). It has an overview table, then one section a level: a drawing of the whole level from front to boss, three lines on how it is laid out, how it moves and how the boss lays it, the seven groups of numbers from Intent, and a table by Brick Density rank. A list of where the docs disagree is at the end.
