@@ -224,3 +224,46 @@ Round 8 (on the same page; build on round 7's prototype):
   1. Teeth: which order? And should rank 4 still switch visibly, which would need a fill under 66.7% or a little width back?
   2. Locks: which counts? Should the spells be counted in seconds instead of cycles, so they hold steady at every size?
   3. Blocks: which move and still time? Should smaller squares (two or three stacked a lane) be tried, to give more than 3 to 5 a level and stop the boss reaching the line early?
+- **Round 8:** the same page (https://claude.ai/artifact/3Qhwwm56iv34uPhwPanw9k), now on round 8. The Show button reads "Round 8: Teeth, Locks, Blocks changed".
+  - Teeth has a third choice, "Closer, taller and thicker", beside round 7's two.
+  - Locks has no picker: it shows the shut 4, open 2 recording only.
+  - Blocks has new choices: "Pace: 438's / Twice 438's" and "still 60% / 80%".
+  - The table, Beside and the notes section ("Round 8: what changed, and what I would pick") work as in round 7.
+  - Round 7's Blocks recordings and its other Locks counts are removed from the page. They were the 72 files the page no longer reaches.
+- **Round 8, how it was got:** I built on round 7's uncommitted prototype and recorder in this worktree. I did not merge main (441 changes src/sim).
+  - **Teeth's choice:** `R7_TEETH=c`.
+  - **Blocks:** a new rule, `Board._blocks_r8` plus `_r8_start` and `_r8_step` in `laying/blocks.gd`, switched on by `R8_BLOCKS`. The board now keeps the loss line from `Board.pace`.
+  - **What I recorded:** 150 runs, all on a fresh save with an untouched field, as before. Teeth "c" is at 438's pace and 75 s, the same as round 7. Blocks gets its own cycle and length (below), with no 75 s search.
+  - **Checked:** every recording was played back with the page's `motion.js` and compared every 5 s. Every body is within 0.2 units of its place, and the body counts match. I opened the page in headless Chrome on all three levels and took screenshots, but did not play it in a real browser.
+- **Round 8, the choices and my picks** (Your call):
+  - **Teeth "closer, taller and thicker":** Brick Density grows all three by turns:
+    - widths 3, 3, 4, 4, 7 columns;
+    - gaps 4, 3, 3, 2, 2;
+    - lengths 58, 67, 73, 75, 86% of the height.
+
+    Density in play is 25 to 69%, on the scene's fills. **I would pick it.** At rank 4 the gaps are still 2 columns, and the tips stay 1/7 of the height from the far wall, so the switch between walls still shows. Round 7's two choices leave 1-column slits at rank 4, with the tips 1/9 from the wall.
+  - **Locks:** shut 4, open 2, as settled (438).
+  - **Blocks, the layout:** a conveyor of square blocks, one a lane.
+    - **The lane** is half the arena from the loss line to the back wall: 18 columns at 12 rows, 58 at 32. The field moves a whole lane each cycle.
+    - **Each block** stands a cycle at the back of the arena, then a cycle with its front 1 column short of the loss line, then moves past the line.
+    - **Brick Density** grows the squares: 14 to 16 columns a side at 12 rows (capped at 16 from rank 2), 42 to 50 at 32 rows.
+  - **Blocks, the boss:**
+    - The first block stands at the back when the round starts.
+    - The boss holds two lanes behind it, out of sight past the back wall. Each cycle it lays a whole square a lane in front of itself, also out of sight, and the square slides into the arena with the field's step.
+    - Once the boss has laid every square, it comes on the same way as a block: a cycle out of sight, a cycle at the back, a cycle just short of the line, then over the line.
+
+    So every block, and the boss, is in the arena for 2 cycles.
+  - **Blocks, the pace:**
+    - **At 438's pace** (rows ÷ 12 columns a second), moving a whole lane makes the cycle 18 s at 12 rows and 21.75 s at 32. Only 2 blocks come before the boss, and its front reaches the middle at 67 to 83 s.
+    - **At twice 438's pace** the cycle is 9 to 10.9 s, 5 to 7 blocks come before the boss, and its front reaches the middle at 71 to 80 s.
+    - **The length** is the whole number of blocks that brings the middle nearest 75 s, so 438's 75 s does not hold exactly. The page's table gives the time for each size.
+    - **I would pick twice 438's pace, 80% still:** a 2 s slide after 7 to 9 s standing, and enough blocks to see the rhythm.
+- **Round 8, what stood out** (also on the page):
+  1. At 438's pace, Blocks has only 2 blocks a level at every size. Each move is a whole lane, so a cycle takes 18 to 22 s.
+  2. The table's Density counts from the front to the pattern's end. On Blocks that span includes the lane the boss holds in, so it reads under the fill: 32 to 49% at 438's pace, 39 to 61% at twice. In the arena, each lane holds about the fill's share.
+  3. At twice 438's pace, Blocks sends 34 to 48 painted bricks a second at 32 rows, against 11 to 29 on Teeth, because each square is large.
+  4. The boss lays out of sight, past the back wall. A square never comes out of a boss that the player can see: the boss is in view only for its own two cycles, after it has laid everything.
+- **Round 8 questions:**
+  1. Teeth: is "closer, taller and thicker" the one?
+  2. Blocks: 438's pace or twice it, and 60% or 80% still? Or another pace, given that 438's own gives only 2 blocks a level?
+  3. Blocks: is laying out of sight past the back wall acceptable, or should the boss be seen laying? Seeing it would mean it stands in the arena longer than 2 cycles.
