@@ -6,7 +6,7 @@ Mockups: the [BreakIn mockups](https://claude.ai/artifact/Cbgr6La6cFUgXMAs7rRxaR
 
 The ball build's rounds are in the [ball build gallery](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui) and `plan/mockups-ball/r/`, and these are the picks this file describes: the procs ([073 round 1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-1): Explosion C, Burn C, Crit A; Chain Lightning from [round 3](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m073-3); Frag from [225 round 3](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-3), look D, Barrage, its looks described in [round 1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m225-1)), the Return Lane ([075 round 1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m075-1), look B), the Shield ([076 round 1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m076-1), C) and the web's nodes and card ([077 round 1](https://claude.ai/artifact/QtmxLtPsyJxFC4qkYWDcui#m077-1), B).
 
-The main menu, Settings, the Summary, the pause panel and the end of the demo have no mockup. They are described below as they were built.
+The main menu, Settings, the Summary, the pause panel and the end of the game have no mockup. They are described below as they were built.
 
 **The mockups are behind the docs in these places.** Until they are redrawn, the docs are right:
 
@@ -182,7 +182,7 @@ At most 600 squares are alive at once, and one frame's breaks share 240 new ones
 | Primary button | Blue fill, base-colour text in 36 px Jersey 10, 56 px tall |
 | Secondary button | A menu button that isn't selected: base fill, a 2 px blue border, primary text, the same size and font. No mockup |
 | Button states | Hover is a brighter lit fill on a primary button and a dim blue fill on a secondary or icon button. Pressed is a plain, unlit blue fill with base-colour text and icon on every button: primary, secondary, icon and option. Keyboard focus is a 2 px `92a1b9` outline 4 px outside the button, except in a selection. Toggles and sliders have no hover look. No mockup |
-| Selection | The menus' (main menu, Settings, Summary, pause, the end of the demo) one selection: the arrows or the mouse (hover takes the focus) move it, and it is the focus. No focus outline and no separate hover look. The selected button is drawn primary and the others secondary; on Settings the focus cursor shows it |
+| Selection | The menus' (main menu, Settings, Summary, pause, the end of the game) one selection: the arrows or the mouse (hover takes the focus) move it, and it is the focus. No focus outline and no separate hover look. The selected button is drawn primary and the others secondary; on Settings the focus cursor shows it |
 | Disabled button | Fill `2a2f4e`, text `92a1b9` |
 | Icon button | 44 × 44 with a base fill and a 2 px border: blue when it can be used, `424c6e` when it can't |
 | Back button | An icon button with a left-pointing arrow (`Shape.BACK`), for the mouse. Esc does the same, so it takes no keyboard focus. It has no tooltip. It is at the same spot on every screen that has one: x 24, centred in the top 84 px (`UiTopBar.BACK`). The level screen has the pause button there in Play and the back button in the Summary |

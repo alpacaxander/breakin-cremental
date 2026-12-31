@@ -108,7 +108,7 @@ Without these a stranger can't get the game, can't work it, or leaves with nothi
 
 ### An ending
 
-- [x] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about a third of the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level). Built (`src/menu/end.tscn`); seen only in screenshots, and its links stay hidden until item 2 fills them in.
+- [x] **8. End of the demo.** After level 3's first clear the Summary keeps Retry and says nothing more. Add a screen, shown once: the demo is over, thank you, the link from item 2, and that the player can keep playing (about a third of the web is still unbought at that point). The save already knows the game is won (`unlocked` is one past the last level). Built (`src/menu/end.tscn`); seen only in screenshots, and its links stay hidden until item 2 fills them in. The demo build shows it (DEMO COMPLETE, the wishlist, feedback, Keep Playing); the full game shows the same screen as GAME COMPLETE, with no wishlist (435). A build is the demo when its export preset sets `custom_features="demo"` (`EndScreen.DEMO`); no preset does yet, so the demo cut's presets must.
 
 ### Teaching the game
 

@@ -124,7 +124,8 @@ func _build() -> void:
 	screens_label.text = "Open screen"
 	screens_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	screens.add_child(screens_label)
-	screens.add_child(_button("End of demo", _jump.bind(Main.show_end)))
+	screens.add_child(_button("End of demo", _jump.bind(Main.show_end.bind(true))))
+	screens.add_child(_button("End of game", _jump.bind(Main.show_end.bind(false))))
 
 	# Presets: pick a personality (its key order shown), then a level's phase
 	box.add_child(HSeparator.new())

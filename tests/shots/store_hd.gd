@@ -23,7 +23,7 @@ func shots() -> Array[Dictionary]:
 		{"name": "web_late", "size": HD, "setup": _store._web.bind("Level 3.3", 0.6), "settle": 30},
 		{"name": "web_detail", "size": HD, "setup": _detail.bind("Level 3.2", &"PaddleSize4"), "settle": 30},
 		{"name": "summary", "save": "maxed", "size": HD, "setup": _summary, "settle": 110 + CASH_WAIT, "frames": 3, "every": 30},
-		{"name": "end", "save": "maxed", "size": HD, "setup": func(_main: Main) -> void: Main.show_end()},
+		{"name": "end", "save": "maxed", "size": HD, "setup": func(_main: Main) -> void: Main.show_end(true)},
 	]
 
 

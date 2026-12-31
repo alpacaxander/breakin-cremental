@@ -1,7 +1,7 @@
 ---
 id: 435
 title: The full game ends on its own screen, not "thanks for playing the demo"
-status: running
+status: done
 kind: build
 ---
 
@@ -39,3 +39,6 @@ Asked what the full game should do when level 10 is beaten, the owner picked: "F
 ## Feedback
 
 ## Notes
+- One screen, two texts: `Main.show_end(demo := EndScreen.DEMO)` calls `EndScreen.show_for(demo)`. The full game says GAME COMPLETE / THANK YOU FOR PLAYING with Feedback (kept, hidden while its URL is empty) and Keep Playing, and no wishlist. The demo keeps DEMO COMPLETE and the wishlist.
+- The demo build is marked by the `demo` feature tag (`OS.has_feature("demo")`, `EndScreen.DEMO`). No preset sets it yet because the demo cut doesn't exist; its presets need `custom_features="demo"` (demo-release.md item 8 says so). The save key stays `demo_end` so a save that already saw the screen keeps its count.
+- Admin: "End of demo" and a new "End of game" open each version. tests/cases/ending.gd checks the full ending after the last level's first clear and both Admin jumps; the shots keep the demo's `end*` and add `end_game` (not re-rendered). `tests/run.sh test` passes.

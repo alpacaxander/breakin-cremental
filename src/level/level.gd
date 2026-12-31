@@ -18,8 +18,8 @@ extends Control
 ## A key takes over at once, and the mouse takes it back only by moving, so a key player's paddle stays where it
 ## was left and a resting mouse never pulls it away.
 ## SUMMARY pays the round, once, as it ends, and shows the result: at once, or once the cash-out of a combo still
-## running at the end has landed (LevelHud.CASH_END). Once the demo is won, the first way out of a Summary opens
-## the end of the demo instead, once (_ending).
+## running at the end has landed (LevelHud.CASH_END). Once the game is won, the first way out of a Summary opens
+## the end of the game instead, once (_ending).
 
 enum Phase { PLAY, SUMMARY }
 
@@ -276,7 +276,7 @@ func _next() -> void:
 	Main.show_level(level + 1)
 
 
-## The demo's end (EndScreen): once the demo is won, the first way out of a Summary (Retry, Next, Upgrades, the
+## The end of the game (EndScreen): once it is won, the first way out of a Summary (Retry, Next, Upgrades, the
 ## back button or Esc) opens it in place of where that was going, once. True if it did.
 func _ending() -> bool:
 	if phase != Phase.SUMMARY or not EndScreen.take():
