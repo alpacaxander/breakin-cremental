@@ -454,7 +454,8 @@ static func _teeth(t: Node) -> void:
 ## short by turns, a 4-square gap at each wall and the short ones stepped in further, the space between them and the
 ## step closing together with density (Board._blocks), so Arena Size stretches them and Brick Density packs them; it
 ## paces to a speed; the boss steps first and the blocks back to front 0.2 s apart, 2 columns every 2 s (LevelMove
-## SHOVE); it comes on with no body stuck.
+## SHOVE); it comes on with no body stuck. The layout and the shove are read with no laying, the pattern whole up
+## front (the boss's laying is lays_blocks.gd's).
 static func _blocks(t: Node) -> void:
 	var level := Levels.read_named("blocks")
 	var n := Levels.count() + 1
@@ -475,18 +476,22 @@ static func _blocks(t: Node) -> void:
 				if board.squares.has(Vector2i(x, y)) != (posmod(x - 24, 24 + space) < 24 and y >= top and y < h - top):
 					return []
 		return [space, step]
+	var whole := func(board: Board) -> Board:  # with no laying (LevelMove.lays), as before 414
+		board.advance = board.advance.duplicate()
+		board.advance.lays = null
+		return board
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0], [12, 0.0, 0], [48, 0.0, 4]]:
 		stats.brick_density = built[2]
-		got.append(shape.call(Round.new(Levels.read_named("blocks", built[0], built[1]).board, stats, 1).board))
+		got.append(shape.call(Round.new(whole.call(Levels.read_named("blocks", built[0], built[1]).board), stats, 1).board))
 	t.check(got == [[10, 8], [8, 6], [6, 4], [4, 4], [3, 4], [10, 8], [10, 8], [10, 8], [3, 4], [10, 4], [3, 4]],
 			"Blocks' space and step in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("blocks", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Blocks at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(Levels.read_named("blocks", 0, 47.0).board, stats, 1)  # 47%, the density these columns were read at
+	var round := Round.new(whole.call(Levels.read_named("blocks", 0, 47.0).board), stats, 1)  # 47%, the density these columns were read at
 	var fronts: Array = [24, 58, 92].map(func(x: int) -> Brick: return round.board.squares[Vector2i(x, 20)])
 	var seen := []  # at each time: each block's front column, front to back, and the boss's
 	for at in [1.05, 1.25, 1.45, 1.65, 3.05, 3.65]:
