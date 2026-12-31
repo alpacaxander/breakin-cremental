@@ -64,6 +64,11 @@ func step(round: Round) -> int:
 		at += n
 		left -= n
 		if at >= to and end >= 0:
-			round.haunt(round.lay(), at)
+			_lay(round, at)
 			_move = board.repeat
 	return board.advance.by - (at - from)  # every column but those it held for
+
+
+## Lays the pattern's next copy, the boss's face at the column `face` as painted: ghosts sliding out of it (Round.haunt).
+func _lay(round: Round, face: int) -> void:
+	round.haunt(round.lay(), face)

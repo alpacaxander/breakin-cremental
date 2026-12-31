@@ -1,7 +1,7 @@
 ---
 id: 421
 title: "The boss builds Teeth (level 7)"
-status: running
+status: done
 kind: build
 parent: 414
 blocked_by: [415]
@@ -34,3 +34,6 @@ Teeth, level 7, built as its round 3 mockup (374). The repeat is two lanes. The 
 ## Feedback
 
 ## Notes
+- **Built:** Teeth's boss lays two lanes at a time on Columns' cycle (`src/sim/laying/teeth.gd` extends `columns.gd`, which gains a `_lay` hook), named in `levels/teeth.tscn`. `Board._teeth` now sets the lanes on a grid ending at `length` (the last lane's gap is the moat), the front tooth cut at column 24 (`LevelMove.cut` keeps the lanes' parity), `repeat` two lanes, painting only the lanes in view. Each laid tooth grows out of the wall its comb's next switch takes it to, a ghost over that switch's slide (`Round.sprout`; `Board.ghost` takes a Vector2 offset; `Round._lock` skips ghosts, so their homes hold). New `tests/cases/lays_teeth.gd`; `levels.gd`'s Teeth check follows the new grid and drops the boss's column (it holds now). `tests/run.sh test` and `boot` pass.
+- **Your call, Teeth:** kept round 3's grid with the cut front tooth: the 4-column gap and the middle time force the grid, not the in-view start. Dropped the in-view start: the boss starts on the back wall, just out of view, partway into a hold, in view at ~1, 4, 6, 6 and 36 s by rank. It starts further back only where Long Field would make it late, and never in front of the painted lanes. Columns' walk-back from the middle was tried and dropped, because at 67% it held 72 columns mid-arena and laid its repeat across the loss line. The middle time is the same tick as with no laying at all 150 combinations (5 densities × Arena Size 0–4 × Long Field 0–5), checked once. The tolerance is 415's (half a TICK).
+- **Shortcut:** a tooth's growth is timed as the cycle is sorted, so a Boss Slow hold after that grows it before its comb's switch (a `ponytail:` in `Round.sprout`).

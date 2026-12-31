@@ -8,11 +8,11 @@ extends Resource
 enum Waves {
 	FIELD,  ## One wave: the whole field at once
 	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
-	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands
+	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands (the A bands -`apart` s after the B bands, below 0)
 	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 	LOCKS,  ## Units from the pattern's front of an A frame and a B door `size` columns wide each and a room behind (Board._locks, Board.slab): from each cycle's start the doors' halves slide shut one after another, front to back, meeting in the middle, or back open back to front, by turns (Round, LOCKS), and the whole field steps half a cycle on
-	TEETH,  ## Lanes `size` columns wide from the pattern's front, each a tooth and the gap behind it, against the floor and the ceiling by turns from the floor (Board._teeth): the ceiling's comb steps at the cycle's start and the floor's `apart` s on; half a cycle on, the comb painted on the ceiling switches walls, and the other a quarter cycle after it (Round, TEETH), so the combs trade walls every cycle
+	TEETH,  ## Lanes `size` columns wide from the pattern's front (the first `cut` short), each a tooth and the gap behind it, against the floor and the ceiling by turns from the floor (Board._teeth): the ceiling's comb steps at the cycle's start and the floor's `apart` s on; half a cycle on, the comb painted on the ceiling switches walls, and the other a quarter cycle after it (Round, TEETH), so the combs trade walls every cycle
 	SHOVE,  ## Lanes `size` columns wide from the pattern's front, each a block and the space behind it (Board._blocks): the boss steps first, then the lanes back to front, `apart` s from one to the next (less if they would take over half a cycle)
 	INVADERS,  ## Squadrons every `size` columns from the pattern's front (Board._invaders), each sweeping on its own (Round, INVADERS): a square up or down a tick, `by` columns toward the paddle at a wall. Only the boss steps in the cycles, `by` columns at each start, banking none it could not take
 	JOSTLE,  ## Crates of bricks (Board._jostle, Crate), racked on the grid until knocked loose (Round, JOSTLE): the whole field steps `by` columns at each cycle's start, the boss with it, and a loose crate slides and spins on its own as well
@@ -38,6 +38,13 @@ enum Waves {
 ## How the boss lays the level as it comes on (Laying, Round, THE BOSS): the pattern's own rule, a script in
 ## src/sim/laying/; none lays nothing, and the boss comes on with the field from Board.length.
 @export var lays: Laying
+## Teeth (Board._teeth): the columns its front lane is cut short by, so the lanes start that far before the pattern's
+## front column; 0 for none.
+@export_storage var cut := 0
+## BANDS: a ladder (March, 416). Each set of bands steps a whole repeat (Board.repeat), so it passes the other:
+## Board.densify keeps `by` its layout's repeat, at the same columns a second. The boss steps with both sets, half its
+## cycle's columns (rounded down) with the first and the rest with the later (Round, THE BOSS).
+@export var ladder := false
 
 
 ## Seconds a step slides over (`glide`).
@@ -50,10 +57,10 @@ func creeps() -> bool:
 	return glide >= 1.0
 
 
-## The lane or column of squares (`size` columns from the pattern's front column `first`) the column `x` as painted
-## is in.
+## The lane or column of squares (`size` columns from the pattern's front column `first`, the first `cut` short) the
+## column `x` as painted is in.
 func lane(x: int, first: int) -> int:
-	return floori(float(x - first) / size)
+	return floori(float(x - first + cut) / size)
 
 
 ## Seconds into its cycle that a body whose squares as painted are `span` steps (`waves`), on a pattern whose front
@@ -82,10 +89,11 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 			return k * every / count
 		Waves.LANES:  # front to back, by its back column
 			return (lane(span.end.x - 1, first) - front) * apart
-		Waves.BANDS:  # B after A
+		Waves.BANDS:  # B after A, or A after B below 0
+			var at := 0.0
 			for y in range(span.position.y, span.end.y):
-				if (y / size) % 2 == 1:
-					return apart
+				at = maxf(at, apart if (y / size) % 2 == 1 else -apart)
+			return at
 		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
 			var period := repeat if repeat > 0 else size * 2  # a pair and the gap behind it
 			var at := 0.0
