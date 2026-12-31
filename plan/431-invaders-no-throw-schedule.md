@@ -1,7 +1,7 @@
 ---
 id: 431
 title: "Invaders (level 8) on its no-throw schedule"
-status: running
+status: done
 kind: build
 parent: 414
 blocked_by: [422]
@@ -37,3 +37,7 @@ Invaders' boss must reach the middle at its time with no throws: the time today'
 ## Feedback
 
 ## Notes
+- **Built:** `src/sim/laying/invaders.gd` launches each squadron at its place in today's formation, a pitch behind the rearmost, so the field by the middle is today's squadron for squadron. `KNOBS` and its `ponytail:` are gone, and so is the per-rank first cycle. The boss is never behind the least of where the boss with no laying stands. That is the field's steps from `length`, and, while squadrons are left, today's rearmost's back plus the moat. After its last launch it holds till that boss comes, then steps with the field. `tests/middle.json` has level 8 on its no-throw times, out of `unlaid`. `lays_invaders.gd` now checks the formation launch, the moat up to the last launch, and today's squadron count by the middle. `tests/run.sh test` passes but for the known fx check, and `boot` passes.
+- **Your call, start and first beat:** the first beat is the level's own (1.0 s). The boss starts with its moat just behind the first squadron it launches, or just out of view if that is in view. It picks the first so that, at about two pitches of the field's way a launch, its last launch leaves today's rearmost 20 columns (`LEAD`) before the middle. At level 8 it starts at columns 167, 176, 176, 182 and 175 (ranks 0 to 4). It launches 4, 5, 5, 4 and 4 squadrons (422: 5 to 7) and comes into view at 12 to 32 s (422: about 8 s).
+- **Why `LEAD` stays (a new `ponytail:`):** from 36% the squadrons step in close order. When they jam at the loss line, the boss with no laying falls behind the field's steps by an amount the rule cannot see, and the laying boss falls in with it on a later jam. With `LEAD` at 0, three of the ten base and Long Field 1 combinations missed; at 20, none miss.
+- **Check (one-off, against the same board with no laying):** all 150 combinations (Brick Density 0 to 4, Arena Size 0 to 4, Long Field 0 to 5) reach the middle on the same tick with the same squadron count. The loss line comes as with no laying: about 126, 142, 142, 171 and 163 s.
