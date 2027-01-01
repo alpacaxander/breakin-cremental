@@ -1,7 +1,7 @@
 ---
 id: 447
 title: A page to hear the music as it is against compressed versions, with the sizes
-status: needs-input
+status: done
 kind: explore
 ---
 
@@ -34,6 +34,7 @@ kind: explore
 - `flake.nix` — `oggenc` is in the dev shell (`nix develop -c`).
 
 ## Feedback
+- The owner asked whether 50 MB is big for this kind of game; told it is small for a Steam download (Linux build 127 MB, 73 MB of it the engine) and matters only for a browser build, they agreed to close 447 as "keep today's files" for now. q−1 is the pick to revisit if a web demo ships.
 
 ## Notes
 Page: https://claude.ai/artifact/72qXfpcrawMLXWV9xm8cvw
