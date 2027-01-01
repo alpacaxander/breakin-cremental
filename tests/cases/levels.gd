@@ -747,6 +747,6 @@ static func _places(t: Node) -> void:
 		t.check(built.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= built.rows * 2 - 4), "level %d's %s reaches its last row" % [n, name])
 		_comes_on(t, "level %d's %s" % [n, name], board, Progress.balance.duplicate())
 		var stats: Balance = Progress.balance.duplicate()
-		stats.arena_rows = 20.0
+		stats.arena_rows = Board.MAX_ROWS - Board.ROWS
 		stats.brick_density = 4.0
 		_comes_on(t, "level %d's %s with Arena Size and Brick Density maxed" % [n, name], board, stats)

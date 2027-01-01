@@ -25,11 +25,7 @@ func start(round: Round) -> int:
 func _walk(round: Round, m: int) -> int:
 	var board := round.board
 	_move = 0
-	var points: Array[int] = []  # where in the pattern it lays each copy, the painted pattern's own first
-	var k := -1
-	while round.copy_end(k) >= 0:
-		points.append(round.copy_end(k) + Board.MOAT)
-		k += 1
+	var points := _points(round)
 	var at := board.length
 	var j := points.size() - 1
 	while j >= 0 and points[j] >= at:
@@ -52,6 +48,16 @@ func _walk(round: Round, m: int) -> int:
 			_move = board.repeat
 			break
 	return at
+
+
+# Where in the pattern it lays each copy (Round.copy_end), the moat in front of it: the painted pattern's own first.
+static func _points(round: Round) -> Array[int]:
+	var points: Array[int] = []
+	var k := -1
+	while round.copy_end(k) >= 0:
+		points.append(round.copy_end(k) + Board.MOAT)
+		k += 1
+	return points
 
 
 func step(round: Round) -> int:

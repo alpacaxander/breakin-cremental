@@ -30,11 +30,7 @@ func _walk(round: Round, m: int) -> int:
 func _start(round: Round, m: int) -> int:
 	var board := round.board
 	var by := board.advance.by
-	var points: Array[int] = []  # where in the pattern it lays each copy, the painted pattern's last first
-	var k := -1
-	while round.copy_end(k) >= 0:
-		points.append(round.copy_end(k) + Board.MOAT)
-		k += 1
+	var points := _points(round)
 	if points.is_empty():
 		return -1
 	var half := roundi(m * 0.5)

@@ -838,15 +838,14 @@ func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	board = p_board.copy()
 	stats = p_stats
 	board.grow(int(stats.arena_rows))
-	board.schedule(loss_line(board, stats))
+	var line := loss_line(board, stats)
+	board.schedule(line)
 	var base := board.length
 	board.length += roundi(board.length * stats.long_field)  # Long Field; 0 stays 0, a pattern with no end
 	if board.fills:
 		board.densify(board.fills[mini(int(stats.brick_density), board.fills.size() - 1)])
 	if board.middle > 0.0 and board.boss_hp > 0 and board.advance:  # on time to the middle from the length before Long Field
-		var rule: Laying = board.advance.lays if board.advance.lays else Laying.new()
-		board.advance = board.advance.duplicate()
-		board.advance.first = board.middle - rule.reaches(board, base, loss_line(board, stats))
+		board.advance.first = board.middle - board.laying().reaches(board, base, line)  # its own: schedule paced a copy
 	rng.seed = p_seed
 	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
@@ -938,15 +937,15 @@ func _cross() -> bool:
 	return boss_crossed
 
 
-## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
-## the paddle's face, and one column into the grid at least: on 28 rows and more (Arena Size) the wide lane would put it
-## on or left of the grid's edge.
 ## Seconds before a cycle of `move` begins that it is sorted: WAVE_NOTICE, but never more than half the cycle, so on a
 ## fast one (a column a cycle at 24 rows and more) its waves step in the cycle they were sorted for.
 static func notice(move: LevelMove) -> float:
 	return minf(WAVE_NOTICE, move.every * 0.5) if move else WAVE_NOTICE
 
 
+## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
+## the paddle's face, and one column into the grid at least: on 28 rows and more (Arena Size) the wide lane would put it
+## on or left of the grid's edge.
 static func loss_line(p_board: Board, p_stats: Balance) -> float:
 	return maxf(ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.SQUARE), 1.0) * Board.SQUARE
 

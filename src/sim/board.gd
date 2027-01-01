@@ -860,10 +860,15 @@ func schedule(line: float) -> void:
 	pace(line)
 	if advance == null or middle <= 0.0 or boss_hp <= 0:
 		return
-	var rule: Laying = advance.lays if advance.lays else Laying.new()
+	var rule := laying()
 	length = ceili(cols * 0.5)
 	while advance.first + rule.reaches(self, length + 1, line) <= middle:
 		length += 1
+
+
+## The advance's laying rule: Laying's own, the boss stepping with the field, where it names none.
+func laying() -> Laying:
+	return advance.lays if advance.lays else Laying.new()
 
 
 # The advance's `every` and `apart` times `scale`: its columns a second over `scale`, its waves' shape kept.

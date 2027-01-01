@@ -61,7 +61,7 @@ func start(round: Round) -> int:
 	var painted := -1  # the rearmost painted step's back
 	for b: Brick in board.bricks:
 		for s in b.squares():
-			painted = maxi(painted, mini(s.x + _band - _into(board, s), end))
+			painted = maxi(painted, _back(board, s, end))
 	for s in _sections:
 		if s.x >= painted:
 			if at < s.y:  # as if it had just laid that step's section: ahead of the cycle, so on time
@@ -102,7 +102,12 @@ func _lay(round: Round) -> Array[Brick]:
 	var end := board.pattern_end()
 	var to := _sections[_k].x
 	_k += 1
-	return round.lay(func(at: Vector2i) -> bool: return mini(at.x + _band - _into(board, at), end) <= to)
+	return round.lay(func(at: Vector2i) -> bool: return _back(board, at, end) <= to)
+
+
+# The back of the step of the stairs the square `at` as painted is on, the pattern's end `end` cutting it.
+func _back(board: Board, at: Vector2i, end: int) -> int:
+	return mini(at.x + _band - _into(board, at), end)
 
 
 # Columns into its step of the stairs (Board._stairs) the square `at` as painted is, a brick row being 4 squares.
