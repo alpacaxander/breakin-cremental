@@ -24,7 +24,7 @@ parent: 439
 
 ## Decided
 - Way D, as on 440's mockup, coin nodes included (the owner).
-- D's mockup colours: coins amber, gold gold, keys violet.
+- *(assumed)* D's mockup colours: coins amber, gold gold, keys violet. Check them against the mockup; the mockup wins.
 
 ## Your call
 - The exact lit and dim shades, from palette.md's existing hues where one fits. If violet for keys is not in palette.md, add it there with its one meaning.
