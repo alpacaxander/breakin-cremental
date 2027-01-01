@@ -44,7 +44,7 @@ const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixel
 const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
-const BLOCK := 24  ## Blocks (_blocks): a block's width in columns
+const CONVEYOR := 2.0  ## Blocks (_conveyor): its pace over every other level's (rows / ROWS columns a second; 437 round 8)
 const ROWS := 12  ## Every level's rows before Arena Size (Levels.read), and the rows its pace is a column a second at (schedule)
 const MAX_ROWS := 32  ## The most rows a board grows to (grow), Arena Size included
 const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
@@ -95,6 +95,9 @@ var noise: Noise
 var lock := 0
 ## Locks (densify, slab): the empty columns behind each door, before the next A frame; 0 for none.
 var room := 0
+## Blocks (_conveyor, _blocks): the column a block's front stands at before it crosses, 1 short of the loss line; 0
+## for none.
+var stop := 0
 ## The pattern's density as painted, in percent: the first layout's fill (densify).
 var fill := 0.0
 ## The density in percent a round packs to at each Brick Density rank, the first the level's own (Round, BUILDING).
@@ -691,42 +694,29 @@ func _teeth(percent: float) -> void:
 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k if top else height - k - run))
 
 
-# Blocks (densify), 207's Shove: from the pattern's front column (the leftmost painted) to pattern_end(), blocks 24
-# columns wide, tall and short by turns from tall, a lane (a block and the space behind it) apart, the last cut at the
-# end. A tall block leaves a 4-square gap (2 rows) at each wall whatever the rows (Stretch: Arena Size grows the blocks
-# taller), and a short one steps in further at each wall. Density brings the blocks closer and fills out the short
-# ones together along 207-4's ranks, [the space in columns, the step in squares]: from 10 apart stepped in 8 (rank 0)
-# by 6 and 4 (rank 1) to 3 and 4 (rank 2), the point whose fill on the mockup's 24 rows is nearest `percent`, so a
-# place's rows and Arena Size keep its spacing as they stretch it. A short block is half a tall one at the least, so a
-# small grid steps it in less. 4-square bricks from the top of a block down and what is left as one smaller brick at
-# its foot, with its share of the HP. The advance's `size` becomes the lane, and `repeat` the run, so nothing is
-# copied. ponytail: one HP all over, the first painted brick's, as _stairs.
+# Blocks (densify), 437 round 8's conveyor (_conveyor): a square block a lane from the back of the arena, as many as
+# fit before the boss's place (`length`) a lane behind the last, so Long Field adds blocks. Each stands in the middle
+# of the height, as many columns wide as squares tall, its side the one that fills `percent` of its lane (14 to 16
+# columns at 12 rows, 42 to 50 at 32), 4 at least and 2 short of the lane and the height at most. 4-square bricks from
+# its top down and what is left as one smaller brick at its foot, with its share of the HP; a round cuts them and
+# gives them their kinds and their column's HP as any painted brick (Round, FILLING, BRICK HP). `repeat` becomes the
+# run, so nothing is copied. ponytail: one HP all over, the first painted brick's, as _stairs.
 func _blocks(percent: float) -> void:
-	const GAP := 4
-	const POINTS := [Vector2i(10, 8), Vector2i(9, 7), Vector2i(8, 6), Vector2i(7, 5), Vector2i(6, 4), Vector2i(5, 4), Vector2i(4, 4), Vector2i(3, 4)]
-	const AT := 48  # the squares tall a point's fill is read at: 207-4's 24 rows
-	var fill_of := func(p: Vector2i) -> float: return 100.0 * BLOCK * (AT - GAP * 2 - p.y) / ((BLOCK + p.x) * AT)
-	var point: Vector2i = POINTS[0]
-	for p: Vector2i in POINTS:
-		if absf(fill_of.call(p) - percent) < absf(fill_of.call(point) - percent):
-			point = p
-	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
+	var lane := advance.size
+	var first := stop + lane
+	var side := clampi(roundi(sqrt(percent / 100.0 * lane * height)), 4, mini(height, lane) - 2)
 	@warning_ignore("integer_division")
-	var step := mini(point.y, (height - GAP * 2) / 4)
-	advance = advance.duplicate()
-	advance.size = BLOCK + point.x
-	repeat = pattern_end() - first
+	var top := (height - side) / 2
 	bricks.clear()
 	squares.clear()
-	for x in range(first, first + repeat):
-		if posmod(x - first, advance.size) >= BLOCK:
-			continue
-		var top := GAP + step * (advance.lane(x, first) % 2)
-		for y in range(top, height - top, 4):
-			var run := mini(4, height - top - y)
-			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
+	for k in maxi(floori(float(length - first) / lane), 1):
+		for x in range(first + k * lane, first + k * lane + side):
+			for y in range(top, top + side, 4):
+				var run := mini(4, top + side - y)
+				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
+	repeat = pattern_end() - first
 
 
 # Invaders (densify), 208's Squadrons: from the pattern's front column (the leftmost painted) to pattern_end(), as many
@@ -863,17 +853,42 @@ func pace(line: float) -> void:
 ## second, or to `speed` if it has one (pace), and `length` the longest at which the boss, coming on with the field
 ## from the advance's `first`, has its front at the arena's middle by `middle` s (Laying.reaches). The round then
 ## puts its first cycle off by what a whole column cannot take up (Round, BUILDING), so it is there at `middle` s.
-## A board with no middle is paced to its speed only.
+## A board with no middle is paced to its speed only. Blocks (SHOVE) takes its own pace and length (_conveyor).
 func schedule(line: float) -> void:
 	if advance and middle > 0.0 and speed <= 0.0:
 		_slow(float(advance.by) / advance.every * ROWS / rows)
 	pace(line)
+	if advance and advance.waves == LevelMove.Waves.SHOVE:
+		_conveyor(line)
+		return
 	if advance == null or middle <= 0.0 or boss_hp <= 0:
 		return
 	var rule := laying()
 	length = ceili(cols * 0.5)
 	while advance.first + rule.reaches(self, length + 1, line) <= middle:
 		length += 1
+
+
+# Blocks (SHOVE, schedule), 437 round 8's conveyor: the arena from `stop`, a column past the loss line `line`, to the
+# back wall is two lanes, and the field steps a whole lane a cycle, all at once, at CONVEYOR times every level's pace
+# whatever its speed, sliding over the scene's glide and standing still the rest (60%). The first cycle begins once
+# the first block has stood as long, so each block stands a cycle at the back of the arena and a cycle at `stop`, then
+# goes over the line (laying/blocks.gd). With a middle, the length is the whole number of blocks that brings the boss's
+# front to the arena's middle nearest `middle` s (Laying.reaches), so not on it.
+func _conveyor(line: float) -> void:
+	stop = roundi(line / SQUARE) + 1
+	var lane := ceili((cols - stop) * 0.5)
+	advance = advance.duplicate()
+	advance.size = lane
+	advance.by = lane
+	advance.every = lane / (CONVEYOR * rows / ROWS)
+	advance.first = advance.every - advance.slide_time()
+	if middle <= 0.0 or boss_hp <= 0:
+		return
+	var off := func(at: int) -> float: return absf(advance.first + laying().reaches(self, at, line) - middle)
+	length = stop + lane * 2  # a block
+	while off.call(length + lane) < off.call(length):
+		length += lane
 
 
 ## The advance's laying rule: Laying's own, the boss stepping with the field, where it names none.
@@ -904,6 +919,7 @@ func copy() -> Board:
 	b.noise = noise
 	b.lock = lock
 	b.room = room
+	b.stop = stop
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed

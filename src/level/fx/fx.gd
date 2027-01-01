@@ -1133,7 +1133,7 @@ func _on_shifted(bricks: Array[Brick], columns: int) -> void:
 	for b in bricks:
 		var lands := b.slid_at + b.slid_for
 		_landing[b] = Vector2(lands, 1.0 if b.at.x + columns >= _round.board.cols else 0.0)
-		_landing_at = minf(_landing_at, lands)
+		_landing_at = minf(_landing_at, _landing[b].x)  # as stored, a float32, so _land finds it due
 
 
 ## The thump of a moving level's waves landing, each as its slide ends: a small shake, squares off the paddle-side

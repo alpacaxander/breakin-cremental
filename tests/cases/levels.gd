@@ -473,58 +473,12 @@ static func _teeth(t: Node) -> void:
 	_comes_on(t, "Teeth at 32 rows and 67%", Levels.read_named("teeth", 32, 67.0).board, Progress.balance.duplicate())
 
 
-## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): blocks 24 columns wide from column 24, tall and
-## short by turns, a 4-square gap at each wall and the short ones stepped in further, the space between them and the
-## step closing together with density (Board._blocks), so Arena Size stretches them and Brick Density packs them; it
-## paces to a speed; the boss steps first and the blocks back to front 0.2 s apart, 2 columns every 2 s (LevelMove
-## SHOVE); it comes on with no body stuck. The layout and the shove are read with no laying, the pattern whole up
-## front (the boss's laying is lays_blocks.gd's).
+## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): it reads by name. Its conveyor (Board._conveyor,
+## Board._blocks), its boss's laying and its pace are lays_blocks.gd's and middle.gd's.
 static func _blocks(t: Node) -> void:
 	var level := Levels.read_named("blocks")
 	var n := Levels.count() + 1
 	t.check(level.title == "Blocks" and level.board.level == n and level.board.rows == 20, "Blocks reads by name as level %d, 20 rows" % n)
-	var shape := func(board: Board) -> Array:  # [the space between the blocks, the short ones' step in], empty if any column differs
-		var h := board.rows * 2
-		var space := 0
-		while not board.squares.has(Vector2i(48 + space, h / 2)):
-			space += 1
-		var step := 0
-		while not board.squares.has(Vector2i(48 + space, 4 + step)):
-			step += 1
-		if board.advance.size != 24 + space or board.repeat != board.pattern_end() - 24:
-			return []
-		for x in range(24, 24 + board.repeat):
-			var top := 4 + step * (board.advance.lane(x, 24) % 2)
-			for y in h:
-				if board.squares.has(Vector2i(x, y)) != (posmod(x - 24, 24 + space) < 24 and y >= top and y < h - top):
-					return []
-		return [space, step]
-	var whole := func(board: Board) -> Board:  # with no laying (LevelMove.lays), as before 414
-		board.advance = board.advance.duplicate()
-		board.advance.lays = null
-		return board
-	var stats: Balance = Progress.balance.duplicate()
-	var got := []
-	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [32, 0.0, 0], [32, 67.0, 0], [12, 0.0, 0], [32, 0.0, 4]]:
-		stats.brick_density = built[2]
-		got.append(shape.call(Round.new(whole.call(Levels.read_named("blocks", built[0], built[1]).board), stats, 1).board))
-	t.check(got == [[10, 8], [8, 6], [6, 4], [4, 4], [3, 4], [10, 8], [10, 8], [10, 8], [3, 4], [10, 4], [3, 4]],
-			"Blocks' space and step in squares, by Brick Density, density and rows: %s" % [got])
-	stats.brick_density = 0
-	var paced := Round.new(Levels.read_named("blocks", 40, 0.0, 30.0).board, stats, 1).board
-	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Blocks at 40 rows and a speed of 30 s takes 30 s to the loss line")
-	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(whole.call(Levels.read_named("blocks", 0, 47.0).board), stats, 1)  # 47%, the density these columns were read at
-	var fronts: Array = [24, 58, 92].map(func(x: int) -> Brick: return round.board.squares[Vector2i(x, 20)])
-	var seen := []  # at each time: each block's front column, front to back, and the boss's
-	for at in [1.05, 1.25, 1.45, 1.65, 3.05, 3.65]:
-		while round.clock < at:
-			round.step(1.0 / 60.0, round.paddle.y)
-		seen.append(fronts.map(func(b: Brick) -> int: return b.at.x) + [round.boss.at.x])
-	t.check(seen == [[24, 58, 92, 102], [24, 58, 90, 102], [24, 56, 90, 102], [22, 56, 90, 102], [22, 56, 90, 100], [20, 54, 88, 100]],
-			"Blocks' boss steps first, then the blocks back to front 0.2 s apart: %s" % [seen])
-	_comes_on(t, "Blocks", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Blocks at 32 rows and 67%", Levels.read_named("blocks", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Invaders (levels/invaders.tscn, Levels.read_named, not in the list): squadrons of 4 files of aliens from column 44
@@ -750,7 +704,7 @@ static func _filled(t: Node, n: String, board: Board, whole: Board) -> void:
 
 
 ## Levels 4 to 10 (298, 438): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its
-## bricks and moves the pattern's, cut or tiled to Board.ROWS, at the place's HP and boss and a column a second
+## bricks and moves the pattern's, cut or tiled to Board.ROWS, at the place's HP and boss and a column a second (Blocks two)
 ## (Board.schedule, the pattern's `by` and waves' shape kept); a round of it comes on with no body stuck as placed and
 ## with Arena Size and Arena Size II and Brick Density maxed (32 rows).
 static func _places(t: Node) -> void:
@@ -761,10 +715,11 @@ static func _places(t: Node) -> void:
 		var board := level.board
 		var own := Levels.read_named(name.to_lower()).board
 		var m := board.advance
+		var blocks := m.waves == LevelMove.Waves.SHOVE  # its own pace and lane at each size (Board._conveyor)
 		t.check(level.title == name and board.rows == Board.ROWS and board.boss_hp == place.boss_hp
-				and board.front_hp == place.front_hp and m.waves == own.advance.waves and m.by == own.advance.by
-				and is_equal_approx(m.by / m.every, 1.0) and is_equal_approx(m.apart / m.every, own.advance.apart / own.advance.every),
-				"level %d plays %s at %d rows, a column a second and its own HP and boss" % [n, name, Board.ROWS])
+				and board.front_hp == place.front_hp and m.waves == own.advance.waves and (blocks or m.by == own.advance.by)
+				and is_equal_approx(m.by / m.every, Board.CONVEYOR if blocks else 1.0) and is_equal_approx(m.apart / m.every, own.advance.apart / own.advance.every),
+				"level %d plays %s at %d rows, a column a second (Blocks %d) and its own HP and boss" % [n, name, Board.ROWS, Board.CONVEYOR])
 		place.free()
 		var built := Round.new(board, Progress.balance, 1).board
 		t.check(built.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= built.rows * 2 - 4), "level %d's %s reaches its last row" % [n, name])

@@ -603,7 +603,13 @@ func _boss() -> void:
 
 ## A heavy level (LevelMove.heavy, Blocks) lands harder: a bigger shake, and its squares only off a block's front.
 func _heavy() -> void:
-	await _play(10)
+	Main.show_hub()
+	level = Main.show_level(10)
+	level.start(7)
+	fx = level.fx
+	round = level.round
+	round.held = false  # the clock runs with the ball kept on the paddle, so the blocks stand till their first landing (10.9 s at 32 rows)
+	await t.tree().process_frame
 	t.check(round.board.heavy(), "Blocks, level 10, is a heavy level")
 	_land_next()
 	var counts: Array = fx._asked.map(func(a: Array) -> float: return a[3])
@@ -613,7 +619,7 @@ func _heavy() -> void:
 
 ## Steps the round to its next landing and lands it (Fx._land) on no squares, swells or shake from before.
 func _land_next() -> void:
-	while fx._landing_at > round.clock and round.clock < 10.0:
+	while fx._landing_at > round.clock and round.clock < 20.0:
 		round.step(1.0 / 60.0, round.paddle.y)
 	fx._asked.clear()
 	fx._marks.clear()
