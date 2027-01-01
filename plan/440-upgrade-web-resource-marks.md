@@ -1,7 +1,7 @@
 ---
 id: 440
 title: Mockup of the upgrade web with 439's changes, and ways to show a node's resource
-status: needs-input
+status: done
 kind: explore
 parent: 439
 ---
@@ -39,6 +39,7 @@ parent: 439
 - `plan/mockups-ball/index.html` — the gallery (232's web rounds).
 
 ## Feedback
+- The owner: "Use D. Add the ticket and mark it as ready." Built by 446, with D as shown: coin nodes framed too.
 
 ## Notes
 Mockup: https://claude.ai/artifact/BfPHLFe4ewhLeCWCKgN7sy (slug 565761a1-c44a-4f84-8eeb-39d7f6e0b09c; source not committed).
