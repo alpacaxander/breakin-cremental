@@ -1,0 +1,340 @@
+diff --git a/src/sim/board.gd b/src/sim/board.gd
+index b8bddc0..c518616 100644
+--- a/src/sim/board.gd
++++ b/src/sim/board.gd
+@@ -43,6 +43,7 @@ const SQUARE := 16.0  ## One square of the rules (SQUARES AND BODIES), in units
+ const BASE_ROWS := 16  ## The level size at which one unit is SCALE screen pixels
+ const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 19 x 38 cells
+ const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
++var r8_line := 0.0  # 437 round 8 prototype: the loss line, for _blocks_r8
+ const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
+ const BLOCK := 24  ## Blocks (_blocks): a block's width in columns
+ const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
+@@ -658,6 +659,20 @@ func _teeth(percent: float) -> void:
+ 	var size := width + advance.by
+ 	var lanes := ceili(float(length - first + width) / size) - 1  # the most whose tooth reaches `first`
+ 	var from := length - lanes * size  # the front lane's column, uncut
++	var r7 := OS.get_environment("R7_TEETH")  # 437 round 7 prototype: taller and closer, 3 columns wide
++	if r7 != "":
++		var gaps: Array = [4, 3, 3, 2, 1] if r7 == "a" else [4, 3, 2, 1, 1] if r7 == "b" else [4, 3, 3, 2, 2]
++		var widths: Array = [3, 3, 4, 4, 7] if r7 == "c" else [3, 3, 3, 3, 3]  # round 8's "c": thicker as well
++		var k := 0
++		for i in fills.size():
++			if absf(fills[i] - percent) < absf(fills[k] - percent):
++				k = i
++		width = widths[mini(k, 4)]
++		var gap: int = gaps[mini(k, 4)]
++		tall = roundi(height * clampf(f * (width + gap) / width, 7.0 / 12.0, 11.0 / 12.0))
++		size = width + gap
++		lanes = ceili(float(length - MOAT - first) / size)
++		from = length - MOAT - width - (lanes - 1) * size
+ 	lock = height - tall
+ 	advance = advance.duplicate()
+ 	advance.size = size
+@@ -700,6 +715,14 @@ func _blocks(percent: float) -> void:
+ 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
+ 	var hp := bricks[0].hp
+ 	var height := rows * 2
++	var r8 := OS.get_environment("R8_BLOCKS")  # 437 round 8 prototype: "pace times,still share"
++	if r8 != "":
++		_blocks_r8(r8, percent, hp, height)
++		return
++	var r7 := OS.get_environment("R7_BLOCKS")  # 437 round 7 prototype: "half|lane,still share"
++	if r7 != "":
++		_blocks_r7(r7, percent, first, hp, height)
++		return
+ 	@warning_ignore("integer_division")
+ 	var step := mini(point.y, (height - GAP * 2) / 4)
+ 	advance = advance.duplicate()
+@@ -716,6 +739,70 @@ func _blocks(percent: float) -> void:
+ 			put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, y))
+ 
+ 
++# 437 round 7 prototype: square blocks, density growing them and closing the space, the last flush to the moat; a long
++# cycle: a step of a lane or half a lane, sliding over (1 - still) of it, at the same columns a second.
++func _blocks_r7(r7: String, percent: float, first: int, hp: float, height: int) -> void:
++	var k := 0
++	for i in fills.size():
++		if absf(fills[i] - percent) < absf(fills[k] - percent):
++			k = i
++	var g := maxi(1, roundi(height * [1.0 / 6, 1.0 / 8, 1.0 / 12, 1.0 / 12, 1.0 / 24][mini(k, 4)]))
++	var side := height - 2 * g
++	var space := maxi(2, roundi(side * side * 100.0 / (percent * height) - side))
++	var pace := advance.by / advance.every
++	var opt := r7.split(",")
++	advance = advance.duplicate()
++	advance.size = side + space
++	advance.by = advance.size if opt[0] == "lane" else ceili(advance.size / 2.0)
++	advance.every = advance.by / pace
++	advance.glide = 1.0 - float(opt[1])
++	bricks.clear()
++	squares.clear()
++	var x := pattern_end() - side
++	var front := x
++	while x >= first:
++		front = x
++		for c in range(x, x + side):
++			for y in range(g, height - g, 4):
++				var run := mini(4, height - g - y)
++				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(c, y))
++		x -= advance.size
++	repeat = pattern_end() - front
++
++
++# 437 round 8 prototype: a conveyor of square blocks a lane apart, the lane half the arena from the loss line to the
++# back wall, so a block stands a cycle at the back, a cycle just short of the line (1 column), then moves past it. The
++# boss lays the rest from just past the back wall (blocks.gd), then comes on the same way. Brick Density grows the
++# squares; the length is as many blocks as bring the boss's front to the middle nearest 75 s.
++func _blocks_r8(r8: String, percent: float, hp: float, height: int) -> void:
++	var opt := r8.split(",")
++	var line := roundi(r8_line / SQUARE) + 1  # the block's front at its stop: 1 column short of the line
++	var lane := ceili((cols - line) / 2.0)
++	var side := clampi(roundi(sqrt(percent / 100.0 * lane * height)), 4, mini(mini(height - 2, cols - line - lane), lane - 2))
++	var pace := advance.by / advance.every * float(opt[0])
++	advance = advance.duplicate()
++	advance.size = lane
++	advance.by = lane
++	advance.every = lane / pace
++	advance.glide = 1.0 - float(opt[1])
++	advance.apart = 0.0
++	advance.first = advance.every * float(opt[1])
++	var slide := advance.every * advance.glide
++	var x0 := line + lane  # block 0 stands at the back as the round starts
++	var n := maxi(1, roundi((75.0 - advance.first - slide * float(x0 - cols * 0.5) / lane) / advance.every) - 1)
++	length = x0 + (n + 1) * lane  # the boss's place once it has laid them all (blocks.gd)
++	bricks.clear()
++	squares.clear()
++	@warning_ignore("integer_division")
++	var top := (height - side) / 2
++	for k in n:
++		for c in range(x0 + k * lane, x0 + k * lane + side):
++			for y in range(top, top + side, 4):
++				var run := mini(4, top + side - y)
++				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(c, y))
++	repeat = pattern_end() - x0
++
++
+ # Invaders (densify), 208's Squadrons: from the pattern's front column (the leftmost painted) to pattern_end(), as many
+ # squadrons as fit, the advance's `size` columns apart, each 4 files of aliens, an alien a painted brick tall and its
+ # style's width. Its styles are 208 round 2's Brick Density ranks, [alien width in columns, file pitch in columns, alien
+@@ -842,6 +929,7 @@ func _fill(k: int) -> float:
+ ## Speed: the advance's `every` and `apart` scaled so a brick takes `speed` s on average from the back wall to the
+ ## loss line, `line` units in (Round.loss_line); `first` stays. With no speed the advance stays as the level sets it.
+ func pace(line: float) -> void:
++	r8_line = line
+ 	if speed <= 0.0 or advance == null:
+ 		return
+ 	var scale := speed / crossing(line)
+diff --git a/src/sim/laying/blocks.gd b/src/sim/laying/blocks.gd
+index 61f1cdd..a56f6d6 100644
+--- a/src/sim/laying/blocks.gd
++++ b/src/sim/laying/blocks.gd
+@@ -16,6 +16,10 @@ var _first := 0  # the pattern's front column as painted
+ 
+ 
+ func start(round: Round) -> int:
++	if OS.get_environment("R8_BLOCKS") != "":
++		return _r8_start(round)
++	if OS.get_environment("R7_BLOCKS") != "":
++		return _r7_start(round)
+ 	var board := round.board
+ 	var by := board.advance.by
+ 	var size := board.advance.size
+@@ -47,6 +51,10 @@ func start(round: Round) -> int:
+ 
+ 
+ func step(round: Round) -> int:
++	if OS.get_environment("R8_BLOCKS") != "":
++		return _r8_step(round)
++	if OS.get_environment("R7_BLOCKS") != "":
++		return _r7_step(round)
+ 	var board := round.board
+ 	var size := board.advance.size
+ 	var stop := _first + Board.BLOCK + Board.MOAT
+@@ -79,3 +87,109 @@ func step(round: Round) -> int:
+ # The rearmost column of `b`'s squares.
+ static func _back(b: Brick) -> int:
+ 	return Board.square_at(b.rect().end).x - 1
++
++
++# 437 round 7 prototype: Locks' rule (locks.gd) on Blocks' lanes: a block at a time, out of the boss's face as one,
++# sliding to its place with its lane's step; it holds until the next block fits with the moat, then moves a lane.
++var _units: Array[Array] = []
++var _ends: Array[int] = []
++var _laid := 0
++var _held2 := 0
++
++
++func _r7_start(round: Round) -> int:
++	var board := round.board
++	_first = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
++	for b in board.bricks:
++		var k := board.advance.lane(b.at.x, _first)
++		while _units.size() <= k:
++			_units.append([])
++			_ends.append(0)
++		_units[k].append(b)
++		_ends[k] = maxi(_ends[k], _back(b) + 1)
++	var by := board.advance.by
++	var lane := board.advance.size
++	var m := by * (ceili((board.length - board.cols * 0.5) / by) - 1)
++	var at := board.length
++	_held2 = _ends.size() - 1
++	while m > 0 and _held2 > 0:
++		var hold := mini(at - _ends[_held2 - 1] - Board.MOAT, m)
++		at -= hold
++		m -= hold
++		_move = mini(lane, m)
++		m -= _move
++		if m > 0:
++			_move = 0
++			_held2 -= 1
++	while _laid < _units.size() and _ends[_laid] + Board.MOAT <= at:
++		_laid += 1
++	for k in range(_laid, _units.size()):
++		for b: Brick in _units[k]:
++			board.take(b)
++	return at
++
++
++func _r7_step(round: Round) -> int:
++	var board := round.board
++	var boss := round.boss
++	var move := board.advance
++	var back := round.moved - move.by
++	var face := boss.at.x - boss.owed + back
++	while _laid < _units.size() and _ends[_laid] + Board.MOAT <= face:
++		var unit: Array[Brick] = []
++		unit.assign(_units[_laid])
++		var at := boss.next_at  # with the boss, which steps first, so it never runs over the ghost
++		var front: int = unit.map(func(b: Brick) -> int: return b.at.x).min()
++		for b in unit:
++			board.put(b, b.at - Vector2i(back, 0))
++			b.next_at = at  # it steps with the boss
++		round.haunt_as_one(unit, (face - front) * Board.SQUARE, at, board.slide_time())
++		_laid += 1
++	var n := 0
++	for i in move.by:
++		if _move == 0 and _held2 < _ends.size() and face >= _ends[_held2] + Board.MOAT:
++			_held2 += 1
++			_move = move.size
++		if _move > 0 or _held2 >= _ends.size():
++			_move = maxi(_move - 1, 0)
++			n += 1
++		else:
++			face += 1
++	return n
++
++
++# 437 round 8 prototype (Board._blocks_r8): block 0 stands at the back; the boss holds two lanes behind it, past the
++# back wall, and lays a block a cycle a lane in front of it (out of sight), sliding in with the field's step, then
++# steps with the field: a cycle out of sight, then at the back, then short of the line.
++func _r8_start(round: Round) -> int:
++	var board := round.board
++	_first = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
++	for b in board.bricks.duplicate():
++		var k := board.advance.lane(b.at.x, _first)
++		while _units.size() <= k:
++			_units.append([])
++		_units[k].append(b)
++		if k > 0:
++			board.take(b)
++	_laid = 1
++	return _first + board.advance.size * 2
++
++
++func _r8_step(round: Round) -> int:
++	if _laid >= _units.size():
++		return round.board.advance.by
++	var unit: Array[Brick] = []
++	unit.assign(_units[_laid])
++	var back := round.moved - round.board.advance.by
++	var at := round.boss.next_at
++	for b in unit:  # a ghost, put a lane in front of the boss, just past the back wall: it slides in with the step
++		b.ghost = true
++		round.board.put(b, b.at - Vector2i(back, 0))
++		b.next_at = at
++		b.slid = Vector2.ZERO
++		b.slid_at = Brick.tick(at)
++		b.slid_for = round.board.slide_time()
++	round.board._reach_until = maxf(round.board._reach_until, at + round.board.slide_time())
++	round._ghosts.append_array(unit)
++	_laid += 1
++	return 0
+diff --git a/src/sim/laying/locks.gd b/src/sim/laying/locks.gd
+index 03c1c44..e16ae5e 100644
+--- a/src/sim/laying/locks.gd
++++ b/src/sim/laying/locks.gd
+@@ -62,11 +62,17 @@ func step(round: Round) -> int:
+ 	while _laid < _units.size() and _ends[_laid] + Board.MOAT <= face:
+ 		var unit: Array[Brick] = []
+ 		unit.assign(_units[_laid])
++		var first: int = round._first
++		var doors := unit.filter(func(b: Brick) -> bool: return board.slab(b.at.x, first) % 2 == 1)
+ 		for b in unit:
+ 			board.put(b, b.at - Vector2i(back, 0))
+ 			b.next_at = boss.next_at  # it steps with the field
+ 		var beat := boss.next_at - move.every * 0.5  # the field steps half a cycle on (LevelMove.wave_at)
+ 		round.haunt_as_one(unit, (face - _ends[_laid] + 2 * move.size) * Board.SQUARE, beat, move.every * Round.DOOR_BEAT)
++		if round._shut[1] and not Round.r7_lock(round.moved / move.by - 1):  # 437 round 7: a door laid in a shut spell shuts
++			for b: Brick in doors:
++				round._homes[b] = b.at.y
++				round._lock_to[b] = b.at.y + (board.lock if b.rect().get_center().y < board.rows * Board.SQUARE else -board.lock)
+ 		_laid += 1
+ 	var n := 0  # the columns it steps
+ 	for i in move.by:
+diff --git a/src/sim/laying/teeth.gd b/src/sim/laying/teeth.gd
+index bb29539..776b5ae 100644
+--- a/src/sim/laying/teeth.gd
++++ b/src/sim/laying/teeth.gd
+@@ -24,4 +24,18 @@ func start(round: Round) -> int:
+ 
+ 
+ func _lay(round: Round, _face: int) -> void:
+-	round.sprout(round.lay())
++	if OS.get_environment("R7_TEETH") == "":
++		round.sprout(round.lay())
++		return
++	# 437 round 7 prototype: lanes closer than the step, so a copy is laid where it stands before the cycle's step
++	# and steps with its comb (the room the step opens is still filled as the cycle is sorted).
++	var move := round.board.advance
++	round.moved -= move.by
++	var made := round.lay()
++	round.sprout(made)
++	var cycle := round.moved / move.by
++	for b in made:
++		var r := b.rect()
++		var span := Rect2i(Board.square_at(r.position) + Vector2i(round.moved, 0), Vector2i(r.size / Board.SQUARE))
++		b.next_at = round._cycle_at + move.wave_at(span, round._first, 0, 0, round.board.repeat, round.board.rows * 2, cycle)
++	round.moved += move.by
+diff --git a/src/sim/round.gd b/src/sim/round.gd
+index b33273d..f03caaf 100644
+--- a/src/sim/round.gd
++++ b/src/sim/round.gd
+@@ -1856,7 +1856,8 @@ func _sort() -> void:
+ 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
+ 		_advance_at = minf(_advance_at, b.next_at)
+ 	if move.waves == LevelMove.Waves.LOCKS:
+-		_lock_at = _cycle_at
++		if r7_lock(moved / move.by):  # 437 round 7 prototype: shut N cycles, open M
++			_lock_at = _cycle_at
+ 	elif move.waves == LevelMove.Waves.TEETH:
+ 		_lock_at = _cycle_at + move.every * 0.5
+ 	elif move.waves == LevelMove.Waves.JOSTLE:
+@@ -1878,6 +1879,16 @@ func _sort() -> void:
+ 	_held = false
+ 
+ 
++## 437 round 7 prototype: true if Locks' doors turn in cycle `c` from 0 (R7_LOCKS "N,M": shut N cycles, open M).
++static func r7_lock(c: int) -> bool:
++	var r7 := OS.get_environment("R7_LOCKS")
++	if r7 == "":
++		return true
++	var nm := r7.split(",")
++	var p := posmod(c, int(nm[0]) + int(nm[1]))
++	return p == 0 or p == int(nm[0])
++
++
+ ## A ball's hit on the boss with Boss Slow (MOVING LEVELS): once a cycle, the waves of the cycle sorted last still to
+ ## step, and the next cycle, come stats.boss_slow s later, and so do the Invaders squadrons' next ticks and the lays
+ ## due (lay_at).
