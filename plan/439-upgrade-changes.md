@@ -1,7 +1,7 @@
 ---
 id: 439
 title: Upgrade changes: brick-count damage, new Boss Damage tiers, Shield damage
-status: ready
+status: done
 kind: group
 ---
 
