@@ -1,7 +1,7 @@
 ---
 id: 442
 title: Every level 12 rows at one pace and length, grown to 32 by Arena Size and Arena Size II
-status: ready
+status: running
 kind: build
 parent: 438
 ---
