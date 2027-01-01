@@ -1,7 +1,7 @@
 ---
 id: 443
 title: Teeth grows closer, taller and thicker with Brick Density; Locks shuts 4 cycles, opens 2
-status: ready
+status: running
 kind: build
 parent: 438
 blocked_by: [442]
