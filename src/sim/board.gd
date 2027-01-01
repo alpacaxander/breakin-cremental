@@ -855,12 +855,12 @@ func pace(line: float) -> void:
 ## puts its first cycle off by what a whole column cannot take up (Round, BUILDING), so it is there at `middle` s.
 ## A board with no middle is paced to its speed only. Blocks (SHOVE) takes its own pace and length (_conveyor).
 func schedule(line: float) -> void:
-	if advance and middle > 0.0 and speed <= 0.0:
-		_slow(float(advance.by) / advance.every * ROWS / rows)
-	pace(line)
 	if advance and advance.waves == LevelMove.Waves.SHOVE:
 		_conveyor(line)
 		return
+	if advance and middle > 0.0 and speed <= 0.0:
+		_slow(float(advance.by) / advance.every * ROWS / rows)
+	pace(line)
 	if advance == null or middle <= 0.0 or boss_hp <= 0:
 		return
 	var rule := laying()

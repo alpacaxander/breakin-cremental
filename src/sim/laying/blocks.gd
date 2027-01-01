@@ -11,7 +11,7 @@ var _held: Array[Array] = []  # the blocks still to lay, front first, each its b
 
 func start(round: Round) -> int:
 	var board := round.board
-	var first: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
+	var first := board.stop + board.advance.size  # Board._blocks' first block
 	for b in board.bricks.duplicate():
 		var k := board.advance.lane(b.at.x, first)
 		if k > 0:

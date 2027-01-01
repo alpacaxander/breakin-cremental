@@ -13,7 +13,7 @@ enum Waves {
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 	LOCKS,  ## Units from the pattern's front of an A frame and a B door `size` columns wide each and a room behind (Board._locks, Board.slab): from a cycle's start the doors' halves slide shut one after another, front to back, meeting in the middle, and Round.SHUT_CYCLES on slide back open back to front, Round.OPEN_CYCLES before they shut again (Round, LOCKS), and the whole field steps half a cycle on
 	TEETH,  ## Lanes `size` columns wide from the pattern's front (the first `cut` short), each a tooth and the gap behind it, against the floor and the ceiling by turns from the floor (Board._teeth): the ceiling's comb steps at the cycle's start and the floor's `apart` s on; half a cycle on, the comb painted on the ceiling switches walls, and the other a quarter cycle after it (Round, TEETH), so the combs trade walls every cycle
-	SHOVE,  ## Lanes `size` columns wide from the pattern's front, each a block and the space behind it (Board._blocks): the boss steps first, then the lanes back to front, `apart` s from one to the next (less if they would take over half a cycle)
+	SHOVE,  ## Blocks' conveyor (Board._conveyor, Board._blocks): lanes `size` columns wide, each a block and the space behind it, the whole field stepping a lane at each cycle's start
 	INVADERS,  ## Squadrons every `size` columns from the pattern's front (Board._invaders), each sweeping on its own (Round, INVADERS): a square up or down a tick, `by` columns toward the paddle at a wall. Only the boss steps in the cycles, `by` columns at each start, banking none it could not take
 	JOSTLE,  ## Crates of bricks (Board._jostle, Crate), racked on the grid until knocked loose (Round, JOSTLE): the whole field steps `by` columns at each cycle's start, the boss with it, and a loose crate slides and spins on its own as well
 }
@@ -75,11 +75,6 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 			for j in range(lane(span.position.x, first), lane(span.end.x - 1, first) + 1):
 				if posmod(j, 2) == cycle % 2:
 					return apart
-		Waves.SHOVE:  # the boss (the one body the whole height) first, then back to front, by its back column
-			if span.size.y >= height:
-				return 0.0
-			var last := lane(first + repeat - 1, first)
-			return (last + 1 - lane(span.end.x - 1, first)) * minf(apart, every * 0.5 / (last + 2))
 		Waves.INVADERS, Waves.JOSTLE:  # only the boss (the one body the whole height): the squadrons sweep on their own, and Jostle's field steps whole (Round, INVADERS, JOSTLE)
 			return 0.0 if span.size.y >= height else INF
 		Waves.ROWS:  # down in an even cycle, by its bottom row, up in an odd one, by its top row

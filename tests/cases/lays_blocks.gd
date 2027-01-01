@@ -35,6 +35,8 @@ static func _conveyor(t: Node, rank: int, extra: int) -> int:
 	for c in n + 2:
 		while round.clock < move.first + c * move.every - 1.0 and not round.over:  # the last step slid, the next to come
 			round.step(Brick.TICK, round.paddle.y)
+			if board.bricks.is_empty() or seen.has(board.bricks.back()):  # Board.put appends: nothing laid this tick
+				continue
 			var squares := 0
 			for b: Brick in board.bricks:
 				if not seen.has(b):
@@ -45,7 +47,7 @@ static func _conveyor(t: Node, rank: int, extra: int) -> int:
 		var blocks := {}  # each lane's squares
 		for b: Brick in board.bricks:
 			if b != boss:
-				blocks.get_or_add(floori(float(b.at.x - board.stop) / lane), []).append_array(b.squares())
+				blocks.get_or_add(move.lane(b.at.x, board.stop), []).append_array(b.squares())
 		var fronts := []
 		for k: int in blocks:
 			var box := Rect2i(blocks[k][0], Vector2i.ONE)
