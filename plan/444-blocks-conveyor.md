@@ -1,7 +1,7 @@
 ---
 id: 444
 title: Blocks as a conveyor of square blocks, each in the arena for two cycles
-status: ready
+status: running
 kind: build
 parent: 438
 blocked_by: [443]
