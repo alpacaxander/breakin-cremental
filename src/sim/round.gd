@@ -1184,7 +1184,8 @@ func _step(delta: float) -> void:
 			if board.loose:
 				shifted = _jostle(delta) or shifted
 		while _lays and _lays[0][0] <= clock + TIME_SLOP:  # into the room the steps due now open (lay_at, sprout)
-			_lays.pop_front()[1].call()
+			var due: Array = _lays.pop_front()
+			due[1].call(due[0])
 		if hole:
 			_hole_step()
 		if cannons:
@@ -1875,15 +1876,15 @@ func _sort() -> void:
 		spans[b] = span
 		front = mini(front, move.lane(span.end.x - 1, _first))
 		rear = maxi(rear, move.lane(span.end.x - 1, _first))
+	@warning_ignore("integer_division")
+	var cycle := moved / move.by
 	for b in spans:
 		if move.waves == LevelMove.Waves.INVADERS and b == boss:  # it banks no step (INVADERS)
 			b.owed = 0
-		@warning_ignore("integer_division")
-		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
+		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, cycle)
 		_advance_at = minf(_advance_at, b.next_at)
 	if move.waves == LevelMove.Waves.LOCKS:
-		@warning_ignore("integer_division")
-		if _turns(moved / move.by):
+		if _turns(cycle):
 			_lock_at = _cycle_at
 	elif move.waves == LevelMove.Waves.TEETH:
 		_lock_at = _cycle_at + move.every * 0.5
@@ -1993,7 +1994,12 @@ func shut_laid(bricks: Array[Brick]) -> void:
 	for b in bricks:
 		if board.slab(b.at.x + moved - move.by, _first) % 2 == 1:  # a door, by its column as painted
 			_homes[b] = b.at.y
-			b.at.y += board.lock if b.rect().get_center().y < board.rows * Board.SQUARE else -board.lock
+			b.at.y += _inward(b)
+
+
+## Locks (LOCKS): the square rows a door `b` shuts by, toward the middle: down above it, up below (_lock, shut_laid).
+func _inward(b: Brick) -> int:
+	return board.lock if b.rect().get_center().y < board.rows * Board.SQUARE else -board.lock
 
 
 ## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for Locks' doors and Teeth's comb painted on the
@@ -2018,13 +2024,12 @@ func _lock(odd: int) -> void:
 		else:
 			_relay_at = INF
 		_shut[odd] = not _shut[odd]
-	var middle := board.rows * Board.SQUARE  # half the grid's height, in units
 	for b in board.bricks:
 		var x := Board.square_at(b.rect().position).x + moved - _owes(b)
 		if b != boss and not (teeth and b.ghost) and (board.slab(x, _first) == door * 2 + 1 if door >= 0 else posmod(board.advance.lane(x, _first), 2) == odd):
 			var home: int = _homes.get_or_add(b, b.at.y)
-			var down: bool = odd == 1 if teeth else b.rect().get_center().y < middle
-			_lock_to[b] = home + (board.lock if down else -board.lock) * int(_shut[odd])
+			var by := (board.lock if odd == 1 else -board.lock) if teeth else _inward(b)
+			_lock_to[b] = home + by * int(_shut[odd])
 
 
 ## Locks and Teeth (LOCKS, TEETH): each body short of its place moves toward it as far as it can, nearest the middle first, unless a ball
@@ -2312,10 +2317,15 @@ func copy_end(k := 0) -> int:
 ## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
 ## (THE BOSS; a Laying calls it).
 func lay_at(at: float, face: int, take := Callable()) -> void:
-	_lay_at(at, func() -> void: haunt(lay(take), face, at))
+	_lay_at(at, _haunt_lay.bind(face, take))
 
 
-# `lay` called at the round's clock `at`, once the steps due then are taken (lay_at, sprout).
+func _haunt_lay(at: float, face: int, take: Callable) -> void:
+	haunt(lay(take), face, at)
+
+
+# `lay` called with the round's clock `at` (moved by a hold, _hold), once the steps due then are taken (lay_at,
+# sprout): a bound method, not a lambda, so the queue holds no reference back to the round.
 func _lay_at(at: float, lay: Callable) -> void:
 	var due := [at, lay]
 	_lays.insert(_lays.bsearch_custom(due, func(a: Array, b: Array) -> bool: return a[0] <= b[0]), due)
@@ -2344,16 +2354,19 @@ func haunt(bricks: Array[Brick], face: int, at := INF) -> void:
 ## ponytail: timed as it is laid, so a Boss Slow hold after that grows it before its comb's switch; time it at the
 ## switch if that shows.
 func sprout() -> void:
-	_lay_at(_cycle_at + absf(board.advance.apart), func() -> void:
-		var tall := (board.rows * 2 - board.lock) * Board.SQUARE  # a tooth's length
-		var bricks := lay()
-		for b in bricks:
-			var odd := posmod(board.advance.lane(b.at.x + moved, _first), 2)
-			var away := not _shut[odd]  # as the switch leaves its comb
-			_homes[b] = b.at.y
-			board.ghost(b, Vector2(0.0, -tall if (odd == 1) != away else tall), _lock_at + board.advance.every * 0.25 * (1 - odd), board.slide_time())
-			b.at.y += (board.lock if odd == 1 else -board.lock) * int(away)
-		_ghosts.append_array(bricks))
+	_lay_at(_cycle_at + absf(board.advance.apart), _sprout_now)
+
+
+func _sprout_now(_at: float) -> void:
+	var tall := (board.rows * 2 - board.lock) * Board.SQUARE  # a tooth's length
+	var bricks := lay()
+	for b in bricks:
+		var odd := posmod(board.advance.lane(b.at.x + moved, _first), 2)
+		var away := not _shut[odd]  # as the switch leaves its comb
+		_homes[b] = b.at.y
+		board.ghost(b, Vector2(0.0, -tall if (odd == 1) != away else tall), _lock_at + board.advance.every * 0.25 * (1 - odd), board.slide_time())
+		b.at.y += (board.lock if odd == 1 else -board.lock) * int(away)
+	_ghosts.append_array(bricks)
 
 
 ## The bodies `bricks` the boss prints in the cycle just sorted, as ghosts in their places (Board.ghost, THE BOSS; a

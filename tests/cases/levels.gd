@@ -380,11 +380,10 @@ static func _locks(t: Node) -> void:
 			round.step(1.0 / 60.0, round.paddle.y)
 		var a: int = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss).map(func(b: Brick) -> int: return b.at.x).min()
 		seen.append([a, round.board.squares.has(Vector2i(a, middle)), round.board.squares.has(Vector2i(a + 6, middle)), round.board.squares.has(Vector2i(a + 6, 0))])
-	var shut := [24, false, true, false]
-	var open := [24, false, false, true]
-	var want := [shut, shut, shut, shut, open, open, shut].map(func(s: Array) -> Array: return s.duplicate())
-	for c in want.size():
-		want[c][0] -= 2 * c
+	var want := []
+	for c in seen.size():
+		var shut := c % (Round.SHUT_CYCLES + Round.OPEN_CYCLES) < Round.SHUT_CYCLES
+		want.append([24 - 2 * c, false, shut, not shut])
 	t.check(seen == want, "Locks' B slabs shut in the middle for %d cycles and open for %d, the field stepping 2 columns a cycle: %s" % [Round.SHUT_CYCLES, Round.OPEN_CYCLES, seen])
 	var off := []  # 0.3 into each cycle on to the round's end with a door in the field: [the cycle, 1 every door shut, 0 every one open, -1 mixed] where off the rhythm
 	var line := Round.loss_line(round.board, stats) + m.size * Board.SQUARE  # one at the loss line waits for the ball on the paddle
@@ -431,7 +430,6 @@ static func _teeth(t: Node) -> void:
 		var front: int = cols.keys().min()
 		var back: int = cols.keys().max()
 		var origin := front - board.advance.cut  # the front tooth's column, uncut: at 24 when cut, or up to its gap behind
-		var lane := func(x: int) -> int: return board.advance.lane(x, 24)
 		var second := origin + size  # the second lane's tooth, whole, on the ceiling
 		var w := 0
 		while board.squares.has(Vector2i(second + w, 0)):
@@ -443,7 +441,7 @@ static func _teeth(t: Node) -> void:
 			return []
 		for x in range(front, back + 1):
 			var tooth := posmod(x - origin, size) < w
-			var top: bool = (lane.call(x) - lane.call(front)) % 2 == 1
+			var top: bool = (board.advance.lane(x, 24) - board.advance.lane(front, 24)) % 2 == 1
 			for y in h:
 				if board.squares.has(Vector2i(x, y)) != (tooth and (y < length if top else y >= h - length)):
 					return []

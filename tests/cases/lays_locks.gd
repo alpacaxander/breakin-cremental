@@ -64,7 +64,7 @@ static func _units(t: Node, rank: int) -> void:
 		was = round.moved
 		sorts += 1
 		if sorts == 2:
-			ok = ok and laid.all(func(b: Brick) -> bool: return not board.bricks.has(b) or (not b.ghost and board.holds(b)))  # at 12 rows a unit's front may be over the line by then
+			ok = ok and laid.all(_landed.bind(board))
 		var made: Array = []
 		for b: Brick in board.bricks:
 			if not seen.has(b):
@@ -131,7 +131,12 @@ static func _ghosts(t: Node) -> void:
 	var limit := round.clock + board.advance.every
 	while bodies.any(func(b: Brick) -> bool: return b.ghost) and round.clock < limit and not round.over:
 		round.step(Brick.TICK, round.paddle.y)
-	var landed := bodies.all(func(b: Brick) -> bool: return not board.bricks.has(b) or (not b.ghost and board.holds(b)))  # its front over the line by then, at 12 rows
+	var landed := bodies.all(_landed.bind(board))
 	t.check(through and whole and landed,
 			"a unit level 9's boss lays is a ghost on its way: a ball goes through it (%s), no hit or blast harms it (%s), and it lands, solid, in its place (%s)"
 			% [through, whole, landed])
+
+
+# `b` landed, solid, in its place; or gone, its front over the line by then at 12 rows.
+static func _landed(b: Brick, board: Board) -> bool:
+	return not board.bricks.has(b) or (not b.ghost and board.holds(b))

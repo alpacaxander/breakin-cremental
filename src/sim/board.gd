@@ -610,10 +610,7 @@ func _locks(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
-	var air := AIRLOCK[0]
-	for a in AIRLOCK:
-		if absf(a.x - percent) < absf(air.x - percent):
-			air = a
+	var air := _nearest(AIRLOCK, percent)
 	var block := roundi(height * air.y)
 	lock = rows - block
 	room = int(air.z)
@@ -630,6 +627,15 @@ func _locks(percent: float) -> void:
 				var run := mini(4, block - k)
 				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, k))
 				put(Brick.new(hp * run / 4.0, Vector2i(1, run)), Vector2i(x, height - k - run))
+
+
+# The row of `table` (AIRLOCK, BITES) whose density, its x, is nearest `percent`; the first on a tie.
+static func _nearest(table: Array[Vector3], percent: float) -> Vector3:
+	var best := table[0]
+	for row in table:
+		if absf(row.x - percent) < absf(best.x - percent):
+			best = row
+	return best
 
 
 ## Locks (_locks): the slab the column `x` as painted is in, counted from the pattern's front column `first`: A frames
@@ -659,10 +665,7 @@ func _teeth(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
-	var bite := BITES[0]
-	for b in BITES:
-		if absf(b.x - percent) < absf(bite.x - percent):
-			bite = b
+	var bite := _nearest(BITES, percent)
 	var width := int(bite.y)
 	var size := width + int(bite.z)
 	var tall := roundi(height * clampf(percent / 100.0 * size / width, 7.0 / 12.0, 11.0 / 12.0))
