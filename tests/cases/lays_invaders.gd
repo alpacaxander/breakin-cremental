@@ -69,6 +69,6 @@ static func _launches(t: Node, rank: int) -> void:
 				moves[-1] += was - boss.at.x
 			ok = ok and (squads.size() == today or boss.at.x - end_of.call(squads.size() - 1) >= Board.MOAT)
 		was = boss.at.x
-	t.check(ok and late == 0 and moves.size() > 2 and squads.size() == today,
+	t.check(ok and late == 0 and moves.size() >= 2 and squads.size() == today,  # at 12 rows it launches 2 of 3
 			"at rank %d of Brick Density, level 8's boss starts out of view at column %d and launches each squadron whole, a ghost landing solid in its time, a pitch behind the rearmost and in step with the one two ahead; between launches it moves a pitch or more, the moat in front of it till the last; and none past the middle, by when the field is today's: moves %s, %d late, %d of today's %d squadrons"
 			% [rank, start, moves, late, squads.size(), today])

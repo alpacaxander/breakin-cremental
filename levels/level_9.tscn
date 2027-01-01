@@ -6,9 +6,6 @@
 [node name="Level9" type="TileMapLayer"]
 script = ExtResource("1_level")
 pattern = ExtResource("2_pattern")
-pace = 2.193
 boss_hp = 8600000000000
 front_hp = 119439360.0
 back_hp = 358318080.0
-length = 286
-rows = 44

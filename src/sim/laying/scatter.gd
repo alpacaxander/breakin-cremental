@@ -38,8 +38,9 @@ func step(round: Round) -> int:
 		made.append(board.put(b, b.at - Vector2i(round.moved, 0)))
 	round.imprint(made)
 	var to := _place(board, round.moved) - round.moved  # where it stands as the cycle's step ends
-	_half = to > round.boss.at.x - 1
-	return 1 if to < round.boss.at.x else 0
+	var at := round.boss.at.x - round.boss.owed  # where it stands once it has taken a step still owed (Round._sort)
+	_half = to > at - 1
+	return 1 if to < at else 0
 
 
 func slide(round: Round) -> float:

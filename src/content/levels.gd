@@ -4,7 +4,8 @@ class_name Levels
 ##
 ## A level is the scene levels/level_<n>.tscn, numbered from 1 with no gaps. Adding a level is adding the next
 ## file. Each is a place: it plays its `pattern` scene (levels/<name>.tscn, as read_named reads
-## it) at its own rows, HP, boss, length and pace (levels/level.gd), in the owner's order by interest (316, 379; docs/design/levels.md).
+## it) at Board.ROWS rows with its own HP and boss (levels/level.gd), at the pace and length every level has at its size
+## (Board.schedule), in the owner's order by interest (316, 379; docs/design/levels.md).
 ## The balance bot's own `level=0` and `level=-1` are its test boards, not scenes.
 ##
 ## HOW A LEVEL IS WRITTEN. The scene's root is a TileMapLayer with levels/level.gd, which gives it `title` and
@@ -20,6 +21,8 @@ class_name Levels
 ## those; the game never sees them.
 
 const DIR := "res://levels"
+## Seconds from a round's start to its boss's front at the arena's middle, on every level at every size (Board.middle, 438).
+const MIDDLE := 75.0
 
 
 ## The scene of level `number`. The file may not exist.
@@ -50,7 +53,8 @@ static func keys(number: int) -> int:
 ## Board.MAX_ROWS; Board.grow tiles the pattern down to them or cuts it), `density`, the share of the pattern that is
 ## bricks in percent (Board.fills, scaled from the level's own, so Brick Density's ranks step up from it; a round
 ## packs to the nearest of the scene's layouts, Board.densify), and `speed`, the seconds a brick takes on average from
-## the back wall to the loss line (Board.speed, Board.pace). The painted scene is the pattern they work on.
+## the back wall to the loss line (Board.speed, Board.pace; none: rows / 12 columns a second, Board.schedule). The
+## painted scene is the pattern they work on. A level is read at Board.ROWS; a pattern read by name at its own rows.
 static func read(number: int, rows := 0, density := 0.0, speed := 0.0) -> LevelData:
 	if number < 0 or not ResourceLoader.exists(path(number)):
 		return null
@@ -81,7 +85,7 @@ static func _read(file: String, number: int, rows: int, density: float, speed: f
 	level.board.density = source.density
 	level.board.slope = source.slope
 	level.board.noise = source.noise
-	level.board.length = layer.length
+	level.board.length = source.length  # a pattern's own; a level's is its size's (Board.schedule)
 	level.board.boss_hp = layer.boss_hp
 	level.board.level = number
 	level.board.front_hp = layer.front_hp
@@ -101,17 +105,12 @@ static func _read(file: String, number: int, rows: int, density: float, speed: f
 	for f in source.fills:  # a new array: the scene's is shared
 		level.board.fills.append(f * density / source.fills[0] if density > 0.0 else f)
 	level.board.speed = speed
-	if source != layer:  # the pattern tiled down to its place's rows, at its place's length and pace
-		level.board.grow(layer.rows - source.rows)
-		level.board.length = layer.length
-		if layer.pace > 0.0:
-			var m: LevelMove = level.board.advance.duplicate()
-			var scale: float = m.by / m.every / layer.pace
-			m.every *= scale
-			m.apart *= scale
-			level.board.advance = m
+	if source != layer:  # a level: the pattern tiled down, or cut, to every level's rows, on time to the middle
+		level.board.middle = MIDDLE
+		level.board.grow(Board.ROWS - source.rows)
 		source.free()
 	if rows > 0:
 		level.board.grow(snappedi(rows, 4) - level.board.rows)
+	level.board.schedule(Round.loss_line(level.board, Progress.balance))  # as a fresh save plays it; its round paces it again
 	layer.free()
 	return level

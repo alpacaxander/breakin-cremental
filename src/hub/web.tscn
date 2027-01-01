@@ -101,6 +101,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/paddle_size_3.tres" id="paddle_size_3"]
 [ext_resource type="Resource" path="res://data/upgrades/rampage.tres" id="rampage"]
 [ext_resource type="Resource" path="res://data/upgrades/bulwark.tres" id="bulwark"]
+[ext_resource type="Resource" path="res://data/upgrades/arena_size_2.tres" id="arena_size_2"]
 
 [node name="Web" type="Control"]
 layout_mode = 3
@@ -603,3 +604,8 @@ links = Array[NodePath]([NodePath("../PaddleSize2")])
 upgrade = ExtResource("paddle_size_3")
 cell = Vector2i(-26, 2)
 links = Array[NodePath]([NodePath("../PaddleSize2")])
+
+[node name="ArenaSize2" parent="." instance=ExtResource("node")]
+upgrade = ExtResource("arena_size_2")
+cell = Vector2i(2, -6)
+links = Array[NodePath]([NodePath("../ArenaSize")])

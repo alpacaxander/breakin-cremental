@@ -1,7 +1,7 @@
 ---
 id: 442
 title: Every level 12 rows at one pace and length, grown to 32 by Arena Size and Arena Size II
-status: running
+status: done
 kind: build
 parent: 438
 ---
@@ -58,3 +58,8 @@ Asked, the owner picked: every level starts at 12 rows; Arena Size keeps its 4 r
 ## Feedback
 
 ## Notes
+
+- Places keep only pattern, HP, boss and keys; `Board.schedule` derives pace (each scene's cycle scaled to rows/12 cps) and length (the longest whose `Laying.reaches` fits 75 s), and `Round` puts the first cycle off by the rest, so the middle is 75.000 s at every size and rank (`tests/cases/middle.gd`; `tests/middle.json` gone). Taller patterns are cut to 12 rows by `Board.grow`, not repainted; saves need no migration, as `Board.grow` clamps at `MAX_ROWS` 32.
+- Arena Size II: 1 rank, 10,000,000 coins (placeholder), Income, no key, node (2, -6) off Arena Size; 100 upgrades.
+- Size-dependent fixes: a cycle is sorted min(0.4 s, half a cycle) ahead (`Round.notice`); Checkerboard's boss steps last with the frontmost pair (LevelMove PAIRS) and its rule picks its start, cuts moves to the cycle, and at 12 rows rank 0 withholds the last painted copy to lay; Stairs lays one period up front and faces each section at its real rearmost step; March and Scatter take a negative `first` / an owed step; Blocks' frames motif skips frames with no room.
+- Teeth, Locks and Blocks' lays tests run at 28, 20 and 32 rows until 443/444 rebuild them (Teeth at 12 rows rank 4 lays nothing; Blocks at 32 rows comes on at 0.42, tolerance 0.1). Invaders' density at 12 rows is capped near 36% at ranks 2 to 4; docs still quote some 64-row figures.

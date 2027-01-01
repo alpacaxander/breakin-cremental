@@ -175,7 +175,7 @@ static func _comes_on(t: Node, what: String, board: Board, stats: Balance) -> Ro
 	stats.ball_speed = 0.0  # no ball in the way
 	var round := Round.new(board, stats, 1)
 	var behind := 0
-	while round.clock < round.board.advance.every * 8 and not round.over:
+	while round.clock < round.board.advance.first + round.board.advance.every * 8 and not round.over:
 		round.step(1.0 / 60.0, round.paddle.y)
 		for b: Brick in round.board.bricks:
 			behind = maxi(behind, b.owed)
@@ -193,10 +193,10 @@ static func _generator(t: Node, n: String, board: Board) -> void:
 	var right: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).max()
 	var last := board.squares.keys().filter(func(s: Vector2i) -> bool: return s.x > right - board.repeat).size()
 	t.check(is_equal_approx(100.0 * last / (board.repeat * board.rows * 2), board.fill), "%s's pattern as painted is %d%% bricks" % [n, board.fill])
-	var big := Levels.read_named(n, 64).board
+	var big := Levels.read_named(n, Board.MAX_ROWS).board
 	var arena: Balance = stats.duplicate()
 	arena.arena_rows = 12.0
-	t.check(big.rows == 64 and Levels.read_named(n, 80).board.rows == 64 and Round.new(big, arena, 1).board.rows == 64, "%s grows to 64 rows and no further" % n)
+	t.check(big.rows == Board.MAX_ROWS and Levels.read_named(n, Board.MAX_ROWS + 16).board.rows == Board.MAX_ROWS and Round.new(big, arena, 1).board.rows == Board.MAX_ROWS, "%s grows to %d rows and no further" % [n, Board.MAX_ROWS])
 	var small := Levels.read_named(n, 12).board
 	t.check(small.rows == 12 and small.squares.keys().all(func(s: Vector2i) -> bool: return s.y < 24), "%s cut to 12 rows keeps only the bricks on them" % n)
 	for rows in [12, 40]:
@@ -206,7 +206,7 @@ static func _generator(t: Node, n: String, board: Board) -> void:
 
 ## Stairs (levels/stairs.tscn, Levels.read_named, not in the list): at 25 and 67% and each Brick Density rank its
 ## bands, each brick row's 4 columns right of the row above's, leave channels 8 wide that open 4 columns onto the row
-## below, the bands widening with the rank (Board._stairs); it grows to 64 rows and paces to a speed; its rows step
+## below, the bands widening with the rank (Board._stairs); it grows to 32 rows and paces to a speed; its rows step
 ## down, then up, by turns, the boss with the last (LevelMove ROWS); it comes on with no body stuck.
 static func _stairs(t: Node) -> void:
 	var level := Levels.read_named("stairs")
@@ -231,8 +231,8 @@ static func _stairs(t: Node) -> void:
 		t.check(steps, "Stairs at %d%% and rank %d keeps channels 8 wide, opening 4 columns onto the row below (every %d columns)" % [built[0], built[1], board.repeat])
 	t.check(repeats == [12, 12, 14, 16, 24, 12, 24], "Stairs' bands widen from 4 columns by Brick Density, 4 at the least: every %s columns" % [repeats])
 	stats.brick_density = 0
-	var big := Round.new(Levels.read_named("stairs", 64, 50.0).board, stats, 1).board
-	t.check(big.rows == 64 and big.squares.has(Vector2i(24, 124)) != big.squares.has(Vector2i(32, 124)), "Stairs grows to 64 rows, the stairs going on to the last")
+	var big := Round.new(Levels.read_named("stairs", 32, 50.0).board, stats, 1).board
+	t.check(big.rows == 32 and big.squares.has(Vector2i(24, 60)) != big.squares.has(Vector2i(32, 60)), "Stairs grows to 32 rows, the stairs going on to the last")
 	var paced := Round.new(Levels.read_named("stairs", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Stairs at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	var m := level.board.advance
@@ -245,12 +245,12 @@ static func _stairs(t: Node) -> void:
 			and at.call(bottom, 1) == 0.0 and is_equal_approx(at.call(boss, 0), 0.9) and is_equal_approx(at.call(boss, 1), 0.9),
 			"Stairs steps 1 column, its rows rolling over the cycle down, then up, by turns, the boss with the last")
 	_comes_on(t, "Stairs", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Stairs at 64 rows and 67%", Levels.read_named("stairs", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Stairs at 32 rows and 67%", Levels.read_named("stairs", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Scatter (levels/scatter.tscn, Levels.read_named, not in the list): one run of noise over the whole pattern,
 ## dithered by square (Board._scatter), packs to the density asked and each Brick Density rank, holes and all, with
-## nothing copied; it grows to 64 rows, the noise running on into them; the whole field steps a column a second, paced
+## nothing copied; it grows to 32 rows, the noise running on into them; the whole field steps a column a second, paced
 ## to a speed; its odd kinds roll on bricks painted by square; it comes on with no body stuck.
 static func _scatter(t: Node) -> void:
 	var level := Levels.read_named("scatter")
@@ -270,10 +270,10 @@ static func _scatter(t: Node) -> void:
 		t.check(is_equal_approx(fill.call(Round.new(level.board, stats, 1).board), fill.call(Round.new(Levels.read_named("scatter", 0, level.board.fills[rank]).board, Progress.balance, 1).board)),
 				"Scatter at rank %d of Brick Density packs as the generator at %.1f%%" % [rank, level.board.fills[rank]])
 	stats.brick_density = 0
-	var big := Levels.read_named("scatter", 64).board  # as laid out, before the boss takes off what it prints
+	var big := Levels.read_named("scatter", 32).board  # as laid out, before the boss takes off what it prints
 	big.densify(25.0)
-	t.check(big.rows == 64 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 120) and absf(fill.call(big) - 25.0) < 1.5,
-			"Scatter grows to 64 rows, the noise running on to the last at 25%")
+	t.check(big.rows == 32 and big.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= 60) and absf(fill.call(big) - 25.0) < 1.5,
+			"Scatter grows to 32 rows, the noise running on to the last at 25%")
 	var m := level.board.advance
 	t.check(m.waves == LevelMove.Waves.FIELD and m.by == 1 and m.every == 1.0 and is_equal_approx(level.board.crossing(Round.loss_line(level.board, stats)), 68.0),
 			"Scatter steps whole, a column a second, 68 s from the back wall to the loss line")
@@ -292,7 +292,7 @@ static func _scatter(t: Node) -> void:
 			and covered == rolled.squares.size() - rolled.boss_size().x * rolled.boss_size().y,
 			"with every odd kind rolling, Scatter's bricks painted by square hold them, every square filled once")
 	_comes_on(t, "Scatter", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Scatter at 64 rows and 67%", Levels.read_named("scatter", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Scatter at 32 rows and 67%", Levels.read_named("scatter", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Locks (levels/locks.tscn, Levels.read_named, not in the list): 311's Airlock, units of an A frame and a B door 6
@@ -323,10 +323,10 @@ static func _locks(t: Node) -> void:
 		return [block, board.room] if board.repeat == board.pattern_end() - 24 and board.lock * 2 == h - 2 * block else []
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
-	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [64, 0.0, 0]]:
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [32, 0.0, 0]]:
 		stats.brick_density = built[2]
 		got.append(blocks.call(Round.new(Levels.read_named("locks", built[0], built[1]).board, stats, 1).board))
-	t.check(got == [[10, 12], [10, 6], [12, 5], [12, 2], [13, 0], [10, 12], [13, 0], [32, 12]],
+	t.check(got == [[10, 12], [10, 6], [12, 5], [12, 2], [13, 0], [10, 12], [13, 0], [16, 12]],
 			"Locks' blocks at each wall and rooms, by Brick Density, density and rows, are 311's Airlock: %s squares and columns" % [got])
 	stats.ball_speed = 0.0  # no ball in the way
 	var leaks := []  # [rows, rank] where a shut door and its frame leave a square open, or no door shut
@@ -346,8 +346,8 @@ static func _locks(t: Node) -> void:
 							break
 			if doors == 0:
 				leaks.append([rows, rank])
-	t.check(leaks.is_empty(), "Locks' shut doors and their frames wall the lane off at every rank and 12 to 64 rows: %s" % [leaks.slice(0, 4)])
-	var locked := Round.new(Levels.read(9).board, Progress.balance, 1)  # a ball that moves; level 9 lays door 1 up front (423)
+	t.check(leaks.is_empty(), "Locks' shut doors and their frames wall the lane off at every rank and 12 to 32 rows: %s" % [leaks.slice(0, 4)])
+	var locked := Round.new(Levels.read(9, 20).board, Progress.balance, 1)  # a ball that moves; level 9 at 20 rows lays door 1 up front (423)
 	var lm := locked.board.advance
 	while locked.clock < lm.first + lm.every * 0.3:  # the doors shut
 		locked.step(1.0 / 60.0, locked.paddle.y)
@@ -383,7 +383,7 @@ static func _locks(t: Node) -> void:
 	t.check(seen == [[24, false, true, false], [22, false, true, false], [22, false, false, true], [20, false, false, true], [20, false, true, false]],
 			"Locks' B slabs shut in the middle, the field steps, they open, it steps: %s" % [seen])
 	_comes_on(t, "Locks", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Locks at 64 rows and 67%", Levels.read_named("locks", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Locks at 32 rows and 67%", Levels.read_named("locks", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap on a grid ending at
@@ -425,10 +425,10 @@ static func _teeth(t: Node) -> void:
 		return [w, length]
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
-	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [24, 0.0, 0], [64, 0.0, 0]]:
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [24, 0.0, 0], [32, 0.0, 0]]:
 		stats.brick_density = built[2]
 		got.append(shape.call(Round.new(Levels.read_named("teeth", built[0], built[1]).board, stats, 1)))
-	t.check(got == [[3, 23], [6, 23], [8, 25], [8, 30], [32, 30], [3, 23], [34, 30], [3, 28], [3, 75]],
+	t.check(got == [[3, 23], [6, 23], [8, 25], [8, 30], [32, 30], [3, 23], [34, 30], [3, 28], [3, 37]],
 			"Teeth's width and length in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("teeth", 40, 0.0, 30.0).board, stats, 1).board
@@ -447,7 +447,7 @@ static func _teeth(t: Node) -> void:
 			[16, true, 28, false], [16, true, 24, false], [16, true, 24, true], [16, false, 24, true], [12, false, 20, true]],
 			"Teeth's ceiling comb steps, the floor's after it, then they switch walls a second apart: %s" % [seen])
 	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Teeth at 64 rows and 67%", Levels.read_named("teeth", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Teeth at 32 rows and 67%", Levels.read_named("teeth", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Blocks (levels/blocks.tscn, Levels.read_named, not in the list): blocks 24 columns wide from column 24, tall and
@@ -482,7 +482,7 @@ static func _blocks(t: Node) -> void:
 		return board
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
-	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [64, 0.0, 0], [64, 67.0, 0], [12, 0.0, 0], [48, 0.0, 4]]:
+	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [24, 0.0, 0], [32, 0.0, 0], [32, 67.0, 0], [12, 0.0, 0], [32, 0.0, 4]]:
 		stats.brick_density = built[2]
 		got.append(shape.call(Round.new(whole.call(Levels.read_named("blocks", built[0], built[1]).board), stats, 1).board))
 	t.check(got == [[10, 8], [8, 6], [6, 4], [4, 4], [3, 4], [10, 8], [10, 8], [10, 8], [3, 4], [10, 4], [3, 4]],
@@ -501,7 +501,7 @@ static func _blocks(t: Node) -> void:
 	t.check(seen == [[24, 58, 92, 102], [24, 58, 90, 102], [24, 56, 90, 102], [22, 56, 90, 102], [22, 56, 90, 100], [20, 54, 88, 100]],
 			"Blocks' boss steps first, then the blocks back to front 0.2 s apart: %s" % [seen])
 	_comes_on(t, "Blocks", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Blocks at 64 rows and 67%", Levels.read_named("blocks", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Blocks at 32 rows and 67%", Levels.read_named("blocks", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Invaders (levels/invaders.tscn, Levels.read_named, not in the list): squadrons of 4 files of aliens from column 44
@@ -526,7 +526,7 @@ static func _invaders(t: Node) -> void:
 			round.step(1.0 / 60.0, round.paddle.y)
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
-	for built in [[24, 0.0, 0], [24, 0.0, 1], [24, 0.0, 2], [24, 0.0, 3], [24, 0.0, 4], [28, 0.0, 0], [64, 0.0, 0], [24, 10.0, 0], [12, 0.0, 0]]:
+	for built in [[24, 0.0, 0], [24, 0.0, 1], [24, 0.0, 2], [24, 0.0, 3], [24, 0.0, 4], [28, 0.0, 0], [32, 0.0, 0], [24, 10.0, 0], [12, 0.0, 0]]:
 		var board := Levels.read_named("invaders", built[0], built[1]).board
 		board.densify(board.fills[built[2]])  # as a round lays it out, before its boss takes off those it launches (lays_invaders.gd)
 		var front: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
@@ -538,7 +538,7 @@ static func _invaders(t: Node) -> void:
 		for j: int in lanes:
 			whole = whole and lanes[j].size() == first.size() and first.all(func(s: Vector2i) -> bool: return board.squares.has(s + Vector2i(board.advance.size * j, 0)))
 		got.append([board.advance.size, board.lock, lanes.size(), first.size()] if whole else [])
-	t.check(got == [[16, 14, 4, 192], [14, 14, 5, 224], [12, 14, 6, 224], [16, 9, 4, 384], [16, 9, 4, 384], [16, 16, 5, 224], [19, 16, 12, 608], [40, 14, 2, 192], [16, 10, 1, 96]],
+	t.check(got == [[16, 14, 4, 192], [14, 14, 5, 224], [12, 14, 6, 224], [16, 9, 4, 384], [16, 9, 4, 384], [16, 16, 5, 224], [16, 18, 6, 256], [40, 14, 2, 192], [16, 10, 1, 96]],
 			"Invaders' squadron pitch, sweep room, squadrons and squares a squadron, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("invaders", 40, 0.0, 30.0).board, stats, 1).board
@@ -581,7 +581,7 @@ static func _invaders(t: Node) -> void:
 	t.check(is_equal_approx(ball.pos.y, alien.place(round.clock).end.y + ball.size * 0.5 + Round.EDGE_SLOP) and alien.place(round.clock).end.y > 184.0,
 			"Invaders' sweep shoves a ball in its way on ahead of it: at %s" % ball.pos)
 	_comes_on(t, "Invaders", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Invaders at 64 rows and 67%", Levels.read_named("invaders", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Invaders at 32 rows and 67%", Levels.read_named("invaders", 32, 67.0).board, Progress.balance.duplicate())
 
 
 ## Jostle (levels/jostle.tscn, Levels.read_named, not in the list): crates of 4, 8 and 12 squares a side, racked
@@ -594,7 +594,7 @@ static func _jostle(t: Node) -> void:
 	t.check(level.title == "Jostle" and level.board.level == n and level.board.rows == 20, "Jostle reads by name as level %d, 20 rows" % n)
 	var got := []
 	var racked := true  # every crate a whole square of painted bricks, exactly on brick cells
-	for built in [[20, 25.0], [20, 40.0], [20, 55.0], [20, 70.0], [64, 40.0], [12, 40.0]]:
+	for built in [[20, 25.0], [20, 40.0], [20, 55.0], [20, 70.0], [32, 40.0], [12, 40.0]]:
 		var board := Levels.read_named("jostle", built[0]).board
 		var first: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min()
 		board.densify(built[1])
@@ -607,7 +607,7 @@ static func _jostle(t: Node) -> void:
 			racked = racked and side in [4.0, 8.0, 12.0] and c.half.x == c.half.y and crates[c].size() * 4 == side * side and not c.loose \
 					and fmod(c.rect().position.y, Board.BRICK.y) == 0.0 and fmod(c.rect().position.x, Board.SQUARE) == 0.0
 		got.append(roundi(100.0 * board.squares.size() / ((board.pattern_end() - first) * board.rows * 2)))
-	t.check(racked and got == [26, 39, 53, 68, 40, 38], "Jostle racks crates 4, 8 and 12 squares a side, each its painted bricks whole on brick cells, at 25, 40, 55 and 70%%, 64 and 12 rows: %s%%" % [got])
+	t.check(racked and got == [26, 39, 53, 68, 39, 38], "Jostle racks crates 4, 8 and 12 squares a side, each its painted bricks whole on brick cells, at 25, 40, 55 and 70%%, 32 and 12 rows: %s%%" % [got])
 	var stats: Balance = Progress.balance.duplicate()
 	var round := Round.new(level.board, stats, 1)
 	var within := round.board.bricks.all(func(b: Brick) -> bool: return b.boss or (b.crate and b.crate.box().encloses(b.box())))
@@ -686,7 +686,7 @@ static func _jostle(t: Node) -> void:
 	t.check(gone and gone.all(func(x: Brick) -> bool: return x.crate == c) and round.paddle.length < stats.paddle_size,
 			"a loose crate sliding onto the loss line breaks there, %d bodies, and shrinks the paddle" % gone.size())
 	_comes_on(t, "Jostle", level.board, Progress.balance.duplicate())
-	_comes_on(t, "Jostle at 64 rows and 67%", Levels.read_named("jostle", 64, 67.0).board, Progress.balance.duplicate())
+	_comes_on(t, "Jostle at 32 rows and 67%", Levels.read_named("jostle", 32, 67.0).board, Progress.balance.duplicate())
 
 
 
@@ -726,10 +726,10 @@ static func _filled(t: Node, n: String, board: Board, whole: Board) -> void:
 	t.check(all and cover.call(round.board) == want, "with every odd kind rolling, %s holds each of them in its pattern, every square still filled once" % n)
 
 
-## Levels 4 to 10 (298): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its bricks
-## and moves the pattern's, tiled down to the place's rows, at the place's HP, boss, length and columns a second
-## (`pace`, the pattern's `by` kept); a round of it comes on with no body stuck as placed and with Arena Size and
-## Brick Density maxed (64 rows at most).
+## Levels 4 to 10 (298, 438): each a place that plays a pattern scene (levels/level.gd `pattern`, Levels.read), its
+## bricks and moves the pattern's, cut or tiled to Board.ROWS, at the place's HP and boss and a column a second
+## (Board.schedule, the pattern's `by` and waves' shape kept); a round of it comes on with no body stuck as placed and
+## with Arena Size and Arena Size II and Brick Density maxed (32 rows).
 static func _places(t: Node) -> void:
 	for n: int in PLACES:
 		var name: String = PLACES[n]
@@ -738,15 +738,15 @@ static func _places(t: Node) -> void:
 		var board := level.board
 		var own := Levels.read_named(name.to_lower()).board
 		var m := board.advance
-		t.check(level.title == name and board.rows == 4 * n + 8 and board.length == place.length and board.boss_hp == place.boss_hp
+		t.check(level.title == name and board.rows == Board.ROWS and board.boss_hp == place.boss_hp
 				and board.front_hp == place.front_hp and m.waves == own.advance.waves and m.by == own.advance.by
-				and is_equal_approx(m.by / m.every, place.pace) and is_equal_approx(m.apart / m.every, own.advance.apart / own.advance.every),
-				"level %d plays %s at %d rows, %.3f columns a second and its own HP, boss and length" % [n, name, 4 * n + 8, place.pace])
+				and is_equal_approx(m.by / m.every, 1.0) and is_equal_approx(m.apart / m.every, own.advance.apart / own.advance.every),
+				"level %d plays %s at %d rows, a column a second and its own HP and boss" % [n, name, Board.ROWS])
 		place.free()
 		var built := Round.new(board, Progress.balance, 1).board
 		t.check(built.squares.keys().any(func(s: Vector2i) -> bool: return s.y >= built.rows * 2 - 4), "level %d's %s reaches its last row" % [n, name])
 		_comes_on(t, "level %d's %s" % [n, name], board, Progress.balance.duplicate())
 		var stats: Balance = Progress.balance.duplicate()
-		stats.arena_rows = 16.0
+		stats.arena_rows = 20.0
 		stats.brick_density = 4.0
 		_comes_on(t, "level %d's %s with Arena Size and Brick Density maxed" % [n, name], board, stats)

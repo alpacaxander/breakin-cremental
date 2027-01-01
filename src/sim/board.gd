@@ -45,7 +45,8 @@ const SCALE := 1.1875  ## Screen pixels per unit on a 16-row level: whole-pixel 
 const LANE_PX := 58.0 * SCALE  ## The paddle lane's width in screen pixels, the same at every level size
 const MOAT := 4  ## Columns left empty in front of the boss, across the whole height (pattern_end)
 const BLOCK := 24  ## Blocks (_blocks): a block's width in columns
-const MAX_ROWS := 64  ## The most rows a board grows to (grow), Arena Size included
+const ROWS := 12  ## Every level's rows before Arena Size (Levels.read), and the rows its pace is a column a second at (schedule)
+const MAX_ROWS := 32  ## The most rows a board grows to (grow), Arena Size included
 const SCATTER_RAMP := 0.45  ## Scatter (_scatter): the share of its noise, by rank, over which the density rises from 0 to 1
 const BIN := 64.0  ## Jostle (file): the side in units of the squares the loose crates are filed by
 ## Locks (_locks), 311's Airlock by density: Vector3(the density in percent, each wall's block as a share of the height,
@@ -97,6 +98,9 @@ var fill := 0.0
 var fills: Array[float] = []
 ## Seconds a brick takes on average from the back wall to the loss line (pace); 0 keeps the advance as the level sets it.
 var speed := 0.0
+## A level's (Levels.read): the seconds from the round's start to the boss's front at the arena's middle, at every
+## size and Brick Density (schedule). 0 for a board built by hand, which keeps its own pace and length.
+var middle := 0.0
 ## A repeating pattern's end: no copy is made at or past this column, counted as painted (Round, MOVING LEVELS).
 ## 0 never ends it. With a boss it is the boss's column, and copies stop MOAT columns short of it (pattern_end,
 ## Round, THE BOSS).
@@ -528,7 +532,7 @@ func densify(percent: float) -> void:
 			advance.by = now.x
 
 
-# Stairs (densify): the pattern laid out again, over the columns it spans, as diagonal bands of bricks, each brick
+# Stairs (densify): the pattern laid out again, one period of it from its front column, as diagonal bands of bricks, each brick
 # row's `slope` columns right of the row above's, so the channel between two bands runs on into the row below
 # through an opening of the channel less the slope. The channel stays as painted (`repeat` less the top row's band
 # from the front column) and the band is widened or narrowed to `percent`, so the opening is the same at every
@@ -540,14 +544,13 @@ func _stairs(percent: float) -> void:
 	var channel := repeat - bricks.filter(func(b: Brick) -> bool: return b.at.y == 0 and b.at.x < first + repeat).size()
 	var p := clampf(percent, 1.0, 95.0)
 	var band := maxi(slope, roundi(channel * p / (100.0 - p)))
-	var right: int = bricks.map(func(b: Brick) -> int: return b.at.x).max()
 	var hp := bricks[0].hp
 	bricks.clear()
 	squares.clear()
 	repeat = band + channel
 	@warning_ignore("integer_division")
 	for r in rows / 2:
-		for x in range(first, right + 1):
+		for x in range(first, first + repeat):  # one period: the round and its boss lay the rest (Round, MOVING LEVELS)
 			if posmod(x - first - slope * r, repeat) < band:
 				put(Brick.new(hp), square(Vector2i(x, r)))
 
@@ -842,9 +845,29 @@ func _fill(k: int) -> float:
 ## Speed: the advance's `every` and `apart` scaled so a brick takes `speed` s on average from the back wall to the
 ## loss line, `line` units in (Round.loss_line); `first` stays. With no speed the advance stays as the level sets it.
 func pace(line: float) -> void:
-	if speed <= 0.0 or advance == null:
+	if speed > 0.0 and advance:
+		_slow(speed / crossing(line))
+
+
+## A level's pace and length (middle), as its round is built, at its rows: the advance paced to rows / ROWS columns a
+## second, or to `speed` if it has one (pace), and `length` the longest at which the boss, coming on with the field
+## from the advance's `first`, has its front at the arena's middle by `middle` s (Laying.reaches). The round then
+## puts its first cycle off by what a whole column cannot take up (Round, BUILDING), so it is there at `middle` s.
+## A board with no middle is paced to its speed only.
+func schedule(line: float) -> void:
+	if advance and middle > 0.0 and speed <= 0.0:
+		_slow(float(advance.by) / advance.every * ROWS / rows)
+	pace(line)
+	if advance == null or middle <= 0.0 or boss_hp <= 0:
 		return
-	var scale := speed / crossing(line)
+	var rule: Laying = advance.lays if advance.lays else Laying.new()
+	length = ceili(cols * 0.5)
+	while advance.first + rule.reaches(self, length + 1, line) <= middle:
+		length += 1
+
+
+# The advance's `every` and `apart` times `scale`: its columns a second over `scale`, its waves' shape kept.
+func _slow(scale: float) -> void:
 	advance = advance.duplicate()
 	advance.every *= scale
 	advance.apart *= scale
@@ -869,6 +892,7 @@ func copy() -> Board:
 	b.fill = fill
 	b.fills = fills
 	b.speed = speed
+	b.middle = middle
 	b.length = length
 	b.boss_hp = boss_hp
 	b.level = level

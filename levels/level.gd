@@ -9,15 +9,13 @@ extends TileMapLayer
 ## The game never shows this scene; Levels.read() turns it into a Board.
 
 ## A level that plays a pattern scene (levels/<name>.tscn, such as stairs) rather than its own tiles: the pattern
-## gives its bricks, title, colours, advance, repeat and density; this scene gives the place, its `rows`, HP, boss,
-## `length`, `keys` and `pace`, so a pattern moves between places with nothing to retune (Levels.read).
+## gives its bricks, title, colours, advance, repeat and density; this scene gives the place, its HP, boss and `keys`,
+## so a pattern moves between places with nothing to retune (Levels.read). Every level is Board.ROWS rows, at one pace
+## and length for its size (Board.schedule), so a place has no rows, length or pace of its own.
 @export var pattern: PackedScene
-## With a `pattern`: the columns a second its place comes on at, the pattern's advance's `every` and `apart` scaled
-## to it (`by` stays, so the waves keep their shape). 0 keeps the pattern's own.
-@export var pace := 0.0
 ## The name in the hub and on the level screen.
 @export var title := ""
-## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at `length` (Round, THE BOSS).
+## The boss's HP (Board.boss_hp): killing it clears the level. It comes in at its length (Board.schedule; Round, THE BOSS).
 @export var boss_hp := 0
 ## Brick HP at the pattern's front column and at its last column, before the moat; a painted brick's HP is
 ## multiplied by its column's (Round, BRICK HP; docs/design/bricks.md "Brick HP"). Paint 1 HP bricks.
@@ -31,9 +29,9 @@ extends TileMapLayer
 ## On a moving level, the pattern's width in columns: the bricks painted in the last `repeat` columns are copied
 ## every `repeat` columns further right, for ever (Board.repeat). 0 repeats nothing.
 @export var repeat := 0
-## On a repeating level, the end distance: the column (as painted) where phase 1's pattern ends. The boss starts
-## there, and phase 2 is the pattern going on around it to its far side (Board.length, Round, THE BOSS).
-## 0 repeats for ever.
+## A pattern's own end distance, read by name (Levels.read_named: the tests' and the bot's) at its own rows: the column
+## (as painted) where phase 1's pattern ends and the boss starts (Board.length, Round, THE BOSS). 0 repeats for ever. A
+## level's length is its size's (Board.schedule), not this.
 @export var length := 0
 ## The layouts its density packs the pattern to (Board.densify), index 0 the pattern as painted, as
 ## Vector4i(repeat, band, shift, size). The pattern is bands `band` square rows tall from the top, each band's bricks
@@ -58,8 +56,9 @@ extends TileMapLayer
 ## Its look (436): the switches of Fx.looks it plays with, set as its level opens (Fx.use_look); the owner's pick of
 ## its presets in the preset picker (src/debug/looks.json). The default is today's look, the six beats on.
 @export var look := PackedStringArray(["warn", "landShake", "landSquares", "arrive", "hitFlash", "breakFx"])
-## Grid rows: a multiple of 4. Columns are always rows x 3.75; the outline shows where the grid ends.
-@export_range(4, 64, 4) var rows := 16:
+## A pattern's grid rows as painted: a multiple of 4; Levels.read cuts or tiles it to Board.ROWS. Columns are always
+## rows x 3.75; the outline shows where the grid ends. A place's is not read.
+@export_range(4, 32, 4) var rows := 16:
 	set(value):
 		rows = value
 		queue_redraw()

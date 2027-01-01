@@ -397,8 +397,10 @@ func _draw_motif(motif: StringName, colour: Color, grid: Rect2) -> void:
 				k += 1.0
 
 
-# Frames' hollow frame round `r`, FRAME_LINE units thick.
+# Frames' hollow frame round `r`, FRAME_LINE units thick; none where it has no room inside (a short frame at 12 rows).
 func _hollow(r: Rect2, clip: Rect2, colour: Color) -> void:
+	if r.size.y <= FRAME_LINE * 2.0:
+		return
 	_fill(Rect2(r.position, Vector2(r.size.x, FRAME_LINE)), clip, colour)
 	_fill(Rect2(r.position.x, r.end.y - FRAME_LINE, r.size.x, FRAME_LINE), clip, colour)
 	_fill(Rect2(r.position.x, r.position.y + FRAME_LINE, FRAME_LINE, r.size.y - FRAME_LINE * 2.0), clip, colour)

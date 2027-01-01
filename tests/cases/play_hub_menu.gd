@@ -115,6 +115,7 @@ const TABLE := {
 	&"overkill": ["Overkill", Upgrade.Category.DAMAGE, 4, "25% of the damage past a broken brick's HP goes to the ball's next brick hit", 20, 1.5],
 	&"paddle_speed_3": ["Paddle Speed III", Upgrade.Category.CONTROL, 10, "+800% paddle speed", 22000000, 3.0],
 	&"paddle_size_3": ["Paddle Size III", Upgrade.Category.CONTROL, 10, "+400% paddle length", 28000000, 3.0],
+	&"arena_size_2": ["Arena Size II", Upgrade.Category.INCOME, 1, "+4 rows of arena: every column holds more bricks", 10000000, 1.0],
 }
 ## The web (232 round 7, built by 294: one node per upgrade, four branches off the seed), by web node: its cell (column,
 ## row; the seed's is (0, 0)) and the node it hangs off, towards the seed. The scene lists the nodes in this order, which is one they can be bought in.
@@ -167,7 +168,7 @@ const DRAWN := {
 	&"DeepStrike2": [Vector2i(24, 4), &"ComboDamage2"], &"PaddleSize2": [Vector2i(-24, 0), &"Shove"],
 	&"Overkill": [Vector2i(26, 2), &"DeepStrike2"], &"Overtime": [Vector2i(26, -2), &"Damage4"],
 	&"Payload": [Vector2i(8, 22), &"Cluster"], &"PaddleSpeed3": [Vector2i(-26, -2), &"PaddleSize2"],
-	&"PaddleSize3": [Vector2i(-26, 2), &"PaddleSize2"],
+	&"PaddleSize3": [Vector2i(-26, 2), &"PaddleSize2"], &"ArenaSize2": [Vector2i(2, -6), &"ArenaSize"],
 }
 ## The category colours (docs/palette.md), by Upgrade.Category: coral, lemon, blue, gold, green.
 const HUE := [Palette.DAMAGE, Palette.HITS, Palette.PLAYER, Palette.GOLD, Palette.CONTROL]

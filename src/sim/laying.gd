@@ -14,6 +14,29 @@ func start(round: Round) -> int:
 	return round.board.length
 
 
+## The seconds from the first cycle's start to the boss's front at the arena's middle, for a boss that comes in at
+## `length` and steps with the field (before 414, which every rule keeps to; Board.schedule): the cycles until the one
+## whose step takes it there, then its wave's time (no later than the next cycle's sorting, which takes a step still
+## owed) and the share of its slide that reaches the middle. `line` is the loss line (Round.loss_line): on a level of
+## lanes its wave counts from the frontmost lane still standing then.
+func reaches(board: Board, length: int, line: float) -> float:
+	var move := board.advance
+	var d := length - board.cols * 0.5  # the columns its front comes on to the middle
+	var n := maxi(ceili(d / move.by), 1)
+	var first: int = board.bricks.map(func(b: Brick) -> int: return b.at.x).min() if board.bricks else 0
+	var side := board.boss_size().x
+	var rear := move.lane(length + side - 1, first)
+	var front := 1 << 30  # the frontmost lane of the bodies as painted, or their copies, not yet over the line then
+	var over := ceili(line / Board.SQUARE) + (n - 1) * move.by
+	for b in board.bricks:
+		var x := b.at.x + (maxi(ceili(float(over - b.at.x) / board.repeat), 0) * board.repeat if board.repeat > 0 else 0)
+		if x >= over:
+			front = mini(front, move.lane(x + int(b.rect().size.x / Board.SQUARE) - 1, first))
+	var wave := move.wave_at(Rect2i(length, 0, side, side), first, front, rear, board.repeat, board.rows * 2, n - 1)
+	wave = minf(wave, move.every - Round.notice(move))
+	return (n - 1) * move.every + wave + (d - (n - 1) * move.by) / move.by * move.slide_time()
+
+
 ## As each cycle is sorted, once Round.moved counts its step: the columns the boss steps in it, from 0 to
 ## LevelMove.by, at its wave's time (Brick.next_at). A rule lays here what it lays in the cycle.
 func step(round: Round) -> int:

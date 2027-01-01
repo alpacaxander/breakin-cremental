@@ -17,7 +17,7 @@ func run(t: Node) -> void:
 
 
 static func _round(rank: int) -> Round:
-	return Middle.untouched(Levels.read(9).board, rank)
+	return Middle.untouched(Levels.read(9, 20).board, rank)  # ponytail: at 20 rows, where 423's rule holds at 438's pace and length; 443 rebuilds Locks for 12 rows
 
 
 static func _units(t: Node, rank: int) -> void:

@@ -27,8 +27,9 @@ func run(p_t: Node) -> void:
 	Progress.ranks[&"shield"] = 0  # so no Shield sends the last ball back, and losing it ends the round (_ends)
 	Progress.ranks[&"second_wind"] = 0  # nor Second Wind
 	Progress.ranks[&"midas"] = 0  # whole coins a point, which the HUD's checks add up
-	Progress.ranks[&"arena_size"] = 0  # level 3 at its own 20 rows
-	Progress.ranks[&"vault"] = 0  # level 3 with its 200 bricks and no Vaults
+	Progress.ranks[&"arena_size"] = 0  # level 3 at every level's 12 rows
+	Progress.ranks[&"arena_size_2"] = 0
+	Progress.ranks[&"vault"] = 0  # level 3 with no Vaults
 	Progress.ranks[&"brick_density"] = 0  # the levels as painted: _ends breaks a brick of level 1's second wall, at column 42
 	main = (load("res://src/main.tscn") as PackedScene).instantiate()
 	t.add_child(main)
@@ -56,11 +57,11 @@ func _seam() -> void:
 	var arena: Node2D = level.get_node("Arena")
 	t.check(level.level == 3 and round != null and level.fx is Fx and level.has_method("start"), "the root has level, round, fx and start")
 	t.check(level.phase == PLAY and not round.over and round.clock == 0.0 and round.held, "a level opens straight into Play, its ball waiting on the paddle")
-	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * Board.SCALE * 16.0 / 20.0), "Arena is at %s, scaled by the level's zoom" % ORIGIN)
+	t.check(arena.position == ORIGIN and arena.scale.is_equal_approx(Vector2.ONE * Board.SCALE * 16.0 / Board.ROWS), "Arena is at %s, scaled by the level's zoom" % ORIGIN)
 	t.check(arena.get_child(-1) == level.fx and level.fx.z_index == 0 and arena.z_index == 0, "Fx is the last child of Arena, and both are at z 0")
 	for child: Node2D in arena.get_children():
 		t.check(child == level.fx or child.z_index in [0, 10, 20], "%s is at z 0, 10 or 20" % child.name)
-	t.check(arena.get_child_count() < 10 and round.board.bricks.size() > 150, "the bricks and the boss (%d, explosives rolled) are drawn by one node, not one each" % round.board.bricks.size())
+	t.check(arena.get_child_count() < 10 and round.board.bricks.size() > 50, "the bricks and the boss (%d, explosives rolled) are drawn by one node, not one each" % round.board.bricks.size())
 	for part: String in ["Hud", "Summary"]:
 		t.check((level.get_node(part) as Control).z_index == 100, "%s is at z 100" % part)
 	# Called by hand, here and for the freeze below: the real effects set shake and frozen themselves every frame.

@@ -100,6 +100,7 @@ const TABLE := {
 	&"paddle_speed_2": [C, 10, 110000, &"paddle_speed", 2.0, true],
 	&"paddle_speed_3": [C, 10, 22000000, &"paddle_speed", 8.0, true],
 	&"regen_2": [C, 10, 540000, &"paddle_regen", 0.1, false],
+	&"arena_size_2": [I, 1, 10000000, &"arena_rows", 4.0, false],
 	# 293's, neither tiers nor the Black hole's or the Cannon's
 	&"overkill": [D, 4, 20, &"overkill", 0.25, false],
 	&"midas": [I, 10, 10, &"coins_per_brick", 0.1, true],
@@ -156,7 +157,7 @@ func _upgrades(t: Node) -> void:
 				"%s's first rank costs its first cost (a key node's, its keys: its second the first cost), and the ladder goes on from it" % u.id)
 		t.check(u.keys == KEYS.get(u.id, 0), "%s costs %d keys" % [u.id, KEYS.get(u.id, 0)])
 		t.check(Progress.upgrade(u.id) == u, "Progress.upgrade finds %s" % u.id)
-	t.check(purchases == 1390, "the upgrades hold 1390 purchases, not %d" % purchases)
+	t.check(purchases == 1391, "the upgrades hold 1391 purchases, not %d" % purchases)
 	t.check(Progress.upgrade(&"nope") == null, "an unknown id is no upgrade")
 
 

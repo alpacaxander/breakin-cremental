@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://src/content/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Arena Size II"
+category = 3
+text = "+4 rows of arena: every column holds more bricks"
+first_cost = 10000000
+growth = 1.0
+max_rank = 1
+stat = &"arena_rows"
+amount = 4.0
+shows = 1

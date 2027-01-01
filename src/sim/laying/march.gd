@@ -6,10 +6,10 @@ extends Laying
 ## on at half the field's speed, at rest the set that steps first the moat from it and the other half a repeat
 ## further; once nothing is left to lay it moves every cycle. It starts with the pattern laid to the moat in front of
 ## it, that set's last group at the moat, and sets when the field's first step comes (LevelMove.first, no sooner than
-## the scene's) and which set takes it (the sign of LevelMove.apart), so that its front reaches the arena's middle
+## Round.WAVE_NOTICE, so its sorting comes in the round) and which set takes it (the sign of LevelMove.apart), so that its front reaches the arena's middle
 ## when March's zipper brought it there before 416 (ZIP).
 
-## Before 416 March zipped (tests/middle.json): the bands by turns, ZIP.x columns a step every ZIP.x columns' time, the
+## Before 416 March zipped: the bands by turns, ZIP.x columns a step every ZIP.x columns' time, the
 ## second turn and the boss ZIP.y of a column's time on, each step sliding over half its cycle, the boss in at
 ## Board.length. ponytail: the old motion kept as numbers for its schedule; drop them if the owner retimes March.
 const ZIP := Vector2(2.0, 0.15)
@@ -34,12 +34,10 @@ func start(round: Round) -> int:
 		for s in b.squares():
 			if _band(board, s) == 0 and s.x < fronts[0] + p:
 				wide = maxi(wide, s.x - fronts[0] + 1)
-	var col := move.every / move.by  # seconds a column
 	var mid := board.cols * 0.5
-	var n := ceili((board.length - mid) / ZIP.x)  # the zipper's step that took its front to the middle
-	var due := move.first + col * (ZIP.y + ZIP.x * (n - 1) + (board.length - ZIP.x * (n - 1) - mid) * 0.5)
+	var due := move.first + reaches(board, board.length, 0.0)
 	var pick := [INF, 0, board.length, true]  # the first step's time, its set (1 odd), the start column, a hold first
-	var late := [-INF, 0, board.length, true]  # the nearest if none is due no sooner than the scene's first step
+	var late := [-INF, 0, board.length, true]  # the nearest if none is due once the first cycle can be sorted
 	for odd in 2:
 		for k in ceili(float(board.length) / p) + 1:
 			var at := fronts[odd] + k * p + wide + Board.MOAT
@@ -51,13 +49,12 @@ func start(round: Round) -> int:
 				holds = maxi(holds, ceili(float(board.pattern_end() - x) / p))
 			for hold in [true, false]:
 				var first := due - _middle(at, hold, holds, p, move.every, move.slide_time(), mid)
-				if first >= move.first - Round.TIME_SLOP and first < pick[0]:
+				if first >= Round.WAVE_NOTICE - Round.TIME_SLOP and first < pick[0]:
 					pick = [first, odd, at, hold]
 				elif first > late[0]:
 					late = [first, odd, at, hold]
-	if pick[0] == INF:  # ponytail: at a place too small for the painted pattern (the bot's rows=12) it comes late
-		pick = late
-		pick[0] = move.first
+	if pick[0] == INF:  # ponytail: too little room for the painted pattern (12 rows at rank 0): the first cycle is
+		pick = late  # sorted at once, as if begun before the round, and steps as soon as it is due, a moment late
 	var m: LevelMove = move.duplicate()
 	m.first = pick[0]
 	m.apart = absf(move.apart) * (-1.0 if pick[1] == 1 else 1.0)
@@ -113,3 +110,12 @@ static func _middle(at: float, hold: bool, holds: int, p: int, every: float, sli
 	if at - half <= mid:
 		return t + slide * (at - mid) / half
 	return t + every * 0.5 + slide * (at - half - mid) / (p - half)
+
+
+## The zipper's schedule (ZIP): from the first cycle, the boss in at `length` reaches the middle when the zipper's
+## step that took its front there was half slid, a column being `every` over `by` s at any layout.
+func reaches(board: Board, length: int, _line: float) -> float:
+	var move := board.advance
+	var mid := board.cols * 0.5
+	var n := ceili((length - mid) / ZIP.x)  # the zipper's step that took its front to the middle
+	return move.every / move.by * (ZIP.y + ZIP.x * (n - 1) + (length - ZIP.x * (n - 1) - mid) * 0.5)

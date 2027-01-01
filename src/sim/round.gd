@@ -14,10 +14,12 @@ extends RefCounted
 ##   seed    for the round's own random numbers. The level screen picks a new one for every attempt.
 ##
 ## BUILDING, in this order:
-##   1. The board is copied and its advance paced to its speed (Board.pace), at its own rows, so Arena Size keeps the
-##      columns a second; it grows int(stats.arena_rows) rows (Board.grow, Arena Size) and is packed to its density at
-##      rank int(stats.brick_density) (Board.fills, Board.densify, Brick Density); its length, if it has one, grows by
-##      stats.long_field of itself, rounded (Long Field), so the boss comes later; its painted bricks take their column's HP (BRICK HP)
+##   1. The board is copied; it grows int(stats.arena_rows) rows (Board.grow, Arena Size), and its advance is paced
+##      and, a level's, its length set at those rows (Board.schedule: rows / 12 columns a second, or its speed, and the
+##      boss on time to the middle); its length, if it has one, grows by stats.long_field of itself, rounded (Long
+##      Field), so the boss comes later; it is packed to its density at rank int(stats.brick_density) (Board.fills,
+##      Board.densify, Brick Density), and then a level's first cycle is put off so that, from the length before Long
+##      Field, the boss's front reaches the arena's middle at Board.middle s (Laying.reaches); its painted bricks take their column's HP (BRICK HP)
 ##      and their squares are filled again in three passes (FILLING), and phase 2 brings in the boss (THE BOSS).
 ##   2. The paddle is centred (paddle.y = board.size().y / 2). One ball is at rest: its centre is at
 ##      x = paddle.x + stats.launch_gap + stats.ball_size / 2, y = paddle.y, its dir is LEFT, its boost is 0.
@@ -47,7 +49,7 @@ extends RefCounted
 ##      tally notes the score and whether it cleared, then `ended` is emitted, once; after it step() does nothing. A board with no level bricks ends on its first step.
 ##
 ## MOVING LEVELS. A board with an `advance` (LevelMove) comes on toward the paddle in waves. Every `every` s of `clock`
-## from `first` a cycle begins. WAVE_NOTICE s before it, the cycle is sorted (_sort): every body on the board, the
+## from `first` a cycle begins. notice() s before it, the cycle is sorted (_sort): every body on the board, the
 ## boss, Vaults and the bricks the boss laid included, is put in a wave by where it stands in the pattern once it has made every
 ## step it owes (its column plus `moved`, less what it owes), never by a group of its own, and is given its next step:
 ## `by` columns at the cycle's start plus its wave's time (LevelMove.wave_at says how a level sorts). A body
@@ -835,11 +837,16 @@ var _trail: Array[Vector2] = []  # the paddle's height at each step's clock, as 
 func _init(p_board: Board, p_stats: Balance, p_seed: int) -> void:
 	board = p_board.copy()
 	stats = p_stats
-	board.pace(loss_line(board, stats))
 	board.grow(int(stats.arena_rows))
+	board.schedule(loss_line(board, stats))
+	var base := board.length
 	board.length += roundi(board.length * stats.long_field)  # Long Field; 0 stays 0, a pattern with no end
 	if board.fills:
 		board.densify(board.fills[mini(int(stats.brick_density), board.fills.size() - 1)])
+	if board.middle > 0.0 and board.boss_hp > 0 and board.advance:  # on time to the middle from the length before Long Field
+		var rule: Laying = board.advance.lays if board.advance.lays else Laying.new()
+		board.advance = board.advance.duplicate()
+		board.advance.first = board.middle - rule.reaches(board, base, loss_line(board, stats))
 	rng.seed = p_seed
 	var columns := board.bricks.map(func(b: Brick) -> int: return b.at.x)
 	_first = columns.min() if columns else 0
@@ -934,6 +941,12 @@ func _cross() -> bool:
 ## The x of the loss line on a board (THE LOSS LINE): the column boundary LOSS_LINE to LOSS_LINE + 16 units right of
 ## the paddle's face, and one column into the grid at least: on 28 rows and more (Arena Size) the wide lane would put it
 ## on or left of the grid's edge.
+## Seconds before a cycle of `move` begins that it is sorted: WAVE_NOTICE, but never more than half the cycle, so on a
+## fast one (a column a cycle at 24 rows and more) its waves step in the cycle they were sorted for.
+static func notice(move: LevelMove) -> float:
+	return minf(WAVE_NOTICE, move.every * 0.5) if move else WAVE_NOTICE
+
+
 static func loss_line(p_board: Board, p_stats: Balance) -> float:
 	return maxf(ceilf((paddle_face(p_board, p_stats) + LOSS_LINE) / Board.SQUARE), 1.0) * Board.SQUARE
 
@@ -1078,7 +1091,7 @@ func step(delta: float, paddle_target: float) -> void:
 ## The soonest of the round's times still to come (step 4 of ONE STEP): a Shield layer back, the paddle starting to
 ## grow back, a cycle's sort, a body's step, a lock or switch, Jostle's step, a squadron's tick and a ghost's landing.
 func _due() -> float:
-	var due := minf(minf(_cycle_at - WAVE_NOTICE, _advance_at), minf(_lock_at, _relay_at))
+	var due := minf(minf(_cycle_at - notice(board.advance), _advance_at), minf(_lock_at, _relay_at))
 	if _drifts:
 		due = minf(due, _drifts[0])
 	for b in _ghosts:
@@ -1147,7 +1160,7 @@ func _step(delta: float) -> void:
 		if mini(_knock, moved) > 0:  # 297: never back past where the field began
 			_push(-mini(_knock, moved))
 		_knock = 0
-		if _cycle_at - WAVE_NOTICE <= clock + TIME_SLOP:
+		if _cycle_at - notice(board.advance) <= clock + TIME_SLOP:
 			_sort()
 		if board.advance:
 			shifted = _advance() or _shifted

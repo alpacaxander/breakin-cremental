@@ -137,6 +137,7 @@ const ICON := {
 	&"paddle_speed_2": [&"paddle", &"fast"],
 	&"paddle_speed_3": [&"paddle", &"fast"],
 	&"regen_2": [&"paddle", &"cell"],
+	&"arena_size_2": [&"arena", &"grow"],
 	# ponytail: 293's reuse glyphs and badges as placeholders, as 139's did
 	&"overkill": [&"damage", &"pair"],
 	&"midas": [&"coin", &"grow"],

@@ -9,7 +9,7 @@ enum Waves {
 	FIELD,  ## One wave: the whole field at once
 	LANES,  ## Lanes `size` columns wide from the pattern's front (a wall and the gap behind it) step front to back, `apart` s from one to the next
 	BANDS,  ## Bands `size` square rows tall from the top, A and B by turns: the B bands step `apart` s after the A bands (the A bands -`apart` s after the B bands, below 0)
-	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next
+	PAIRS,  ## Columns of squares `size` columns wide from the pattern's front, in pairs, a pair every `repeat` columns (Board.repeat; 2 `size` with none): the rear of a pair steps into the front's holes and the front follows half a cycle later; the pairs ripple back to front, `apart` s for every 2 `size` columns from one to the next, and the boss steps last, with the frontmost pair's front
 	ROWS,  ## Rows `size` square rows tall, top to bottom and bottom to top by turns, the cycle rolled over them: one steps every `every` over their count, so the shear never stops
 	LOCKS,  ## Units from the pattern's front of an A frame and a B door `size` columns wide each and a room behind (Board._locks, Board.slab): from each cycle's start the doors' halves slide shut one after another, front to back, meeting in the middle, or back open back to front, by turns (Round, LOCKS), and the whole field steps half a cycle on
 	TEETH,  ## Lanes `size` columns wide from the pattern's front (the first `cut` short), each a tooth and the gap behind it, against the floor and the ceiling by turns from the floor (Board._teeth): the ceiling's comb steps at the cycle's start and the floor's `apart` s on; half a cycle on, the comb painted on the ceiling switches walls, and the other a quarter cycle after it (Round, TEETH), so the combs trade walls every cycle
@@ -95,6 +95,8 @@ func wave_at(span: Rect2i, first: int, front: int, rear: int, repeat: int, heigh
 					return absf(apart)
 		Waves.PAIRS:  # the pairs back to front, and in each the front half a cycle after the rear
 			var period := repeat if repeat > 0 else size * 2  # a pair and the gap behind it
+			if span.size.y >= height:  # the boss (the one body the whole height): last, with the frontmost pair's front, so the field has made it room
+				return (_pair(rear, period) - _pair(front, period)) * apart + every * 0.5
 			var at := 0.0
 			for j in range(lane(span.position.x, first), lane(span.end.x - 1, first) + 1):
 				at = maxf(at, (_pair(rear, period) - _pair(j, period)) * apart + (every * 0.5 if posmod(j * size, period) < size else 0.0))

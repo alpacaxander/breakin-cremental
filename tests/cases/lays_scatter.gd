@@ -54,13 +54,13 @@ static func _prints(t: Node, level: Board, rank: int) -> void:
 		if round.moved == was:
 			continue
 		was = round.moved
-		if round.moved > 2 * board.advance.by and now > near:  # a whole cycle of its creep since the last sort
+		if round.moved > 3 * board.advance.by and now > near:  # a whole cycle of its creep since the last sort, its first stand (odd cycles) past
 			lo = minf(lo, (from - now) / Board.SQUARE)
 			hi = maxf(hi, (from - now) / Board.SQUARE)
 		from = now
 		before = fresh
 		fresh = []
-		var begins := round.clock + Round.WAVE_NOTICE  # the cycle just sorted, as its step begins
+		var begins := round.clock + Round.notice(round.board.advance)  # the cycle just sorted, as its step begins
 		for b: Brick in board.bricks:
 			if seen.has(b):
 				continue

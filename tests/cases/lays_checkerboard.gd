@@ -63,9 +63,11 @@ static func _pairs(t: Node, rank: int) -> void:
 		if round.moved == was:
 			continue
 		was = round.moved
-		cycle = Vector2i(boss.at.x, round.moved - board.advance.by)
+		if boss.at.x * Board.SQUARE > mid:  # not the cycle after the one whose step takes it to the middle, sorted before it gets there
+			cycle = Vector2i(boss.at.x, round.moved - board.advance.by)
 		if stepped:  # its cycle is over: the moat stands between it and the pair in front of it
-			ok = ok and boss.at.x - back.call() == Board.MOAT
+			# or, past the pattern's last pair, the room the pattern ends with (Board.length less it, as the level's size makes it)
+			ok = ok and (boss.at.x - back.call() == Board.MOAT or front + board.repeat >= board.pattern_end())
 			stepped = false
 		var made: Array[Brick] = []
 		for b: Brick in board.bricks:
@@ -79,7 +81,7 @@ static func _pairs(t: Node, rank: int) -> void:
 		_out(t, rank, out, landed and landing.is_empty(), board.advance.every)
 		out = [[], []]
 		var x: int = made.map(func(b: Brick) -> int: return b.at.x).min()
-		var face := boss.place(round.clock).position.x
+		var face := boss.rect().position.x  # on its squares: it may be ending a step as the cycle is sorted
 		ok = ok and x + round.moved == front + board.repeat
 		for b in made:
 			ok = ok and b.ghost and is_equal_approx(b.place(round.clock).position.x, face)
@@ -98,12 +100,12 @@ static func _pairs(t: Node, rank: int) -> void:
 
 # The pair laid last has landed, solid, in its place (`landed`), its halves' slides out beginning at the clocks `out`
 # (its front column of squares, then its rear one): the front column first, the rear one at the field's next rear
-# beat, about half a cycle on, a little later for the ripple from the boss's pair to its own (LevelMove PAIRS).
+# beat, about half a cycle on, a little off for the ripple between the boss's step and its pair's (LevelMove PAIRS: the boss steps with the frontmost pair).
 static func _out(t: Node, rank: int, out: Array, landed: bool, every: float) -> void:
 	if out[0].is_empty():
 		return
 	var front: float = out[0].max()
 	var rear: float = out[1].min() if out[1] else front + every * 0.5
-	var apart := rear - front - every * 0.5
-	t.check(landed and out[0].min() == front and (out[1].is_empty() or out[1].max() == rear) and apart >= 0.0 and apart < every * 0.1,
+	var apart := rear - front - every * 0.5 if out[1] else 0.0  # a cut pair has no rear column; float-safe at any pace
+	t.check(landed and out[0].min() == front and (out[1].is_empty() or out[1].max() == rear) and absf(apart) < every * 0.1,
 			"at rank %d, a pair level 3's boss lays lands solid in its place, its front column of squares out first and its rear one %.2f s on" % [rank, rear - front])

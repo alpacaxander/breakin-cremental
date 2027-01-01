@@ -16,7 +16,7 @@ func run(t: Node) -> void:
 
 
 static func _lanes(t: Node, rank: int) -> void:
-	var round := Middle.untouched(Levels.read(7).board, rank)
+	var round := Middle.untouched(Levels.read(7, 28).board, rank)  # ponytail: at 28 rows, where 421's rule holds at 438's pace and length; 443 rebuilds Teeth for 12 rows
 	var board := round.board
 	var boss := round.boss
 	var move := board.advance
