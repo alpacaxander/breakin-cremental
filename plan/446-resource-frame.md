@@ -1,7 +1,7 @@
 ---
 id: 446
 title: Every upgrade node framed in the colour of the resource that buys it
-status: ready
+status: running
 kind: build
 parent: 439
 ---
