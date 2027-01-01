@@ -5,8 +5,8 @@ extends Button
 ## category's colour, with its upgrade's icon (UpgradeIcon) and no text. The hub's card gives the name, price and
 ## effect. web.tscn places one per upgrade, holding all its copies (077's option B): a click buys the next. See web.gd
 ## for how to add one. Part-owned, it fills from the bottom with its category's dim by the share of copies owned. A
-## key node (keyed: a key upgrade's, whose first copy costs keys) has a frame 9 px outside the tile, amber while it
-## can be bought. A gold node (Upgrade.in_gold) has the Stack in its top left corner: the colour is the category's.
+## node not maxed has a frame 9 px outside the tile in the colour of the resource its next copy costs (440's way D):
+## coins amber, gold gold, keys violet; lit while it can be bought, dim while not.
 ##
 ## It only shows what it is told: HubWeb works out its state from Progress and the web's links and calls show_state.
 ## In the editor (this is a @tool script so the web can be laid out by eye) it shows the available look in the text
@@ -22,9 +22,7 @@ const ORIGIN := Vector2(616, 304)  ## The centre of cell (0, 0), the seed's, in 
 const SIZE := Vector2(72, 72)
 const ICON := Vector2(12, 12)  ## The glyph's 48 px square (3 px a unit), centred; its badge reaches 6 px past it
 const DASH := 6.0
-const KEY_FRAME := 8.0  ## A key node's frame: a 2 px stroke centred this far out, so its outer edge is 9 px out
-const GOLD_MARK := Vector2(4, 3)  ## A gold-priced node's Stack, 1.5 px a step (19.5 x 9), top left between the border and the glyph
-const GOLD_UNIT := 1.5
+const FRAME := 8.0  ## The resource frame: a 2 px stroke centred this far out, so its outer edge is 9 px out
 const PULSE_TIME := 1.6  ## s: one swell of an affordable node's border
 const PULSE_TOP := 1.6  ## Its brightest, times the lit colour
 
@@ -155,14 +153,11 @@ func _draw() -> void:
 		draw_rect(edge, border(), false, 2)
 	var ink := Palette.TEXT_DIM if state == State.PREVIEW else Palette.TEXT
 	UpgradeIcon.draw(self, &"" if editor else upgrade.id, Rect2(ICON, Vector2.ONE * 48), ink, fill)
-	if not editor and upgrade.in_gold:  # priced in gold: the Stack top left, as on its card
-		draw_rect(Rect2(Vector2(2, 2), GOLD_MARK - Vector2(2, 2) + UiCoin.STACK_GRID * GOLD_UNIT + Vector2.ONE), Palette.BASE)  # cut out of the fill
-		UiCoin.draw_stack(self, GOLD_MARK, GOLD_UNIT, Palette.TEXT_DIM if state == State.PREVIEW else Palette.lit(Palette.GOLD))
-	# The outlines, 2 px: their outer edge 6 px out, or 12 on a key node, outside its frame.
+	# The outlines, 2 px: their outer edge 6 px out, or 12 outside the resource frame.
 	var out := 5.0
-	if not editor and keyed:
-		var gold := state == State.AVAILABLE and affordable
-		draw_rect(r.grow(KEY_FRAME), Palette.lit(Palette.COINS) if gold else Palette.WALL, false, 2)
+	if not editor and not Progress.maxed(upgrade):  # the resource frame: the next copy's resource, lit [0] or dim [1]
+		var res: Array = [Palette.KEYS, Palette.WALL] if upgrade.key_cost(Progress.rank(upgrade)) else [Palette.GOLD, Palette.GOLD_DIM] if upgrade.in_gold else [Palette.COINS, Palette.COINS_DIM]
+		draw_rect(r.grow(FRAME), Palette.lit(res[0]) if _open() and affordable else res[1], false, 2)
 		out = 11.0
 	var blue := Palette.lit(Palette.PLAYER, Palette.LIT_TEXT)
 	if selected:

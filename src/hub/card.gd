@@ -7,7 +7,7 @@ extends PanelContainer
 ## does. No count of copies. Its top edge is in the node's category colour. It takes no clicks, so the nodes under
 ## it can still be pointed at. The hub says when it shows and where.
 
-const GAP := 12.0  ## px from the node's edge, or its key frame, to the card
+const GAP := 12.0  ## px from the node's resource frame to the card
 const INSET := 4.0  ## px the card keeps inside the web view
 const TOP := 4.0  ## the coloured top edge
 
@@ -102,7 +102,7 @@ static func _num(v: float) -> String:
 ## `view` top to bottom. Both in global coordinates.
 func place(node: HubNode, view: Rect2) -> void:
 	var r := node.get_global_rect()
-	var gap := GAP + (HubNode.KEY_FRAME + 1) * node.zoom if node.keyed else GAP
+	var gap := GAP + (HubNode.FRAME + 1) * node.zoom  # past the resource frame
 	var x := r.end.x + gap
 	if x + size.x > view.end.x - INSET:
 		x = r.position.x - gap - size.x

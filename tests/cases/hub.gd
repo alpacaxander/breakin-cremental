@@ -312,8 +312,8 @@ func run(t: Node) -> void:
 	var hole: HubNode = at.call(&"SplitterChance")
 	_point(t, hole)
 	t.check(card_price.key and card_price.text == "1 KEY" and card_price.dim, "the key node's card asks 1 KEY, grey while no key is left")
-	t.check(card.get_global_rect().position.x - hole.get_global_rect().end.x >= HubCard.GAP + HubNode.KEY_FRAME * web.zoom
-			or card.get_global_rect().end.x <= hole.get_global_rect().position.x - HubCard.GAP - HubNode.KEY_FRAME * web.zoom,
+	t.check(card.get_global_rect().position.x - hole.get_global_rect().end.x >= HubCard.GAP + HubNode.FRAME * web.zoom
+			or card.get_global_rect().end.x <= hole.get_global_rect().position.x - HubCard.GAP - HubNode.FRAME * web.zoom,
 			"a key node's card keeps clear of its frame")
 	await t.tree().create_timer(0.15).timeout
 	_heard.clear()

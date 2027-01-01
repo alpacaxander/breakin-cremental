@@ -1,7 +1,7 @@
 ---
 id: 446
 title: Every upgrade node framed in the colour of the resource that buys it
-status: running
+status: done
 kind: build
 parent: 439
 ---
@@ -37,3 +37,6 @@ parent: 439
 ## Feedback
 
 ## Notes
+- `HubNode` draws the old key frame (renamed `FRAME`, 9 px out) on every node not maxed, in its next copy's resource: `Palette.KEYS` while the key copy is unowned, else `GOLD` for `in_gold`, else `COINS`; lit when on offer and buyable, dim otherwise (previews included). The Stack badge, `GOLD_MARK`/`GOLD_UNIT` and the now unused `UiCoin.draw_stack` are gone. The card now always sits past the frame (was key nodes only).
+- Shades (my call, matching the mockup): lit `Palette.lit()` of amber `ffa214`, gold `ffc825`, violet `7a09fa`; dim `8a4836` (COINS_DIM), `5d2c28` (GOLD_DIM), `2a2f4e` (WALL, as the old key frame's). No new colour: violet is already `Palette.KEYS`; palette.md's rows say the new uses.
+- Docs: art.md's Key nodes and Gold-priced node bullets merged into one "Resource frame" bullet; palette.md and upgrades.md (which named the Stack on gold nodes) follow.
