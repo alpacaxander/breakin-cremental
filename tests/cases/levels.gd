@@ -299,9 +299,9 @@ static func _scatter(t: Node) -> void:
 ## columns wide each and a room behind from column 24 to the moat, every frame and door column a block against each
 ## wall (Board._locks), Brick Density shrinking the rooms, then thickening the blocks, and Arena Size keeping the
 ## shares; shut, every door and its frame wall the lane off at every rank and size; no body is cut across two slabs
-## (Round, FILLING); it paces to a speed; the doors' halves slide shut in the middle from the cycle's start, the field
-## steps half a cycle on, they open the next, and the field steps again (Round, LOCKS); it comes on with no body
-## stuck.
+## (Round, FILLING); it paces to a speed; the doors' halves slide shut in the middle from the first cycle's start, stand
+## shut Round.SHUT_CYCLES cycles and open Round.OPEN_CYCLES, over and over to the round's end, the field stepping half
+## a cycle on in each (Round, LOCKS); it comes on with no body stuck.
 static func _locks(t: Node) -> void:
 	var level := Levels.read_named("locks")
 	var n := Levels.count() + 1
@@ -374,24 +374,48 @@ static func _locks(t: Node) -> void:
 	var round := Round.new(level.board, stats, 1)
 	var m := round.board.advance
 	var middle := round.board.rows
-	var seen := []  # at each beat: the front column, an A column's middle, a B column's middle and its top wall
-	for beat in 5:
-		while round.clock < m.first + m.every * (0.5 * beat + 0.3):  # every door home
+	var seen := []  # 0.3 into each cycle: the front column, an A column's middle, a B column's middle and its top wall
+	for c in 7:
+		while round.clock < m.first + m.every * (c + 0.3):  # every door home
 			round.step(1.0 / 60.0, round.paddle.y)
 		var a: int = round.board.bricks.filter(func(b: Brick) -> bool: return not b.boss).map(func(b: Brick) -> int: return b.at.x).min()
 		seen.append([a, round.board.squares.has(Vector2i(a, middle)), round.board.squares.has(Vector2i(a + 6, middle)), round.board.squares.has(Vector2i(a + 6, 0))])
-	t.check(seen == [[24, false, true, false], [22, false, true, false], [22, false, false, true], [20, false, false, true], [20, false, true, false]],
-			"Locks' B slabs shut in the middle, the field steps, they open, it steps: %s" % [seen])
+	var shut := [24, false, true, false]
+	var open := [24, false, false, true]
+	var want := [shut, shut, shut, shut, open, open, shut].map(func(s: Array) -> Array: return s.duplicate())
+	for c in want.size():
+		want[c][0] -= 2 * c
+	t.check(seen == want, "Locks' B slabs shut in the middle for %d cycles and open for %d, the field stepping 2 columns a cycle: %s" % [Round.SHUT_CYCLES, Round.OPEN_CYCLES, seen])
+	var off := []  # 0.3 into each cycle on to the round's end with a door in the field: [the cycle, 1 every door shut, 0 every one open, -1 mixed] where off the rhythm
+	var line := Round.loss_line(round.board, stats) + m.size * Board.SQUARE  # one at the loss line waits for the ball on the paddle
+	var c := seen.size()
+	var counted := 0
+	while not round.over:
+		while round.clock < m.first + m.every * (c + 0.3) and not round.over:
+			round.step(1.0 / 60.0, round.paddle.y)
+		var kinds := {}
+		for b: Brick in round.board.bricks:
+			if not b.boss and not b.ghost and b.rect().position.x > line and round.board.slab(b.at.x + round.moved - m.by, round._first) % 2 == 1:  # its step to come
+				kinds[int(round._homes.has(b) and b.at.y != round._homes[b])] = true
+		var state: int = kinds.keys()[0] if kinds.size() == 1 else -1
+		if kinds and not round.over:
+			counted += 1
+			if state != int(c % (Round.SHUT_CYCLES + Round.OPEN_CYCLES) < Round.SHUT_CYCLES):
+				off.append([c, state])
+		c += 1
+	t.check(counted > 12 and off.is_empty(),
+			"Locks' doors stand shut %d cycles and open %d, over and over, over %d cycles to the round's end: off at %s (cycle, shut)" % [Round.SHUT_CYCLES, Round.OPEN_CYCLES, counted, off])
 	_comes_on(t, "Locks", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Locks at 32 rows and 67%", Levels.read_named("locks", 32, 67.0).board, Progress.balance.duplicate())
 
 
-## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and a 4-column gap on a grid ending at
-## the boss's column before 414 (421), the front tooth cut at column 24, the teeth on the floor and the ceiling by turns
-## from the front lane's floor, 7/12 of the height long and widened by density (Board._teeth), so Arena Size grows them
-## and Brick Density widens them, as many laid up front as stand before the boss (src/sim/laying/teeth.gd); it paces to
-## a speed; the ceiling's comb steps 4, the floor's 0.15 s on, the ceiling's comb switches walls half a cycle on and the
-## other a second after, so the combs trade walls every cycle (Round, TEETH); it comes on with no body stuck.
+## Teeth (levels/teeth.tscn, Levels.read_named, not in the list): lanes of a tooth and the gap behind it on a grid
+## ending the moat before the boss's column before 414 (421), the front tooth cut at column 24, the teeth on the floor
+## and the ceiling by turns from the front lane's floor, closer, thicker and longer by density (Board._teeth, BITES), so
+## Arena Size grows them and Brick Density packs them, as many laid up front as stand before the boss
+## (src/sim/laying/teeth.gd); it paces to a speed; the ceiling's comb steps 4, the floor's 0.15 s on, the ceiling's
+## comb switches walls half a cycle on and the other a second after, so the combs trade walls every cycle (Round,
+## TEETH); it comes on with no body stuck.
 static func _teeth(t: Node) -> void:
 	var level := Levels.read_named("teeth")
 	var n := Levels.count() + 1
@@ -406,35 +430,36 @@ static func _teeth(t: Node) -> void:
 				cols[s.x] = true
 		var front: int = cols.keys().min()
 		var back: int = cols.keys().max()
-		var lane := func(x: int) -> int: return floori(float(x - board.length) / size)
-		var second: int = board.length + (lane.call(front) + 1) * size  # the second lane's tooth, whole, on the ceiling
+		var origin := front - board.advance.cut  # the front tooth's column, uncut: at 24 when cut, or up to its gap behind
+		var lane := func(x: int) -> int: return board.advance.lane(x, 24)
+		var second := origin + size  # the second lane's tooth, whole, on the ceiling
 		var w := 0
 		while board.squares.has(Vector2i(second + w, 0)):
 			w += 1
 		var length := 0
 		while board.squares.has(Vector2i(second, length)):
 			length += 1
-		if size != w + 4 or board.repeat != size * 2 or board.lock != h - length or front < 24 or front > 28 or round.boss.at.x - back <= 4:
+		if posmod(board.length - Board.MOAT - origin, size) != w or board.repeat != size * 2 or board.lock != h - length or front < 24 or front > 28 or round.boss.at.x - back <= 4:
 			return []
 		for x in range(front, back + 1):
-			var tooth := posmod(x - board.length, size) < w
+			var tooth := posmod(x - origin, size) < w
 			var top: bool = (lane.call(x) - lane.call(front)) % 2 == 1
 			for y in h:
 				if board.squares.has(Vector2i(x, y)) != (tooth and (y < length if top else y >= h - length)):
 					return []
-		return [w, length]
+		return [w, size - w, length]
 	var stats: Balance = Progress.balance.duplicate()
 	var got := []
 	for built in [[20, 0.0, 0], [20, 0.0, 1], [20, 0.0, 2], [20, 0.0, 3], [20, 0.0, 4], [20, 25.0, 0], [20, 67.0, 0], [24, 0.0, 0], [32, 0.0, 0]]:
 		stats.brick_density = built[2]
 		got.append(shape.call(Round.new(Levels.read_named("teeth", built[0], built[1]).board, stats, 1)))
-	t.check(got == [[3, 23], [6, 23], [8, 25], [8, 30], [32, 30], [3, 23], [34, 30], [3, 28], [3, 37]],
-			"Teeth's width and length in squares, by Brick Density, density and rows: %s" % [got])
+	t.check(got == [[3, 4, 23], [3, 3, 27], [4, 3, 29], [4, 2, 30], [7, 2, 34], [3, 4, 23], [7, 2, 34], [3, 4, 28], [3, 4, 37]],
+			"Teeth's width, gap and length in squares, by Brick Density, density and rows: %s" % [got])
 	stats.brick_density = 0
 	var paced := Round.new(Levels.read_named("teeth", 40, 0.0, 30.0).board, stats, 1).board
 	t.check(is_equal_approx(paced.crossing(Round.loss_line(paced, stats)), 30.0), "Teeth at 40 rows and a speed of 30 s takes 30 s to the loss line")
 	stats.ball_speed = 0.0  # no ball in the way
-	var round := Round.new(Levels.read_named("teeth", 0, 29.0).board, stats, 1)  # 29%, the density these times were read at
+	var round := Round.new(Levels.read_named("teeth").board, stats, 1)
 	var seen := []  # at each time: the front tooth's column and whether it is on the ceiling, and the next's
 	for at in [1.05, 1.2, 3.05, 4.05, 5.05, 5.2, 7.05, 8.05, 9.2]:
 		while round.clock < at:
@@ -443,8 +468,8 @@ static func _teeth(t: Node) -> void:
 		var a: int = teeth.map(func(b: Brick) -> int: return b.at.x).min()
 		var b: int = teeth.map(func(b: Brick) -> int: return b.at.x).filter(func(x: int) -> bool: return x >= a + 4).min()
 		seen.append([a, round.board.squares.has(Vector2i(a, 0)), b, round.board.squares.has(Vector2i(b, 0))])
-	t.check(seen == [[24, false, 28, true], [20, false, 28, true], [20, false, 28, false], [20, true, 28, false],
-			[16, true, 28, false], [16, true, 24, false], [16, true, 24, true], [16, false, 24, true], [12, false, 20, true]],
+	t.check(seen == [[27, false, 31, true], [23, false, 30, true], [23, false, 30, false], [23, true, 30, false],
+			[19, true, 30, false], [19, true, 26, false], [19, true, 26, true], [19, false, 26, true], [15, false, 22, true]],
 			"Teeth's ceiling comb steps, the floor's after it, then they switch walls a second apart: %s" % [seen])
 	_comes_on(t, "Teeth", level.board, Progress.balance.duplicate())
 	_comes_on(t, "Teeth at 32 rows and 67%", Levels.read_named("teeth", 32, 67.0).board, Progress.balance.duplicate())

@@ -17,7 +17,7 @@ func run(t: Node) -> void:
 
 
 static func _round(rank: int) -> Round:
-	return Middle.untouched(Levels.read(9, 20).board, rank)  # ponytail: at 20 rows, where 423's rule holds at 438's pace and length; 443 rebuilds Locks for 12 rows
+	return Middle.untouched(Levels.read(9).board, rank)
 
 
 static func _units(t: Node, rank: int) -> void:
@@ -64,12 +64,12 @@ static func _units(t: Node, rank: int) -> void:
 		was = round.moved
 		sorts += 1
 		if sorts == 2:
-			ok = ok and laid.all(func(b: Brick) -> bool: return not b.ghost and board.holds(b))
+			ok = ok and laid.all(func(b: Brick) -> bool: return not board.bricks.has(b) or (not b.ghost and board.holds(b)))  # at 12 rows a unit's front may be over the line by then
 		var made: Array = []
 		for b: Brick in board.bricks:
 			if not seen.has(b):
 				seen[b] = true
-				open[b] = b.at.y
+				open[b] = round._homes.get(b, b.at.y)  # one laid in a shut spell comes out shut (Round.shut_laid)
 				made.append(b)
 		if made:
 			if end >= 0.0:
@@ -101,13 +101,13 @@ static func _ghosts(t: Node) -> void:
 	var board := round.board
 	var bodies: Array[Brick] = []
 	var count := board.bricks.size()
-	while round.clock < 60.0 and bodies.is_empty():
+	while round.clock < Levels.MIDDLE and bodies.is_empty():
 		round.step(Brick.TICK, round.paddle.y)
 		if board.bricks.size() > count and round.boss.place(round.clock).position.x < board.size().x:
 			bodies.assign(board.bricks.filter(func(b: Brick) -> bool: return b.ghost))
 		count = board.bricks.size()
 	if bodies.is_empty():
-		t.check(false, "level 9's boss lays a unit in view within 60 s")
+		t.check(false, "level 9's boss lays a unit in view before its front reaches the middle")
 		return
 	var g: Brick = bodies.reduce(func(a: Brick, b: Brick) -> Brick: return b if b.at.x < a.at.x else a)  # its front, first out of the face
 	while round.clock < g.slid_at + g.slid_for * 0.25 and not round.over:
@@ -131,7 +131,7 @@ static func _ghosts(t: Node) -> void:
 	var limit := round.clock + board.advance.every
 	while bodies.any(func(b: Brick) -> bool: return b.ghost) and round.clock < limit and not round.over:
 		round.step(Brick.TICK, round.paddle.y)
-	var landed := bodies.all(func(b: Brick) -> bool: return not b.ghost and board.holds(b))
+	var landed := bodies.all(func(b: Brick) -> bool: return not board.bricks.has(b) or (not b.ghost and board.holds(b)))  # its front over the line by then, at 12 rows
 	t.check(through and whole and landed,
 			"a unit level 9's boss lays is a ghost on its way: a ball goes through it (%s), no hit or blast harms it (%s), and it lands, solid, in its place (%s)"
 			% [through, whole, landed])

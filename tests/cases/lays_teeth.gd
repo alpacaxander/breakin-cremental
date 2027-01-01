@@ -1,9 +1,9 @@
 extends RefCounted
 ## Level 7's boss lays Teeth (src/sim/laying/teeth.gd, 421; Round, THE BOSS, TEETH). At every Brick Density rank, on an
-## untouched field: the teeth stand on a grid of lanes (a tooth and the 4-column gap behind it) ending at the boss's
-## column before 414, the front tooth cut at the pattern's front; the boss lays two lanes at a time, a repeat behind
-## the last, each tooth a ghost out of sight until its comb's switch, then growing out of a wall with the comb's own
-## slide, and solid in its place; once a repeat is in, its last lane's 4-column gap stands between it and the boss, and
+## untouched field: the teeth stand on a grid of lanes (a tooth and the gap behind it, Board.BITES) ending the moat
+## before the boss's column before 414, the front tooth cut at the pattern's front; the boss lays two lanes at a time, a
+## repeat behind the last, each tooth a ghost out of sight until its comb's switch, then growing out of a wall with the
+## comb's own slide, and solid in its place; once a repeat is in, the 4-column moat stands between it and the boss, and
 ## each comb stands whole on one wall, the two on opposite walls; it comes on at half the field's speed; and by the time
 ## its front reaches the middle it has laid every lane to its column before 414, and nothing more.
 
@@ -16,15 +16,17 @@ func run(t: Node) -> void:
 
 
 static func _lanes(t: Node, rank: int) -> void:
-	var round := Middle.untouched(Levels.read(7, 28).board, rank)  # ponytail: at 28 rows, where 421's rule holds at 438's pace and length; 443 rebuilds Teeth for 12 rows
+	var round := Middle.untouched(Levels.read(7).board, rank)
 	var board := round.board
 	var boss := round.boss
 	var move := board.advance
 	var size := move.size
 	var start := boss.at.x
 	var front := 24  # the pattern's front column, as painted
-	var tooth := func(x: int) -> bool: return posmod(x - board.length, size) < size - move.by  # as painted
-	var comb := func(x: int) -> int: return posmod(floori(float(x - board.length) / size), 2)  # as painted
+	var width := int(Board.BITES[rank].y)
+	var last := board.length - Board.MOAT - width  # the last lane's column, as painted
+	var tooth := func(x: int) -> bool: return posmod(x - last, size) < width  # as painted
+	var comb := func(x: int) -> int: return posmod(floori(float(x - last) / size), 2)  # as painted
 	var columns := func(bodies: Array, by: int) -> Dictionary:  # each tooth column as painted they cover
 		var out := {}
 		for b: Brick in bodies:
@@ -43,7 +45,6 @@ static func _lanes(t: Node, rank: int) -> void:
 	var pending: Array[Brick] = []  # laid, not grown yet
 	var laid: Array[Brick] = []  # the last repeat laid
 	var check_at := move.first + move.every * 0.45  # a quiet moment: both combs stepped, before the switches
-	var was := round.moved
 	var mid := board.size().x * 0.5
 	var done: Array[Vector2i] = []  # at each lay: the field's columns, and the boss's column
 	var late := 0  # bodies made once the boss's front is at the middle
@@ -55,9 +56,10 @@ static func _lanes(t: Node, rank: int) -> void:
 		for g in pending.duplicate():
 			if round.clock + Brick.TICK * 0.5 >= g.slid_at + Brick.TICK:  # its comb's switch is within a TICK past it
 				pending.erase(g)
-				var with := board.bricks.any(func(b: Brick) -> bool:
-					return not b.ghost and comb.call(b.at.x + round.moved) == comb.call(g.at.x + round.moved) \
-							and absf(b.slid_at - g.slid_at) < Brick.TICK * 0.5 and b.slid.x == 0.0 and b.slid.y != 0.0)
+				var mates := board.bricks.filter(func(b: Brick) -> bool:  # the solid teeth of its comb; none once the rest are over the line
+					return not b.ghost and b != boss and comb.call(b.at.x + round.moved) == comb.call(g.at.x + round.moved))
+				var with := mates.is_empty() or mates.any(func(b: Brick) -> bool:
+					return absf(b.slid_at - g.slid_at) < Brick.TICK * 0.5 and b.slid.x == 0.0 and b.slid.y != 0.0)
 				if not with or g.slid.x != 0.0:
 					fail.call("a tooth grows apart from its comb's switch at %.3f s" % round.clock)
 		if round.clock + Brick.TICK * 0.5 >= check_at:
@@ -84,12 +86,9 @@ static func _lanes(t: Node, rank: int) -> void:
 				fail.call("both combs stand on one wall at %.2f s" % round.clock)
 			if laid and laid.all(func(b: Brick) -> bool: return not b.ghost and board.holds(b)):
 				var gap := boss.at.x - int(laid.map(func(b: Brick) -> float: return b.rect().end.x).max() / Board.SQUARE)
-				if gap != move.by:
+				if gap != Board.MOAT:
 					fail.call("%d columns before the boss once the repeat at column %d is in" % [gap, batches.back()])
 				laid = []
-		if round.moved == was:
-			continue
-		was = round.moved
 		var made: Array[Brick] = []
 		for b: Brick in board.bricks:
 			if not seen.has(b):
@@ -104,7 +103,7 @@ static func _lanes(t: Node, rank: int) -> void:
 		var want := range(at, at + size * 2).filter(tooth)
 		var keys := cols.keys()
 		keys.sort()
-		if keys != want or posmod(at - board.length, size * 2) != 0 or (batches and at != batches.back() + size * 2):
+		if keys != want or posmod(at - last + size, size * 2) != 0 or (batches and at != batches.back() + size * 2):
 			fail.call("a lay at %.2f s is not the next two lanes: columns %s" % [round.clock, keys])
 		if not made.all(func(b: Brick) -> bool: return b.ghost and not b.place(round.clock).intersects(board.grid())):
 			fail.call("a tooth laid at %.2f s is not a ghost out of sight" % round.clock)
@@ -116,11 +115,11 @@ static func _lanes(t: Node, rank: int) -> void:
 		pending.append_array(made)
 		laid = made
 		done.append(Vector2i(round.moved, boss.at.x))
-	var grid := range(front, board.length).filter(tooth)
+	var grid := range(front, board.length - Board.MOAT).filter(tooth)
 	var got: Array = all.keys()
 	got.sort()
 	if got != grid:
-		fail.call("the teeth laid are not the grid's from column %d to %d" % [front, board.length])
+		fail.call("the teeth laid are not the grid's from column %d to %d: missing %s, extra %s" % [front, board.length, grid.filter(func(x: int) -> bool: return not got.has(x)), got.filter(func(x: int) -> bool: return not grid.has(x))])
 	if late > 0:
 		fail.call("%d bodies laid past the middle" % late)
 	if done.size() > 1:  # from its first lay to its last, whole cycles
@@ -129,5 +128,5 @@ static func _lanes(t: Node, rank: int) -> void:
 			fail.call("it comes on at %.2f of the field's speed" % speed)
 	if start < board.cols:
 		fail.call("it starts in view")
-	t.check(why.is_empty(), "at rank %d of Brick Density, level 7's boss starts at column %d and lays Teeth's lanes two at a time, a repeat behind the last, each tooth growing out of a wall at its comb's switch, the lane's 4-column gap before it once in, at half the field's speed, every lane to column %d and none past the middle (repeats from %s): %s"
+	t.check(why.is_empty(), "at rank %d of Brick Density, level 7's boss starts at column %d and lays Teeth's lanes two at a time, a repeat behind the last, each tooth growing out of a wall at its comb's switch, the moat before it once in, at half the field's speed, every lane to column %d and none past the middle (repeats from %s): %s"
 			% [rank, start, board.length, batches, why])

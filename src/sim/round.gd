@@ -77,9 +77,10 @@ extends RefCounted
 ## blast, an arc, a shard, the Black hole, a cannon's shot) finds bodies by their squares, up to a slide from where
 ## they stand; by where they stand if one is seen to miss. step_in() says when a body's next step is due.
 ##
-## LOCKS (LevelMove LOCKS, Board._locks; 311's Airlock). As each cycle is sorted its first lock is set for the cycle's
-## start, the doors shutting and opening by turns from shut. A lock (_lock) moves one door, and the doors go one after
-## another, DOOR_BEAT of a cycle spread evenly over them: front to back as they shut, back to front as they open. Every
+## LOCKS (LevelMove LOCKS, Board._locks; 311's Airlock). The doors stand shut SHUT_CYCLES cycles, then open
+## OPEN_CYCLES, over and over from the first cycle, shut (_turns): as a cycle that turns them is sorted, its first lock
+## is set for the cycle's start. A lock (_lock) moves one door, and the doors go one after another, DOOR_BEAT of a
+## cycle spread evenly over them: front to back as they shut, back to front as they open. Every
 ## body but the boss whose column as painted, its steps still to come taken off (_owes), is in that door (Board.slab)
 ## is given its place: its home, the square row it stood on at its first lock, open, and Board.lock squares nearer the
 ## middle shut, down for one whose centre is above the middle, up for one below, so the halves meet there and, with
@@ -203,7 +204,8 @@ extends RefCounted
 ## A rule may give the boss's step a slide time of its own (Laying.slide). A ghost (Brick.ghost) covers no square, so
 ## no ball, slide, sweep or proc finds it and Board.holds is false: it takes no damage, and an arc never jumps to it.
 ## Locks' rule lays a unit it took off as the round was built, at its place as the cycle began, owing the cycle's step,
-## sliding out as one over a quarter cycle (haunt_as_one); a door laid on a close shuts as a ghost (LOCKS, _snap).
+## sliding out as one over a quarter cycle (haunt_as_one); a door laid on a close shuts as a ghost (LOCKS, _snap), and
+## one laid while the doors stand shut comes out shut (shut_laid).
 ## Once the boss's front is at the arena's middle (half Board.cols) as a cycle is sorted, it lays nothing more and
 ## steps `by` with the field. A rule starts the boss so that it gets there at the time it did coming in at
 ## Board.length (tests/cases/middle.gd), and may set the advance's `first` and `apart` to. On a ladder
@@ -467,6 +469,9 @@ const LAUNCH_ANGLE := 45.0
 const ADVANCE_WAIT := 2.0
 ## Locks (LOCKS): the share of a cycle (half a beat) each door slides over, and the doors' starts are spread over.
 const DOOR_BEAT := 0.25
+## Locks (LOCKS): the cycles its doors stand shut, then open, over and over from the round's first cycle, shut.
+const SHUT_CYCLES := 4
+const OPEN_CYCLES := 2
 ## Seconds before a moving level's cycle begins that its waves are sorted, so the picture can glow each body before
 ## its step (MOVING LEVELS; at least Fx.SHIFT_WARN).
 const WAVE_NOTICE := 0.4
@@ -827,7 +832,7 @@ var _laying: Laying  # how the boss lays its level, this round's own (THE BOSS);
 var _boss_by := 0  # the columns the boss steps in the cycle sorted last (THE BOSS)
 var _boss_then := 0  # a ladder's: the columns it steps with the later set, once it has with the first (THE BOSS)
 var _ghosts: Array[Brick] = []  # the ghosts the boss laid, each landing as its slide ends (THE BOSS)
-var _lays: Array[Array] = []  # [the clock, the face, which bricks] of each lay still due, soonest first (lay_at)
+var _lays: Array[Array] = []  # [the clock, the lay] of each lay still due, soonest first (lay_at, sprout)
 var _squads: Array[Squad] = []  # Invaders' squadrons, front to back (INVADERS)
 var _drifts: Array[float] = []  # when Jostle's field steps next, soonest first: a fast one sorts its next cycle first (JOSTLE)
 var _cannon_rng := RandomNumberGenerator.new()  # the cannons' own draws (THE CANNON)
@@ -1178,9 +1183,8 @@ func _step(delta: float) -> void:
 				shifted = true
 			if board.loose:
 				shifted = _jostle(delta) or shifted
-		while _lays and _lays[0][0] <= clock + TIME_SLOP:  # into the room the steps due now open (lay_at)
-			var due: Array = _lays.pop_front()
-			haunt(lay(due[2]), due[1], due[0])
+		while _lays and _lays[0][0] <= clock + TIME_SLOP:  # into the room the steps due now open (lay_at, sprout)
+			_lays.pop_front()[1].call()
 		if hole:
 			_hole_step()
 		if cannons:
@@ -1878,7 +1882,9 @@ func _sort() -> void:
 		b.next_at = _cycle_at + move.wave_at(spans[b], _first, front, rear, board.repeat, board.rows * 2, moved / move.by)
 		_advance_at = minf(_advance_at, b.next_at)
 	if move.waves == LevelMove.Waves.LOCKS:
-		_lock_at = _cycle_at
+		@warning_ignore("integer_division")
+		if _turns(moved / move.by):
+			_lock_at = _cycle_at
 	elif move.waves == LevelMove.Waves.TEETH:
 		_lock_at = _cycle_at + move.every * 0.5
 	elif move.waves == LevelMove.Waves.JOSTLE:
@@ -1967,6 +1973,27 @@ func _room(b: Brick) -> int:
 				if on and on != b:
 					return k - 1
 	return n
+
+
+## Locks (LOCKS): true if the doors turn, shutting or opening, as cycle `c` from 0 begins: SHUT_CYCLES shut, then
+## OPEN_CYCLES open, over and over.
+static func _turns(c: int) -> bool:
+	var at := posmod(c, SHUT_CYCLES + OPEN_CYCLES)
+	return at == 0 or at == SHUT_CYCLES
+
+
+## Locks (LOCKS, THE BOSS; locks.gd calls it): the doors of the unit `bricks` the boss has just laid, ghosts, come out
+## of its face shut if the doors stand shut through the cycle just sorted, with no lock to turn them; a lock turns
+## them with the rest (_lock).
+func shut_laid(bricks: Array[Brick]) -> void:
+	var move := board.advance
+	@warning_ignore("integer_division")
+	if not _shut[1] or _turns(moved / move.by - 1):
+		return
+	for b in bricks:
+		if board.slab(b.at.x + moved - move.by, _first) % 2 == 1:  # a door, by its column as painted
+			_homes[b] = b.at.y
+			b.at.y += board.lock if b.rect().get_center().y < board.rows * Board.SQUARE else -board.lock
 
 
 ## Locks and Teeth (LOCKS, TEETH): the lock or switch due, `odd` 1 for Locks' doors and Teeth's comb painted on the
@@ -2285,7 +2312,12 @@ func copy_end(k := 0) -> int:
 ## then are taken, into the room they open, as ghosts out of the boss's face at the column `face` as painted (haunt)
 ## (THE BOSS; a Laying calls it).
 func lay_at(at: float, face: int, take := Callable()) -> void:
-	var due := [at, face, take]
+	_lay_at(at, func() -> void: haunt(lay(take), face, at))
+
+
+# `lay` called at the round's clock `at`, once the steps due then are taken (lay_at, sprout).
+func _lay_at(at: float, lay: Callable) -> void:
+	var due := [at, lay]
 	_lays.insert(_lays.bsearch_custom(due, func(a: Array, b: Array) -> bool: return a[0] <= b[0]), due)
 
 
@@ -2304,20 +2336,24 @@ func haunt(bricks: Array[Brick], face: int, at := INF) -> void:
 	_ghosts.append_array(bricks)
 
 
-## Teeth (TEETH, THE BOSS; teeth.gd calls it): the bodies `bricks` the boss lays in the cycle just sorted, each at its
-## home, as ghosts that grow out of a wall at their comb's switch in the cycle: each takes the place its comb goes to
-## there, stands a tooth's length beyond that wall till then, slides onto its place over the slide time, and lands as
-## it gets there; its home is kept for the switches after (_lock). ponytail: timed as the cycle is sorted, so a Boss
-## Slow hold after that grows it before its comb's switch; time it at the switch if that shows.
-func sprout(bricks: Array[Brick]) -> void:
-	var tall := (board.rows * 2 - board.lock) * Board.SQUARE  # a tooth's length
-	for b in bricks:
-		var odd := posmod(board.advance.lane(b.at.x + moved, _first), 2)
-		var away := not _shut[odd]  # as the switch leaves its comb
-		_homes[b] = b.at.y
-		board.ghost(b, Vector2(0.0, -tall if (odd == 1) != away else tall), _lock_at + board.advance.every * 0.25 * (1 - odd), board.slide_time())
-		b.at.y += (board.lock if odd == 1 else -board.lock) * int(away)
-	_ghosts.append_array(bricks)
+## Teeth (TEETH, THE BOSS; teeth.gd calls it): the pattern's next copy (lay) as the boss lays it in the cycle just
+## sorted, laid once both combs have taken the cycle's steps (_lay_at), into the room they open, as the teeth may stand
+## closer than a step (Board.BITES): each at its home, as a ghost that grows out of a wall at its comb's switch in the
+## cycle: it takes the place its comb goes to there, stands a tooth's length beyond that wall till then, slides onto
+## its place over the slide time, and lands as it gets there; its home is kept for the switches after (_lock).
+## ponytail: timed as it is laid, so a Boss Slow hold after that grows it before its comb's switch; time it at the
+## switch if that shows.
+func sprout() -> void:
+	_lay_at(_cycle_at + absf(board.advance.apart), func() -> void:
+		var tall := (board.rows * 2 - board.lock) * Board.SQUARE  # a tooth's length
+		var bricks := lay()
+		for b in bricks:
+			var odd := posmod(board.advance.lane(b.at.x + moved, _first), 2)
+			var away := not _shut[odd]  # as the switch leaves its comb
+			_homes[b] = b.at.y
+			board.ghost(b, Vector2(0.0, -tall if (odd == 1) != away else tall), _lock_at + board.advance.every * 0.25 * (1 - odd), board.slide_time())
+			b.at.y += (board.lock if odd == 1 else -board.lock) * int(away)
+		_ghosts.append_array(bricks))
 
 
 ## The bodies `bricks` the boss prints in the cycle just sorted, as ghosts in their places (Board.ghost, THE BOSS; a

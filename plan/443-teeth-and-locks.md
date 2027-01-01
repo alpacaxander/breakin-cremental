@@ -1,7 +1,7 @@
 ---
 id: 443
 title: Teeth grows closer, taller and thicker with Brick Density; Locks shuts 4 cycles, opens 2
-status: running
+status: done
 kind: build
 parent: 438
 blocked_by: [442]
@@ -44,3 +44,7 @@ blocked_by: [442]
 ## Feedback
 
 ## Notes
+- Teeth: `Board.BITES` (width, gap by density, nearest `percent`, as `AIRLOCK`) and a length that fills the density asked of the lane (7/12 to 11/12 of the height), the last tooth ending the moat before the boss; measured at 12 to 32 rows: 3/3/4/4/7 wide, gaps 4/3/3/2/2, 58-59, 66-68, 72-75, 75 and 84-88% long (whole squares; 12 rows rounds 73% to 75% and 86% to 88%). Since gaps can be under the 4-column step, `Round.sprout` now queues its lay for when both combs have stepped (`_lay_at`, the lays queue now holds callables); laying it pre-step as the prototype did started the ghost's grow early, so I wrote it fresh.
+- Locks: `Round.SHUT_CYCLES` 4 / `OPEN_CYCLES` 2 (`_turns`); a cycle with no lock only moves. Your call: the rhythm starts shut at the round's first cycle, as before. A unit laid while the doors hold shut comes out shut (`Round.shut_laid` places its doors shut, no early slide).
+- Tests: lays_teeth and lays_locks back at 12 rows (where a unit's front or a comb's last mate is over the line, those bodies are skipped); levels.gd checks the 4/2 rhythm over a whole round and Teeth's width, gap and length. middle passes; full `tests/run.sh test` passes.
+- Docs: levels.md's Teeth and Locks sections, table and fill table (now at 32 rows, not 64; Locks analytic, the rest measured; March's and Jostle's 32-row figures by a method that reproduces their own-row figures only to ~1 point), Invaders' and Blocks' 64-row figures. upgrades.md and bricks.md say nothing Teeth-specific. Left: Blocks' "from about 40 rows" (444's).

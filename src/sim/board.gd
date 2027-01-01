@@ -53,6 +53,10 @@ const BIN := 64.0  ## Jostle (file): the side in units of the squares the loose 
 ## the room's columns). A shut door seals only with blocks of 25% at least, so the least density comes from rooms.
 const AIRLOCK: Array[Vector3] = [Vector3(25.0, 0.25, 12), Vector3(33.3, 0.25, 6), Vector3(41.7, 7.0 / 24, 5),
 		Vector3(50.0, 7.0 / 24, 2), Vector3(66.7, 1.0 / 3, 0)]
+## Teeth (_teeth), 437's round 8 "c" by density: Vector3(the density in percent, a tooth's width, the gap behind it),
+## both in columns.
+const BITES: Array[Vector3] = [Vector3(25.0, 3, 4), Vector3(33.3, 3, 3), Vector3(41.7, 4, 3), Vector3(50.0, 4, 2),
+		Vector3(66.7, 7, 2)]
 
 ## Grid rows. A multiple of 4, set by the level.
 var rows: int
@@ -640,27 +644,30 @@ func slab(x: int, first: int) -> int:
 	return -1 if u < 0 or u >= 2 * w else k * 2 + u / w
 
 
-# Teeth (densify), 206's Molars: lanes on a grid ending at `length` (the boss's column, 421), each a tooth and the
-# advance's `by` columns of gap behind it (the step, so a step bites), so the last lane's gap is the moat (Board.MOAT's
-# 4), and as many as reach the pattern's front column (the leftmost painted), the front one cut there (the advance's
-# `cut`); the teeth against the floor and the ceiling by turns from the front lane's floor (Round, TEETH switches them).
-# A tooth is 7/12 of the grid's height long (so Arena Size grows it and the tips overlap), and as wide as `percent`
-# asks: Brick Density widens the teeth to 8 columns, then lengthens them to 3/4 of the height at 50%, then widens them
-# on; over 70% asked lays 70%. 4-square bricks from the wall in and what is left as one smaller brick at the tip, with
-# its share of the HP. `lock` becomes the height less the length, the advance's `size` the lane, and `repeat` two
-# lanes, a tooth on each wall: only the lanes before the back's whole repeats, one repeat more and each that ends in view
-# are painted, and the round copies the last on to the moat, or its boss lays it (src/sim/laying/teeth.gd). ponytail:
-# one HP all over, the first painted brick's, as _stairs.
+# Teeth (densify), 206's Molars: lanes on a grid whose last tooth ends the moat (Board.MOAT's 4 columns) before
+# `length` (the boss's column, 421), each a tooth and the gap behind it, and as many as reach the pattern's front column
+# (the leftmost painted), the front one cut there (the advance's `cut`); the teeth against the floor and the ceiling by
+# turns from the front lane's floor (Round, TEETH switches them). BITES gives the width and the gap at the density
+# nearest `percent` (437's round 8 "c"): Brick Density brings the teeth closer and thicker together, 3 columns 4 apart
+# to 7 columns 2 apart, and each is as long as fills `percent` of its lane, 7/12 of the grid's height at the least and
+# 11/12 at the most, so Arena Size grows it and the tips overlap. 4-square bricks from the wall in and what is left as
+# one smaller brick at the tip, with its share of the HP. `lock` becomes the height less the length, the advance's
+# `size` the lane, and `repeat` two lanes, a tooth on each wall: only the lanes before the back's whole repeats, one
+# repeat more and each that ends in view are painted, and the round copies the last on to the moat, or its boss lays
+# it (src/sim/laying/teeth.gd). ponytail: one HP all over, the first painted brick's, as _stairs.
 func _teeth(percent: float) -> void:
 	var first: int = bricks.map(func(b: Brick) -> int: return b.at.x).min()
 	var hp := bricks[0].hp
 	var height := rows * 2
-	var f := clampf(percent / 100.0, 0.05, 0.7)
-	var tall := roundi(height * clampf(f * 1.5, 7.0 / 12.0, 0.75))
-	var width := maxi(1, roundi(advance.by * f / (float(tall) / height - f)))
-	var size := width + advance.by
-	var lanes := ceili(float(length - first + width) / size) - 1  # the most whose tooth reaches `first`
-	var from := length - lanes * size  # the front lane's column, uncut
+	var bite := BITES[0]
+	for b in BITES:
+		if absf(b.x - percent) < absf(bite.x - percent):
+			bite = b
+	var width := int(bite.y)
+	var size := width + int(bite.z)
+	var tall := roundi(height * clampf(percent / 100.0 * size / width, 7.0 / 12.0, 11.0 / 12.0))
+	var lanes := ceili(float(length - MOAT - first) / size)  # the most whose tooth reaches `first`
+	var from := length - MOAT - width - (lanes - 1) * size  # the front lane's column, uncut
 	lock = height - tall
 	advance = advance.duplicate()
 	advance.size = size

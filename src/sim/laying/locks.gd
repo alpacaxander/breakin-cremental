@@ -3,14 +3,15 @@ extends Laying
 ## in front of them (Board._locks, slab), out of its face. It holds while the field comes on, the room in front of it
 ## opening, until the next unit fits there with Board.MOAT columns to spare; then it moves a unit's length with the
 ## field, in the field's steps, and holds again. So it comes on at half the field's speed, the moat behind the last
-## door whenever it moves. The unit comes out at the next beat, a close or an open, while the field stands: as one, a
+## door whenever it moves. The unit comes out as the next cycle begins, while the field stands: as one, a
 ## ghost sliding out of the boss's face over Round.DOOR_BEAT of the cycle (Round.haunt_as_one), to its place as the
 ## beat began, and it steps with the field half a cycle on. On a close its door shuts with the others as it comes out,
-## a ghost till shut (Round, LOCKS). The last unit is flush to the moat (Board._locks), so once it fits the boss's place
-## in the pattern is Board.length, where it came in before 414, and from there it steps with the field. It starts where
-## running that cycle from the round's start brings it there on the step before its front reaches the arena's middle,
-## so it gets there when it did before 414. The units in front of its start are laid up front; the rest wait off the
-## board, built and filled as the round was, until laid.
+## a ghost till shut (Round, LOCKS); while the doors stand shut, with no lock in the cycle, it comes out shut
+## (Round.shut_laid). The last unit is flush to the moat (Board._locks), so once it fits the boss's place in the pattern
+## is Board.length, where it came in before 414, and from there it steps with the field. It starts where running that
+## cycle from the round's start brings it there on the step before its front reaches the arena's middle, so it gets
+## there when it did before 414. The units in front of its start are laid up front; the rest wait off the board, built
+## and filled as the round was, until laid.
 
 var _units: Array[Array] = []  # the level's units, front to back: each its bodies, at their squares as painted
 var _ends: Array[int] = []  # the column just behind each unit's door, as painted
@@ -67,6 +68,7 @@ func step(round: Round) -> int:
 			b.next_at = boss.next_at  # it steps with the field
 		var beat := boss.next_at - move.every * 0.5  # the field steps half a cycle on (LevelMove.wave_at)
 		round.haunt_as_one(unit, (face - _ends[_laid] + 2 * move.size) * Board.SQUARE, beat, move.every * Round.DOOR_BEAT)
+		round.shut_laid(unit)
 		_laid += 1
 	var n := 0  # the columns it steps
 	for i in move.by:

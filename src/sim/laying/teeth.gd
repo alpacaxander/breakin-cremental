@@ -1,10 +1,11 @@
 extends "res://src/sim/laying/columns.gd"
 ## Level 7, Teeth (374's round 3; 421): Columns' cycle (columns.gd), its repeat two lanes, a tooth on each wall
 ## (Board._teeth). The boss holds while the field comes on, until the room in front of it holds the next two lanes, lays
-## them and moves a repeat with the field, so it stands right behind each repeat it lays, the last lane's own gap (the
-## step, LevelMove.by, Board.MOAT's 4 columns) in front of it; Board._teeth sets the lanes on a grid ending at its
-## column before 414, Board.length, so its last repeat ends there and from there it steps with the field. Each tooth it
-## lays grows out of the wall its lane switches to at that lane's next switch, a ghost while it grows (Round.sprout).
+## them and moves a repeat with the field, so it stands right behind each repeat it lays, the moat (Board.MOAT) in
+## front of it; Board._teeth sets the lanes on a grid whose last tooth ends the moat before its column before 414,
+## Board.length, so its last repeat ends there and from there it steps with the field. Each repeat is laid once both
+## combs have stepped, as the teeth may stand closer than a step (Board.BITES), and each tooth grows out of the wall its
+## lane switches to at that lane's next switch, a ghost while it grows (Round.sprout).
 ## It starts at the back wall, just out of view, in a hold, so its holds come at the back of the field and it lays
 ## each repeat in view; further back if from there it would not get to Board.length by the step before its front
 ## reaches the arena's middle (Long Field), so it gets there when it did before 414, and behind the lanes painted.
@@ -24,4 +25,4 @@ func start(round: Round) -> int:
 
 
 func _lay(round: Round, _face: int) -> void:
-	round.sprout(round.lay())
+	round.sprout()
