@@ -1,7 +1,7 @@
 ---
 id: 438
 title: One level size for every level, 12 rows, grown to 32 by upgrades
-status: ready
+status: done
 kind: group
 ---
 
