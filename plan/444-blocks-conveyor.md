@@ -32,6 +32,7 @@ cleanup: simplify
 - The length is the whole number of blocks that brings the boss's front to the middle nearest 75 s. 442's middle check accepts Blocks' time, and Notes give it for each size.
 - No environment-variable switch is left, and round 7's Blocks (`R7_BLOCKS`) is not carried over.
 - levels.md's Blocks section, and anything else that describes Blocks' shove or brick shapes (bricks.md, CLAUDE.md), say the same.
+- Blocks' lays test runs at 12 rows again (442 moved it to 32).
 - `tests/run.sh test` passes.
 
 ## Decided

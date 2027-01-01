@@ -19,11 +19,13 @@ blocked_by: [442]
 - On Locks, the doors stay shut for 4 cycles, then open for 2, in place of switching every cycle.
 
 ## Done when
+- Teeth lays something at 12 rows on every Brick Density rank (442 found it lays nothing at rank 4), and its and Locks' lays tests run at 12 rows again, as 442 moved them to 28 and 20.
 - At Brick Density ranks 0 to 4, Teeth's teeth are 3, 3, 4, 4 and 7 columns wide, with gaps of 4, 3, 3, 2 and 2 columns, and are 58, 67, 73, 75 and 86% of the arena's height long, at every size from 12 to 32 rows.
 - Locks' doors shut for 4 cycles, then open for 2, over and over, through the whole round.
 - Teeth and Locks still have their boss's front reach the middle at 75 s (442's check passes for them).
 - No environment-variable switch is left. The prototype's other choices (round 7's Teeth and Blocks, `R7_*`) are not carried over.
 - levels.md's Teeth and Locks sections, and bricks or upgrades docs where Brick Density on Teeth is described, say the same.
+- The docs no longer quote 64-row figures that 442 left (its Notes): every size figure is 12 to 32 rows.
 - `tests/run.sh test` passes.
 
 ## Decided
